@@ -2,29 +2,29 @@
 
 ## The rule
 
-Approved product requirements take precedence over older mockups. A later approved review or playtest requirement first updates the affected mockups and content specification. The updated design source files then define the layout, spacing, styling, and states to build and verify. Existing implementation alone does not establish a new requirement.
+Approved product requirements take precedence over older mockups. Any newly approved requirement updates the affected mockups and content specification first, which then define the layout, spacing, styling, and states to build and verify. Existing implementation alone does not establish a requirement.
 
-The approved library and lobby requirements retain library and Explore filters, playlist member popups, import inside Add song, and the separate lobby playlist picker. Older layouts that omit these controls are superseded. The approved gameplay requirements retain automatic reveal after betting, full-pass rounds, joint winners, and guessing that closes at placement lock-in. Voice uses a 76px rail without collapse, with join at the top outside a call. Away-turn notifications, phase deadlines, and actual token-award feedback follow the content specification. App screens have desktop design scope; only the landing page has mobile variants.
+Approved library and lobby requirements keep library and Explore filters, playlist member popups, import inside Add song, and the separate lobby playlist picker; older layouts omitting these controls are superseded. Approved gameplay requirements keep automatic reveal after betting, full-pass rounds, joint winners, and guessing that closes at placement lock-in. Voice uses a 76px rail without collapse, with join at the top outside a call. Away-turn notifications, phase deadlines, and token-award feedback follow `FRONTEND_CONTENT.md`. App screens have desktop scope; only the landing page has mobile variants.
 
 Library filter states use `YourPlaylistsOwned*`, `YourPlaylistsJoined*`, and `YourPlaylistsSaved*`. The playlist add menu uses `PlaylistDetailAddMenu*`. Lobby picker, custom selection, and admin transfer use `GroupLobbyTierPicker*`, `GroupLobbyCustomPicker*`, and `GroupLobbyAdminTransfer*`. Each state has dark and light source files alongside its base screen.
 
-## What's already frozen
+## Design tokens
 
-`frontend/app/globals.css` holds the full design token set: every color (Catppuccin Mocha for dark, Latte for light), the font stack (Bungee for display text, Baloo 2 for the wordmark, Space Grotesk for body/UI), the hard-offset shadow scale, and the card/input radii. These values are already copied directly from the mockups and are correct. Building a page is a layout task against these existing tokens, not a color-picking task. Don't add new tokens unless a mockup uses a value genuinely not covered by the existing set (this has happened once already, for the headline text-shadow color, which needed its own token because it couldn't reuse `--card` or `--background` without vanishing against one theme).
+`frontend/app/globals.css` holds the full design token set: colors (Catppuccin Mocha for dark, Latte for light), fonts (`Bungee` for display text, `Baloo 2` for the wordmark, `Space Grotesk` for body and UI), hard-offset shadow scale, and card/input radii. These values match the mockups directly. Building a page is a layout task against existing tokens, not a color-picking task. Add a new token only when a mockup requires a value that existing tokens (such as `--card` or `--background`) cannot cover across both themes, as with the headline text-shadow color.
 
 ## Per-page workflow
 
-For each page in the mapping table below:
+For each page in the mapping tables below:
 
 1. Open every mockup variant listed for that page (dark and light at minimum; desktop and mobile where both exist).
-2. Rebuild the page's actual JSX layout to mirror the mockup's structure: same element hierarchy, same spacing, same sizing, same breakpoint behavior. Don't start from whatever the current page already renders and adjust it; start from the mockup and build toward it. shadcn primitives (`components/shadcn/*`) are used where they're the natural fit for an interactive control (a button is a `Button`, a text field is an `Input`, a dialog is a `Dialog`), not as a constraint on how the page is composed.
-3. Wire the mockup's placeholder content (sample playlist names, sample songs, sample usernames) to the real data already available through the generated API hooks in `frontend/hooks/generated`.
-4. Render the page and screenshot it at every breakpoint/theme combination the mockup covers, with the corresponding mockup file open side by side. A page is not done until every one of those combinations matches. Reading the code and confirming the right class names are present is not verification; the font-family bug that shipped in an earlier pass had exactly the right class names everywhere and still rendered in the browser default font app-wide, because the underlying CSS variable was broken. Only a rendered comparison catches that class of bug.
+2. Build the JSX layout to mirror the mockup's element hierarchy, spacing, sizing, and breakpoint behavior. Start from the mockup rather than adjusting existing markup. Use shadcn primitives (`components/shadcn/*`) where they fit an interactive control (`Button`, `Input`, `Dialog`), without letting them dictate page composition.
+3. Wire mockup placeholders (sample playlists, songs, usernames) to real data through the generated API hooks in `frontend/hooks/generated`.
+4. Render and screenshot every breakpoint and theme combination side by side with its mockup until all variants match. Reading code and class names alone does not catch broken CSS variables or layout regressions; only a rendered comparison verifies the result.
 5. Record the side-by-side comparison in the pull request once step 4 passes for every variant.
 
 ## Mapping: mockup files to routes
 
-Grouped by where each maps in the app. "Route" is the real or planned path under `frontend/app`. A route marked "planned" has no code yet; the page needs to be created, not edited.
+Grouped by route path under `frontend/app`.
 
 ### Auth and landing (routes exist)
 
@@ -49,7 +49,7 @@ Grouped by where each maps in the app. "Route" is the real or planned path under
 
 ### Playlist screens (routes implemented)
 
-| Route (proposed) | Mockup files |
+| Route | Mockup files |
 | --- | --- |
 | `/explore` | `ExplorePlaylistsDark.dc.html`, `ExplorePlaylistsLight.dc.html` |
 | `/playlists/[playlistId]/edit` | `EditPlaylistDark.dc.html`, `EditPlaylistLight.dc.html` |
@@ -57,9 +57,9 @@ Grouped by where each maps in the app. "Route" is the real or planned path under
 
 ### Admin (console routes implemented, gated on the `ADMIN` role)
 
-The admin rail group (Dashboard, Backfill queue, Song catalog, Reports) appears in every admin mockup, in the admin accent color, below the shared rail icons. Story 51 routes have dark and light mockups.
+The admin rail group (Dashboard, Backfill queue, Song catalog, Reports) appears in every admin mockup in the admin accent color below the shared rail icons. All listed admin routes have dark and light mockups.
 
-| Route (proposed) | Mockup files |
+| Route | Mockup files |
 | --- | --- |
 | `/admin` | `AdminDashboardDark.dc.html`, `AdminDashboardLight.dc.html` |
 | `/admin/backfill-queue` | `AdminBackfillQueueDark.dc.html`, `AdminBackfillQueueLight.dc.html` (overview tab), `AdminBackfillQueueSongsDark.dc.html`, `AdminBackfillQueueSongsLight.dc.html` (songs tab) |
@@ -68,32 +68,32 @@ The admin rail group (Dashboard, Backfill queue, Song catalog, Reports) appears 
 | `/admin/songs/recheck` | `AdminSongRecheckDark.dc.html`, `AdminSongRecheckLight.dc.html` |
 | `/admin/reports` | `AdminReportQueueDark.dc.html`, `AdminReportQueueLight.dc.html` |
 
-The backfill queue is available at `/admin/backfill-queue`; the obsolete `/admin/catalog-backlog` route is removed. Stage slugs are `youtube-metadata`, `musicbrainz`, `discogs`, `wikidata`, `wikipedia`, `llm-reconciliation`, and `embedding`.
+The backfill queue lives at `/admin/backfill-queue`. Stage slugs are `youtube-metadata`, `musicbrainz`, `discogs`, `wikidata`, `wikipedia`, `llm-reconciliation`, and `embedding`.
 
-The admin screens match their source files at 1440x900 in both themes. The layout keeps the 76px rail, seven-card row, 420px enqueue panel, 410px pace card, hard shadows, and 520px drawer. Live data determines counts and row contents; unknown embedding history and timing stay explicit, the pace chart collects samples during the visit because the API has no historical series, and the reserve display has no usage split.
+Admin screens match their source files at 1440x900 in both themes, keeping the 76px rail, seven-card row, 420px enqueue panel, 410px pace card, hard shadows, and 520px drawer. Live data drives counts and rows. Unknown embedding history and timing stay explicit, the pace chart collects samples during the visit because the API provides no historical series, and the reserve display has no usage split.
 
-The generated hooks supply every read and mutation. Queue pages refresh every 5 seconds, the dashboard every 10 seconds. Previous data stays visible while refreshed data loads. Mutations invalidate admin queries and show success or failure feedback. Destructive actions use accessible confirmation dialogs. The source and review sections use actual job results; stored metadata stays available in an expandable section.
+Generated hooks supply every read and mutation. Queue pages refresh every 5 seconds and the dashboard every 10 seconds, keeping previous data visible during refreshes. Mutations invalidate admin queries and show success or failure feedback. Destructive actions use accessible confirmation dialogs. Source and review sections render real job results, while stored metadata stays in an expandable section.
 
 ### Responsive behavior of admin screens
 
-The rail tightens icon sizes and gaps below 860px and 700px of viewport height. Its navigation group scrolls with a hidden scrollbar when needed; the theme switch and avatar stay reachable. Admin content scrolls vertically, and long tables scroll inside their cards beneath sticky headers. Stat tiles become two columns, stage cards wrap into four and then two columns, and supporting cards stack as available width shrinks. Low priority catalog columns hide before essential columns condense. Table overflow stays inside its card, and the song drawer uses the smaller of 520px and the available content width. The approved 1440x900 layout keeps its original proportions.
+The rail tightens icon sizes and gaps below 860px and 700px of viewport height. Its navigation group scrolls with a hidden scrollbar when needed while the theme switch and avatar stay reachable. Admin content scrolls vertically, and long tables scroll inside their cards beneath sticky headers. Stat tiles wrap to two columns, stage cards wrap into four and then two columns, and supporting cards stack as width narrows. Low-priority catalog columns hide before essential columns condense. Table overflow stays inside its card, and the song drawer uses the smaller of 520px and the available content width. The 1440x900 layout keeps its original proportions.
 
 ### Gameplay (routes implemented)
 
-| Route (proposed) | Mockup files |
+| Route | Mockup files |
 | --- | --- |
 | Group lobby | `GroupLobbyDark.dc.html`, `GroupLobbyLight.dc.html`, `GroupLobbyTwoPlayersDark.dc.html`, `GroupLobbyTwoPlayersLight.dc.html`, `GroupLobbyEightPlayersDark.dc.html`, `GroupLobbyEightPlayersLight.dc.html`, `GroupLobbyChatDark.dc.html`, `GroupLobbyChatLight.dc.html`, `GroupLobbySettingsDark.dc.html`, `GroupLobbySettingsLight.dc.html` |
 | Game session/timeline | `GameSessionRoundIntroDark.dc.html`, `GameSessionRoundIntroLight.dc.html`, `GameSessionDJDark.dc.html`, `GameSessionDJLight.dc.html`, `GameSessionPlayerDark.dc.html`, `GameSessionPlayerLight.dc.html`, `GameSessionCardDraggingDark.dc.html`, `GameSessionCardDraggingLight.dc.html`, `GameSessionCardDraggingSpectatorDark.dc.html`, `GameSessionCardDraggingSpectatorLight.dc.html`, `GameSessionCardDroppedDark.dc.html`, `GameSessionCardDroppedLight.dc.html`, `GameSessionCardLockedDark.dc.html`, `GameSessionCardLockedLight.dc.html`, `GameSessionBettingPrepDark.dc.html`, `GameSessionBettingPrepLight.dc.html`, `GameSessionBettingPrepTokenHolderDark.dc.html`, `GameSessionBettingPrepTokenHolderLight.dc.html`, `GameSessionBettingActiveDark.dc.html`, `GameSessionBettingActiveLight.dc.html`, `GameSessionBettingActiveTokenHolderDark.dc.html`, `GameSessionBettingActiveTokenHolderLight.dc.html`, `GameSessionRevealDark.dc.html`, `GameSessionRevealLight.dc.html`, `GameSessionTokenEarnedDark.dc.html`, `GameSessionTokenEarnedLight.dc.html`, `GameSessionIncorrectGuessDark.dc.html`, `GameSessionIncorrectGuessLight.dc.html` |
 | Gameplay overlays and app-wide away state (not separate routes) | `TurnNotificationDark.dc.html`, `TurnNotificationLight.dc.html`, `AwayWidgetDark.dc.html`, `AwayWidgetLight.dc.html`, `TextChatOverlayDark.dc.html`, `TextChatOverlayLight.dc.html` |
 | Results/leaderboard | `ResultsDark.dc.html`, `ResultsLight.dc.html`, `ResultsTwoPlayersDark.dc.html`, `ResultsTwoPlayersLight.dc.html`, `ResultsEightPlayersDark.dc.html`, `ResultsEightPlayersLight.dc.html` |
 
-App screens are checked on desktop; only the landing page has mobile scope. Live Playwright validation of the group and gameplay flows requires the backend services to run from the same checkout.
+App screens are verified on desktop; only the landing page has mobile scope. Live Playwright validation of group and gameplay flows requires running the backend services from the same checkout.
 
-The group lobby, its loading and error states, and every round phase of the game session fill the viewport and do not scroll. Each of those roots fills the `(app)` layout's single scroll container and clips its own overflow. The game screen anchors its corner elements (round title, notices, the sound-enable button) to the viewport edges and sizes the song cards from the space the screen actually has: `computeGameplayCardSize` in `frontend/lib/gameplay-layout.ts` returns one card size between 132 and 220 pixels from the screen's measured width and height, and every card, token and button on the screen derives from it, so the timeline grows on large windows and shrinks on small ones without the per-height variants used earlier. The timeline flows its cards in rows that cannot overlap and steps its scroll buttons by the measured card width. Card titles and artists use `FitText` (`frontend/components/gameplay/fit-text.tsx`), which fills the area its parent gives it, wraps onto up to three lines, and shrinks the font only when the text still does not fit, so a title is never truncated. The playlist picker modal, the chat panel, the voice rail's member list, and the timeline track keep their own internal scroll, and the results page still scrolls.
+The group lobby (including its loading and error states) and every round phase of the game session fill the viewport without scrolling, occupying the `(app)` layout's single scroll container and clipping overflow. Corner elements (round title, notices, sound-enable button) anchor to the viewport edges. `computeGameplayCardSize` (`frontend/lib/gameplay-layout.ts`) computes one card size between 132 and 220 pixels from measured screen width and height, and cards, tokens, and buttons scale from it across window sizes. The timeline flows cards in non-overlapping rows and steps scroll buttons by the measured card width. Card titles and artists use `FitText` (`frontend/components/gameplay/fit-text.tsx`), which fills its parent container, wraps up to three lines, and shrinks font size only when needed so titles never truncate. The playlist picker modal, chat panel, voice rail member list, and timeline track keep their own internal scroll, while the results page scrolls normally.
 
 ### Reference sheets, not pages
 
-These are component-variant exploration boards (flat gray canvas, not a themed app page), used as reference when building the component they cover, not implemented as a route themselves.
+These component-variant exploration boards (flat gray canvas, not themed app pages) serve as component references rather than routes.
 
 | File | Covers |
 | --- | --- |
@@ -108,8 +108,8 @@ These are component-variant exploration boards (flat gray canvas, not a themed a
 | --- | --- |
 | `/settings` | `AccountSettingsDark.dc.html`, `AccountSettingsLight.dc.html` |
 
-The `/settings` route provides user profile management, GDPR personal data export, and account deletion. The layout matches the desktop application shell, centered within a max-width container with vertical spacing between cards. Form controls use the Catppuccin surface and border palette, with distinct focus states and error summaries. Destructive deletion requires explicit typed confirmation matching the current username.
+The `/settings` route covers profile management, GDPR personal data export, and account deletion. Its layout uses the desktop application shell, centered inside a max-width container with vertical spacing between cards. Form controls use the Catppuccin surface and border palette with distinct focus states and error summaries. Deletion requires explicit typed confirmation matching the current username.
 
 ## Game history
 
-`/history` uses GameHistoryDark.dc.html and GameHistoryLight.dc.html. `/history/[summaryId]` uses GameHistoryDetailDark.dc.html and GameHistoryDetailLight.dc.html. The history list has core-backed totals, a paginated table, and explicit loading, error, and empty states. Detail shows participant-only results, shared ranks, departed/deleted players, and interruptions. The generated-song review state is superseded: Confirm stores a tier and Start selects the hidden pool.
+`/history` uses `GameHistoryDark.dc.html` and `GameHistoryLight.dc.html`. `/history/[summaryId]` uses `GameHistoryDetailDark.dc.html` and `GameHistoryDetailLight.dc.html`. The history list shows core-backed totals, a paginated table, and explicit loading, error, and empty states. The detail view shows participant-only results, shared ranks, departed or deleted players, and interruptions. The earlier generated-song review state is superseded: Confirm stores a tier and Start selects the hidden pool.
