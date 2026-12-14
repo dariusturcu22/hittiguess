@@ -3117,3 +3117,28 @@ Visual:
 
 - [x] Card colors that are too dark on the dark theme get a readable variant; check every song color
 - [x] Investigated the `wss://api.hittiguess.com/ws` closed-before-established message: it appears when a page unmounts its socket while connecting and needs no change
+
+## Agent setup and release audit
+
+- [x] Run the dev scripts and frontend tests on macOS
+  - Where: `Makefile`, `scripts/dev.sh`, `scripts/use-project-java.sh`, `frontend/vitest.config.ts`, `docs/DEV_SETUP.md`.
+  - Done when: `make dev` starts all services on macOS with JDK 25, and stopping it also stops the child processes.
+  - Tests: the frontend Vitest suite passes on a Node version with a built-in `localStorage`, and `bash -n scripts/dev.sh` passes.
+- [x] Set the working rules for agents
+  - Where: `CLAUDE.md`, `AGENTS.md`.
+  - Done when: `CLAUDE.md` loads `AGENTS.md` through an `@AGENTS.md` import and no longer says that Claude Code reads it without one; `AGENTS.md` states how agents work with the owner and stays under 24,000 bytes.
+  - Tests: a new Claude Code session in the repository lists `AGENTS.md` among its loaded instructions.
+- [x] Set up the local handoff between Claude and Antigravity
+  - Where: the untracked `.handoff/` folder, described in `.handoff/README.md`.
+  - Tests: tests for the handoff tooling, covering a handoff in each direction.
+- [x] Install the agent skills the owner has approved
+  - Tests: each installed skill appears in the agent's skill list and loads.
+- [x] Add an app verification skill that starts the app and checks a change in the running app
+  - Tests: one run of the skill against the local stack.
+- [x] Release audit: architecture
+- [x] Release audit: security
+- [x] Release audit: bugs, including the rate limit hit at game start
+- [x] Release audit: UI at desktop and phone widths
+- [x] Write the release audit findings as tasks in this file
+  - Done when: each finding has a task with its location, a done condition and its tests; each bug task lists a test that reproduces the bug.
+  - Depends on: the four release audit tasks above.

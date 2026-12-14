@@ -4,36 +4,246 @@ Only unfinished work belongs here. [PROJECT_STATE.md](PROJECT_STATE.md) defines 
 
 ## How to pick the next task
 
-Read the sections top to bottom. The next task is the first unticked `- [ ]` item that is not skipped. Skip every item that starts with `Owner:` (it needs a decision, an account, or a manual step from the project owner), every section whose heading starts with `In progress` (another session owns that branch), and any item whose `Depends on:` line names work that is still unticked. Tick the item in the same pull request as the work. Sections run in dependency order: agent setup and release audit, catalog accuracy, gameplay checks, production operations, and finally the Release sections that gate the public launch.
+Read the sections top to bottom. The next task is the first unticked `- [ ]` item that is not skipped. Skip every item that starts with `Owner:` (it needs a decision, an account, or a manual step from the project owner), every section whose heading starts with `In progress` (another session owns that branch), and any item whose `Depends on:` line names work that is still unticked. Tick the item in the same pull request as the work. Sections run in dependency order: audit fixes, UI rebuild, semi-remote mode, catalog accuracy, gameplay checks, production operations, and finally the Release sections that gate the public launch. Native apps follow the launch.
 
 Sub-bullets (`Where`, `Done when`, `Depends on`, `Tests`) belong to their task and are not separate tasks. Every task is meant to be doable by one agent alone from its text; when it is not, fix the text first.
 
 Feature work requires a Ready story and tasks checked against current code. Story 34 replaces the existing abuse-event log stubs with analytics writes; it does not change enforcement.
 
-## Agent setup and release audit
+## Audit fixes: bugs, security, uptime and cost
 
-- [x] Run the dev scripts and frontend tests on macOS
-  - Where: `Makefile`, `scripts/dev.sh`, `scripts/use-project-java.sh`, `frontend/vitest.config.ts`, `docs/DEV_SETUP.md`.
-  - Done when: `make dev` starts all services on macOS with JDK 25, and stopping it also stops the child processes.
-  - Tests: the frontend Vitest suite passes on a Node version with a built-in `localStorage`, and `bash -n scripts/dev.sh` passes.
-- [ ] Set the working rules for agents
-  - Where: `CLAUDE.md`, `AGENTS.md`.
-  - Done when: `CLAUDE.md` loads `AGENTS.md` through an `@AGENTS.md` import and no longer says that Claude Code reads it without one; `AGENTS.md` states how agents work with the owner and stays under 24,000 bytes.
-  - Tests: a new Claude Code session in the repository lists `AGENTS.md` among its loaded instructions.
-- [ ] Set up the local handoff between Claude and Antigravity
-  - Where: the untracked `.handoff/` folder, described in `.handoff/README.md`.
-  - Tests: tests for the handoff tooling, covering a handoff in each direction.
-- [ ] Install the agent skills the owner has approved
-  - Tests: each installed skill appears in the agent's skill list and loads.
-- [ ] Add an app verification skill that starts the app and checks a change in the running app
-  - Tests: one run of the skill against the local stack.
-- [ ] Release audit: architecture
-- [ ] Release audit: security
-- [ ] Release audit: bugs, including the rate limit hit at game start
-- [ ] Release audit: UI at desktop and phone widths
-- [ ] Write the release audit findings as tasks in this file
-  - Done when: each finding has a task with its location, a done condition and its tests; each bug task lists a test that reproduces the bug.
-  - Depends on: the four release audit tasks above.
+Findings of the December 2026 release audit. The IDs point into the local, untracked `.handoff/audit/` folder: `S-` is `security.md`, `A-` is `architecture.md`, `F` is `frontend.md`, and "audit UI" is `ui.md`. Security tasks carry only the ID. `core/` paths are under `backend/src/main/java/org/dariusturcu/backend/`.
+
+- [ ] Owner: check the database plan and compute use in the database console, and read the hosting bill (A-B1, A-H1). Then decide whether the move to Hetzner still happens. If it does, finish it before the public launch. Check current server prices in the provider console
+- [ ] Owner: review and merge PR 410 (S-H4)
+- [ ] Fix audit security finding S-H1, details in the local report
+  - Where: `backend/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Let the database idle when no game or job is active (A-B1). Scheduled jobs wait for in-process signals with a long idle poll, as `PipelineStageDispatcher` does, and the readiness check does not query the database on each probe
+  - Where: core `scheduling/SongEmbeddingScheduler`, `GroupExpirySweeper`, `ResearchProcessingScheduler`, `controller/PublicHealthController`, `scripts/azure/apply-health-probes.ps1`.
+  - Tests: no job queries while idle; a signal wakes the job; the readiness check still reports an unreachable database.
+- [ ] Fix audit security finding S-H2, details in the local report
+  - Where: `ai/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Owner: do the manual steps of finding S-H2, details in the local report
+  - Depends on: the S-H2 task.
+- [ ] Upgrade dependencies (S-H3, A-H8, A-L5, A-L6). Use the newest patch releases, replace the frozen `bucket4j_core` artifact, and run CI on the Python version of the AI image
+  - Where: `frontend/package.json`, `backend/pom.xml`, `ai/uv.lock`, `.github/workflows/pr-checks.yml`.
+  - Tests: all three test suites and builds pass, and `npm audit` reports no critical or high finding in production dependencies. Scans in CI stay in Release 3.
+- [ ] Broadcast group presence only when it changes (F1, A-M3). Count sockets per member and group as `SessionPresenceRegistry` does, mark a member away only when the last one closes, and write under the group lock
+  - Where: core `websocket/GroupSessionEventListener`, `GroupPresenceRegistry`, `service/GroupService`.
+  - Tests: closing one of two sockets keeps the member connected and sends nothing; an unchanged value sends nothing.
+- [ ] Stop the request burst at game start (F1, A-H5, F17). Group and session events carry full snapshots that go into the query cache, REST is used for load and reconnect only, the app holds one group socket, the lobby loading state opens none, and chat messages do not refetch the group
+  - Where: `frontend/hooks/use-group-realtime.ts`, `use-game-session-realtime.ts`, `components/group-chat-overlay.tsx`, the lobby and session pages, core `websocket/SessionBroadcastListener`.
+  - Done when: an eight player game start stays clearly under the per-user request limit.
+  - Depends on: the S-H1 task.
+  - Tests: Vitest that an event causes no refetch and that chat follows the newest message after 50 messages; a Playwright case that counts API calls from lobby to the first turn and reproduces the burst before the fix.
+- [ ] Retry failed round timers (A-H3). One dispatcher reads the stored phase deadline until the transition commits and replaces the restart and resume timer copies. The abandon timer compares `zeroConnectedSince` (A-M12), and sweepers no longer share the game timer pool
+  - Where: core `scheduling/GameSessionScheduler`, `SchedulingConfig`, `service/GameSessionService`.
+  - Tests: a transition that fails once succeeds on retry; a stale abandon timer does nothing; a blocked sweeper does not delay a timer.
+- [ ] Reconnect dropped sockets (A-H4, F11, F10, F19). One shared realtime client refreshes the login before it reconnects, refetches when the page becomes visible or a deadline passes with no event, shows a reconnect banner, closes the song mesh socket on cleanup, resends the drag preview on connect, and offers song audio only after relay credentials load
+  - Where: `frontend/hooks/use-*-realtime.ts`, `use-song-mesh.ts`, `use-voice-mesh.ts`.
+  - Tests: Vitest for the refresh before reconnect and for each cleanup; Playwright that drops the socket, expires the access token and plays on.
+- [ ] Stop microphone and screen audio capture when the player leaves the group or the game, when the game ends and at logout (F3, F9). An empty `/api/groups/active` answer counts as no group
+  - Where: `frontend/components/app-voice-sidebar.tsx`, the session page, `hooks/use-voice-mesh.ts`, `use-song-mesh.ts`.
+  - Tests: Vitest with an empty answer, and one test per exit path that the tracks stop.
+- [ ] Do not pause the game when a DJ opens a second tab or device (F5). Only the tab or socket that held the capture can report it as lost
+  - Where: `frontend/components/active-session-widget.tsx`, `hooks/use-session-audio-share.ts`, the core audio status endpoint.
+  - Tests: a second tab without capture reports nothing; losing the real capture still pauses.
+- [ ] Show only current round data (F6, F7). Ignore link-out data for another round, and do not remove a timeline card before the new timeline arrives
+  - Where: the session page, `frontend/hooks/use-game-session-realtime.ts`, `components/gameplay/gameplay-timeline.tsx`.
+  - Tests: Vitest that reproduces the previous song on a DJ change and the vanishing card on a correct placement.
+- [ ] Keep loaded screens when a background refetch fails (F4). Show the error only with no data or on 403 and 404, do not retry 4xx answers, and do not say the game ended on a first load error that is not a 404
+  - Where: the lobby and session pages, `frontend/components/providers.tsx`.
+  - Tests: Vitest for a failed refetch with cached data, a first load 500 and a 429.
+- [ ] Tell the player when a game action is rejected (F12, A-M2). Send errors to a user queue, show them, keep a pending state until the server answers, and retry or clear a staged bet
+  - Where: core `controller/GameActionController`, `frontend/hooks/use-game-session-realtime.ts`, the session page.
+  - Tests: a STOMP test for each refusal (paused, too late, already guessed) and a Vitest for the shown message.
+- [ ] Keep audio levels out of page state (F8). Draw the sound bars on the canvas without re-rendering the game page, and memoize the realtime functions
+  - Where: `frontend/hooks/use-audio-levels.ts`, `use-game-session-realtime.ts`, `components/gameplay/game-pieces.tsx`, the session page.
+  - Tests: a render count test that the page does not re-render while levels change.
+- [ ] Fix controls that cannot be used now (audit UI, phone and theme blockers): the Join playlist popup opens off screen, Edit playlist and Explore overflow on phones, the import source cards break, saved title colors vanish in the light theme, Cards to win accepts values the server rejects, and counts read "1 minutes" and "1 members"
+  - Where: `frontend/app/(app)/playlists`, `explore`, `history`, the lobby settings, `app/(join)`.
+  - Tests: Playwright at 390 px with no horizontal overflow on each screen, and Vitest for the minimum value, the server message and the plurals.
+- [ ] Fix drag and keyboard placement (F15). A cancelled pointer is not a drop, the timeline edge scrolls while the finger rests, and a card moved by arrow keys keeps focus
+  - Where: the session page, `frontend/components/gameplay/gameplay-timeline.tsx`.
+  - Tests: Vitest for pointer cancel and repeated arrow presses.
+- [ ] Debounce song search (F16)
+  - Where: `SongSearchStep.tsx` and `SongCatalogQuickAdd.tsx` under `frontend/app/(app)/playlists/[playlistId]`.
+  - Tests: Vitest that fast typing sends one request.
+- [ ] Repair the load test and measure again (A-H2). It must use the current routes, cookie and CSRF login, verified accounts and exposed metrics
+  - Where: `scripts/loadtest`, `docs/DECISIONS.md`.
+  - Done when: a run against a local core limited to 1 vCPU and 2 GiB replaces the old capacity numbers.
+  - Tests: a smoke test of one game against the local stack.
+- [ ] Reduce queries on session and playlist reads (A-H6). Set a default batch fetch size and add indexes on `song_artists(song_id)` and `song_playlists(playlist_id)` in a migration
+  - Where: core `model/song/Song`, `model/mapper/SessionMapper`, `service/GameSongList`, `backend/src/main/resources/db/migration`.
+  - Tests: an integration test with a query count limit for a late game session read and a 500 song playlist.
+- [ ] Size the STOMP inbound executor explicitly, with a bounded queue (A-H7)
+  - Where: core `websocket/WebSocketConfig`.
+  - Depends on: the load test repair.
+  - Tests: a configuration test, and load test numbers before and after.
+- [ ] Add connect and read timeouts to the core to AI client (A-M4)
+  - Where: core `config/AiServiceConfig`.
+  - Tests: a slow stub server produces a handled error.
+- [ ] Fix audit security finding S-M4 (same as A-M1), details in the local report
+  - Where: `ai/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Fix audit security finding S-M1, details in the local report
+  - Where: `backend/`, `frontend/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Fix audit security finding S-M2, details in the local report
+  - Where: `backend/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Fix audit security finding S-M3, details in the local report
+  - Where: `backend/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Fix audit security finding S-M5, details in the local report
+  - Where: `backend/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Fix audit security finding S-M6, details in the local report
+  - Where: `backend/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Fix audit security finding S-M7, details in the local report
+  - Where: `.github/workflows`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Fix audit security finding S-M8, details in the local report
+  - Where: `backend/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Make a deploy safe for live games (A-M6). Deploy only after the tests pass, and add a switch that refuses new games while a deploy waits
+  - Where: `.github/workflows/deploy-backend.yml`, core `service/GameSessionAdmissionGuard`.
+  - Tests: a test for the refusal answer; a failing test blocks the deploy job.
+- [ ] Keep one refresh token per device (A-M7)
+  - Where: core `service/AuthService`, the refresh token entity and a migration.
+  - Tests: two devices both stay signed in; concurrent refresh succeeds; password reset still ends every session.
+- [ ] Owner: decide what happens to an active player who disconnects or leaves (A-M5), including `leavePlayer` overwriting a locked placement
+- [ ] Apply that rule so a locked phone does not remove a player for the rest of the game (A-M5)
+  - Where: core `service/GameSessionService.turnTimeoutEffect` and `leavePlayer`, `docs/GAME_DESIGN.md`.
+  - Depends on: the Owner rule above.
+  - Tests: return after the timeout, and leaving after a locked placement.
+- [ ] Stop loading and rewriting whole lists (A-M8). Use count queries, paginate public playlists and long lists, keep the session song queue as fixed rows with an index, turn on JDBC batching, and make the export and TURN endpoints lighter
+  - Where: core `model/session/GameSession`, `model/mapper/PlaylistMapper`, `service/PlaylistService`, the Explore page.
+  - Tests: pagination tests, and a query count test for one turn with a 500 song pool.
+- [ ] Fix audit security finding S-L1, S-L2, S-L3 and S-L6, details in the local report
+  - Where: `backend/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Fix audit security finding S-L4, details in the local report
+  - Where: `frontend/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Fix audit security finding S-L5, details in the local report
+  - Where: `ai/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Fix audit security finding S-L7 and S-L8, details in the local report
+  - Where: `backend/`; `.handoff/audit/security.md` (local).
+  - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Pool AI database connections and order the duplicate search by distance before the joins (A-L1, A-L2)
+  - Where: `ai/app/dedup`, `ai/app/usage/recorder.py`, `ai/app/metadata/sources/pace_state.py`.
+  - Tests: pytest for the pool and the unchanged search results, with an `EXPLAIN` that shows the vector index.
+- [ ] Start core when the analytics database is down (A-L3)
+  - Where: core `analytics/AnalyticsDataSourceConfig`.
+  - Tests: an integration test that starts with that database unreachable.
+
+## Story 58: UI rebuild
+
+Keep the logo, colors, fonts and flat offset shadow. Rebuild the layout, the shared components and the small screens. Playing in the remote mode stays desktop only; everything else works on phones (`DECISIONS.md`, 2026-12-14). The phone game controller is story 59. Screen details are in the local `.handoff/audit/ui.md`. Split the large page files as each screen is rebuilt (A-M11).
+
+- [ ] Add a screenshot check for every route at 390, 768 and 1440 px in both themes that fails on horizontal overflow
+  - Where: `frontend/e2e`.
+  - Tests: the check itself; screens not yet rebuilt are listed as expected failures.
+- [ ] Draw phone and desktop mockups for the app shell, a library page, the lobby, a turn and reveal on desktop and tablet, and results
+  - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Tests: each mockup renders at its width with no overflow.
+- [ ] Owner: approve the mockups and the darker light theme shades that reach AA contrast
+  - Depends on: the mockup task.
+- [ ] Define design tokens: six type sizes, 4 px spacing steps, three radii, two shadows, three breakpoints, AA contrast in both themes
+  - Where: `frontend/app/globals.css`, `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Depends on: the Owner approval above.
+  - Tests: a contrast test for every text and background token pair.
+- [ ] Build one shared set of components: Button, Input with a visible focus ring, Card, Tabs, Dialog or Sheet, Popover, Menu, PageHeader, PageContainer, EmptyState, ListRow. Targets are at least 24 px, 44 px for touch, and motion respects the reduced motion setting (F18)
+  - Where: `frontend/components/ui`, merging `components/shadcn/button.tsx` into it.
+  - Depends on: the design tokens task.
+  - Tests: Vitest per component for variants, focus and reduced motion.
+- [ ] Rebuild the app shell (F2). Phones get a bottom bar instead of both side rails and voice in a sheet, use `h-dvh`, one labeled icon set, and a slim away bar that shows minutes and seconds
+  - Where: `frontend/app/(app)/layout.tsx`, `components/app-sidebar.tsx`, `app-voice-sidebar.tsx`, `active-session-widget.tsx`.
+  - Depends on: the shared components task.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Rebuild playlists, Explore, playlist detail, edit, add song and song detail on one library layout with one scroll per page
+  - Where: `frontend/app/(app)/playlists`, `explore`.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Rebuild the import flow as one step shell with a fixed width and top
+  - Where: `frontend/app/(app)/playlists/[playlistId]/import`.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Rebuild history and settings, with rows as cards on phones
+  - Where: `frontend/app/(app)/history`, `settings`.
+  - Done when: the email change and settings forms have tests.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Rebuild the lobby and audio check without the scaled `GameStage`: a centered player grid, one menu per player, a waiting line for guests, an unread chat mark
+  - Where: `frontend/app/(app)/groups`, `components/audio-check`.
+  - Done when: every control is usable on a phone, which the semi-remote mode needs.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Rebuild the game screen for desktop and tablet with fixed places for card, timeline, action and guesses, and one large status and timer area. Countdowns animate smoothly and stop during a pause (F13), the round intro ends at its deadline (F14), and the pause overlay is opaque
+  - Where: `frontend/app/(app)/sessions/[sessionId]`, `components/gameplay`.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Rebuild the results screen with one clear winner and a message when nobody guessed
+  - Where: `frontend/app/(app)/sessions/[sessionId]/results`.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Unify the public, auth, invite, 404 and error pages under one header and heading style
+  - Where: `frontend/app/(marketing)`, `app/(join)`, `not-found.tsx`, `error.tsx`.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Rebuild the admin pages with card rows on phones
+  - Where: `frontend/app/(app)/admin`.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+## Story 59: Semi-remote play mode
+
+One room: a TV shows the timeline, phones are controllers with arrow buttons, and a separate device plays the music on YouTube (`DECISIONS.md`, 2026-12-14).
+
+- [ ] Owner: agree the rules of the semi-remote mode with an agent, then record them in `DECISIONS.md` and `GAME_DESIGN.md` and set story 59 to Ready. Open points: who moves the card, whether the DJ device belongs to a player, guesses and bets on phones, pairing, player limits, disconnects, and whether the unused game start routes stay (A-M10)
+- [ ] Split `GameSessionService` into session start, round engine, presence and audio pause, and guessing, and drop the test-only constructors (A-M9). No behavior change
+  - Where: core `service/GameSessionService`, `GroupService`.
+  - Depends on: the round timer task (A-H3).
+  - Tests: the existing suite passes and each new module has unit tests.
+- [ ] Remove the game start and presence routes no client calls, unless the rules keep them (A-M10)
+  - Where: core `controller/GroupController`, `service/GameSessionService`, `group_staged_songs`.
+  - Depends on: the Owner rules task.
+  - Tests: the start flow tests pass and the API client is regenerated.
+- [ ] Draw the presenter view, the phone controller and the DJ device view
+  - Where: `docs/design/source`, registered in the canvas.
+  - Depends on: the Owner rules task.
+  - Tests: each mockup renders at its width with no overflow.
+- [ ] Owner: approve those mockups
+  - Depends on: the mockup task above.
+- [ ] Add a play mode to group and session. Room mode has no audio check, audio pause or screen sharing
+  - Where: core models, `service/AudioCheckRules`, `SessionAudioRules`, a migration, the lobby settings.
+  - Depends on: the Owner rules task and the service split.
+  - Tests: start and play a room game with no share; the remote mode tests stay unchanged.
+- [ ] Pair presenter and DJ devices with a short code and a token limited to one session. They are not members, and the DJ player becomes optional
+  - Where: core `security`, `websocket`, `rounds.dj_player_id` migration.
+  - Depends on: the play mode task.
+  - Tests: pairing, expiry, and that a device token reaches nothing outside its session and role.
+- [ ] Build the presenter view for the TV: timelines, turn, timer and reveal, with no hidden song data
+  - Where: `frontend/app`, core session topics.
+  - Depends on: the device pairing task and the approved mockups.
+  - Tests: Vitest per phase and Playwright at 1920 px.
+- [ ] Build the phone controller with arrow buttons for the card, plus lock in, guess and bet
+  - Where: `frontend/app/(app)/sessions`.
+  - Depends on: the device pairing task and the approved mockups.
+  - Tests: Vitest for each action and Playwright at 390 px.
+- [ ] Build the DJ device view that opens the song on the real YouTube page or app
+  - Where: `frontend/app`, core link-out endpoint.
+  - Depends on: the device pairing task and the approved mockups.
+  - Tests: Vitest that no player is embedded and only the current round song shows.
+- [ ] Test a whole room game with a presenter, a DJ device and two phones, and update the docs
+  - Where: `frontend/e2e`, `docs`.
+  - Depends on: the three view tasks.
+  - Tests: the Playwright case itself.
 
 ## Story 55: Catalog accuracy
 
@@ -81,6 +291,7 @@ Azure Container Apps hosts core and AI in one EU environment. Vercel hosts the f
 
 - [x] Restrict the new YouTube API key to the YouTube Data API; the exposed key is deleted
 - [ ] Owner: add Azure cost anomaly alerts and a $12 shutdown Action Group that stops both Container Apps; the Log Analytics daily cap (0.25 GB, 30-day retention) and the $20 budget with email alerts are in place. An agent can write the script in `scripts/azure` once the Owner confirms what the action group does
+  - Depends on: the hosting decision (A-H1) in the audit fixes.
 - [ ] Owner: cost-control test, running the alerts and shutdown against an isolated resource group
 - [x] Load test core and AI: a repeatable script in `scripts/loadtest` that opens N concurrent games of 4 to 8 players (login, group, session, STOMP, placements and bets, voice and song signaling) and reports CPU, memory, WebSocket count and game-action latency; set the container resource limits from the result, and add an active-game admission limit in core with a tested busy response (HTTP 503 with a clear message when a session is started over the limit)
 - [x] Compare the C1-only JIT setting against the default under the same load test and keep the one that meets the latency target; both Azure apps run one always-on replica. Depends on: the load test above
@@ -90,7 +301,6 @@ Azure Container Apps hosts core and AI in one EU environment. Vercel hosts the f
 - [x] Deployment smoke test script `scripts/smoke-test-production.sh` that checks the health endpoints, the HTTPS API, a WSS STOMP connect, and the protected-route `session_hint` redirect; run it against production and record the result. Its core-reaches-AI check no longer tests AI reachability, see the deferred audit task below
 - [ ] Owner: production two-device acceptance of login, import, a full game, reconnect, voice, DJ audio, and results; do it after the audio check merges
 - [x] Plan the move to one Hetzner server: write the deployment (compose file, reverse proxy with TLS, secrets) into `docs/ARCHITECTURE.md` and `scripts`, rehearse it in isolation, and prepare DNS cutover and rollback. Owner: the Hetzner account and the cutover date
-- [ ] Owner: decide whether the move to Hetzner still happens now that the Azure subscription is pay-as-you-go, and if it does, finish it before the public launch so the launch runs on its final host
 - [ ] Owner: decide whether production deployments require GitHub environment reviewers
 
 ## Story 8: Production databases
@@ -180,8 +390,8 @@ Story 7 holds the cost alerts and the cost-control test; the load test, admissio
 
 ## Release 5: Product polish
 
-- [ ] Owner: decide the mobile scope for launch. Today only the landing page is responsive; phones cannot DJ because they cannot share audio, but they can play. Options: desktop only with a clear notice on phones, or phone support for joining, guessing and betting. Record the choice in `DECISIONS.md` and `GAME_DESIGN.md`.
-- [ ] Implement the mobile decision: either a notice shown on phone-sized screens when entering the app or a lobby, with the supported browsers, or responsive lobby and gameplay layouts for the chosen screens with mockups first. Depends on: the Owner decision above.
+- [x] Owner: decide the mobile scope for launch. Recorded in `DECISIONS.md` (2026-12-14): playing in the remote mode is desktop only, everything else works on phones.
+- [ ] Show a notice on phone-sized screens before a remote mode game starts, with the supported browsers, and record the phone scope in `GAME_DESIGN.md`. The other phone layouts are story 58. Tests: the notice shows at 390 px and not at 1440 px.
 - [ ] Onboarding: a "How to play" screen reachable from the landing page and the lobby that explains a round, tokens and betting, the DJ role and the audio check, plus a first-run prompt for new accounts that opens it once. Needs a mockup and copy in `FRONTEND_CONTENT.md` first. Tests: the prompt appears once per account and can be dismissed.
 - [ ] Empty, loading, and error states: audit every list and page (playlists, explore, search, history, groups, import, admin) for all three states using `phantom-empty-state` and the shared alert style, and fix those missing. Tests: each page renders its empty and error state.
 - [ ] Accessibility pass: keyboard-only play-through of sign-up, playlist creation, lobby, a full game and results; a keyboard alternative for dragging a card onto the timeline; focus trapping and return in dialogs; live regions for phase changes, countdowns and results; AA contrast in both themes; reduced-motion respected everywhere; names and roles on icon-only buttons. Add axe checks to the Playwright specs for every route and fix findings. 
@@ -197,9 +407,31 @@ Story 7 holds the cost alerts and the cost-control test; the load test, admissio
 - [ ] Marketing assets in a `docs/launch` folder or the owner's own storage: screenshots at 1440x900 in both themes (lobby, round, reveal, results), a 30 to 60 second demo video script and shot list, and the logo kit from `logo-export/`. Owner: record and edit the video. Depends on: the desktop and mobile landing visual pass, which is done.
 - [ ] LinkedIn post and launch copy: draft the post, a short announcement for other channels, and a one-paragraph project description in `docs/launch/announcement.md`, in the plain style of the repo. Owner: edit and publish. Depends on: the marketing assets task.
 - [ ] Pre-launch checklist `docs/launch/checklist.md`: one line for every task in Releases 1 to 5 with its proof (page URL, test name, or console screenshot), the production smoke test (health, HTTPS API, WSS, login, import, full two-device game with voice and DJ audio, results), a mobile check of the landing page, and a final read-through of the legal pages. Depends on: all other tasks above.
-- [ ] Rollback plan in `docs/RUNBOOK.md`: how to return core and AI to the previous Azure Container Apps revision, how to promote the previous Vercel deployment, why Flyway migrations are forward-only and the rule that a migration shipped in the launch release must be backward compatible with the previous app version, a database backup taken immediately before launch, and who decides to roll back. Rehearse the backend and frontend rollback once in the isolated environment. Depends on: the Story 7 Hetzner decision, which changes where the backend runs.
+- [ ] Rollback plan in `docs/RUNBOOK.md`: how to return core and AI to the previous Azure Container Apps revision, how to promote the previous Vercel deployment, why Flyway migrations are forward-only and the rule that a migration shipped in the launch release must be backward compatible with the previous app version, a database backup taken immediately before launch, and who decides to roll back. Rehearse the backend and frontend rollback once in the isolated environment. Depends on: the hosting decision in the audit fixes, which changes where the backend runs.
 - [ ] Launch-day watch: a short written plan for the first 48 hours (who watches which dashboard, alert thresholds, the registration switch, where feedback arrives) added to the runbook. Owner: staff the watch.
 - [ ] Owner: after launch, review the feedback channel and the issue templates in `.github/ISSUE_TEMPLATE` and decide what goes into the next roadmap round
+
+## Story 60: Native mobile apps, after the public launch
+
+Native apps are an option instead of Flutter (`DECISIONS.md`, 2026-12-14).
+
+- [ ] Owner: decide the platforms and toolkit for native apps, and confirm that the Flutter app in `mobile/` is removed (A-L4)
+- [ ] Remove the Flutter app, which embeds a YouTube player (A-L4)
+  - Where: `mobile/`, `AGENTS.md` stack list, `docs`.
+  - Depends on: the Owner decision above.
+  - Tests: CI passes with no reference to the folder.
+- [ ] Give native clients token responses and refresh by body or header, and skip CSRF only for requests that authenticate by header alone
+  - Where: core `controller/AuthController`, `config/SecurityConfig`.
+  - Depends on: the per device refresh token task (A-M7).
+  - Tests: both client types, and that a cookie request without a CSRF token is still refused.
+- [ ] Add stable error codes, an API version and a minimum app version
+  - Where: core error handling and controllers, `docs/SYSTEM_REFERENCE.md`.
+  - Tests: contract tests for the codes and the version answer.
+- [ ] Owner: create the store and push accounts, and decide on Google and Apple sign-in for the apps
+- [ ] Add ID token sign-in and push notifications, then build the first app screens (join, controller, playlists, add song)
+  - Where: core `security`, a new app folder.
+  - Depends on: the Owner tasks in this section, the token task and the error code task.
+  - Tests: sign-in and notification integration tests and the app's own tests.
 
 ## Story 34: Usage analytics, definition required
 
@@ -216,7 +448,6 @@ Core participant history/statistics and analytics difficulty research already ex
 - [ ] Story 41: tune source-match confidence using real submissions and route uncertain cases to manual review without rejecting niche tracks; define classifier/review tests with the approved thresholds
 - [ ] Story 24: add a gather-boundary per-source timeout and unit tests when the latency budget requires it; request-level timeouts already exist
 - [ ] Define curated metadata evidence fields, provenance, retention/refresh, access, and a Ready story with persistence/access/retention tests before populating metadataRaw
-- [ ] Flutter: replace embedded playback with official YouTube app/site link-out and test the DJ action; mobile remains deprioritized
 - [ ] Optional: removed-item exit motion beyond voice departure, with reduced-motion tests
 
 Genre enrichment and automatic Topic-upload upgrades are dropped. Pattern-based user moderation remains an unscoped future idea after usage/abuse data exists.
@@ -225,23 +456,12 @@ Genre enrichment and automatic Topic-upload upgrades are dropped. Pattern-based 
 
 Findings from the November 2026 audit that are not fixed yet. Each needs a task breakdown before work starts.
 
-- [ ] TOTP secret encryption at rest, and lockout on repeated wrong codes when confirming or disabling two-factor
-- [ ] JWT subject is the email and tokens cannot be revoked; move to the user id as subject plus a per-user token version
-- [ ] Multi-session refresh tokens; the current single stored token races when two tabs or devices refresh at once
 - [ ] Origin check on `/auth/refresh`
-- [ ] CI scanning (dependency, secret and code scanning), SHA-pinned actions, Dependabot, a protected production environment, and required status checks on `main` (none are required today)
 - [ ] Group join code strength and a per-IP limit on joining
-- [ ] The export, TURN and public-playlist endpoints are heavy and unpaginated
-- [ ] A shared four-thread scheduler runs game timers and the sweepers; separate them
 - [ ] Fast-tier AI errors read as "no answer" instead of an error
-- [ ] `leavePlayer` can overwrite a locked-in placement; needs a game-design decision first
-- [ ] The realtime hook triggers three GET requests per round event
-- [ ] A first-load session error that is not a 404 still says the game ended
 - [ ] The password check on `PATCH /api/users/me` has no dedicated rate limit
 - [ ] Replace the smoke test AI-reachability check (public health no longer calls AI)
 - [ ] Regenerate the API client after PR #404
-- [ ] The email-change and settings UI is untested
-- [ ] Verify Azure client-IP trust (Tomcat trusted proxies) after deploy; see the client-address note in `docs/DEV_SETUP.md`
 - [ ] Owner: update the privacy-policy retention text to match the retention sweepers
 - [ ] Owner: set a billing and budget alert on the pay-as-you-go Azure subscription
 - [ ] Input validation and injection task: in progress as uncommitted local work, tracked in Release 3
