@@ -31,6 +31,10 @@ killtree() {
 	if [ -n "${w:-}" ] && command -v taskkill >/dev/null 2>&1; then
 		taskkill //F //T //PID "$w" >/dev/null 2>&1 || true
 	else
+		local child
+		for child in $(pgrep -P "$1" 2>/dev/null); do
+			killtree "$child"
+		done
 		kill "$1" 2>/dev/null || true
 	fi
 }
@@ -44,6 +48,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 (
+	. ./scripts/use-project-java.sh
 	cd backend
 	set -a
 	. ./.env
