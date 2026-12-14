@@ -13,6 +13,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     globals: true,
+    // Node 25 and later define a localStorage global that hides the one from jsdom.
+    execArgv: ["--no-experimental-webstorage"],
     exclude: ["**/node_modules/**", "e2e/**"],
   },
 });
