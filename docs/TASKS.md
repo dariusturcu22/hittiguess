@@ -38,21 +38,28 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
   - Done when: an eight player game start stays clearly under the per-user request limit.
   - Depends on: the S-H1 task.
   - Tests: Vitest that an event causes no refetch and that chat follows the newest message after 50 messages; a Playwright case that counts API calls from lobby to the first turn and reproduces the burst before the fix.
-- [ ] Retry failed round timers (A-H3). One dispatcher reads the stored phase deadline until the transition commits and replaces the restart and resume timer copies. The abandon timer compares `zeroConnectedSince` (A-M12), and sweepers no longer share the game timer pool
+- [ ] Retry failed round timers (A-H3). One `DeadlineDispatcher` reads the stored phase deadline until the transition commits and replaces the three timer copies (`restartRoundTimer`, `rescheduleRoundTimer`, inline scheduling) and `GameSessionScheduler`. The abandon timer compares `zeroConnectedSince` (A-M12), and sweepers no longer share the game timer pool
   - Where: core `scheduling/GameSessionScheduler`, `SchedulingConfig`, `service/GameSessionService`.
   - Tests: a transition that fails once succeeds on retry; a stale abandon timer does nothing; a blocked sweeper does not delay a timer.
-- [ ] Reconnect dropped sockets (A-H4, F11, F10, F19). One shared realtime client refreshes the login before it reconnects, refetches when the page becomes visible or a deadline passes with no event, shows a reconnect banner, closes the song mesh socket on cleanup, resends the drag preview on connect, and offers song audio only after relay credentials load
-  - Where: `frontend/hooks/use-*-realtime.ts`, `use-song-mesh.ts`, `use-voice-mesh.ts`.
-  - Tests: Vitest for the refresh before reconnect and for each cleanup; Playwright that drops the socket, expires the access token and plays on.
+- [ ] Reconnect dropped sockets and unify realtime and mesh clients (A-H4, F11, F10, F19). One shared `RealtimeTransport` (replacing the five `websocketUrl()` clients) refreshes the login once in `beforeConnect` before it reconnects, refetches when the page becomes visible or a deadline passes with no event, shows a reconnect banner, and resends the drag preview on connect. Unify `use-voice-mesh.ts` and `use-song-mesh.ts` behind one `PeerAudioMesh` module that closes every socket on cleanup and offers song audio only after relay credentials load
+  - Where: `frontend/hooks/use-*-realtime.ts`, `use-song-mesh.ts`, `use-voice-mesh.ts`, `frontend/lib/`.
+  - Tests: Vitest for the single-flight refresh before reconnect, each cleanup, and both mesh adapters; Playwright that drops the socket, expires the access token and plays on.
 - [ ] Stop microphone and screen audio capture when the player leaves the group or the game, when the game ends and at logout (F3, F9). An empty `/api/groups/active` answer counts as no group
   - Where: `frontend/components/app-voice-sidebar.tsx`, the session page, `hooks/use-voice-mesh.ts`, `use-song-mesh.ts`.
   - Tests: Vitest with an empty answer, and one test per exit path that the tracks stop.
-- [ ] Do not pause the game when a DJ opens a second tab or device (F5). Only the tab or socket that held the capture can report it as lost
-  - Where: `frontend/components/active-session-widget.tsx`, `hooks/use-session-audio-share.ts`, the core audio status endpoint.
-  - Tests: a second tab without capture reports nothing; losing the real capture still pauses.
-- [ ] Show only current round data (F6, F7). Ignore link-out data for another round, and do not remove a timeline card before the new timeline arrives
+- [ ] Do not pause the game when a DJ opens a second tab or device (F5), and retry failed audio `OK` reports after a share test passes. Only the tab or socket that held the capture can report it as lost, and a failed `OK` report (such as HTTP 429) retries until the server moves out of `TESTING`
+  - Where: `frontend/components/active-session-widget.tsx`, `hooks/use-session-audio-share.ts`, `hooks/use-audio-share-test.ts`, the core audio status endpoint.
+  - Tests: a second tab without capture reports nothing; losing the real capture still pauses; a `429` on `OK` retries and unpauses the game.
+- [ ] Show only current round data (F6, F7). Ignore link-out data for another round, stop firing duplicate 409 link-out requests on each reveal, and do not remove a timeline card before the new timeline arrives
   - Where: the session page, `frontend/hooks/use-game-session-realtime.ts`, `components/gameplay/gameplay-timeline.tsx`.
-  - Tests: Vitest that reproduces the previous song on a DJ change and the vanishing card on a correct placement.
+  - Tests: Vitest that reproduces the previous song on a DJ change, the vanishing card on a correct placement, and zero duplicate link requests.
+- [ ] Fix game exit, rejoin, difficulty header, invite audio capability, and song-add transaction bugs found in five-player play:
+  - Do not send an abandoned or missing (`404`) session to an earlier game's results, make `leaveGame` leave the session and group atomically, and clear cached group lock and session state when rejoining by code so players join the next audio check.
+  - Show the active difficulty tier instead of an earlier custom playlist in the session header.
+  - Reuse the resolved song preview instead of running a second AI lookup inside an open database transaction in `PlaylistService.createSong`.
+  - Wait for group membership before sending the audio capability report after joining by invite link (`403`).
+  - Where: `frontend/app/(app)/sessions/[sessionId]/page.tsx`, `groups/[groupId]/page.tsx`, `app/(join)/groups/join/[inviteCode]/page.tsx`, core `service/GameSessionService`, `PlaylistService`, `model/mapper/SessionMapper`.
+  - Tests: integration tests for atomic leave and cached preview reuse without a transaction hold; Vitest and Playwright for abandoned exit, rejoin into audio check, difficulty header, and invite capability reporting.
 - [ ] Keep loaded screens when a background refetch fails (F4). Show the error only with no data or on 403 and 404, do not retry 4xx answers, and do not say the game ended on a first load error that is not a 404
   - Where: the lobby and session pages, `frontend/components/providers.tsx`.
   - Tests: Vitest for a failed refetch with cached data, a first load 500 and a 429.
@@ -62,9 +69,13 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [ ] Keep audio levels out of page state (F8). Draw the sound bars on the canvas without re-rendering the game page, and memoize the realtime functions
   - Where: `frontend/hooks/use-audio-levels.ts`, `use-game-session-realtime.ts`, `components/gameplay/game-pieces.tsx`, the session page.
   - Tests: a render count test that the page does not re-render while levels change.
-- [ ] Fix controls that cannot be used now (audit UI, phone and theme blockers): the Join playlist popup opens off screen, Edit playlist and Explore overflow on phones, the import source cards break, saved title colors vanish in the light theme, Cards to win accepts values the server rejects, and counts read "1 minutes" and "1 members"
-  - Where: `frontend/app/(app)/playlists`, `explore`, `history`, the lobby settings, `app/(join)`.
-  - Tests: Playwright at 390 px with no horizontal overflow on each screen, and Vitest for the minimum value, the server message and the plurals.
+- [ ] Fix controls that cannot be used now (audit UI, viewport, and theme blockers):
+  - On desktop laptops (`1280x600` to `1366x768`), keep the title and artist guess fields reachable without hidden scrolling, and keep `FitText` on the DJ card at `12px` or larger (`V23`, `V24`).
+  - Fix landing cards overlapping at `768` to `1027px` (`V1`), `verify-email` showing `"Verifying..."` with no token, and `not-found.tsx` crowding and overflowing inside `(app)` (`V34`).
+  - Fix off-screen or overflowing dialogs, popovers, and forms at `320` to `1024px`: Join playlist popup, NavUser account menu (`V35`), LobbyLauncher (`V36`), Export cards dialog (`V37`), Delete account footer (`V38`), Playlist invite/members popovers (`V39`), Edit playlist side panel below `1150px` (`V12`), Explore `grid-cols-4` (`V29`), Import from playlist (`V14`), Add song search on landscape phones (`V15`), Fetch details button (`V40`), Edit song `items-center` top-clipping (`V17`), Playlist detail landscape height (`V5`, `V7`), admin rail hidden links (`V6`), and admin reports/recheck/queue clipping (`V28`, `V31`, `V32`, `V33`).
+  - Fix saved title colors vanishing in light theme, `Cards to win` accepting values the server rejects, and singular counts (`"1 minutes"`, `"1 members"`).
+  - Where: `frontend/app/(marketing)/(landing)/landing.css`, `verify-email/page.tsx`, `not-found.tsx`, `components/gameplay/fit-text.tsx`, `components/nav-user.tsx`, `components/lobby-launcher.tsx`, `components/app-sidebar.tsx`, `app/(app)/playlists/**`, `explore`, `history`, `sessions/[sessionId]`, `admin/**`, the lobby settings, `app/(join)`.
+  - Tests: Playwright at `320`, `390`, `768`, `844x390`, `1280x650`, and `1440` with no horizontal overflow or clipped controls, and Vitest for minimum values, server errors, `FitText` floor, and plurals.
 - [ ] Fix drag and keyboard placement (F15). A cancelled pointer is not a drop, the timeline edge scrolls while the finger rests, and a card moved by arrow keys keeps focus
   - Where: the session page, `frontend/components/gameplay/gameplay-timeline.tsx`.
   - Tests: Vitest for pointer cancel and repeated arrow presses.
@@ -135,9 +146,15 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [ ] Fix audit security finding S-L7 and S-L8, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Pool AI database connections and order the duplicate search by distance before the joins (A-L1, A-L2)
-  - Where: `ai/app/dedup`, `ai/app/usage/recorder.py`, `ai/app/metadata/sources/pace_state.py`.
-  - Tests: pytest for the pool and the unchanged search results, with an `EXPLAIN` that shows the vector index.
+- [ ] Pool AI database connections and order the duplicate search by distance before the joins (A-L1, A-L2). Share one pooled `CoreDbClient` (and outage backoff) across `dedup`, `usage`, and `pace_state.py`, share one pooled `httpx.Client` in `http_retry.py`, share `MediaWikiClient` between `wikidata.py` and `wikipedia.py`, and replace untyped candidate dicts in `ai/app/metadata/` with Pydantic models
+  - Where: `ai/app/dedup`, `ai/app/usage/recorder.py`, `ai/app/metadata/sources`, `ai/app/metadata/verification.py`, `ai/app/metadata/service.py`.
+  - Tests: pytest for the pool, backoff, typed candidates, and unchanged search results, with an `EXPLAIN` that shows the vector index.
+- [ ] Consolidate backend song import intake, user/playlist ownership, and lightweight membership checks:
+  - Unify `BulkImportService` and `PlaylistImportJobService` into one `SongImportIntake` module with idempotent `INSERT ... ON CONFLICT DO NOTHING` playlist linking (removing `playlistLinkLock` and `SongResolutionService`), and batch `PipelineJobRepository.cancelWaitingJobsOfRuns`.
+  - Move playlist lifecycle methods from `UserService` to `PlaylistService`, delegate account-deletion group cleanup to `GroupService`, extract `InviteCodeGenerator`, drop nullable test constructors and hardcoded `50` admission limits, and use `requireCurrentUserMembership` in `GroupController.getVoiceTurnCredentials`.
+  - Unify `GroupPresenceRegistry`/`GroupSessionEventListener` with `SessionPresenceRegistry`/`SessionSessionEventListener` (checking open sockets under the group lock, `A-M3`) and persist `patient_year` on `pipeline_runs` to end `pending_imports` dual-writes and SQL string `.replace()` in `AdminSongCatalogRepository`.
+  - Where: core `service/BulkImportService`, `PlaylistImportJobService`, `PlaylistImportService`, `SongResolutionService`, `UserService`, `PlaylistService`, `GroupService`, `GroupController`, `websocket/`, `pipeline/PipelineJobRepository`, `AdminSongCatalogRepository`.
+  - Tests: existing unit and integration suites pass, plus tests for concurrent playlist linking, user deletion group handoff, and multi-socket presence.
 - [ ] Start core when the analytics database is down (A-L3)
   - Where: core `analytics/AnalyticsDataSourceConfig`.
   - Tests: an integration test that starts with that database unreachable.
@@ -154,49 +171,45 @@ Keep the logo, colors, fonts and flat offset shadow. Rebuild the layout, the sha
   - Tests: each mockup renders at its width with no overflow.
 - [ ] Owner: approve the mockups and the darker light theme shades that reach AA contrast
   - Depends on: the mockup task.
-- [ ] Define design tokens: six type sizes, 4 px spacing steps, three radii, two shadows, three breakpoints, AA contrast in both themes
-  - Where: `frontend/app/globals.css`, `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+- [ ] Define design tokens: six type sizes (`12px` minimum for UI text, `16px` mobile input floor, `16px` body copy in `rem`), unitless `line-height` scale (`1.15-1.2` display headings, `1.4+` wrapping text), descending heading sizes (`h1` > `h2` > `h3`), `em` letter spacing, `60ch-75ch` prose measure, `tabular-nums` on timers, counters, and tables, true `--font-mono`, resolved `kanit` font usage (drop unused or wire intentionally), no synthetic bold or italic on Bungee and Space Grotesk, 4 px spacing steps, three radii, two shadows, three breakpoints, AA contrast in both themes (including placeholders, footer text, and light-theme buttons), and `--ease-out` / `--ease-drawer` motion tokens
+  - Where: `frontend/app/globals.css`, `frontend/app/layout.tsx`, `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Depends on: the Owner approval above.
-  - Tests: a contrast test for every text and background token pair.
-- [ ] Build one shared set of components: Button, Input with a visible focus ring, Card, Tabs, Dialog or Sheet, Popover, Menu, PageHeader, PageContainer, EmptyState, ListRow. Targets are at least 24 px, 44 px for touch, and motion respects the reduced motion setting (F18)
-  - Where: `frontend/components/ui`, merging `components/shadcn/button.tsx` into it.
+  - Tests: a contrast test for every text and background token pair, plus CSS token checks.
+- [ ] Build one shared set of components: Button (wrapping when width-constrained, no `whitespace-nowrap` overflow), Input with a visible `:focus-visible` ring and forced-colors `outline-transparent` fallback, Card (`minmax(0, 1fr)` header), Tabs, Dialog/Sheet/Popover/Menu with `inert`, focus trap/return, Escape, and trigger `transform-origin`, PageHeader, PageContainer, EmptyState, ListRow, and shared `api-error.ts` + `download.ts`. Targets are at least 24 px (`44 px` for touch), icon-only controls have `aria-label`, truncated values have a full-text fallback, animations stay GPU-only and under `300 ms` (no `transition-all`, no `width`/`height`/`left`/`top` transitions, `prefers-reduced-motion` honored including `tw-animate-css`), and spacing uses logical CSS properties
+  - Where: `frontend/components/ui`, `frontend/lib/`, merging `components/shadcn/button.tsx` into it.
   - Depends on: the design tokens task.
-  - Tests: Vitest per component for variants, focus and reduced motion.
-- [ ] Rebuild the app shell (F2). Phones get a bottom bar instead of both side rails and voice in a sheet, use `h-dvh`, one labeled icon set, and a slim away bar that shows minutes and seconds
-  - Where: `frontend/app/(app)/layout.tsx`, `components/app-sidebar.tsx`, `app-voice-sidebar.tsx`, `active-session-widget.tsx`.
+  - Tests: Vitest per component for variants, focus, accessible names, Escape, and reduced motion.
+- [ ] Rebuild the app shell (F2). Add `<main id="main">` and a Skip to content link, wrap primary nav in `<nav aria-label="Primary">` with `aria-current="page"`, export per-route `<title>` metadata (`title.absolute` on `/`), set `viewportFit: "cover"` and `scroll-padding-block-start`, keep visible scroll cues on inner scroll boxes instead of global `scrollbar-width: none`, replace `100vw` widgets, remove infinite `LogoBars` animation from persistent chrome, add a "How to play" help entry, and give phones a bottom bar instead of both side rails and voice in a sheet (`h-dvh`, one labeled icon set, slim away bar)
+  - Where: `frontend/app/(app)/layout.tsx`, `app/layout.tsx`, `app/globals.css`, `components/app-sidebar.tsx`, `app-voice-sidebar.tsx`, `active-session-widget.tsx`, `components/logo.tsx`, `components/nav-user.tsx`.
   - Depends on: the shared components task.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild playlists, Explore, playlist detail, edit, add song and song detail on one library layout with one scroll per page
+- [ ] Rebuild playlists, Explore, playlist detail, edit, add song and song detail on one library layout with one scroll per page: fix `min-h-full` centering so tall song forms never top-clip, make Explore and Edit grids responsive, fix DOM/visual button order on Edit (`Save` before `Cancel`), move secondary header actions past 3 into a menu, bind labels and `aria-label`s on search/color/switch/member-grant controls, and add `role="progressbar"` on import
   - Where: `frontend/app/(app)/playlists`, `explore`.
   - Depends on: the shared components and app shell tasks.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild the import flow as one step shell with a fixed width and top
-  - Where: `frontend/app/(app)/playlists/[playlistId]/import`.
-  - Depends on: the shared components and app shell tasks.
-  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild history and settings, with rows as cards on phones
+- [ ] Rebuild history and settings, splitting `settings/page.tsx` into four section cards, adding `<caption>`, `text-end`, and `tabular-nums` on history columns, capping settings prose at `60ch`, and setting `autocomplete`, `inputmode`, `noValidate`, and `aria-invalid` on profile/2FA forms
   - Where: `frontend/app/(app)/history`, `settings`.
   - Done when: the email change and settings forms have tests.
   - Depends on: the shared components and app shell tasks.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild the lobby and audio check without the scaled `GameStage`: a centered player grid, one menu per player, a waiting line for guests, an unread chat mark
-  - Where: `frontend/app/(app)/groups`, `components/audio-check`.
+- [ ] Rebuild the lobby and audio check without the scaled `GameStage`: extract `LobbyModel`, replace the 5 popup booleans with one `LobbyPanel` state, remove the duplicate `useGetGroup` fetch, stop `.lobby-float` motion on interactive cards, keep visible button text inside `aria-label` (WCAG 2.5.3), center the player grid, one menu per player, a waiting line for guests, and an unread chat mark with `role="log"`
+  - Where: `frontend/app/(app)/groups`, `components/audio-check`, `components/group-chat-overlay.tsx`.
   - Done when: every control is usable on a phone, which the semi-remote mode needs.
   - Depends on: the shared components and app shell tasks.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild the game screen for desktop and tablet with fixed places for card, timeline, action and guesses, and one large status and timer area. Countdowns animate smoothly and stop during a pause (F13), the round intro ends at its deadline (F14), and the pause overlay is opaque
-  - Where: `frontend/app/(app)/sessions/[sessionId]`, `components/gameplay`.
+- [ ] Rebuild the game screen for desktop and tablet with fixed places for card, timeline, action and guesses, and one large status and timer area. Extract headless `SessionBoardModel`, `useWindowPointerDrag`, and role stages; add single-pointer clickable gap targets for placement and keyboard + button support for betting (WCAG 2.1.1, 2.5.7); fix live regions (persistent `role="status"` and keep `RoundIntro` tick outside the live region); remove infinite `.gameplay-wobble`; drive drag, countdown ring, and sub-300ms 3D reveal on the GPU without per-frame React state; use `font-sans tabular-nums` clocks and `FitText` `>= 12px`; animate countdowns smoothly and stop during pause (F13); end round intro at deadline (F14); make pause overlay opaque with `inert` background
+  - Where: `frontend/app/(app)/sessions/[sessionId]`, `components/gameplay`, `components/audio-check/audio-pause-overlay.tsx`.
   - Depends on: the shared components and app shell tasks.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild the results screen with one clear winner and a message when nobody guessed
+- [ ] Rebuild the results screen with `FINAL RANKING` first in DOM, `shrink-0` on avatars, `tabular-nums` on scores, one clear winner, and a message when nobody guessed
   - Where: `frontend/app/(app)/sessions/[sessionId]/results`.
   - Depends on: the shared components and app shell tasks.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Unify the public, auth, invite, 404 and error pages under one header and heading style
-  - Where: `frontend/app/(marketing)`, `app/(join)`, `not-found.tsx`, `error.tsx`.
+- [ ] Unify the public, auth, invite, 404 and error pages under one header and heading style: use `margin-inline-start` on landing `.hero-timeline` for RTL, `min-h-dvh`, `70ch` prose cap and `text-pretty` on `/about` and `/credits`, typographic punctuation and natural-case CSS headings, `<html dir="ltr">` and `<bdi>` around user names/URLs, `<Link>` navigation and bound labels on `(join)` pages, and fix `not-found.tsx` header spacing
+  - Where: `frontend/app/(marketing)`, `app/(join)`, `app/layout.tsx`, `not-found.tsx`, `error.tsx`, `global-error.tsx`.
   - Depends on: the shared components and app shell tasks.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild the admin pages with card rows on phones
+- [ ] Rebuild the admin pages with card rows on phones, `overflow-x-auto` on wide tables, `@max-3xl:contain-none` and `min-w-0` on reports, responsive stage grids on backfill queue, and `tabular-nums` on counts
   - Where: `frontend/app/(app)/admin`.
   - Depends on: the shared components and app shell tasks.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
@@ -206,8 +219,8 @@ Keep the logo, colors, fonts and flat offset shadow. Rebuild the layout, the sha
 One room: a TV shows the timeline, phones are controllers with arrow buttons, and a separate device plays the music on YouTube (`DECISIONS.md`, 2026-12-14).
 
 - [ ] Owner: agree the rules of the semi-remote mode with an agent, then record them in `DECISIONS.md` and `GAME_DESIGN.md` and set story 59 to Ready. Open points: who moves the card, whether the DJ device belongs to a player, guesses and bets on phones, pairing, player limits, disconnects, and whether the unused game start routes stay (A-M10)
-- [ ] Split `GameSessionService` into session start, round engine, presence and audio pause, and guessing, and drop the test-only constructors (A-M9). No behavior change
-  - Where: core `service/GameSessionService`, `GroupService`.
+- [ ] Split `GameSessionService` into session start, round engine, presence and audio pause (behind a `PlayMode` policy), and guessing, remove `@Lazy self`, `GameSessionStartListener`, and pass-through `cancelAudioCheck`, and drop the test-only constructors (A-M9). No behavior change
+  - Where: core `service/GameSessionService`, `GameSessionStartListener`, `GroupService`.
   - Depends on: the round timer task (A-H3).
   - Tests: the existing suite passes and each new module has unit tests.
 - [ ] Remove the game start and presence routes no client calls, unless the rules keep them (A-M10)
@@ -391,7 +404,7 @@ Story 7 holds the cost alerts and the cost-control test; the load test, admissio
 ## Release 5: Product polish
 
 - [x] Owner: decide the mobile scope for launch. Recorded in `DECISIONS.md` (2026-12-14): playing in the remote mode is desktop only, everything else works on phones.
-- [ ] Show a notice on phone-sized screens before a remote mode game starts, with the supported browsers, and record the phone scope in `GAME_DESIGN.md`. The other phone layouts are story 58. Tests: the notice shows at 390 px and not at 1440 px.
+- [ ] Show a notice on phone-sized screens before a remote mode game starts (including on the group invite join page), with the supported browsers, and record the phone scope in `GAME_DESIGN.md`. The other phone layouts are story 58. Tests: the notice shows at 390 px and not at 1440 px.
 - [ ] Onboarding: a "How to play" screen reachable from the landing page and the lobby that explains a round, tokens and betting, the DJ role and the audio check, plus a first-run prompt for new accounts that opens it once. Needs a mockup and copy in `FRONTEND_CONTENT.md` first. Tests: the prompt appears once per account and can be dismissed.
 - [ ] Empty, loading, and error states: audit every list and page (playlists, explore, search, history, groups, import, admin) for all three states using `phantom-empty-state` and the shared alert style, and fix those missing. Tests: each page renders its empty and error state.
 - [ ] Accessibility pass: keyboard-only play-through of sign-up, playlist creation, lobby, a full game and results; a keyboard alternative for dragging a card onto the timeline; focus trapping and return in dialogs; live regions for phase changes, countdowns and results; AA contrast in both themes; reduced-motion respected everywhere; names and roles on icon-only buttons. Add axe checks to the Playwright specs for every route and fix findings. 
