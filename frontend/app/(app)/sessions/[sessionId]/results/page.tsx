@@ -80,7 +80,7 @@ function summarizeResults(
   return {
     winnerLine: winnerHeadline(ranking),
     rankingLines: ranking.map(
-      (player, index) => `${player.rank ?? index + 1}. ${nameOf(player.displayName)} - ${player.cardCount ?? 0} cards`,
+      (player, index) => `${player.rank ?? index + 1}. ${nameOf(player.displayName)}: ${player.cardCount ?? 0} cards`,
     ),
     artistsLines: mostArtistsGuessed.map(
       (entry, index) => `${entry.rank ?? index + 1}. ${nameOf(entry.displayName)}: ${entry.value ?? 0}`,

@@ -54,8 +54,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
             </h1>
           </div>
           <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
-            An unexpected error occurred while rendering this page. You can try reloading the
-            component or returning to the home screen.
+            Something went wrong loading this page. Try again, or go back home.
           </p>
           {error?.digest && (
             <p className="text-xs font-mono text-muted-foreground bg-muted py-1.5 px-3 rounded-lg inline-block">

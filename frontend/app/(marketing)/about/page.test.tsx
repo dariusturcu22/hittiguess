@@ -23,22 +23,22 @@ describe("AboutPage", () => {
 
     expect(
       screen.getByText(
-        /The designated DJ plays the mystery song on YouTube without revealing the title or artist to the group\./i
+        /The DJ plays the song on YouTube without showing the title or artist\./i
       )
     ).toBeDefined();
     expect(
       screen.getByText(
-        /The active player listens to the track and places the card on their timeline where they believe the release year belongs\./i
+        /The active player listens and places the card on their timeline where they think the release year fits\./i
       )
     ).toBeDefined();
     expect(
       screen.getByText(
-        /Other players can wager a token on where they think the track belongs before the year is revealed\./i
+        /Other players can bet a token on a different spot before the year is revealed\./i
       )
     ).toBeDefined();
     expect(
       screen.getByText(
-        /The true release year is revealed, correct timeline placements and token bets score points, and the turn passes to the next player\./i
+        /The release year is revealed\. Correct placements and winning bets earn cards, and the turn passes to the next player\./i
       )
     ).toBeDefined();
   });

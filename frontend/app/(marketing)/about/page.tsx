@@ -15,27 +15,27 @@ export const metadata = {
 const LOGO_BAR_WIDTH_PIXELS = 4;
 
 const ROUND_RULES_SENTENCES = [
-  "The designated DJ plays the mystery song on YouTube without revealing the title or artist to the group.",
-  "The active player listens to the track and places the card on their timeline where they believe the release year belongs.",
-  "Other players can wager a token on where they think the track belongs before the year is revealed.",
-  "The true release year is revealed, correct timeline placements and token bets score points, and the turn passes to the next player.",
+  "The DJ plays the song on YouTube without showing the title or artist.",
+  "The active player listens and places the card on their timeline where they think the release year fits.",
+  "Other players can bet a token on a different spot before the year is revealed.",
+  "The release year is revealed. Correct placements and winning bets earn cards, and the turn passes to the next player.",
 ];
 
 const CORE_VALUES = [
   {
     title: "100% Free Forever",
     description:
-      "There are no paywalls, subscription fees, premium tiers, or microtransactions. The full game is accessible to all players without cost.",
+      "No paywalls, subscriptions, or paid tiers. Every feature is free for everyone.",
   },
   {
     title: "Fully Open Source",
     description:
-      "The source code for both services and the web client is publicly available under the MIT licence. Anyone can inspect how the game works or self-host it.",
+      "Both backend services and the web app are open source under the MIT licence. You can read the code or host your own instance.",
   },
   {
     title: "No Ads or Trackers",
     description:
-      "We operate zero commercial advertisements, zero analytics trackers, and zero third-party profiling cookies. Browser storage is strictly limited to essential sessions and preferences.",
+      "No ads, no analytics trackers, and no third-party profiling cookies. Browser storage holds only your session and preferences.",
   },
 ];
 
@@ -70,14 +70,11 @@ export default function AboutPage() {
             About hittiguess
           </h1>
           <p className="text-lg text-foreground font-medium leading-relaxed">
-            hittiguess is a multiplayer music guessing game inspired by Hitster. Players listen to
-            songs spanning iconic hits, niche gems, and forgotten classics, estimate the release
-            year, and build a personal chronological timeline.
+            hittiguess is a multiplayer music guessing game inspired by Hitster. Listen to tracks
+            from any era or genre, guess when each one came out, and build a timeline.
           </p>
           <p className="text-muted-foreground leading-relaxed">
-            The game is crafted specifically for friend groups. Whether gathered around a table in
-            the same room or hanging out remotely over integrated voice and text chat, hittiguess
-            delivers a cooperative and competitive musical trivia experience without cumbersome setup.
+            Play with friends around a table or online using built-in voice and text chat.
           </p>
         </section>
 
@@ -86,9 +83,6 @@ export default function AboutPage() {
             <h2 className="font-display text-2xl font-bold text-foreground">
               How a Round Works
             </h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Gameplay is straightforward and quick to learn.
-            </p>
           </div>
           <div className="grid grid-cols-1 gap-4">
             {ROUND_RULES_SENTENCES.map((sentence, index) => {
@@ -114,7 +108,7 @@ export default function AboutPage() {
               Free, Open Source, and Private
             </h2>
             <p className="text-sm text-muted-foreground mt-1">
-              Built as a public utility and party game, not a data-harvesting business.
+              A free party game with no data harvesting.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -140,14 +134,11 @@ export default function AboutPage() {
           </div>
           <div className="p-6 rounded-2xl border border-border bg-card shadow-sm space-y-4">
             <p className="text-foreground leading-relaxed">
-              hittiguess is developed by Darius Turcu and open-source contributors on GitHub. It
-              started as a passion project to bring the tactile fun of music timeline board games
-              into a polished digital experience that friends can play anywhere.
+              Darius Turcu and open-source contributors build hittiguess on GitHub. It brings music
+              timeline board games online so friends can play together from anywhere.
             </p>
             <p className="text-muted-foreground leading-relaxed text-sm">
-              The project is completely transparent and community-driven. You can explore the source
-              code, review the technical documentation, report issues, or suggest new song playlists
-              on GitHub.
+              You can read the code, check the docs, report bugs, or suggest playlists on GitHub.
             </p>
             <div className="pt-2 flex flex-wrap gap-4">
               <a

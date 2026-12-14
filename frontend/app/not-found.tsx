@@ -6,7 +6,7 @@ import { PublicFooter } from "@/components/public-footer";
 const LOGO_BAR_WIDTH_PIXELS = 4;
 
 export const metadata = {
-  title: "404 - Page Not Found | hittiguess",
+  title: "404: Page Not Found | hittiguess",
   description: "The page you are looking for does not exist or has been moved.",
 };
 
@@ -46,8 +46,7 @@ export default function NotFound() {
             </h1>
           </div>
           <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
-            The page you are looking for does not exist, has been removed, or is temporarily
-            unavailable.
+            This page doesn&apos;t exist or may have moved.
           </p>
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
