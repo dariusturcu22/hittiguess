@@ -4,11 +4,36 @@ Only unfinished work belongs here. [PROJECT_STATE.md](PROJECT_STATE.md) defines 
 
 ## How to pick the next task
 
-Read the sections top to bottom. The next task is the first unticked `- [ ]` item that is not skipped. Skip every item that starts with `Owner:` (it needs a decision, an account, or a manual step from the project owner), every section whose heading starts with `In progress` (another session owns that branch), and any item whose `Depends on:` line names work that is still unticked. Tick the item in the same pull request as the work. Sections run in dependency order: catalog accuracy, gameplay checks, production operations, and finally the Release sections that gate the public launch.
+Read the sections top to bottom. The next task is the first unticked `- [ ]` item that is not skipped. Skip every item that starts with `Owner:` (it needs a decision, an account, or a manual step from the project owner), every section whose heading starts with `In progress` (another session owns that branch), and any item whose `Depends on:` line names work that is still unticked. Tick the item in the same pull request as the work. Sections run in dependency order: agent setup and release audit, catalog accuracy, gameplay checks, production operations, and finally the Release sections that gate the public launch.
 
 Sub-bullets (`Where`, `Done when`, `Depends on`, `Tests`) belong to their task and are not separate tasks. Every task is meant to be doable by one agent alone from its text; when it is not, fix the text first.
 
 Feature work requires a Ready story and tasks checked against current code. Story 34 replaces the existing abuse-event log stubs with analytics writes; it does not change enforcement.
+
+## Agent setup and release audit
+
+- [x] Run the dev scripts and frontend tests on macOS
+  - Where: `Makefile`, `scripts/dev.sh`, `scripts/use-project-java.sh`, `frontend/vitest.config.ts`, `docs/DEV_SETUP.md`.
+  - Done when: `make dev` starts all services on macOS with JDK 25, and stopping it also stops the child processes.
+  - Tests: the frontend Vitest suite passes on a Node version with a built-in `localStorage`, and `bash -n scripts/dev.sh` passes.
+- [ ] Set the working rules for agents
+  - Where: `CLAUDE.md`, `AGENTS.md`.
+  - Done when: `CLAUDE.md` loads `AGENTS.md` through an `@AGENTS.md` import and no longer says that Claude Code reads it without one; `AGENTS.md` states how agents work with the owner and stays under 24,000 bytes.
+  - Tests: a new Claude Code session in the repository lists `AGENTS.md` among its loaded instructions.
+- [ ] Set up the local handoff between Claude and Antigravity
+  - Where: the untracked `.handoff/` folder, described in `.handoff/README.md`.
+  - Tests: tests for the handoff tooling, covering a handoff in each direction.
+- [ ] Install the agent skills the owner has approved
+  - Tests: each installed skill appears in the agent's skill list and loads.
+- [ ] Add an app verification skill that starts the app and checks a change in the running app
+  - Tests: one run of the skill against the local stack.
+- [ ] Release audit: architecture
+- [ ] Release audit: security
+- [ ] Release audit: bugs, including the rate limit hit at game start
+- [ ] Release audit: UI at desktop and phone widths
+- [ ] Write the release audit findings as tasks in this file
+  - Done when: each finding has a task with its location, a done condition and its tests; each bug task lists a test that reproduces the bug.
+  - Depends on: the four release audit tasks above.
 
 ## Story 55: Catalog accuracy
 

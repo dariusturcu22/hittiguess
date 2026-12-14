@@ -4,7 +4,7 @@
 
 ## Where the project stands
 
-The game, the pre-game audio check, the catalog pipeline with its admin console, voice and text chat, game history, account settings with two-factor authentication, and the production deployment (Vercel, Azure Container Apps, Neon) are built and live. The app is open to anyone. The remaining work falls into three groups, in this order.
+The game, the pre-game audio check, the catalog pipeline with its admin console, voice and text chat, game history, account settings with two-factor authentication, and the production deployment (Vercel, Azure Container Apps, Neon) are built and live. The app is open to anyone. The agent setup and release audit batch in TASKS.md comes first. The rest of the remaining work falls into three groups, in this order.
 
 ## Release milestone
 
