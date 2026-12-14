@@ -1437,6 +1437,14 @@ Why: the game is played in person, so many players share one address, and a sing
 
 ---
 
+## 2026-11-13 | Request body cap, search bounds, and request validation
+
+Decision: the core service refuses any request body over 1 MB with 413 in `RequestBodySizeLimitFilter`, ahead of security and rate limiting, and caps multipart uploads at 512 KB per file and 1 MB per request. Every request record with constraints is validated with `@Valid`, with maximum lengths on text and maximum sizes on lists. Catalog search escapes `%`, `_` and the escape character, needs at least 2 characters for a keyword and at most 200 in total, and returns at most 50 songs. Guesses are capped at 255 characters in `GameSessionService` because STOMP payloads skip `@Valid`, and `GuessMatcher` returns early when the lengths differ by more than its edit budget. YouTube links are accepted only over `http` or `https` on YouTube hosts, and internal or private addresses are refused in core and in the AI service. The password minimum stays at 6 characters.
+
+Why: Tomcat applies no size limit to JSON bodies, so one request could hold megabytes of memory per thread. An unescaped `%` turned a keyword search into a full catalog listing. A guess longer than the 255-character column failed with 500, and the edit-distance matrix grew with the square of the guess length. Link fields went to the AI service and to YouTube unchecked, so a crafted link could point the services at internal addresses. The largest legitimate body, an admin seeding request of 1000 ordinary YouTube links, is under 100 KB.
+
+---
+
 ## 2026-12-14 | Semi-remote play mode for one room, and native apps as a mobile option
 
 Decision: a new semi-remote play mode serves people in one room. A presenter device on a TV shows the timeline. Phones are controllers that move the card with arrow buttons instead of dragging. A separate DJ device plays the music on YouTube. There is no screen or audio sharing. The existing remote mode stays desktop only for playing. Phones must support everything else, such as finding and joining playlists and adding songs. Native mobile apps are an option instead of Flutter.
