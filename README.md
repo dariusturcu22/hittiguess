@@ -1,18 +1,18 @@
 # hittiguess
 
-A multiplayer music guessing game, inspired by Hitster. Players hear a song, guess when it was released, and place it on a chronological timeline.
+`hittiguess` is a multiplayer music guessing game inspired by Hitster. Players hear a song, guess its release year, and place it on a chronological timeline.
 
-This is `main`, the active branch and the version running in production: the two-service architecture and full feature set described in [AGENTS.md](AGENTS.md) and [docs/](docs/). The earlier, simpler version of the app is frozen on `legacy`. See that branch's own README for what it is and how to run it.
+`main` is the active branch and runs in production with the two-service architecture and feature set in [AGENTS.md](AGENTS.md) and [docs/](docs/). `legacy` holds the frozen earlier version; see that branch's README for details.
 
 ## Docs
 
-Start with [AGENTS.md](AGENTS.md). It links out to the product vision, game design, technical architecture, the story backlog, and the task list.
+Start with [AGENTS.md](AGENTS.md). It links to the product vision, game design, architecture, story backlog, and task list.
 
 ## Running locally
 
 ### Everything at once
 
-Copy `backend/.env.example` to `backend/.env`, `ai/.env.example` to `ai/.env`, and `frontend/.env.example` to `frontend/.env.local`, filling in real values, then set up the AI service's virtualenv from its lockfile (`cd ai && uv sync --locked --extra dev`) and run `npm install` in `frontend/`. After that, one command starts Postgres, the backend, the AI service, and the frontend together:
+Copy `backend/.env.example` to `backend/.env`, `ai/.env.example` to `ai/.env`, and `frontend/.env.example` to `frontend/.env.local`, then fill in real values. Install the AI virtualenv from its lockfile (`cd ai && uv sync --locked --extra dev`) and run `npm install` in `frontend/`. Then start Postgres, the backend, the AI service, and the frontend together:
 
 ```bash
 make dev
@@ -25,7 +25,7 @@ make dev
 .\scripts\dev.ps1
 ```
 
-Ctrl+C stops the backend, AI service, and frontend; the database containers keep running (`docker compose -f backend/docker-compose.yml down` to stop them too).
+Press Ctrl+C to stop the backend, AI service, and frontend. Database containers keep running until you stop them with `docker compose -f backend/docker-compose.yml down`.
 
 Ports:
 
@@ -46,7 +46,7 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Needs Java 25 and a Postgres instance, either `docker-compose up -d` or your own. Copy `backend/.env.example` to `backend/.env` and fill in real values, or otherwise get its variables into your environment before running.
+Needs Java 25 and a Postgres instance (`docker-compose up -d` or your own). Copy `backend/.env.example` to `backend/.env` and fill in real values, or load those variables into your environment before running.
 
 AI service:
 
@@ -68,4 +68,4 @@ npm run dev
 
 Copy `frontend/.env.example` to `frontend/.env.local` and point `NEXT_PUBLIC_API_URL` at the backend.
 
-The `mobile/` Flutter app is standalone and doesn't connect to the backend.
+The `mobile/` Flutter app is standalone and does not connect to the backend.

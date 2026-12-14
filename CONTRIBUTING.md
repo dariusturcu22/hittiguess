@@ -1,17 +1,17 @@
 # Contributing to hittiguess
 
-hittiguess is a multiplayer music guessing game with a Spring Boot core backend, a Python/FastAPI AI microservice, and a Next.js frontend. This document covers how to get the project running locally, how the branch and pull request workflow works, and how to pick up a piece of work from the task list.
+`hittiguess` is a multiplayer music guessing game with a Spring Boot core backend, a Python/FastAPI AI microservice, and a Next.js frontend.
 
 ## Local setup
 
-Clone the repository and check out `main`, the active branch. `legacy` is a frozen earlier version; see the root `README.md` for what each branch is.
+Clone the repository and check out `main`, the active branch. `legacy` is a frozen earlier version; see the root `README.md` for details.
 
-You'll need:
+Requirements:
 
-- Java 25, for the core backend
-- Python, for the AI microservice
-- Node.js, for the frontend
-- Docker, for the local Postgres container
+- Java 25 for the core backend
+- Python for the AI microservice
+- Node.js for the frontend
+- Docker for the local Postgres container
 
 Copy the example environment files and fill them in:
 
@@ -21,15 +21,15 @@ cp ai/.env.example ai/.env
 cp frontend/.env.example frontend/.env.local
 ```
 
-See "Secrets and API keys" below for what values each of these actually needs.
+See "Secrets and API keys" below for the required values.
 
-The core service seeds reusable local test accounts outside Production. See [docs/DEV_SETUP.md](docs/DEV_SETUP.md#test-accounts) for their credentials and the end-to-end test setup.
+Outside Production, the core service seeds reusable local test accounts. See [docs/DEV_SETUP.md](docs/DEV_SETUP.md#test-accounts) for their credentials and the end-to-end test setup.
 
-`ai/.env.example` lists every environment variable the AI microservice's codebase reads, including ones tied to sources and providers that are not part of the current pipeline (Discogs, DeepInfra, Wikidata/Wikipedia bot logins, various spike-only providers). You do not need values for any of those to run the app locally; leave them blank.
+`ai/.env.example` lists every environment variable the AI microservice reads, including variables for sources and providers outside the current pipeline (Discogs, DeepInfra, Wikidata/Wikipedia bot logins, and spike-only providers). Leave those blank to run locally.
 
-Once both `.env` files are filled in, `make dev` starts everything: the local Postgres container, the core service, the AI microservice, and the frontend, all together. Stop it with Ctrl+C.
+Once the `.env` files are filled in, run `make dev` to start the local Postgres container, core service, AI microservice, and frontend together. Press Ctrl+C to stop them.
 
-To run one service at a time instead:
+Run one service at a time:
 
 ```bash
 ./mvnw spring-boot:run     # core service, from backend/
@@ -37,7 +37,7 @@ uvicorn app.main:app --reload   # AI microservice, from ai/
 npm run dev                # frontend, from frontend/
 ```
 
-Each service has its own test suite:
+Run each service's test suite:
 
 ```bash
 ./mvnw test    # core service, from backend/
@@ -48,62 +48,60 @@ Run the relevant suite before opening a pull request.
 
 ## Secrets and API keys
 
-A new contributor needs sandbox-safe values for three variables to run the app at all, all cheap or free to obtain:
+Three variables need sandbox-safe values to run the app locally:
 
-- **`YOUTUBE_API_KEY`** (`ai/.env`): a personal Google Cloud project with the YouTube Data API v3 enabled, and an API key generated from it. The free daily quota is enough for local development; nothing in this project's local dev flow burns through it.
-- **`OPENAI_API_KEY`** (`ai/.env`): a personal OpenAI API key. Set a low spending cap or hard limit on the account before using it, since this key gets billed per call by the metadata pipeline's LLM synthesis step.
-- **`INTERNAL_SERVICE_API_KEY`** (`backend/.env` and `ai/.env`): not an external credential. It's a shared secret the core service and the AI microservice use to authenticate requests to each other. Pick any string yourself and use the same value in both files.
+- `YOUTUBE_API_KEY` (`ai/.env`): an API key from a personal Google Cloud project with YouTube Data API v3 enabled. The free daily quota covers local development.
+- `OPENAI_API_KEY` (`ai/.env`): a personal OpenAI API key. Set a low spending cap or hard limit on the account first, because the metadata pipeline's LLM synthesis step bills per call.
+- `INTERNAL_SERVICE_API_KEY` (`backend/.env` and `ai/.env`): a shared secret that core and the AI microservice use to authenticate requests to each other. Pick any string and put the same value in both files.
 
-One more is a real production metadata source, not required for the app to start, but needed to exercise it fully:
+One optional production metadata source is not required for startup, but exercises the full pipeline:
 
-- **`DISCOGS_CONSUMER_KEY`** / **`DISCOGS_CONSUMER_SECRET`** (`ai/.env`): a free Discogs account and an application registered under Settings > Developers gives you both. Metadata submission works and falls back gracefully without these set, since `discogs.search` swallows any failure and returns no results, but a submission tested that way is missing one of its real sources.
+- `DISCOGS_CONSUMER_KEY` and `DISCOGS_CONSUMER_SECRET` (`ai/.env`): obtained from a free Discogs account under Settings > Developers. Metadata submission falls back cleanly without them because `discogs.search` swallows failures and returns no results, though a test run without them skips that source.
 
-`DB_PASSWORD` and `JWT_SECRET` (`backend/.env`) are also arbitrary values you choose yourself, not external credentials.
-
-No other variable in either `.env.example` file is required to run the app locally.
+`DB_PASSWORD` and `JWT_SECRET` (`backend/.env`) are local values you choose yourself. No other variable in either `.env.example` file is required to run locally.
 
 ## Branch and pull request workflow
 
-All work happens through pull requests into `main`. Nobody commits directly to `main` or `legacy`, regardless of how small the change is.
+All changes land through pull requests into `main`. Never commit directly to `main` or `legacy`, regardless of change size.
 
-Branch off `main` using one of these prefixes, matching the kind of change:
+Branch off `main` using one of these prefixes:
 
 - `feature/*` for new functionality
 - `fix/*` for bug fixes
-- `chore/*` for maintenance work that isn't a feature or a fix
+- `chore/*` for maintenance work that is not a feature or fix
 - `docs/*` for documentation-only changes
 
-Commit granularly: each commit should represent one coherent change, not a batch of unrelated edits. Write commit messages and PR descriptions as plain statements of fact about what changed and why, in prose paragraphs, not first person and not narrating the process of getting there. See the PR template for the expected shape.
+Commit granularly so each commit holds one coherent change. Write commit messages and PR descriptions as plain prose paragraphs stating what changed and why as fact, with no first person and no process narration. See `.github/PULL_REQUEST_TEMPLATE.md` for the format.
 
-Open a pull request against `main` when the work is ready for review. The project owner reviews and merges; pull requests are never merged automatically. Only one pull request from a given batch of planned stories is open for review at a time; if you're picking up the next story in a batch, do the work locally on its own branch, but hold off opening that pull request until the current one merges.
+Open a pull request against `main` when a batch or story is ready for review. The owner reviews and merges manually. Several PRs from separate batches may be open at once; cut each branch from current `main` and sync `main` into it before opening the PR so its diff stays scoped.
 
 ## Picking up a story from TASKS.md
 
-`docs/TASKS.md` is the actual day-to-day work list. `docs/PROJECT_STATE.md` is background, useful for understanding a story's context, not a source of things to pick up.
+`docs/TASKS.md` is the day-to-day work list. `docs/PROJECT_STATE.md` holds story background, not tasks to pick up.
 
-Before starting **feature** work on a story, check its status in `docs/PROJECT_STATE.md`:
+Before starting `feature` work on a story, check its status in `docs/PROJECT_STATE.md`:
 
-- **Ready** means the story has tasks defined in `TASKS.md` that have been checked against the real codebase, and it can be worked on.
-- **Needs Definition** means the story isn't ready for feature work yet, even if draft tasks already exist for it. If you want to work on a story in this state, the first step is confirming its draft tasks against the real code (or writing a task breakdown if none exists), not writing feature code.
+- `Ready` means its tasks in `TASKS.md` match the codebase and feature work can start.
+- `Needs Definition` means the story is not ready for feature work yet, even if draft tasks exist. Confirm the draft tasks against the real code (or write a task breakdown) before writing feature code.
 
-This gate only applies to `feature` branches. `fix`, `chore`, and `docs` branches, including bug fixes listed directly in `TASKS.md`, don't need a story or a `Ready` status to start.
+This gate applies to `feature` branches only. `fix`, `chore`, and `docs` branches, including bug fixes in `TASKS.md`, do not need a story or `Ready` status.
 
-Any multi-step or batched piece of work gets written into `TASKS.md` before the first step starts. A plan discussed in a pull request description or an issue isn't a substitute for it.
+Write any multi-step or batched work into `TASKS.md` before starting the first step. A plan in a PR description or issue is not a substitute.
 
-Every task breakdown for a story includes its own test tasks: unit tests for new services or functions, integration tests for new endpoints, and any test infrastructure the story is the first to need. A story isn't done when the feature code works; it's done when its tests exist and pass too.
+Include explicit test tasks in every story breakdown: unit tests for new services or functions, integration tests for new endpoints, and any test infrastructure the story needs first. A story is done only when its tests exist and pass.
 
 ## Code style
 
-- Use descriptive names for variables, functions, and classes. No abbreviations, no single-letter names, even for loop variables or short lambdas.
-- Avoid magic numbers and magic strings. A numeric or string literal that carries meaning (a limit, a threshold, a status code) gets a named constant instead of a bare literal inline.
-- Keep comments minimal. Code should be understandable by reading it; add a comment only when the reasoning genuinely isn't obvious from the code itself, and keep it short. Comments describe the general rule or invariant, not a specific example or test case.
+- Use descriptive names for variables, functions, and classes. Avoid abbreviations and single-letter names, even for loop variables or short lambdas.
+- Avoid magic numbers and magic strings. Name any meaningful numeric or string literal (a limit, threshold, or status code) as a constant.
+- Keep comments minimal. Add a short comment only when the code cannot show the reasoning by itself. State the general rule or invariant, not a specific example or test case.
 
 ## Writing style
 
-This applies to everything written in natural language in this repository: documentation, code comments, commit messages, and pull request descriptions.
+These rules apply to all natural language in the repo: documentation, code comments, commit messages, and pull request descriptions.
 
-- No em dashes. No double hyphens or spaced hyphens used as a substitute for one either.
-- Plain, direct language. No inflated vocabulary, no filler transition words like "furthermore" or "additionally."
-- State facts plainly. If something is a decision that's already been made, say so, without re-justifying it every time it comes up.
-- Never write in the first person, and never include process narration or self-commentary in anything that lands in the repository: no "I fixed," no "confirmed by adding a console.log," no describing the act of checking something instead of stating what was found. Describe the code and the change as they stand.
-- Pull request descriptions are plain prose paragraphs. No `## Summary` or `## Test plan` headers, no checklists. State what changed and why.
+- Use no em dashes, no double hyphens (`--`), and no spaced hyphens (` - `) as dash interruptions.
+- Use plain, direct language. Avoid inflated vocabulary and filler transitions such as "furthermore" or "additionally".
+- State facts plainly. State already-made decisions as fact without re-justifying them.
+- Never write in the first person, and never put process narration or self-commentary into anything in the repo (no "I fixed", no "confirmed by adding a console.log", and no describing the check instead of the finding). Describe the code and change as they stand.
+- Write pull request descriptions as plain prose paragraphs, with no `## Summary` or `## Test plan` headers and no checklists. State what changed and why.

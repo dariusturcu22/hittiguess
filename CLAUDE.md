@@ -2,4 +2,4 @@
 
 @AGENTS.md
 
-This project's conventions live in [AGENTS.md](AGENTS.md): stack, commands, non-negotiable rules, writing style, code conventions, git workflow, and the task gate. The import above loads it, because Claude Code does not read `AGENTS.md` on its own in a project that has a `CLAUDE.md`. Anything specific to Claude Code goes in this file.
+Project rules, stack, commands, writing style, code conventions, git workflow, and the task gate live in [AGENTS.md](AGENTS.md). The import above loads them because Claude Code ignores `AGENTS.md` when `CLAUDE.md` exists. Put Claude Code specific notes here.

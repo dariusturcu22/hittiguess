@@ -1,6 +1,6 @@
 <!--
-Describe what changed and why, in plain prose paragraphs, as fact. No
-"## Summary" or "## Test plan" headers, no checklists. See CONTRIBUTING.md
-and AGENTS.md's writing-style rules for the expected tone: direct, no em
-dashes, no first person, no narration of the process that led here.
+Write plain prose paragraphs that state what changed and why as fact. Do
+not add "## Summary" or "## Test plan" headers or checklists. Follow the
+writing rules in CONTRIBUTING.md and AGENTS.md: direct language, no em
+dashes, no first person, and no process narration.
 -->

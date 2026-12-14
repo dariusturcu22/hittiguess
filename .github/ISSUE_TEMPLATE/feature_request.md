@@ -8,16 +8,16 @@ assignees: ""
 
 ## Problem
 
-What problem does this solve, or what's missing today?
+State the problem this solves or what is missing today.
 
 ## Proposed solution
 
-What you'd like to see happen.
+Describe the change you want.
 
 ## Alternatives considered
 
-Any alternative approaches or workarounds you've thought about.
+List any other approaches or workarounds you considered.
 
 ## Additional context
 
-Anything else relevant, including whether this overlaps with an existing story in `docs/PROJECT_STATE.md` or `docs/TASKS.md`.
+Note any relevant details or overlap with existing stories in `docs/PROJECT_STATE.md` or `docs/TASKS.md`.
