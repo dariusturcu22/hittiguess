@@ -89,10 +89,7 @@ public class PlaylistService {
         this.songCatalogService = songCatalogService;
     }
 
-    // VERIFIED is a pipeline-established lock and NEEDS_REVIEW is an LLM-reconciled year;
-    // hand-editing either undermines the trust tier the pipeline already assigned it.
-    // UNVERIFIED hasn't been through the pipeline at all yet, so there's
-    // no established trust tier to protect there, same as the least-trusted MANUAL_ENTRY tier.
+    // Only unverified or manual songs can be edited directly; higher trust tiers require a report.
     private static final Set<VerificationStatus> EDITABLE_VERIFICATION_STATUSES =
             Set.of(VerificationStatus.UNVERIFIED, VerificationStatus.MANUAL_ENTRY);
 
@@ -128,8 +125,6 @@ public class PlaylistService {
         }
     }
 
-    // A song row is shared by every playlist that holds it, so a direct edit is allowed
-    // only when the editor can write all of them. Anyone else goes through a report.
     private void checkEditorCanWriteEveryPlaylistWithSong(Song song) {
         User editor = SecurityUtils.getCurrentUser();
         boolean canWriteEveryPlaylist = song.getPlaylists().stream()
@@ -197,9 +192,6 @@ public class PlaylistService {
         return songMapper.toDTO(song);
     }
 
-    // A manually-submitted YouTube id may already belong to a song the catalog resolved
-    // through another path (bulk import, another user's own manual add), so this checks
-    // for that before inserting rather than creating a duplicate row for the same video.
     public SongDTO createSong(
             Long playlistId,
             CreateSongRequest request) {
@@ -301,9 +293,7 @@ public class PlaylistService {
 
         checkSongBelongsToPlaylist(song, playlistId);
 
-        // Unlinking only, never a real delete: a song is independent of any playlist it happens
-        // to belong to, a song with zero playlists is a valid, permanent state, not a signal to
-        // remove the row (see DECISIONS.md's 2026-09 "Song deletion" entries).
+        // Unlinks the song from this playlist without deleting the shared Song row.
         playlist.removeSong(song);
         playlistRepository.save(playlist);
     }

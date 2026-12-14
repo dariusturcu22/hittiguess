@@ -26,10 +26,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
 /**
- * Refuses any request body larger than MAX_REQUEST_BODY_BYTES before it reaches security,
- * rate limiting or a controller. A declared Content-Length over the limit is answered with
- * 413 straight away; a body without a declared length is cut off once it passes the limit.
- * Multipart uploads are capped separately by spring.servlet.multipart, set to the same limit.
+ * Rejects request bodies above MAX_REQUEST_BODY_BYTES with 413 before security or controllers run.
+ * Multipart uploads are capped separately by spring.servlet.multipart.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -67,10 +65,7 @@ public class RequestBodySizeLimitFilter extends OncePerRequestFilter {
         objectMapper.writeValue(response.getWriter(), errorResponse);
     }
 
-    /**
-     * Thrown while reading a body without a declared length once it passes the limit.
-     * GlobalExceptionHandler maps it to 413.
-     */
+    /** Thrown when a body without Content-Length exceeds the limit; mapped to 413 by GlobalExceptionHandler. */
     public static class RequestBodyTooLargeException extends IOException {
         public RequestBodyTooLargeException() {
             super(BODY_TOO_LARGE_MESSAGE);

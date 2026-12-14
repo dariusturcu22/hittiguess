@@ -17,12 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * The shared cheap first step both catalog-seeding paths run: given a batch of
- * YouTube IDs, partition them into already-known and genuinely-new without any
- * external API call. A known ID matches either a Song's own youtubeId or a row
- * in the alternate-ID table.
- */
+/** Partitions submitted YouTube IDs into known (primary or alternate) and new without API calls. */
 @Service
 @RequiredArgsConstructor
 public class YoutubeIdLookupService {
@@ -45,12 +40,7 @@ public class YoutubeIdLookupService {
         return new YoutubeIdLookupResult(knownIds, unknownIds);
     }
 
-    /**
-     * Links a new upload's YouTube ID to an existing canonical Song, used when a
-     * near-duplicate check (story 16's pgvector match) identifies an ID that passed
-     * the exact-ID check as new but is the same track under a different upload. This
-     * is the terminal step for that ID: no full pipeline run follows.
-     */
+    /** Links a duplicate upload's YouTube ID to an existing canonical song; no pipeline run follows. */
     @Transactional
     public AlternateYoutubeId linkAlternateId(String youtubeId, Song canonicalSong) {
         AlternateYoutubeId alternateYoutubeId = new AlternateYoutubeId();
@@ -65,11 +55,7 @@ public class YoutubeIdLookupService {
         return !songsByPrimaryId.isEmpty() || alternateYoutubeIdRepository.existsByYoutubeId(youtubeId);
     }
 
-    /**
-     * Resolves a batch of already-known YouTube IDs to their canonical Song rows,
-     * following the alternate-ID mapping for IDs that are known only as a re-upload
-     * of an existing track rather than a Song's own primary youtubeId.
-     */
+    /** Resolves known YouTube IDs to canonical Song entities, following alternate-ID mappings. */
     @Transactional(readOnly = true)
     public List<Song> resolveCanonicalSongs(Collection<String> knownYoutubeIds) {
         List<Song> canonicalSongs = new ArrayList<>(songRepository.findByYoutubeIdIn(knownYoutubeIds));
@@ -79,12 +65,7 @@ public class YoutubeIdLookupService {
         return canonicalSongs;
     }
 
-    /**
-     * Maps each already-known YouTube ID to its canonical song id, following the
-     * alternate-ID mapping the same way resolveCanonicalSongs does. Lets callers
-     * that track per-ID state (a background import's item rows) record the link
-     * without relying on result ordering.
-     */
+    /** Maps known YouTube IDs to canonical song IDs, following alternate-ID mappings. */
     @Transactional(readOnly = true)
     public Map<String, Long> resolveCanonicalSongIds(Collection<String> knownYoutubeIds) {
         Map<String, Long> songIdsByYoutubeId = new HashMap<>();

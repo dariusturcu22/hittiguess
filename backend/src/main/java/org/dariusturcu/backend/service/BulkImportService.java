@@ -22,22 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * The user on-the-spot bulk-import path. It shares the batch YouTube-ID lookup with
- * the admin backlog, resolves only genuinely new IDs, and does so immediately,
- * independent of the admin backlog's schedule, even when the same ID is also sitting
- * in that backlog waiting its turn. New IDs go through the fast tier in parallel via
- * FastTierImportRunner, which also brackets the work as high priority and queues each
- * provisional answer for the patient recheck.
- *
- * Publishes a BulkImportProgressEvent for every submitted video id, already-known ones
- * included, so the submitting user's client can render live per-song progress against
- * the full set it asked to import rather than only the ones this loop actively resolves.
- *
- * When the request carries a targetPlaylistId, every song this call resolves or finds
- * already known is also linked into that playlist, so an import started from a specific
- * playlist's page actually lands its songs there rather than only growing the catalog.
- * Write access to that playlist, the import size cap, and the daily new-song quota are all
- * checked before any paid lookup runs.
+ * Resolves newly submitted YouTube IDs immediately via the fast tier and links known or
+ * resolved songs into targetPlaylistId when present, emitting per-song progress events.
  */
 @Slf4j
 @Service

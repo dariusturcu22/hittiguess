@@ -104,8 +104,6 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
-    // Services throw IllegalArgumentException for a request they refuse as invalid, with a
-    // message written for the user.
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException exception) {
         ErrorResponse error = new ErrorResponse(
@@ -141,8 +139,7 @@ public class GlobalExceptionHandler {
         return payloadTooLarge(UPLOAD_TOO_LARGE_MESSAGE);
     }
 
-    // A body without a declared length is cut off by RequestBodySizeLimitFilter while the
-    // message converter reads it; any other unreadable body keeps the generic handling.
+    // Maps bodies cut off by RequestBodySizeLimitFilter to 413.
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleMessageNotReadable(HttpMessageNotReadableException exception) {
         for (Throwable cause = exception; cause != null; cause = cause.getCause()) {

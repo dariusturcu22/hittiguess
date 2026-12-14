@@ -6,9 +6,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Exercises the normalization and edit-distance-1 rule from DECISIONS.md's
-// "Typo-tolerance threshold for in-round title/artist guesses" entry, including the
-// worked examples that entry calibrated against.
 class GuessMatcherTest {
 
     @Test
@@ -19,9 +16,7 @@ class GuessMatcherTest {
 
     @Test
     void aSingleCharacterTypoIsWithinBudgetAndCountsAsCorrect() {
-        // Deletion: one missing letter.
         assertThat(GuessMatcher.matches("Qeen", "Queen")).isTrue();
-        // Substitution: one swapped letter.
         assertThat(GuessMatcher.matches("Bohemian Rhapsofy", "Bohemian Rhapsody")).isTrue();
     }
 
@@ -34,23 +29,16 @@ class GuessMatcherTest {
 
     @Test
     void twoEditsAwayFallsOutsideTheBudget() {
-        // Two substitutions ("s"->"f" and "o"->"a"): distance 2, past the flat budget of 1.
         assertThat(GuessMatcher.matches("Bohemian Rhapfady", "Bohemian Rhapsody")).isFalse();
     }
 
     @Test
     void anAdjacentTranspositionCountsAsOneEditNotTwo() {
-        // "Rhapsody" -> "Rhapsdoy": the trailing "od" and "y" swapped to "oy" and "d",
-        // i.e. one adjacent transposition. Plain Levenshtein would need two edits
-        // (a deletion plus an insertion, or two substitutions); Damerau-Levenshtein
-        // collapses it to one, landing inside the budget.
         assertThat(GuessMatcher.matches("Bohemian Rhapsdoy", "Bohemian Rhapsody")).isTrue();
     }
 
     @Test
     void aMissingWordFailsDespiteNormalization() {
-        // DECISIONS.md's worked example: "Beatles" for "The Beatles" lands well past an
-        // edit distance of 1 once compared as one normalized string.
         assertThat(GuessMatcher.matches("Beatles", "The Beatles")).isFalse();
     }
 

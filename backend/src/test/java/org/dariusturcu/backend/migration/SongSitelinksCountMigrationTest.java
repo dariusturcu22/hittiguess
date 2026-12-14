@@ -15,10 +15,7 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Verifies V21 adds a nullable wikidata_sitelinks_count column to songs, with no
- * default: unknown stays null rather than passing as zero (obscure).
- */
+/** Verifies the sitelinks migration adds a nullable wikidata_sitelinks_count column to songs. */
 @Testcontainers
 class SongSitelinksCountMigrationTest {
 

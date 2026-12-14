@@ -122,8 +122,7 @@ public final class YoutubeLinkParser {
         return false;
     }
 
-    // The canonical watch URL for a stored video id, resolving on the real YouTube page
-    // or app rather than an embedded player.
+    // Canonical watch URL for the real YouTube page or app, never an embedded player.
     public static String buildWatchUrl(String videoId) {
         String trimmedVideoId = videoId.trim();
         if (!YOUTUBE_VIDEO_ID_PATTERN.matcher(trimmedVideoId).matches()) {
@@ -188,8 +187,7 @@ public final class YoutubeLinkParser {
                 : Optional.empty();
     }
 
-    // Parses each submitted video id or link, dropping any input that doesn't resolve to
-    // a valid video id, rather than failing the whole submission over one bad entry.
+    // Drops invalid entries rather than failing the whole submission.
     public static List<String> parseAllVideoIds(List<String> inputs) {
         if (inputs == null) {
             return List.of();

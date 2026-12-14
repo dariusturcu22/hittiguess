@@ -26,17 +26,8 @@ import jakarta.validation.Valid;
 import java.security.Principal;
 import java.time.Duration;
 
-// The session-scoped parallel to VoiceSignalingController: relays one WebRTC signaling
-// step for the DJ's shared song audio from one session player to its target player only,
-// on that player's own per-user song signal queue. Song audio is a session concern, so
-// both ends are gated on being a player in the session rather than a member of a group.
-// The signaling payloads reuse the voice signal models, whose wire shape is identical.
-//
-// Serializes to JSON with the application's own ObjectMapper before handing the string
-// to SimpMessagingTemplate: the simple broker registers only string and byte-array
-// converters, so a raw record payload would have nothing able to convert it. The mesh
-// setup, RTCPeerConnection lifecycle, and media handling this signaling drives are a
-// browser concern.
+// Relays DJ song-audio WebRTC signals to the target session player's per-user queue.
+// Serializes to JSON directly because the simple STOMP broker lacks a Jackson converter.
 @Controller
 @RequiredArgsConstructor
 @Validated

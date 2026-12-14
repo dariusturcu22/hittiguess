@@ -43,11 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Exercises the report and confirmation service against a real Postgres instance with a
- * recording stand-in for the story-34 abuse-visibility event, on the minimal JPA-only
- * context, the same slice CatalogSeedingIntegrationTest uses.
- */
+/** Exercises report and confirmation persistence against Postgres with a recording AbuseVisibilityEvents stub. */
 @Testcontainers
 @SpringBootTest(classes = SongReportServiceTest.ReportTestConfig.class)
 class SongReportServiceTest {

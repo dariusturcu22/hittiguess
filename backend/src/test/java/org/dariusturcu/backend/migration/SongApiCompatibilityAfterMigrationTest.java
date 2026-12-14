@@ -30,18 +30,7 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * A song row inserted at the raw-SQL level against the fully migrated schema
- * must still come back as a valid SongDTO through the real repository and
- * mapper, confirming the entity mapping matches the schema every migration
- * up to and including the latest one actually produces.
- *
- * Uses a minimal JPA-only context (JpaTestConfig below) rather than the whole
- * BackendApplication: this project's OAuth2 client and AI-service RestClient
- * beans both build a java.net.http.HttpClient, which this sandbox's JDK can't
- * construct (a platform loopback-socket limitation, unrelated to this test),
- * and neither bean has anything to do with what's under test here anyway.
- */
+/** Verifies raw-SQL song rows map to SongDTO against the fully migrated schema using a minimal JPA context. */
 @Testcontainers
 @SpringBootTest(classes = SongApiCompatibilityAfterMigrationTest.JpaTestConfig.class)
 @Transactional
@@ -61,11 +50,7 @@ class SongApiCompatibilityAfterMigrationTest {
     @Container
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("pgvector/pgvector:pg18");
 
-    // Flyway runs by hand below, entirely before the Spring context exists, rather than
-    // relying on Spring Boot's autoconfigured Flyway bean: that bean's run is tied to context
-    // refresh timing relative to @BeforeAll, which isn't guaranteed to land after this class's
-    // own @BeforeAll finishes. Disabling it here removes that ordering question entirely, the
-    // database is already in its final migrated state by the time the context starts.
+    // Runs Flyway before Spring context startup so the schema exists before Hibernate validates.
     @DynamicPropertySource
     static void configureDataSource(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", postgres::getJdbcUrl);

@@ -17,16 +17,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Every other test in this package runs Flyway by hand through its Java API,
- * to control exactly when migration happens relative to inserting legacy
- * data. That never exercises Spring Boot's own autoconfigured Flyway bean,
- * the thing that actually runs on a real `mvnw spring-boot:run` startup with
- * no test overriding anything. This test leaves Flyway on and lets Spring
- * Boot run it against a completely fresh database, the same way starting the
- * real application does: if the migrations don't apply on their own, schema
- * validation fails and the context never comes up.
- */
+/** Verifies Spring Boot's Flyway auto-configuration runs all migrations on a fresh database. */
 @Testcontainers
 @SpringBootTest(classes = FlywayAutoConfigurationRunsOnStartupTest.JpaTestConfig.class)
 class FlywayAutoConfigurationRunsOnStartupTest {
@@ -53,9 +44,7 @@ class FlywayAutoConfigurationRunsOnStartupTest {
 
     @Test
     void migratesAFreshDatabaseAndStartsSuccessfully() {
-        // Reaching this point at all means the context started, which means Spring Boot's
-        // own Flyway bean ran V1-V4 and Hibernate's schema validation passed against the
-        // result; querying confirms the table it validated is actually reachable too.
+        // Context startup proves Flyway and Hibernate schema validation succeeded.
         assertThat(songRepository.findAll()).isEmpty();
     }
 }

@@ -18,10 +18,8 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * The persisted job engine of the stage pipeline. Each operation runs in its own transaction.
- * Expired leases are reclaimed lazily inside {@link #leaseNext}, never by a background poll,
- * and a lost lease counts as a failed attempt so a job that keeps crashing its worker still
- * gives up. A rejected API key pauses the whole stage and costs the job no attempt.
+ * Persisted job engine for the metadata pipeline. Expired leases are reclaimed lazily in
+ * {@link #leaseNext} and count as failed tries; rejected API keys pause the stage without costing an attempt.
  */
 @Service
 public class PipelineJobService {
@@ -67,7 +65,6 @@ public class PipelineJobService {
         this.wakeUps = wakeUps;
     }
 
-    /** The most failed tries a job gets before it fails for good; a successful try is not counted. */
     public int maxAttempts() {
         return maxAttempts;
     }
@@ -83,10 +80,7 @@ public class PipelineJobService {
         });
     }
 
-    /**
-     * Starts a run with its YouTube metadata job, or returns the run already active for the
-     * same YouTube ID. Later stages are created as results arrive.
-     */
+    /** Starts a run or returns the active run for the same YouTube ID. */
     public PipelineRun startRun(String youtubeId, PipelineLane lane, PendingImportOrigin origin, Long batchId,
                                 Integer provisionalYear) {
         return inTransaction(() -> {
@@ -107,10 +101,6 @@ public class PipelineJobService {
         });
     }
 
-    /**
-     * Leases the next due job of the stage: user imports first, then higher priority, then
-     * oldest. Returns nothing when the stage is paused or has no due job.
-     */
     public Optional<PipelineJob> leaseNext(PipelineStage stage, String leaseOwner, Duration leaseDuration) {
         return inTransaction(() -> {
             Instant now = clock.instant();
@@ -143,10 +133,7 @@ public class PipelineJobService {
         });
     }
 
-    /**
-     * Records a transient failure. A rejected key pauses the stage and puts the job back without
-     * using an attempt; otherwise the job retries after a backoff until its attempts run out.
-     */
+    /** Pauses the stage without using an attempt on key rejection; otherwise schedules retry with backoff. */
     public void failTransient(long jobId, String leaseOwner, String reason, boolean keyRejected) {
         inTransaction(() -> {
             LeasedJob leased = lockLeasedJob(jobId, leaseOwner);
@@ -170,12 +157,7 @@ public class PipelineJobService {
         return repository.stagesWithDueWork(clock.instant());
     }
 
-    /**
-     * Leases the stage's next due job unless {@code concurrencyLimit} jobs of the stage are already
-     * in progress. The count is taken under the stage control row lock, so concurrent callers in
-     * any process never exceed the limit together. Expired leases are reclaimed first and do not
-     * count.
-     */
+    /** Leases a due job under the stage control row lock so concurrent workers stay within {@code concurrencyLimit}. */
     public Optional<PipelineJob> leaseWithinLimit(PipelineStage stage, String owner, boolean allowBackfill,
                                                   int concurrencyLimit) {
         return inTransaction(() -> {
@@ -221,10 +203,7 @@ public class PipelineJobService {
         });
     }
 
-    /**
-     * Cancels the batch's active runs and their waiting jobs. A job already in progress finishes,
-     * and its result is dropped. Returns how many runs were cancelled.
-     */
+    /** Cancels active runs and waiting jobs in the batch; in-progress jobs finish and drop their results. */
     public int cancelBatch(long batchId) {
         return inTransaction(() -> {
             Instant now = clock.instant();
@@ -236,11 +215,7 @@ public class PipelineJobService {
         });
     }
 
-    /**
-     * Puts a failed run's failed jobs back in their queues with fresh attempts and makes the run
-     * active again. Refused when the run is not failed or another run of the same YouTube ID is
-     * already active.
-     */
+    /** Requeues failed jobs for a failed run unless another run for that YouTube ID is active. */
     public boolean retryFailed(long runId) {
         return inTransaction(() -> {
             Optional<PipelineRun> existing = repository.findRun(runId);
@@ -272,7 +247,6 @@ public class PipelineJobService {
                 }).orElse(0));
     }
 
-    /** Cancels an active or failed run and its waiting jobs. Returns false for a finished run. */
     public boolean discardRun(long runId) {
         return inTransaction(() -> {
             Optional<PipelineRun> lockedRun = repository.lockRun(runId);
@@ -287,7 +261,6 @@ public class PipelineJobService {
         });
     }
 
-    /** Raises the run's unfinished jobs above every waiting job of their lane. Returns how many changed. */
     public int bump(long runId) {
         return inTransaction(() -> repository.raisePriorityAboveWaiting(runId, clock.instant()));
     }
@@ -302,7 +275,7 @@ public class PipelineJobService {
         });
     }
 
-    /** Per stage, the counts {@link StageCounts} defines; the embedding row reads the V41 queue. */
+    /** Returns per-stage queue counts; the embedding row reads from the embedding queue table. */
     public List<StageCounts> stageCounts() {
         Instant now = clock.instant();
         Instant startOfToday = now.truncatedTo(ChronoUnit.DAYS);
@@ -311,7 +284,6 @@ public class PipelineJobService {
                         ? repository.embeddingCounts(now, startOfToday) : counts).toList());
     }
 
-    /** Per stage, timings of work that finished within {@link DrainEstimate}'s measurement windows. */
     public Map<PipelineStage, StageTimings> stageTimings() {
         Instant now = clock.instant();
         Instant durationWindowStart = now.minus(DrainEstimate.DURATION_WINDOW);

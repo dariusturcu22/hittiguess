@@ -24,14 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Time-window request rate limiting applied across sensitive actions and general traffic.
- * Requests are keyed by authenticated user ID where available or by client IP otherwise.
- * Authentication endpoints (login, registration, password reset, email verification, 2FA)
- * are always keyed by client IP to block credential stuffing and enumeration attacks, each
- * with its own bucket so one endpoint's traffic cannot lock a shared network out of another.
- * Paths are matched in decoded, normalized form.
- */
+/** Per-IP and per-user rate limiting over normalized paths; auth endpoints use isolated per-IP buckets. */
 @Component
 @RequiredArgsConstructor
 public class RateLimitingFilter extends OncePerRequestFilter {
@@ -154,11 +147,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         return "ip:" + clientIpAddress(request);
     }
 
-    // When running behind Azure Container Apps or a reverse proxy, Tomcat's RemoteIpValve
-    // (configured via server.forward-headers-strategy=native) processes X-Forwarded-For from
-    // trusted internal proxies and updates request.getRemoteAddr() to the genuine client IP.
-    // Untrusted direct connections do not pass internal proxy checks, leaving the remote address
-    // as the socket IP and preventing header spoofing attacks.
+    // Relies on Tomcat's RemoteIpValve (server.forward-headers-strategy=native) to populate remoteAddr safely.
     private String clientIpAddress(HttpServletRequest request) {
         return ClientAddressKey.of(request.getRemoteAddr());
     }

@@ -12,10 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-// A session-scoped participant, snapshotted from a group Member when the session starts.
-// displayName/avatarUrl are copied rather than referenced live, the same reasoning
-// Member itself already documents: this identity is frozen for the life of the session,
-// independent of anything the account or group-membership row does afterward.
+// Session-scoped participant snapshot; display identity is frozen for the session.
 @Entity
 @Getter
 @Setter
@@ -39,9 +36,7 @@ public class Player {
 
     private String avatarUrl;
 
-    // Fixed turn-rotation position assigned at roster snapshot time, 0-indexed. Active
-    // player and (in ROTATING dj mode) DJ assignment both walk this ordering, skipping
-    // any player whose status is LEFT.
+    // Zero-based turn-rotation index; active and DJ rotation skip LEFT players.
     @Column(name = "turn_order", nullable = false)
     private int turnOrder;
 
@@ -55,19 +50,13 @@ public class Player {
     @Column(name = "is_connected", nullable = false)
     private boolean isConnected;
 
-    // Null while connected. Set the instant this player disconnects; the turn-timeout
-    // effect only fires if this player is still the active player 90 seconds later and
-    // this field is still set (a reconnect clears it, cancelling the timeout in effect).
+    // Set on disconnect and cleared on reconnect; turn timeout checks this timestamp.
     private Instant disconnectedAt;
 
-    // Copied from the member at the roster snapshot: false when the player's browser cannot
-    // capture audio, so the DJ rotation passes them over.
     @Column(name = "can_dj", nullable = false)
     private boolean canDj = true;
 
-    // The player's audio share while the game runs. OK when their share passed the audio
-    // check, null when they never shared. Any other value on a player who has to share
-    // pauses the game until a new share passes the test.
+    // Null if never shared; non-OK on a required sharer pauses the game.
     @Enumerated(EnumType.STRING)
     @Column(name = "audio_status")
     private AudioCheckStatus audioStatus;

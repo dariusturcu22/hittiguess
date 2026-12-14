@@ -8,11 +8,7 @@ import lombok.Setter;
 
 import java.time.Instant;
 
-// A member's display name and avatar are per-group, distinct from the account
-// profile on User, and are the only identity ever exposed through group-scoped
-// endpoints. The unique constraint on user_id enforces one active membership
-// per user across every group, not just within a single one: an explicit leave
-// removes this row, a disconnect never does.
+// Per-group member identity; unique constraint on user_id enforces one active group per user.
 @Entity
 @Getter
 @Setter
@@ -45,17 +41,13 @@ public class Member {
     @Column(nullable = false)
     private boolean isInVoice;
 
-    // Set when the member's socket drops and cleared when it returns; the voice sweep
-    // reads it to remove a member whose tab closed while they were in the call.
+    // Set on socket drop and cleared on reconnect; read by the voice grace sweep.
     private Instant disconnectedAt;
 
-    // Reported by the member's browser; false keeps them out of the DJ rotation because
-    // they cannot capture the song's audio for the others.
     @Column(nullable = false)
     private boolean canShareAudio = true;
 
-    // The member's share during the pre-game audio check, reset to NOT_SHARED each time a
-    // check starts. Never CANNOT_SHARE: that comes from canShareAudio.
+    // Reset to NOT_SHARED on each audio check; CANNOT_SHARE is derived from canShareAudio.
     @Enumerated(EnumType.STRING)
     @Column(name = "audio_check_status", nullable = false)
     private AudioCheckStatus audioCheckStatus = AudioCheckStatus.NOT_SHARED;

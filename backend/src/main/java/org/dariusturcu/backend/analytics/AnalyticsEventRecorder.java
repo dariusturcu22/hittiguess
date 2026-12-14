@@ -5,8 +5,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
-// Writes usage/event data to the separate analytics store (story 33). Nothing calls
-// recordEvent yet; story 34 instruments the actual event-producing call sites.
+// Writes usage and game events to the separate analytics store.
 @Service
 public class AnalyticsEventRecorder {
 

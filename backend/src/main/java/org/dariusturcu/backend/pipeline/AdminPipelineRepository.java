@@ -225,7 +225,7 @@ public class AdminPipelineRepository {
         return core.queryForObject("SELECT count(*) FROM song_embedding_queue queue" + embeddingFilter(status), Long.class);
     }
 
-    // A V41 claim adds to attempts before the work runs, so a claimed row has one try that has not failed.
+    // Embedding claims increment attempts before execution, so a claimed row has one unfinished try.
     private List<QueueJobDTO> embeddingJobs(String status, int size, long offset) {
         if (embeddingCount(status) == 0) { return List.of(); }
         return core.query("""

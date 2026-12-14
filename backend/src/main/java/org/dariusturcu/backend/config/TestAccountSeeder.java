@@ -15,25 +15,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Creates three reusable test accounts with known credentials on startup, so
- * agents and contributors testing a real multiplayer round (one DJ, one active
- * player, one other player) log in as three genuinely separate accounts instead of
- * registering fresh ones per run. Idempotent per account: running this against a
- * database that already has a given account is a no-op for that one.
- *
- * Opt-in through dev.seed-test-accounts=true (DEV_SEED_TEST_ACCOUNTS in backend/.env),
- * so an environment that merely lacks configuration never gets accounts with published
- * credentials. Also disabled outright in Production through the profile condition below,
- * which matches the profile EnvironmentGuard treats as Production. The accounts'
- * credentials are documented in docs/DEV_SETUP.md.
- *
- * Seeded with emailVerified already true: these accounts never go through
- * registration, so nothing would otherwise clear the unverified default and
- * story 50's login block would lock every one of them out.
- *
- * The first account is an ADMIN rather than TEST, so the admin pages can be exercised
- * locally without promoting a row by hand. Its role is corrected on every startup, so a
- * database seeded before this rule still gets the admin.
+ * Seeds three idempotent test accounts on startup when dev.seed-test-accounts=true and the
+ * production profile is inactive. Accounts start email-verified so login succeeds without
+ * registration; account 1 is ADMIN and its role is enforced on startup (see docs/DEV_SETUP.md).
  */
 @Component
 @Profile("!" + EnvironmentGuard.PRODUCTION_PROFILE)

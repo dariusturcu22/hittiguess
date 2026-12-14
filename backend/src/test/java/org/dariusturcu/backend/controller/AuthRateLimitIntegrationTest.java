@@ -64,12 +64,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Proves the auth endpoints are rate-limited, each with its own bucket, by IP independently of
- * whether each request succeeds, and that the limit holds under real concurrent
- * traffic rather than only sequential single-threaded calls. Uses a minimal
- * security context rather than the whole BackendApplication, for the same reason
- * SongSearchIntegrationTest does: this sandbox's JDK can't construct the
- * java.net.http.HttpClient the real app's OAuth2 client and AI-service beans build.
+ * Verifies per-IP rate limiting across auth endpoints under sequential and concurrent MockMvc
+ * requests, using a minimal security context to avoid external HTTP client beans.
  */
 @Testcontainers
 @SpringBootTest(classes = AuthRateLimitIntegrationTest.WebTestConfig.class)
@@ -90,9 +86,6 @@ class AuthRateLimitIntegrationTest {
     @EnableWebSecurity
     @Import({JwtUtil.class, CookieUtil.class, CustomUserDetailsService.class, RateLimitingFilter.class})
     static class WebTestConfig {
-        // A mocked EmailService means register/resendVerification/requestPasswordReset never
-        // attempt a real HTTP call in this rate-limit-focused test; EmailServiceTest covers
-        // EmailService's own send-vs-log-only behavior.
         @Bean
         EmailService emailService() {
             return mock(EmailService.class);
@@ -190,12 +183,7 @@ class AuthRateLimitIntegrationTest {
     @Autowired
     private RateLimitingFilter rateLimitingFilter;
 
-    // The filter under test keys its bucket by client address, and every MockMvc request
-    // carries the same loopback address; the filter's buckets also live for the whole Spring
-    // context, cached across every test method in this class. Resetting between tests keeps
-    // one test's rate-limit state from bleeding into the next, without trusting a
-    // client-supplied header for keying (X-Forwarded-For is not trusted in production either,
-    // see RateLimitingFilter.clientIpAddress).
+    // Clear shared per-IP rate-limit buckets between tests.
     @AfterEach
     void resetRateLimiter() {
         RateLimitTestSupport.reset(rateLimitingFilter);
@@ -213,8 +201,7 @@ class AuthRateLimitIntegrationTest {
                 """.formatted(email);
     }
 
-    // RegisterRequest.username caps at 20 characters, so test usernames use the low-order
-    // digits of nanoTime rather than the full value.
+    // Truncate nanoTime suffix to stay within the 20-character username limit.
     private String shortUniqueUsername(String label) {
         return label + (System.nanoTime() % 1_000_000L);
     }

@@ -59,10 +59,7 @@ public class PipelineCompletionService {
         repository.finishRun(run.id(), PipelineRunStatus.DONE, Instant.now());
     }
 
-    // A game reads a song's year, title, and artists live while it runs, so a finished run never
-    // rewrites a song an active game holds. The run still finishes and the song keeps its stored
-    // values; a recheck started after the game ends picks it up. The same song lookup covers
-    // alternate video IDs.
+    // Keeps stored metadata untouched while an active game references the song or its alternate IDs.
     private Integer releaseYearOfSongInActiveGame(String youtubeId) {
         return core.queryForList("""
                 SELECT song.release_year FROM songs song
@@ -75,10 +72,7 @@ public class PipelineCompletionService {
                 """, Integer.class, youtubeId, youtubeId).stream().findFirst().orElse(null);
     }
 
-    // Two videos of one song can finish the pipeline in parallel or miss the AI's embedding
-    // match, so the final artist and title are looked up among every stored song in any status
-    // by the indexed normalized key. The key's advisory lock is held until commit, so two
-    // completions of one key save one song.
+    // Deduplicates parallel completions by indexed normalized key under a transaction advisory lock.
     private SongMetadataResponse withSameSongMatch(String youtubeId, SongMetadataResponse metadata) {
         if (metadata.canonicalSongId() != null || metadata.title() == null || metadata.title().isBlank()
                 || metadata.mainArtists() == null || metadata.mainArtists().isEmpty()) {

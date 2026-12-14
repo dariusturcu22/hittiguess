@@ -37,13 +37,7 @@ public class SongService {
     static final int DEFAULT_RECOMMENDATION_SIZE = 20;
     static final int MAXIMUM_RECOMMENDATION_SIZE = 50;
 
-    /**
-     * Searches the whole song catalog, not any one playlist, so a song already
-     * resolved elsewhere isn't resubmitted as a near-duplicate. A query that
-     * parses as a YouTube link or bare video ID matches by that ID exactly;
-     * anything else is matched as a keyword against title and artist name, with LIKE
-     * wildcards in the keyword matched literally and the result count capped.
-     */
+    /** Searches the catalog by parsed YouTube ID or escaped keyword match. */
     public List<SongDTO> searchCatalog(String query) {
         if (query == null || query.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Search query must not be blank");
@@ -77,11 +71,7 @@ public class SongService {
                 .replace(LIKE_ANY_SINGLE_CHARACTER, LIKE_ESCAPE_CHARACTER + LIKE_ANY_SINGLE_CHARACTER);
     }
 
-    /**
-     * Recommends catalog songs for the add flow's default list: newest verified
-     * songs first (identity order is insertion order), paged so the client can
-     * fetch more. Reads one extra row to report whether another page exists.
-     */
+    /** Returns paged newest verified songs, reading one extra row to detect another page. */
     public RecommendedSongsDTO recommendSongs(int page, int size) {
         if (page < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Recommendation page must not be negative");

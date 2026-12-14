@@ -19,16 +19,7 @@ import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
 
-/**
- * Resolves a user import's new songs on the fast tier, all of them in parallel. Every
- * song's identify call is dispatched at once onto a bounded pool, and each song moves
- * to its year lookup the moment its own identify returns, so no song ever waits on
- * another song's progress, only on a free worker and the AI service's per-source
- * pacing. A resolved song is handed to the listener straight away and queued for the
- * patient recheck with its provisional year. A verified duplicate skips the year
- * lookup, and a song neither fast lane can date falls back to the full pipeline so it
- * still gets a chance. See DECISIONS.md's fast-tier import entry.
- */
+/** Resolves new YouTube IDs in parallel via the fast tier, falling back to the full pipeline when undated. */
 @Slf4j
 @Service
 public class FastTierImportRunner {
@@ -36,7 +27,6 @@ public class FastTierImportRunner {
     private static final String SUCCESS_STATUS = "SUCCESS";
     private static final int FULL_PIPELINE_FALLBACK_CONCURRENCY = 1;
 
-    /** Receives each song's progress, called from the worker threads as it happens. */
     public interface Listener {
         void identifying(String youtubeId);
 
@@ -52,8 +42,7 @@ public class FastTierImportRunner {
     private final CatalogSeedingService catalogSeedingService;
     private final TaskExecutor identifyExecutor;
     private final TaskExecutor datingExecutor;
-    // The full pipeline's endpoint allows 30 calls a minute across the whole backend and
-    // each call takes tens of seconds, so fallbacks run one at a time.
+    // Serializes full-pipeline fallbacks to stay under its 30/min endpoint cap.
     private final Semaphore fullPipelineFallbackPermit = new Semaphore(FULL_PIPELINE_FALLBACK_CONCURRENCY, true);
 
     public FastTierImportRunner(
@@ -69,8 +58,7 @@ public class FastTierImportRunner {
         this.datingExecutor = datingExecutor;
     }
 
-    // Blocks until every song has settled. The caller's security context travels with
-    // each task, since listeners may act as the importing user.
+    // Propagates caller SecurityContext to worker threads because listeners may act as the user.
     public void resolveAll(List<String> youtubeIds, User addedBy, Listener listener) {
         if (youtubeIds.isEmpty()) {
             return;

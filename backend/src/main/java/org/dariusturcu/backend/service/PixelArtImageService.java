@@ -21,12 +21,7 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.Iterator;
 
-/**
- * Enforces the pixel-art image rule: uploads arrive pixelized from the client,
- * and this normalizes them to small PNG bytes for direct database storage.
- * Anything that is not a decodable image, or is larger than the pixel grid,
- * is rejected rather than stored.
- */
+/** Validates and normalizes pixel-art image uploads to PNG bytes within the pixel grid. */
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -97,8 +92,7 @@ public class PixelArtImageService {
         }
     }
 
-    // The header's declared dimensions are checked before any pixel data is decoded, so a
-    // small file declaring a huge canvas is refused without allocating that canvas.
+    // Checks declared dimensions before decoding pixels to reject huge canvases early.
     private BufferedImage decode(byte[] upload) {
         try (ImageInputStream imageInput = ImageIO.createImageInputStream(new ByteArrayInputStream(upload))) {
             Iterator<ImageReader> readers = imageInput == null ? Collections.emptyIterator() : ImageIO.getImageReaders(imageInput);

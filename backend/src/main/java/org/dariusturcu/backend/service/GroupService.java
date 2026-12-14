@@ -250,9 +250,6 @@ public class GroupService {
                 .map(groupMapper::toDetailDTO);
     }
 
-    // The single point settings changes flow through: persists the change and publishes
-    // a SETTINGS_CHANGED event, which GroupBroadcastListener forwards to the group's
-    // settings topic.
     public GroupDetailDTO updateGroupSettings(Long groupId, UpdateGroupSettingsRequest request) {
         Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
@@ -292,9 +289,6 @@ public class GroupService {
         return result;
     }
 
-    // The admin's Start game in the lobby: opens the audio check instead of the game. Every
-    // member's share status starts over, and the pre-session timer restarts so a check
-    // nobody finishes still lets the group expire.
     public GroupDetailDTO beginAudioCheck(Long groupId) {
         admissionGuard.requireAdmissionCapacity();
         Group group = groupRepository.findByIdForUpdate(groupId)
@@ -327,8 +321,6 @@ public class GroupService {
         return saveAndBroadcast(group, GroupEventType.AUDIO_CHECK_UPDATED);
     }
 
-    // The host gives up on a rotating check and makes one member whose share already
-    // passed the fixed DJ for this game; that DJ never takes a guessing turn.
     public GroupDetailDTO switchToFixedDj(Long groupId, Long memberId) {
         Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
@@ -361,8 +353,6 @@ public class GroupService {
         return saveAndBroadcast(group, GroupEventType.AUDIO_CHECK_CANCELLED);
     }
 
-    // The host's Start game on the audio check screen. The requirement is checked here,
-    // never trusted from the client.
     public GroupDetailDTO startGameAfterAudioCheck(Long groupId) {
         Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
@@ -377,9 +367,6 @@ public class GroupService {
         return startGameSession(groupId);
     }
 
-    // The transition into a running game. GameSessionStartListener creates the session off
-    // the GAME_SESSION_STARTED broadcast in the same transaction. The only HTTP path into it
-    // is startGameAfterAudioCheck, which checks the audio requirement first.
     public GroupDetailDTO startGameSession(Long groupId) {
         admissionGuard.requireAdmissionCapacity();
         Group group = groupRepository.findByIdForUpdate(groupId)
@@ -409,9 +396,6 @@ public class GroupService {
         return result;
     }
 
-    // Called by GameSessionService once a session ends or is abandoned: unlocks the group
-    // for new members and restarts the between-session timer the sweep enforces, handing
-    // control back to the group the same way it worked before a session ever started.
     public GroupDetailDTO recordGameSessionEnded(Long groupId) {
         Group group = findGroup(groupId);
         group.setStatus(GroupStatus.OPEN);
@@ -456,11 +440,8 @@ public class GroupService {
         if (gameSessionRepository.findByGroupId(group.getId()).isEmpty()) {
             groupRepository.delete(group);
         }
-        // Else: the last member left while a game session for this group still exists.
-        // Deleting the group here would violate the session's foreign key to it, so the
-        // now-memberless group is left in place; the session's own 10-minute zero-connected-
-        // players auto-abandon path purges it and reopens the group through
-        // recordGameSessionEnded, which is what actually clears it out.
+        // Keep the empty group while a session exists to satisfy its foreign key;
+        // session abandonment purges the session and reopens or cleans up the group.
         return List.of();
     }
 
@@ -488,30 +469,19 @@ public class GroupService {
         setConnectedAndBroadcast(group, member, true);
     }
 
-    // The WebSocket disconnect listener's entry point: it only has the user id from the
-    // socket session's authenticated principal, not a full request-scoped SecurityContext,
-    // so it can't go through disconnect() above. Same effect, resolved by user id instead.
+    // WebSocket listener entry point; resolves member by user ID without HTTP SecurityContext.
     public void disconnectMember(Long groupId, Long userId) {
         Group group = findGroup(groupId);
         Member member = requireMembershipByUserId(group, userId);
         setConnectedAndBroadcast(group, member, false);
     }
 
-    // The WebSocket subscribe listener's entry point, mirroring disconnectMember above: a
-    // client subscribing to its group's membership topic is the signal that its member is
-    // live again, whether this is the first connection or a reconnect after a dropped
-    // socket. Without this, a member who ever disconnects stays flagged disconnected
-    // forever, since reconnect() above requires a request-scoped SecurityContext the
-    // socket listener doesn't have.
     public void reconnectMember(Long groupId, Long userId) {
         Group group = findGroup(groupId);
         Member member = requireMembershipByUserId(group, userId);
         setConnectedAndBroadcast(group, member, true);
     }
 
-    // Gate for STOMP-driven voice signaling, which resolves the caller from the socket's
-    // authenticated principal (a user id) rather than a request-scoped SecurityContext.
-    // A missing group or a non-member is not a member.
     @Transactional(readOnly = true)
     public boolean isGroupMember(Long groupId, Long userId) {
         return groupRepository.findById(groupId)
@@ -550,9 +520,7 @@ public class GroupService {
         return result;
     }
 
-    // Removes another member and keeps them out of the group for good. Their open sockets
-    // are closed once this commits, so every group subscription they had has to pass the
-    // membership check again, which it no longer can.
+    // Publishes GroupMemberRemovedEvent so open sockets close and re-check membership.
     public GroupDetailDTO removeMember(Long groupId, Long memberId) {
         Group group = findGroup(groupId);
         Member admin = requireAdmin(group, SecurityUtils.getCurrentUser());
@@ -580,10 +548,7 @@ public class GroupService {
         return result;
     }
 
-    // Presence only: the WebRTC mesh and signaling that make voice actually work are
-    // relayed over STOMP by VoiceSignalingController and negotiated client-side.
-    // Flipping the flag broadcasts the fresh group snapshot on the voice topic so every
-    // member's roster reflects who is in the room.
+    // Tracks voice room roster presence; WebRTC signaling is relayed by VoiceSignalingController.
     public void joinVoice(Long groupId) {
         setVoicePresenceAndBroadcast(groupId, true);
     }
@@ -592,9 +557,6 @@ public class GroupService {
         setVoicePresenceAndBroadcast(groupId, false);
     }
 
-    // The member's browser reports whether it can capture audio. It is read when a session
-    // starts and when the DJ rotation picks the next DJ, and it is broadcast only during the
-    // audio check, whose requirement it changes.
     public void reportAudioCapability(Long groupId, boolean canShareAudio) {
         Group group = findGroup(groupId);
         Member member = requireMembership(group, SecurityUtils.getCurrentUser());
@@ -614,9 +576,6 @@ public class GroupService {
         eventPublisher.publishEvent(new GroupBroadcastEvent(GroupEventType.VOICE_PRESENCE_CHANGED, result));
     }
 
-    // Takes a member out of the call once their socket has been gone for the grace period,
-    // so a closed tab does not leave a ghost in the voice roster. Reconnecting inside the
-    // grace period clears the timestamp and keeps the member in the call.
     public void dropStaleVoicePresence() {
         Instant cutoff = Instant.now().minus(VOICE_DISCONNECT_GRACE);
         for (Member member : memberRepository.findInVoiceDisconnectedBefore(cutoff)) {
@@ -627,9 +586,6 @@ public class GroupService {
         }
     }
 
-    // Invoked by the scheduled sweep, never by a per-group timer: a sweep can be
-    // tested by setting expiresAt directly and calling this method, a per-instance
-    // Timer or ScheduledExecutorService task can't be without waiting real minutes.
     public void deleteExpiredGroups() {
         List<Group> expiredGroups = groupRepository.findByExpiresAtBefore(Instant.now());
         groupRepository.deleteAll(expiredGroups);

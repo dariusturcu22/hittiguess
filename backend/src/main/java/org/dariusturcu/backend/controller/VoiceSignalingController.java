@@ -26,18 +26,8 @@ import jakarta.validation.Valid;
 import java.security.Principal;
 import java.time.Duration;
 
-// Relays one WebRTC signaling step (an SDP offer, an SDP answer, or an ICE candidate)
-// from one group member to its target member only, on that member's own per-user voice
-// signal queue. Signals carry network addresses, so no other member receives them. The
-// counterpart to GameActionController for the voice room: the same STOMP action
-// pattern, the same principal-to-user-id resolution, gated on both ends being members of
-// the group rather than open to any authenticated socket.
-//
-// Serializes to JSON with the application's own ObjectMapper before handing the string
-// to SimpMessagingTemplate, matching GroupBroadcastListener: the simple broker registers
-// only string and byte-array converters, so a raw record payload would have nothing able
-// to convert it. The mesh setup, RTCPeerConnection lifecycle, and media handling this
-// signaling drives are a browser concern owned by story 28.
+// Relays WebRTC signals to the target group member's per-user queue.
+// Serializes to JSON directly because the simple STOMP broker lacks a Jackson converter.
 @Controller
 @RequiredArgsConstructor
 @Validated

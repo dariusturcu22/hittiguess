@@ -51,20 +51,8 @@ import java.util.function.BooleanSupplier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Exercises the real STOMP wiring the per-user bulk-import progress channel (story 40)
- * adds, end to end: a client subscribes to its own "/user/..." destination, the real
- * simple broker records that subscription against the authenticated user (not a raw
- * session id), and BulkImportProgressListener's convertAndSendToUser resolves against
- * it without error. Mirrors GroupWebSocketIntegrationTest's approach: driven at the
- * message-channel level rather than a real socket, since this sandbox's JDK cannot open
- * even a loopback TCP connection.
- *
- * Asserted through the real SimpUserRegistry (which user is known, and what it is
- * subscribed to) rather than clientOutboundChannel delivery, for the same reason
- * GroupWebSocketIntegrationTest avoids that path: real frame delivery requires a live
- * WebSocketSession this sandbox cannot create. The user registry is what
- * convertAndSendToUser itself resolves against, so asserting against it directly proves
- * the same guarantee production delivery depends on.
+ * Exercises STOMP bulk-import progress channel wiring over clientInboundChannel and
+ * SimpUserRegistry because this JDK cannot open loopback WebSocket connections.
  */
 @Testcontainers
 @SpringBootTest(
@@ -148,18 +136,7 @@ class BulkImportProgressWebSocketIntegrationTest {
         return new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null, null);
     }
 
-    // Simulates a client's CONNECT and SUBSCRIBE frames to its own per-user destination. A
-    // real STOMP CONNECT already attaches the authenticated user to every subsequent frame
-    // on that session (see StompAuthenticationChannelInterceptor); this sets it directly on
-    // both frames the same way, since this test drives the channel rather than a real
-    // socket. The real simple broker's own SubscriptionRegistry (which the message-routing
-    // path itself depends on) is updated by sending the SUBSCRIBE frame on
-    // clientInboundChannel; the separate SimpUserRegistry (which user is subscribed to
-    // what, used below to assert this test's guarantee) is updated only by the
-    // SessionConnectedEvent/SessionSubscribeEvent application events the WebSocket
-    // transport layer normally publishes alongside those frames, so this publishes them
-    // too, the same way GroupWebSocketIntegrationTest publishes SessionSubscribeEvent for
-    // GroupPresenceRegistry's benefit.
+    // Sends SUBSCRIBE on clientInboundChannel and publishes transport events for SimpUserRegistry.
     private void subscribeToOwnProgressQueue(String sessionId, Authentication authentication) throws InterruptedException {
         StompHeaderAccessor connectAccessor = StompHeaderAccessor.create(StompCommand.CONNECTED);
         connectAccessor.setSessionId(sessionId);
@@ -214,11 +191,6 @@ class BulkImportProgressWebSocketIntegrationTest {
         Authentication authentication = authenticationFor(user);
         subscribeToOwnProgressQueue("progress-session-2", authentication);
 
-        // BulkImportProgressListener converts the event to JSON and hands it to the real
-        // SimpMessagingTemplate, which resolves user.getUsername() against the subscription
-        // just registered above and routes it through the real simple broker. This runs the
-        // full pipeline (event publish, JSON serialization, user-destination resolution,
-        // broker routing) without error.
         applicationEventPublisher.publishEvent(
                 new BulkImportProgressEvent(user.getUsername(), "job-1", "video-id-1", BulkImportProgressOutcome.RESOLVED));
     }

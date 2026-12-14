@@ -6,10 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-// The session-side counterpart to GroupPresenceRegistry: an in-memory map from a STOMP
-// session id to the game session and player user its socket subscribed for. A client
-// holds several sockets at once, so a player only counts as disconnected once none of
-// their sockets for that game session remains registered.
+// Tracks open STOMP sessions per player; disconnect triggers once the last socket closes.
 @Component
 public class SessionPresenceRegistry {
 

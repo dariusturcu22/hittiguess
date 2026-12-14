@@ -17,13 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Verifies V5 carries forward data from V1's original single-playlist-per-song
- * shape: each song row's playlist_id becomes one row in the new song_playlists
- * join table, and the column itself is gone afterward. Runs Flyway in two
- * steps, the pre-V5 schema first, then legacy-shaped rows inserted by hand,
- * then V5 itself, the same sequence a real pre-story-15 database goes through.
- */
+/** Verifies the join-table migration copies song.playlist_id links into song_playlists and drops the column. */
 @Testcontainers
 class SongPlaylistJoinTableMigrationTest {
 
@@ -79,8 +73,7 @@ class SongPlaylistJoinTableMigrationTest {
             }
         }
 
-        // Stops at V6, before V7's playlist and song data wipe, since this test checks V5's
-        // playlist_id-to-join-table migration, not anything V7 does.
+        // Stops before the ownership-cleanup migration so legacy rows remain for assertions.
         Flyway.configure()
                 .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                 .target("6")

@@ -16,10 +16,7 @@ import java.sql.Statement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Verifies V15 adds a not-null, default-false is_public column to playlists, and a
- * saved_playlists table with a unique constraint on (user_id, playlist_id).
- */
+/** Verifies the public playlists migration adds is_public and saved_playlists with unique (user_id, playlist_id). */
 @Testcontainers
 class PublicPlaylistsMigrationTest {
 

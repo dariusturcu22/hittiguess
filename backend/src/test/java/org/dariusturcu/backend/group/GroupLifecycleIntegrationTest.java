@@ -64,15 +64,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Exercises GroupService against a real Postgres instance rather than mocks:
- * the full create/join/settings/start-session lifecycle, both expiry timers
- * through the sweep mechanism, and explicit leave versus disconnect.
- *
- * Uses a minimal JPA-only context, the same reason SongApiCompatibilityAfterMigrationTest
- * does: this project's OAuth2 client and AI-service beans build a java.net.http.HttpClient,
- * which this sandbox's JDK can't construct, and neither has anything to do with groups.
- */
+/** Exercises GroupService lifecycle, expiry sweeps, and leave vs disconnect against Postgres using a minimal JPA context. */
 @Testcontainers
 @SpringBootTest(classes = GroupLifecycleIntegrationTest.JpaTestConfig.class)
 @Transactional
@@ -105,9 +97,7 @@ class GroupLifecycleIntegrationTest {
     @Container
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("pgvector/pgvector:pg18");
 
-    // Flyway runs by hand before the Spring context exists, same reasoning as
-    // SongApiCompatibilityAfterMigrationTest: the autoconfigured Flyway bean's timing
-    // relative to @BeforeAll isn't guaranteed, running it up front removes the question.
+    // Runs Flyway before Spring context startup so schema exists before @BeforeAll.
     @DynamicPropertySource
     static void configureDataSource(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", postgres::getJdbcUrl);

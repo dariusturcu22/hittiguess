@@ -85,11 +85,6 @@ import java.util.function.BooleanSupplier;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
-// Orchestrates the whole round-by-round game session lifecycle: init from the group's
-// settings, round rotation, placement/betting/reveal/scoring, disconnect/leave/timeout
-// handling, win condition, and the purge-on-completion cleanup. See DECISIONS.md for the
-// round-rotation (fixed vs rotating DJ), timer-scheduling, and betting-concurrency design
-// choices this class implements.
 @Service
 @Slf4j
 @Transactional
@@ -202,19 +197,11 @@ public class GameSessionService {
     private final RateLimiterRegistry placementPreviewRateLimiter =
             new RateLimiterRegistry(MAXIMUM_PLACEMENT_PREVIEWS_PER_SECOND, PLACEMENT_PREVIEW_WINDOW);
 
-    // Self-injected through the Spring proxy so that a scheduled callback (running on the
-    // scheduler's own thread, not through a caller that already went through the proxy)
-    // still gets this class's @Transactional boundary applied to each effect method.
+    // Self-injected proxy so scheduled callbacks execute inside @Transactional.
     @Autowired
     @Lazy
     private GameSessionService self;
 
-
-    // --- Session lifecycle -------------------------------------------------------
-
-    // Triggered by GameSessionStartListener off GroupService's own GAME_SESSION_STARTED
-    // broadcast, in the same transaction GroupService.startGameSession already opened:
-    // wiring into that existing state transition rather than duplicating it.
     public GameSession startSession(Long groupId) {
         admissionGuard.requireAdmissionCapacity();
         Group group = findGroup(groupId);
@@ -224,9 +211,6 @@ public class GameSessionService {
             throw new ConflictException("Not enough connected members to start a session");
         }
 
-        // Every start path funnels its candidate songs through one dedupe-and-shuffle step, so
-        // the song list a session plays from is built the same way whether the songs came from
-        // a staged review, the group's playlists, or the difficulty selector.
         List<Song> selectedPool = !group.getStagedSongIds().isEmpty()
                 ? resolvePoolSongs(group.getStagedSongIds())
                 : group.getDifficultyTier() == null ? defaultSongPool(group)
@@ -295,9 +279,6 @@ public class GameSessionService {
         return savedSession;
     }
 
-    // The lobby's Start game. Checks that there are enough players and songs before anyone
-    // is asked to share audio, then opens the audio check; the game starts from there. The
-    // song list itself is built when the game starts, for the players connected then.
     public GroupDetailDTO beginAudioCheck(Long groupId) {
         admissionGuard.requireAdmissionCapacity();
         Group group = groupRepository.findByIdForUpdate(groupId)
@@ -318,13 +299,10 @@ public class GameSessionService {
         return groupService.beginAudioCheck(groupId);
     }
 
-    // Back to the lobby from the audio check. A song list staged for this game is dropped
-    // with it, so a later start builds its own.
     public GroupDetailDTO cancelAudioCheck(Long groupId) {
         return groupService.cancelAudioCheck(groupId);
     }
 
-    // Compatibility preview endpoint. The lobby persists its tier and selects songs at Start.
     public List<GeneratedSongPreviewDTO> generateDifficultySet(Long groupId, GenerateDifficultySetRequest request) {
         Group group = findGroup(groupId);
         requireGroupAdmin(group);
@@ -345,7 +323,6 @@ public class GameSessionService {
         return selected.stream().map(this::toPreviewDTO).toList();
     }
 
-    // Confirms a reviewed Difficulty-Based set into a session start.
     public GroupDetailDTO startSessionWithSongs(Long groupId, StartSessionWithSongsRequest request) {
         Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
@@ -361,8 +338,6 @@ public class GameSessionService {
         return startWithStagedPool(group, songIds);
     }
 
-    // Custom-mode start from exactly one source: an accessible playlist by id, or a
-    // YouTube playlist link or id pasted directly.
     public GroupDetailDTO startCustomSession(Long groupId, StartCustomSessionRequest request) {
         Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
@@ -431,8 +406,6 @@ public class GameSessionService {
         return new GeneratedSongPreviewDTO(song.getId(), song.getTitle(), artistNames, song.getReleaseYear());
     }
 
-    // One starting card per player, plus enough rounds for every player to take a turn
-    // toward the win condition, so a game with good placements can actually be won.
     private void requireEnoughSongs(int songCount, int playerCount, int winConditionCardCount) {
         int requiredSongCount = playerCount * winConditionCardCount;
         if (songCount < requiredSongCount) {
@@ -530,8 +503,6 @@ public class GameSessionService {
         groupService.recordGameSessionEnded(groupId);
     }
 
-    // Effect method for the auto-abandon timer: callable directly in a test with no real
-    // waiting involved. A no-op if anyone has reconnected since the timer was scheduled.
     public void checkAutoAbandonEffect(Long sessionId) {
         lockSession(sessionId);
         GameSession session = gameSessionRepository.findById(sessionId).orElse(null);
@@ -571,21 +542,14 @@ public class GameSessionService {
                 .toList();
     }
 
-    // Players with equal values share a place, and the next distinct value skips the
-    // places they took, so two winners are both first and the next player is third.
+    // Competition rank: ties share rank and skip subsequent ranks.
     private int competitionRank(List<Player> players, ToIntFunction<Player> value, Player player) {
         int playerValue = value.applyAsInt(player);
         long playersAhead = players.stream().filter(candidate -> value.applyAsInt(candidate) > playerValue).count();
         return FIRST_RANK + (int) playersAhead;
     }
 
-    // --- Round flow: placement, countdown, betting, reveal, scoring --------------
-
-    // Relays where the active player's card currently sits so spectators can watch the
-    // placement live. Silently ignored once the round has locked in, since a preview
-    // racing the lock-in is harmless and not worth an error on the sender's socket.
-    // Previews beyond the per-player rate limit are dropped the same way: the next frame
-    // carries the current position anyway.
+    // Silently drops previews after lock-in or above the rate limit.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void previewPlacement(Long sessionId, Long userId, PlacementPreviewRequest request) {
         if (!placementPreviewRateLimiter.tryConsume(sessionId + ":" + userId)) {
@@ -652,8 +616,7 @@ public class GameSessionService {
                 () -> self.startBettingWindowEffect(savedRound.getId(), lockedInAt));
     }
 
-    // Effect method for the post-countdown timer. A no-op once a resume restarted the
-    // countdown, which moves lockedInAt past the one this timer was scheduled for.
+    // No-op if a resume restarted the countdown and moved lockedInAt.
     public void startBettingWindowEffect(Long roundId, Instant scheduledLockedInAt) {
         lockSessionOfRound(roundId);
         Round round = roundRepository.findById(roundId).orElse(null);
@@ -707,9 +670,7 @@ public class GameSessionService {
             throw new IllegalArgumentException(
                     "Cannot bet on the gap the active player already placed their own card in");
         }
-        // Validates the position is in range for the active player's own timeline, the
-        // one shared timeline every bet this round is placed against; whether it's
-        // actually correct is only decided at scoring time, once the song is revealed.
+        // Validates position bounds on the active player's timeline before inserting the bet.
         isPlacementCorrect(round.getActivePlayer(), position, round.getSong().getReleaseYear());
 
         try {
@@ -719,16 +680,13 @@ public class GameSessionService {
         }
         playerRepository.deductToken(player.getId());
 
-        // The token deduction clears the persistence context, so the round is read again.
+        // Re-read round because deductToken's modifying query clears the persistence context.
         Round roundAfterBet = getRound(round.getId());
         publishRoundEvent(SessionEventType.BET_PLACED, session, roundAfterBet);
         closeBettingIfEveryoneDecided(roundAfterBet);
         return true;
     }
 
-    // Only a player who could still bet this round can skip. The window closes early once
-    // every eligible bettor holding a token has bet or skipped, so one player can't end
-    // it for everyone else.
     public void skipBetting(Long sessionId, Long userId) {
         GameSession session = lockAndGetSession(sessionId);
         Player player = findPlayerByUserId(session, userId);
@@ -763,10 +721,6 @@ public class GameSessionService {
         self.revealEffect(round.getId());
     }
 
-    // The current round's YouTube link-out, for the DJ to open playback on the real
-    // YouTube page or app. Restricted to the round's DJ, and only before the reveal:
-    // once the round is REVEALED or SCORED the song is already public and the DJ's
-    // playback window is over.
     @Transactional(readOnly = true)
     public RoundLinkOutDTO getCurrentRoundLinkOut(Long sessionId, Long userId) {
         GameSession session = getSession(sessionId);
@@ -792,8 +746,7 @@ public class GameSessionService {
                 song.getColor());
     }
 
-    // Effect method for the betting-window-close timer. A no-op once a resume restarted the
-    // window, which moves bettingWindowEndsAt past the one this timer was scheduled for.
+    // No-op if a resume restarted the betting window.
     public void revealEffect(Long roundId, Instant scheduledBettingWindowEndsAt) {
         lockSessionOfRound(roundId);
         Round round = roundRepository.findById(roundId).orElse(null);
@@ -803,8 +756,6 @@ public class GameSessionService {
         revealEffect(roundId);
     }
 
-    // Called directly whenever the window closes early (no eligible bettor, or every
-    // eligible bettor bet or skipped), and when a revealed round's timer restarts.
     public void revealEffect(Long roundId) {
         lockSessionOfRound(roundId);
         Round round = roundRepository.findById(roundId).orElse(null);
@@ -820,12 +771,7 @@ public class GameSessionService {
         self.scoreRoundEffect(roundId);
     }
 
-    // Effect method applying the four scoring outcome rules from GAME_DESIGN.md, then
-    // scheduling the next turn after the reveal hold, so every client shows the revealed
-    // card before it moves on. Reaching the win condition doesn't end the game here: the
-    // round plays out and advanceRound ends it once the rotation wraps. Also the reuse point for the turn-timeout and explicit-leave paths: both set
-    // placementCorrect to false with no bets before calling this, which discards the
-    // card exactly as a live wrong-guess-no-bets round would.
+    // Applies round scoring; timeout and leave paths set placementCorrect=false before calling this.
     public void scoreRoundEffect(Long roundId) {
         lockSessionOfRound(roundId);
         Round round = getRound(roundId);
@@ -848,8 +794,7 @@ public class GameSessionService {
             activePlayer.insertCardAt(PlayerCard.of(round.getSong()), round.getPlacedPosition());
             cardWinner = activePlayer;
         } else {
-            // Equal release years can make several gaps correct, so the earliest accepted bet
-            // on a correct gap wins.
+            // Tied release years allow multiple valid gaps; earliest accepted bet wins.
             Bet winningBet = betRepository.findByRoundId(round.getId()).stream()
                     .filter(bet -> isPlacementCorrect(activePlayer, bet.getPosition(), round.getSong().getReleaseYear()))
                     .min(Comparator.comparing(Bet::getPlacedAt)
@@ -882,10 +827,6 @@ public class GameSessionService {
         gameSessionScheduler.scheduleAfter(RoundTiming.REVEAL_HOLD, () -> self.advanceRoundEffect(roundId, scoredAt));
     }
 
-    // Fewer than two players left to take the active-player and DJ roles, so the round
-    // can't continue. With someone already at the win condition the game completes on the
-    // current standings; otherwise it's an abandonment (no results export). See
-    // DECISIONS.md. Returns whether the session was ended.
     private boolean endSessionWhenTooFewPlayersRemain(GameSession session) {
         long remainingActivePlayers = session.getPlayers().stream()
                 .filter(candidate -> candidate.getStatus() == PlayerStatus.ACTIVE)
@@ -901,10 +842,7 @@ public class GameSessionService {
         return true;
     }
 
-    // Effect method for the reveal-hold timer. A no-op unless the scored round is still the
-    // session's latest one and the session is still in progress, so a session that ended
-    // or already moved on during the hold is left alone. A no-op too once a resume restarted
-    // the hold, which moves scoredAt past the one this timer was scheduled for.
+    // No-op unless this is still the latest round in an active session with matching scoredAt.
     public void advanceRoundEffect(Long roundId, Instant scheduledScoredAt) {
         lockSessionOfRound(roundId);
         Round round = roundRepository.findById(roundId).orElse(null);
@@ -943,10 +881,7 @@ public class GameSessionService {
         return fitsAfterPreviousCard && fitsBeforeNextCard;
     }
 
-    // Where a winning bettor's card lands on THEIR OWN timeline: the first gap whose
-    // neighboring release years the new song's year fits between. Only ever called for
-    // the bettor who won the card, never to validate a bet itself (isPlacementCorrect
-    // does that, against the active player's timeline instead).
+    // Inserts a won card at the first valid position on the bettor's own timeline.
     private int correctInsertionIndex(Player player, int newSongReleaseYear) {
         List<PlayerCard> timeline = player.getTimeline();
         int index = 0;
@@ -966,12 +901,6 @@ public class GameSessionService {
                 .toList();
     }
 
-    // --- Artist/title guessing (independent of placement) -------------------------
-
-    // Artists are guessed one at a time and the title once. A correct artist counts and
-    // lets the player try another credited artist; a wrong one closes artist guessing for
-    // the round. The active player earns one token per round for the title plus at least
-    // one artist. See GAME_DESIGN.md.
     public void submitTitleArtistGuess(Long sessionId, Long userId, TitleArtistGuessRequest request) {
         GameSession session = lockAndGetSession(sessionId);
         Player player = findPlayerByUserId(session, userId);
@@ -1050,8 +979,6 @@ public class GameSessionService {
         }
     }
 
-    // The current round's guessing state for one player, so a reloaded page can restore
-    // which guess fields are still open.
     @Transactional(readOnly = true)
     public GuessStateDTO getGuessState(Long sessionId, Long userId) {
         GameSession session = getSession(sessionId);
@@ -1074,8 +1001,6 @@ public class GameSessionService {
                 .toList();
     }
 
-    // Each correct artist guess is credited to the first credited artist it matches that
-    // no earlier guess this round already claimed.
     private Set<String> correctlyGuessedArtists(List<Guess> guesses, List<String> artistNames) {
         Set<String> guessedArtists = new LinkedHashSet<>();
         for (Guess guess : guesses) {
@@ -1118,8 +1043,6 @@ public class GameSessionService {
         return guessText != null && guessText.length() > TitleArtistGuessRequest.MAX_GUESS_LENGTH;
     }
 
-    // --- Round rotation -------------------------------------------------------
-
     private void createRound(GameSession session, Player activePlayer, Player djPlayer) {
         Long nextSongId = popNextSongId(session);
         Song song = songRepository.findById(nextSongId)
@@ -1155,14 +1078,8 @@ public class GameSessionService {
         return songQueue.remove(0);
     }
 
-    // Rotates the active player to the next eligible player after the just-finished
-    // round's active player, and resolves the next round's DJ per the session's DjMode.
-    // See DECISIONS.md for the fixed-DJ-never-plays and rotating-DJ-is-next-up rules this
-    // implements, resolving an ambiguity GAME_DESIGN.md left unspecified.
     private void advanceRound(GameSession session, Round finishedRound) {
         if (session.getSongQueue().isEmpty()) {
-            // Out of songs before anyone reached the win condition: the game ends on the
-            // current standings instead of stalling on the reveal.
             completeSession(session.getId());
             return;
         }
@@ -1184,9 +1101,7 @@ public class GameSessionService {
             nextDjPlayer = findNextDjPlayer(session, nextActivePlayer.getTurnOrder(), Set.of(nextActivePlayer.getId()));
         }
 
-        // A round closes once the rotation reaches a player who already had a turn in it.
-        // The game only ends there, so everyone still due a turn in the round a win
-        // happened gets it, and players tied at the end share the win.
+        // Ends the game only after every player has had a turn in the winning round.
         boolean isRoundComplete = activePlayerIdsInCurrentRound(session).contains(nextActivePlayer.getId());
         if (isRoundComplete) {
             if (anyPlayerHasWon(session)) {
@@ -1210,15 +1125,11 @@ public class GameSessionService {
         return session.getPlayers().stream().anyMatch(player -> player.hasWon(session.getWinConditionCardCount()));
     }
 
-    // The first DJ in a rotating session: the next player after the first active player whose
-    // browser can capture audio, or just the next player when nobody else can.
     private Player preferredFirstDj(List<Player> ordered, Player firstActive) {
         List<Player> others = ordered.stream().filter(player -> player != firstActive).toList();
         return others.stream().filter(Player::isCanDj).findFirst().orElse(others.getFirst());
     }
 
-    // The next DJ in turn order, passing over players whose browser cannot capture audio. When
-    // nobody else can, the next eligible player takes the role anyway so the round still runs.
     private Player findNextDjPlayer(GameSession session, int fromTurnOrder, Set<Long> excludedPlayerIds) {
         Set<Long> excludedIncludingIncapable = new java.util.HashSet<>(excludedPlayerIds);
         session.getPlayers().stream().filter(player -> !player.isCanDj()).forEach(player -> excludedIncludingIncapable.add(player.getId()));
@@ -1245,15 +1156,11 @@ public class GameSessionService {
         throw new ConflictException("No eligible player remains to take the next turn");
     }
 
-    // --- Connection lifecycle: disconnect, reconnect, explicit leave, timeout ------
-
     public void disconnectPlayer(Long sessionId, Long userId) {
         disconnectPlayer(sessionId, userId, () -> false);
     }
 
-    // The socket check runs inside the session lock: a socket that subscribed again before
-    // this took the lock keeps the player connected, and one that subscribes later reconnects
-    // them once this commits.
+    // Socket presence check runs under the session lock to avoid racing reconnects.
     public void disconnectPlayer(Long sessionId, Long userId, BooleanSupplier hasOpenSocket) {
         GameSession session = lockAndGetSession(sessionId);
         if (hasOpenSocket.getAsBoolean()) {
@@ -1287,14 +1194,11 @@ public class GameSessionService {
         }
     }
 
-    // A reconnect only ever restores isConnected; it never restores PlayerStatus.LEFT.
-    // Once the 90-second turn timeout (or an explicit leave) has marked a player Left,
-    // that is permanent for the rest of the session, matching GAME_DESIGN.md.
+    // Reconnect restores isConnected only; LEFT status is permanent for the session.
     public void reconnectPlayer(Long sessionId, Long userId) {
         reconnectPlayer(sessionId, userId, () -> true);
     }
 
-    // A no-op when every socket of the player closed again before this took the session lock.
     public void reconnectPlayer(Long sessionId, Long userId, BooleanSupplier hasOpenSocket) {
         GameSession session = lockAndGetSession(sessionId);
         if (!hasOpenSocket.getAsBoolean()) {
@@ -1351,11 +1255,6 @@ public class GameSessionService {
         }
     }
 
-    // The DJ left before the reveal: another remaining player who is not the active player
-    // takes over the current round's DJ role, so the song still gets played. The fixed DJ
-    // comes first, then a player whose share already passed, then one who can share, each in
-    // turn order. With nobody left to take it, the too-few-players check right after ends
-    // the session.
     private void handOverDjRole(GameSession session, Round round, Player leavingDj) {
         Long activePlayerId = round.getActivePlayer().getId();
         Optional<Player> replacement = session.getPlayers().stream()
@@ -1373,10 +1272,6 @@ public class GameSessionService {
         roundRepository.save(round);
     }
 
-    // A fixed DJ who leaves hands the role to a remaining player who can share audio and is
-    // not taking the current turn, preferring one whose share already passed, for the rest
-    // of the game. A replacement without a working share has to share first, which the pause
-    // rule enforces. With nobody able to share, the rotation fallback in advanceRound applies.
     private void handOverFixedDjRole(GameSession session, Player currentActivePlayer, Player leavingDj) {
         Long currentActivePlayerId = currentActivePlayer != null ? currentActivePlayer.getId() : null;
         Optional<Player> replacement = session.getPlayers().stream()
@@ -1401,12 +1296,6 @@ public class GameSessionService {
         return Math.floorMod(to.getTurnOrder() - from.getTurnOrder(), playerCount);
     }
 
-    // --- Audio share pause --------------------------------------------------------
-
-    // A player's browser reports their own share while the game runs: a stopped share, a
-    // new share being tested, a passed test, or a share without sound. The game pauses as
-    // soon as a player it needs is without a working share and resumes once every one of
-    // them has one again.
     public void reportPlayerAudioStatus(Long sessionId, Long userId, AudioCheckStatus status) {
         if (status == AudioCheckStatus.CANNOT_SHARE) {
             throw new IllegalArgumentException("The browser capability report decides whether a player can share audio");
@@ -1429,8 +1318,6 @@ public class GameSessionService {
         }
     }
 
-    // Pauses or resumes the session to match its required players' shares. Returns whether
-    // it changed anything, which it has already broadcast.
     private boolean reevaluateAudioPause(GameSession session) {
         if (session.getStatus() != SessionStatus.IN_PROGRESS) {
             return false;
@@ -1455,8 +1342,7 @@ public class GameSessionService {
         return false;
     }
 
-    // Every timer that fired during the pause did nothing, so the current phase starts over
-    // with a full-length deadline from the moment the game resumes.
+    // Restarts the current phase with a full-length deadline on resume.
     private void restartRoundTimer(Round round, Instant resumedAt) {
         Long roundId = round.getId();
         switch (round.getStatus()) {
@@ -1509,10 +1395,6 @@ public class GameSessionService {
         eventPublisher.publishEvent(new SessionBroadcastEvent(type, session.getId(), null));
     }
 
-    // Effect method for the idle placement timer. The active player is still connected, so
-    // unlike the turn timeout they aren't marked Left: the card is discarded exactly as a
-    // wrong placement with no bets would be, and the game moves on. A no-op once the round
-    // has locked in or been scored, or while the round's stored deadline hasn't passed.
     public void placementTimeoutEffect(Long roundId) {
         lockSessionOfRound(roundId);
         Round round = roundRepository.findById(roundId).orElse(null);
@@ -1529,9 +1411,6 @@ public class GameSessionService {
         self.scoreRoundEffect(roundId);
     }
 
-    // Effect method for the active-player turn-timeout timer. A no-op if the player
-    // reconnected since the disconnect that scheduled it (disconnectedAt cleared, or moved by a
-    // later disconnect), already left, or the round has already moved on by the time this fires.
     public void turnTimeoutEffect(Long playerId, Instant disconnectedAt) {
         lockSessionOfPlayer(playerId);
         Player player = playerRepository.findById(playerId).orElse(null);
@@ -1568,10 +1447,6 @@ public class GameSessionService {
         turnTimeoutEffect(playerId, player.getDisconnectedAt());
     }
 
-    // Effect method for the DJ disconnect grace period timer: callable directly in tests.
-    // When a required DJ disconnects and stays disconnected past the grace period, their
-    // audio status becomes NOT_SHARED and the session pauses. A player who reconnected
-    // within the grace period has their disconnectedAt cleared, so this effect does nothing.
     public void djDisconnectTimeoutEffect(Long playerId, Instant disconnectedAt) {
         lockSessionOfPlayer(playerId);
         Player player = playerRepository.findById(playerId).orElse(null);
@@ -1614,12 +1489,7 @@ public class GameSessionService {
                 .anyMatch(sharer -> sharer.getId().equals(player.getId()));
     }
 
-    // --- Recovery after a restart ------------------------------------------------
-
-    // Round timers and socket presence live only in memory, so after a restart every
-    // in-progress session gets its current round's timer rescheduled from the round's
-    // stored timestamps, and every player starts out disconnected until one of their
-    // sockets subscribes again. The auto-abandon timer covers a session nobody returns to.
+    // Timers and socket presence are in-memory, so restart recovery reschedules them and marks players disconnected.
     public void recoverInProgressSessions() {
         for (GameSession session : gameSessionRepository.findByStatus(SessionStatus.IN_PROGRESS)) {
             try {
@@ -1693,11 +1563,7 @@ public class GameSessionService {
         }
     }
 
-    // --- Locking and lookup helpers ----------------------------------------------
-
-    // Every state change of a game session takes this row lock before it reads any of the
-    // session's state, so transitions started at once by players' sockets and by timers run
-    // one after another and each one's status check sees what the previous one committed.
+    // Acquires the session row lock before reading state so socket and timer transitions serialize.
     private void lockSession(Long sessionId) {
         gameSessionRepository.lockById(sessionId);
     }
@@ -1715,8 +1581,7 @@ public class GameSessionService {
         playerRepository.findSessionIdById(playerId).ifPresent(this::lockSession);
     }
 
-    // Postgres keeps timestamps to the microsecond, so a timer comparing the instant it was
-    // scheduled for with the stored one needs that precision on both sides.
+    // Postgres stores timestamps to microseconds, so scheduled instants truncate to match.
     private static Instant now() {
         return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }

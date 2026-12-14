@@ -19,12 +19,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-// Selects songs for a Difficulty-Based session: given the group's players, a target tier,
-// and how many cards the session needs, it scores the verified catalog for those players,
-// keeps the songs whose group-level score falls in the target tier's band, and returns them.
-// Selection reuses the existing Song and Round repositories rather than a difficulty-specific
-// store, since the play-derived signal is computed on the fly from scored rounds and the
-// sitelinks count reads straight off Song.
+// Scores and filters verified songs into difficulty bands for a group's players.
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -42,10 +37,7 @@ public class DifficultyTunedSongSelector {
     private static final RoundStatus SCORED_STATUS = RoundStatus.SCORED;
     private static final int MINIMUM_TARGET_CARD_COUNT = 1;
 
-    // The sitelinks count at or above which a song counts as internationally known for
-    // Difficulty-Based generation: more language editions than a song with only its home
-    // country's coverage typically carries. Initial heuristic value, to be tuned once real
-    // catalog data exists to check it against. See docs/DECISIONS.md.
+    // Minimum Wikidata sitelinks count to qualify as internationally known.
     static final int INTERNATIONAL_SCOPE_MINIMUM_SITELINKS = 5;
 
     public List<Song> selectPreparedInternational(DifficultyTier tier, int targetCount) {
@@ -108,9 +100,6 @@ public class DifficultyTunedSongSelector {
                 .collect(Collectors.toMap(SongPlacementStats::songId, Function.identity()));
     }
 
-    // The group reduction strategy is chosen by the requested tier (easy protects the weakest
-    // player, hard averages, medium takes the median). The tier a song ends up filed under is
-    // the band its reduced group score falls in, which is what selection filters on.
     private ScoredSong scoreSongForGroup(
             Song song,
             List<Long> playerIds,
@@ -130,8 +119,6 @@ public class DifficultyTunedSongSelector {
         return new ScoredSong(song, groupScore, difficultyBand.tierForScore(groupScore));
     }
 
-    // Easy leads with the lowest-difficulty songs first, hard leads with the highest, medium
-    // orders from the low end of its band upward.
     private Comparator<ScoredSong> orderWithinTier(DifficultyTier tier) {
         Comparator<ScoredSong> byAscendingDifficulty = Comparator.comparingDouble(ScoredSong::groupDifficultyScore);
         if (tier == DifficultyTier.HARD) {

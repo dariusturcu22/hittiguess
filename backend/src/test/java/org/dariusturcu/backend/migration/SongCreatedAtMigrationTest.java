@@ -14,10 +14,7 @@ import java.time.OffsetDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Applies V43 on top of the full history with songs already present, and checks the
- * created_at backfill from the oldest backlog row, the default for new rows, and pg_trgm.
- */
+/** Verifies the created_at migration backfills existing songs, sets defaults, and enables pg_trgm. */
 @Testcontainers
 class SongCreatedAtMigrationTest {
 

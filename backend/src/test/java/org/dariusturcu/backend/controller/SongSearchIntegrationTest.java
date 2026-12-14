@@ -44,12 +44,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Song search is catalog-wide rather than playlist-scoped, so the only access
- * control it needs is plain authentication, not any per-playlist membership
- * check. Uses a minimal JPA-plus-web security context rather than the whole
- * BackendApplication, for the same reason SongApiCompatibilityAfterMigrationTest
- * does: this sandbox's JDK can't construct the java.net.http.HttpClient the
- * real app's OAuth2 client and AI-service RestClient beans build.
+ * Verifies catalog-wide song search requires authentication without per-playlist membership,
+ * using a minimal JPA-plus-web context.
  */
 @Testcontainers
 @SpringBootTest(classes = SongSearchIntegrationTest.WebTestConfig.class)
@@ -123,9 +119,6 @@ class SongSearchIntegrationTest {
     private static final String SONG_OWNER_USERNAME_PREFIX = "song-owner";
     private static final int SOLE_ARTIST_DISPLAY_ORDER = 0;
 
-    // The searching user is never a member of this playlist, only authenticated: the
-    // search endpoint is catalog-wide, not gated by playlist membership like PlaylistService's
-    // other operations are.
     private Song addSongToANewPlaylistTheSearchingUserIsNotAMemberOf(String title, String artistName, String youtubeId) {
         User owner = new User();
         owner.setUsername(SONG_OWNER_USERNAME_PREFIX + "-" + youtubeId);

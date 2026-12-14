@@ -15,10 +15,7 @@ import java.sql.Statement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Verifies V9's groups/members/group_playlists tables carry the constraints
- * story 39's one-active-group-per-user rule and join-code uniqueness depend on.
- */
+/** Verifies the group schema enforces one active group per user and unique join codes. */
 @Testcontainers
 class GroupSchemaMigrationTest {
 

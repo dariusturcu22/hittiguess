@@ -362,7 +362,7 @@ public class PipelineJobRepository {
                 timestamp(now), timestamp(startOfToday), timestamp(now));
     }
 
-    /** V41 retries indefinitely; claimed rows count as in progress until their lease expires. */
+    /** Embedding jobs retry indefinitely; claimed rows count as in progress until their lease expires. */
     public StageCounts embeddingCounts(Instant now, Instant startOfToday) {
         return core.queryForObject("""
                 SELECT (SELECT paused FROM stage_controls WHERE stage = 'EMBEDDING') AS paused,
@@ -403,7 +403,7 @@ public class PipelineJobRepository {
         return timingsByStage;
     }
 
-    /** Embedding timings from stored embeddings; songs embedded before V47 carry no times. */
+    /** Embedding timings from stored embeddings; rows without a stored start time are omitted from averages. */
     public StageTimings embeddingTimings(Instant durationWindowStart, Instant throughputWindowStart) {
         return core.queryForObject("""
                 SELECT round(avg(EXTRACT(EPOCH FROM embedding_stored_at - embedding_started_at) * %1$d)

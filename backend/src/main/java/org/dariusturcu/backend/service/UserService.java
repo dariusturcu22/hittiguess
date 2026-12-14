@@ -179,8 +179,7 @@ public class UserService {
     public void deleteUser() {
         User user = SecurityUtils.getCurrentUser();
 
-        // A player's row is referenced by the session's rounds, bets and guesses, which are
-        // only purged when the session ends.
+        // Active session rows reference Player until session purge.
         if (playerRepository != null && playerRepository.existsByUserId(user.getId())) {
             throw new ConflictException("Leave your active game before deleting your account");
         }
@@ -349,9 +348,6 @@ public class UserService {
         departFromPlaylist(playlist, currentUser, membership);
     }
 
-    // A user's departure from one playlist, whether from an explicit leave or as part of
-    // deleting their account: delete the playlist outright once they were its last member,
-    // otherwise pass ownership to the earliest-joined remaining member if they were the owner.
     private void departFromPlaylist(Playlist playlist, User departingUser, PlaylistMembership membership) {
         List<PlaylistMembership> remainingMembers = playlist.getMemberships().stream()
                 .filter(candidate -> candidate != membership)
@@ -371,11 +367,8 @@ public class UserService {
 
         playlist.removeMembership(membership);
         playlistRepository.save(playlist);
-        // Explicit, not left to the collection's own orphanRemoval: deleteUser() deletes the
-        // departing user's account row in this same transaction, and the two operations flush
-        // together. Leaving this membership's removal implicit races against that user
-        // deletion; Hibernate can try to null this row's not-null user_id first to break the
-        // apparent dependency cycle, before it works out the membership needs deleting outright.
+        // Explicit delete avoids Hibernate nulling the non-null user_id before deleting the row
+        // when the User entity is deleted in the same transaction.
         playlistMembershipRepository.delete(membership);
     }
 }

@@ -30,9 +30,7 @@ public class Round {
     @JoinColumn(name = "session_id", nullable = false)
     private GameSession session;
 
-    // Each row is one player's turn: roundNumber orders the turns across the whole
-    // session, and gameRoundNumber is the full pass through the players it belongs to,
-    // the round players see.
+    // roundNumber orders turns across the session; gameRoundNumber orders full passes through players.
     @Column(name = "round_number", nullable = false)
     private int roundNumber;
 
@@ -76,8 +74,7 @@ public class Round {
     @BatchSize(size = 20)
     private List<Guess> guesses = new ArrayList<>();
 
-    // Every accepted bet against this round's active-player timeline, at most one per
-    // distinct gap and at most one per player (see V16 migration's unique constraints).
+    // Accepted bets for this round, constrained to one per gap and one per player.
     @OneToMany(mappedBy = "round", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 20)
     private List<Bet> bets = new ArrayList<>();
