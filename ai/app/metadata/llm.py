@@ -10,8 +10,7 @@ from app.observability.error_reporting import report_openai_failure
 from app.usage import recorder as usage_recorder
 from app.usage.recorder import PROVIDER_DEEPINFRA, PROVIDER_OPENAI
 
-# Non-zero temperature produces real run-to-run answer variance on close
-# extraction calls, not just wording differences in a reasoning field.
+# Keep extraction deterministic across repeated runs.
 STRUCTURED_OUTPUT_TEMPERATURE = 0.0
 RESPONSE_FORMAT_NOT_SUPPORTED_MESSAGE = "response format is not supported"
 EXTRACTION_TOOL_NAME = "extract_structured_result"
@@ -20,12 +19,10 @@ ResponseModel = TypeVar("ResponseModel", bound=BaseModel)
 
 
 def synthesize_with_model(prompt: str, model: str, response_model: type[ResponseModel]) -> ResponseModel:
-    """Runs a structured-output call against OpenAI with an explicit model
-    and response schema. Used by the four-source reconciliation step, which
-    runs on gpt-5-nano rather than the main synthesis model. No explicit
-    temperature: gpt-5-nano rejects any value other than its default (1),
-    confirmed live against a real 400 from the API, unlike the main
-    synthesis and extraction models this module also calls."""
+    """Run a structured-output call against OpenAI without an explicit temperature.
+
+    The reconciliation model rejects any temperature other than its default of 1.
+    """
     try:
         completion = client.chat.completions.parse(
             model=model,
@@ -45,11 +42,7 @@ def synthesize_with_model(prompt: str, model: str, response_model: type[Response
 
 
 def _extract_via_tool_call(prompt: str, response_model: type[ResponseModel]) -> ResponseModel:
-    """Fallback for a model that rejects response_format's json_schema mode
-    outright (observed live on a different DeepInfra-hosted model,
-    Llama-3.1-8B-Instruct-Turbo, during story 20's spike) but still honors
-    forced tool-calling, a separate structured-output mechanism most
-    OpenAI-compatible APIs also support."""
+    """Fall back to forced tool-calling when the model rejects json_schema response_format."""
     tool = {
         "type": "function",
         "function": {
@@ -73,11 +66,7 @@ def _extract_via_tool_call(prompt: str, response_model: type[ResponseModel]) -> 
 
 
 def extract_structured(prompt: str, response_model: type[ResponseModel]) -> ResponseModel:
-    """Runs a structured-output extraction call against DeepSeek-V4-Flash on
-    DeepInfra, the model story 18's Wikipedia-reading step depends on.
-    Generic over response_model since each caller defines its own extraction
-    shape; falls back to forced tool-calling when the model rejects
-    response_format's json_schema mode outright."""
+    """Run a structured-output extraction call, falling back to forced tool-calling when needed."""
     try:
         completion = deepinfra_client.chat.completions.parse(
             model=settings.deepinfra_model,

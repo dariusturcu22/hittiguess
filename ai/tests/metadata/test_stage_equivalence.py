@@ -1,6 +1,4 @@
-"""Running the pipeline one stage at a time, through the stage functions and through
-the stage endpoints in the order core's engine calls them, gives exactly the response
-/metadata/resolve gives for the same source answers."""
+"""Verify that stage-by-stage execution matches /metadata/resolve for identical source responses."""
 
 import httpx
 import pytest

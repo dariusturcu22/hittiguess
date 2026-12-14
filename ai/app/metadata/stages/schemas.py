@@ -1,6 +1,4 @@
-"""Bodies of the per-stage pipeline endpoints. Field names are camelCase on the wire,
-except the final result, which keeps the snake_case shape of /metadata/resolve's
-response so core reads both with one type."""
+"""Request and response schemas for the per-stage metadata pipeline endpoints."""
 
 from enum import StrEnum
 from typing import Any
@@ -34,10 +32,7 @@ class YoutubeStageOutcome(StrEnum):
 
 
 class YoutubeMetadataStageResponse(StageModel):
-    """IDENTIFIED carries the precheck's title, main artists, featured artists, and
-    color for the source stages. REJECTED (the hard filter or the precheck's safety
-    gate) and DUPLICATE (an already verified song) finish the run: result is then the
-    final response."""
+    """YouTube stage outcome carrying identified metadata or the final result on REJECTED/DUPLICATE."""
 
     outcome: YoutubeStageOutcome
     video: VideoFacts
@@ -113,8 +108,7 @@ class ProviderHint(StrEnum):
 
 
 class StageErrorBody(StageModel):
-    """upstreamStatus is the HTTP status the provider answered with, null when the
-    call got no response. provider is null when the failure is not an upstream one."""
+    """Structured stage failure payload; upstreamStatus and provider are None for non-upstream errors."""
 
     stage: str
     provider: StageProvider | None

@@ -26,11 +26,7 @@ def _parse_database_url(database_url: str) -> dict[str, object]:
 
 
 def get_connection() -> pg8000.native.Connection:
-    """Opens a direct connection to the core transactional Postgres+pgvector
-    instance. The core service owns the schema through Flyway; this
-    connection only reads and writes rows, never DDL. pg8000 is a pure-Python
-    driver, chosen over psycopg's compiled bindings so this dependency needs
-    no native extension to load; see docs/DECISIONS.md."""
+    """Open a direct pg8000 connection to Postgres with pgvector registered."""
     connection = pg8000.native.Connection(**_parse_database_url(settings.database_url))
     register_vector(connection)
     return connection

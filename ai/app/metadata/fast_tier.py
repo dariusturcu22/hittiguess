@@ -1,9 +1,4 @@
-"""The fast tier from DECISIONS.md's 2026-09 two-tier entry: one source per song
-instead of the patient tier's three plus reconciliation. Each song goes to whichever
-lane, MusicBrainz or Wikipedia plus LLM extraction, frees up soonest given the work
-already in flight on it, the live form of the spike's work-stealing dispatch in
-spikes/run_fast_tier_dispatch.py. A lane that finds nothing hands the song to the
-other lane. Every answer is provisional: the backend queues it for the patient tier."""
+"""Provisional single-source release-year lookup across MusicBrainz and Wikipedia lanes."""
 
 import logging
 import threading
@@ -25,8 +20,7 @@ logger = logging.getLogger(__name__)
 
 MUSICBRAINZ_LANE = "musicbrainz"
 WIKIPEDIA_LANE = "wikipedia"
-# Observed per-song cost in the fast-tier spike: MusicBrainz's paced API calls versus
-# Wikipedia's fetch plus its extraction call.
+# Estimated seconds per song per lane used to order work-stealing dispatch.
 EXPECTED_SECONDS_PER_SONG = {MUSICBRAINZ_LANE: 3.0, WIKIPEDIA_LANE: 4.5}
 PROVISIONAL_CONFIDENCE = "low"
 SOURCE_LABEL_PREFIX = "fast-tier-"
@@ -34,8 +28,7 @@ NO_ANSWER_SOURCE_LABEL = "fast-tier-no-answer"
 
 
 class LaneDispatcher:
-    """Tracks the songs in flight on each lane and hands the next one to the lane
-    expected to finish its current queue first."""
+    """Select the lane expected to finish its queued work soonest."""
 
     def __init__(self, expected_seconds_per_song: dict[str, float]) -> None:
         self._expected_seconds_per_song = expected_seconds_per_song

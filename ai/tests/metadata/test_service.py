@@ -338,10 +338,7 @@ def test_clean_music_passes_the_gate_and_reaches_the_pipeline(mocker):
 
 
 def test_precheck_falls_back_to_regex_cleaned_names_for_an_unidentifiable_submission(mocker):
-    """The precheck call itself still runs (it also carries the safety
-    checks), but a null title and empty main artists from a genuinely
-    unidentifiable submission fall back to the free regex clean rather
-    than passing None into the structured-source queries."""
+    """Fall back to regex-cleaned names when precheck returns null title and empty main artists."""
     mocker.patch.object(
         service.youtube,
         "fetch_youtube_metadata",

@@ -24,11 +24,7 @@ class ConfidenceNormalizedModel(BaseModel):
 
 
 class LlmExtractionResult(ConfidenceNormalizedModel):
-    """Structured-output shape for both the Wikipedia extraction step and
-    the four-source reconciliation step in story 18's lock-or-LLM pipeline.
-    Mirrors SongMetadataResult minus the color and source fields, which are
-    display and provenance concerns resolved outside the reconciliation
-    call."""
+    """Structured-output shape for Wikipedia extraction and four-source reconciliation."""
 
     title: str
     artist: str
@@ -38,14 +34,7 @@ class LlmExtractionResult(ConfidenceNormalizedModel):
 
 
 class SubmissionPreCheckResult(BaseModel):
-    """One structured-output call covering everything a submission needs
-    before any structured source is queried: splitting the raw YouTube
-    video title and channel name into a clean song title, main artists,
-    featured artists, and a single flat display color, plus the
-    prompt-injection and song/compilation classification checks
-    content_safety.evaluate gates on. title and main artists are empty for
-    a genuinely unidentifiable submission, resisting an invented answer
-    rather than guessing."""
+    """Structured-output shape for title/artist extraction, color, injection, and song classification."""
 
     title: str | None
     main_artists: list[str] = []
@@ -144,8 +133,7 @@ class IdentifiedSong(BaseModel):
 
 
 class IdentifyResponse(BaseModel):
-    """The fast tier's first pass. SUCCESS carries either the identified song, which
-    still needs a year, or a verified duplicate's complete answer, which doesn't."""
+    """Fast-tier identify response carrying either an identified song or a verified duplicate."""
 
     status: str
     model: str

@@ -1,8 +1,4 @@
-"""Source agreement can lock a release year without reconciliation.
-
-The combined submission precheck runs before this stage. Wikipedia extraction
-can corroborate a year when the three structured sources do not agree.
-"""
+"""Lock evaluation and fallback LLM reconciliation for song release years."""
 
 import logging
 from collections import Counter
@@ -32,10 +28,7 @@ class VerificationStatus(StrEnum):
 
 
 def _extract_earliest_year(candidates: list[dict]) -> int | None:
-    """Takes the earliest valid year across all candidates returned by a
-    single source. MusicBrainz returns its track and parent-album candidates
-    in one list; sources that answer with a single query return that query's
-    candidates. This picks the minimum across whatever the source returned."""
+    """Return the earliest valid year across a source's candidates."""
     resolved_years = []
     for candidate in candidates:
         if "year" in candidate and candidate["year"] is not None:
@@ -52,8 +45,7 @@ def _all_three_agree(
     discogs_year: int | None,
     wikidata_year: int | None,
 ) -> bool:
-    """True only when all three sources returned a year and all three
-    match exactly. A missing source (None) never counts as agreement."""
+    """Return True only when all three structured sources returned the same non-null year."""
     return (
         musicbrainz_year is not None
         and discogs_year is not None
@@ -77,15 +69,10 @@ def _earliest_supported_year(
     wikidata_candidates: list[dict],
     wikipedia_year: int | None,
 ) -> int | None:
-    """The earliest year that at least two sources report. A song's year is its earliest
-    release, and a later year from another source (a single after the album, a reissue)
-    never contradicts an earlier release, so later years do not outvote it; an earlier year
-    from a single source does not count, because that is where bootlegs, promos, and wrong
-    dates show up.
+    """Return the earliest year reported by at least two sources.
 
-    Wikidata's album date is the album's original edition, which is wrong for a song only
-    added to a later edition, so it votes only when MusicBrainz, which checks the editions
-    that actually contain the recording, reports the same year."""
+    Wikidata's album year votes only when MusicBrainz reports the same year, avoiding original-edition bias.
+    """
     wikidata_track_year = _earliest_year_for_query(wikidata_candidates, TRACK_QUERY)
     wikidata_album_year = _earliest_year_for_query(wikidata_candidates, ALBUM_QUERY)
     album_vote = wikidata_album_year if wikidata_album_year == musicbrainz_year else None
@@ -104,14 +91,7 @@ def evaluate_lock(
     *,
     raise_on_failure: bool = False,
 ) -> tuple[int | None, str, VerificationRoute]:
-    """Runs the full lock-or-LLM decision for one song.
-
-    Returns (release_year, confidence, route) where route is one of:
-    - LOCKED: all three structured sources agreed, no LLM called
-    - LOCKED_WITH_WIKIPEDIA: at least two sources support the earliest year, no reconciliation called
-    - LLM_RECONCILED: sources disagreed, Wikipedia+reconciliation ran
-    - MANUAL_REVIEW: no source, including Wikipedia, had any data
-    """
+    """Evaluate three-way locks, Wikipedia-assisted locks, or LLM reconciliation for one song."""
     musicbrainz_year = _extract_earliest_year(musicbrainz_candidates)
     discogs_year = _extract_earliest_year(discogs_candidates)
     wikidata_year = _extract_earliest_year(wikidata_candidates)
@@ -155,11 +135,7 @@ def evaluate_lock(
 
 
 def route_to_verification_status(route: VerificationRoute) -> VerificationStatus:
-    """Maps a pipeline route to the VerificationStatus the core service
-    should persist on the Song row. Both lock routes map to VERIFIED (immutable);
-    LLM_RECONCILED maps to NEEDS_REVIEW (one source or LLM answered but
-    sources didn't unanimously agree); MANUAL_REVIEW maps to MANUAL_ENTRY
-    (no source had data, a human must supply the year)."""
+    """Map a verification route to the VerificationStatus persisted by the core service."""
     if route in {VerificationRoute.LOCKED, VerificationRoute.LOCKED_WITH_WIKIPEDIA}:
         return VerificationStatus.VERIFIED
     if route == VerificationRoute.LLM_RECONCILED:
@@ -174,10 +150,7 @@ def _run_wikipedia_extraction(
     *,
     raise_on_failure: bool = False,
 ) -> LlmExtractionResult | None:
-    """Runs the dedicated reading-comprehension extraction pass over
-    Wikipedia's article prose. Only called when the three structured
-    sources didn't lock. Resolve tolerates failures; stage calls propagate them
-    with the provider so core can retry."""
+    """Extract a release year from Wikipedia prose; propagates StageFailure when raise_on_failure is True."""
     try:
         extraction_prompt = build_wikipedia_extraction_prompt(title, artist, wikipedia_entries)
         return extract_structured(extraction_prompt, LlmExtractionResult)
@@ -199,10 +172,7 @@ def _run_four_source_reconciliation(
     *,
     raise_on_failure: bool = False,
 ) -> LlmExtractionResult | None:
-    """Runs the four-source reconciliation call that decides among
-    conflicting or partial structured-source candidates. Only called when
-    the three structured sources didn't lock. Resolve tolerates failures; stage
-    calls propagate them with the provider so core can retry."""
+    """Reconcile conflicting source candidates via LLM; propagates StageFailure when raise_on_failure is True."""
     try:
         reconciliation_prompt = build_four_sources_prompt(
             title,

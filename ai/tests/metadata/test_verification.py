@@ -1,14 +1,4 @@
-"""Unit tests for the story 18 lock-evaluation logic.
-
-Tests cover:
-- Exact 3-way agreement locks with no LLM call
-- Every short-of-lock combination (partial agreement, missing source,
-  3-way disagreement) routes to Wikipedia + reconciliation
-- A genuine no-answer (all sources empty) routes to MANUAL_REVIEW
-- A locked song's verification_status is VERIFIED
-- An LLM-reconciled song's verification_status is NEEDS_REVIEW
-- A no-answer song's verification_status is MANUAL_ENTRY
-"""
+"""Unit tests for lock evaluation, Wikipedia extraction fallback, and verification status mapping."""
 
 import json
 from pathlib import Path

@@ -15,11 +15,9 @@ SOURCE_NAME = "wikipedia"
 API_URL = "https://en.wikipedia.org/w/api.php"
 REQUEST_TIMEOUT_SECONDS = 10.0
 SEARCH_RESULT_LIMIT = 5
-EXTRACT_CHARACTER_LIMIT = 4000  # the lead section only, but some are long; caps prompt size later
+EXTRACT_CHARACTER_LIMIT = 4000  # Cap prompt size for long lead sections.
 
-# Same Wikimedia infrastructure as Wikidata: same rate-limit policy, same
-# User-Agent policy, but a bot password is issued per wiki, Wikidata's
-# doesn't authenticate here.
+# Bot passwords are issued per wiki; Wikidata credentials do not authenticate on Wikipedia.
 ANONYMOUS_LIMIT_PER_MINUTE = 10
 AUTHENTICATED_LIMIT_PER_MINUTE = 200
 RATE_LIMIT_TARGET_UTILIZATION = 0.67
@@ -56,9 +54,7 @@ def _get(params: dict) -> dict:
 
 
 def search_page(title: str, artist: str) -> dict:
-    """A real full-text query, not a literal label match the way Wikidata's
-    wbsearchentities is, so the artist can be sent along with the title to
-    help disambiguate at the search level instead of only after the fact."""
+    """Search Wikipedia with title and artist to disambiguate matching pages."""
     return _get(
         {
             "action": "query",
@@ -71,26 +67,10 @@ def search_page(title: str, artist: str) -> dict:
 
 
 def select_best_page(search_results: list[dict], title: str, artist: str, query_type: str = "track") -> dict | None:
-    """Wikipedia's own naming convention already disambiguates a song from
-    its own same-titled album (a song article's parenthetical says
-    "song"/"single", an album's says "album"). That preference only matters
-    among results that are actually about this title in the first place:
-    filters to results whose own title contains the query title before
-    applying any type preference, otherwise an unrelated same-artist song
-    ranking in the top few results can get picked just for having "song" in
-    its title.
+    """Prefer song/single pages for track queries and album/ep pages for album queries.
 
-    query_type flips which parenthetical is preferred: "track" (the
-    default) prefers "song"/"single"; "album" prefers "album"/"ep" instead,
-    and specifically avoids "song"/"single" results.
-
-    When no result's title even contains the query title (some tracks have
-    no dedicated article at all, only their parent album's, and some
-    albums have no dedicated article either), the type preference isn't
-    applied at all, that risks the exact same wrong-result failure the
-    title-matching filter exists to prevent. Trusts Wikipedia's own
-    relevance ranking (the top search result) instead, rather than
-    guessing."""
+    Falls back to the top search result when no page title contains the query title.
+    """
     if not search_results:
         return None
 
@@ -118,9 +98,7 @@ def select_best_page(search_results: list[dict], title: str, artist: str, query_
 
 
 def get_lead_extract(page_title: str) -> str | None:
-    """Plain-text lead section (the summary before the first heading), not
-    the full article body: shorter, and a song/single article's release-
-    year facts are typically stated there."""
+    """Fetch the plain-text lead section for a Wikipedia page, capped at EXTRACT_CHARACTER_LIMIT."""
     data = _get(
         {
             "action": "query",
@@ -151,13 +129,7 @@ def _find_and_extract(query_title: str, artist: str, query_label: str) -> dict |
 
 
 def search_or_raise(title: str, artist: str, album: str | None = None) -> list[dict]:
-    """Looks up the track's own article and, when given, its parent
-    album's, the same track-vs-album comparison MusicBrainz and Wikidata
-    already do (see docs/DECISIONS.md's 2026-09 "Metadata pipeline
-    call/reconcile shape" entry). Unlike those sources, Wikipedia has no
-    structured release-year field: this returns each matched article's
-    lead-section prose as-is, a dedicated LLM extraction pass (story 18)
-    turns that into a year, not anything in this module. A failed request raises."""
+    """Fetch lead-section prose for the track and optional parent album; raises on request error."""
     entries = []
 
     track_entry = _find_and_extract(title, artist, "track")
@@ -173,7 +145,7 @@ def search_or_raise(title: str, artist: str, album: str | None = None) -> list[d
 
 
 def search(title: str, artist: str, album: str | None = None) -> list[dict]:
-    """search_or_raise, reporting a failure and returning nothing instead of raising."""
+    """Run search_or_raise, reporting failures and returning an empty list instead of raising."""
     try:
         return search_or_raise(title, artist, album)
     except Exception as wikipedia_error:

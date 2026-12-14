@@ -26,14 +26,11 @@ _metadata_pacer = PersistedRequestPacer(STAGE_YOUTUBE_METADATA)
 
 
 class PlaylistFetchError(Exception):
-    """Raised when the first page of a playlist fetch fails, so a caller can
-    distinguish a real API or lookup failure from a playlist that simply has
-    no items (which is not an error and yields an empty list instead)."""
+    """Raised when fetching the first page of a playlist fails."""
 
 
 def _youtube_get(operation: str, url: str, **request_options) -> httpx.Response:
-    """Sends one YouTube Data API request and counts its quota once a response
-    arrives, whatever the status, since YouTube charges failed requests too."""
+    """Send a YouTube API request and record quota usage on any response."""
     response = httpx.get(url, **request_options)
     usage_recorder.record_youtube_request(operation)
     return response
@@ -56,8 +53,7 @@ class VideoUnavailableError(Exception):
 
 
 def _fetch_video_metadata(video_id: str | None) -> dict[str, str] | None:
-    """One videos.list lookup. None when YouTube returns no item for the id; a
-    failed request raises."""
+    """Look up one video via videos.list, returning None when absent and raising on request error."""
     api_url = build_youtube_api_url(video_id, settings.youtube_api_key)
 
     _metadata_pacer.wait(VIDEO_LOOKUP_INTERVAL_SECONDS)
@@ -97,9 +93,7 @@ def fetch_youtube_metadata(url: str) -> dict[str, str]:
 
 
 def fetch_youtube_metadata_or_raise(youtube_id: str) -> dict[str, str]:
-    """The same lookup as fetch_youtube_metadata for a video id or link, raising
-    instead of falling back to unknown defaults: VideoUnavailableError when the id
-    does not parse or YouTube has no such video, the request error otherwise."""
+    """Fetch YouTube metadata for a video id or URL, raising VideoUnavailableError when missing."""
     video_id = extract_youtube_video_id(youtube_id)
     if video_id is None:
         raise VideoUnavailableError("Not a valid YouTube video id")
@@ -110,11 +104,7 @@ def fetch_youtube_metadata_or_raise(youtube_id: str) -> dict[str, str]:
 
 
 def fetch_playlist_video_ids(playlist_id: str) -> list[str]:
-    """Crawls a YouTube playlist to every video id it contains, paginating
-    through playlistItems.list until nextPageToken is absent. A failure on the
-    first page raises PlaylistFetchError, since that page failing means the
-    playlist could not be read at all; a failure on a later page instead stops
-    pagination and returns whatever was collected so far."""
+    """Paginate through playlistItems.list; raises PlaylistFetchError if the first page fails."""
     video_ids: list[str] = []
     page_token: str | None = None
     is_first_page = True
@@ -147,12 +137,7 @@ def fetch_playlist_video_ids(playlist_id: str) -> list[str]:
 
 
 def fetch_video_titles_and_channels(video_ids: list[str]) -> dict[str, dict[str, str]]:
-    """Batch-fetches each video's raw title and uploading channel name via
-    videos.list, chunked to the API's 50-id-per-call limit. Best effort: a
-    failed chunk is skipped rather than raising, since this only feeds a
-    still-processing row's display text, not the resolution pipeline itself.
-    A video id absent from the result (a failed chunk, or an id YouTube
-    doesn't recognize) is left for the caller to default."""
+    """Best-effort batch lookup of video titles and channel names in chunks of 50."""
     video_info_by_id: dict[str, dict[str, str]] = {}
 
     for chunk_start in range(0, len(video_ids), YOUTUBE_VIDEOS_BATCH_SIZE):

@@ -80,10 +80,7 @@ def test_includes_the_trace_and_span_id_when_a_span_is_active():
 def test_configure_logging_skips_the_otlp_handler_with_no_endpoint_configured(
     mocker, restore_logging_state
 ):
-    # Other test modules import the real app.main at collection time, which
-    # calls the real configure_logging(); comparing against a snapshot of
-    # "app"'s own handlers, not an assumed-empty list, keeps this test correct
-    # regardless of that unrelated, already-happened side effect.
+    # Snapshot existing handlers because other test imports may have already run configure_logging().
     app_handlers_before = list(logging.getLogger("app").handlers)
     mocker.patch("app.observability.logging_config.settings").otel_exporter_otlp_endpoint = None
 
@@ -95,11 +92,7 @@ def test_configure_logging_skips_the_otlp_handler_with_no_endpoint_configured(
 def test_configure_logging_attaches_the_otlp_handler_to_app_not_root(
     mocker, restore_logging_state
 ):
-    """Attaching to the root logger would also capture the OTLP exporter's own
-    HTTP transport logs (urllib3 and friends), which get exported too,
-    triggering another export on every export: an unbounded feedback loop.
-    The "app" logger is the parent of every logging.getLogger(__name__) call
-    in this codebase but sits outside that transport-library namespace."""
+    """Attach the OTLP handler to 'app' rather than root to avoid feedback loops with transport logs."""
     settings_mock = mocker.patch("app.observability.logging_config.settings")
     settings_mock.otel_exporter_otlp_endpoint = "https://otlp-gateway.example.com/otlp"
     mocker.patch(
@@ -120,8 +113,7 @@ def test_configure_logging_attaches_the_otlp_handler_to_app_not_root(
         handler for handler in logging.getLogger("app").handlers if handler not in app_handlers_before
     ]
     assert len(app_handlers_added) == 1
-    # configure_logging() always replaces root's handlers with just the stdout
-    # one; the OTLP handler belongs on "app" only, never on root.
+    # Root retains only the stdout handler; OTLP belongs on "app".
     assert len(logging.getLogger().handlers) == 1
 
 

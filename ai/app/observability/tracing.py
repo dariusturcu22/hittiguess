@@ -14,15 +14,7 @@ OTLP_TRACES_PATH = "/v1/traces"
 
 
 def setup_tracing(app: FastAPI) -> None:
-    """Auto-instruments FastAPI for distributed tracing. A real SDK tracer
-    provider is always installed, so every request gets a real trace/span id
-    for log correlation even with no collector configured. Spans are only
-    exported over OTLP once otel_exporter_otlp_endpoint points at a real
-    collector or Grafana Cloud's OTLP gateway; until then this stays a safe
-    no-op beyond the in-process span creation. The signal path is appended
-    explicitly because passing endpoint directly to the exporter, rather than
-    letting the SDK read it from the process environment, skips the SDK's own
-    per-signal path resolution."""
+    """Install a TracerProvider, instrument FastAPI, and attach OTLP span export when configured."""
     resource = Resource.create({SERVICE_NAME: SERVICE_NAME_VALUE})
     tracer_provider = TracerProvider(resource=resource)
 

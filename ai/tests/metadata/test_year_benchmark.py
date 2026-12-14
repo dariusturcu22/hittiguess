@@ -1,6 +1,4 @@
-"""The year decision replayed over recorded source answers for songs with a known release
-year (ai/benchmark). A change to the lock rule that locks a wrong year fails here; a song
-the rule leaves unresolved goes to reconciliation and review, which is allowed but counted."""
+"""Replay the lock rule against recorded source captures in ai/benchmark."""
 import pytest
 
 from benchmark.evaluate import evidence, load_captures, production_rule
