@@ -34,9 +34,7 @@ const MAX_VOICE_CHANNELS = 1;
 const MICROPHONE_SPEECH_CONTENT_HINT = "speech";
 const VOICE_MAX_BITRATE_BITS_PER_SECOND = 40_000;
 
-// The hold is the tail the gate keeps open after the level drops, long enough that a pause
-// between words does not chop the next one. The close threshold sits under the open one so
-// a level hovering at the edge does not chatter.
+// Hysteresis margin keeps the gate from chattering at the threshold.
 const NOISE_GATE_HOLD_MILLISECONDS = 200;
 const NOISE_GATE_CLOSE_THRESHOLD_MARGIN_DB = 8;
 const NOISE_GATE_MINIMUM_OPEN_THRESHOLD_DB = -70;
@@ -64,8 +62,6 @@ interface AudioContextWindow extends Window {
 
 export const PLACEMENT_LOCKED_STATUSES = new Set(["COUNTDOWN", "BETTING", "REVEALED", "SCORED"]);
 
-// The active player's song audio cuts off from lock-in until the next round starts;
-// only the DJ's incoming audio is silenced, so voice chat with everyone else goes on.
 export function shouldSilenceDjForActivePlayer(
   round: { activePlayerId?: number; status?: string } | undefined,
   currentPlayerId: number | undefined,
@@ -74,8 +70,6 @@ export function shouldSilenceDjForActivePlayer(
   return PLACEMENT_LOCKED_STATUSES.has(round.status ?? "");
 }
 
-// Higher sensitivity widens the gate: the open threshold rises, so steady background noise
-// has to be louder to hold it open. The value runs from effectively always open to speech-only.
 export function noiseGateOpenThresholdDb(sensitivityPercent: number): number {
   const clampedSensitivity = Math.min(MAX_NOISE_GATE_SENSITIVITY, Math.max(0, sensitivityPercent));
   const position = clampedSensitivity / MAX_NOISE_GATE_SENSITIVITY;
@@ -136,7 +130,6 @@ async function createNoiseGateNode(context: AudioContext, sensitivityPercent: nu
   }
 }
 
-// RNNoise is optional: a failed worklet or wasm fetch leaves the plain microphone path intact.
 async function createRnnoiseNode(context: AudioContext): Promise<RnnoiseWorkletNode | null> {
   if (!(await loadWorkletModule(context, RNNOISE_WORKLET_URL))) return null;
   try {
@@ -160,9 +153,6 @@ function disconnectMicrophoneGraph(mixer: AudioMixer) {
   mixer.microphoneGain = null;
 }
 
-// The outgoing chain is microphone, optional gate, optional RNNoise, then the volume gain.
-// Each filter is skipped when its worklet or wasm does not load, so the chain always ends
-// at the destination and the call keeps working.
 async function connectMicrophoneGraph(
   mixer: AudioMixer,
   stream: MediaStream,
@@ -223,17 +213,12 @@ async function capSenderBitrate(sender: RTCRtpSender): Promise<void> {
 interface VoiceMeshOptions {
   microphoneDeviceId?: string;
   speakerDeviceId?: string;
-  // Percentages from the voice settings: the microphone's gain on the outgoing mix and
-  // the volume of everyone else's incoming audio.
   microphoneVolume?: number;
   speakerVolume?: number;
   onPresenceChange?: () => void;
 }
 
-// A full mesh of peer connections, one per other voice member. Every peer carries a single
-// outgoing audio track: this player's microphone, passed through an optional noise gate and
-// RNNoise filter so the track stays clean. The track itself never changes, so a player with
-// no microphone still joins as a listener.
+// Keeps a silent outgoing track when microphone access is missing so listeners can still join.
 export function useVoiceMesh(groupId: number, currentUserId: number | undefined, voiceMembers: MemberDTO[], isInVoice: boolean, options: VoiceMeshOptions = {}) {
   const { microphoneDeviceId, speakerDeviceId, microphoneVolume = 100, speakerVolume = 100, onPresenceChange } = options;
   const { noiseGateSensitivity, isRnnoiseEnabled } = useAudioDevices();
@@ -336,8 +321,7 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
     mixer?.microphoneGain?.gain.setValueAtTime(microphoneVolume / PERCENT, mixer.context.currentTime);
   }, [microphoneVolume]);
 
-  // A gate or RNNoise change rebuilds the outgoing chain for a live microphone; the tracked
-  // destination track is unchanged, so no peer needs to renegotiate.
+  // Rebuilding the mixer graph preserves the destination track, avoiding peer renegotiation.
   useEffect(() => {
     noiseGateSensitivityReference.current = noiseGateSensitivity;
     isRnnoiseEnabledReference.current = isRnnoiseEnabled;
@@ -384,8 +368,7 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
       const transceiver = peer.addTransceiver(AUDIO_KIND, { direction: SEND_AND_RECEIVE });
       void transceiver.sender.replaceTrack(outgoingTrack());
       applyVoiceBitrateCap(peer);
-      // An offer sent before the other member finished subscribing is lost; a peer that
-      // never connects is torn down so the offer effect sends a fresh one.
+      // Close peers that never connect so the offer effect retries if an early offer was missed.
       window.setTimeout(() => {
         if (peersReference.current.get(targetMemberUserId) === peer && peer.connectionState !== "connected") {
           closePeer(targetMemberUserId);
@@ -417,8 +400,6 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
     return peer;
   }, [applyVoiceBitrateCap, bindStatusChannel, closePeer, outgoingTrack, sendSignal, speakerDeviceId, turnCredentialsQuery.data?.iceServers]);
 
-  // A candidate can arrive before the offer or answer it belongs to; it waits here until
-  // the peer has a remote description to attach it to.
   const flushPendingCandidates = useCallback(async (targetMemberUserId: number, peer: RTCPeerConnection) => {
     const pendingCandidates = pendingCandidatesReference.current.get(targetMemberUserId) ?? [];
     pendingCandidatesReference.current.delete(targetMemberUserId);
@@ -431,8 +412,7 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
     const payload = JSON.parse(signal.payload) as RTCSessionDescriptionInit | RTCIceCandidateInit;
     const senderUserId = signal.senderUserId;
     if (signal.type === OFFER_SIGNAL) {
-      // A fresh offer means the other side restarted its connection, so any existing
-      // peer for that member is stale.
+      // Replace any existing peer when a fresh offer arrives, as the remote side restarted.
       if (peersReference.current.has(senderUserId)) closePeer(senderUserId);
       const peer = createPeer(senderUserId, false);
       await peer.setRemoteDescription(payload as RTCSessionDescriptionInit);
@@ -467,9 +447,7 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
     handleSignalReference.current = handleSignal;
   });
 
-  // The signaling client lives exactly as long as this player is in the room; its
-  // handlers read the latest callbacks through refs so a re-render never reconnects it
-  // and drops a handshake midway.
+  // Handlers read callbacks via refs so re-renders never reconnect the signaling client.
   useEffect(() => {
     if (!isInVoice || !currentUserId) return;
     const peers = peersReference.current;
@@ -479,8 +457,6 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
       brokerURL: websocketUrl(),
       reconnectDelay: RECONNECT_DELAY_MILLISECONDS,
       onConnect: () => {
-        // Someone joined or left: the member list drives who this player offers to,
-        // so it has to refresh before a later joiner can be reached.
         client.subscribe(`${VOICE_TOPIC_PREFIX}/${groupId}/voice`, (message) => {
           const event = JSON.parse(message.body) as { type?: string };
           if (event.type === VOICE_PRESENCE_CHANGED_EVENT) onPresenceChangeReference.current?.();
@@ -490,8 +466,7 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
           if (!signal.type || !signal.senderUserId || !signal.payload) return;
           void handleSignalReference.current(signal as VoiceSignal).catch(() => {});
         });
-        // Anyone who joined while this client was still connecting was announced before
-        // the subscription above existed, so the member list is re-read once subscribed.
+        // Re-read voice members on connect to catch presence events missed before subscribing.
         onPresenceChangeReference.current?.();
         setIsSignalConnected(true);
       },
@@ -533,8 +508,7 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
     });
   }, [createPeer, currentUserId, hasOutgoingAudio, isInVoice, isSignalConnected, peerResetCount, sendSignal, voiceMembers]);
 
-  // Always leaves the player able to listen: a missing or refused microphone still sets
-  // up the outgoing (silent) track, and the result only reports whether talking works.
+  // Always call refreshOutgoingTrack so listen-only peers still connect without a microphone.
   const startMicrophone = useCallback(async () => {
     const mixer = ensureMixer();
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
@@ -605,8 +579,7 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
     microphoneError,
     microphoneErrorMessage,
     isSignalConnected,
-    // True once this browser has opened its audio for the call; the server can still list a
-    // member as in the call after a reload or a crash, when this is false.
+    // Local audio readiness; server presence can still report true after a crash or reload.
     isVoiceStarted: hasOutgoingAudio,
     startMicrophone,
     stopVoice,

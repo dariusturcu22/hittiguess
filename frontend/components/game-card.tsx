@@ -1,8 +1,6 @@
 const DEFAULT_COLOR = "#8B5CF6";
 
-// Mirrors CardGenerator.java's readableTextColorFor: a single flat fill color
-// can be light enough that fixed white text stops being legible, unlike the
-// old two-stop gradient.
+// Mirrors CardGenerator.java so light fill colors switch to dark text.
 const LUMINANCE_THRESHOLD_FOR_DARK_TEXT = 150;
 const DARK_TEXT_COLOR = "#1e1e2e";
 const LIGHT_TEXT_COLOR = "#ffffff";

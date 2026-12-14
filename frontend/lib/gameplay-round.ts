@@ -21,9 +21,7 @@ export function isRoundRevealed(status: string | undefined): boolean {
   return status === REVEALED_STATUS || status === SCORED_STATUS;
 }
 
-// One entry in the rendered timeline row. Gaps between cards are addressed by the same
-// 0-based insertion index the backend uses for placements and bets: gap N sits before
-// the Nth card of the active player's timeline, and the last gap sits after every card.
+// Gap indices use 0-based insertion positions matching backend placements and bets.
 export type TimelineEntry =
   | { kind: "card"; card: PlayerCardDTO; cardIndex: number }
   | { kind: "gap"; gapIndex: number };
@@ -38,8 +36,6 @@ export function timelineEntries(cards: PlayerCardDTO[]): TimelineEntry[] {
   return entries;
 }
 
-// The gap a pointer at a horizontal position falls into, given each card's horizontal
-// center in the same coordinate space, in timeline order.
 export function gapIndexForPointer(pointerX: number, cardCenters: number[]): number {
   return cardCenters.filter((cardCenter) => cardCenter < pointerX).length;
 }
@@ -59,8 +55,6 @@ export function describeGap(cards: PlayerCardDTO[], gapIndex: number): { before?
   return { before: before?.title, beforeYear: before?.releaseYear, after: after?.title, afterYear: after?.releaseYear };
 }
 
-// How far a card leans away from the open gap while a card hovers over it: the closer
-// the card, the less it tilts, so the row fans open around the gap.
 const TILT_DEGREES_BY_DISTANCE = [1.5, 3, 5, 7, 9];
 const SHIFT_PIXELS_BY_DISTANCE = [2, 5, 11, 18, 26];
 
@@ -75,8 +69,7 @@ export function cardTiltAwayFromGap(cardIndex: number, gapIndex: number): { rota
   };
 }
 
-// The same rule the backend scores with: a year fits a gap when it's no earlier than
-// the card before it and no later than the card after it, so ties count either way.
+// Matches backend scoring: years equal to a neighbor count as a fit.
 export function isGapCorrectForYear(cards: PlayerCardDTO[], gapIndex: number, releaseYear: number | undefined): boolean {
   if (releaseYear === undefined) return false;
   const previousCard = gapIndex > 0 ? cards.at(gapIndex - 1) : undefined;
@@ -90,9 +83,7 @@ export function isGapOpenForBet(gapIndex: number, placedPosition: number | undef
   return gapIndex !== placedPosition && !takenPositions.includes(gapIndex);
 }
 
-// Mirrors GameSessionService.advanceRound so the reveal can say who's up next before
-// the next round exists: the next active player in turn order, and the DJ either fixed
-// or the next player after them.
+// Mirrors GameSessionService.advanceRound so the reveal can preview the next turn.
 export function predictNextTurn(
   players: PlayerDTO[],
   activePlayerId: number | undefined,

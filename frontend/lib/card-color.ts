@@ -16,9 +16,7 @@ function luminanceOf([red, green, blue]: [number, number, number]): number {
   return RED_WEIGHT * red + GREEN_WEIGHT * green + BLUE_WEIGHT * blue;
 }
 
-// Song cards print dark text on a flat color, so a very dark color is both hard to read
-// and lost against the dark page. A color below the minimum brightness is mixed toward
-// white just far enough to reach it, which keeps its hue. Anything else is returned as is.
+// Lighten dark card colors toward white so dark card text stays legible against the dark page.
 export function readableCardColor(hexColor: string): string {
   if (!HEX_COLOR_PATTERN.test(hexColor)) return hexColor;
   const rgb = channels(hexColor);

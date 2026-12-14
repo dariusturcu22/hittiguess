@@ -13,7 +13,6 @@ import { canShareSongAudio } from "@/lib/youtube-link-out";
 import { VoiceSettingsPopup } from "@/components/voice-settings-popup";
 import { VoiceMemberList } from "@/components/voice-member-list";
 
-// Matches the left sidebar's width in every state, in a call or not.
 const RAIL_CLASSES = "flex h-full min-h-0 w-[76px] shrink-0 flex-col items-center border-l-[3px] border-sidebar-border bg-sidebar py-5 short:py-4 very-short:py-3";
 
 
@@ -26,9 +25,7 @@ export function AppVoiceSidebar() {
   const { mutate: reportAudioCapability } = useReportAudioCapability();
   const [microphoneError, setMicrophoneError] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  // Set from the join click until the server confirms the call. The signalling socket
-  // connects during this window, before the join is announced, so the offers other
-  // members send the moment they hear about it have somewhere to land.
+  // Connects the signaling socket before announcing join so incoming offers can land.
   const [isJoiningCall, setIsJoiningCall] = useState(false);
   const isJoinRequestSentReference = useRef(false);
   const { microphoneDeviceId, speakerDeviceId, microphoneVolume, speakerVolume } = useAudioDevices();
@@ -36,8 +33,7 @@ export function AppVoiceSidebar() {
   const groupId = activeGroup?.id;
   const currentMember = activeGroup?.members?.find((member) => member.userId === currentUserQuery.data?.id);
   const isInVoice = Boolean(currentMember?.isInVoice);
-  // Tells the server once per group whether this browser can capture audio, so the DJ
-  // rotation skips a player who could not share the song (Firefox, Safari, phones).
+  // Report browser audio-capture capability once per group for DJ rotation.
   const reportedGroupReference = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (groupId === undefined || !currentUserQuery.data || reportedGroupReference.current === groupId) return;
@@ -59,8 +55,7 @@ export function AppVoiceSidebar() {
   const microphoneMessage = voiceMesh.microphoneErrorMessage
     ?? ((microphoneError || voiceMesh.microphoneError) ? "Microphone permission is needed." : null);
 
-  // Leaving the group while in the call (Leave game, Leave lobby, being removed) ends the
-  // call's audio too, so no microphone capture outlives the membership.
+  // Stop microphone capture if the player leaves or is removed from the group.
   const { stopVoice } = voiceMesh;
   const hasGroup = activeGroup !== undefined;
   useEffect(() => {
@@ -70,9 +65,7 @@ export function AppVoiceSidebar() {
   const { isSignalConnected, isVoiceStarted } = voiceMesh;
   const { mutate: announceJoin } = joinVoice;
   const { mutate: announceLeave } = leaveVoice;
-  // The server keeps listing a member as in the call after a reload or a closed tab, but
-  // this browser has no microphone or peers then. That stale entry is cleared so the
-  // roster never shows someone who is not actually in the call.
+  // Clear stale server call presence after a reload or closed tab when local audio is inactive.
   const isStaleLeaveSentReference = useRef(false);
   useEffect(() => {
     if (!isInVoice) {
@@ -94,7 +87,6 @@ export function AppVoiceSidebar() {
       },
     });
   }, [announceJoin, groupId, isJoiningCall, isSignalConnected, refreshVoicePresence]);
-  // Once the refreshed membership shows this player in the call, the join is done.
   if (isInVoice && isJoiningCall) setIsJoiningCall(false);
 
   async function joinCall() {
@@ -129,8 +121,6 @@ export function AppVoiceSidebar() {
   const joinSlot = <div className="flex h-[86px] shrink-0 flex-col items-center gap-1.5">{joinButton}<span className="max-w-[64px] truncate text-[10px] text-sidebar-foreground">Join</span></div>;
   const microphoneErrorNotice = microphoneMessage ? <p className="mb-2 text-center text-[9px] text-destructive">{microphoneMessage}</p> : null;
 
-  // Outside a call the rail still lists who is in one, so a player can see whether anyone
-  // is around before joining. It is hidden only when the user is in no group.
   if (!isInVoice) return <aside aria-label="Voice sidebar" className={RAIL_CLASSES}><VoiceMemberList members={voiceMembers} currentUserId={currentUserQuery.data?.id} localStatus={voiceMesh.localStatus} memberStatuses={voiceMesh.memberStatuses} trailingSlot={<>{joinSlot}{microphoneErrorNotice}</>} /></aside>;
 
   return <aside aria-label="Voice sidebar" className={`relative ${RAIL_CLASSES}`}>{memberList}<div className="flex-1" />{microphoneMessage ? <p className="mb-2 text-center text-[9px] text-destructive">{microphoneMessage}</p> : null}<div className="flex shrink-0 flex-col items-center gap-2.5">{isInVoice ? <><Button type="button" variant="ghost" size="icon-lg" title="Mute" aria-label="Mute" aria-pressed={voiceMesh.isMuted} onClick={toggleMute} className="rounded-xl bg-card text-card-foreground">{voiceMesh.isMuted ? <MicOff className="size-[19px]" /> : <Mic className="size-[19px]" />}</Button><Button type="button" variant="ghost" size="icon-lg" title="Deafen" aria-label="Deafen" aria-pressed={voiceMesh.isDeafened} onClick={toggleDeafen} className={`rounded-xl ${voiceMesh.isDeafened ? "bg-primary text-primary-foreground" : "bg-card text-card-foreground"}`}><Headphones className="size-[19px]" /></Button><Button type="button" variant="ghost" size="icon-lg" title="Voice settings" aria-label="Voice settings" onClick={() => setIsSettingsOpen((currentValue) => !currentValue)} className={`rounded-xl ${isSettingsOpen ? "bg-primary text-primary-foreground" : "bg-card text-card-foreground"}`}><Settings className="size-[19px]" /></Button><div className="my-1 h-0.5 w-8 bg-sidebar-border" /><Button type="button" variant="destructive" size="icon-lg" title="Leave voice" aria-label="Leave voice" onClick={leaveCall} disabled={leaveVoice.isPending} className="rounded-xl">{leaveVoice.isPending ? <Loader2 className="size-4 animate-spin" /> : <PhoneOff className="size-[19px]" />}</Button></> : joinButton}</div>{isSettingsOpen ? <VoiceSettingsPopup onClose={() => setIsSettingsOpen(false)} /> : null}</aside>;

@@ -1,13 +1,10 @@
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 
-// A share passes once its level stays above the threshold for half a second without a
-// break. The threshold is a root-mean-square amplitude of about -40 dBFS: quiet music
-// clears it, a silent share or a hiss floor does not.
+// ~-40 dBFS RMS threshold clears quiet music while rejecting silent shares and hiss floors.
 export const AUDIO_TEST_LEVEL_THRESHOLD = 0.01;
 export const AUDIO_TEST_REQUIRED_MILLISECONDS = 500;
-// A share that has carried no sound for this long is reported as silent, so the host sees
-// it; the test keeps listening and can still pass afterwards.
+// Flags shares silent for this long to the host while continuing to listen.
 export const SILENT_SHARE_TIMEOUT_MILLISECONDS = 20_000;
 export const AUDIO_METER_BAR_COUNT = 32;
 
@@ -41,8 +38,7 @@ export function rootMeanSquare(samples: Float32Array): number {
   return Math.sqrt(sumOfSquares / samples.length);
 }
 
-// One analyser frame folded into the test. Passing is final: a share that once carried
-// sound for long enough stays passed even when the song goes quiet afterwards.
+// Passing is sticky so a share remains valid if audio pauses afterwards.
 export function advanceAudioTest(state: AudioTestState, level: number, nowMilliseconds: number): AudioTestState {
   if (state.hasPassed) return state;
   if (level < AUDIO_TEST_LEVEL_THRESHOLD) return INITIAL_AUDIO_TEST_STATE;
@@ -53,7 +49,6 @@ export function advanceAudioTest(state: AudioTestState, level: number, nowMillis
   };
 }
 
-// The meter's fill from 0 to 1, on a decibel scale so quiet sound still moves it.
 export function meterFill(level: number): number {
   if (level <= 0) return 0;
   const decibels = DECIBELS_PER_AMPLITUDE_DECADE * Math.log10(level);
@@ -66,9 +61,6 @@ export function memberAudioStatus(member: MemberDTO | undefined): AudioShareStat
 
 export type AudioCheckView = "nobody-can-share" | "own-card" | "fixed" | "list";
 
-// Which of the designed screens a member sees. A member who still has to share sees their
-// own card; in a fixed game everyone else sees the DJ; otherwise the group list, which is
-// also where a member whose browser cannot share sees the fix.
 export function audioCheckView(group: GroupDetailDTO, currentMemberId: number | undefined): AudioCheckView {
   if (group.audioCheck?.nobodyCanShare) return "nobody-can-share";
   const requiredMemberIds = group.audioCheck?.requiredMemberIds ?? [];
@@ -91,7 +83,6 @@ export function connectedMembersByJoinTime(group: GroupDetailDTO): MemberDTO[] {
     .sort((first, second) => Date.parse(first.joinedAt ?? "") - Date.parse(second.joinedAt ?? ""));
 }
 
-// Members the host can make the fixed DJ: connected, with a share that passed.
 export function fixedDjCandidates(group: GroupDetailDTO): MemberDTO[] {
   return connectedMembersByJoinTime(group).filter((member) => memberAudioStatus(member) === OK_STATUS);
 }

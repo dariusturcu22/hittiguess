@@ -166,9 +166,6 @@ interface BetGapContext {
   takenPositions: number[];
 }
 
-// The gap under the pointer, or null when the pointer is too far above or below the
-// row (or, for a bet, over a gap that can't take one). Nudges the row sideways while the
-// pointer rests near either edge, so a long timeline can be reached while dragging.
 function hoverGapAt(track: HTMLDivElement | null, betGapContext: BetGapContext, clientX: number, clientY: number, isBetting: boolean, cardSizePixels: number): number | null {
   if (!track) return null;
   const trackRectangle = track.getBoundingClientRect();
@@ -241,7 +238,6 @@ export default function GameSessionPage({ params }: PageProps) {
   const leaveGroup = useLeaveGroup();
   const session = sessionQuery.data;
   const knownGroupIdReference = useRef<number | undefined>(undefined);
-  // Mirrors the ref for rendering: refs can't be read during render.
   const [knownGroupId, setKnownGroupId] = useState<number | undefined>(undefined);
   if (session?.groupId && session.groupId !== knownGroupId) setKnownGroupId(session.groupId);
   const groupRealtime = useGroupRealtime(session?.groupId ?? 0);
@@ -258,15 +254,13 @@ export default function GameSessionPage({ params }: PageProps) {
   const linkOutQuery = useGetCurrentRoundLinkOut(sessionId, { query: { enabled: isDj && !isRoundRevealed(roundStatus), retry: false } });
   const isSharingTabAudioSupported = typeof navigator !== "undefined" && canShareSongAudio(navigator.userAgent, navigator.maxTouchPoints);
   const { songVolume, setSongVolume } = useAudioDevices();
-  // A session that ended while this page wasn't listening is already purged and answers 404,
-  // so a not-found load with a known group means the game is over: its results are the place
-  // to go. Any other failure (expired token, rate limit, server error, network) is transient.
+  // Ended sessions are purged and return 404, so 404 with a known group means game over.
+  // Other errors are transient and stay on the page.
   const isSessionGone = sessionQuery.isError && isAxiosError(sessionQuery.error) && sessionQuery.error.response?.status === SESSION_GONE_HTTP_STATUS;
   const fallbackGroupId = session?.groupId ?? activeMembershipQuery.data?.id ?? knownGroupId;
   const hasEnded = session?.status === COMPLETED_SESSION_STATUS || (isSessionGone && fallbackGroupId !== undefined);
   const playerUserIds = players.flatMap((player) => (player.userId === undefined ? [] : [player.userId]));
-  // Each membership signal stays undefined until its query settles: a false during a
-  // remount would end the DJ's capture, which is meant to survive in-app navigation.
+  // Keep membership undefined while loading so remounts do not stop the DJ capture.
   const isPlayerInSession = sessionQuery.isLoading || currentUserQuery.isLoading ? undefined : currentPlayer !== undefined;
   const hasGroupMembership = activeMembershipQuery.isLoading ? undefined : activeMembershipQuery.data !== undefined;
   const isPaused = Boolean(session?.pausedAt);
@@ -377,8 +371,6 @@ export default function GameSessionPage({ params }: PageProps) {
     setFeedbackMessage(guessResultMessage(result, lastArtistGuessReference.current));
     if (result.state) queryClient.setQueryData(getGetGuessStateQueryKey(sessionId), result.state);
   }, [queryClient, sessionId]);
-  // Every client moves on together the moment the game ends: to the results when it
-  // completed, back to the lobby when it was abandoned with no results.
   const handleSessionEnded = useCallback((ended: SessionEnded) => {
     const groupId = ended.groupId ?? knownGroupIdReference.current;
     if (groupId === undefined) {
@@ -427,9 +419,8 @@ export default function GameSessionPage({ params }: PageProps) {
 
   const activePlayer = players.find((player) => player.id === currentRound?.activePlayerId);
   const djPlayer = players.find((player) => player.id === currentRound?.djPlayerId);
-  // Once a correct round is scored the card is already in the active player's timeline;
-  // it's taken back out here so it keeps rendering in its revealed slot, and every gap
-  // index (placement, bets) keeps meaning the same thing it did before scoring.
+  // Remove the newly scored card from the timeline so it stays in its revealed slot
+  // and gap indices match pre-scoring values.
   const isRevealedCardInTimeline = roundStatus === SCORED_STATUS && currentRound?.placementCorrect === true && currentRound.placedPosition !== undefined;
   const fullTimeline = activePlayer?.timeline ?? [];
   const cards = isRevealedCardInTimeline ? fullTimeline.filter((_, cardIndex) => cardIndex !== currentRound?.placedPosition) : fullTimeline;
@@ -438,7 +429,6 @@ export default function GameSessionPage({ params }: PageProps) {
   const takenBetPositions = bets.flatMap((bet) => (bet.position === undefined ? [] : [bet.position]));
   const tokenCount = currentPlayer?.tokenCount ?? 0;
   const hasSkippedBetting = currentPlayer?.id !== undefined && (currentRound?.bettingSkippedPlayerIds ?? []).includes(currentPlayer.id);
-  // Only a player who could still bet can skip: the window closes once every token holder has bet or skipped.
   const canSkipBetting = !isActivePlayer && !isDj && !myBet && tokenCount > 0 && !hasSkippedBetting;
   const isAwaitingPlacement = roundStatus === AWAITING_PLACEMENT_STATUS;
   const canStakeBet = role === "spectator" && tokenCount > 0 && !myBet && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS);
@@ -446,9 +436,6 @@ export default function GameSessionPage({ params }: PageProps) {
   const isIdlePlacement = isAwaitingPlacement && isActivePlayer && placementDrag === null && droppedGap === null;
   const isDroppedPlacement = isAwaitingPlacement && isActivePlayer && placementDrag === null && droppedGap !== null;
 
-  // The active player's card position is the only thing spectators cannot derive, so the
-  // active client publishes it: while floating before the grab, while dragging, and once
-  // it rests in the chosen gap.
   useEffect(() => {
     if (!isIdlePlacement) return;
     const idleCard = idleCardReference.current;
@@ -473,7 +460,6 @@ export default function GameSessionPage({ params }: PageProps) {
     });
   }, [currentRound?.id, droppedGap, isDroppedPlacement]);
 
-  // A token staged during the countdown is placed the moment the betting window opens.
   useEffect(() => {
     if (roundStatus !== BETTING_STATUS || stagedBetGap === null || myBet || currentRound?.id === undefined) return;
     if (submittedStagedBetRoundReference.current === currentRound.id) return;
@@ -481,7 +467,6 @@ export default function GameSessionPage({ params }: PageProps) {
     placeBet(stagedBetGap);
   }, [currentRound?.id, myBet, placeBet, roundStatus, stagedBetGap]);
 
-  // Pointer handlers run outside render, so they read the round's open gaps from a ref.
   const betGapContextReference = useRef<BetGapContext>({ takenPositions: [] });
   useEffect(() => {
     betGapContextReference.current = { placedPosition: currentRound?.placedPosition, takenPositions: takenBetPositions };
@@ -611,9 +596,7 @@ export default function GameSessionPage({ params }: PageProps) {
     setBetDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap: stagedBetGap });
   }
 
-  // Leaving a running game leaves the group too: a member of a locked group is sent back
-  // into its game, so staying a member would pull the player straight back in. The game
-  // carries on without them.
+  // Leave the group as well because locked-group members are routed back into the active game.
   function leaveGame() {
     const leavingGroupId = session?.groupId;
     if (leavingGroupId === undefined) return;
@@ -657,7 +640,6 @@ export default function GameSessionPage({ params }: PageProps) {
     if (!realtime.skipBetting()) setFeedbackMessage("The game connection is not ready. Try again in a moment.");
   }
 
-  // --- Timeline slots: what sits in each gap this moment --------------------------
   const slots = new Map<number, ReactNode>();
   if (isAwaitingPlacement && isActivePlayer) {
     if (placementDrag?.hoverGap !== null && placementDrag?.hoverGap !== undefined) slots.set(placementDrag.hoverGap, <DashedGap />);
@@ -691,7 +673,6 @@ export default function GameSessionPage({ params }: PageProps) {
   const isTimelineDimmed = (isAwaitingPlacement && !isActivePlayer) || (isLocked && !isRevealed && !canCurrentViewerBet);
   const focusKey = isRevealed ? `revealed-${currentRound?.id}` : isLocked ? `locked-${currentRound?.id}` : droppedGap !== null && !placementDrag ? `dropped-${droppedGap}` : null;
 
-  // --- Header status line ----------------------------------------------------------
   let statusDetail: ReactNode = `Target: ${winConditionCardCount} cards. Everyone finishes the round.`;
   let statusLabel: ReactNode = null;
   let statusClassName = "text-primary";
@@ -719,7 +700,6 @@ export default function GameSessionPage({ params }: PageProps) {
     statusLabel = <span className="flex items-center gap-1.5 font-sans text-xs font-semibold">{currentRound?.placementCorrect ? <Check className="size-3.5" strokeWidth={3} /> : <X className="size-3.5" strokeWidth={3} />}{currentRound?.placementCorrect ? "Correct! Card locked in" : "Wrong spot"}</span>;
   }
 
-  // --- Caption under the timeline -------------------------------------------------
   let caption: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && placementDrag?.hoverGap !== null && placementDrag?.hoverGap !== undefined) caption = <GapCaption verb="Dropping" cards={cards} gapIndex={placementDrag.hoverGap} />;
   else if (isAwaitingPlacement && isActivePlayer && droppedGap !== null && !placementDrag) caption = <GapCaption verb="Placed" cards={cards} gapIndex={droppedGap} />;
@@ -735,7 +715,6 @@ export default function GameSessionPage({ params }: PageProps) {
       : "Nobody called it. The card is discarded.";
   }
 
-  // --- Element floating above the timeline ------------------------------------------
   let aboveTimeline: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
     aboveTimeline = <div className="flex flex-col items-center gap-2.5">
@@ -783,7 +762,6 @@ export default function GameSessionPage({ params }: PageProps) {
     </div>;
   }
 
-  // --- Element below the timeline -----------------------------------------------------
   const isArtistGuessClosed = Boolean(guessState?.artistGuessingClosed);
   const isTitleGuessClosed = Boolean(guessState?.titleGuessed);
   const artistPlaceholder = isArtistGuessClosed

@@ -55,9 +55,6 @@ export interface StatusPresentation {
   pillClassName: string;
 }
 
-// Pill colors follow the AdminSongCatalog mockups: the light theme's needs-review
-// pill uses the peach token and the dark theme's uses the warning token, so that
-// pill switches token per theme.
 export const STATUS_PRESENTATION: Record<CatalogStatus, StatusPresentation> = {
   VERIFIED: { label: "VERIFIED", pillClassName: "bg-green/15 text-green dark:bg-green/18" },
   NEEDS_REVIEW: {

@@ -119,8 +119,6 @@ function StepNumber({ step, isDone = false, isMuted = false }: { step: number; i
   return <span className={`flex size-[26px] shrink-0 items-center justify-center rounded-full font-display text-[13px] ${isMuted ? "bg-secondary text-muted-foreground" : "bg-primary text-primary-foreground"}`}>{step}</span>;
 }
 
-// The player's own share in two steps: share the screen with system audio, then play any
-// sound until the meter has stayed up long enough.
 export function OwnShareCard({ shareTest }: { shareTest: Pick<AudioShareTest, "isCapturing" | "level" | "hasPassed" | "isSilent" | "shareErrorMessage" | "shareErrorKind" | "share" | "changeSharedScreen"> }) {
   if (!shareTest.isCapturing) {
     return <AudioCheckCard className="p-5 sm:p-7">

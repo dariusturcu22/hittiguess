@@ -44,9 +44,7 @@ AXIOS_INSTANCE.interceptors.response.use(
     const url = originalRequest?.url ?? "";
     const isAuthEndpoint = url.includes("/auth/");
 
-    // Parallel first requests can each receive a fresh XSRF-TOKEN cookie, so a mutation sent
-    // in that window carries a token the server has already replaced. The request interceptor
-    // reads the cookie again, so one retry sends the current token.
+    // Retry once when parallel initial requests race on a freshly rotated XSRF-TOKEN cookie.
     if (
       error.response?.status === FORBIDDEN_STATUS &&
       CSRF_REJECTION_PATTERN.test(String(error.response?.data?.message ?? "")) &&
@@ -80,10 +78,7 @@ AXIOS_INSTANCE.interceptors.response.use(
         return AXIOS_INSTANCE(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError);
-        // Outside React here, no router available; a hard redirect also
-        // clears all in-memory app state on session expiry. Session probes on
-        // public pages opt out through skipAuthRedirect: a 401 there means
-        // logged out, not an expired session worth bouncing over.
+        // Outside React, use a hard redirect to clear memory on expiry; public probes opt out via skipAuthRedirect.
         if (!originalRequest.skipAuthRedirect) {
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = "/login";

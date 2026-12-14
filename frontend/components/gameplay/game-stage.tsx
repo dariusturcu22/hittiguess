@@ -7,9 +7,7 @@ export const GAME_STAGE_HEIGHT = 900;
 export const GAME_STAGE_MAXIMUM_SCALE = 1.25;
 
 const NO_AVAILABLE_SPACE = 0;
-// Browsers keep six decimal places in a serialized transform. Rounding the scale down
-// to that precision stops the scaled box from poking a fraction of a pixel past the
-// space it was measured against, which a scroll container would then clip.
+// Floor scale to six decimals matching browser transform precision so the scaled box never overflows.
 const SCALE_PRECISION = 1_000_000;
 
 export function computeGameStageScale(availableWidth: number, availableHeight: number): number {
@@ -36,8 +34,6 @@ export function useGameStage(): GameStageContextValue {
   return contextValue;
 }
 
-// Lays the game screen out at its design size and scales the whole box evenly into
-// the space available, so every element keeps its designed proportions at any window size.
 export function GameStage({ children }: { children: ReactNode }) {
   const hostReference = useRef<HTMLDivElement>(null);
   const stageReference = useRef<HTMLDivElement>(null);

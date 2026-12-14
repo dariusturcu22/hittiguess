@@ -1,10 +1,7 @@
 import { recordAudioShareOutcome } from "@/lib/audio-share-outcome";
 
-// The DJ's screen capture outlives the page components: it starts on the audio check
-// before the game and is kept across in-app navigation for the whole match, so a DJ
-// shares once per game. The session page's hooks read this module's state and call
-// stopSongCapture when the match is over or the player is gone; the share ending in the
-// browser bar clears it too, which pauses the game until a new share passes the test.
+// Screen capture lives at module scope so the DJ shares once across in-app navigation.
+// Hooks call stopSongCapture when the match ends or the player leaves.
 export const SONG_AUDIO_CONTENT_HINT = "music";
 
 const CHANNEL_COUNT_STEREO = 2;
@@ -35,10 +32,8 @@ const PLATFORM_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
   [/Linux/i, "Linux"],
 ];
 
-// Chromium-only display-media hints: exclude the game tab itself from the picker and
-// offer system audio, so the DJ shares the whole screen's audio (or the YouTube tab's).
-// Whole-screen system audio would also carry the game tab's own output, which is every
-// other player's voice, so restrictOwnAudio keeps that tab out of the captured track.
+// Exclude the game tab and request system audio; restrictOwnAudio keeps voice chat
+// out of the captured track during whole-screen sharing.
 interface SongAudioConstraints extends MediaTrackConstraints {
   restrictOwnAudio?: boolean;
 }
@@ -108,17 +103,14 @@ export function stopSongCapture() {
   emitCapture();
 }
 
-// Must run straight from a click: getDisplayMedia needs the click's user activation, so
-// nothing is awaited before it. A cancelled or track-less attempt is recorded so the
-// results from different browsers can be compared.
+// Must run directly in a click handler to preserve getDisplayMedia user activation.
 export async function startSongCapture(): Promise<SongCaptureResult> {
   if (capturedStream) {
     return { stream: capturedStream, errorMessage: null };
   }
   const mediaDevices = typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
   if (!mediaDevices?.getDisplayMedia) {
-    // Browsers hide screen capture entirely on an insecure origin, which is what a
-    // plain-HTTP LAN address is, so that case gets its own explanation.
+    // Browsers hide getDisplayMedia on insecure HTTP origins.
     const isInsecureContext = typeof window !== "undefined" && !window.isSecureContext;
     return isInsecureContext
       ? { stream: null, errorMessage: SHARE_INSECURE_CONTEXT_MESSAGE, errorKind: "insecure" }

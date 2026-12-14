@@ -30,9 +30,6 @@ function mutationErrorMessage(error: unknown): string {
   return FALLBACK_ERROR_MESSAGE;
 }
 
-// The lobby route while its group checks audio. Every member sees it; a member who has to
-// share runs the share and the sound test here, and every status change is reported to
-// the server, which broadcasts it so everyone's screen updates live.
 export function AudioCheckRoute({ groupId }: { groupId: number }) {
   const groupQuery = useGetGroup(groupId, { query: { retry: false } });
   useGroupRealtime(groupId);
@@ -41,8 +38,7 @@ export function AudioCheckRoute({ groupId }: { groupId: number }) {
   return <AudioCheckForMember groupId={groupId} group={groupQuery.data} currentUserId={currentUser.id} />;
 }
 
-// Mounted once the group and the account are known, so a share that passed before a
-// remount is recognized from the first render instead of being tested again.
+// Wait for group and user so a previously passed share is recognized on first render.
 function AudioCheckForMember({ groupId, group, currentUserId }: { groupId: number; group: GroupDetailDTO; currentUserId: number | undefined }) {
   const queryClient = useQueryClient();
   const { mutate: reportAudioCheckStatus } = useReportAudioCheckStatus();

@@ -41,16 +41,11 @@ function readVisualizerColor(canvas: HTMLCanvasElement): string {
   return color || VISUALIZER_FALLBACK_COLOR;
 }
 
-// Redraws the bars inside the canvas backing store, sized to the canvas CSS box
-// times the device pixel ratio, so no part of the drawing can land outside the
-// canvas at any zoom level.
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && Boolean(window.matchMedia?.(REDUCED_MOTION_MEDIA_QUERY)?.matches);
 }
 
-// Redraws the bars inside the canvas backing store, sized to the canvas CSS box
-// times the device pixel ratio, so no part of the drawing can land outside the
-// canvas at any zoom level.
+// Scale backing store by devicePixelRatio so bars stay crisp without clipping at any zoom.
 export function drawSoundBars(canvas: HTMLCanvasElement | null, levels: number[]): void {
   if (!canvas) return;
   const context = canvas.getContext("2d");

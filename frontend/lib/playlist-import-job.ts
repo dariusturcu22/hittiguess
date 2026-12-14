@@ -8,9 +8,7 @@ export interface ActivePlaylistImportJob {
 const ACTIVE_IMPORT_STORAGE_KEY = "hittiguess-active-playlist-import";
 export const PLAYLIST_IMPORT_STARTED_EVENT_NAME = "playlist-import-started";
 
-// The sidebar indicator and the detail view both need the running import after a
-// reload or a navigation, so the youtube page persists it here on start and the
-// readers clear it once the job is gone.
+// Persists the running import job across reloads for both the detail view and sidebar indicator.
 export function loadActiveImportJob(): ActivePlaylistImportJob | null {
   if (typeof window === "undefined") {
     return null;
@@ -49,8 +47,6 @@ export interface ImportItemCounts {
   unmatched: number;
 }
 
-// Where an import's songs stand: waiting for a free slot, being worked on (identified,
-// then dated), or settled as added or unmatched.
 export function countImportItems(items: { status?: string }[]): ImportItemCounts {
   const statusOf = (item: { status?: string }) => item.status ?? "PENDING";
   return {

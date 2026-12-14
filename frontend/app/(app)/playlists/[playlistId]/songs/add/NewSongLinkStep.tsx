@@ -9,9 +9,7 @@ import { Input } from "@/components/shadcn/input";
 const YOUTUBE_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
 const FETCH_STAGE_ROTATE_MILLISECONDS = 4000;
 
-// The metadata pipeline stages behind one fetch call, shown in rotation while
-// the request runs. The call itself reports no live progress, so these name
-// the real stages in order rather than the request's current one.
+// Rotates through pipeline stages while the fetch runs because the endpoint does not stream progress.
 const FETCH_STAGES = [
   "Reading the video title and channel",
   "Consulting MusicBrainz",

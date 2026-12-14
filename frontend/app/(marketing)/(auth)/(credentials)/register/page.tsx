@@ -53,9 +53,7 @@ export default function RegisterPage() {
     mutation: {
       onSuccess: () => {
         toast.success("Account created. Check your email to verify, then log in.");
-        // Registration issues no session (unverified accounts cannot use the
-        // app yet), so landing on the login screen instead of pushing a
-        // guarded route that only bounces back.
+        // Registration issues no session, so route to login instead of an auth-guarded page.
         router.push(returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login");
       },
       onError: () => {
