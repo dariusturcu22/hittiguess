@@ -12,6 +12,17 @@ Credentials:
 
 Seeding is idempotent per account and only corrects a role that differs. The seeder is off unless `dev.seed-test-accounts` is true and is disabled when `APP_ENV` is `prod`. In Production a startup check fails the application if a `TEST`-role row or an `ADMIN` account with a `.local` address exists. The container image sets `APP_ENV_REQUIRED=true`, so a container started without `APP_ENV` fails at startup instead of running as dev; local `mvnw` runs default to `dev`.
 
+## Running on macOS
+
+Install JDK 25, Node, `uv` and a Docker runtime (Docker Desktop or OrbStack). `make dev` and `make backend` select JDK 25 through `/usr/libexec/java_home`, which finds JDKs under `/Library/Java/JavaVirtualMachines` and `~/Library/Java/JavaVirtualMachines`. A Homebrew `openjdk@25` is keg-only and needs a link in one of those folders:
+
+```
+mkdir -p ~/Library/Java/JavaVirtualMachines
+ln -sfn "$(brew --prefix openjdk@25)/libexec/openjdk.jdk" ~/Library/Java/JavaVirtualMachines/openjdk-25.jdk
+```
+
+Before running `./mvnw` directly, run `. ./scripts/use-project-java.sh` from the repository root.
+
 ## Running the backend on Windows
 
 Starting the core service on Windows, with `./mvnw spring-boot:run` or any test that boots a Spring context, can fail at startup with `java.io.IOException: Unable to establish loopback connection` caused by `SocketException: Invalid argument: connect`. It comes from the JDK's own networking on Windows, not from the project, and `-Djava.net.preferIPv4Stack=true` does not fix it. The same failure stops `BackendApplicationTests` and `CsrfSecurityTest` locally; CI on Linux runs them.
@@ -40,7 +51,7 @@ export JAVA_HOME="$HOME/.jdks/<jdk-25-directory>"
 
 ## Running the AI tests
 
-Run `pytest` from `ai/` with the virtual environment (`.venv/Scripts/python.exe -m pytest tests -q` on Windows). Integration tests start Postgres through Testcontainers and need Docker running. On Windows, set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` first: `localhost` resolves to IPv6 there, and without the override each connection stalls for about a minute.
+Run `pytest` from `ai/` with the virtual environment (`.venv/bin/python -m pytest tests -q` on macOS and Linux, `.venv/Scripts/python.exe -m pytest tests -q` on Windows). Integration tests start Postgres through Testcontainers and need Docker running. On Windows, set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` first: `localhost` resolves to IPv6 there, and without the override each connection stalls for about a minute.
 
 ## Running the year benchmark
 
