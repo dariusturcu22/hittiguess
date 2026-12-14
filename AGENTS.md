@@ -42,6 +42,8 @@ These rules apply to every agent.
 - Agree the plan for large work with the owner first. Then run it unattended.
 - Report in short markdown. Use ASD-STE100 style as far as possible: short sentences, active voice, one idea in each sentence.
 - Report architecture, security, performance and other core facts. Leave out line-level detail and filler.
+- Apply the `humanizer` skill, where installed, to all text that people read: docs, READMEs, interface copy, commit and pull request text, and replies.
+- When text gets shorter, keep every fact and detail.
 - Commit, push, pull and open pull requests without asking. The owner decides every merge.
 - Get a go-ahead from the owner before work on secrets or live infrastructure.
 - If the local `.handoff/` folder exists, follow `.handoff/README.md`.
