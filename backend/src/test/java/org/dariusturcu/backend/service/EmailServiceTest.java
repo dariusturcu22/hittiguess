@@ -60,14 +60,14 @@ class EmailServiceTest {
         assertThat(options.getHtml()).contains(PRODUCT_NAME);
         assertThat(options.getHtml()).contains(CONTACT_ADDRESS);
         assertThat(options.getHtml()).contains(verificationLink);
-        assertThat(options.getHtml()).contains("sign-up request was made");
+        assertThat(options.getHtml()).contains("signed up with this address");
 
         // Verification email plain-text part checks
         assertThat(options.getText()).isNotNull();
         assertThat(options.getText()).contains(PRODUCT_NAME);
         assertThat(options.getText()).contains(CONTACT_ADDRESS);
         assertThat(options.getText()).contains(verificationLink);
-        assertThat(options.getText()).contains("sign-up request was made");
+        assertThat(options.getText()).contains("signed up with this address");
     }
 
     @Test
@@ -90,14 +90,14 @@ class EmailServiceTest {
         assertThat(options.getHtml()).contains(PRODUCT_NAME);
         assertThat(options.getHtml()).contains(CONTACT_ADDRESS);
         assertThat(options.getHtml()).contains(resetLink);
-        assertThat(options.getHtml()).contains("password reset request was made");
+        assertThat(options.getHtml()).contains("requested a password reset");
 
         // Password reset email plain-text part checks
         assertThat(options.getText()).isNotNull();
         assertThat(options.getText()).contains(PRODUCT_NAME);
         assertThat(options.getText()).contains(CONTACT_ADDRESS);
         assertThat(options.getText()).contains(resetLink);
-        assertThat(options.getText()).contains("password reset request was made");
+        assertThat(options.getText()).contains("requested a password reset");
     }
 
     @Test
