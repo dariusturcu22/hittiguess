@@ -19,9 +19,12 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Fix audit security finding S-H1, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Let the database idle when no game or job is active (A-B1). Scheduled jobs wait for in-process signals with a long idle poll, as `PipelineStageDispatcher` does, and the readiness check does not query the database on each probe
+- [x] Let the database idle when no game or job is active (A-B1). Scheduled jobs wait for in-process signals with a long idle poll, as `PipelineStageDispatcher` does, and the readiness check does not query the database on each probe
   - Where: core `scheduling/SongEmbeddingScheduler`, `GroupExpirySweeper`, `ResearchProcessingScheduler`, `controller/PublicHealthController`, `scripts/azure/apply-health-probes.ps1`.
   - Tests: no job queries while idle; a signal wakes the job; the readiness check still reports an unreachable database.
+- [ ] Align the pipeline stage poll with the idle boundary (A-B1 follow-up). `PipelineStageDispatcher` polls every 10 minutes on its own phase, so the database can still wake about six times an hour while idle. Use the shared idle boundary or a longer idle interval, and check Hikari `maxLifetime` and connection churn
+  - Where: core `pipeline/PipelineStageDispatcher`, `application.properties`.
+  - Tests: no query between idle boundaries; a stage signal still wakes the dispatcher.
 - [ ] Fix audit security finding S-H2, details in the local report
   - Where: `ai/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.

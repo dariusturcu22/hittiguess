@@ -82,6 +82,10 @@ Run `python scripts/archive_completed_tasks.py` before opening a pull request th
 
 Admin backfill and patient rechecks run through persisted stage queues. Stage concurrency settings, polling intervals, and `PIPELINE_YOUTUBE_RESERVE_UNITS` control the pipeline; `PIPELINE_STAGES_ENABLED` is ignored. The admin queue page is `/admin/backfill-queue`.
 
+## Idle-aware jobs and readiness
+
+Core jobs that query the database wait for in-process signals and check the database once per idle interval otherwise. `scheduling.idle-interval-seconds` (default 1800) sets that interval for the embedding, research delivery, group expiry, and voice presence jobs. `health.readiness.cache-seconds` (default 1800) sets how long a reachable readiness result stays cached. Active intervals use `catalog.embedding.interval-seconds`, `research.delivery.interval-seconds`, `group.expiry.sweep-interval-seconds`, and `group.voice.sweep-interval-seconds`. An idle value shorter than an active interval fails startup.
+
 ## Management port
 
 Core serves Actuator, including `/actuator/prometheus`, on `management.server.port` (`MANAGEMENT_SERVER_PORT`, default 8081), which is internal and requires no login. Public port 8080 serves only health and probe endpoints. Startup fails if both ports are equal.

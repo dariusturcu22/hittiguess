@@ -121,7 +121,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/admin/song-reports/queue` | `AdminSongReportController`, admin only (`AdminAccessGuard`), review queue ordered by the 5-tier priority |
 | POST | `/api/admin/song-reports/{songId}/resolve` | `AdminSongReportController`, admin only, body `ResolveReportRequest` (`correctedYear` nullable, `verificationStatus` required: `VERIFIED`, `NEEDS_REVIEW`, or `MANUAL_ENTRY`); upholds open reports and applies year and status unconditionally, overriding `VERIFIED` locks |
 | POST | `/api/admin/song-reports/{songId}/dismiss` | `AdminSongReportController`, admin only, dismisses open reports without modifying the song |
-| GET | `/actuator/health` | `PublicHealthController` on port 8080 (liveness constant 200; readiness and `/health` check DB only, cached 5 seconds) and Actuator on internal port 8081, unauthenticated |
+| GET | `/actuator/health` | `PublicHealthController` on port 8080 (liveness constant 200 without a database query; readiness and `/health` check DB only, a reachable result cached until the next idle boundary, 30 minutes by default, and an unreachable result cached 5 seconds) and Actuator on internal port 8081, unauthenticated |
 | GET | `/actuator/prometheus` | Actuator on internal port 8081 only (401 on port 8080), unauthenticated for internal scrapers (Alloy) |
 
 ### AI microservice (FastAPI)
@@ -331,7 +331,7 @@ analytics_events
 
 ### Data retention and sweepers
 
-Sweepers (`AccountRetentionSweeper`, `TokenRetentionSweeper`, `PipelineRetentionSweeper`, `AnalyticsRetentionSweeper`, `GroupExpirySweeper`) and their schedules and defaults appear in [ARCHITECTURE.md](ARCHITECTURE.md).
+Sweepers (`AccountRetentionSweeper`, `TokenRetentionSweeper`, `PipelineRetentionSweeper`, `AnalyticsRetentionSweeper`, `GroupExpirySweeper`, `VoicePresenceSweeper`) and their schedules and defaults appear in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## State diagrams
 
@@ -436,7 +436,7 @@ Transport turns and full-pass rounds are separate: `RoundDTO.turnNumber` increme
 
 Core owns `song_embedding_queue`: `song_id` (primary key and cascading foreign key), `generation` (monotonic metadata revision), `attempts`, and `available_at` (next attempt or lease expiry). Database triggers queue verified song inserts, verification upgrades, and artist/title edits, strip embeddings and queued work from non-verified songs, and backfill verified songs missing embeddings.
 
-Internal `POST /catalog/index-next` requires `X-Internal-Api-Key` and returns `{indexed, retry_scheduled}`. A dedicated core scheduler polls every 10 seconds and skips calling AI when the queue is empty. AI claims one job atomically with a 5-minute lease, builds a 1536-dimensional embedding from normalized main artists and title, and writes it only if generation and attempt still match. Metadata edits and reclaimed leases reject stale writes. Core's internal client uses a 10-second connect timeout and 2-minute read timeout; OpenAI embedding calls use a 60-second timeout with no immediate SDK retries. Failed jobs retry with exponential backoff starting at 2 minutes and capped at 6 hours. Queue recovery survives restarts without changing catalog metadata or playlist membership.
+Internal `POST /catalog/index-next` requires `X-Internal-Api-Key` and returns `{indexed, retry_scheduled}`. A dedicated core scheduler wakes when songs change in core, runs again every 10 seconds while work remains, and otherwise checks the queue once per idle interval (`scheduling.idle-interval-seconds`, default 1800). It skips calling AI when the queue is empty and plans a wake at the earliest retry time of a queued row. AI claims one job atomically with a 5-minute lease, builds a 1536-dimensional embedding from normalized main artists and title, and writes it only if generation and attempt still match. Metadata edits and reclaimed leases reject stale writes. Core's internal client uses a 10-second connect timeout and 2-minute read timeout; OpenAI embedding calls use a 60-second timeout with no immediate SDK retries. Failed jobs retry with exponential backoff starting at 2 minutes and capped at 6 hours. Queue recovery survives restarts without changing catalog metadata or playlist membership.
 
 ## External API usage
 
@@ -489,7 +489,7 @@ The three source jobs spawn together in parallel, and branching waits until all 
 - `pipeline.stages.concurrency.youtube-metadata` defaults to 4, `llm-reconciliation` to 3, and `musicbrainz`, `discogs`, `wikidata`, and `wikipedia` to 2 each.
 - `leaseWithinLimit` locks the `stage_controls` row to enforce concurrency across core processes after reclaiming expired leases.
 - The executor holds total metadata slots plus 2 threads; a separate 2-thread scheduler handles polling and wake-up timers.
-- Wake-ups fire after commit in process; polling recovers missed or remote work within one idle interval (the 10-minute idle interval exceeds Neon's 5-minute suspend threshold, though other periodic DB traffic may still keep compute warm). Retry timers cover the next 10 minutes; later retries rely on polling.
+- Wake-ups fire after commit in process; polling recovers missed or remote work within one idle interval (the 10-minute idle interval exceeds Neon's 5-minute suspend threshold; the idle-aware jobs and the readiness check add one shared wake-up every 30 minutes, see ARCHITECTURE.md). Retry timers cover the next 10 minutes; later retries rely on polling.
 - Stage HTTP calls use a 10-second connect timeout, 4-minute read timeout, and 5-minute job lease.
 - AI paces upstream calls and serves sync requests on up to 100 AnyIO worker threads in one Uvicorn process.
 - Local 429 pace deferrals reschedule without failed attempts, upstream errors follow `FailureClassifier`, and internal auth errors pause the stage. AI logs transient provider errors (429, 5xx, timeouts, connection failures) as warnings without stack traces or error-reporter capture; unexpected failures log as errors.

@@ -1652,3 +1652,11 @@ Why: browser capture streams live in one tab, so opening a second tab or device 
 Decision: `SessionMapper.toRoundDTO` sets `RoundDTO.placementCorrect` only when the round status is `REVEALED` or `SCORED`. Before that it is null in the `GUESS_LOCKED` event, in later round events, and in `GET /api/sessions/{id}`. The server still stores the value at lock-in and uses it for scoring. `placedPosition` stays public from lock-in because bets target gaps relative to it.
 
 Why: the result is part of the reveal, like the song title, artist, and year. All round payloads go through one mapper, so one rule covers every path.
+
+---
+
+## 2026-12-15 | Core jobs let the database idle (A-B1)
+
+Decision: `IdleAwareJob` is the base of `SongEmbeddingScheduler`, `ResearchProcessingScheduler` (delivery), `GroupExpirySweeper`, and the new `VoicePresenceSweeper`. A job runs when a signal arrives, repeats after its active interval while a pass reports remaining work, and otherwise sleeps until the next idle boundary. The boundary is a multiple of `scheduling.idle-interval-seconds` (default 1800) on the clock, so all idle jobs and the readiness check wake a suspended database together. Signals fire after commit: JPA entity listeners on `Song`, `SongArtist`, `Group`, and `Member`, an enqueue in `SongResearchService`, an admin song edit, and the embedding stage resume. `StageWakeUps` now holds several listeners. An empty embedding pass plans a wake at the earliest `available_at` of a queued row. `PublicHealthController` caches a reachable readiness result until the next idle boundary (`health.readiness.cache-seconds`, default 1800) and an unreachable result for 5 seconds. Liveness never queries the database. `scripts/azure/apply-health-probes.ps1` is unchanged, because the probe period no longer sets the database query rate.
+
+Why: fixed timers of 10, 20, 30, and 60 seconds plus a 10-second readiness query kept the compute from reaching Neon's 5-minute suspend threshold. Signals cover work that this process creates. A write from another process waits for the idle boundary. `PipelineStageDispatcher` keeps its own 10-minute idle poll, and the difficulty refresh, the song duration refresh, and the daily sweepers keep their long timers.
