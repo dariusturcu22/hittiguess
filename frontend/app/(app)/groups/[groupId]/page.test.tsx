@@ -35,7 +35,12 @@ const lobbyState = vi.hoisted(() => ({
   djMode: "ROTATING",
   fixedDjMemberId: undefined as number | undefined,
 }));
-const lobbyQueryState = vi.hoisted(() => ({ isLoading: false, isError: false }));
+const lobbyQueryState = vi.hoisted(() => ({
+  isLoading: false,
+  isError: false,
+  hasCachedData: false,
+  error: undefined as unknown,
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => routerMock,
@@ -47,7 +52,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
   getGetGroupQueryKey: (groupId: number) => [`/api/groups/${groupId}`],
   getGetActiveMembershipQueryKey: () => ["/api/users/me/active-group"],
   useGetGroup: () => ({
-    data: lobbyQueryState.isLoading || lobbyQueryState.isError ? undefined : {
+    data: lobbyQueryState.isLoading || (lobbyQueryState.isError && !lobbyQueryState.hasCachedData) ? undefined : {
       id: 1,
       status: lobbyState.status,
       djMode: lobbyState.djMode,
@@ -60,6 +65,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
     },
     isLoading: lobbyQueryState.isLoading,
     isError: lobbyQueryState.isError,
+    error: lobbyQueryState.error,
   }),
   useLeaveGroup: () => ({ mutate: leaveMutate, isPending: false }),
   useRemoveMember: () => ({ mutate: removeMemberMutate, isPending: false }),
@@ -532,6 +538,8 @@ describe("GroupLobbyPage viewport layout", () => {
   beforeEach(() => {
     lobbyQueryState.isLoading = false;
     lobbyQueryState.isError = false;
+    lobbyQueryState.hasCachedData = false;
+    lobbyQueryState.error = undefined;
     lobbyState.status = "OPEN";
     lobbyState.cachedSessionId = undefined;
     lobbyMembers = [
@@ -572,6 +580,41 @@ describe("GroupLobbyPage viewport layout", () => {
     expect(root.className).toContain("overflow-hidden");
     expect(root.className).not.toContain("min-h-[720px]");
     expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+  });
+
+  it("keeps the lobby on screen when a background refetch fails with a server error", async () => {
+    lobbyQueryState.isError = true;
+    lobbyQueryState.hasCachedData = true;
+    lobbyQueryState.error = { isAxiosError: true, response: { status: 500 } };
+    await renderPage();
+
+    expect(screen.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Group unavailable" })).toBeNull();
+  });
+
+  it("shows group unavailable when a background refetch answers forbidden", async () => {
+    lobbyQueryState.isError = true;
+    lobbyQueryState.hasCachedData = true;
+    lobbyQueryState.error = { isAxiosError: true, response: { status: 403 } };
+    await renderPage();
+
+    expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+  });
+
+  it("shows group unavailable instead of the lobby on a first load 500 or 429", async () => {
+    for (const status of [500, 429]) {
+      lobbyQueryState.isLoading = false;
+      lobbyQueryState.isError = true;
+      lobbyQueryState.hasCachedData = false;
+      lobbyQueryState.error = { isAxiosError: true, response: { status } };
+      const view = render(
+        <QueryClientProvider client={new QueryClient()}>
+          <GroupLobbyPage params={GROUP_PARAMS} />
+        </QueryClientProvider>,
+      );
+      expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+      view.unmount();
+    }
   });
 
   it("lets the orbit stage fill the height and keeps the footer outside it", async () => {

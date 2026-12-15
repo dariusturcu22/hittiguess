@@ -33,6 +33,7 @@ import type { GenerateDifficultySetRequestTier } from "@/hooks/models/generateDi
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { useQueryClient } from "@tanstack/react-query";
+import { isForbiddenOrNotFoundError } from "@/lib/query-error";
 import { copyText } from "@/lib/clipboard";
 import { playlistTitleColor } from "@/lib/playlist-colors";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
@@ -601,7 +602,8 @@ function GroupLobbyScreen({ params }: PageProps) {
   }
 
   const isRemovedFromGroup = !isCurrentUserLoading && !currentMember;
-  if (groupQuery.isError || !groupQuery.data || isRemovedFromGroup) {
+  const hasFatalGroupError = groupQuery.isError && (isForbiddenOrNotFoundError(groupQuery.error) || !groupQuery.data);
+  if (hasFatalGroupError || !groupQuery.data || isRemovedFromGroup) {
     return (
       <main className="flex h-full min-h-0 items-center justify-center overflow-hidden p-8">
         <section className="max-w-md rounded-[20px] border-2 border-destructive bg-card p-6 text-center shadow-md">

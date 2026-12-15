@@ -72,7 +72,10 @@ type MockGameSession = Omit<typeof MID_GAME_SESSION, "currentRound"> & { current
 let mockSessionData: MockGameSession | null = MID_GAME_SESSION;
 let mockSessionIsLoading = false;
 let mockSessionError: unknown;
+const refetchSession = vi.fn();
 const NOT_FOUND_ERROR = { isAxiosError: true, response: { status: 404 } };
+const FORBIDDEN_ERROR = { isAxiosError: true, response: { status: 403 } };
+const SERVER_ERROR = { isAxiosError: true, response: { status: 500 } };
 const TRANSIENT_ERROR = { isAxiosError: true, response: { status: 429 } };
 let mockMembership: { id: number } | undefined = { id: 2 };
 let mockMembershipIsLoading = false;
@@ -104,6 +107,7 @@ vi.mock("@/hooks/generated/game-session/game-session", () => ({
     isLoading: mockSessionIsLoading,
     isError: !mockSessionData || mockSessionError !== undefined,
     error: mockSessionData ? mockSessionError : (mockSessionError ?? NOT_FOUND_ERROR),
+    refetch: refetchSession,
   }),
   useGetGuessState: () => ({ data: mockGuessState }),
   useLeaveSession: () => ({ mutate: leaveSessionMutate, isPending: false }),
@@ -264,6 +268,7 @@ describe("GameSessionPage", () => {
     mockGuessState = undefined;
     routerReplace.mockClear();
     routerPush.mockClear();
+    refetchSession.mockClear();
     leaveSessionMutate.mockReset();
     leaveGroupMutate.mockReset();
     removeQueries.mockClear();
@@ -441,6 +446,33 @@ describe("GameSessionPage", () => {
     expect(screen.getByRole("heading", { name: "Round 3" })).toBeVisible();
     expect(screen.queryByText("This game has ended.")).toBeNull();
     expect(routerReplace).not.toHaveBeenCalled();
+  });
+
+  it("shows an access error when a background refetch answers forbidden with cached data", async () => {
+    mockSessionError = FORBIDDEN_ERROR;
+    await renderPage();
+
+    expect(screen.getByText("You no longer have access to this game.")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Round 3" })).toBeNull();
+  });
+
+  it("shows a load error instead of the ended screen on a first load 500", async () => {
+    mockSessionData = null;
+    mockSessionError = SERVER_ERROR;
+    await renderPage();
+
+    expect(screen.getByText("Couldn't load this game. Try again.")).toBeVisible();
+    expect(screen.queryByText("This game has ended.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+
+  it("shows a load error instead of the ended screen on a first load 429", async () => {
+    mockSessionData = null;
+    mockSessionError = TRANSIENT_ERROR;
+    await renderPage();
+
+    expect(screen.getByText("Couldn't load this game. Try again.")).toBeVisible();
+    expect(screen.queryByText("This game has ended.")).toBeNull();
   });
 
   it("sends the player to the results when the session answers not found with stale data", async () => {

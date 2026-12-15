@@ -2,7 +2,7 @@
 
 import { use, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { isAxiosError } from "axios";
+import { FORBIDDEN_HTTP_STATUS, NOT_FOUND_HTTP_STATUS, queryErrorStatus } from "@/lib/query-error";
 import { ArrowDown, ArrowRight, Bell, Check, ExternalLink, Loader2, Lock, LogOut, MessageCircle, Music2, TriangleAlert, UserRound, Volume2, VolumeX, X } from "lucide-react";
 
 import Link from "next/link";
@@ -64,7 +64,8 @@ import { computeGameplayCardSize } from "@/lib/gameplay-layout";
 import { recordServerTime, useServerNow } from "@/lib/server-clock";
 
 const COMPLETED_SESSION_STATUS = "COMPLETED";
-const SESSION_GONE_HTTP_STATUS = 404;
+const SESSION_GONE_HTTP_STATUS = NOT_FOUND_HTTP_STATUS;
+const SESSION_FORBIDDEN_HTTP_STATUS = FORBIDDEN_HTTP_STATUS;
 const FIRST_ROUND_NUMBER = 1;
 const FIRST_TURN_NUMBER = 1;
 const ROUND_INTRO_SECONDS = 3;
@@ -257,7 +258,9 @@ export default function GameSessionPage({ params }: PageProps) {
   const { songVolume, setSongVolume } = useAudioDevices();
   // Ended sessions are purged and return 404, so 404 with a known group means game over.
   // Other errors are transient and stay on the page.
-  const isSessionGone = sessionQuery.isError && isAxiosError(sessionQuery.error) && sessionQuery.error.response?.status === SESSION_GONE_HTTP_STATUS;
+  const sessionErrorStatus = sessionQuery.isError ? queryErrorStatus(sessionQuery.error) : undefined;
+  const isSessionGone = sessionErrorStatus === SESSION_GONE_HTTP_STATUS;
+  const isSessionForbidden = sessionErrorStatus === SESSION_FORBIDDEN_HTTP_STATUS;
   const sessionGroupId = session?.groupId ?? knownGroupId;
   const hasEnded = session?.status === COMPLETED_SESSION_STATUS || (isSessionGone && sessionGroupId !== undefined);
   const [hasLeftGame, setHasLeftGame] = useState(false);
@@ -532,9 +535,18 @@ export default function GameSessionPage({ params }: PageProps) {
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
   if (sessionQuery.isLoading || (sessionQuery.isError && activeMembershipQuery.isLoading)) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
   if (hasEnded && sessionGroupId !== undefined && !hasLeftGame) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
-  if (isSessionGone || !session) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
+  if (isSessionGone) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
     <p className="text-sm text-muted-foreground">This game has ended.</p>
     <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/playlists"} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to playlists"}</Link>
+  </main>;
+  if (isSessionForbidden) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
+    <p className="text-sm text-muted-foreground">You no longer have access to this game.</p>
+    <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/playlists"} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to playlists"}</Link>
+  </main>;
+  if (!session) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
+    <p className="text-sm text-muted-foreground">Couldn&apos;t load this game. Try again.</p>
+    <button type="button" onClick={() => void sessionQuery.refetch()} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">Try again</button>
+    <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/playlists"} className="rounded-full border-2 border-border px-5 py-2.5 font-display text-xs text-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to playlists"}</Link>
   </main>;
 
   const roundNumber = currentRound?.roundNumber ?? session.currentRoundNumber ?? FIRST_ROUND_NUMBER;

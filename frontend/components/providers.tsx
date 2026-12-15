@@ -1,11 +1,11 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import axios from "axios";
 import { useState } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/shadcn/sonner";
 import { GlobalScrollbar } from "@/components/global-scrollbar";
+import { shouldRetryQuery } from "@/lib/query-error";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -13,12 +13,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            retry: (failureCount, error) => {
-              if (axios.isAxiosError(error) && error.response?.status === 401) {
-                return false;
-              }
-              return failureCount < 3;
-            },
+            retry: (failureCount, error) => shouldRetryQuery(failureCount, error),
             staleTime: 60 * 1000,
             refetchOnWindowFocus: false,
           },
