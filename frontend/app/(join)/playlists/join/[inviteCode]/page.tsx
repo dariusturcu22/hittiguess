@@ -1,6 +1,6 @@
 "use client";
 
-import React, { use, useState } from "react";
+import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,6 +16,8 @@ import {
   useJoinPlaylist,
 } from "@/hooks/generated/user-management/user-management";
 import { useGetInvitePreview } from "@/hooks/generated/playlist-management/playlist-management";
+import { playlistTitleColor } from "@/lib/playlist-colors";
+import { pluralize } from "@/lib/pluralize";
 
 interface PageProps {
   params: Promise<{ inviteCode: string }>;
@@ -33,22 +35,12 @@ export default function JoinPlaylistPage({ params }: PageProps) {
   const { data: invitePreview, isError: isInvitePreviewError } = useGetInvitePreview(inviteCode);
   const { mutate: joinPlaylist, isPending } = useJoinPlaylist();
 
-  const [displayName, setDisplayName] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
+  const [displayNameDraft, setDisplayNameDraft] = useState<string | null>(null);
+  const [avatarUrlDraft, setAvatarUrlDraft] = useState<string | null>(null);
+  const displayName = displayNameDraft ?? currentUser?.username ?? "";
+  const avatarUrl = avatarUrlDraft ?? currentUser?.imageUrl ?? "";
   const [isEditingIdentity, setIsEditingIdentity] = useState(false);
   const [error, setError] = useState("");
-
-  React.useEffect(() => {
-    if (currentUser?.username && !displayName) {
-      setDisplayName(currentUser.username);
-    }
-    if (currentUser?.imageUrl && !avatarUrl) {
-      setAvatarUrl(currentUser.imageUrl);
-    }
-    // Only seed once the account's own values arrive; further edits are the
-    // user's own and shouldn't be overwritten by a refetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser]);
 
   const handleJoin = () => {
     setError("");
@@ -137,12 +129,12 @@ export default function JoinPlaylistPage({ params }: PageProps) {
           <div className="min-w-0 flex-1">
             <div
               className="font-display text-base"
-              style={{ color: invitePreview?.color ? `#${invitePreview.color}` : undefined }}
+              style={{ color: invitePreview?.color ? playlistTitleColor(invitePreview.color) : undefined }}
             >
               {invitePreview?.name ?? "Playlist"}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
-              {invitePreview?.songCount ?? 0} songs
+              {pluralize(invitePreview?.songCount ?? 0, "song")}
             </div>
             <div className="mt-2 flex -space-x-1.5">
               {(invitePreview?.members ?? []).slice(0, 4).map((member) => (
@@ -186,7 +178,7 @@ export default function JoinPlaylistPage({ params }: PageProps) {
             </button>
             <Input
               value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
+              onChange={(event) => setDisplayNameDraft(event.target.value)}
               className="flex-1"
             />
           </div>
@@ -197,7 +189,7 @@ export default function JoinPlaylistPage({ params }: PageProps) {
               </Label>
               <Input
                 value={avatarUrl}
-                onChange={(event) => setAvatarUrl(event.target.value)}
+                onChange={(event) => setAvatarUrlDraft(event.target.value)}
                 placeholder="https://..."
               />
             </div>

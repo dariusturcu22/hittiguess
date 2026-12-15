@@ -19,29 +19,35 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Fix audit security finding S-H1, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Let the database idle when no game or job is active (A-B1). Scheduled jobs wait for in-process signals with a long idle poll, as `PipelineStageDispatcher` does, and the readiness check does not query the database on each probe
+- [x] Let the database idle when no game or job is active (A-B1). Scheduled jobs wait for in-process signals with a long idle poll, as `PipelineStageDispatcher` does, and the readiness check does not query the database on each probe
   - Where: core `scheduling/SongEmbeddingScheduler`, `GroupExpirySweeper`, `ResearchProcessingScheduler`, `controller/PublicHealthController`, `scripts/azure/apply-health-probes.ps1`.
   - Tests: no job queries while idle; a signal wakes the job; the readiness check still reports an unreachable database.
-- [ ] Fix audit security finding S-H2, details in the local report
+- [x] Align the pipeline stage poll with the idle boundary (A-B1 follow-up). `PipelineStageDispatcher` polls every 10 minutes on its own phase, so the database can still wake about six times an hour while idle. Use the shared idle boundary or a longer idle interval, and check Hikari `maxLifetime` and connection churn
+  - Where: core `pipeline/PipelineStageDispatcher`, `application.properties`.
+  - Tests: no query between idle boundaries; a stage signal still wakes the dispatcher.
+- [x] Fix audit security finding S-H2, details in the local report
   - Where: `ai/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
 - [ ] Owner: do the manual steps of finding S-H2, details in the local report
   - Depends on: the S-H2 task.
-- [ ] Upgrade dependencies (S-H3, A-H8, A-L5, A-L6). Use the newest patch releases, replace the frozen `bucket4j_core` artifact, and run CI on the Python version of the AI image
+- [x] Upgrade dependencies (S-H3, A-H8, A-L5, A-L6). Use the newest patch releases, replace the frozen `bucket4j_core` artifact, and run CI on the Python version of the AI image
   - Where: `frontend/package.json`, `backend/pom.xml`, `ai/uv.lock`, `.github/workflows/pr-checks.yml`.
   - Tests: all three test suites and builds pass, and `npm audit` reports no critical or high finding in production dependencies. Scans in CI stay in Release 3.
+- [x] Rework the effects that call `setState` directly so `react-hooks/set-state-in-effect` can return to an error. Ten sites report it after the lint plugin update: `use-mobile.ts`, `app-sidebar.tsx`, `playlist-cover-mosaic.tsx`, and the settings, admin reports, playlist edit, and join pages
+  - Where: `frontend/eslint.config.mjs` and the listed files.
+  - Tests: `npm run lint` reports no warning for the rule, and the existing component tests pass.
 - [x] Broadcast group presence only when it changes (F1, A-M3). Count sockets per member and group as `SessionPresenceRegistry` does, mark a member away only when the last one closes, and write under the group lock
   - Where: core `websocket/GroupSessionEventListener`, `GroupPresenceRegistry`, `service/GroupService`.
   - Tests: closing one of two sockets keeps the member connected and sends nothing; an unchanged value sends nothing.
-- [ ] Stop the request burst at game start (F1, A-H5, F17). Group and session events carry full snapshots that go into the query cache, REST is used for load and reconnect only, the app holds one group socket, the lobby loading state opens none, and chat messages do not refetch the group
+- [x] Stop the request burst at game start (F1, A-H5, F17). Group and session events carry full snapshots that go into the query cache, REST is used for load and reconnect only, the app holds one group socket, the lobby loading state opens none, and chat messages do not refetch the group
   - Where: `frontend/hooks/use-group-realtime.ts`, `use-game-session-realtime.ts`, `components/group-chat-overlay.tsx`, the lobby and session pages, core `websocket/SessionBroadcastListener`.
   - Done when: an eight player game start stays clearly under the per-user request limit.
   - Depends on: the S-H1 task.
   - Tests: Vitest that an event causes no refetch and that chat follows the newest message after 50 messages; a Playwright case that counts API calls from lobby to the first turn and reproduces the burst before the fix.
-- [ ] Retry failed round timers (A-H3). One `DeadlineDispatcher` reads the stored phase deadline until the transition commits and replaces the three timer copies (`restartRoundTimer`, `rescheduleRoundTimer`, inline scheduling) and `GameSessionScheduler`. The abandon timer compares `zeroConnectedSince` (A-M12), and sweepers no longer share the game timer pool
+- [x] Retry failed round timers (A-H3). One `DeadlineDispatcher` reads the stored phase deadline until the transition commits and replaces the three timer copies (`restartRoundTimer`, `rescheduleRoundTimer`, inline scheduling) and `GameSessionScheduler`. The abandon timer compares `zeroConnectedSince` (A-M12), and sweepers no longer share the game timer pool
   - Where: core `scheduling/GameSessionScheduler`, `SchedulingConfig`, `service/GameSessionService`.
   - Tests: a transition that fails once succeeds on retry; a stale abandon timer does nothing; a blocked sweeper does not delay a timer.
-- [ ] Reconnect dropped sockets and unify realtime and mesh clients (A-H4, F11, F10, F19). Replace the five `websocketUrl()` clients with one shared `RealtimeTransport` that refreshes login once in `beforeConnect` before reconnecting, refetches when the page becomes visible or a deadline passes with no event, shows a reconnect banner, and resends the drag preview on connect. Unify `use-voice-mesh.ts` and `use-song-mesh.ts` behind one `PeerAudioMesh` module that closes every socket on cleanup and offers song audio only after relay credentials load
+- [x] Reconnect dropped sockets and unify realtime and mesh clients (A-H4, F11, F10, F19). Replace the five `websocketUrl()` clients with one shared `RealtimeTransport` that refreshes login once in `beforeConnect` before reconnecting, refetches when the page becomes visible or a deadline passes with no event, shows a reconnect banner, and resends the drag preview on connect. Unify `use-voice-mesh.ts` and `use-song-mesh.ts` behind one `PeerAudioMesh` module that closes every socket on cleanup and offers song audio only after relay credentials load
   - Where: `frontend/hooks/use-*-realtime.ts`, `use-song-mesh.ts`, `use-voice-mesh.ts`, `frontend/lib/`.
   - Tests: Vitest for the single-flight refresh before reconnect, each cleanup, and both mesh adapters; Playwright that drops the socket, expires the access token and plays on.
 - [x] Stop microphone and screen audio capture when the player leaves the group or the game, when the game ends and at logout (F3, F9). An empty `/api/groups/active` answer counts as no group
@@ -50,39 +56,39 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Do not pause the game when a DJ opens a second tab or device (F5), and retry failed audio `OK` reports after a share test passes. Only the tab or socket that held the capture can report it as lost, and a failed `OK` report (such as HTTP 429) retries until the server moves out of `TESTING`
   - Where: `frontend/components/active-session-widget.tsx`, `hooks/use-session-audio-share.ts`, `hooks/use-audio-share-test.ts`, the core audio status endpoint.
   - Tests: a second tab without capture reports nothing; losing the real capture still pauses; a `429` on `OK` retries and unpauses the game.
-- [ ] Show only current round data (F6, F7). Ignore link-out data for another round, stop firing duplicate 409 link-out requests on each reveal, and do not remove a timeline card before the new timeline arrives
+- [x] Show only current round data (F6, F7). Ignore link-out data for another round, stop firing duplicate 409 link-out requests on each reveal, and do not remove a timeline card before the new timeline arrives
   - Where: the session page, `frontend/hooks/use-game-session-realtime.ts`, `components/gameplay/gameplay-timeline.tsx`.
   - Tests: Vitest that reproduces the previous song on a DJ change, the vanishing card on a correct placement, and zero duplicate link requests.
-- [ ] Fix game exit, rejoin, difficulty header, invite audio capability, and song-add transaction bugs found in five-player play:
+- [x] Fix game exit, rejoin, difficulty header, invite audio capability, and song-add transaction bugs found in five-player play:
   - Do not send an abandoned or missing (`404`) session to an earlier game's results, make `leaveGame` leave the session and group atomically, and clear cached group lock and session state when rejoining by code so players join the next audio check.
   - Show the active difficulty tier instead of an earlier custom playlist in the session header.
   - Reuse the resolved song preview instead of running a second AI lookup inside an open database transaction in `PlaylistService.createSong`.
   - Wait for group membership before sending the audio capability report after joining by invite link (`403`).
   - Where: `frontend/app/(app)/sessions/[sessionId]/page.tsx`, `groups/[groupId]/page.tsx`, `app/(join)/groups/join/[inviteCode]/page.tsx`, core `service/GameSessionService`, `PlaylistService`, `model/mapper/SessionMapper`.
   - Tests: integration tests for atomic leave and cached preview reuse without a transaction hold; Vitest and Playwright for abandoned exit, rejoin into audio check, difficulty header, and invite capability reporting.
-- [ ] Keep loaded screens when a background refetch fails (F4). Show the error only with no data or on 403 and 404, do not retry 4xx answers, and do not say the game ended on a first load error that is not a 404
+- [x] Keep loaded screens when a background refetch fails (F4). Show the error only with no data or on 403 and 404, do not retry 4xx answers, and do not say the game ended on a first load error that is not a 404
   - Where: the lobby and session pages, `frontend/components/providers.tsx`.
   - Tests: Vitest for a failed refetch with cached data, a first load 500 and a 429.
-- [ ] Tell the player when a game action is rejected (F12, A-M2). Send errors to a user queue, show them, keep a pending state until the server answers, and retry or clear a staged bet
+- [x] Tell the player when a game action is rejected (F12, A-M2). Send errors to a user queue, show them, keep a pending state until the server answers, and retry or clear a staged bet
   - Where: core `controller/GameActionController`, `frontend/hooks/use-game-session-realtime.ts`, the session page.
   - Tests: a STOMP test for each refusal (paused, too late, already guessed) and a Vitest for the shown message.
-- [ ] Keep audio levels out of page state (F8). Draw the sound bars on the canvas without re-rendering the game page, and memoize the realtime functions
+- [x] Keep audio levels out of page state (F8). Draw the sound bars on the canvas without re-rendering the game page, and memoize the realtime functions
   - Where: `frontend/hooks/use-audio-levels.ts`, `use-game-session-realtime.ts`, `components/gameplay/game-pieces.tsx`, the session page.
   - Tests: a render count test that the page does not re-render while levels change.
-- [ ] Fix controls that cannot be used now (audit UI, viewport, and theme blockers):
+- [x] Fix controls that cannot be used now (audit UI, viewport, and theme blockers):
   - On desktop laptops (`1280x600` to `1366x768`), keep the title and artist guess fields reachable without hidden scrolling, and keep `FitText` on the DJ card at `12px` or larger (`V23`, `V24`).
   - Fix landing cards overlapping at `768` to `1027px` (`V1`), `verify-email` showing `"Verifying..."` with no token, and `not-found.tsx` crowding and overflowing inside `(app)` (`V34`).
   - Fix off-screen or overflowing dialogs, popovers, and forms at `320` to `1024px`: Join playlist popup, NavUser account menu (`V35`), LobbyLauncher (`V36`), Export cards dialog (`V37`), Delete account footer (`V38`), Playlist invite/members popovers (`V39`), Edit playlist side panel below `1150px` (`V12`), Explore `grid-cols-4` (`V29`), Import from playlist (`V14`), Add song search on landscape phones (`V15`), Fetch details button (`V40`), Edit song `items-center` top-clipping (`V17`), Playlist detail landscape height (`V5`, `V7`), admin rail hidden links (`V6`), and admin reports/recheck/queue clipping (`V28`, `V31`, `V32`, `V33`).
   - Fix saved title colors vanishing in light theme, `Cards to win` accepting values the server rejects, and singular counts (`"1 minutes"`, `"1 members"`).
   - Where: `frontend/app/(marketing)/(landing)/landing.css`, `verify-email/page.tsx`, `not-found.tsx`, `components/gameplay/fit-text.tsx`, `components/nav-user.tsx`, `components/lobby-launcher.tsx`, `components/app-sidebar.tsx`, `app/(app)/playlists/**`, `explore`, `history`, `sessions/[sessionId]`, `admin/**`, the lobby settings, `app/(join)`.
   - Tests: Playwright at `320`, `390`, `768`, `844x390`, `1280x650`, and `1440` with no horizontal overflow or clipped controls, and Vitest for minimum values, server errors, `FitText` floor, and plurals.
-- [ ] Fix drag and keyboard placement (F15). A cancelled pointer is not a drop, the timeline edge scrolls while the finger rests, and a card moved by arrow keys keeps focus
+- [x] Fix drag and keyboard placement (F15). A cancelled pointer is not a drop, the timeline edge scrolls while the finger rests, and a card moved by arrow keys keeps focus
   - Where: the session page, `frontend/components/gameplay/gameplay-timeline.tsx`.
   - Tests: Vitest for pointer cancel and repeated arrow presses.
-- [ ] Debounce song search (F16)
+- [x] Debounce song search (F16)
   - Where: `SongSearchStep.tsx` and `SongCatalogQuickAdd.tsx` under `frontend/app/(app)/playlists/[playlistId]`.
   - Tests: Vitest that fast typing sends one request.
-- [ ] Repair the load test and measure again (A-H2). It must use the current routes, cookie and CSRF login, verified accounts and exposed metrics
+- [x] Repair the load test and measure again (A-H2). It must use the current routes, cookie and CSRF login, verified accounts and exposed metrics
   - Where: `scripts/loadtest`, `docs/DECISIONS.md`.
   - Done when: a run against a local core limited to 1 vCPU and 2 GiB replaces the old capacity numbers.
   - Tests: a smoke test of one game against the local stack.

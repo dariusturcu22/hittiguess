@@ -91,6 +91,10 @@ public class SessionMapper {
     }
 
     public GameSessionDTO toSessionDTO(GameSession session, Round currentRound) {
+        return toSnapshotDTO(session, currentRound != null ? toRoundDTO(currentRound) : null);
+    }
+
+    public GameSessionDTO toSnapshotDTO(GameSession session, RoundDTO currentRound) {
         return new GameSessionDTO(
                 session.getId(),
                 session.getGroupId(),
@@ -99,9 +103,10 @@ public class SessionMapper {
                 session.getWinConditionCardCount(),
                 session.getCurrentGameRoundNumber(),
                 session.getPlayers().stream().map(this::toPlayerDTO).toList(),
-                currentRound != null ? toRoundDTO(currentRound) : null,
+                currentRound,
                 session.getPausedAt(),
                 SessionAudioRules.requiredSharers(session).stream().map(Player::getId).toList(),
-                SessionAudioRules.blockingSharers(session).stream().map(Player::getId).toList());
+                SessionAudioRules.blockingSharers(session).stream().map(Player::getId).toList(),
+                session.getDifficultyTier());
     }
 }

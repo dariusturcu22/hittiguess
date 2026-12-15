@@ -92,6 +92,7 @@ public class AdminSongPipelineService {
             throw new IllegalArgumentException("A verified song needs a release year");
         }
         core.update("UPDATE songs SET release_year = ?, verification_status = ?, proposed_release_year = NULL, proposed_at = NULL WHERE id = ?", year, status, songId);
+        engine.signalEmbeddingWork();
         return new PipelineControlResultDTO(1);
     }
 

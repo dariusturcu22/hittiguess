@@ -31,9 +31,15 @@ vi.mock("@/hooks/generated/user-management/user-management", () => ({
 
 vi.mock("@/hooks/generated/group-management/group-management", () => ({
   getGetActiveMembershipQueryKey: () => ["active-membership"],
+  getGetGroupQueryKey: (groupId: number) => ["group", groupId],
   useGetActiveMembership: () => activeMembershipState,
+  useCreateGroup: () => ({ mutate: vi.fn(), isPending: false }),
   useJoinGroup: () => ({ mutate: joinMutate, isPending: false }),
   useLeaveGroup: () => ({ mutate: leaveGroupMutate, isPending: false }),
+}));
+
+vi.mock("@/hooks/generated/game-session/game-session", () => ({
+  getGetActiveSessionForGroupQueryKey: (groupId: number) => ["active-session", groupId],
 }));
 
 vi.mock("@/hooks/use-group-invite-preview", () => ({
@@ -54,6 +60,7 @@ async function renderPage() {
       </QueryClientProvider>,
     );
   });
+  return queryClient;
 }
 
 describe("JoinGroupPage", () => {
@@ -147,6 +154,20 @@ describe("JoinGroupPage", () => {
     expect(screen.queryByRole("button", { name: "Leave your current group and join this one" })).toBeNull();
   });
 
+  it("stores the joined group as the active membership and clears stale group and session state", async () => {
+    const joinedGroup = { id: 7, status: "OPEN", members: [{ id: 1, userId: 11 }] };
+    currentUserState = { data: { id: 11, username: "player" }, isLoading: false, isError: false };
+    joinMutate.mockImplementation((_args, options) => options?.onSuccess?.(joinedGroup));
+    const queryClient = await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Join group" }));
+
+    await waitFor(() => expect(routerPush).toHaveBeenCalledWith("/groups/7"));
+    expect(queryClient.getQueryData(["active-membership"])).toEqual(joinedGroup);
+    expect(queryClient.getQueryState(["group", 7])?.data).toBeUndefined();
+    expect(queryClient.getQueryState(["active-session", 7])?.data).toBeUndefined();
+  });
+
   it("shows an invalid screen for a dead invite instead of the join form", async () => {
     groupPreviewState = { data: undefined, isError: true };
     await renderPage();
@@ -163,5 +184,12 @@ describe("JoinGroupPage", () => {
     await renderPage();
 
     expect(screen.getByText("3 members · Join this group to play together")).toBeVisible();
+  });
+
+  it("uses a singular member for a one-member preview", async () => {
+    groupPreviewState = { data: { memberCount: 1, members: [] }, isError: false };
+    await renderPage();
+
+    expect(screen.getByText("1 member · Join this group to play together")).toBeVisible();
   });
 });

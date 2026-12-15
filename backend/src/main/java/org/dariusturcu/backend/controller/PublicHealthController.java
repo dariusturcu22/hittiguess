@@ -1,6 +1,8 @@
 package org.dariusturcu.backend.controller;
 
+import org.dariusturcu.backend.scheduling.IdleSchedule;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,39 +14,50 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Probe endpoints on the public port. Liveness only proves the process answers requests, so
  * a dependency outage never gets the container restarted. Readiness checks the database
- * alone, with a short-lived cached result so unauthenticated callers cannot turn it into
- * database load. Nothing on these paths calls another service.
+ * alone. A reachable result stays cached until the next idle boundary, so frequent probes and
+ * unauthenticated callers never keep a suspended database awake. An unreachable result is
+ * cached for a few seconds only, so recovery shows quickly. Nothing on these paths calls
+ * another service.
  */
 @RestController
 @ConditionalOnProperty(name = "management.server.port")
 public class PublicHealthController {
 
-    private static final Duration READINESS_CACHE_DURATION = Duration.ofSeconds(5);
+    private static final Duration UNREACHABLE_CACHE_DURATION = Duration.ofSeconds(5);
     private static final int DATABASE_VALIDATION_TIMEOUT_SECONDS = 2;
     private static final String STATUS_UP = "UP";
     private static final String STATUS_DOWN = "DOWN";
 
-    private record CachedReadiness(boolean ready, long expiresAtMillis) {
+    private record CachedReadiness(boolean ready, Instant expiresAt) {
     }
 
     private final DataSource dataSource;
     private final Clock clock;
+    private final Duration reachableCacheInterval;
     private volatile CachedReadiness cachedReadiness;
 
     @Autowired
-    public PublicHealthController(DataSource dataSource) {
-        this(dataSource, Clock.systemUTC());
+    public PublicHealthController(DataSource dataSource,
+            @Value("${health.readiness.cache-seconds:" + IdleSchedule.DEFAULT_IDLE_INTERVAL_SECONDS + "}") long reachableCacheSeconds) {
+        this(dataSource, Clock.systemUTC(), Duration.ofSeconds(reachableCacheSeconds));
     }
 
     PublicHealthController(DataSource dataSource, Clock clock) {
+        this(dataSource, clock, Duration.ofSeconds(IdleSchedule.DEFAULT_IDLE_INTERVAL_SECONDS));
+    }
+
+    PublicHealthController(DataSource dataSource, Clock clock, Duration reachableCacheInterval) {
         this.dataSource = dataSource;
         this.clock = clock;
+        this.reachableCacheInterval = IdleSchedule.requirePositiveInterval(
+                reachableCacheInterval, "The readiness cache interval");
     }
 
     @GetMapping("/actuator/health/liveness")
@@ -68,13 +81,16 @@ public class PublicHealthController {
     }
 
     private boolean isDatabaseReachable() {
-        long nowMillis = clock.millis();
+        Instant now = clock.instant();
         CachedReadiness snapshot = cachedReadiness;
-        if (snapshot != null && nowMillis < snapshot.expiresAtMillis()) {
+        if (snapshot != null && now.isBefore(snapshot.expiresAt())) {
             return snapshot.ready();
         }
         boolean reachable = pingDatabase();
-        cachedReadiness = new CachedReadiness(reachable, nowMillis + READINESS_CACHE_DURATION.toMillis());
+        Instant expiresAt = reachable
+                ? IdleSchedule.nextBoundary(now, reachableCacheInterval)
+                : now.plus(UNREACHABLE_CACHE_DURATION);
+        cachedReadiness = new CachedReadiness(reachable, expiresAt);
         return reachable;
     }
 

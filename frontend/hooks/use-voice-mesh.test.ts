@@ -39,16 +39,18 @@ const getUserMedia = vi.fn(async () => {
 });
 
 vi.mock("@/hooks/generated/group-management/group-management", () => ({
-  useGetVoiceTurnCredentials: () => ({ data: undefined }),
+  useGetVoiceTurnCredentials: () => ({ data: undefined, isSuccess: true, isError: false }),
 }));
 
 const stompSubscribe = vi.fn();
+const stompDeactivate = vi.fn();
 let stompClientOptions: { onConnect?: () => void } | undefined;
 
-vi.mock("@stomp/stompjs", () => ({
+vi.mock("@stomp/stompjs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@stomp/stompjs")>()),
   Client: vi.fn(function createClient(options: { onConnect?: () => void }) {
     stompClientOptions = options;
-    return { activate: vi.fn(), deactivate: vi.fn(), subscribe: stompSubscribe };
+    return { activate: vi.fn(), deactivate: stompDeactivate, subscribe: stompSubscribe };
   }),
 }));
 
@@ -306,9 +308,34 @@ describe("useVoiceMesh signaling", () => {
     });
 
     const subscribedDestinations = stompSubscribe.mock.calls.map(([destination]) => destination);
-    expect(subscribedDestinations).toEqual([
+    expect(subscribedDestinations).toHaveLength(2);
+    expect(subscribedDestinations).toEqual(expect.arrayContaining([
       `/topic/groups/${GROUP_ID}/voice`,
       `/user/queue/groups/${GROUP_ID}/voice-signal`,
-    ]);
+    ]));
+  });
+
+  it("closes its socket when the player leaves voice and when the hook unmounts", () => {
+    stompDeactivate.mockClear();
+    const { rerender, unmount } = renderHook(({ isInVoice }) => useVoiceMesh(GROUP_ID, CURRENT_USER_ID, [], isInVoice, {}), { initialProps: { isInVoice: true } });
+
+    rerender({ isInVoice: false });
+    expect(stompDeactivate).toHaveBeenCalledTimes(1);
+
+    rerender({ isInVoice: true });
+    unmount();
+    expect(stompDeactivate).toHaveBeenCalledTimes(2);
+  });
+
+  it("re-reads the voice members on connect", () => {
+    stompClientOptions = undefined;
+    const onPresenceChange = vi.fn();
+    renderHook(() => useVoiceMesh(GROUP_ID, CURRENT_USER_ID, [], true, { onPresenceChange }));
+
+    act(() => {
+      stompClientOptions?.onConnect?.();
+    });
+
+    expect(onPresenceChange).toHaveBeenCalled();
   });
 });

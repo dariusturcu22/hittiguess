@@ -73,6 +73,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class VerifiedSongCatalogIntegrationTest {
     private static final String VIDEO_ID = "catalogSong";
     private static final String ALTERNATE_VIDEO_ID = "otherUpload";
+    private static final String UNPREVIEWED_VIDEO_ID = "unpreviewed";
+    private static final String PREVIEWED_VIDEO_ID = "previewedId";
     private static final String YOUTUBE_URL_PREFIX = "https://www.youtube.com/watch?v=";
     private static final String RESOLVE_ENDPOINT = "/metadata/resolve";
     private static final int RELEASE_YEAR = 1999;
@@ -221,6 +223,29 @@ class VerifiedSongCatalogIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("select verification_status from songs", String.class))
                 .isEqualTo(verificationStatus.name());
         assertThat(jdbcTemplate.queryForObject("select count(*) from song_playlists", Long.class)).isEqualTo(1L);
+    }
+
+    @Test
+    void confirmingASongWithoutACachedPreviewRunsNoSecondLookupInsideTheTransaction() {
+        playlistService.createSong(playlist.getId(), confirmation(UNPREVIEWED_VIDEO_ID));
+
+        assertThat(jdbcTemplate.queryForObject("select count(*) from song_playlists", Long.class)).isEqualTo(1L);
+        assertThat(jdbcTemplate.queryForObject("select verification_status from songs", String.class))
+                .isEqualTo(VerificationStatus.UNVERIFIED.name());
+    }
+
+    @Test
+    void confirmingAPreviewedSongReusesItsCachedResultWithoutASecondLookup() {
+        expectMetadata(VerificationStatus.NEEDS_REVIEW, null, PRIMARY_DURATION_SECONDS);
+        songMetadataService.fetchMetadata(YOUTUBE_URL_PREFIX + PREVIEWED_VIDEO_ID);
+        assertThat(jdbcTemplate.queryForObject("select count(*) from songs", Long.class)).isZero();
+
+        playlistService.createSong(playlist.getId(), confirmation(PREVIEWED_VIDEO_ID));
+
+        assertThat(jdbcTemplate.queryForObject("select count(*) from songs", Long.class)).isEqualTo(1L);
+        assertThat(jdbcTemplate.queryForObject("select count(*) from song_playlists", Long.class)).isEqualTo(1L);
+        assertThat(jdbcTemplate.queryForObject("select verification_status from songs", String.class))
+                .isEqualTo(VerificationStatus.NEEDS_REVIEW.name());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.model.group;
 
+import org.dariusturcu.backend.scheduling.GroupActivityWakeListener;
 import org.dariusturcu.backend.model.playlist.Playlist;
 
 import jakarta.persistence.*;
@@ -15,6 +16,7 @@ import java.util.Optional;
 import java.util.Set;
 
 @Entity
+@EntityListeners(GroupActivityWakeListener.class)
 @Getter
 @Setter
 @Table(name = "groups")

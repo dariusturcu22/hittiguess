@@ -25,10 +25,12 @@ const mocks = vi.hoisted(() => ({
   stompSubscribe: vi.fn(),
   stompPublish: vi.fn(),
   recordAudioShareOutcome: vi.fn(),
+  stompDeactivate: vi.fn(),
+  turnCredentials: { data: undefined as { iceServers: { urls: string[] }[] } | undefined, isSuccess: true, isError: false },
 }));
 
 vi.mock("@/hooks/generated/group-management/group-management", () => ({
-  useGetVoiceTurnCredentials: () => ({ data: undefined }),
+  useGetVoiceTurnCredentials: () => mocks.turnCredentials,
 }));
 
 vi.mock("@/lib/audio-share-outcome", () => ({
@@ -37,13 +39,14 @@ vi.mock("@/lib/audio-share-outcome", () => ({
 
 let stompClientOptions: { onConnect?: () => void } | undefined;
 
-vi.mock("@stomp/stompjs", () => ({
+vi.mock("@stomp/stompjs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@stomp/stompjs")>()),
   Client: vi.fn(function createClient(options: { onConnect?: () => void }) {
     stompClientOptions = options;
     return {
       connected: true,
       activate: vi.fn(),
-      deactivate: vi.fn(),
+      deactivate: mocks.stompDeactivate,
       subscribe: mocks.stompSubscribe,
       publish: mocks.stompPublish,
     };
@@ -138,7 +141,7 @@ class FakePeerConnection {
     this.remoteDescription = description;
   });
 
-  constructor() {
+  constructor(readonly configuration: RTCConfiguration = {}) {
     FakePeerConnection.instances.push(this);
   }
 }
@@ -216,6 +219,8 @@ function resetHookMocks() {
   mocks.getDisplayMedia.mockReset();
   mocks.stompPublish.mockClear();
   mocks.stompSubscribe.mockClear();
+  mocks.stompDeactivate.mockClear();
+  mocks.turnCredentials = { data: undefined, isSuccess: true, isError: false };
   mocks.recordAudioShareOutcome.mockClear();
 }
 
@@ -284,7 +289,53 @@ describe("useSongMesh mesh setup", () => {
     expect(payload).toContain("stereo=1");
 
     expect(latestSenderEncoding(latestPeer()).maxBitrate).toBe(SONG_BITRATE_BITS_PER_SECOND);
-  });});
+  });
+
+  it("closes its socket and every peer when the hook unmounts", async () => {
+    const { unmount } = renderHook(() => useSongMesh(baseOptions()));
+    await connectSignals();
+    const peer = latestPeer();
+
+    unmount();
+
+    expect(mocks.stompDeactivate).toHaveBeenCalledTimes(1);
+    expect(peer.close).toHaveBeenCalled();
+  });
+
+  it("closes its socket when the session ends", async () => {
+    const { rerender } = renderHook((options: SongMeshOptions) => useSongMesh(options), { initialProps: baseOptions() });
+    await connectSignals();
+
+    rerender(baseOptions({ hasSessionEnded: true }));
+
+    expect(mocks.stompDeactivate).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers song audio only after the relay credentials load", async () => {
+    mocks.turnCredentials = { data: undefined, isSuccess: false, isError: false };
+    const { rerender } = renderHook((options: SongMeshOptions) => useSongMesh(options), { initialProps: baseOptions() });
+    await connectSignals();
+
+    expect(FakePeerConnection.instances).toHaveLength(0);
+    expect(mocks.stompPublish).not.toHaveBeenCalled();
+
+    mocks.turnCredentials = { data: { iceServers: [{ urls: ["turn:relay.example"] }] }, isSuccess: true, isError: false };
+    await act(async () => {
+      rerender(baseOptions());
+    });
+
+    expect(latestPeer().configuration.iceServers).toEqual([{ urls: ["turn:relay.example"], username: undefined, credential: undefined }]);
+    expect(mocks.stompPublish).toHaveBeenCalled();
+  });
+
+  it("offers without relay servers when the credentials fail to load", async () => {
+    mocks.turnCredentials = { data: undefined, isSuccess: false, isError: true };
+    renderHook(() => useSongMesh(baseOptions()));
+    await connectSignals();
+
+    expect(latestPeer().configuration.iceServers).toEqual([]);
+  });
+});
 
 describe("useSongMesh capture and sender track", () => {
   const callerOptions = baseOptions({ isDjForCurrentRound: true });

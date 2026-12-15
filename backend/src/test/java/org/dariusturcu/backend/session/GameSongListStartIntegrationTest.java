@@ -37,7 +37,6 @@ import org.dariusturcu.backend.repository.RoundRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.repository.StoredSessionResultsRepository;
 import org.dariusturcu.backend.repository.UserRepository;
-import org.dariusturcu.backend.scheduling.GameSessionScheduler;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.service.PlacementPreviewGate;
@@ -63,7 +62,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.TaskScheduler;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -145,16 +143,6 @@ class GameSongListStartIntegrationTest {
         }
 
         @Bean
-        TaskScheduler taskScheduler() {
-            return Mockito.mock(TaskScheduler.class);
-        }
-
-        @Bean
-        GameSessionScheduler gameSessionScheduler(TaskScheduler taskScheduler) {
-            return new GameSessionScheduler(taskScheduler);
-        }
-
-        @Bean
         GroupService groupService(GroupRepository groupRepository, MemberRepository memberRepository,
                 GameSessionRepository gameSessionRepository, PlaylistRepository playlistRepository,
                 GroupMapper groupMapper, ApplicationEventPublisher eventPublisher,
@@ -185,12 +173,12 @@ class GameSongListStartIntegrationTest {
                 PlaylistRepository playlistRepository, GroupService groupService,
                 PlaylistAccessService playlistAccessService, PlaylistExpansionService playlistExpansionService,
                 DifficultyTunedSongSelector difficultySelector,                 SessionMapper sessionMapper, SessionResultsStore resultsStore,
-                GameSessionScheduler gameSessionScheduler, ApplicationEventPublisher eventPublisher,
+                ApplicationEventPublisher eventPublisher,
                 PlacementPreviewGate placementPreviewGate) {
             return new GameSessionService(gameSessionRepository, playerRepository, roundRepository, guessRepository,
                     betRepository, groupRepository, songRepository, playlistRepository, groupService,
                     playlistAccessService, playlistExpansionService, difficultySelector, sessionMapper,
-                    resultsStore, gameSessionScheduler, eventPublisher, new org.dariusturcu.backend.service.GameSongList(),
+                    resultsStore, eventPublisher, new org.dariusturcu.backend.service.GameSongList(),
                     placementPreviewGate);
         }
 

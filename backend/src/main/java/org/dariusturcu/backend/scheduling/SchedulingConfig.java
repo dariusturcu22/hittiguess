@@ -7,12 +7,15 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
-// Game timers use the default pool; embedding calls use a separate scheduler.
+// Game deadlines, sweepers and embedding calls each run on their own scheduler, so a blocked sweep or a slow
+// embedding call never delays a game transition.
 @Configuration
 public class SchedulingConfig {
 
-    private static final int SCHEDULER_POOL_SIZE = 4;
-    private static final String THREAD_NAME_PREFIX = "game-session-scheduler-";
+    private static final int SWEEPER_SCHEDULER_POOL_SIZE = 4;
+    private static final String SWEEPER_THREAD_NAME_PREFIX = "background-sweeper-";
+    private static final int GAME_DEADLINE_SCHEDULER_POOL_SIZE = 1;
+    private static final String GAME_DEADLINE_THREAD_NAME_PREFIX = "game-deadline-";
     private static final int IMPORT_JOB_EXECUTOR_POOL_SIZE = 2;
     private static final String IMPORT_JOB_THREAD_NAME_PREFIX = "playlist-import-";
     // Songs in each fast-tier stage at once, across every running import. The identify
@@ -33,12 +36,21 @@ public class SchedulingConfig {
         return scheduler;
     }
 
+    // Plans the deadline dispatcher only. Its passes are serial, so one thread is enough.
+    @Bean
+    public TaskScheduler gameDeadlineTaskScheduler() {
+        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+        scheduler.setPoolSize(GAME_DEADLINE_SCHEDULER_POOL_SIZE);
+        scheduler.setThreadNamePrefix(GAME_DEADLINE_THREAD_NAME_PREFIX);
+        return scheduler;
+    }
+
+    // Default scheduler for the group, voice and research sweeps and for @Scheduled jobs.
     @Bean
     public TaskScheduler taskScheduler() {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
-        scheduler.setPoolSize(SCHEDULER_POOL_SIZE);
-        scheduler.setThreadNamePrefix(THREAD_NAME_PREFIX);
-        scheduler.initialize();
+        scheduler.setPoolSize(SWEEPER_SCHEDULER_POOL_SIZE);
+        scheduler.setThreadNamePrefix(SWEEPER_THREAD_NAME_PREFIX);
         return scheduler;
     }
 

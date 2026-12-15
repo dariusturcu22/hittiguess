@@ -579,6 +579,7 @@ def test_resolve_sleeps_through_a_wait_over_the_cap_instead_of_returning_429(mon
         return_value=httpx.Response(HTTP_OK, json={"recordings": []})
     )
     _patch_identification(mocker)
+    mocker.patch("app.metadata.verification.extract_structured", return_value=None)
     for source_module in (discogs, wikidata, wikipedia):
         mocker.patch.object(source_module, "search_or_raise", return_value=[])
 

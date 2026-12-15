@@ -125,6 +125,18 @@ class SessionMapperTest {
         assertThat(serializedRound).contains("serverTime");
     }
 
+    @Test
+    void sessionSnapshotCarriesTheActiveDifficultyTier() {
+        GameSession session = new GameSession();
+        session.setId(4L);
+        session.setGroupId(8L);
+        session.setDifficultyTier(org.dariusturcu.backend.difficulty.DifficultyTier.HARD);
+
+        var sessionDTO = sessionMapper.toSnapshotDTO(session, null);
+
+        assertThat(sessionDTO.difficultyTier()).isEqualTo(org.dariusturcu.backend.difficulty.DifficultyTier.HARD);
+    }
+
     private Round round(Song song) {
         when(betRepository.findByRoundId(anyLong())).thenReturn(List.of());
         GameSession session = new GameSession();

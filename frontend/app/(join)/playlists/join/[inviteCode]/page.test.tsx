@@ -85,6 +85,16 @@ describe("JoinPlaylistPage", () => {
     ));
   });
 
+  it("uses a singular song for a one-song preview", async () => {
+    invitePreviewState = {
+      data: { name: "Party mix", color: "cba6f7", songCount: 1, members: [] },
+      isError: false,
+    };
+    await renderPage();
+
+    expect(screen.getByText("1 song")).toBeVisible();
+  });
+
   it("shows an invalid screen for a dead invite instead of the join form", async () => {
     invitePreviewState = { data: undefined, isError: true };
     await renderPage();

@@ -4,6 +4,9 @@ import org.dariusturcu.backend.history.AccountHistoryDeleted;
 import org.dariusturcu.backend.history.GameHistoryService;
 import org.dariusturcu.backend.model.session.Guess;
 import org.dariusturcu.backend.model.session.Round;
+import org.dariusturcu.backend.scheduling.AfterCommit;
+import org.dariusturcu.backend.scheduling.ResearchProcessingScheduler;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,11 +32,24 @@ public class SongResearchService {
     private final ObjectMapper mapper;
     private final JdbcTemplate analytics;
 
+    private final Runnable wakeDelivery;
+
+    @Autowired
     public SongResearchService(@Qualifier("coreJdbcTemplate") JdbcTemplate core,
-            @Qualifier("analyticsJdbcTemplate") JdbcTemplate analytics, ObjectMapper mapper) {
+            @Qualifier("analyticsJdbcTemplate") JdbcTemplate analytics, ObjectMapper mapper,
+            ResearchProcessingScheduler deliveryScheduler) {
+        this(core, analytics, mapper, deliveryScheduler::wakeWithinActiveInterval);
+    }
+
+    public SongResearchService(JdbcTemplate core, JdbcTemplate analytics, ObjectMapper mapper) {
+        this(core, analytics, mapper, () -> { });
+    }
+
+    private SongResearchService(JdbcTemplate core, JdbcTemplate analytics, ObjectMapper mapper, Runnable wakeDelivery) {
         this.core = core;
         this.analytics = analytics;
         this.mapper = mapper;
+        this.wakeDelivery = wakeDelivery;
     }
 
     @EventListener
@@ -102,6 +118,7 @@ public class SongResearchService {
                 INSERT INTO research_delivery_queue(event_id, event_type, payload) VALUES (?, ?, CAST(? AS jsonb))
                 ON CONFLICT(event_id) DO NOTHING
                 """, eventId, eventType, payload);
+        AfterCommit.run(wakeDelivery);
     }
 
     private UUID stableId(String kind, Long sourceId) {

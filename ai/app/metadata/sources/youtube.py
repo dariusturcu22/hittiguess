@@ -4,6 +4,7 @@ import httpx
 
 from app.config import settings
 from app.metadata.sources.util import (
+    YOUTUBE_API_KEY_HEADER,
     YOUTUBE_VIDEOS_BATCH_SIZE,
     build_youtube_api_url,
     build_youtube_playlist_items_api_url,
@@ -30,8 +31,10 @@ class PlaylistFetchError(Exception):
 
 
 def _youtube_get(operation: str, url: str, **request_options) -> httpx.Response:
-    """Send a YouTube API request and record quota usage on any response."""
-    response = httpx.get(url, **request_options)
+    """Send a YouTube API request with the credential in a header and record quota usage on any response."""
+    caller_headers = request_options.pop("headers", None)
+    merged_headers = {**(caller_headers or {}), YOUTUBE_API_KEY_HEADER: settings.youtube_api_key}
+    response = httpx.get(url, headers=merged_headers, **request_options)
     usage_recorder.record_youtube_request(operation)
     return response
 
@@ -54,7 +57,7 @@ class VideoUnavailableError(Exception):
 
 def _fetch_video_metadata(video_id: str | None) -> dict[str, str] | None:
     """Look up one video via videos.list, returning None when absent and raising on request error."""
-    api_url = build_youtube_api_url(video_id, settings.youtube_api_key)
+    api_url = build_youtube_api_url(video_id)
 
     _metadata_pacer.wait(VIDEO_LOOKUP_INTERVAL_SECONDS)
     request_started_at = time.monotonic()
@@ -110,7 +113,7 @@ def fetch_playlist_video_ids(playlist_id: str) -> list[str]:
     is_first_page = True
 
     while True:
-        api_url = build_youtube_playlist_items_api_url(playlist_id, settings.youtube_api_key, page_token)
+        api_url = build_youtube_playlist_items_api_url(playlist_id, page_token)
         try:
             response = _youtube_get(OPERATION_YOUTUBE_PLAYLIST_ITEMS_LIST, api_url, timeout=5.0)
             response.raise_for_status()
@@ -142,7 +145,7 @@ def fetch_video_titles_and_channels(video_ids: list[str]) -> dict[str, dict[str,
 
     for chunk_start in range(0, len(video_ids), YOUTUBE_VIDEOS_BATCH_SIZE):
         chunk = video_ids[chunk_start:chunk_start + YOUTUBE_VIDEOS_BATCH_SIZE]
-        api_url = build_youtube_videos_batch_api_url(chunk, settings.youtube_api_key)
+        api_url = build_youtube_videos_batch_api_url(chunk)
         try:
             response = _youtube_get(OPERATION_YOUTUBE_VIDEOS_LIST, api_url, timeout=5.0)
             response.raise_for_status()
@@ -169,7 +172,7 @@ def fetch_video_durations(video_ids: list[str]) -> dict[str, int | None]:
     response = _youtube_get(
         OPERATION_YOUTUBE_VIDEOS_LIST,
         VIDEO_DURATIONS_ENDPOINT,
-        params={"part": VIDEO_DURATIONS_PART, "id": ",".join(unique_video_ids), "key": settings.youtube_api_key},
+        params={"part": VIDEO_DURATIONS_PART, "id": ",".join(unique_video_ids)},
         timeout=VIDEO_LOOKUP_TIMEOUT_SECONDS,
     )
     response.raise_for_status()

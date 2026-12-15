@@ -48,6 +48,8 @@ class AdminPipelineIntegrationTest {
     private static final String OTHER_VIDEO = "adminvideo2";
     private static final String OWNER = "control-tests";
     private static final int YEAR = 1999;
+    private static final long EMBEDDING_ACTIVE_INTERVAL_SECONDS = 10;
+    private static final long EMBEDDING_IDLE_INTERVAL_SECONDS = 1800;
     private static final int UPDATED_YEAR = 2001;
     private static final int PROPOSED_YEAR = 2014;
     private static final int EXTRA_PAGE_ITEMS = 3;
@@ -589,7 +591,9 @@ class AdminPipelineIntegrationTest {
         core.update("UPDATE songs SET verification_status = 'VERIFIED' WHERE id = ?", song);
         var builder = org.springframework.web.client.RestClient.builder().baseUrl("http://ai.test");
         var server = org.springframework.test.web.client.MockRestServiceServer.bindTo(builder).build();
-        var scheduler = new org.dariusturcu.backend.scheduling.SongEmbeddingScheduler(core, builder.build());
+        var scheduler = new org.dariusturcu.backend.scheduling.SongEmbeddingScheduler(core, builder.build(), new StageWakeUps(),
+                org.mockito.Mockito.mock(org.springframework.scheduling.TaskScheduler.class), EMBEDDING_ACTIVE_INTERVAL_SECONDS,
+                EMBEDDING_IDLE_INTERVAL_SECONDS);
         transaction(() -> admin.pause("embedding", true));
         scheduler.indexNext();
         server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo("http://ai.test/catalog/index-next"))

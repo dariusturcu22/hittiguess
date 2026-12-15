@@ -17,7 +17,7 @@ import java.util.UUID;
 
 @Service
 public class ResearchDeliveryService {
-    private static final int DELIVERY_BATCH_SIZE = 50;
+    public static final int DELIVERY_BATCH_SIZE = 50;
     private static final int TIMELINE_SIZE_BAND_WIDTH = 5;
     private final JdbcTemplate core;
     private final JdbcTemplate analytics;

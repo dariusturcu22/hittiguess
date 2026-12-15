@@ -28,6 +28,7 @@ import org.dariusturcu.backend.model.session.PlayerCard;
 import org.dariusturcu.backend.model.session.PlayerResultDTO;
 import org.dariusturcu.backend.model.session.PlayerStatus;
 import org.dariusturcu.backend.model.session.Round;
+import org.dariusturcu.backend.model.session.RoundDTO;
 import org.dariusturcu.backend.model.session.RoundStatus;
 import org.dariusturcu.backend.model.session.RoundLinkOutDTO;
 import org.dariusturcu.backend.model.session.RoundTiming;
@@ -51,7 +52,6 @@ import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.repository.RoundRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.ratelimit.RateLimiterRegistry;
-import org.dariusturcu.backend.scheduling.GameSessionScheduler;
 import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.dariusturcu.backend.util.GuessMatcher;
 import org.dariusturcu.backend.util.YoutubeLinkParser;
@@ -93,15 +93,12 @@ public class GameSessionService {
 
     private static final int DIFFICULTY_POOL_HEADROOM = 3;
     private static final int MINIMUM_PLAYERS = 2;
-    private static final int ACTIVE_PLAYER_TURN_TIMEOUT_SECONDS = 90;
-    private static final int AUTO_ABANDON_MINUTES = 10;
     private static final int STARTING_TOKEN_COUNT = 2;
     private static final int FIRST_GAME_ROUND_NUMBER = 1;
     private static final int FIRST_RANK = 1;
     private static final int MINIMUM_CORRECT_ARTISTS_FOR_TOKEN = 1;
     private static final int MAXIMUM_PLACEMENT_PREVIEWS_PER_SECOND = 30;
     private static final Duration PLACEMENT_PREVIEW_WINDOW = Duration.ofSeconds(1);
-    public static final Duration DJ_DISCONNECT_GRACE = Duration.ofSeconds(10);
     private static final String PAUSED_MESSAGE = "The game is paused until the DJ's audio share works again";
     private static final double PREVIEW_HORIZONTAL_MINIMUM = 0.0;
     private static final double PREVIEW_HORIZONTAL_MAXIMUM = 1.0;
@@ -122,7 +119,6 @@ public class GameSessionService {
     private final DifficultyTunedSongSelector difficultySelector;
     private final SessionMapper sessionMapper;
     private final SessionResultsStore resultsStore;
-    private final GameSessionScheduler gameSessionScheduler;
     private final ApplicationEventPublisher eventPublisher;
     private final GameSongList gameSongList;
     private final PlacementPreviewGate placementPreviewGate;
@@ -144,7 +140,6 @@ public class GameSessionService {
             DifficultyTunedSongSelector difficultySelector,
             SessionMapper sessionMapper,
             SessionResultsStore resultsStore,
-            GameSessionScheduler gameSessionScheduler,
             ApplicationEventPublisher eventPublisher,
             GameSongList gameSongList,
             PlacementPreviewGate placementPreviewGate,
@@ -163,7 +158,6 @@ public class GameSessionService {
         this.difficultySelector = difficultySelector;
         this.sessionMapper = sessionMapper;
         this.resultsStore = resultsStore;
-        this.gameSessionScheduler = gameSessionScheduler;
         this.eventPublisher = eventPublisher;
         this.gameSongList = gameSongList;
         this.placementPreviewGate = placementPreviewGate;
@@ -185,20 +179,19 @@ public class GameSessionService {
             DifficultyTunedSongSelector difficultySelector,
             SessionMapper sessionMapper,
             SessionResultsStore resultsStore,
-            GameSessionScheduler gameSessionScheduler,
             ApplicationEventPublisher eventPublisher,
             GameSongList gameSongList,
             PlacementPreviewGate placementPreviewGate) {
         this(gameSessionRepository, playerRepository, roundRepository, guessRepository, betRepository,
                 groupRepository, songRepository, playlistRepository, groupService, playlistAccessService,
                 playlistExpansionService, difficultySelector, sessionMapper, resultsStore,
-                gameSessionScheduler, eventPublisher, gameSongList, placementPreviewGate,
+                eventPublisher, gameSongList, placementPreviewGate,
                 new GameSessionAdmissionGuard(gameSessionRepository, 50));
     }
     private final RateLimiterRegistry placementPreviewRateLimiter =
             new RateLimiterRegistry(MAXIMUM_PLACEMENT_PREVIEWS_PER_SECOND, PLACEMENT_PREVIEW_WINDOW);
 
-    // Self-injected proxy so scheduled callbacks execute inside @Transactional.
+    // Self-injected proxy so transitions run inside @Transactional.
     @Autowired
     @Lazy
     private GameSessionService self;
@@ -506,10 +499,13 @@ public class GameSessionService {
         groupService.recordGameSessionEnded(groupId);
     }
 
-    public void checkAutoAbandonEffect(Long sessionId) {
+    // No-op if a reconnect cleared the zero-connected mark or a later drop moved it.
+    public void checkAutoAbandonEffect(Long sessionId, Instant scheduledZeroConnectedSince) {
         lockSession(sessionId);
         GameSession session = gameSessionRepository.findById(sessionId).orElse(null);
-        if (session == null || session.getStatus() != SessionStatus.IN_PROGRESS || session.getZeroConnectedSince() == null) {
+        if (session == null || session.getStatus() != SessionStatus.IN_PROGRESS
+                || scheduledZeroConnectedSince == null
+                || !Objects.equals(session.getZeroConnectedSince(), scheduledZeroConnectedSince)) {
             return;
         }
         abandonSession(sessionId);
@@ -615,8 +611,6 @@ public class GameSessionService {
         Round savedRound = roundRepository.save(round);
 
         publishRoundEvent(SessionEventType.GUESS_LOCKED, session, savedRound);
-        gameSessionScheduler.scheduleAfter(RoundTiming.LOCK_IN_COUNTDOWN,
-                () -> self.startBettingWindowEffect(savedRound.getId(), lockedInAt));
     }
 
     // No-op if a resume restarted the countdown and moved lockedInAt.
@@ -649,8 +643,6 @@ public class GameSessionService {
         round.setStatus(RoundStatus.BETTING);
         Round savedRound = roundRepository.save(round);
         publishRoundEvent(SessionEventType.BETTING_OPENED, savedRound.getSession(), savedRound);
-        gameSessionScheduler.scheduleAfter(RoundTiming.BETTING_WINDOW,
-                () -> self.revealEffect(roundId, bettingWindowEndsAt));
     }
 
     public boolean placeBet(Long sessionId, Long userId, int position) {
@@ -824,10 +816,7 @@ public class GameSessionService {
         eventPublisher.publishEvent(new org.dariusturcu.backend.research.ScoredTurn(savedRound));
         publishRoundEvent(SessionEventType.ROUND_SCORED, session, savedRound);
 
-        if (endSessionWhenTooFewPlayersRemain(session)) {
-            return;
-        }
-        gameSessionScheduler.scheduleAfter(RoundTiming.REVEAL_HOLD, () -> self.advanceRoundEffect(roundId, scoredAt));
+        endSessionWhenTooFewPlayersRemain(session);
     }
 
     private boolean endSessionWhenTooFewPlayersRemain(GameSession session) {
@@ -1069,8 +1058,6 @@ public class GameSessionService {
         if (savedRound.getRoundNumber() > 1) {
             publishRoundEvent(SessionEventType.NEXT_ROUND, session, savedRound);
         }
-        gameSessionScheduler.scheduleAfter(RoundTiming.PLACEMENT_WINDOW,
-                () -> self.placementTimeoutEffect(savedRound.getId()));
     }
 
     private Long popNextSongId(GameSession session) {
@@ -1176,24 +1163,10 @@ public class GameSessionService {
         player.setDisconnectedAt(disconnectedAt);
         playerRepository.save(player);
 
-        Round currentRound = getCurrentRound(session);
-        if (currentRound != null && currentRound.getStatus() == RoundStatus.AWAITING_PLACEMENT
-                && currentRound.getActivePlayer().getId().equals(player.getId())) {
-            gameSessionScheduler.scheduleAfter(Duration.ofSeconds(ACTIVE_PLAYER_TURN_TIMEOUT_SECONDS),
-                    () -> self.turnTimeoutEffect(player.getId(), disconnectedAt));
-        }
-
-        if (session.getStatus() == SessionStatus.IN_PROGRESS && isRequiredSharer(session, player)) {
-            gameSessionScheduler.scheduleAfter(DJ_DISCONNECT_GRACE,
-                    () -> self.djDisconnectTimeoutEffect(player.getId(), disconnectedAt));
-        }
-
         boolean everyPlayerDisconnected = session.getPlayers().stream().noneMatch(Player::isConnected);
         if (everyPlayerDisconnected && session.getZeroConnectedSince() == null) {
             session.setZeroConnectedSince(now());
             gameSessionRepository.save(session);
-            gameSessionScheduler.scheduleAfter(Duration.ofMinutes(AUTO_ABANDON_MINUTES),
-                    () -> self.checkAutoAbandonEffect(session.getId()));
         }
     }
 
@@ -1220,6 +1193,12 @@ public class GameSessionService {
             session.setZeroConnectedSince(null);
             gameSessionRepository.save(session);
         }
+    }
+
+    public void leaveGame(Long sessionId, Long userId) {
+        Long groupId = lockAndGetSession(sessionId).getGroupId();
+        leavePlayer(sessionId, userId);
+        groupService.leaveGroupMembershipIfPresent(groupId, userId);
     }
 
     public void leavePlayer(Long sessionId, Long userId) {
@@ -1361,7 +1340,7 @@ public class GameSessionService {
             gameSessionRepository.save(session);
             Round round = getCurrentRound(session);
             if (round != null) {
-                restartRoundTimer(round, now());
+                restartPhaseDeadline(round, now());
             }
             publishSessionEvent(SessionEventType.SESSION_RESUMED, session);
             return true;
@@ -1369,36 +1348,32 @@ public class GameSessionService {
         return false;
     }
 
-    // Restarts the current phase with a full-length deadline on resume.
-    private void restartRoundTimer(Round round, Instant resumedAt) {
-        Long roundId = round.getId();
+    // Stores a full-length deadline for the current phase on resume. A revealed round has no stored deadline
+    // because it is due as soon as the session runs.
+    private void restartPhaseDeadline(Round round, Instant resumedAt) {
         switch (round.getStatus()) {
             case AWAITING_PLACEMENT -> {
                 round.setPlacementEndsAt(resumedAt.plus(RoundTiming.PLACEMENT_WINDOW));
                 roundRepository.save(round);
-                gameSessionScheduler.scheduleAt(round.getPlacementEndsAt(), () -> self.placementTimeoutEffect(roundId));
-                Long activePlayerId = round.getActivePlayer().getId();
-                Instant activePlayerDisconnectedAt = round.getActivePlayer().getDisconnectedAt();
-                gameSessionScheduler.scheduleAfter(Duration.ofSeconds(ACTIVE_PLAYER_TURN_TIMEOUT_SECONDS),
-                        () -> self.turnTimeoutEffect(activePlayerId, activePlayerDisconnectedAt));
+                Player activePlayer = round.getActivePlayer();
+                if (activePlayer.getDisconnectedAt() != null) {
+                    activePlayer.setDisconnectedAt(resumedAt);
+                    playerRepository.save(activePlayer);
+                }
             }
             case COUNTDOWN -> {
                 round.setLockedInAt(resumedAt);
                 roundRepository.save(round);
-                gameSessionScheduler.scheduleAfter(RoundTiming.LOCK_IN_COUNTDOWN,
-                        () -> self.startBettingWindowEffect(roundId, resumedAt));
             }
             case BETTING -> {
-                Instant bettingWindowEndsAt = resumedAt.plus(RoundTiming.BETTING_WINDOW);
-                round.setBettingWindowEndsAt(bettingWindowEndsAt);
+                round.setBettingWindowEndsAt(resumedAt.plus(RoundTiming.BETTING_WINDOW));
                 roundRepository.save(round);
-                gameSessionScheduler.scheduleAt(bettingWindowEndsAt, () -> self.revealEffect(roundId, bettingWindowEndsAt));
             }
-            case REVEALED -> gameSessionScheduler.scheduleAt(resumedAt, () -> self.revealEffect(roundId));
             case SCORED -> {
                 round.setScoredAt(resumedAt);
                 roundRepository.save(round);
-                gameSessionScheduler.scheduleAfter(RoundTiming.REVEAL_HOLD, () -> self.advanceRoundEffect(roundId, resumedAt));
+            }
+            default -> {
             }
         }
     }
@@ -1419,7 +1394,8 @@ public class GameSessionService {
             publishRoundEvent(type, session, round);
             return;
         }
-        eventPublisher.publishEvent(new SessionBroadcastEvent(type, session.getId(), null));
+        eventPublisher.publishEvent(new SessionBroadcastEvent(type, session.getId(), null,
+                sessionMapper.toSnapshotDTO(session, null)));
     }
 
     public void placementTimeoutEffect(Long roundId) {
@@ -1517,7 +1493,8 @@ public class GameSessionService {
                 .anyMatch(sharer -> sharer.getId().equals(player.getId()));
     }
 
-    // Timers and socket presence are in-memory, so restart recovery reschedules them and marks players disconnected.
+    // Socket presence is in-memory, so restart recovery marks players disconnected and stores fresh disconnect
+    // marks. The dispatcher reads every deadline from the database after its start.
     public void recoverInProgressSessions() {
         for (GameSession session : gameSessionRepository.findByStatus(SessionStatus.IN_PROGRESS)) {
             try {
@@ -1532,7 +1509,7 @@ public class GameSessionService {
         GameSession session = lockAndGetSession(sessionId);
         Instant recoveredAt = now();
         for (Player player : session.getPlayers()) {
-            if (player.isConnected()) {
+            if (player.getStatus() != PlayerStatus.LEFT) {
                 player.setConnected(false);
                 player.setDisconnectedAt(recoveredAt);
                 playerRepository.save(player);
@@ -1542,52 +1519,11 @@ public class GameSessionService {
             session.setZeroConnectedSince(recoveredAt);
             gameSessionRepository.save(session);
         }
-        gameSessionScheduler.scheduleAt(session.getZeroConnectedSince().plus(Duration.ofMinutes(AUTO_ABANDON_MINUTES)),
-                () -> self.checkAutoAbandonEffect(sessionId));
-
-        if (!isPaused(session)) {
-            for (Player player : session.getPlayers()) {
-                if (isRequiredSharer(session, player) && player.getAudioStatus() != AudioCheckStatus.NOT_SHARED) {
-                    gameSessionScheduler.scheduleAt(recoveredAt.plus(DJ_DISCONNECT_GRACE),
-                            () -> self.djDisconnectTimeoutEffect(player.getId(), recoveredAt));
-                }
-            }
-        }
 
         Round round = getCurrentRound(session);
-        if (round != null && !isPaused(session)) {
-            rescheduleRoundTimer(round, recoveredAt);
-        }
-    }
-
-    private void rescheduleRoundTimer(Round round, Instant recoveredAt) {
-        Long roundId = round.getId();
-        switch (round.getStatus()) {
-            case AWAITING_PLACEMENT -> {
-                Instant placementEndsAt = round.getPlacementEndsAt() != null
-                        ? round.getPlacementEndsAt()
-                        : recoveredAt.plus(RoundTiming.PLACEMENT_WINDOW);
-                gameSessionScheduler.scheduleAt(placementEndsAt, () -> self.placementTimeoutEffect(roundId));
-                Long activePlayerId = round.getActivePlayer().getId();
-                Instant activePlayerDisconnectedAt = round.getActivePlayer().getDisconnectedAt();
-                gameSessionScheduler.scheduleAfter(Duration.ofSeconds(ACTIVE_PLAYER_TURN_TIMEOUT_SECONDS),
-                        () -> self.turnTimeoutEffect(activePlayerId, activePlayerDisconnectedAt));
-            }
-            case COUNTDOWN -> {
-                Instant lockedInAt = round.getLockedInAt();
-                gameSessionScheduler.scheduleAt(lockedInAt.plus(RoundTiming.LOCK_IN_COUNTDOWN),
-                        () -> self.startBettingWindowEffect(roundId, lockedInAt));
-            }
-            case BETTING -> {
-                Instant bettingWindowEndsAt = round.getBettingWindowEndsAt();
-                gameSessionScheduler.scheduleAt(bettingWindowEndsAt, () -> self.revealEffect(roundId, bettingWindowEndsAt));
-            }
-            case REVEALED -> gameSessionScheduler.scheduleAt(recoveredAt, () -> self.revealEffect(roundId));
-            case SCORED -> {
-                Instant scoredAt = round.getScoredAt();
-                gameSessionScheduler.scheduleAt(scoredAt.plus(RoundTiming.REVEAL_HOLD),
-                        () -> self.advanceRoundEffect(roundId, scoredAt));
-            }
+        if (round != null && round.getStatus() == RoundStatus.AWAITING_PLACEMENT && round.getPlacementEndsAt() == null) {
+            round.setPlacementEndsAt(recoveredAt.plus(RoundTiming.PLACEMENT_WINDOW));
+            roundRepository.save(round);
         }
     }
 
@@ -1657,6 +1593,9 @@ public class GameSessionService {
 
     private void publishRoundEvent(SessionEventType type, GameSession session, Round round) {
         placementPreviewGate.stageRound(session.getId(), round);
-        eventPublisher.publishEvent(new SessionBroadcastEvent(type, session.getId(), sessionMapper.toRoundDTO(round)));
+        RoundDTO roundDTO = sessionMapper.toRoundDTO(round);
+        // The round's own session reference stays attached when a bulk update has cleared the persistence context.
+        eventPublisher.publishEvent(new SessionBroadcastEvent(type, session.getId(), roundDTO,
+                sessionMapper.toSnapshotDTO(round.getSession(), roundDTO)));
     }
 }

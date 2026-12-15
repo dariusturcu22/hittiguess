@@ -442,6 +442,18 @@ public class GroupService {
         leaveMembership(group, member).forEach(eventPublisher::publishEvent);
     }
 
+    public void leaveGroupMembershipIfPresent(Long groupId, Long userId) {
+        Optional<Group> lockedGroup = groupRepository.findByIdForUpdate(groupId);
+        if (lockedGroup.isEmpty()) {
+            return;
+        }
+        Group group = lockedGroup.get();
+        group.getMembers().stream()
+                .filter(member -> member.getUser().getId().equals(userId))
+                .findFirst()
+                .ifPresent(member -> leaveMembership(group, member).forEach(eventPublisher::publishEvent));
+    }
+
     private List<GroupBroadcastEvent> leaveMembership(Group group, Member member) {
         boolean wasAdmin = member.isAdmin();
 
@@ -626,6 +638,16 @@ public class GroupService {
             Group group = member.getGroup();
             eventPublisher.publishEvent(new GroupBroadcastEvent(GroupEventType.VOICE_PRESENCE_CHANGED, groupMapper.toDetailDTO(group)));
         }
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasVoiceMembersAwaitingGrace() {
+        return memberRepository.existsInVoiceDisconnected();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasGroups() {
+        return groupRepository.count() > 0;
     }
 
     public void deleteExpiredGroups() {

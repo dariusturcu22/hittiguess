@@ -1,7 +1,10 @@
 package org.dariusturcu.backend.repository;
 
+import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.Player;
+import org.dariusturcu.backend.model.session.PlayerStatus;
+import org.dariusturcu.backend.model.session.SessionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -19,6 +22,18 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     Optional<Long> findSessionIdById(@Param("playerId") Long playerId);
 
     boolean existsByUserId(Long userId);
+
+    // Players of running sessions who are disconnected and still count as sharing audio. The caller keeps
+    // those whose share the session requires.
+    @Query("""
+            select player from Player player join fetch player.session session
+            where session.status = :sessionStatus
+              and player.disconnectedAt is not null
+              and player.status <> :leftStatus
+              and (player.audioStatus is null or player.audioStatus <> :unsharedStatus)
+            """)
+    List<Player> findDisconnectedPlayersWithAudioShare(@Param("sessionStatus") SessionStatus sessionStatus,
+            @Param("leftStatus") PlayerStatus leftStatus, @Param("unsharedStatus") AudioCheckStatus unsharedStatus);
 
     // Deducts exactly one token, guarded so a token count can never go negative even
     // under a race; used the moment a bet is accepted (see BetRepository.insertBet),

@@ -7,8 +7,13 @@ import { Check, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
 import { SongDTO } from "@/hooks/models";
+import { pluralize } from "@/lib/pluralize";
 import { useSearchSongs } from "@/hooks/generated/song-search/song-search";
 import { useRecommendedSongs } from "@/hooks/use-recommended-songs";
+import {
+  useDebouncedValue,
+  SEARCH_DEBOUNCE_MILLISECONDS,
+} from "@/hooks/use-debounced-value";
 
 const MIN_QUERY_LENGTH = 2;
 const RECOMMENDATION_PAGE_SIZE = 20;
@@ -70,11 +75,17 @@ export function SongSearchStep({
   onStartNewSong,
 }: SongSearchStepProps) {
   const [query, setQuery] = useState("");
-  const isQueryLongEnough = query.trim().length >= MIN_QUERY_LENGTH;
+  const trimmedQuery = query.trim();
+  const debouncedQuery = useDebouncedValue(
+    trimmedQuery,
+    SEARCH_DEBOUNCE_MILLISECONDS,
+  );
+  const isQueryLongEnough = trimmedQuery.length >= MIN_QUERY_LENGTH;
+  const isDebouncingSearch = trimmedQuery !== debouncedQuery;
 
   const { data: results, isLoading } = useSearchSongs(
-    { query: query.trim() },
-    { query: { enabled: isQueryLongEnough } },
+    { query: debouncedQuery },
+    { query: { enabled: debouncedQuery.length >= MIN_QUERY_LENGTH } },
   );
   const {
     data: recommendedPages,
@@ -88,7 +99,7 @@ export function SongSearchStep({
   const queuedIds = new Set(queue.map((song) => song.id));
 
   return (
-    <div className="flex h-full flex-col p-6 md:p-11">
+    <div className="flex min-h-full flex-col p-3 sm:p-6 md:p-11">
       <Link
         href={backPath}
         className="mb-3 flex-shrink-0 self-start text-xs text-muted-foreground hover:text-foreground"
@@ -128,13 +139,13 @@ export function SongSearchStep({
 
           {isQueryLongEnough && (
             <div className="mb-2.5 flex-shrink-0 text-xs text-muted-foreground">
-              {isLoading
+              {isLoading || isDebouncingSearch
                 ? "Searching..."
-                : `${results?.length ?? 0} result${results?.length === 1 ? "" : "s"}`}
+                : pluralize(results?.length ?? 0, "result")}
             </div>
           )}
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border-[3px] border-border-strong bg-card shadow-lg">
+          <div className="flex min-h-[240px] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border-[3px] border-border-strong bg-card shadow-lg">
             <div className="min-h-0 flex-1 overflow-y-auto">
               {!isQueryLongEnough && recommendedSongs.length === 0 && !isLoadingRecommendations && (
                 <p className="p-8 text-center text-sm text-muted-foreground">
@@ -163,12 +174,13 @@ export function SongSearchStep({
                   </Button>
                 </div>
               )}
-              {isQueryLongEnough && !isLoading && results?.length === 0 && (
+              {isQueryLongEnough && !isLoading && !isDebouncingSearch && results?.length === 0 && (
                 <p className="p-8 text-center text-sm text-muted-foreground">
                   No matches. Try &quot;Add a new song&quot; instead.
                 </p>
               )}
               {isQueryLongEnough &&
+                !isDebouncingSearch &&
                 results?.map((song) => (
                   <SongResultRow
                     key={song.id}
@@ -182,7 +194,7 @@ export function SongSearchStep({
         </div>
 
         <div className="flex w-full shrink-0 lg:w-[340px]">
-          <div className="flex w-full flex-col rounded-2xl border-[3px] border-border-strong bg-card p-5 shadow-lg">
+          <div className="flex w-full flex-col rounded-2xl border-[3px] border-border-strong bg-card p-4 shadow-lg sm:p-5">
             <div className="mb-1 flex-shrink-0 font-display text-[11px] tracking-wide text-muted-foreground uppercase">
               Songs to add ({queue.length})
             </div>
@@ -217,13 +229,13 @@ export function SongSearchStep({
             </div>
 
             <Button
-              className="mt-3.5 w-full flex-shrink-0"
+              className="mt-3.5 h-auto min-h-9 w-full shrink-0 whitespace-normal px-3 py-2 leading-tight"
               disabled={queue.length === 0 || isSubmitting}
               onClick={onSubmitQueue}
             >
               {isSubmitting
                 ? "Adding..."
-                : `Add ${queue.length} song${queue.length === 1 ? "" : "s"} to playlist`}
+                : `Add ${pluralize(queue.length, "song")} to playlist`}
             </Button>
           </div>
         </div>

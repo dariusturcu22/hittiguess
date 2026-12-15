@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
-import { SILENCE_FLOOR_LEVEL } from "@/hooks/use-audio-levels";
+import { SILENCE_FLOOR_LEVEL, type AudioLevelsSource } from "@/hooks/use-audio-levels";
 import { readableCardColor } from "@/lib/card-color";
 import { FitText } from "./fit-text";
 
@@ -88,16 +88,27 @@ export function SongCard({ artist, title, year, color, className = "", style }: 
   </article>;
 }
 
-export function SoundBars({ levels, widthClassName = "w-16", heightClassName = "h-[60px]" }: { levels?: number[]; widthClassName?: string; heightClassName?: string }) {
+export function SoundBars({ levels, levelsSource, widthClassName = "w-16", heightClassName = "h-[60px]" }: { levels?: number[]; levelsSource?: AudioLevelsSource; widthClassName?: string; heightClassName?: string }) {
   const canvasReference = useRef<HTMLCanvasElement>(null);
   const levelsReference = useRef<number[]>(VISUALIZER_RESTING_LEVELS);
   const isReducedMotion = prefersReducedMotion();
   const barLevels = !isReducedMotion && levels?.some((level) => level > SILENCE_FLOOR_LEVEL) ? levels : VISUALIZER_RESTING_LEVELS;
 
   useEffect(() => {
+    if (levelsSource) return;
     levelsReference.current = barLevels;
     drawSoundBars(canvasReference.current, barLevels);
-  }, [barLevels]);
+  }, [barLevels, levelsSource]);
+
+  useEffect(() => {
+    if (!levelsSource) return;
+    const redrawFromSource = () => {
+      levelsReference.current = levelsSource.getLevels();
+      drawSoundBars(canvasReference.current, levelsReference.current);
+    };
+    redrawFromSource();
+    return levelsSource.subscribe(redrawFromSource);
+  }, [levelsSource]);
 
   useEffect(() => {
     const canvas = canvasReference.current;
@@ -123,6 +134,7 @@ export function SoundBars({ levels, widthClassName = "w-16", heightClassName = "
 
 interface MysteryCardProps {
   levels?: number[];
+  levelsSource?: AudioLevelsSource;
   size?: "small" | "timeline";
   label?: string;
   isInteractive?: boolean;
@@ -131,9 +143,9 @@ interface MysteryCardProps {
   onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
-export function MysteryCard({ levels, size = "timeline", label, isInteractive = false, className = "", onPointerDown, onKeyDown }: MysteryCardProps) {
+export function MysteryCard({ levels, levelsSource, size = "timeline", label, isInteractive = false, className = "", onPointerDown, onKeyDown }: MysteryCardProps) {
   const sizeClasses = size === "small" ? `${SMALL_CARD_SIZE_CLASSES} rounded-[20px]` : `${CARD_SIZE_CLASSES} rounded-[22px]`;
-  const content = <SoundBars levels={levels} widthClassName={size === "small" ? "w-[59px]" : "w-16"} heightClassName={size === "small" ? "h-[46px]" : "h-[60px]"} />;
+  const content = <SoundBars levels={levels} levelsSource={levelsSource} widthClassName={size === "small" ? "w-[59px]" : "w-16"} heightClassName={size === "small" ? "h-[46px]" : "h-[60px]"} />;
   const classes = `flex shrink-0 items-center justify-center border-[5px] border-border bg-card shadow-[5px_5px_0_var(--shadow-color)] ${sizeClasses} ${className}`;
   if (!isInteractive) return <div className={classes} aria-hidden="true">{content}</div>;
   return <button type="button" aria-label={label} onPointerDown={onPointerDown} onKeyDown={onKeyDown} className={`${classes} cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring`}>{content}</button>;

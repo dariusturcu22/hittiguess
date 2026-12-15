@@ -63,11 +63,11 @@ def test_escape_lucene_handles_none():
     assert escape_lucene(None) == ""
 
 
-def test_build_youtube_api_url_includes_id_and_key():
-    url = build_youtube_api_url("dQw4w9WgXcQ", "my-key")
+def test_build_youtube_api_url_includes_the_id_and_no_credential():
+    url = build_youtube_api_url("dQw4w9WgXcQ")
     assert url == (
         "https://www.googleapis.com/youtube/v3/videos"
-        "?part=snippet,contentDetails&id=dQw4w9WgXcQ&key=my-key"
+        "?part=snippet,contentDetails&id=dQw4w9WgXcQ"
     )
 
 
@@ -122,15 +122,15 @@ def test_extract_youtube_playlist_id_rejects_invalid_input():
 
 
 def test_build_youtube_playlist_items_api_url_without_page_token():
-    url = build_youtube_playlist_items_api_url("PL123", "my-key")
+    url = build_youtube_playlist_items_api_url("PL123")
     assert url == (
         "https://www.googleapis.com/youtube/v3/playlistItems"
-        "?part=contentDetails&playlistId=PL123&maxResults=50&key=my-key"
+        "?part=contentDetails&playlistId=PL123&maxResults=50"
     )
 
 
 def test_build_youtube_playlist_items_api_url_with_page_token():
-    url = build_youtube_playlist_items_api_url("PL123", "my-key", "next-page-token")
+    url = build_youtube_playlist_items_api_url("PL123", "next-page-token")
     assert url.endswith("&pageToken=next-page-token")
 from app.metadata.sources.util import strip_featured_artist_suffix
 

@@ -1,55 +1,78 @@
+import copy
 import json
 import logging
-import re
 import sys
 from datetime import datetime, timezone
 
 from opentelemetry import trace
-from opentelemetry._logs import set_logger_provider
-from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+from opentelemetry.logs import set_logger_provider
+from opentelemetry.exporter.otlp.proto.http.log_exporter import OTLPLogExporter
 from opentelemetry.instrumentation.logging.handler import LoggingHandler
-from opentelemetry.sdk._logs import LoggerProvider
-from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+from opentelemetry.sdk.logs import LoggerProvider
+from opentelemetry.sdk.logs.export import BatchLogRecordProcessor
 from opentelemetry.sdk.resources import SERVICE_NAME, Resource
 
 from app.config import settings
 from app.observability.otlp import otlp_headers
+from app.observability.redaction import format_redacted_exception, redact_secrets
 from app.observability.request_context import get_current_request_id
 from app.observability.tracing import SERVICE_NAME_VALUE
 
 TRACE_ID_HEX_DIGITS = "032x"
 SPAN_ID_HEX_DIGITS = "016x"
 OTLP_LOGS_PATH = "/v1/logs"
-REDACTED_VALUE = "REDACTED"
-SECRET_QUERY_PARAMETER_NAMES = (
-    "key",
-    "api_key",
-    "apikey",
-    "token",
-    "access_token",
-    "client_secret",
-    "consumer_secret",
-    "password",
-)
-SECRET_QUERY_PARAMETER_PATTERN = re.compile(
-    r"(?P<prefix>[?&](?:" + "|".join(SECRET_QUERY_PARAMETER_NAMES) + r")=)[^&\s\"')]+",
-    re.IGNORECASE,
-)
+EXCEPTION_TYPE_ATTRIBUTE = "exception.type"
+EXCEPTION_MESSAGE_ATTRIBUTE = "exception.message"
+EXCEPTION_STACKTRACE_ATTRIBUTE = "exception.stacktrace"
+
+STANDARD_LOG_RECORD_ATTRIBUTES = frozenset(
+    vars(logging.LogRecord("", 0, "", 0, "", (), None)).keys()
+) | {
+    EXCEPTION_TYPE_ATTRIBUTE,
+    EXCEPTION_MESSAGE_ATTRIBUTE,
+    EXCEPTION_STACKTRACE_ATTRIBUTE,
+    "message",
+    "asctime",
+}
 
 
-def redact_secrets(text: str) -> str:
-    """Mask credential-bearing query parameters in log output."""
-    return SECRET_QUERY_PARAMETER_PATTERN.sub(rf"\g<prefix>{REDACTED_VALUE}", text)
+def redact_log_record(record: logging.LogRecord) -> logging.LogRecord:
+    """Return a copy of record with credentials scrubbed for handlers outside JsonLineFormatter.
+
+    The copy carries exception details as redacted attributes so the original record keeps its
+    exception for other handlers such as stdout JSON logging.
+    """
+    redacted_record = copy.copy(record)
+    redacted_record.msg = redact_secrets(record.getMessage())
+    redacted_record.args = ()
+    if record.stack_info:
+        redacted_record.stack_info = redact_secrets(record.stack_info)
+    if record.exc_info:
+        exception_type, exception_value, exception_traceback = record.exc_info
+        if exception_type is not None:
+            setattr(redacted_record, EXCEPTION_TYPE_ATTRIBUTE, exception_type.__name__)
+        if exception_value is not None:
+            setattr(redacted_record, EXCEPTION_MESSAGE_ATTRIBUTE, redact_secrets(str(exception_value)))
+        setattr(
+            redacted_record,
+            EXCEPTION_STACKTRACE_ATTRIBUTE,
+            format_redacted_exception(exception_type, exception_value, exception_traceback),
+        )
+        redacted_record.exc_info = None
+        redacted_record.exc_text = None
+
+    for attribute_name, attribute_value in list(vars(redacted_record).items()):
+        if attribute_name not in STANDARD_LOG_RECORD_ATTRIBUTES and isinstance(attribute_value, str):
+            setattr(redacted_record, attribute_name, redact_secrets(attribute_value))
+
+    return redacted_record
 
 
-class SecretRedactionFilter(logging.Filter):
-    """Applies redact_secrets to a record's message for handlers that do not go
-    through JsonLineFormatter."""
+class RedactingLoggingHandler(LoggingHandler):
+    """OpenTelemetry LoggingHandler that exports redacted copies of each LogRecord."""
 
-    def filter(self, record: logging.LogRecord) -> bool:
-        record.msg = redact_secrets(record.getMessage())
-        record.args = ()
-        return True
+    def emit(self, record: logging.LogRecord) -> None:
+        super().emit(redact_log_record(record))
 
 
 class JsonLineFormatter(logging.Formatter):
@@ -99,6 +122,5 @@ def configure_logging(level: int = logging.INFO) -> None:
         logger_provider.add_log_record_processor(BatchLogRecordProcessor(exporter))
 
         # Attach to "app" rather than root to avoid exporting the OTLP exporter's own urllib3 logs.
-        otlp_handler = LoggingHandler(level=logging.NOTSET, logger_provider=logger_provider)
-        otlp_handler.addFilter(SecretRedactionFilter())
+        otlp_handler = RedactingLoggingHandler(level=logging.NOTSET, logger_provider=logger_provider)
         logging.getLogger("app").addHandler(otlp_handler)

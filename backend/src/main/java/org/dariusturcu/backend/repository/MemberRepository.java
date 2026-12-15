@@ -21,4 +21,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     @Query("select m from Member m where m.isInVoice = true and m.isConnected = false and m.disconnectedAt < :cutoff")
     List<Member> findInVoiceDisconnectedBefore(@Param("cutoff") Instant cutoff);
+
+    @Query("select count(m) > 0 from Member m where m.isInVoice = true and m.isConnected = false")
+    boolean existsInVoiceDisconnected();
 }

@@ -39,6 +39,7 @@ import {
   songCountLabel,
   toggleSongs,
 } from "./recheck-presentation";
+import { pluralize } from "@/lib/pluralize";
 
 const SKELETON_ROW_COUNT = 8;
 const QUEUE_HINT = "Progress shows on the backfill queue.";
@@ -100,7 +101,7 @@ function SongRow({
   return (
     <div
       data-testid="recheck-song-row"
-      className={`flex items-center gap-[14px] border-b-2 border-background py-2.5 pr-5 pl-[54px] ${
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-b-2 border-background px-3 py-3 sm:px-5 @5xl:flex-nowrap @5xl:gap-x-[14px] @5xl:py-2.5 @5xl:pl-[54px] @5xl:pr-5 ${
         selected ? "bg-accent/8" : ""
       }`}
     >
@@ -111,28 +112,28 @@ function SongRow({
         onChange={(next) => onToggle(song.songId, next)}
       />
       <span
-        className={`w-[290px] shrink-0 truncate text-[13px] font-semibold ${locked ? "opacity-45" : ""}`}
+        className={`min-w-0 basis-[calc(100%-2.5rem)] truncate text-[13px] font-semibold @5xl:w-[290px] @5xl:flex-none @5xl:basis-auto @5xl:shrink-0 ${locked ? "opacity-45" : ""}`}
         title={title}
       >
         {title}
       </span>
       <span
-        className={`w-[220px] shrink-0 truncate text-[13px] text-muted-foreground ${locked ? "opacity-45" : ""}`}
+        className={`w-full min-w-0 truncate text-[13px] text-muted-foreground @5xl:w-[220px] @5xl:flex-none @5xl:shrink-0 ${locked ? "opacity-45" : ""}`}
         title={artists}
       >
         {artists}
       </span>
-      <span className={`w-[70px] shrink-0 text-[13px] ${locked ? "opacity-45" : ""}`}>
+      <span className={`shrink-0 text-xs @5xl:w-[70px] @5xl:text-[13px] ${locked ? "opacity-45" : ""}`}>
         {song.releaseYear ?? <span className="text-icon-muted">pending</span>}
       </span>
-      <span className="w-[130px] shrink-0">
+      <span className="shrink-0 @5xl:w-[130px]">
         <span
           className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 font-display text-[9px] leading-none ${pillClassName} ${locked ? "opacity-45" : ""}`}
         >
           {label}
         </span>
       </span>
-      <span className="min-w-0 flex-1 text-right text-xs text-muted-foreground">
+      <span className="w-full min-w-0 text-xs text-muted-foreground @5xl:w-auto @5xl:flex-1 @5xl:text-right">
         {locked ? (
           <span className="inline-block whitespace-nowrap rounded-full bg-peach/18 px-2.5 py-1 font-display text-[9px] leading-none text-peach">
             IN AN ACTIVE GAME
@@ -184,7 +185,7 @@ export default function RecheckSongsPage() {
     try {
       const result = await recheck.mutateAsync({ data: { songIds, all: false } });
       await cache.invalidateQueries({ predicate: (query) => isAdminQueryKey(query.queryKey) });
-      toast.success(`Queued ${(result.affected ?? 0).toLocaleString()} songs for a recheck.`, {
+      toast.success(`Queued ${pluralize(result.affected ?? 0, "song")} for a recheck.`, {
         description: QUEUE_HINT,
       });
       setSelectedIds(new Set());
@@ -200,7 +201,7 @@ export default function RecheckSongsPage() {
   return (
     <div className="relative flex h-full min-w-0 flex-1">
       <div className={`${pageClass} box-border`}>
-        <div className="mb-[18px] flex shrink-0 items-start justify-between">
+        <div className="mb-[18px] flex shrink-0 flex-wrap items-start justify-between gap-3">
           <div>
             <div className="mb-1 flex items-center gap-2.5">
               <h1 className="font-display text-[30px] text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
@@ -246,7 +247,7 @@ export default function RecheckSongsPage() {
         <div
           className={`${scrollingTableCardClass} rounded-[16px] border-[3px] border-border-strong bg-card shadow-lg box-border`}
         >
-          <div className="flex shrink-0 items-center gap-[14px] border-b-2 border-background px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.5px] text-icon-muted">
+          <div className="hidden shrink-0 items-center gap-[14px] border-b-2 border-background px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.5px] text-icon-muted @5xl:flex">
             <span className="w-[34px] shrink-0" />
             <span className="ml-5 w-[290px] shrink-0">Title</span>
             <span className="w-[220px] shrink-0">Artist</span>
@@ -324,7 +325,7 @@ export default function RecheckSongsPage() {
         {chosenCount > 0 ? (
           <div
             data-testid="recheck-action-bar"
-            className="absolute right-14 bottom-[22px] left-14 flex items-center justify-between rounded-[16px] border-[3px] border-border-strong bg-card px-5 py-3.5 shadow-lg max-xl:right-8 max-xl:left-8"
+            className="absolute right-14 bottom-[22px] left-14 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border-[3px] border-border-strong bg-card px-5 py-3.5 shadow-lg max-xl:right-8 max-xl:left-8 max-sm:right-4 max-sm:left-4"
           >
             <div>
               <div className="font-display text-sm text-card-foreground">

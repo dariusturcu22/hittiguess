@@ -1,9 +1,8 @@
 "use client";
 
-import React, { use, useState } from "react";
+import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
 import { Pencil, UsersRound } from "lucide-react";
 
@@ -13,11 +12,12 @@ import { Label } from "@/components/shadcn/label";
 import { LogoIcon } from "@/components/logo";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGroupInvitePreview } from "@/hooks/use-group-invite-preview";
+import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
 import {
-  getGetActiveMembershipQueryKey,
   useGetActiveMembership,
   useJoinGroup,
 } from "@/hooks/generated/group-management/group-management";
+import { pluralize } from "@/lib/pluralize";
 
 interface PageProps {
   params: Promise<{ inviteCode: string }>;
@@ -62,7 +62,7 @@ function joinFailureFromError(joinError: unknown): JoinFailure {
 export default function JoinGroupPage({ params }: PageProps) {
   const { inviteCode } = use(params);
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const { openGroup } = useCreateGroupAndOpen();
 
   const { data: currentUser, isLoading: isCurrentUserLoading, isError: isCurrentUserError } = useGetCurrentUser({
     query: { retry: false },
@@ -77,22 +77,12 @@ export default function JoinGroupPage({ params }: PageProps) {
   });
   const { data: invitePreview, isError: isInvitePreviewError } = useGroupInvitePreview(inviteCode);
 
-  const [displayName, setDisplayName] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
+  const [displayNameDraft, setDisplayNameDraft] = useState<string | null>(null);
+  const [avatarUrlDraft, setAvatarUrlDraft] = useState<string | null>(null);
+  const displayName = displayNameDraft ?? currentUser?.username ?? "";
+  const avatarUrl = avatarUrlDraft ?? currentUser?.imageUrl ?? "";
   const [isEditingIdentity, setIsEditingIdentity] = useState(false);
   const [joinFailure, setJoinFailure] = useState<JoinFailure | null>(null);
-
-  React.useEffect(() => {
-    if (currentUser?.username && !displayName) {
-      setDisplayName(currentUser.username);
-    }
-    if (currentUser?.imageUrl && !avatarUrl) {
-      setAvatarUrl(currentUser.imageUrl);
-    }
-    // Only seed once the account's own values arrive; further edits are the
-    // user's own and shouldn't be overwritten by a refetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser]);
 
   const submitJoin = (replaceCurrentGroup = false) => {
     const trimmedName = displayName.trim();
@@ -115,10 +105,7 @@ export default function JoinGroupPage({ params }: PageProps) {
         onSuccess: (group) => {
           setIsReplacingGroup(false);
           setJoinFailure(null);
-          queryClient.invalidateQueries({
-            queryKey: getGetActiveMembershipQueryKey(),
-          });
-          router.push(`/groups/${group.id}`);
+          openGroup(group.id, undefined, group);
         },
         onError: (joinError) => {
           setIsReplacingGroup(false);
@@ -202,7 +189,7 @@ export default function JoinGroupPage({ params }: PageProps) {
           <div className="min-w-0 flex-1">
             <div className="font-display text-base text-foreground">Group Lobby</div>
             <div className="mt-1 text-xs text-muted-foreground">
-              {invitePreview ? `${invitePreview.memberCount ?? 0} members · ` : ""}
+              {invitePreview ? `${pluralize(invitePreview.memberCount ?? 0, "member")} · ` : ""}
               Join this group to play together
             </div>
           </div>
@@ -237,7 +224,7 @@ export default function JoinGroupPage({ params }: PageProps) {
             </button>
             <Input
               value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
+              onChange={(event) => setDisplayNameDraft(event.target.value)}
               maxLength={DISPLAY_NAME_MAX_LENGTH}
               className="flex-1"
             />
@@ -249,7 +236,7 @@ export default function JoinGroupPage({ params }: PageProps) {
               </Label>
               <Input
                 value={avatarUrl}
-                onChange={(event) => setAvatarUrl(event.target.value)}
+                onChange={(event) => setAvatarUrlDraft(event.target.value)}
                 placeholder="https://..."
               />
             </div>

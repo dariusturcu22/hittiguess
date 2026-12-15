@@ -235,6 +235,23 @@ describe("AppVoiceSidebar", () => {
     expect(leaveVoice).not.toHaveBeenCalled();
   });
 
+  it("waits for the current user to be a member before reporting capability", () => {
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36");
+    groupMembers = [{ id: 2, userId: 22, displayName: "Blair", isInVoice: false }];
+    const { rerender } = render(<AppVoiceSidebar />);
+
+    expect(reportAudioCapability).not.toHaveBeenCalled();
+
+    groupMembers = [
+      { id: 2, userId: 22, displayName: "Blair", isInVoice: false },
+      { id: 3, userId: 11, displayName: "Alex", isInVoice: false },
+    ];
+    rerender(<AppVoiceSidebar />);
+
+    expect(reportAudioCapability).toHaveBeenCalledOnce();
+    expect(reportAudioCapability).toHaveBeenCalledWith({ groupId: 4, data: { canShareAudio: true } });
+  });
+
   it("reports once per group whether this browser can capture audio", () => {
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
     const { rerender } = render(<AppVoiceSidebar />);

@@ -100,7 +100,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/playlists/{playlistId}/export/duplex` | Requires read access; alternating info and QR pages for duplex printing |
 | GET | `/api/sessions/{sessionId}` | `GameSessionController` |
 | GET | `/api/sessions/{sessionId}/link-out` | `GameSessionController`, current round YouTube watch URL for the round's DJ only, refused after reveal |
-| POST | `/api/sessions/{sessionId}/leave` | `GameSessionController`, removes calling player from active session; leaving DJ hands role to next eligible player, leaving active player forfeits turn, fewer than 2 remaining players ends session; publishes `PLAYER_LEFT` on round topic |
+| POST | `/api/sessions/{sessionId}/leave` | `GameSessionController`, removes calling player from the active session and their group membership in one transaction; leaving DJ hands role to next eligible player, leaving active player forfeits turn, fewer than 2 remaining players ends session; publishes `PLAYER_LEFT` on round topic |
 | POST | `/api/sessions/{sessionId}/audio-status` | `GameSessionController`, player only while `IN_PROGRESS`; body `AudioCheckStatusRequest` (`status` and optional `captureId` up to 128 chars), ignores `NOT_SHARED` when another capture owns the share, pauses session if a required sharer is not `OK` and resumes when clear, publishing `SESSION_PAUSED`, `SESSION_RESUMED`, or `AUDIO_STATUS_CHANGED`; returns 204 |
 | GET | `/api/sessions/{sessionId}/guess-state` | `GameSessionController`, caller's artist/title guess state for current turn: credited artists, guessed artists, closed flags, and `tokenEarned` |
 | GET | `/api/sessions/groups/{groupId}/results` | `GameSessionController`, downloadable results export for completed session |
@@ -121,14 +121,14 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/admin/song-reports/queue` | `AdminSongReportController`, admin only (`AdminAccessGuard`), review queue ordered by the 5-tier priority |
 | POST | `/api/admin/song-reports/{songId}/resolve` | `AdminSongReportController`, admin only, body `ResolveReportRequest` (`correctedYear` nullable, `verificationStatus` required: `VERIFIED`, `NEEDS_REVIEW`, or `MANUAL_ENTRY`); upholds open reports and applies year and status unconditionally, overriding `VERIFIED` locks |
 | POST | `/api/admin/song-reports/{songId}/dismiss` | `AdminSongReportController`, admin only, dismisses open reports without modifying the song |
-| GET | `/actuator/health` | `PublicHealthController` on port 8080 (liveness constant 200; readiness and `/health` check DB only, cached 5 seconds) and Actuator on internal port 8081, unauthenticated |
+| GET | `/actuator/health` | `PublicHealthController` on port 8080 (liveness constant 200 without a database query; readiness and `/health` check DB only, a reachable result cached until the next idle boundary, 30 minutes by default, and an unreachable result cached 5 seconds) and Actuator on internal port 8081, unauthenticated |
 | GET | `/actuator/prometheus` | Actuator on internal port 8081 only (401 on port 8080), unauthenticated for internal scrapers (Alloy) |
 
 ### AI microservice (FastAPI)
 
 Resolved metadata returns ordered `main_artists` and `featured_artists`, verification status, confidence, year, color, nullable sitelinks, and the submitted upload's nullable duration. A verified duplicate sets `canonical_song_id`; a new result leaves it null. Core exposes `canonicalSongId` to link alternate YouTube IDs without creating another `Song`. Duplicate responses carry the submitted upload's duration and must not overwrite the reused song's primary duration.
 
-`GET /api/metadata/song` saves new `VERIFIED` results to the shared catalog before returning, without creating playlist membership. Successful previews stay reusable for 10 minutes in a per-user/per-video memory cache; unverified previews require explicit submission. Playlist confirmation resolves primary and alternate IDs to the existing `Song` before creating a row. Admin imports use the same verification rules as user submissions.
+`GET /api/metadata/song` saves new `VERIFIED` results to the shared catalog before returning, without creating playlist membership. Successful previews stay reusable for 10 minutes in a per-user/per-video memory cache; unverified previews require explicit submission. Playlist confirmation resolves primary and alternate IDs to the existing `Song` before creating a row and reuses only the cached preview, never an AI lookup inside the add-song transaction. Admin imports use the same verification rules as user submissions.
 
 | Method | Path | Notes |
 |---|---|---|
@@ -191,11 +191,34 @@ The song signal relay isolates DJ song peer connections from the group voice mes
 
 Group presence counts sockets per member. A subscription to `/topic/groups/{groupId}/membership` registers that STOMP session in `GroupPresenceRegistry`. `GroupSessionEventListener` marks the member away only when the last socket of that member closes, and `GroupService` rewrites `Member.connected` while holding the group row lock. A write that keeps the stored value publishes no `MEMBER_CONNECTION_CHANGED` event.
 
-On STOMP connect or reconnect, client hooks refetch queries that may have changed offline. `useGameSessionRealtime` refetches session state, guess state, current round link-out, and completed results. `useGroupRealtime` refetches the group, active membership, and chat history. If a player was removed offline, refetching displays the group-unavailable state. If a session completed offline, refetching redirects to results.
+Realtime events carry full snapshots, and clients write them into the TanStack Query cache without a request. REST serves the first load and the refetch after a connect or reconnect.
+
+- Group events on `/topic/groups/{groupId}/membership`, `settings`, and `voice` carry `{ type, group }`, where `group` is the full `GroupDetailDTO`. `useGroupRealtime` writes it into the group query and the active membership query. The playlist flag `ownedByCurrentUser` in a snapshot belongs to the user who caused the change, so the client keeps its own cached value. A snapshot that no longer lists the current user (removal) triggers a refetch of both queries instead, and the server then answers with 403 or 404.
+- Chat events on `/topic/groups/{groupId}/chat` carry one `ChatMessageDTO`. The client puts it at the front of the cached chat history, drops a duplicate id, and keeps at most 50 messages, the page size of `GET /api/groups/{groupId}/chat/messages`. A history that was never loaded stays unloaded.
+- Session events on `/topic/sessions/{sessionId}/round` carry `{ type, sessionId, payload, session }`. `payload` is the changed part (`RoundDTO` for round events), and `session` is the full `GameSessionDTO` built by the same `SessionMapper` as `GET /api/sessions/{id}`, so reveal-only fields stay null until the reveal. `session` is null for `PLACEMENT_PREVIEW` and `GUESS_CORRECT`, which change no session state, and for `SESSION_ENDED` on `/topic/sessions/{sessionId}/ended`. `useGameSessionRealtime` writes `session` into the session query. The per-player guess state refetches once when the round changes and takes later updates from the private guess result. The DJ link-out refetches when the round or the DJ changes, only while the round is not revealed, and only when the cached link-out belongs to another round. The session page shows a link-out only when its `roundId` is the current round, and keeps every timeline card of the active player until the timeline holds the scored card (same title, artist, and year at `placedPosition`).
+- A snapshot write cancels any request for the same query that started earlier, so a late response cannot overwrite newer data.
+
+React Query retries network and 5xx failures up to three times and never retries a 4xx answer. The lobby and session pages keep cached content when a background refetch fails with a transient error. They show the unavailable or access error only with no data or on 403 and 404, and a first load error that is not 404 shows a load error with a retry instead of the ended screen.
+
+On STOMP connect or reconnect, client hooks refetch queries that may have changed offline, and a refetch that is already in flight is reused. `useGameSessionRealtime` refetches session state, guess state, and completed results, then refetches the current round link-out only when the answered session shows an unrevealed round whose link-out is not cached. `useGroupRealtime` refetches the group and active membership, and marks the chat history stale. If a player was removed offline, refetching displays the group-unavailable state. If a session completed offline, refetching redirects to results.
+
+Client transport rules:
+
+- `createRealtimeTransport` in `frontend/lib/realtime-transport.ts` is the only code that creates a STOMP client. A transport restores its registered subscriptions on every connect, then runs its connect listeners, then its resync listeners.
+- The first connection attempt of a transport sends no refresh. Every later attempt runs `refreshLoginOnce` in `beforeConnect` and waits for it. `refreshLoginOnce` in `frontend/lib/axios-instance.ts` sends one `POST /auth/refresh` for all callers that ask at the same time, including the request interceptor. A failed refresh never stops the reconnect. A refresh that the server rejects with 401 or 403 also runs the resync listeners, so the request layer sends the player to the login page.
+- Reconnect delays start at 3 seconds, double on each failed attempt, and stop at 30 seconds. A successful connect resets the delay.
+- Resync listeners run on every connect and whenever the page becomes visible. `useGroupRealtime` refetches the group, the active membership, and the chat history. `useGameSessionRealtime` refetches session and guess state, and the link-out under the rule above. `useVoiceMesh` re-reads the voice members.
+- `watchRoundDeadline` (`frontend/lib/round-deadline-fallback.ts`) refetches the session when the stored phase deadline plus 3 seconds passes and no snapshot replaced the cached session. It retries every 5 seconds, up to 5 times for one phase, and waits while the game is paused.
+- `useGameSessionRealtime` keeps the last placement preview with the round id it belongs to. A preview sent before the socket opened goes out again on connect when the cached round is still the same. Its action publishers (`previewPlacement`, `placeCard`, `submitGuess`, `placeBet`, `skipBetting`) are memoized with `useCallback` so they keep identity across renders.
+- `useAudioLevels` writes band levels into a stable subscriber source with no React state, and the analyser loop notifies subscribers each animation frame. `SoundBars` accepts fixed levels or a live level source, subscribes to the source in an effect, and draws directly on its canvas without a React re-render. It redraws on resize, `ResizeObserver`, and reduced-motion changes, and unsubscribes on unmount.
+- `RealtimeReconnectBanner` in the app layout reads `hasDroppedTransport` and shows after any open socket has stayed down for 2 seconds.
+- `createPeerAudioMesh` runs the signaling socket and the peer connections of `useVoiceMesh` and `useSongMesh`. The hooks pass an adapter for the signal destinations, the outgoing track, the bitrate cap, the SDP changes, and the handling of remote tracks. The mesh sends no offer and answers no offer until the relay credentials query has succeeded or failed. A failed query falls back to a direct connection. Disposing the mesh detaches the sender tracks, closes every peer and remote audio element, and deactivates the socket.
+
+All callers of `useGroupRealtime` for one group share one socket. The socket stays open for 5 seconds after the last caller unmounts, so a move from the lobby to the audio check or the game reuses it. A page that has no group data yet (the loading state) passes `isEnabled = false` and opens no socket.
 
 ## Entity model
 
-Private guess results on `/user/queue/sessions/{sessionId}/guess-result` include `roundId`, `artistCorrect`, `titleCorrect`, `tokenAwarded`, and current `state`. `tokenAwarded` is true only when that submission grants a new token, while `state.tokenEarned` stays true for later submissions in the same turn. The frontend triggers award feedback from `tokenAwarded`.
+Private guess results on `/user/queue/sessions/{sessionId}/guess-result` include `roundId`, `artistCorrect`, `titleCorrect`, `tokenAwarded`, and current `state`. `tokenAwarded` is true only when that submission grants a new token, while `state.tokenEarned` stays true for later submissions in the same turn. The frontend triggers award feedback from `tokenAwarded`. Rejected player actions (`place`, `guess`, `bet`, `skip-betting`) send `GameActionErrorDTO` (`action`, `message`) privately on `/user/queue/sessions/{sessionId}/action-error`. `GameActionController` catches expected refusals and sends their message, and sends a generic retry message for an unexpected runtime failure. Preview actions send no action error.
 
 Voice peer connections open a reliable ordered `voice-status` data channel carrying `isMuted`, `isDeafened`, and `isSpeaking`. Sender identity comes from the peer connection. Clients send current status when the channel opens and clear it when the peer closes. `isSpeaking` measures microphone audio only.
 
@@ -331,7 +354,7 @@ analytics_events
 
 ### Data retention and sweepers
 
-Sweepers (`AccountRetentionSweeper`, `TokenRetentionSweeper`, `PipelineRetentionSweeper`, `AnalyticsRetentionSweeper`, `GroupExpirySweeper`) and their schedules and defaults appear in [ARCHITECTURE.md](ARCHITECTURE.md).
+Sweepers (`AccountRetentionSweeper`, `TokenRetentionSweeper`, `PipelineRetentionSweeper`, `AnalyticsRetentionSweeper`, `GroupExpirySweeper`, `VoicePresenceSweeper`) and their schedules and defaults appear in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## State diagrams
 
@@ -381,13 +404,14 @@ A group can cycle through `Lobby` → `AudioCheck` → `InSession` → `Lobby` a
 - `GroupEventType` emits `AUDIO_CHECK_STARTED`, `AUDIO_CHECK_UPDATED`, and `AUDIO_CHECK_CANCELLED` on the membership topic.
 - Starting the session copies `OK` member statuses and their `audioCaptureId` values to `Player.audioStatus` and `Player.audioCaptureId`, and leaves other statuses and capture IDs null.
 
-During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerIds`, and `pausedForPlayerIds` from `SessionAudioRules`, and `PlayerDTO` includes `audioStatus`:
+During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerIds`, `pausedForPlayerIds` from `SessionAudioRules`, `difficultyTier` (null for a custom playlist game), and `PlayerDTO` includes `audioStatus`:
 
 - Required sharers are remaining players who can DJ in rotating mode, or the fixed DJ in fixed mode. Any required sharer with a non-null status other than `OK` pauses the session.
 - `AudioCheckStatusRequest.captureId` records which browser capture owns a share. When an owner is recorded, the server ignores `NOT_SHARED` reports without a matching `captureId`, ignores non-owning `FAILED` reports while `OK`, and ignores delayed `TESTING` reports for an already-`OK` capture. On the frontend, tabs report `NOT_SHARED` only after holding and losing capture, send a `keepalive` `NOT_SHARED` request on `pagehide`, and retry retryable failures (such as HTTP 429) on `OK` reports with backoff until the server leaves `TESTING`.
-- While `pausedAt` is set, placement, countdown, betting, reveal, advance, and turn-timeout effects do nothing, placing, betting, and skipping return 409, and restart recovery leaves round timers unchanged. On resume, the active phase receives a full deadline from the resume timestamp.
-- Countdown, betting-window, and reveal-hold timers store `lockedInAt`, `bettingWindowEndsAt`, or `scoredAt` and exit without effect if a resume moved that timestamp. Turn timeouts store the `disconnectedAt` timestamp of the triggering disconnect.
-- Every state-changing request, socket event, or timer acquires the `game_sessions` row lock (`GameSessionRepository.lockById`) so transitions run sequentially and each round reveals and scores once.
+- While `pausedAt` is set, the deadline dispatcher reads no round transitions, placing, betting, and skipping return 409, and restart recovery leaves round deadlines unchanged. On resume, the active phase receives a full deadline from the resume timestamp. A disconnected active player's `disconnectedAt` moves to the resume timestamp, which restarts the 90-second turn timeout.
+- The `DeadlineDispatcher` reads every round deadline from the database (`placementEndsAt`, `lockedInAt` plus 4 seconds, `bettingWindowEndsAt`, `scoredAt` plus 6 seconds, `disconnectedAt` plus 90 seconds for the active player, `disconnectedAt` plus 10 seconds for a required sharer, `zeroConnectedSince` plus 10 minutes). It reruns a transition that failed after `game.deadlines.retry-interval-millis` (default 2000) until it commits. A turn timeout applies only when the active player disconnected after the turn started.
+- Each transition exits without effect if the stored stamp it was read with changed: `lockedInAt`, `bettingWindowEndsAt`, `scoredAt`, the player's `disconnectedAt`, or `zeroConnectedSince` for auto-abandon. A drop followed by a reconnect and a later drop therefore cannot end the session before 10 minutes pass since the last drop.
+- Every state-changing request, socket event, or dispatcher transition acquires the `game_sessions` row lock (`GameSessionRepository.lockById`) so transitions run sequentially and each round reveals and scores once.
 - When a required DJ's socket disconnects, the server waits a 10-second reload grace period before setting their status to `NOT_SHARED` and pausing; reconnecting within the grace period cancels the pause.
 - `SessionEventType` emits `AUDIO_STATUS_CHANGED`, `SESSION_PAUSED`, and `SESSION_RESUMED`, each carrying the current `RoundDTO`.
 - When a fixed DJ leaves, `fixedDjPlayerId` passes to a remaining eligible player who is not the active player, preferring an `OK` share; a replacement without `OK` gets `NOT_SHARED` and pauses the session.
@@ -436,7 +460,7 @@ Transport turns and full-pass rounds are separate: `RoundDTO.turnNumber` increme
 
 Core owns `song_embedding_queue`: `song_id` (primary key and cascading foreign key), `generation` (monotonic metadata revision), `attempts`, and `available_at` (next attempt or lease expiry). Database triggers queue verified song inserts, verification upgrades, and artist/title edits, strip embeddings and queued work from non-verified songs, and backfill verified songs missing embeddings.
 
-Internal `POST /catalog/index-next` requires `X-Internal-Api-Key` and returns `{indexed, retry_scheduled}`. A dedicated core scheduler polls every 10 seconds and skips calling AI when the queue is empty. AI claims one job atomically with a 5-minute lease, builds a 1536-dimensional embedding from normalized main artists and title, and writes it only if generation and attempt still match. Metadata edits and reclaimed leases reject stale writes. Core's internal client uses a 10-second connect timeout and 2-minute read timeout; OpenAI embedding calls use a 60-second timeout with no immediate SDK retries. Failed jobs retry with exponential backoff starting at 2 minutes and capped at 6 hours. Queue recovery survives restarts without changing catalog metadata or playlist membership.
+Internal `POST /catalog/index-next` requires `X-Internal-Api-Key` and returns `{indexed, retry_scheduled}`. A dedicated core scheduler wakes when songs change in core, runs again every 10 seconds while work remains, and otherwise checks the queue once per idle interval (`scheduling.idle-interval-seconds`, default 1800). It skips calling AI when the queue is empty and plans a wake at the earliest retry time of a queued row. AI claims one job atomically with a 5-minute lease, builds a 1536-dimensional embedding from normalized main artists and title, and writes it only if generation and attempt still match. Metadata edits and reclaimed leases reject stale writes. Core's internal client uses a 10-second connect timeout and 2-minute read timeout; OpenAI embedding calls use a 60-second timeout with no immediate SDK retries. Failed jobs retry with exponential backoff starting at 2 minutes and capped at 6 hours. Queue recovery survives restarts without changing catalog metadata or playlist membership.
 
 ## External API usage
 
@@ -484,12 +508,13 @@ The three source jobs spawn together in parallel, and branching waits until all 
 
 `PipelineStageDispatcher` runs bursts after committed wake-ups and polls all stages in one due-work query:
 
-- `pipeline.stages.interval-seconds` defaults to 5; `pipeline.stages.idle-interval-seconds` defaults to 600 (10 minutes). Startup polls immediately.
+- `pipeline.stages.interval-seconds` defaults to 5. Idle polls use the shared idle boundary from `scheduling.idle-interval-seconds` (default 1800, 30 minutes). Startup polls immediately.
 - `pipeline.stages.burst-limit` defaults to 20 jobs per slot.
 - `pipeline.stages.concurrency.youtube-metadata` defaults to 4, `llm-reconciliation` to 3, and `musicbrainz`, `discogs`, `wikidata`, and `wikipedia` to 2 each.
 - `leaseWithinLimit` locks the `stage_controls` row to enforce concurrency across core processes after reclaiming expired leases.
 - The executor holds total metadata slots plus 2 threads; a separate 2-thread scheduler handles polling and wake-up timers.
-- Wake-ups fire after commit in process; polling recovers missed or remote work within one idle interval (the 10-minute idle interval exceeds Neon's 5-minute suspend threshold, though other periodic DB traffic may still keep compute warm). Retry timers cover the next 10 minutes; later retries rely on polling.
+- Wake-ups fire after commit in process; polling recovers missed or remote work within one idle interval. The idle interval exceeds Neon's 5-minute suspend threshold, and the pipeline dispatcher, the idle-aware jobs, and the readiness check wake together on each shared boundary (see ARCHITECTURE.md). Retry timers cover the next 10 minutes; later retries rely on polling.
+- The core datasource sets Hikari `max-lifetime=0` and `minimum-idle=0`, so idle pool maintenance does not open fresh connections and wake the database.
 - Stage HTTP calls use a 10-second connect timeout, 4-minute read timeout, and 5-minute job lease.
 - AI paces upstream calls and serves sync requests on up to 100 AnyIO worker threads in one Uvicorn process.
 - Local 429 pace deferrals reschedule without failed attempts, upstream errors follow `FailureClassifier`, and internal auth errors pause the stage. AI logs transient provider errors (429, 5xx, timeouts, connection failures) as warnings without stack traces or error-reporter capture; unexpected failures log as errors.

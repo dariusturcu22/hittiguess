@@ -31,14 +31,8 @@ export function GroupChatOverlay({
   const messageListReference = useRef<HTMLDivElement>(null);
   const isPinnedToLatestReference = useRef(true);
   const orderedHistory = [...(historyQuery.data ?? [])].reverse();
-  const previousConnectionStateReference = useRef(connectionState);
-
-  useEffect(() => {
-    if (connectionState === "connected" && previousConnectionStateReference.current !== "connected") {
-      void historyQuery.refetch();
-    }
-    previousConnectionStateReference.current = connectionState;
-  }, [connectionState, historyQuery]);
+  const newestMessage = orderedHistory.at(-1);
+  const newestMessageKey = newestMessage ? (newestMessage.id ?? `${newestMessage.senderId}-${newestMessage.createdAt}`) : undefined;
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -52,7 +46,7 @@ export function GroupChatOverlay({
     const messageList = messageListReference.current;
     if (!messageList || !isPinnedToLatestReference.current) return;
     messageList.scrollTop = messageList.scrollHeight;
-  }, [orderedHistory.length]);
+  }, [newestMessageKey]);
 
   function handleMessageListScroll() {
     const messageList = messageListReference.current;
@@ -105,7 +99,7 @@ export function GroupChatOverlay({
             </article>
           ))}
           {historyQuery.isLoading ? <p className="text-xs text-muted-foreground">Loading chat...</p> : null}
-          {orderedHistory.length === 0 ? <p className="text-xs text-muted-foreground">No messages yet.</p> : null}
+          {orderedHistory.length === 0 && !historyQuery.isLoading ? <p className="text-xs text-muted-foreground">No messages yet.</p> : null}
         </div>
         <form onSubmit={(event) => { event.preventDefault(); submitMessage(); }} className="border-t-2 border-border/70 px-4 py-3.5">
           <div className="flex items-center gap-[9px]">

@@ -15,17 +15,28 @@ import { LobbyLauncher, joinCodeErrorMessage } from "@/components/lobby-launcher
 import { getGetPlaylistQueryKey } from "@/hooks/generated/playlist-management/playlist-management";
 import { useActiveImport } from "@/hooks/generated/playlist-import-jobs/playlist-import-jobs";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
-import { UserDetailDTORole } from "@/hooks/models";
+import { type GroupDetailDTO, UserDetailDTORole } from "@/hooks/models";
 import { ADMIN_NAVIGATION_ITEMS, isAdminNavigationItemActive } from "@/lib/admin-navigation";
 import {
-  PLAYLIST_IMPORT_STARTED_EVENT_NAME,
   clearActiveImportJob,
   countImportItems,
-  loadActiveImportJob,
-  type ActivePlaylistImportJob,
+  useActiveImportJob,
 } from "@/lib/playlist-import-job";
+import { pluralize } from "@/lib/pluralize";
 
 const ACTIVE_IMPORT_REFRESH_MILLISECONDS = 5_000;
+
+function subscribeToNothing() {
+  return () => {};
+}
+
+function getMountedSnapshot() {
+  return true;
+}
+
+function getServerMountedSnapshot() {
+  return false;
+}
 
 // Height steps keep rail controls reachable before scrolling is needed.
 const RAIL_DIVIDER_CLASSES =
@@ -131,8 +142,12 @@ export function AppSidebar() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = React.useState(false);
-  const [activeImport, setActiveImport] = React.useState<ActivePlaylistImportJob | null>(null);
+  const mounted = React.useSyncExternalStore(
+    subscribeToNothing,
+    getMountedSnapshot,
+    getServerMountedSnapshot,
+  );
+  const activeImport = useActiveImportJob();
   const { data: activeGroup } = useGetActiveMembership({
     query: { retry: false },
   });
@@ -159,9 +174,9 @@ export function AppSidebar() {
     setIsLobbyMenuOpen((isOpen) => !isOpen);
   }
 
-  function enterLobby(groupId: number | undefined) {
+  function enterLobby(groupId: number | undefined, group?: GroupDetailDTO) {
     setIsLobbyMenuOpen(false);
-    openGroup(groupId);
+    openGroup(groupId, undefined, group);
   }
 
   function createLobby() {
@@ -173,33 +188,21 @@ export function AppSidebar() {
     joinGroup.mutate(
       { data: { joinCode } },
       {
-        onSuccess: (group) => enterLobby(group.id),
+        onSuccess: (group) => enterLobby(group.id, group),
         onError: (error) => setJoinError(joinCodeErrorMessage(error)),
       },
     );
   }
 
   React.useEffect(() => {
-    setMounted(true);
-    setActiveImport(loadActiveImportJob());
-    const updateImportState = (event: Event) => {
-      setActiveImport((event as CustomEvent<ActivePlaylistImportJob>).detail);
-    };
-    window.addEventListener(PLAYLIST_IMPORT_STARTED_EVENT_NAME, updateImportState);
-    return () => window.removeEventListener(PLAYLIST_IMPORT_STARTED_EVENT_NAME, updateImportState);
-  }, []);
-
-  const finishedImportPlaylistId = activeImport?.playlistId;
-  React.useEffect(() => {
     const isImportGone = activeImportQuery.isError || (!activeImportQuery.isLoading && !activeImportQuery.data);
     if (activeImport && isImportGone) {
       clearActiveImportJob();
-      setActiveImport(null);
-      if (finishedImportPlaylistId) {
-        void queryClient.invalidateQueries({ queryKey: getGetPlaylistQueryKey(finishedImportPlaylistId) });
+      if (activeImport.playlistId) {
+        void queryClient.invalidateQueries({ queryKey: getGetPlaylistQueryKey(activeImport.playlistId) });
       }
     }
-  }, [activeImport, activeImportQuery.data, activeImportQuery.isError, activeImportQuery.isLoading, finishedImportPlaylistId, queryClient]);
+  }, [activeImport, activeImportQuery.data, activeImportQuery.isError, activeImportQuery.isLoading, queryClient]);
 
   const importItems = activeImportQuery.data?.items ?? [];
   const importCounts = countImportItems(importItems);
@@ -244,7 +247,7 @@ export function AppSidebar() {
 
       <div className={RAIL_DIVIDER_CLASSES} />
 
-      <div data-testid="rail-scroll-area" className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden scrollbar-hidden">
+      <div data-testid="rail-scroll-area" className="rail-scroll-area min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden">
         <div className="flex flex-col items-center pb-1">
           <div className={`flex flex-col ${RAIL_GROUP_GAP_CLASSES}`}>
             <Link
@@ -323,7 +326,7 @@ export function AppSidebar() {
           <div id="import-progress-popup" role="status" className="pointer-events-none absolute left-full top-1/2 z-30 ml-3 hidden w-52 -translate-y-1/2 rounded-2xl border-[3px] border-border-strong bg-card p-4 shadow-lg group-hover:block">
             <p className="font-display text-xs text-card-foreground">Importing playlist</p>
             <p className="mt-1 text-[11px] text-muted-foreground" aria-live="polite">
-              {importTotalCount > 0 ? `${importProcessedCount} of ${importTotalCount} songs processed so far.` : "Starting..."}
+              {importTotalCount > 0 ? `${importProcessedCount} of ${pluralize(importTotalCount, "song")} processed so far.` : "Starting..."}
             </p>
             <div className="mt-2 flex gap-1" aria-hidden="true">
               <span className="flex-1 rounded-full bg-secondary py-1 text-center text-[10px] font-bold text-muted-foreground">{importResolvedCount} added</span>

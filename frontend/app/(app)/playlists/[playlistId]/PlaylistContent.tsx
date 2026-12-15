@@ -74,6 +74,7 @@ import { copyText } from "@/lib/clipboard";
 import { countImportItems } from "@/lib/playlist-import-job";
 import { formatPlaylistCreation, formatSongDuration } from "@/lib/playlist-metadata";
 import { PhantomEmptyState } from "@/components/phantom-empty-state";
+import { pluralize } from "@/lib/pluralize";
 
 const ACTIVE_IMPORT_REFRESH_MILLISECONDS = 5_000;
 const GROUP_LOCKED_STATUS = "LOCKED";
@@ -280,7 +281,7 @@ export default function PlaylistContent({
 
   if (isLoading || !playlist) {
     return (
-      <div className="flex h-full flex-col p-6 md:p-11">
+      <div className="flex min-h-full flex-col p-3 sm:p-6 md:p-11">
         <p className="text-sm text-muted-foreground">Loading playlist...</p>
       </div>
     );
@@ -302,12 +303,12 @@ export default function PlaylistContent({
   const owner = playlist.members.find((member) => member.owner);
 
   return (
-    <div className="flex h-full flex-col p-6 md:p-11">
-      <div className="mb-9 flex flex-col gap-7 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-7 sm:flex-row">
+    <div className="flex min-h-full flex-col p-3 sm:p-6 md:p-11">
+      <div className="mb-5 sm:mb-9 flex flex-col gap-3 sm:gap-7 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-col gap-3 sm:gap-7 md:flex-row">
           <PlaylistCoverMosaic
             previewYoutubeIds={(playlist.songs ?? []).map((song) => song.youtubeId)}
-            className="w-[180px] shrink-0"
+            className="w-[120px] sm:w-[180px] shrink-0"
           />
 
           <div className="flex flex-col justify-center gap-2.5">
@@ -322,7 +323,7 @@ export default function PlaylistContent({
             </h1>
 
             <div className="text-[13px] text-muted-foreground">
-              {playlist.songCount} songs
+              {pluralize(playlist.songCount ?? 0, "song")}
               <span className="ml-3">{formatPlaylistCreation(playlist.createdAt)}</span>
               {owner && (
                 <>
@@ -367,7 +368,7 @@ export default function PlaylistContent({
                       <UserPlus className="size-4" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
+                  <DropdownMenuContent align="end" collisionPadding={8}>
                     <DropdownMenuLabel>Invite people</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={handleCopyLink}>
@@ -404,14 +405,14 @@ export default function PlaylistContent({
                   <AlertDialogHeader>
                     <AlertDialogTitle>Export cards</AlertDialogTitle>
                     <AlertDialogDescription>
-                      {songs.length} songs · {exportContentLabel} · {exportPaperSize}
+                      {pluralize(songs.length, "song")} · {exportContentLabel} · {exportPaperSize}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <div className="flex flex-wrap items-center gap-4">
-                    <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                    <div className="flex w-full min-w-0 flex-col gap-1.5 text-[13px] text-muted-foreground sm:w-auto sm:flex-row sm:items-center sm:gap-2">
                       <span id="export-cards-label">Cards</span>
                       <Select value={exportContent} onValueChange={(value) => setExportContent(value as "info" | "qr" | "duplex")}>
-                        <SelectTrigger aria-labelledby="export-cards-label" className="w-[240px] rounded-full border-2 border-border bg-background">
+                        <SelectTrigger aria-labelledby="export-cards-label" className="w-full min-w-0 rounded-full border-2 border-border bg-background sm:w-[240px]">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -421,10 +422,10 @@ export default function PlaylistContent({
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                    <div className="flex w-full min-w-0 flex-col gap-1.5 text-[13px] text-muted-foreground sm:w-auto sm:flex-row sm:items-center sm:gap-2">
                       <span id="export-paper-label">Paper</span>
                       <Select value={exportPaperSize} onValueChange={(value) => setExportPaperSize(value as "A4" | "LETTER" | "LEGAL" | "A3" | "A5" | "TABLOID")}>
-                        <SelectTrigger aria-labelledby="export-paper-label" className="w-[140px] rounded-full border-2 border-border bg-background">
+                        <SelectTrigger aria-labelledby="export-paper-label" className="w-full min-w-0 rounded-full border-2 border-border bg-background sm:w-[140px]">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -544,7 +545,7 @@ export default function PlaylistContent({
                 ) : null}
               </span>
             </PopoverTrigger>
-            <PopoverContent align="end" className="max-h-[360px] overflow-y-auto p-0">
+            <PopoverContent align="end" collisionPadding={8} className="w-[min(20rem,calc(100vw-96px))] max-h-[360px] overflow-y-auto p-0">
               <div className="border-b-2 border-background px-4 py-3 font-display text-[11px] text-muted-foreground">Members ({playlist.members.length})</div>
               <div>
             {playlist.members.map((member, index) => (
@@ -577,13 +578,13 @@ export default function PlaylistContent({
         <div className="font-display text-base">Songs</div>
         <div className="flex flex-wrap items-center gap-2.5">
           {songs.length > 0 ? (
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search songs..."
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                className="h-9 w-[260px] rounded-full pl-9 sm:w-[340px]"
+                className="h-9 w-full rounded-full pl-9 sm:w-[340px]"
               />
             </div>
           ) : null}
@@ -635,12 +636,12 @@ export default function PlaylistContent({
         <Link
           href={`/playlists/${playlistId}/import/youtube`}
           className="mb-3.5 flex items-center gap-2.5 rounded-[13px] border-2 border-dashed border-border bg-card px-4 py-3"
-          title={`${finishedImportCount} of ${activeImportItems.length} songs imported so far.`}
+          title={`${finishedImportCount} of ${pluralize(activeImportItems.length, "song")} imported so far.`}
         >
           <LoaderCircle className="size-4 shrink-0 animate-spin text-primary" />
           <span className="text-[13px] text-card-foreground">
             <strong>
-              Importing {pendingImportItems.length} song{pendingImportItems.length === 1 ? "" : "s"} in the background...
+              Importing {pluralize(pendingImportItems.length, "song")} in the background...
             </strong>{" "}
             <span className="text-muted-foreground underline underline-offset-4">Follow progress</span>
           </span>
@@ -694,7 +695,7 @@ function SongRow({
 
   return (
     <div
-      className={`flex w-full min-w-0 items-center gap-2 border-b-2 border-background px-3 py-3.5 last:border-b-0 sm:gap-4.5 sm:px-5.5 ${
+      className={`flex w-full min-w-0 items-center gap-1.5 border-b-2 border-background px-2.5 py-3.5 last:border-b-0 sm:gap-4.5 sm:px-5.5 ${
         isNeedsReview
           ? "bg-warning/6"
           : isManualEntry
@@ -728,7 +729,7 @@ function SongRow({
           {song.artists.map((artist) => artist.name).join(", ")}
         </div>
       </div>
-      <div className="w-9 shrink-0 text-right text-[13px] text-muted-foreground sm:w-[50px]">
+      <div className="w-8 shrink-0 text-right text-xs text-muted-foreground sm:w-[50px] sm:text-[13px]">
         {song.releaseYear}
       </div>
       <span className="hidden shrink-0 text-right text-xs tabular-nums text-muted-foreground sm:block sm:w-20" aria-label={`Duration: ${formatSongDuration(song.durationSeconds)}`}>
@@ -737,7 +738,7 @@ function SongRow({
       <Link
         href={`/playlists/${playlistId}/songs/${song.id}`}
         title={isManualEntry ? "Edit song details" : "View song details"}
-        className={`flex size-8 shrink-0 items-center justify-center rounded-md ${
+        className={`flex size-7 shrink-0 items-center justify-center rounded-md sm:size-8 ${
           isManualEntry ? "text-destructive" : "text-muted-foreground"
         } hover:bg-secondary`}
       >
@@ -752,7 +753,7 @@ function SongRow({
           <button
             type="button"
             title="Remove from playlist"
-            className="flex size-8 shrink-0 items-center justify-center rounded-md text-destructive hover:bg-destructive/10"
+            className="flex size-7 shrink-0 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 sm:size-8"
           >
             <Trash2 className="size-4" />
           </button>

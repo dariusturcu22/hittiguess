@@ -3,6 +3,12 @@ from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
 
 from app.config import settings
+from app.observability.redaction import redact_structure
+
+
+def scrub_event(event: dict, hint: dict) -> dict:
+    """Mask credentials in every string of an outgoing event: exception text, stack frames, breadcrumbs, and request data."""
+    return redact_structure(event)
 
 
 def init_sentry() -> None:
@@ -14,4 +20,6 @@ def init_sentry() -> None:
         dsn=settings.sentry_dsn,
         integrations=[StarletteIntegration(), FastApiIntegration()],
         traces_sample_rate=settings.sentry_traces_sample_rate,
+        before_send=scrub_event,
+        before_send_transaction=scrub_event,
     )

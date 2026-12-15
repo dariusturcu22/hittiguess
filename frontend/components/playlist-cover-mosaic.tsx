@@ -22,11 +22,8 @@ function thumbnailUrl(youtubeId: string): string {
 
 export function PlaylistCoverMosaic({ previewYoutubeIds, customCoverUrl, className }: PlaylistCoverMosaicProps) {
   const tiles = Array.from({ length: MOSAIC_TILE_COUNT }, (_, index) => previewYoutubeIds[index] ?? null);
-  const [customCoverFailed, setCustomCoverFailed] = React.useState(false);
-  const showCustomCover = Boolean(customCoverUrl) && !customCoverFailed;
-  React.useEffect(() => {
-    setCustomCoverFailed(false);
-  }, [customCoverUrl]);
+  const [failedCustomCoverUrl, setFailedCustomCoverUrl] = React.useState<string | null>(null);
+  const showCustomCover = Boolean(customCoverUrl) && failedCustomCoverUrl !== customCoverUrl;
 
   return (
     <div
@@ -40,7 +37,7 @@ export function PlaylistCoverMosaic({ previewYoutubeIds, customCoverUrl, classNa
         <img
           src={customCoverUrl}
           alt=""
-          onError={() => setCustomCoverFailed(true)}
+          onError={() => setFailedCustomCoverUrl(customCoverUrl ?? null)}
           className="col-span-2 row-span-2 size-full object-cover [image-rendering:pixelated]"
         />
       ) : (

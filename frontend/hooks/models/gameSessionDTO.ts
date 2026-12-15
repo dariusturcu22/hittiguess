@@ -4,6 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { GameSessionDTODifficultyTier } from './gameSessionDTODifficultyTier';
 import type { GameSessionDTODjMode } from './gameSessionDTODjMode';
 import type { GameSessionDTOStatus } from './gameSessionDTOStatus';
 import type { PlayerDTO } from './playerDTO';
@@ -21,4 +22,5 @@ export interface GameSessionDTO {
   pausedAt?: string;
   audioRequiredPlayerIds?: number[];
   pausedForPlayerIds?: number[];
+  difficultyTier?: GameSessionDTODifficultyTier;
 }

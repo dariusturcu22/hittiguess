@@ -1,3 +1,4 @@
+import type { RoundDTO } from "@/hooks/models/roundDTO";
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import type { PlayerDTO } from "@/hooks/models/playerDTO";
 
@@ -19,6 +20,29 @@ export function isPlacementLocked(status: string | undefined): boolean {
 
 export function isRoundRevealed(status: string | undefined): boolean {
   return status === REVEALED_STATUS || status === SCORED_STATUS;
+}
+
+export function phaseDeadline(round: RoundDTO | undefined): string | undefined {
+  switch (round?.status) {
+    case AWAITING_PLACEMENT_STATUS: return round.placementEndsAt;
+    case COUNTDOWN_STATUS: return round.countdownEndsAt;
+    case BETTING_STATUS: return round.bettingWindowEndsAt;
+    case REVEALED_STATUS:
+    case SCORED_STATUS: return round.nextRoundStartsAt;
+    default: return undefined;
+  }
+}
+
+// A scored round shows its card in the reveal slot, so the timeline drops that card once the
+// server timeline holds it. A timeline that does not hold it yet keeps every card.
+export function timelineBeforeScoredCard(timeline: PlayerCardDTO[], round: RoundDTO | undefined): PlayerCardDTO[] {
+  if (round?.status !== SCORED_STATUS || round.placementCorrect !== true || round.placedPosition === undefined) return timeline;
+  const scoredCard = timeline.at(round.placedPosition);
+  const holdsRevealedCard = scoredCard !== undefined
+    && scoredCard.title === round.revealedTitle
+    && scoredCard.artist === round.revealedArtist
+    && scoredCard.releaseYear === round.revealedYear;
+  return holdsRevealedCard ? timeline.filter((_, cardIndex) => cardIndex !== round.placedPosition) : timeline;
 }
 
 // Gap indices use 0-based insertion positions matching backend placements and bets.

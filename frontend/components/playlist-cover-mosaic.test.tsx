@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { PlaylistCoverMosaic } from "./playlist-cover-mosaic";
@@ -47,5 +47,19 @@ describe("PlaylistCoverMosaic", () => {
     );
 
     expect(container.querySelectorAll("img")).toHaveLength(4);
+  });
+
+  it("falls back to the mosaic when the custom cover fails and retries a new cover URL", () => {
+    const { container, rerender } = render(
+      <PlaylistCoverMosaic previewYoutubeIds={[]} customCoverUrl="https://example.com/broken.png" />,
+    );
+
+    fireEvent.error(container.querySelector("img")!);
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+
+    rerender(
+      <PlaylistCoverMosaic previewYoutubeIds={[]} customCoverUrl="https://example.com/working.png" />,
+    );
+    expect(container.querySelector("img")).toHaveAttribute("src", "https://example.com/working.png");
   });
 });

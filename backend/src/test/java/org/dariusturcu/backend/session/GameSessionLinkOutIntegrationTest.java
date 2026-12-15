@@ -33,7 +33,6 @@ import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.repository.RoundRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.repository.UserRepository;
-import org.dariusturcu.backend.scheduling.GameSessionScheduler;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.service.PlacementPreviewGate;
@@ -64,7 +63,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.scheduling.TaskScheduler;
 import org.springframework.web.client.RestClient;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -94,46 +92,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GameSessionLinkOutIntegrationTest {
 
     private static final String DISTINCT_YOUTUBE_ID = "dQw4w9WgXcQ";
-
-    static class ImmediateTaskScheduler implements TaskScheduler {
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> schedule(Runnable task, org.springframework.scheduling.Trigger trigger) {
-            task.run();
-            return null;
-        }
-
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> schedule(Runnable task, Instant startTime) {
-            task.run();
-            return null;
-        }
-
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> scheduleWithFixedDelay(Runnable task, java.time.Duration delay) {
-            task.run();
-            return null;
-        }
-
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> scheduleWithFixedDelay(
-                Runnable task, Instant startTime, java.time.Duration delay) {
-            task.run();
-            return null;
-        }
-
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> scheduleAtFixedRate(Runnable task, java.time.Duration period) {
-            task.run();
-            return null;
-        }
-
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> scheduleAtFixedRate(
-                Runnable task, Instant startTime, java.time.Duration period) {
-            task.run();
-            return null;
-        }
-    }
 
     @Configuration
     @EnableAutoConfiguration(exclude = OAuth2ClientAutoConfiguration.class)
@@ -171,16 +129,6 @@ class GameSessionLinkOutIntegrationTest {
         }
 
         @Bean
-        TaskScheduler taskScheduler() {
-            return new ImmediateTaskScheduler();
-        }
-
-        @Bean
-        GameSessionScheduler gameSessionScheduler(TaskScheduler taskScheduler) {
-            return new GameSessionScheduler(taskScheduler);
-        }
-
-        @Bean
         GroupService groupService(GroupRepository groupRepository, MemberRepository memberRepository, GameSessionRepository gameSessionRepository,
                                    PlaylistRepository playlistRepository, GroupMapper groupMapper,
                                    ApplicationEventPublisher eventPublisher, PlaylistAccessService playlistAccessService) {
@@ -207,12 +155,12 @@ class GameSessionLinkOutIntegrationTest {
                 GroupService groupService, PlaylistAccessService playlistAccessService,
                 PlaylistExpansionService playlistExpansionService, DifficultyTunedSongSelector difficultySelector,
                 SessionMapper sessionMapper, SessionResultsStore resultsStore,
-                GameSessionScheduler gameSessionScheduler, ApplicationEventPublisher eventPublisher,
+                ApplicationEventPublisher eventPublisher,
                 PlacementPreviewGate placementPreviewGate) {
             return new GameSessionService(gameSessionRepository, playerRepository, roundRepository, guessRepository,
                     betRepository, groupRepository, songRepository, playlistRepository, groupService,
                     playlistAccessService, playlistExpansionService, difficultySelector, sessionMapper,
-                    resultsStore, gameSessionScheduler, eventPublisher, new GameSongList(), placementPreviewGate);
+                    resultsStore, eventPublisher, new GameSongList(), placementPreviewGate);
         }
 
         @Bean

@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import SessionResultsPage, { csvCell, escapeHtml } from "./page";
+import SessionResultsPage from "./page";
+import { csvCell, escapeHtml } from "./results-export";
 
 const RESULTS_PARAMS = Promise.resolve({ sessionId: "9" });
 const RESULTS_SEARCH_PARAMS = Promise.resolve({ group: "4" });

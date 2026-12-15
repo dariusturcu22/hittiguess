@@ -30,10 +30,13 @@ import {
 import { useGetCurrentUser, useGetUserPlaylists } from "@/hooks/generated/user-management/user-management";
 import { useGetActiveSessionForGroup } from "@/hooks/generated/game-session/game-session";
 import type { GenerateDifficultySetRequestTier } from "@/hooks/models/generateDifficultySetRequestTier";
+import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { useQueryClient } from "@tanstack/react-query";
+import { isForbiddenOrNotFoundError } from "@/lib/query-error";
 import { copyText } from "@/lib/clipboard";
-import { playlistTitleColor } from "@/lib/playlist-colors";
+import { writeSnapshot } from "@/lib/query-snapshot";
+import { playlistColorHex, playlistTitleColor } from "@/lib/playlist-colors";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
 import { AudioShareWarning, useBrowserCanShareAudio } from "@/components/audio-share-warning";
 import { GameStage } from "@/components/gameplay/game-stage";
@@ -60,6 +63,7 @@ import {
   SelectValue,
 } from "@/components/shadcn/select";
 import { useGroupRealtime } from "@/hooks/use-group-realtime";
+import { pluralize } from "@/lib/pluralize";
 
 const MEMBER_COLORS = [
   "bg-primary text-primary-foreground",
@@ -110,7 +114,23 @@ function getOrbitSlotStyle(slotIndex: number, totalMembers: number): OrbitSlotSt
 }
 
 const LOADING_MEMBER_COUNT = 4;
-const MINIMUM_WIN_CONDITION = 1;
+const MINIMUM_WIN_CONDITION = 5;
+const SMALL_GROUP_MAX_SIZE = 3;
+const MAX_WIN_CONDITION_SMALL_GROUP = 20;
+const MAX_WIN_CONDITION_LARGE_GROUP = 15;
+
+function maximumWinCondition(memberCount: number): number {
+  return memberCount <= SMALL_GROUP_MAX_SIZE
+    ? MAX_WIN_CONDITION_SMALL_GROUP
+    : MAX_WIN_CONDITION_LARGE_GROUP;
+}
+
+function clampWinCondition(value: number, maximum: number): number {
+  if (!Number.isFinite(value)) {
+    return MINIMUM_WIN_CONDITION;
+  }
+  return Math.min(maximum, Math.max(MINIMUM_WIN_CONDITION, Math.trunc(value)));
+}
 const MINIMUM_PLAYERS_TO_START = 2;
 const LOBBY_FLOAT_STAGGER_CYCLE = 5;
 const LOBBY_FLOAT_STAGGER_SECONDS = 1.1;
@@ -309,9 +329,10 @@ function GroupLobbyScreen({ params }: PageProps) {
   const [selectedDjMode, setSelectedDjMode] = useState<"FIXED" | "ROTATING">("ROTATING");
   const [selectedPlaylistIds, setSelectedPlaylistIds] = useState<number[]>([]);
   const [selectedFixedDjMemberId, setSelectedFixedDjMemberId] = useState<number | undefined>(undefined);
-  const [winCondition, setWinCondition] = useState(MINIMUM_WIN_CONDITION);
+  const [winConditionDraft, setWinConditionDraft] = useState(String(MINIMUM_WIN_CONDITION));
+  const [settingsError, setSettingsError] = useState("");
   const groupQuery = useGetGroup(groupId, { query: { retry: false } });
-  const groupRealtime = useGroupRealtime(groupId);
+  const groupRealtime = useGroupRealtime(groupId, groupQuery.data !== undefined);
   const { data: currentUser } = useGetCurrentUser();
   const playlistsQuery = useGetUserPlaylists({ query: { retry: false } });
   const startSession = useStartGameSession();
@@ -329,6 +350,7 @@ function GroupLobbyScreen({ params }: PageProps) {
     () => [...(groupQuery.data?.members ?? [])].sort(compareLobbyMembers),
     [groupQuery.data?.members],
   );
+  const maximumWinCards = maximumWinCondition(members.length);
   const currentMember = members.find((member) => member.userId === currentUser?.id);
   const isCurrentUserAdmin = Boolean(currentMember?.isAdmin);
   const isCurrentUserLoading = currentUser === undefined;
@@ -363,8 +385,9 @@ function GroupLobbyScreen({ params }: PageProps) {
     }
   }, [activeSessionQuery.data?.id, isGroupInGame, router]);
 
-  function refreshGroup() {
-    queryClient.invalidateQueries({ queryKey: getGetGroupQueryKey(groupId) });
+  function applyGroupResponse(group: GroupDetailDTO) {
+    writeSnapshot(queryClient, getGetGroupQueryKey(groupId), group);
+    writeSnapshot(queryClient, getGetActiveMembershipQueryKey(), group);
   }
 
   function refreshActiveMembership() {
@@ -397,7 +420,7 @@ function GroupLobbyScreen({ params }: PageProps) {
     startSession.mutate(
       { groupId },
       {
-        onSuccess: () => { refreshGroup(); refreshActiveMembership(); closeAllPopups(); },
+        onSuccess: (group) => { applyGroupResponse(group); closeAllPopups(); },
         onError: (error) => {
           const message = mutationErrorMessage(error);
           toast.error(message);
@@ -465,8 +488,8 @@ function GroupLobbyScreen({ params }: PageProps) {
     updateSettings.mutate(
       { groupId, data: { difficultyTier: selectedTier } },
       {
-        onSuccess: () => {
-          refreshGroup();
+        onSuccess: (group) => {
+          applyGroupResponse(group);
           setPlaylistSource("tier");
           closeAllPopups();
         },
@@ -483,8 +506,8 @@ function GroupLobbyScreen({ params }: PageProps) {
     updateSettings.mutate(
       { groupId, data: { playlistIds: selectedPlaylistIds } },
       {
-        onSuccess: () => {
-          refreshGroup();
+        onSuccess: (group) => {
+          applyGroupResponse(group);
           setPlaylistSource("custom");
           setIsCustomPickerOpen(false);
         },
@@ -512,7 +535,7 @@ function GroupLobbyScreen({ params }: PageProps) {
     removeMember.mutate(
       { groupId, memberId },
       {
-        onSuccess: refreshGroup,
+        onSuccess: applyGroupResponse,
         onError: (error) => toast.error(mutationErrorMessage(error)),
       },
     );
@@ -525,9 +548,7 @@ function GroupLobbyScreen({ params }: PageProps) {
     }
     promoteMember.mutate({ groupId, memberId }, {
       onSuccess: (group) => {
-        queryClient.setQueryData(getGetGroupQueryKey(groupId), group);
-        refreshGroup();
-        refreshActiveMembership();
+        applyGroupResponse(group);
         closeAllPopups();
         setMemberPendingPromotion(null);
         toast.success("Group admin transferred");
@@ -541,7 +562,12 @@ function GroupLobbyScreen({ params }: PageProps) {
     const storedFixedDjMemberId = groupQuery.data?.fixedDjMemberId ?? undefined;
     const isStoredFixedDjStillMember = members.some((member) => member.id === storedFixedDjMemberId);
     setSelectedFixedDjMemberId(isStoredFixedDjStillMember ? storedFixedDjMemberId : undefined);
-    setWinCondition(groupQuery.data?.winConditionCardCount ?? MINIMUM_WIN_CONDITION);
+    setWinConditionDraft(
+      String(
+        clampWinCondition(groupQuery.data?.winConditionCardCount ?? MINIMUM_WIN_CONDITION, maximumWinCards),
+      ),
+    );
+    setSettingsError("");
     closeAllPopups();
     setIsSettingsOpen(true);
   }
@@ -556,22 +582,32 @@ function GroupLobbyScreen({ params }: PageProps) {
   }
 
   function saveSettings() {
+    const parsedWinCondition = Number(winConditionDraft);
+    const nextWinCondition = winConditionDraft.trim() === "" || Number.isNaN(parsedWinCondition)
+      ? MINIMUM_WIN_CONDITION
+      : clampWinCondition(parsedWinCondition, maximumWinCards);
+    setWinConditionDraft(String(nextWinCondition));
+    setSettingsError("");
     updateSettings.mutate(
       {
         groupId,
         data: {
           djMode: selectedDjMode,
-          winConditionCardCount: winCondition,
+          winConditionCardCount: nextWinCondition,
           fixedDjMemberId: selectedDjMode === "FIXED" ? selectedFixedDjMemberId : undefined,
         },
       },
       {
-        onSuccess: () => {
-          refreshGroup();
+        onSuccess: (group) => {
+          applyGroupResponse(group);
           setIsSettingsOpen(false);
           toast.success("Settings saved");
         },
-        onError: () => toast.error("Couldn't save settings"),
+        onError: (error) => {
+          const message = mutationErrorMessage(error);
+          setSettingsError(message);
+          toast.error(message);
+        },
       },
     );
   }
@@ -601,7 +637,8 @@ function GroupLobbyScreen({ params }: PageProps) {
   }
 
   const isRemovedFromGroup = !isCurrentUserLoading && !currentMember;
-  if (groupQuery.isError || !groupQuery.data || isRemovedFromGroup) {
+  const hasFatalGroupError = groupQuery.isError && (isForbiddenOrNotFoundError(groupQuery.error) || !groupQuery.data);
+  if (hasFatalGroupError || !groupQuery.data || isRemovedFromGroup) {
     return (
       <main className="flex h-full min-h-0 items-center justify-center overflow-hidden p-8">
         <section className="max-w-md rounded-[20px] border-2 border-destructive bg-card p-6 text-center shadow-md">
@@ -641,7 +678,7 @@ function GroupLobbyScreen({ params }: PageProps) {
             >
               <span
                 className="size-[26px] rounded-[8px]"
-                style={{ backgroundColor: featuredPlaylist ? `#${featuredPlaylist.color}` : "var(--primary)" }}
+                style={{ backgroundColor: featuredPlaylist ? playlistColorHex(featuredPlaylist.color) : "var(--primary)" }}
               />
               <span className="font-semibold text-[13px] text-card-foreground">
                 {playlistChipLabel}
@@ -649,7 +686,7 @@ function GroupLobbyScreen({ params }: PageProps) {
               {featuredPlaylist ? (
                 <>
                   <span className="size-1 rounded-full bg-muted-foreground/60" />
-                  <span className="text-[12px] text-muted-foreground">{savedTier ? "Selected at start" : `${groupPlaylistSongCount} songs`}</span>
+                  <span className="text-[12px] text-muted-foreground">{savedTier ? "Selected at start" : pluralize(groupPlaylistSongCount, "song")}</span>
                 </>
               ) : null}
             </button>
@@ -702,7 +739,7 @@ function GroupLobbyScreen({ params }: PageProps) {
             {featuredPlaylist ? (
               <>
                 <span className="size-1 rounded-full bg-muted-foreground/60" />
-                <span className="text-[12px] text-muted-foreground">{savedTier ? "Selected at start" : `${groupPlaylistSongCount} songs`}</span>
+                <span className="text-[12px] text-muted-foreground">{savedTier ? "Selected at start" : pluralize(groupPlaylistSongCount, "song")}</span>
               </>
             ) : null}
           </div>
@@ -783,7 +820,7 @@ function GroupLobbyScreen({ params }: PageProps) {
                 <button type="button" onClick={closeCustomPicker} className="text-muted-foreground hover:text-card-foreground">Close</button>
               </div>
               <p className="mb-3 text-[13px] text-muted-foreground">
-                {selectedPlaylistIds.length === 0 ? "No playlists selected" : `Chosen: ${selectedPlaylistNames} (${selectedPlaylistSongCount} songs)`}
+                {selectedPlaylistIds.length === 0 ? "No playlists selected" : `Chosen: ${selectedPlaylistNames} (${pluralize(selectedPlaylistSongCount, "song")})`}
               </p>
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 {playlistsQuery.data?.map((playlist) => {
@@ -812,7 +849,7 @@ function GroupLobbyScreen({ params }: PageProps) {
                         >
                           {playlist.name}
                         </span>
-                        <span className="text-xs text-muted-foreground">{playlist.songCount} songs</span>
+                        <span className="text-xs text-muted-foreground">{pluralize(playlist.songCount ?? 0, "song")}</span>
                       </div>
                     </button>
                   );
@@ -877,11 +914,36 @@ function GroupLobbyScreen({ params }: PageProps) {
                   </Select>
                 </div>
               ) : null}
-              <label className="flex items-center justify-between gap-3 text-[13px] text-muted-foreground">
-                Cards to win
-                <input type="number" min={MINIMUM_WIN_CONDITION} value={winCondition} onChange={(event) => setWinCondition(Math.max(MINIMUM_WIN_CONDITION, Number(event.target.value)))} className="w-20 rounded-full border-2 border-border bg-background px-3 py-1.5 text-right text-sm font-semibold text-foreground outline-none" />
-              </label>
+              <div>
+                <label className="flex items-center justify-between gap-3 text-[13px] text-muted-foreground">
+                  Cards to win
+                  <input
+                    type="number"
+                    min={MINIMUM_WIN_CONDITION}
+                    max={maximumWinCards}
+                    value={winConditionDraft}
+                    onChange={(event) => setWinConditionDraft(event.target.value)}
+                    onBlur={() => {
+                      const parsedWinCondition = Number(winConditionDraft);
+                      const nextWinCondition = winConditionDraft.trim() === "" || Number.isNaN(parsedWinCondition)
+                        ? MINIMUM_WIN_CONDITION
+                        : clampWinCondition(parsedWinCondition, maximumWinCards);
+                      setWinConditionDraft(String(nextWinCondition));
+                    }}
+                    aria-describedby="win-condition-hint"
+                    className="w-20 rounded-full border-2 border-border bg-background px-3 py-1.5 text-right text-sm font-semibold text-foreground outline-none"
+                  />
+                </label>
+                <p id="win-condition-hint" className="mt-1.5 text-[11px] text-muted-foreground">
+                  Choose {MINIMUM_WIN_CONDITION} to {maximumWinCards} cards.
+                </p>
+              </div>
             </div>
+            {settingsError ? (
+              <p role="alert" className="mt-3 text-xs font-semibold text-destructive">
+                {settingsError}
+              </p>
+            ) : null}
             <div className="mt-6 flex gap-2.5">
               <button type="button" onClick={saveSettings} disabled={updateSettings.isPending} className="rounded-full bg-accent px-4 py-2.5 font-display text-xs text-accent-foreground disabled:opacity-60">
                 {updateSettings.isPending ? "Saving" : "Save changes"}

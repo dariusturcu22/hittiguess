@@ -1,9 +1,16 @@
+import json
+import logging
+import traceback
+
 import httpx
 import pytest
 import respx
 from httpx import Response
+from sentry_sdk.utils import event_from_exception
 
 from app.metadata.sources import youtube
+from app.observability.logging_config import JsonLineFormatter, redact_log_record
+from app.observability.sentry import scrub_event
 from app.usage.recorder import OPERATION_YOUTUBE_PLAYLIST_ITEMS_LIST, OPERATION_YOUTUBE_VIDEOS_LIST
 
 VIDEO_API_HOST = "https://www.googleapis.com/youtube/v3/videos"
@@ -208,3 +215,59 @@ def test_a_youtube_request_without_a_response_records_nothing(mocker):
     youtube.fetch_youtube_metadata("https://youtube.com/watch?v=dQw4w9WgXcQ")
 
     record_mock.assert_not_called()
+
+
+FAKE_API_KEY = "fake-key-value-for-tests"
+CREDENTIAL_HEADER = "X-Goog-Api-Key"
+FORBIDDEN_STATUS = 403
+
+
+@pytest.fixture
+def fake_youtube_api_key(monkeypatch):
+    monkeypatch.setattr(youtube.settings, "youtube_api_key", FAKE_API_KEY)
+
+
+def _assert_credential_only_in_header(request: httpx.Request) -> None:
+    assert request.headers[CREDENTIAL_HEADER] == FAKE_API_KEY
+    assert FAKE_API_KEY not in str(request.url)
+
+
+@respx.mock
+def test_every_youtube_request_sends_the_credential_in_a_header_not_the_url(fake_youtube_api_key):
+    video_route = respx.get(url__startswith=VIDEO_API_HOST).mock(return_value=Response(200, json=_api_response_payload()))
+    playlist_route = respx.get(url__startswith=PLAYLIST_ITEMS_API_HOST).mock(return_value=Response(200, json={"items": []}))
+
+    youtube.fetch_youtube_metadata("https://youtube.com/watch?v=dQw4w9WgXcQ")
+    youtube.fetch_video_titles_and_channels(["dQw4w9WgXcQ"])
+    youtube.fetch_video_durations(["dQw4w9WgXcQ"])
+    youtube.fetch_playlist_video_ids("PLsample")
+
+    sent_requests = [call.request for call in [*video_route.calls, *playlist_route.calls]]
+    assert len(sent_requests) == 4
+    for sent_request in sent_requests:
+        _assert_credential_only_in_header(sent_request)
+
+
+@respx.mock
+def test_a_quota_failure_leaks_the_credential_into_no_exception_text_log_record_or_error_event(
+    fake_youtube_api_key, mocker, caplog
+):
+    respx.get(url__startswith=VIDEO_API_HOST).mock(return_value=Response(FORBIDDEN_STATUS, json={"error": "quota"}))
+    captured_errors: list[BaseException] = []
+    mocker.patch("app.observability.error_reporting.sentry_sdk.capture_exception", side_effect=captured_errors.append)
+
+    with caplog.at_level(logging.ERROR):
+        youtube.fetch_youtube_metadata("https://youtube.com/watch?v=dQw4w9WgXcQ")
+
+    (captured_error,) = captured_errors
+    formatted_exception = "".join(
+        traceback.format_exception(type(captured_error), captured_error, captured_error.__traceback__)
+    )
+    assert FAKE_API_KEY not in formatted_exception
+    (error_record,) = [record for record in caplog.records if record.exc_info]
+    assert FAKE_API_KEY not in JsonLineFormatter().format(error_record)
+    redacted_record = redact_log_record(error_record)
+    assert FAKE_API_KEY not in repr(vars(redacted_record))
+    sentry_event, _hint = event_from_exception(error_record.exc_info)
+    assert FAKE_API_KEY not in json.dumps(scrub_event(sentry_event, {}))
+    assert FAKE_API_KEY not in caplog.text

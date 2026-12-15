@@ -306,6 +306,44 @@ class GroupLifecycleIntegrationTest {
     }
 
     @Test
+    void theExpirySweepSeesAGroupOnlyWhileOneExists() {
+        assertThat(groupService.hasGroups()).isFalse();
+        User admin = persistUser("has-groups-admin");
+        authenticateAs(admin);
+        GroupDetailDTO created = groupService.createGroup(new CreateGroupRequest(null, null));
+        assertThat(groupService.hasGroups()).isTrue();
+
+        var group = groupRepository.findById(created.id()).orElseThrow();
+        group.setExpiresAt(Instant.now().minus(1, ChronoUnit.MINUTES));
+        groupRepository.save(group);
+        groupService.deleteExpiredGroups();
+
+        assertThat(groupService.hasGroups()).isFalse();
+    }
+
+    @Test
+    void theVoiceSweepStaysAwakeOnlyWhileADisconnectedMemberIsStillMarkedInVoice() {
+        User admin = persistUser("voice-pending-admin");
+        User voiceMember = persistUser("voice-pending-member");
+        authenticateAs(admin);
+        GroupDetailDTO created = groupService.createGroup(new CreateGroupRequest(null, null));
+        authenticateAs(voiceMember);
+        groupService.joinGroup(new JoinGroupRequest(created.inviteCode(), null, null, null));
+        groupService.joinVoice(created.id());
+        assertThat(groupService.hasVoiceMembersAwaitingGrace()).isFalse();
+
+        groupService.disconnect(created.id());
+        assertThat(groupService.hasVoiceMembersAwaitingGrace()).isTrue();
+
+        Member stale = memberRepository.findByUser(voiceMember).orElseThrow();
+        stale.setDisconnectedAt(Instant.now().minus(3, ChronoUnit.MINUTES));
+        memberRepository.save(stale);
+        groupService.dropStaleVoicePresence();
+
+        assertThat(groupService.hasVoiceMembersAwaitingGrace()).isFalse();
+    }
+
+    @Test
     void creatingAGroupWithReplaceCurrentGroupLeavesThePreviousGroupAndPromotesTheNextMember() {
         User firstAdmin = persistUser("replace-create-admin");
         User secondMember = persistUser("replace-create-second");

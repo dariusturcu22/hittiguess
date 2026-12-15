@@ -42,6 +42,8 @@ vi.mock("next/navigation", () => ({
 const routerPush = vi.hoisted(() => vi.fn());
 const createGroupMutate = vi.hoisted(() => vi.fn());
 const joinGroupMutate = vi.hoisted(() => vi.fn());
+const removeQueries = vi.hoisted(() => vi.fn());
+const setQueryData = vi.hoisted(() => vi.fn());
 
 vi.mock("next-themes", () => ({
   useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }),
@@ -51,12 +53,17 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
   return {
     ...actual,
-    useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+    useQueryClient: () => ({ invalidateQueries: vi.fn(), removeQueries, setQueryData }),
   };
 });
 
+vi.mock("@/hooks/generated/game-session/game-session", () => ({
+  getGetActiveSessionForGroupQueryKey: (groupId: number) => ["active-session", groupId],
+}));
+
 vi.mock("@/hooks/generated/group-management/group-management", () => ({
   getGetActiveMembershipQueryKey: () => ["active-membership"],
+  getGetGroupQueryKey: (groupId: number) => ["group", groupId],
   useCreateGroup: () => ({ mutate: createGroupMutate, isPending: false }),
   useLeaveGroup: () => ({ mutate: vi.fn(), isPending: false }),
   useJoinGroup: () => ({ mutate: joinGroupMutate, isPending: false }),
@@ -214,10 +221,13 @@ describe("AppSidebar lobby menu", () => {
     routerPush.mockReset();
     createGroupMutate.mockReset();
     joinGroupMutate.mockReset();
+    removeQueries.mockClear();
+    setQueryData.mockClear();
   });
 
-  it("joins a lobby by its code and opens it", () => {
-    joinGroupMutate.mockImplementation((_variables, options) => options?.onSuccess?.({ id: 12 }));
+  it("joins a lobby by its code, clears cached group and session state, and opens it", () => {
+    const joinedGroup = { id: 12, status: "OPEN", members: [] };
+    joinGroupMutate.mockImplementation((_variables, options) => options?.onSuccess?.(joinedGroup));
     renderSidebar();
 
     fireEvent.click(screen.getByTitle("Start or join a lobby"));
@@ -226,6 +236,9 @@ describe("AppSidebar lobby menu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Join lobby" }));
 
     expect(joinGroupMutate).toHaveBeenCalledWith({ data: { joinCode: "ABCD" } }, expect.anything());
+    expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["group", 12] });
+    expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["active-session", 12] });
+    expect(setQueryData).toHaveBeenCalledWith(["active-membership"], joinedGroup);
     expect(routerPush).toHaveBeenCalledWith("/groups/12");
   });
 
@@ -368,7 +381,8 @@ describe("AppSidebar on short screens", () => {
 
     expect(scrollArea.className).toContain("overflow-y-auto");
     expect(scrollArea.className).toContain("min-h-0");
-    expect(scrollArea.className).toContain("scrollbar-hidden");
+    expect(scrollArea.className).toContain("rail-scroll-area");
+    expect(scrollArea.className).not.toContain("scrollbar-hidden");
     expect(scrollArea).toContainElement(screen.getByTitle("Your playlists"));
     expect(scrollArea).toContainElement(screen.getByLabelText("Admin: Reports"));
     expect(scrollArea).not.toContainElement(screen.getByTitle("Open group lobby"));

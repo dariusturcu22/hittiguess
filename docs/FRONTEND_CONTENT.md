@@ -65,11 +65,11 @@ Next to Settings, every member sees the stored DJ mode and, in fixed mode, the f
 
 ### Game session / timeline (per player)
 
-Data: the active player's timeline (ordered cards showing artist, title, and year once revealed), whose turn it is, the DJ, each player's token count, and the current round phase (`playing`, `guess-lock-in`, `countdown`, `betting`, `reveal`, `scored`).
+Data: the active player's timeline (ordered cards showing artist, title, and year once revealed), whose turn it is, the DJ, each player's token count, the current round phase (`playing`, `guess-lock-in`, `countdown`, `betting`, `reveal`, `scored`), and the active difficulty tier in the header when the session started from a tier. Custom playlist sessions show the playlist name instead.
 
 Actions: drag-and-drop a card to place a guess (before, after, or between existing cards), lock in, submit an artist/title guess in a box available until lock-in (every player except the DJ), place a bet during the betting window if holding a token, and skip-betting.
 
-Feedback: a lock-in sound cue, a token-earned animation when the active player receives a new token, and a distinct animation for an incorrect guess (`GAME_DESIGN.md` defines the visual behavior).
+Feedback: a lock-in sound cue, a token-earned animation when the active player receives a new token, and a distinct animation for an incorrect guess (`GAME_DESIGN.md` defines the visual behavior). Rejected actions show the server reason in the feedback line. Lock-in, skip betting, and bets stay pending until the server answers or the round changes. A rejected guess restores the typed value. A staged bet retries when the connection returns and clears when the server rejects it.
 
 ### DJ view
 
@@ -82,6 +82,10 @@ Data: each voice member as a per-group avatar with name, a microphone speaking r
 ### Text chat overlay
 
 Data: message history for the group (sender's per-group display name, message body, timestamp), loaded on join, rendered oldest-first with the newest message at the bottom, times in 24-hour format, and one stable avatar color per sender. The panel scrolls to the newest message when opened and when a new message arrives, and holds the reader's position once they scroll up. Reconnecting refetches chat history. Actions: send a message (500-character limit, rate-limited to 5 per 10 seconds), toggle the overlay open or closed.
+
+### Reconnect banner
+
+Content: a short banner at the top of every app page with the text "Connection lost. Reconnecting." and a wifi-off icon. It shows only after a connection has stayed down for 2 seconds, so a page change or a brief drop shows nothing. It hides when every connection is back. It has no action and does not block the page. Screen readers hear it as a status message.
 
 ### Turn notification
 

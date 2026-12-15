@@ -300,7 +300,7 @@ class PlaylistServiceTest {
                 "Title", List.of("Artist"), List.of(), 2000, "abcdef", "high", "sources", "matched", "VERIFIED", RESOLVED_SITELINKS_COUNT, null, null);
         AiResponse response = new AiResponse(metadata, null, 0L, null, "SUCCESS", null, null);
         when(songMapper.toEntity(request)).thenReturn(newSong);
-        when(songMetadataService.resolveByYoutubeId(request.youtubeId())).thenReturn(response);
+        when(songMetadataService.findCachedPreview(request.youtubeId())).thenReturn(Optional.of(response));
         when(songRepository.save(newSong)).thenReturn(newSong);
         when(songMapper.toDTO(newSong)).thenReturn(null);
 
@@ -309,6 +309,23 @@ class PlaylistServiceTest {
         assertThat(newSong.getVerificationStatus()).isEqualTo(VerificationStatus.VERIFIED);
         assertThat(newSong.getConfidence()).isEqualTo("high");
         assertThat(newSong.getWikidataSitelinksCount()).isEqualTo(RESOLVED_SITELINKS_COUNT);
+    }
+
+    @Test
+    void createSongRunsNoNewLookupWhenTheConfirmedPreviewIsNoLongerCached() {
+        CreateSongRequest request = new CreateSongRequest(
+                "Artist", "Title", 2000, "dQw4w9WgXcQ", "abcdef", null, true);
+        Song newSong = new Song();
+        newSong.setId(SONG_ID);
+        when(songMapper.toEntity(request)).thenReturn(newSong);
+        when(songMetadataService.findCachedPreview(request.youtubeId())).thenReturn(Optional.empty());
+        when(songRepository.save(newSong)).thenReturn(newSong);
+        when(songMapper.toDTO(newSong)).thenReturn(null);
+
+        playlistService.createSong(PLAYLIST_ID, request);
+
+        verify(songMetadataService, never()).resolveByYoutubeId(any());
+        assertThat(newSong.getVerificationStatus()).isEqualTo(VerificationStatus.UNVERIFIED);
     }
 
     @Test
@@ -321,7 +338,7 @@ class PlaylistServiceTest {
                 "Original title", List.of("Artist"), List.of(), 2000, "abcdef", "high", "sources", "matched", "VERIFIED", null, null, null);
         AiResponse response = new AiResponse(metadata, null, 0L, null, "SUCCESS", null, null);
         when(songMapper.toEntity(request)).thenReturn(newSong);
-        when(songMetadataService.resolveByYoutubeId(request.youtubeId())).thenReturn(response);
+        when(songMetadataService.findCachedPreview(request.youtubeId())).thenReturn(Optional.of(response));
         when(songRepository.save(newSong)).thenReturn(newSong);
         when(songMapper.toDTO(newSong)).thenReturn(null);
 

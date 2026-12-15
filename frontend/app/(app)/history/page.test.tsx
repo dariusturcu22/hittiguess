@@ -57,6 +57,13 @@ describe("Game history", () => {
     render(<GameHistoryPage />);
     expect(screen.getByText("Loading game history")).toBeInTheDocument();
   });
+  it("uses a singular minute for a one-minute game", () => {
+    mocks.history.mockReturnValue({
+      data: { items: [{ ...summary, endedAt: "2026-10-09T10:01:00Z" }], total: 1 },
+    });
+    render(<GameHistoryPage />);
+    expect(screen.getByText(/1 minute$/)).toBeVisible();
+  });
   it("marks interruptions independently of winner flags", () => {
     mocks.history.mockReturnValue({ data: { items: [{ ...summary, endingReason: "INTERRUPTED" }], total: 1 } });
     render(<GameHistoryPage />);

@@ -19,13 +19,14 @@ export const TIMELINE_FOCUS_SELECTOR = "[data-timeline-focus]";
 interface GameplayTimelineProps {
   cards: PlayerCardDTO[];
   slots: Map<number, ReactNode>;
+  slotKeys?: Map<number, string>;
   tiltGapIndex?: number | null;
   focusKey?: string | null;
   isDimmed?: boolean;
   trackReference: RefObject<HTMLDivElement | null>;
 }
 
-export function GameplayTimeline({ cards, slots, tiltGapIndex = null, focusKey = null, isDimmed = false, trackReference }: GameplayTimelineProps) {
+export function GameplayTimeline({ cards, slots, slotKeys, tiltGapIndex = null, focusKey = null, isDimmed = false, trackReference }: GameplayTimelineProps) {
   const [scrollState, setScrollState] = useState({ canScrollBack: false, canScrollForward: false });
 
   const updateScrollState = useCallback(() => {
@@ -62,14 +63,14 @@ export function GameplayTimeline({ cards, slots, tiltGapIndex = null, focusKey =
 
   return <div className="relative w-full max-w-[1500px]">
     <div ref={trackReference} data-timeline-track="" onScroll={updateScrollState} className="w-full overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ maskImage: TIMELINE_EDGE_FADE, WebkitMaskImage: TIMELINE_EDGE_FADE }}>
-      <div className={`mx-auto flex w-max items-center gap-[18px] px-16 py-6 transition-[filter,opacity] duration-300 ${isDimmed ? "opacity-60 saturate-[0.55]" : ""}`}>
+      <div className={`mx-auto flex w-max items-center gap-[18px] px-16 py-6 transition-[filter,opacity] duration-300 [@media(max-height:780px)]:py-2 ${isDimmed ? "opacity-60 saturate-[0.55]" : ""}`}>
         {timelineEntries(cards).map((entry) => {
           if (entry.kind === "gap") {
             const slot = slots.get(entry.gapIndex);
-            return slot ? <div key={`gap-${entry.gapIndex}`} className="flex shrink-0 items-center justify-center">{slot}</div> : null;
+            return slot ? <div key={slotKeys?.get(entry.gapIndex) ?? `gap-${entry.gapIndex}`} className="flex shrink-0 items-center justify-center">{slot}</div> : null;
           }
           const tilt = tiltGapIndex === null ? null : cardTiltAwayFromGap(entry.cardIndex, tiltGapIndex);
-          return <div key={`card-${entry.card.songId}-${entry.cardIndex}`} data-timeline-card="" className="shrink-0 transition-transform duration-300 ease-out" style={tilt ? { transform: `translateX(${tilt.shiftPixels}px) rotate(${tilt.rotateDegrees}deg)` } : undefined}>
+          return <div key={`card-${entry.card.songId ?? `index-${entry.cardIndex}`}`} data-timeline-card="" className="shrink-0 transition-transform duration-300 ease-out" style={tilt ? { transform: `translateX(${tilt.shiftPixels}px) rotate(${tilt.rotateDegrees}deg)` } : undefined}>
             <SongCard artist={entry.card.artist} title={entry.card.title} year={entry.card.releaseYear} color={entry.card.color} />
           </div>;
         })}

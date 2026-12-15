@@ -14,7 +14,7 @@ Seeding is idempotent per account and updates a role only if it differs. The see
 
 ## Running on macOS
 
-Install JDK 25, Node, `uv`, and a Docker runtime (Docker Desktop or OrbStack). `make dev` and `make backend` select JDK 25 with `/usr/libexec/java_home`, which searches `/Library/Java/JavaVirtualMachines` and `~/Library/Java/JavaVirtualMachines`. Homebrew `openjdk@25` is keg-only and needs a symlink in one of those directories:
+Install JDK 25, Node, `uv` with Python 3.13 (the version of the AI image and of CI), and a Docker runtime (Docker Desktop or OrbStack). `make dev` and `make backend` select JDK 25 with `/usr/libexec/java_home`, which searches `/Library/Java/JavaVirtualMachines` and `~/Library/Java/JavaVirtualMachines`. Homebrew `openjdk@25` is keg-only and needs a symlink in one of those directories:
 
 ```
 mkdir -p ~/Library/Java/JavaVirtualMachines
@@ -81,6 +81,10 @@ Run `python scripts/archive_completed_tasks.py` before opening a pull request th
 ## Local stage pipeline
 
 Admin backfill and patient rechecks run through persisted stage queues. Stage concurrency settings, polling intervals, and `PIPELINE_YOUTUBE_RESERVE_UNITS` control the pipeline; `PIPELINE_STAGES_ENABLED` is ignored. The admin queue page is `/admin/backfill-queue`.
+
+## Idle-aware jobs and readiness
+
+Core jobs that query the database wait for in-process signals and check the database once per idle interval otherwise. `scheduling.idle-interval-seconds` (default 1800) sets the shared boundary for the embedding, research delivery, group expiry, voice presence, and pipeline stage jobs. `health.readiness.cache-seconds` (default 1800) sets how long a reachable readiness result stays cached. Active intervals use `catalog.embedding.interval-seconds`, `research.delivery.interval-seconds`, `group.expiry.sweep-interval-seconds`, and `group.voice.sweep-interval-seconds`. An idle value shorter than an active interval fails startup. The datasource pool uses Hikari `max-lifetime=0` and `minimum-idle=0`, so idle connections are not replaced on a timer.
 
 ## Management port
 

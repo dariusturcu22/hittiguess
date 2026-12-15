@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/shadcn/button";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { useGameHistoryDetail, gameModeLabel, gameDurationMinutes, INTERRUPTED_GAME } from "@/hooks/game-history";
+import { pluralize } from "@/lib/pluralize";
 
 const PLAYER_LEFT = "LEFT";
 const TARGET_REACHED = "TARGET_REACHED";
@@ -20,7 +21,7 @@ export default function GameHistoryDetailPage({ params }: { params: Promise<{ su
     {history.isError || !validId ? <div role="alert" className="mt-6"><p>This game is unavailable or was not played by your account.</p>{validId ? <Button className="mt-3" onClick={() => void history.refetch()}>Retry</Button> : null}</div> : null}
     {summary ? <>
       <h1 className="mt-5 font-display text-[28px]">{summary.groupName}</h1>
-      <p className="mt-3 text-muted-foreground">{new Date(summary.endedAt).toLocaleDateString()} · {gameDurationMinutes(summary)} minutes · {gameModeLabel(summary)} · Target: {summary.winTargetCards} cards</p>
+      <p className="mt-3 text-muted-foreground">{new Date(summary.endedAt).toLocaleDateString()} · {pluralize(gameDurationMinutes(summary), "minute")} · {gameModeLabel(summary)} · Target: {pluralize(summary.winTargetCards, "card")}</p>
       <section className="mt-6 rounded-[18px] border-2 border-border bg-card p-6">
         <h2 className="font-display text-lg">Final standings</h2>
         <p className="mt-3 text-sm text-muted-foreground">Placements, titles, artists, and bets show successes / attempts.</p>

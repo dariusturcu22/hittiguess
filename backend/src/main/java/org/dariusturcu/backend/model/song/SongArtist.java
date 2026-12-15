@@ -1,10 +1,12 @@
 package org.dariusturcu.backend.model.song;
 
+import org.dariusturcu.backend.scheduling.SongChangeWakeListener;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
 @Entity
+@EntityListeners(SongChangeWakeListener.class)
 @Getter
 @Setter
 @Table(name = "song_artists")

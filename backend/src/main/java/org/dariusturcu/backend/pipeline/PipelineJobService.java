@@ -261,6 +261,11 @@ public class PipelineJobService {
         });
     }
 
+    /** Tells the embedding scheduler that a song write may have queued embedding work. */
+    public void signalEmbeddingWork() {
+        wakeUps.wake(PipelineStage.EMBEDDING);
+    }
+
     public int bump(long runId) {
         return inTransaction(() -> repository.raisePriorityAboveWaiting(runId, clock.instant()));
     }

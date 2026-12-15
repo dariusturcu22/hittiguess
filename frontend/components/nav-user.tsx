@@ -82,7 +82,7 @@ export function NavUser() {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        className="w-[290px] overflow-hidden rounded-[18px] border-[3px] border-border-strong bg-card p-0 shadow-lg"
+        className="w-[min(290px,calc(100vw-96px))] overflow-hidden rounded-[18px] border-[3px] border-border-strong bg-card p-0 shadow-lg"
         side="right"
         align="end"
         sideOffset={12}

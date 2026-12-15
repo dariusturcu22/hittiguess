@@ -73,10 +73,11 @@ export default function AccountSettingsPage() {
 
   const { data: currentUser, isLoading: isUserLoading } = useGetCurrentUser();
 
-  const [usernameInput, setUsernameInput] = React.useState("");
-  const [emailInput, setEmailInput] = React.useState("");
+  const [usernameDraft, setUsernameDraft] = React.useState<string | null>(null);
+  const [emailDraft, setEmailDraft] = React.useState<string | null>(null);
+  const usernameInput = usernameDraft ?? currentUser?.username ?? "";
+  const emailInput = emailDraft ?? currentUser?.email ?? "";
   const [emailChangePasswordInput, setEmailChangePasswordInput] = React.useState("");
-  const [hasInitializedForm, setHasInitializedForm] = React.useState(false);
 
   const [profileErrorMessage, setProfileErrorMessage] = React.useState<string | null>(null);
   const [profileSuccessMessage, setProfileSuccessMessage] = React.useState<string | null>(null);
@@ -100,14 +101,6 @@ export default function AccountSettingsPage() {
   const [disablePasswordInput, setDisablePasswordInput] = React.useState("");
   const [disableCodeInput, setDisableCodeInput] = React.useState("");
   const [disableErrorMessage, setDisableErrorMessage] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (currentUser && !hasInitializedForm) {
-      setUsernameInput(currentUser.username ?? "");
-      setEmailInput(currentUser.email ?? "");
-      setHasInitializedForm(true);
-    }
-  }, [currentUser, hasInitializedForm]);
 
   const updateProfileMutation = useUpdateUser();
   const deleteUserMutation = useDeleteUser();
@@ -166,8 +159,9 @@ export default function AccountSettingsPage() {
             : "Profile updated successfully.";
           setProfileSuccessMessage(successMessage);
           toast.success(successMessage);
+          setUsernameDraft(null);
           if (isEmailChanged) {
-            setEmailInput(currentUser?.email ?? "");
+            setEmailDraft(null);
             setEmailChangePasswordInput("");
           }
           void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
@@ -389,7 +383,7 @@ export default function AccountSettingsPage() {
                 type="text"
                 disabled={isUserLoading || updateProfileMutation.isPending}
                 value={usernameInput}
-                onChange={(event) => setUsernameInput(event.target.value)}
+                onChange={(event) => setUsernameDraft(event.target.value)}
                 className="w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-primary"
                 required
               />
@@ -404,7 +398,7 @@ export default function AccountSettingsPage() {
                 type="email"
                 disabled={isUserLoading || updateProfileMutation.isPending || isEmailManagedByProvider}
                 value={emailInput}
-                onChange={(event) => setEmailInput(event.target.value)}
+                onChange={(event) => setEmailDraft(event.target.value)}
                 className="w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-primary"
                 required
               />
@@ -788,7 +782,7 @@ export default function AccountSettingsPage() {
             )}
           </div>
 
-          <AlertDialogFooter className="flex flex-row justify-end gap-2">
+          <AlertDialogFooter className="gap-2 sm:flex-row sm:justify-end">
             <AlertDialogCancel
               disabled={deleteUserMutation.isPending}
               onClick={() => setIsDeleteDialogOpen(false)}

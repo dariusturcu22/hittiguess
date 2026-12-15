@@ -31,7 +31,6 @@ import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.repository.RoundRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.repository.StoredSessionResultsRepository;
-import org.dariusturcu.backend.scheduling.GameSessionScheduler;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.websocket.SessionBroadcastEvent;
 import org.dariusturcu.backend.websocket.SessionEventType;
@@ -102,8 +101,6 @@ class GameSessionAudioPauseTest {
     @Mock
     private DifficultyTunedSongSelector difficultySelector;
     @Mock
-    private GameSessionScheduler gameSessionScheduler;
-    @Mock
     private ApplicationEventPublisher eventPublisher;
     @Mock
     private StoredSessionResultsRepository storedSessionResultsRepository;
@@ -119,7 +116,7 @@ class GameSessionAudioPauseTest {
                 groupRepository, songRepository, playlistRepository, groupService, playlistAccessService,
                 playlistExpansionService, difficultySelector, sessionMapper,
                 new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build()),
-                gameSessionScheduler, eventPublisher, new GameSongList(new Random(1L)), new PlacementPreviewGate());
+                eventPublisher, new GameSongList(new Random(1L)), new PlacementPreviewGate());
         ReflectionTestUtils.setField(gameSessionService, "self", gameSessionService);
         lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(playerRepository.save(any(Player.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -252,12 +249,41 @@ class GameSessionAudioPauseTest {
 
         assertThat(session.getPausedAt()).isNull();
         assertThat(round.getPlacementEndsAt()).isAfter(Instant.now().plus(RoundTiming.PLACEMENT_WINDOW).minusSeconds(5));
-        verify(gameSessionScheduler).scheduleAt(any(Instant.class), any(Runnable.class));
         assertThat(publishedSessionEvents()).containsExactly(SessionEventType.SESSION_RESUMED);
     }
 
     @Test
-    void theBettingWindowTimerFromBeforeAPauseDoesNotRevealEarlyAfterTheResume() {
+    void aResumeRestartsTheDisconnectClockOfAnActivePlayerWhoIsStillAway() {
+        GameSession session = session(DjMode.ROTATING);
+        Player active = player(session, 1L, 0, AudioCheckStatus.OK);
+        Player dj = player(session, 2L, 1, AudioCheckStatus.TESTING);
+        Round round = round(session, active, dj);
+        Instant originalDisconnect = Instant.now().minusSeconds(300);
+        active.setConnected(false);
+        active.setDisconnectedAt(originalDisconnect);
+        session.setPausedAt(Instant.now().minusSeconds(60));
+
+        gameSessionService.reportPlayerAudioStatus(SESSION_ID, dj.getUser().getId(), AudioCheckStatus.OK);
+
+        assertThat(active.getDisconnectedAt()).isAfter(originalDisconnect);
+        assertThat(round.getPlacementEndsAt().minus(RoundTiming.PLACEMENT_WINDOW)).isEqualTo(active.getDisconnectedAt());
+    }
+
+    @Test
+    void aResumeLeavesAConnectedActivePlayerWithoutADisconnectMark() {
+        GameSession session = session(DjMode.ROTATING);
+        Player active = player(session, 1L, 0, AudioCheckStatus.OK);
+        Player dj = player(session, 2L, 1, AudioCheckStatus.TESTING);
+        round(session, active, dj);
+        session.setPausedAt(Instant.now().minusSeconds(60));
+
+        gameSessionService.reportPlayerAudioStatus(SESSION_ID, dj.getUser().getId(), AudioCheckStatus.OK);
+
+        assertThat(active.getDisconnectedAt()).isNull();
+    }
+
+    @Test
+    void aRevealFromBeforeAPauseDoesNotRevealEarlyAfterTheResume() {
         GameSession session = session(DjMode.ROTATING);
         Player active = player(session, 1L, 0, AudioCheckStatus.OK);
         Player dj = player(session, 2L, 1, AudioCheckStatus.TESTING);
@@ -270,15 +296,15 @@ class GameSessionAudioPauseTest {
         session.setPausedAt(Instant.now().minusSeconds(5));
 
         gameSessionService.reportPlayerAudioStatus(SESSION_ID, dj.getUser().getId(), AudioCheckStatus.OK);
-        ArgumentCaptor<Runnable> restartedTimer = ArgumentCaptor.forClass(Runnable.class);
-        verify(gameSessionScheduler).scheduleAt(eq(round.getBettingWindowEndsAt()), restartedTimer.capture());
+        Instant restartedWindowEndsAt = round.getBettingWindowEndsAt();
+        assertThat(restartedWindowEndsAt).isAfter(originalWindowEndsAt);
 
         gameSessionService.revealEffect(ROUND_ID, originalWindowEndsAt);
 
         assertThat(round.getStatus()).isEqualTo(RoundStatus.BETTING);
         assertThat(round.getRevealedAt()).isNull();
 
-        restartedTimer.getValue().run();
+        gameSessionService.revealEffect(ROUND_ID, restartedWindowEndsAt);
 
         assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
     }
@@ -383,15 +409,13 @@ class GameSessionAudioPauseTest {
 
         when(playerRepository.findById(dj.getId())).thenReturn(Optional.of(dj));
 
-        ArgumentCaptor<Runnable> scheduledEffect = ArgumentCaptor.forClass(Runnable.class);
         gameSessionService.disconnectPlayer(SESSION_ID, dj.getUser().getId());
 
         assertThat(dj.isConnected()).isFalse();
         assertThat(dj.getDisconnectedAt()).isNotNull();
         assertThat(session.getPausedAt()).isNull();
 
-        verify(gameSessionScheduler).scheduleAfter(eq(GameSessionService.DJ_DISCONNECT_GRACE), scheduledEffect.capture());
-        scheduledEffect.getValue().run();
+        gameSessionService.djDisconnectTimeoutEffect(dj.getId(), dj.getDisconnectedAt());
 
         assertThat(dj.getAudioStatus()).isEqualTo(AudioCheckStatus.NOT_SHARED);
         assertThat(session.getPausedAt()).isNotNull();
@@ -407,16 +431,14 @@ class GameSessionAudioPauseTest {
 
         when(playerRepository.findById(dj.getId())).thenReturn(Optional.of(dj));
 
-        ArgumentCaptor<Runnable> scheduledEffect = ArgumentCaptor.forClass(Runnable.class);
         gameSessionService.disconnectPlayer(SESSION_ID, dj.getUser().getId());
-
-        verify(gameSessionScheduler).scheduleAfter(eq(GameSessionService.DJ_DISCONNECT_GRACE), scheduledEffect.capture());
+        Instant disconnectedAt = dj.getDisconnectedAt();
 
         gameSessionService.reconnectPlayer(SESSION_ID, dj.getUser().getId());
         assertThat(dj.isConnected()).isTrue();
         assertThat(dj.getDisconnectedAt()).isNull();
 
-        scheduledEffect.getValue().run();
+        gameSessionService.djDisconnectTimeoutEffect(dj.getId(), disconnectedAt);
 
         assertThat(dj.getAudioStatus()).isEqualTo(AudioCheckStatus.OK);
         assertThat(session.getPausedAt()).isNull();
@@ -424,7 +446,7 @@ class GameSessionAudioPauseTest {
     }
 
     @Test
-    void aDisconnectedNonDjInAFixedGameDoesNotScheduleADjGraceTimer() {
+    void theDjGraceTransitionDoesNothingForADisconnectedNonDjInAFixedGame() {
         GameSession session = session(DjMode.FIXED);
         Player active = player(session, 1L, 0, null);
         Player fixedDj = player(session, 2L, 1, AudioCheckStatus.OK);
@@ -432,8 +454,10 @@ class GameSessionAudioPauseTest {
         round(session, active, fixedDj);
 
         gameSessionService.disconnectPlayer(SESSION_ID, active.getUser().getId());
+        gameSessionService.djDisconnectTimeoutEffect(active.getId(), active.getDisconnectedAt());
 
-        verify(gameSessionScheduler, never()).scheduleAfter(eq(GameSessionService.DJ_DISCONNECT_GRACE), any());
+        assertThat(active.getAudioStatus()).isNull();
+        assertThat(session.getPausedAt()).isNull();
     }
 
     @Test
@@ -518,10 +542,8 @@ class GameSessionAudioPauseTest {
 
         when(playerRepository.findById(dj.getId())).thenReturn(Optional.of(dj));
 
-        ArgumentCaptor<Runnable> scheduledEffect = ArgumentCaptor.forClass(Runnable.class);
         gameSessionService.disconnectPlayer(SESSION_ID, dj.getUser().getId());
-        verify(gameSessionScheduler).scheduleAfter(eq(GameSessionService.DJ_DISCONNECT_GRACE), scheduledEffect.capture());
-        scheduledEffect.getValue().run();
+        gameSessionService.djDisconnectTimeoutEffect(dj.getId(), dj.getDisconnectedAt());
 
         assertThat(dj.getAudioStatus()).isEqualTo(AudioCheckStatus.NOT_SHARED);
         assertThat(dj.getAudioCaptureId()).isNull();

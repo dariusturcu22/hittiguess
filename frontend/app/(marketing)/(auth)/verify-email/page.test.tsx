@@ -10,8 +10,10 @@ vi.mock("next/link", () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
+let verifySearchParams = new URLSearchParams("token=verify-token");
+
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams("token=verify-token"),
+  useSearchParams: () => verifySearchParams,
 }));
 
 vi.mock("@/hooks/generated/authentication-management/authentication-management", () => ({
@@ -20,6 +22,7 @@ vi.mock("@/hooks/generated/authentication-management/authentication-management",
 
 describe("VerifyEmailPage", () => {
   beforeEach(() => {
+    verifySearchParams = new URLSearchParams("token=verify-token");
     verifyMutate.mockReset();
     verifyMutate.mockImplementation((_args, options) => options?.onSuccess?.());
   });
@@ -32,5 +35,15 @@ describe("VerifyEmailPage", () => {
       expect.anything(),
     );
     await waitFor(() => expect(screen.getByText("Email verified")).toBeVisible());
+  });
+
+  it("shows the link expired heading, not Verifying, when the link has no token", () => {
+    verifySearchParams = new URLSearchParams();
+
+    render(<VerifyEmailPage />);
+
+    expect(screen.getByRole("heading", { name: "Link expired" })).toBeVisible();
+    expect(screen.queryByText("Verifying...")).toBeNull();
+    expect(verifyMutate).not.toHaveBeenCalled();
   });
 });

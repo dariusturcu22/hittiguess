@@ -11,7 +11,7 @@ import { useGetCurrentUser } from "@/hooks/generated/user-management/user-manage
 import { useGameSessionRealtime } from "@/hooks/use-game-session-realtime";
 import { useTurnSound } from "@/hooks/use-turn-sound";
 import { NOT_SHARED_STATUS, OK_STATUS, reportSessionAudioStatusOnUnload } from "@/lib/audio-check";
-import { AWAITING_PLACEMENT_STATUS, BETTING_STATUS, COUNTDOWN_STATUS, REVEALED_STATUS, SCORED_STATUS, secondsUntil } from "@/lib/gameplay-round";
+import { AWAITING_PLACEMENT_STATUS, BETTING_STATUS, COUNTDOWN_STATUS, phaseDeadline, REVEALED_STATUS, SCORED_STATUS, secondsUntil } from "@/lib/gameplay-round";
 import { getSongCaptureId, getSongCaptureStream, subscribeSongCapture } from "@/lib/song-capture";
 import type { RoundDTO } from "@/hooks/models/roundDTO";
 import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
@@ -24,17 +24,6 @@ const CLOCK_INTERVAL_MILLISECONDS = 1_000;
 function recordSessionClockOffset(session: GameSessionDTO): GameSessionDTO {
   recordServerTime(session.currentRound?.serverTime);
   return session;
-}
-
-export function phaseDeadline(round: RoundDTO | undefined): string | undefined {
-  switch (round?.status) {
-    case AWAITING_PLACEMENT_STATUS: return round.placementEndsAt;
-    case COUNTDOWN_STATUS: return round.countdownEndsAt;
-    case BETTING_STATUS: return round.bettingWindowEndsAt;
-    case REVEALED_STATUS:
-    case SCORED_STATUS: return round.nextRoundStartsAt;
-    default: return undefined;
-  }
 }
 
 function phaseDescription(round: RoundDTO | undefined, playerName: string): string {

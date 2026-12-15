@@ -433,6 +433,7 @@ Decision: split each round timer (3-5 second lock-in countdown, 15-second bettin
 - `disconnectPlayer` schedules `turnTimeoutEffect` mid-turn.
 - `checkAutoAbandonEffect` schedules when every player is disconnected.
 `SchedulingConfig` adds a `ThreadPoolTaskScheduler` bean, which `GroupExpirySweeper`'s `@Scheduled` job also uses.
+The timer scheduling in this entry is replaced by the 2026-12-15 entry on the deadline dispatcher. The effect methods stay.
 
 Betting concurrency uses an atomic `UPDATE` (`RoundRepository.tryAcceptBet` setting `bettor_player_id` `WHERE bettor_player_id IS NULL`) serialized by Postgres row locks instead of `SELECT ... FOR UPDATE`. `PlayerRepository.deductToken` runs only after the bet succeeds.
 
@@ -1420,22 +1421,6 @@ Why: guided setup preserves recovery codes up front, disabling proves account ow
 
 ---
 
-## 2026-10-31 | Load test harness, container resource sizing, and active-game admission limit
-
-Decision: `scripts/loadtest/run_loadtest.py` simulates `N` concurrent 4-8 player games end to end (registration, invites, STOMP, WebRTC voice/song signaling, audio check, placements, betting). Core limits concurrent games via `game.session.max-active-games` (default 50, `MAX_ACTIVE_GAMES`), returning HTTP 503 (`"Server is at maximum game capacity. Please try again shortly."`) at audio check or game start when full. `scripts/azure/create-container-apps.ps1` allocates 1.0 vCPU / 2.0 GiB RAM to Core and 0.5 vCPU / 1.0 GiB RAM to AI.
-
-Why: capping active games at 50 keeps Core heap under 1.5 GiB to avoid GC pauses on timers and signaling.
-
----
-
-## 2026-10-31 | Default tiered JIT compilation and always-on Azure Container App replicas
-
-Decision: remove `-XX:TieredStopAtLevel=1` from `backend/Dockerfile` to restore default Tiered Compilation (C1 + C2), and set `$MinReplicas = 1` for Core and AI in `scripts/azure/create-container-apps.ps1`.
-
-Why: always-on replicas absorb startup once at deploy (required anyway for process-local game/STOMP state), while C2 lowers p95/p99 latency and CPU on STOMP, Jackson, and JWT paths within the 2.0 GiB budget.
-
----
-
 ## 2026-10-31 | Production deployment smoke test script and AI reachability check
 
 Decision: `scripts/smoke-test-production.sh` checks production (`https://api.hittiguess.com` and `https://www.hittiguess.com`) for unauthenticated Core probes (`/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`), `/api/enums/countries`, TLS `/ws` STOMP handshake, proxy redirects (`/playlists` 307 to `/login` without `session_hint`, 200 with it), and `AiServiceHealthIndicator`.
@@ -1652,3 +1637,190 @@ Why: browser capture streams live in one tab, so opening a second tab or device 
 Decision: `SessionMapper.toRoundDTO` sets `RoundDTO.placementCorrect` only when the round status is `REVEALED` or `SCORED`. Before that it is null in the `GUESS_LOCKED` event, in later round events, and in `GET /api/sessions/{id}`. The server still stores the value at lock-in and uses it for scoring. `placedPosition` stays public from lock-in because bets target gaps relative to it.
 
 Why: the result is part of the reveal, like the song title, artist, and year. All round payloads go through one mapper, so one rule covers every path.
+
+---
+
+
+
+## 2026-12-15 | Credentials are redacted from logs and error reports (S-H2)
+
+Decision: the AI service sends the YouTube API credential in the `X-Goog-Api-Key` request header. The URL builders in `ai/app/metadata/sources/util.py` take no credential, and `_youtube_get` adds the header to every YouTube call. `app/observability/redaction.py` holds one redaction function for credential-bearing query parameters. `SecretRedactionFilter` returns a redacted copy of each record for the OTLP handler, with the exception type, message, and stack trace as redacted attributes. The stdout `JsonLineFormatter` redacts the message and the exception text. `init_sentry` passes `before_send` and `before_send_transaction` hooks that redact every string in an event.
+
+Why: HTTP client errors carry the full request URL in their text, and the OTLP handler exports exception text and stack traces from `exc_info`. A header keeps the credential out of exception text. The redaction layers cover credentials that still appear in URLs, messages, or stack data.
+
+---
+
+## 2026-12-15 | Dependencies move to current patch releases (S-H3, A-H8, A-L5, A-L6)
+
+Decision: the core service runs Spring Boot 4.1.3. Bucket4j comes from `com.bucket4j:bucket4j_jdk17-core` 8.23.0, the maintained artifact for Java 17 and later. The package name `io.github.bucket4j` and the API stay the same. Other core libraries, the frontend packages, and `ai/uv.lock` move to the newest releases inside their current major version. `npm audit --omit=dev` reports no finding. The AI lock keeps `sentry-sdk` below 3 and `python-dateutil` below 3 until a major upgrade is planned. CI runs the AI tests on Python 3.13, the version of `ai/Dockerfile`. The lint rule `react-hooks/set-state-in-effect` reports warnings until the direct setState effects are reworked; see the 2026-12-15 entry on direct setState effects.
+
+Why: patch releases carry dependency fixes with no code change. The old Bucket4j artifact receives no releases. A CI Python version that differs from the image can hide failures that only occur in production.
+
+---
+
+## 2026-12-15 | Realtime events carry snapshots and clients write them into the cache (F1, A-H5, F17)
+
+Decision: group events carry the whole `GroupDetailDTO`, and session round events carry the whole `GameSessionDTO` in a new `session` field next to the changed `RoundDTO` payload. `SessionMapper.toSnapshotDTO` builds it from the same round mapping as the REST read. The frontend writes snapshots with `setQueryData` after cancelling older requests for the same key. Chat events add one message to the cached history, capped at 50. REST serves the first load and one refetch after each socket connect. All callers of `useGroupRealtime` share one socket for each group, a loading screen opens none, and the chat list follows the newest message id.
+
+Why: every event made every client refetch the group, the active membership, the session, and the guess state, so each added player raised the request count of every other player past the limit of 60 requests a minute. A snapshot already existed on group events and was dropped by the client. The guess state is per player and the link-out is for the DJ, so both stay on REST and refetch once per round change.
+
+---
+
+## 2026-12-15 | One deadline dispatcher runs every game transition and retries until it commits (A-H3, A-M12)
+
+Decision: `DeadlineDispatcher` replaces `GameSessionScheduler` and the three copies of timer logic in `GameSessionService` (inline scheduling, `restartRoundTimer`, and `rescheduleRoundTimer`). The database holds every deadline. `GameDeadlineReader` derives the pending transitions from the stored round fields, `players.disconnected_at`, and `game_sessions.zero_connected_since`, with no schema change. The dispatcher runs each due transition through the existing effect methods and plans the next pass at the earliest deadline ahead. A transition that throws stays due in the database, so the next pass after `game.deadlines.retry-interval-millis` (default 2000) runs it again until it commits.
+- The dispatcher extends `IdleAwareJob`. Round, player, and session commits wake it through `GameActivityWakeListener` and `AfterCommit`. With no running game it sleeps until the shared idle boundary. `GameSessionRecoveryListener` starts it after startup recovery, so its first pass reads recovered state.
+- Resume and recovery write fresh deadlines instead of scheduling timers. A resume moves a disconnected active player's `disconnectedAt` to the resume time, and recovery sets `disconnectedAt` to the recovery time for every player who has not left. The turn timeout applies only when the disconnect happened after the turn started, as before.
+- `checkAutoAbandonEffect` takes the `zeroConnectedSince` it was read with and does nothing when the stored value differs.
+- The dispatcher plans its passes on `gameDeadlineTaskScheduler`. The group, voice, and research sweeps and `@Scheduled` jobs stay on `taskScheduler`.
+
+Why: a transition that threw once was never run again, so the game stayed in countdown, betting, or reveal until the core restarted. Three copies of the timer logic had to agree on every deadline. Reading deadlines from the database makes a retry, a restart, and a resume the same code path. A shared pool let a slow sweep delay a game transition.
+
+---
+
+## 2026-12-15 | One realtime transport refreshes the login before each reconnect (A-H4, F10, F11, F19)
+
+Decision: every frontend socket comes from `createRealtimeTransport`. It refreshes the login through the shared `refreshLoginOnce` request in `beforeConnect` before each reconnect, skips the refresh on the first attempt, backs off from 3 to 30 seconds, restores subscriptions on connect, and runs resync listeners on connect and when the page becomes visible. `useGameSessionRealtime` also refetches when a phase deadline passes with no event and sends the last placement preview again on connect. `RealtimeReconnectBanner` shows while any socket stays down for 2 seconds. `createPeerAudioMesh` replaces the duplicated peer logic of `useVoiceMesh` and `useSongMesh`, closes its socket on cleanup, and sends no offer until the relay credentials query has settled. The hooks keep one transport each, not one socket for the whole tab.
+
+Why: the handshake reads the 15-minute access token cookie, and nothing refreshed it, so a phone sleep or a deploy left the socket failing every 3 seconds with no event to trigger a refresh. A dropped socket froze timers because nothing refetched. The song hook never closed its socket, so each visit left a live client. Song offers went out before the relay credentials loaded and waited 8 seconds for a retry. Group presence counts the sockets that subscribe to the membership topic, so merging all hooks into one socket would keep a member present after the group page closed. The interceptor and the transport share one refresh request, because a rotated refresh token would fail a second request that runs at the same time.
+
+---
+
+## 2026-12-15 | The session page shows only data of the current round (F6, F7)
+
+Decision: the page uses a link-out only when its `roundId` equals the current round id. `useGameSessionRealtime` refetches the link-out only for an unrevealed round whose link-out is not cached, on round or DJ events and after a resync, and it waits for the session refetch before it decides. Timeline cards key on `songId`. `timelineBeforeScoredCard` removes the scored card from the active player's timeline only when the card at `placedPosition` has the revealed title, artist, and year.
+
+Why: a DJ who held an earlier round kept that song on the card and the YouTube link until the refetch returned. A resync asked for the link-out at the same time as the session, and the server refuses the link-out after the reveal with 409. The removal by position alone dropped a card the player already owned whenever the scored timeline had not arrived. Index keys remounted every card after an inserted card.
+
+---
+
+## 2026-12-15 | Leaving a game leaves the group, and rejoining clears cached session state
+
+Decision: `POST /api/sessions/{sessionId}/leave` removes the player from the session and the group membership in one transaction. The frontend sends only that request, clears the active membership, session, and group query state, and suppresses the ended-session results redirect after the player chooses to leave. A missing session without loaded session data never redirects to the active group's results. Joining by code or invite clears cached group and active session entries and writes the returned group into the active membership cache. The voice sidebar sends the audio capability report only after the active group's member list includes the current user. `GameSessionDTO` carries `difficultyTier`, and the session header shows the tier label instead of group playlists when it is present. `PlaylistService` confirmation uses only the cached preview and performs no AI lookup inside the add-song transaction.
+
+Why: the separate leave-group call failed after the session left, the 404 redirect sent abandoned players to an earlier game's results, and cached locked group and session entries sent rejoined players back into the old session instead of the next audio check. An invite join reported capability before the member row existed, which returned 403. A second lookup inside the open transaction held a database connection while the AI service ran.
+
+---
+
+## 2026-12-15 | Pipeline stage idle polls follow the shared idle boundary (A-B1 follow-up)
+
+Decision: `PipelineStageDispatcher` reads the database at the next shared idle boundary from `IdleSchedule` using `scheduling.idle-interval-seconds` (default 1800). Its ordinary 5-second poll stays in memory while idle and makes no database query before that boundary. A committed wake-up still starts work immediately, and the next poll after a wake-up reads the due work. `IdleAwareJob` stays the base of `SongEmbeddingScheduler`, `ResearchProcessingScheduler` (delivery), `GroupExpirySweeper`, `VoicePresenceSweeper`, and `DeadlineDispatcher`. The boundary is a multiple of `scheduling.idle-interval-seconds` on the clock, so every idle job, the pipeline dispatcher, and the readiness check wake a suspended database together. Signals fire after commit: JPA entity listeners on `Song`, `SongArtist`, `Group`, and `Member`, an enqueue in `SongResearchService`, an admin song edit, and stage wake-ups. An empty embedding pass plans a wake at the earliest `available_at` of a queued row. `PublicHealthController` caches a reachable readiness result until the next idle boundary (`health.readiness.cache-seconds`, default 1800) and an unreachable result for 5 seconds; liveness never queries the database. The core datasource sets Hikari `max-lifetime=0` and `minimum-idle=0` so pool maintenance does not retire and reopen idle connections between boundaries.
+
+Why: the pipeline dispatcher kept its own 10-minute idle poll on its own phase, so a suspended database could wake about six times an hour outside the shared boundary. A Hikari `maxLifetime` at its 30-minute default would also retire and replace idle connections on a timer. Signals cover work that this process creates; a write from another process waits for the shared idle boundary. The difficulty refresh, the song duration refresh, and the daily sweepers keep their own long timers.
+
+---
+
+## 2026-12-15 | Effects do not call setState directly (S-H3 follow-up)
+
+Decision: the frontend lint rule `react-hooks/set-state-in-effect` is an error again. Form fields on the settings, playlist edit, and join pages hold an optional user override and fall back to the loaded account or playlist value while the override is null. `PlaylistCoverMosaic` remembers the URL whose image failed instead of resetting state in an effect. The admin report detail remounts through a key when the selected song or its locked values change. `useIsMobile` and the sidebar mount flag read browser state through `useSyncExternalStore`. The active playlist import job lives in a small external store in `lib/playlist-import-job.ts` with a cached snapshot, and clearing it notifies subscribed components.
+
+Why: state derived from props or browser state during render avoids an extra render pass and stale first paint. External stores give one shared snapshot for every subscriber and keep the stored import job in sync without effect-driven setState calls.
+
+---
+
+## 2026-12-15 | Failed refetches keep the loaded screen (F4)
+
+Decision: the shared TanStack Query client retries network and 5xx failures up to three times through `shouldRetryQuery` in `lib/query-error.ts`, and does not retry any 4xx answer. The lobby and session pages show their unavailable or access error only when no data is available or the error status is 403 or 404. A transient background refetch error keeps the cached lobby or game on screen. A session first load failure that is not 404 shows a load error with a retry button, not the ended screen. A 404 still shows the ended screen, and a 403 shows an access error.
+
+Why: one rate limit or server error during a background refetch previously replaced a loaded lobby with the unavailable screen. A 404 means the purged or missing game, while a 500 or 429 is retryable and does not mean the game ended.
+
+---
+
+## 2026-12-15 | Rejected game actions send a private action error (F12, A-M2)
+
+Decision: `GameActionController` catches `ConflictException`, `IllegalArgumentException`, `ResourceNotFoundException`, and `AccessDeniedException` from place, guess, bet, and skip-betting, and sends `GameActionErrorDTO` (`action`, `message`) to the acting user on `/user/queue/sessions/{sessionId}/action-error` through `SimpMessagingTemplate#convertAndSendToUser`. An unexpected runtime failure logs the error and sends the generic message `That action did not go through. Try again.` Preview actions send no error. `useGameSessionRealtime` subscribes to the queue and passes the error to the session page. The page shows the message in the existing feedback line, clears the pending control for that action, restores a rejected guess value, and clears a staged bet on rejection. A staged bet sends only while the socket is connected and retries on reconnect.
+
+Why: STOMP handlers return no response to the client, so a refused action left the player with no reason and left pending controls or staged bets stuck. The simple broker carries JSON strings, not `GameActionErrorDTO` objects, so the controller serializes the payload with `ObjectMapper`.
+
+---
+
+## 2026-12-15 | Audio levels draw on the canvas without page state (F8)
+
+Decision: `useAudioLevels` creates one stable level source with `getLevels` and `subscribe`. The analyser loop updates the source and notifies listeners each animation frame, with no React state update. `SoundBars` takes either fixed `levels` or a live `levelsSource`, subscribes in an effect, and calls `drawSoundBars` on its canvas whenever the source changes. The session page passes the level source to its mystery cards. `useGameSessionRealtime` memoizes its action publishers with `useCallback`.
+
+Why: storing audio levels in page state re-rendered the whole game page every animation frame just to redraw five bars. The canvas redraw needs no React render. Stable publisher identities stop effects that depend on them from rerunning when unrelated page state changes.
+
+---
+
+## 2026-12-15 | Laptop heights keep guess fields visible and card text at 12 px (V23, V24)
+
+Decision: `FitText` uses a 12 px minimum font size. At viewport heights up to 700 px, the session page trims main padding and gaps, reduces timeline track vertical padding, and hides the idle card labels and drag hint. The guess fields and rules line stay inside the viewport without hidden scrolling at 1280x600 to 1366x768.
+
+Why: the fixed grid rows and full padding left the guess fields below the stage scroll edge on common laptop heights, and the 6 px floor shrank the DJ card artist and title to unreadable sizes.
+
+---
+
+## 2026-12-15 | Public pages fit narrow screens and show the right verification state (V1, V34)
+
+Decision: the landing highlight cards apply their vertical offsets only from 1030 px wide. The verify-email page shows the "Link expired" heading when the link has no token. The 404 page uses compact header and card padding below the small breakpoint, hides the duplicate header Home link below it, uses `font-wordmark` for the wordmark, and keeps the action buttons on one line.
+
+Why: the landing cards overlapped between 768 px and 1027 px. The verify-email heading said "Verifying..." while the body said the link was invalid. The 404 page overflowed inside the app rail at 320 px.
+
+---
+
+## 2026-12-15 | Narrow dialogs, popovers, and forms stay inside the viewport (V13, V35 to V40)
+
+Decision: the account menu and lobby launcher popovers cap their width at the viewport minus the app rail (`calc(100vw - 96px)`). The playlist invite menu aligns to its end with collision padding, and the members popover uses the same width cap. The export dialog stacks its labels above full-width selects on narrow screens. The delete account footer stacks buttons vertically below the small breakpoint. The new-song link step and YouTube import card use smaller padding on narrow screens, the fetch button has tighter horizontal padding, and the URL placeholder is shorter.
+
+Why: fixed widths beside the 76 px rail pushed popovers and dialogs past 320 px, and the delete action forced a single-row footer.
+
+---
+
+## 2026-12-15 | Library layouts stack below 1150 px and scroll from the top (V5, V7, V12, V14, V17, V29)
+
+Decision: the edit playlist page stacks its form and member cards below 1150 px. The Explore grid uses one column below 480 px, two below 1280 px, and four above. The playlist detail page uses `min-h-full` so short viewports scroll instead of trapping songs in a small inner box, tightens narrow row spacing, and makes the search field full width on phones. Import-from-playlist pages use narrow padding and smaller icon tiles. The edit song page centers inside `min-h-full` so its top stays reachable on short windows.
+
+Why: fixed side columns and fixed-height inner scroll boxes clipped content at 320 px to 1024 px widths and landscape phone heights.
+
+---
+
+## 2026-12-15 | Add song, admin rail, and admin tables work at narrow widths and short heights (V6, V15, V16, V28, V31, V32, V33)
+
+Decision: the add-song search page scrolls from the top with a 240 px results panel minimum and wraps the add button label. The app rail scroll area uses a thin visible scrollbar (`.rail-scroll-area`) when links overflow. Recheck rows wrap below a 1024 px container and hide the column header there. The backfill stage grid drops to one column below a 448 px container. The report queue list clears `contain-size` below 48 rem when stacked, the report detail stacks signal labels and action buttons below 24 rem, and admin pages use smaller horizontal padding on phones.
+
+Why: landscape phones collapsed the add-song results to zero height, the hidden admin rail scrollbar gave no hint of more links, and fixed admin columns and non-wrapping detail rows clipped content.
+
+---
+
+## 2026-12-15 | Playlist titles stay readable in light theme, Cards to win matches the server range, and counts use singular forms
+
+Decision: `playlistTitleColor` returns a theme-aware CSS variable for the six preset colors, with darker light-theme values defined in `globals.css` and the pastel values kept for dark theme. Non-preset hex colors keep their literal value, and tile backgrounds use `playlistColorHex`. The lobby `Cards to win` input clamps to the server range: 5 to 20 cards for groups of three or fewer members and 5 to 15 for larger groups. A refused settings save shows the server message inline and in a toast. Count labels use the shared `pluralize` helper so a count of one reads as a singular noun.
+
+Why: pastel title colors had 2.0:1 contrast on white cards, the lobby accepted values the server rejects, and history and invite screens showed "1 minutes" and "1 members".
+
+---
+
+## 2026-12-15 | Explore, edit playlist members, and history fit phone widths
+
+Decision: the Explore page uses phone padding, a full-width search field capped at 420 px, and wrapping tabs. Edit playlist member rows wrap their grant and moderation buttons to a second line on narrow cards. History uses phone padding, stacks summary tiles below `sm`, hides the mode, result, and cards columns on phones, and shows those values under the game name. A Playwright viewport sweep covers landing, verify-email, not-found, library, Explore, playlist detail, edit playlist, add song, import from playlist, history, and lobby settings at 320, 390, 768, 844x390, 1280x650, and 1440 widths.
+
+Why: the phone sweep found controls outside the viewport on Explore, member action buttons outside the edit playlist card, and the history table wider than the page.
+
+---
+
+## 2026-12-15 | Cancelled drags clear, timeline edge scroll runs in a frame loop, and keyboard placement keeps focus
+
+Decision: a `pointercancel` clears the placement or bet drag without dropping the card or placing a bet. While a drag is active, a `requestAnimationFrame` loop scrolls the timeline whenever the pointer stays in the 72 px edge zone and recalculates the hovered gap after each scroll. The dropped card keeps the `dropped-card` slot key across gap changes and focus returns to the dropped card after keyboard placement moves.
+
+Why: a system gesture could place a card or spend a bet token, edge scroll stopped when the finger stopped moving, and each arrow key move remounted the focused card.
+
+---
+
+## 2026-12-15 | Song search waits 300 ms after typing stops
+
+Decision: the add-song search step and the catalog quick-add search use the shared `useDebouncedValue` hook with a 300 ms delay. Search requests enable only after the debounced query reaches the two-character minimum. While the debounced value catches up, the list shows the searching state and hides stale results.
+
+Why: searching on every keystroke sent one request per character and could reach the request limit during fast typing.
+
+---
+
+## 2026-12-15 | Repaired load test, measured 1 vCPU and 2 GiB capacity, and JIT comparison (A-H2)
+
+Decision: repair `scripts/loadtest/run_loadtest.py` to authenticate via `/auth/login` cookies and `XSRF-TOKEN` headers (`X-XSRF-TOKEN`), call current `/api/groups` and `/api/sessions` routes, wait on real STOMP round broadcasts and user queues (failing on `/action-error`), and scrape `/actuator/prometheus` on management port `8081`. Add `scripts/loadtest/seed_local_data.py` for verified local accounts and a `100`-song catalog. Keep `MAX_ACTIVE_GAMES=50` (returning HTTP `503 Service Unavailable` with body `"Server is at maximum game capacity. Please try again shortly."` at audio check initiation and game start when full), container allocations of `1.0 vCPU / 2.0 GiB` for core and `0.5 vCPU / 1.0 GiB` for AI in `scripts/azure/create-container-apps.ps1`, `$MinReplicas = 1` for both core and AI, and default Tiered Compilation (C1 + C2) in `backend/Dockerfile`.
+
+Measured on a `hittiguess-core` Docker container capped at `1.0` vCPU and `2.0 GiB` RAM with `4` players per game and `2` rounds (all tiers had `0` failed actions):
+- C1 + C2 cold startup took `10.279 s`. At `1`, `5`, `10`, `20`, `30`, and `50` concurrent games (`4` to `200` players), peak heap rose from `103.8 MiB` to `186.3 MiB` and container RSS from `410.0 MiB` to `587.4 MiB` (`28.68%` of `2.0 GiB`).
+- Process CPU reached `96.14%` at `10` games and `100.0%` at `30` and `50` games. At `50` games (`200` WebSockets), `card_placement` p95 was `182.8 ms`, `bet_placement` p95 was `23.6 ms`, `song_signaling` p95 was `416.7 ms`, `voice_signaling` p95 was `783.1 ms`, and HikariCP reached `10` active and `9` pending connections.
+- At `20` games (`80` players), C1-only (`-XX:TieredStopAtLevel=1`) started in `5.862 s` with `400.2 MiB` RSS vs `10.279 s` and `510.7 MiB` RSS for C1 + C2, while C1 + C2 reduced `auth_login` mean from `2660.5 ms` to `2207.5 ms`, `session_start` mean from `419.2 ms` to `300.7 ms`, `card_placement` p95 from `19.2 ms` to `12.9 ms`, and `voice_signaling` p95 from `170.1 ms` to `84.5 ms`.
+
+Why: the earlier unmeasured `2026-10-31` numbers (archived in `ARCHIVE.md`) came from a harness using deprecated routes and unauthenticated payloads. Real measurements confirm `2.0 GiB` RAM holds `50` games with wide heap headroom, while `1.0` vCPU, `BCrypt` cost `12`, `10`-connection HikariCP pooling, and the default `2`-thread STOMP inbound pool (tracked by `A-H7`) set tail latency above `20` games.

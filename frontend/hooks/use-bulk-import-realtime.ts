@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Client } from "@stomp/stompjs";
 
-const WEBSOCKET_PATH = "/ws";
+import { createRealtimeTransport } from "@/lib/realtime-transport";
+
 const BULK_IMPORT_PROGRESS_DESTINATION = "/user/queue/bulk-import-progress";
-const RECONNECT_DELAY_MILLISECONDS = 3_000;
 const BULK_IMPORT_EVENTS_STORAGE_KEY = "bulk-import-progress-events";
 const BULK_IMPORT_EVENT_NAME = "bulk-import-event";
 const BULK_IMPORT_RESET_EVENT_NAME = "bulk-import-progress-reset";
@@ -16,14 +15,6 @@ export interface BulkImportProgressEvent {
   importJobId?: string;
   youtubeId: string;
   outcome: "ALREADY_KNOWN" | "RESOLVED" | "UNRESOLVED";
-}
-
-function websocketUrl(): string {
-  const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080");
-  apiUrl.protocol = apiUrl.protocol === "https:" ? "wss:" : "ws:";
-  apiUrl.pathname = WEBSOCKET_PATH;
-  apiUrl.search = "";
-  return apiUrl.toString();
 }
 
 interface BulkImportRealtimeOptions {
@@ -82,36 +73,27 @@ export function useBulkImportRealtime({
       };
     }
 
-    const client = new Client({
-      brokerURL: websocketUrl(),
-      reconnectDelay: RECONNECT_DELAY_MILLISECONDS,
-      onConnect: () => {
-        setIsConnected(true);
-        sessionStorage.setItem(BULK_IMPORT_CONNECTION_STORAGE_KEY, "true");
-        window.dispatchEvent(new CustomEvent(BULK_IMPORT_CONNECTION_EVENT_NAME, { detail: true }));
-        client.subscribe(BULK_IMPORT_PROGRESS_DESTINATION, (message) => {
-          const progressEvent = JSON.parse(message.body) as BulkImportProgressEvent;
-          setEvents((previousEvents) => [...previousEvents, progressEvent]);
-          window.dispatchEvent(new CustomEvent(BULK_IMPORT_EVENT_NAME, { detail: progressEvent }));
-        });
-      },
-      onWebSocketClose: () => {
-        setIsConnected(false);
-        sessionStorage.setItem(BULK_IMPORT_CONNECTION_STORAGE_KEY, "false");
-        window.dispatchEvent(new CustomEvent(BULK_IMPORT_CONNECTION_EVENT_NAME, { detail: false }));
-      },
-      onStompError: () => {
-        setIsConnected(false);
-        sessionStorage.setItem(BULK_IMPORT_CONNECTION_STORAGE_KEY, "false");
-        window.dispatchEvent(new CustomEvent(BULK_IMPORT_CONNECTION_EVENT_NAME, { detail: false }));
-      },
+    const transport = createRealtimeTransport();
+    function publishConnectionState(isNowConnected: boolean) {
+      setIsConnected(isNowConnected);
+      sessionStorage.setItem(BULK_IMPORT_CONNECTION_STORAGE_KEY, String(isNowConnected));
+      window.dispatchEvent(new CustomEvent(BULK_IMPORT_CONNECTION_EVENT_NAME, { detail: isNowConnected }));
+    }
+    transport.onStateChange(() => publishConnectionState(transport.getConnectionState() === "connected"));
+    transport.subscribe(BULK_IMPORT_PROGRESS_DESTINATION, (message) => {
+      let progressEvent: BulkImportProgressEvent;
+      try {
+        progressEvent = JSON.parse(message.body) as BulkImportProgressEvent;
+      } catch {
+        return;
+      }
+      setEvents((previousEvents) => [...previousEvents, progressEvent]);
+      window.dispatchEvent(new CustomEvent(BULK_IMPORT_EVENT_NAME, { detail: progressEvent }));
     });
-    client.activate();
+    transport.activate();
     return () => {
-      setIsConnected(false);
-      sessionStorage.setItem(BULK_IMPORT_CONNECTION_STORAGE_KEY, "false");
-      window.dispatchEvent(new CustomEvent(BULK_IMPORT_CONNECTION_EVENT_NAME, { detail: false }));
-      void client.deactivate();
+      publishConnectionState(false);
+      void transport.close();
     };
   }, [subscribeToProgress]);
 

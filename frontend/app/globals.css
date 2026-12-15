@@ -32,6 +32,41 @@ html {
 
 .dark .global-scrollbar-thumb { background: rgba(166,173,200,.55); }
 
+:root {
+  --playlist-title-cba6f7: #8839ef;
+  --playlist-title-fab387: #c2410c;
+  --playlist-title-a6e3a1: #166534;
+  --playlist-title-89b4fa: #1d4ed8;
+  --playlist-title-f5c2e7: #be185d;
+  --playlist-title-f9e2af: #854d0e;
+}
+
+.dark {
+  --playlist-title-cba6f7: #cba6f7;
+  --playlist-title-fab387: #fab387;
+  --playlist-title-a6e3a1: #a6e3a1;
+  --playlist-title-89b4fa: #89b4fa;
+  --playlist-title-f5c2e7: #f5c2e7;
+  --playlist-title-f9e2af: #f9e2af;
+}
+
+/* The app rail keeps a visible thin scrollbar when links overflow on short screens. */
+.rail-scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: var(--icon-muted) transparent;
+}
+.rail-scroll-area::-webkit-scrollbar {
+  display: block;
+  width: 4px;
+}
+.rail-scroll-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rail-scroll-area::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--icon-muted);
+}
+
 /* Explicit scrollbar width overrides the global hidden scrollbar. */
 @utility scrollbar-thin-visible {
   scrollbar-width: thin;

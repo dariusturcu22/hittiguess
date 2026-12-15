@@ -9,7 +9,8 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import BackfillQueuePage, { RunList } from "./page";
+import BackfillQueuePage from "./page";
+import { RunList } from "./run-list";
 import { StageQueuePage } from "./[stage]/stage-queue-page";
 import {
   BACKFILL_QUEUE_REFRESH_INTERVAL_MILLISECONDS,

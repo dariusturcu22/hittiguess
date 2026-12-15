@@ -1,19 +1,27 @@
+import io
 import json
 import logging
+import sys
 
 import pytest
 from opentelemetry import trace
+from opentelemetry.instrumentation.logging.handler import LoggingHandler
+from opentelemetry.sdk.logs import LoggerProvider
+from opentelemetry.sdk.logs.export import InMemoryLogRecordExporter, SimpleLogRecordProcessor
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from app.observability.logging_config import (
-    REDACTED_VALUE,
+    EXCEPTION_MESSAGE_ATTRIBUTE,
+    EXCEPTION_STACKTRACE_ATTRIBUTE,
+    EXCEPTION_TYPE_ATTRIBUTE,
     JsonLineFormatter,
-    SecretRedactionFilter,
+    RedactingLoggingHandler,
     configure_logging,
-    redact_secrets,
+    redact_log_record,
 )
+from app.observability.redaction import REDACTED_VALUE, redact_secrets
 from app.observability.request_context import _current_request_id
 
 
@@ -113,6 +121,7 @@ def test_configure_logging_attaches_the_otlp_handler_to_app_not_root(
         handler for handler in logging.getLogger("app").handlers if handler not in app_handlers_before
     ]
     assert len(app_handlers_added) == 1
+    assert isinstance(next(iter(app_handlers_added)), RedactingLoggingHandler)
     # Root retains only the stdout handler; OTLP belongs on "app".
     assert len(logging.getLogger().handlers) == 1
 
@@ -148,7 +157,6 @@ def test_the_json_formatter_redacts_the_message_and_the_exception_text():
     try:
         raise RuntimeError(f"Client error for url {YOUTUBE_URL_TEMPLATE.format(key=FAKE_API_KEY)}")
     except RuntimeError:
-        import sys
         record = _make_record(f"HTTP Request: GET {YOUTUBE_URL_TEMPLATE.format(key=FAKE_API_KEY)}")
         record.exc_info = sys.exc_info()
 
@@ -158,11 +166,94 @@ def test_the_json_formatter_redacts_the_message_and_the_exception_text():
     assert REDACTED_VALUE in json.loads(formatted_line)["message"]
 
 
-def test_the_redaction_filter_cleans_a_record_that_uses_format_arguments():
+def test_redact_log_record_cleans_a_record_that_uses_format_arguments():
     record = _make_record("HTTP Request: GET %s")
     record.args = (YOUTUBE_URL_TEMPLATE.format(key=FAKE_API_KEY),)
 
-    SecretRedactionFilter().filter(record)
+    redacted_record = redact_log_record(record)
 
-    assert FAKE_API_KEY not in record.getMessage()
-    assert record.args == ()
+    assert FAKE_API_KEY not in redacted_record.getMessage()
+    assert redacted_record.args == ()
+
+
+def _make_record_with_exception() -> logging.LogRecord:
+    try:
+        raise RuntimeError(f"Client error for url {YOUTUBE_URL_TEMPLATE.format(key=FAKE_API_KEY)}")
+    except RuntimeError:
+        record = _make_record(f"Metadata source fetch failed: {YOUTUBE_URL_TEMPLATE.format(key=FAKE_API_KEY)}")
+        record.exc_info = sys.exc_info()
+        record.stack_info = f"Stack (most recent call last): GET {YOUTUBE_URL_TEMPLATE.format(key=FAKE_API_KEY)}"
+        setattr(record, "request_url", YOUTUBE_URL_TEMPLATE.format(key=FAKE_API_KEY))
+    return record
+
+
+def test_redact_log_record_removes_credentials_from_exception_attributes_and_extras():
+    redacted_record = redact_log_record(_make_record_with_exception())
+
+    assert redacted_record.exc_info is None
+    assert getattr(redacted_record, EXCEPTION_TYPE_ATTRIBUTE) == "RuntimeError"
+    assert FAKE_API_KEY not in getattr(redacted_record, EXCEPTION_MESSAGE_ATTRIBUTE)
+    assert FAKE_API_KEY not in getattr(redacted_record, EXCEPTION_STACKTRACE_ATTRIBUTE)
+    assert REDACTED_VALUE in getattr(redacted_record, EXCEPTION_STACKTRACE_ATTRIBUTE)
+    assert FAKE_API_KEY not in getattr(redacted_record, "request_url")
+
+
+def test_redact_log_record_keeps_the_original_exception_for_other_handlers():
+    original_record = _make_record_with_exception()
+
+    redact_log_record(original_record)
+
+    assert original_record.exc_info is not None
+    assert FAKE_API_KEY not in JsonLineFormatter().format(original_record)
+
+
+def test_redacting_otlp_handler_exports_no_credential_through_logger_pipeline(restore_logging_state):
+    exporter = InMemoryLogRecordExporter()
+    logger_provider = LoggerProvider()
+    logger_provider.add_log_record_processor(SimpleLogRecordProcessor(exporter))
+    otlp_handler = RedactingLoggingHandler(level=logging.NOTSET, logger_provider=logger_provider)
+
+    stdout_buffer = io.StringIO()
+    stdout_handler = logging.StreamHandler(stdout_buffer)
+    stdout_handler.setFormatter(JsonLineFormatter())
+
+    root_logger = logging.getLogger()
+    root_logger.handlers = [stdout_handler]
+    root_logger.setLevel(logging.INFO)
+    app_logger = logging.getLogger("app")
+    app_logger.handlers = [otlp_handler]
+    app_logger.setLevel(logging.INFO)
+
+    app_logger.handle(_make_record_with_exception())
+
+    exported_records = exporter.get_finished_logs()
+    assert len(exported_records) == 1
+    exported_entry = next(iter(exported_records)).log_record
+    assert FAKE_API_KEY not in str(exported_entry.body)
+    assert FAKE_API_KEY not in repr(dict(exported_entry.attributes or {}))
+    assert REDACTED_VALUE in str(exported_entry.body)
+    assert REDACTED_VALUE in repr(dict(exported_entry.attributes or {}))
+    assert FAKE_API_KEY not in stdout_buffer.getvalue()
+
+
+def test_plain_otlp_handler_would_export_the_credential_without_redaction():
+    exporter = InMemoryLogRecordExporter()
+    logger_provider = LoggerProvider()
+    logger_provider.add_log_record_processor(SimpleLogRecordProcessor(exporter))
+    plain_handler = LoggingHandler(level=logging.NOTSET, logger_provider=logger_provider)
+
+    plain_handler.handle(_make_record_with_exception())
+
+    exported_records = exporter.get_finished_logs()
+    assert len(exported_records) == 1
+    exported_entry = next(iter(exported_records)).log_record
+    assert FAKE_API_KEY in repr(dict(exported_entry.attributes or {}))
+
+
+def test_redact_log_record_cleans_stack_info():
+    record = _make_record()
+    record.stack_info = f"Stack (most recent call last): GET {YOUTUBE_URL_TEMPLATE.format(key=FAKE_API_KEY)}"
+
+    redacted_record = redact_log_record(record)
+
+    assert FAKE_API_KEY not in redacted_record.stack_info

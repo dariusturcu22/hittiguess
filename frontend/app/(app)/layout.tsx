@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppVoiceSidebar } from "@/components/app-voice-sidebar";
 import { ActiveSessionWidget } from "@/components/active-session-widget";
+import { RealtimeReconnectBanner } from "@/components/realtime-reconnect-banner";
 
 export const metadata: Metadata = {
   robots: {
@@ -23,6 +24,7 @@ export default function AppLayout({
       </div>
       <AppVoiceSidebar />
       <ActiveSessionWidget />
+      <RealtimeReconnectBanner />
     </div>
   );
 }

@@ -2,20 +2,21 @@
 
 import { use, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { isAxiosError } from "axios";
+import { FORBIDDEN_HTTP_STATUS, NOT_FOUND_HTTP_STATUS, queryErrorStatus } from "@/lib/query-error";
 import { ArrowDown, ArrowRight, Bell, Check, ExternalLink, Loader2, Lock, LogOut, MessageCircle, Music2, TriangleAlert, UserRound, Volume2, VolumeX, X } from "lucide-react";
 
 import Link from "next/link";
 import { toast } from "sonner";
 
-import { getGetGuessStateQueryKey, getGetResultsQueryKey, useGetCurrentRoundLinkOut, useGetGuessState, useGetSession, useLeaveSession } from "@/hooks/generated/game-session/game-session";
-import { getGetActiveMembershipQueryKey, useGetActiveMembership, useGetGroup, useLeaveGroup } from "@/hooks/generated/group-management/group-management";
+import { getGetGuessStateQueryKey, getGetResultsQueryKey, getGetSessionQueryKey, useGetCurrentRoundLinkOut, useGetGuessState, useGetSession, useLeaveSession } from "@/hooks/generated/game-session/game-session";
+import { getGetActiveMembershipQueryKey, getGetGroupQueryKey, useGetActiveMembership, useGetGroup } from "@/hooks/generated/group-management/group-management";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/shadcn/alert-dialog";
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import type { PlayerDTO } from "@/hooks/models/playerDTO";
 import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
 import { GUESS_CORRECT_EVENT, PLACEMENT_PREVIEW_EVENT, useGameSessionRealtime, type GuessResult, type SessionEnded, type SessionRoundEvent } from "@/hooks/use-game-session-realtime";
+import { BET_GAME_ACTION, DEFAULT_GAME_ACTION_ERROR_MESSAGE, GUESS_GAME_ACTION, PLACE_GAME_ACTION, SKIP_BETTING_GAME_ACTION, type SessionActionError } from "@/lib/game-actions";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAudioDevices, MAX_SONG_VOLUME_PERCENT } from "@/hooks/use-audio-devices";
 import { useAudioLevels } from "@/hooks/use-audio-levels";
@@ -44,7 +45,9 @@ import {
   predictNextTurn,
   resultsPath,
   secondsUntil,
+  timelineBeforeScoredCard,
 } from "@/lib/gameplay-round";
+import { linkOutForRound } from "@/lib/round-link-out";
 import {
   createPlacementPreviewThrottle,
   placementPreviewFractions,
@@ -56,13 +59,16 @@ import {
 } from "@/lib/placement-preview";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
 import { CARD_SIZE_VARIABLE, Coin, MysteryCard, PlayerAvatar, QuestionCard, SongCard, TokenPile } from "@/components/gameplay/game-pieces";
-import { GameplayTimeline, TIMELINE_CARD_SELECTOR } from "@/components/gameplay/gameplay-timeline";
+import { GameplayTimeline, TIMELINE_CARD_SELECTOR, TIMELINE_FOCUS_SELECTOR } from "@/components/gameplay/gameplay-timeline";
 import { RoundIntro } from "@/components/gameplay/round-intro";
 import { computeGameplayCardSize } from "@/lib/gameplay-layout";
 import { recordServerTime, useServerNow } from "@/lib/server-clock";
+import { scrollTimelineAtEdge } from "@/lib/gameplay-drag";
+import { pluralize } from "@/lib/pluralize";
 
 const COMPLETED_SESSION_STATUS = "COMPLETED";
-const SESSION_GONE_HTTP_STATUS = 404;
+const SESSION_GONE_HTTP_STATUS = NOT_FOUND_HTTP_STATUS;
+const SESSION_FORBIDDEN_HTTP_STATUS = FORBIDDEN_HTTP_STATUS;
 const FIRST_ROUND_NUMBER = 1;
 const FIRST_TURN_NUMBER = 1;
 const ROUND_INTRO_SECONDS = 3;
@@ -73,8 +79,6 @@ const TURN_NOTICE_DURATION_MILLISECONDS = 4_000;
 const CORRECT_GUESS_TOAST_DURATION_MILLISECONDS = 4_000;
 const CLOCK_TICK_MILLISECONDS = 250;
 const DROP_ZONE_VERTICAL_REACH_RATIO = 0.83;
-const EDGE_SCROLL_ZONE_PIXELS = 72;
-const EDGE_SCROLL_STEP_PIXELS = 14;
 // The dragged card floats above the pointer so the gap opening under it stays visible.
 const DRAGGED_CARD_LIFT_RATIO = 0.7;
 const INITIAL_SCREEN_WIDTH_PIXELS = 1280;
@@ -170,10 +174,7 @@ function hoverGapAt(track: HTMLDivElement | null, betGapContext: BetGapContext, 
   if (!track) return null;
   const trackRectangle = track.getBoundingClientRect();
   const verticalReachPixels = DROP_ZONE_VERTICAL_REACH_RATIO * cardSizePixels;
-  const edgeScrollZonePixels = EDGE_SCROLL_ZONE_PIXELS;
   if (clientY < trackRectangle.top - verticalReachPixels || clientY > trackRectangle.bottom + verticalReachPixels) return null;
-  if (clientX < trackRectangle.left + edgeScrollZonePixels) track.scrollBy({ left: -EDGE_SCROLL_STEP_PIXELS });
-  if (clientX > trackRectangle.right - edgeScrollZonePixels) track.scrollBy({ left: EDGE_SCROLL_STEP_PIXELS });
   const cardCenters = Array.from(track.querySelectorAll(TIMELINE_CARD_SELECTOR)).map((element) => {
     const cardRectangle = element.getBoundingClientRect();
     return cardRectangle.left + cardRectangle.width / 2;
@@ -235,7 +236,6 @@ export default function GameSessionPage({ params }: PageProps) {
   const queryClient = useQueryClient();
   const activeMembershipQuery = useGetActiveMembership({ query: { retry: false } });
   const leaveSession = useLeaveSession();
-  const leaveGroup = useLeaveGroup();
   const session = sessionQuery.data;
   const knownGroupIdReference = useRef<number | undefined>(undefined);
   const [knownGroupId, setKnownGroupId] = useState<number | undefined>(undefined);
@@ -256,9 +256,13 @@ export default function GameSessionPage({ params }: PageProps) {
   const { songVolume, setSongVolume } = useAudioDevices();
   // Ended sessions are purged and return 404, so 404 with a known group means game over.
   // Other errors are transient and stay on the page.
-  const isSessionGone = sessionQuery.isError && isAxiosError(sessionQuery.error) && sessionQuery.error.response?.status === SESSION_GONE_HTTP_STATUS;
-  const fallbackGroupId = session?.groupId ?? activeMembershipQuery.data?.id ?? knownGroupId;
-  const hasEnded = session?.status === COMPLETED_SESSION_STATUS || (isSessionGone && fallbackGroupId !== undefined);
+  const sessionErrorStatus = sessionQuery.isError ? queryErrorStatus(sessionQuery.error) : undefined;
+  const isSessionGone = sessionErrorStatus === SESSION_GONE_HTTP_STATUS;
+  const isSessionForbidden = sessionErrorStatus === SESSION_FORBIDDEN_HTTP_STATUS;
+  const sessionGroupId = session?.groupId ?? knownGroupId;
+  const hasEnded = session?.status === COMPLETED_SESSION_STATUS || (isSessionGone && sessionGroupId !== undefined);
+  const [hasLeftGame, setHasLeftGame] = useState(false);
+  const hasLeftGameReference = useRef(false);
   const playerUserIds = players.flatMap((player) => (player.userId === undefined ? [] : [player.userId]));
   // Keep membership undefined while loading so remounts do not stop the DJ capture.
   const isPlayerInSession = sessionQuery.isLoading || currentUserQuery.isLoading ? undefined : currentPlayer !== undefined;
@@ -279,7 +283,7 @@ export default function GameSessionPage({ params }: PageProps) {
     isPlayerInSession,
     hasGroupMembership,
   });
-  const audioLevels = useAudioLevels(songMesh.visualizerStream);
+  const audioLevelsSource = useAudioLevels(songMesh.visualizerStream);
   const pausedForPlayerIds = session?.pausedForPlayerIds ?? [];
   const isPausedForCurrentPlayer = currentPlayer?.id !== undefined && pausedForPlayerIds.includes(currentPlayer.id);
   const sessionAudioShare = useSessionAudioShare({
@@ -307,6 +311,9 @@ export default function GameSessionPage({ params }: PageProps) {
   const [droppedGap, setDroppedGap] = useState<number | null>(null);
   const [betDrag, setBetDrag] = useState<PointerDrag | null>(null);
   const [stagedBetGap, setStagedBetGap] = useState<number | null>(null);
+  const [pendingPlacementRoundId, setPendingPlacementRoundId] = useState<number | null>(null);
+  const [pendingBetRoundId, setPendingBetRoundId] = useState<number | null>(null);
+  const [pendingSkipBettingRoundId, setPendingSkipBettingRoundId] = useState<number | null>(null);
   const [receivedPlacementPreview, setReceivedPlacementPreview] = useState<SpectatorPlacementPreview | null>(null);
   const [artistGuess, setArtistGuess] = useState("");
   const [titleGuess, setTitleGuess] = useState("");
@@ -321,13 +328,26 @@ export default function GameSessionPage({ params }: PageProps) {
   const [isIntroDismissed, setIsIntroDismissed] = useState(() => typeof window !== "undefined" && readIntroSeen(sessionId));
   const trackReference = useRef<HTMLDivElement>(null);
   const idleCardReference = useRef<HTMLDivElement>(null);
+  const placementPointerReference = useRef<{ clientX: number; clientY: number } | null>(null);
+  const betPointerReference = useRef<{ clientX: number; clientY: number } | null>(null);
+  const shouldRestoreTimelineFocusReference = useRef(false);
   const previewSendReference = useRef<(preview: PlacementPreviewMessage) => void>(() => {});
   const previewThrottleReference = useRef<PlacementPreviewThrottle | null>(null);
+  const currentRoundIdReference = useRef<number | undefined>(currentRound?.id);
   const submittedStagedBetRoundReference = useRef<number | undefined>(undefined);
+  const pendingArtistGuessReference = useRef<{ roundId: number | undefined; value: string } | null>(null);
+  const pendingTitleGuessReference = useRef<{ roundId: number | undefined; value: string } | null>(null);
   const lastArtistGuessReference = useRef(false);
   useEffect(() => {
     if (session?.groupId) knownGroupIdReference.current = session.groupId;
   }, [session?.groupId]);
+
+  useEffect(() => {
+    currentRoundIdReference.current = currentRound?.id;
+    submittedStagedBetRoundReference.current = undefined;
+    pendingArtistGuessReference.current = null;
+    pendingTitleGuessReference.current = null;
+  }, [currentRound?.id]);
 
   if (trackedRoundId !== currentRound?.id) {
     setTrackedRoundId(currentRound?.id);
@@ -335,6 +355,9 @@ export default function GameSessionPage({ params }: PageProps) {
     setDroppedGap(null);
     setBetDrag(null);
     setStagedBetGap(null);
+    setPendingPlacementRoundId(null);
+    setPendingBetRoundId(null);
+    setPendingSkipBettingRoundId(null);
     setReceivedPlacementPreview(null);
     setFeedbackMessage("");
     setIsGuessResultCorrect(null);
@@ -362,6 +385,12 @@ export default function GameSessionPage({ params }: PageProps) {
     }
   }, []);
   const handleGuessResult = useCallback((result: GuessResult) => {
+    if (result.artistCorrect !== undefined) pendingArtistGuessReference.current = null;
+    if (result.titleCorrect !== undefined) pendingTitleGuessReference.current = null;
+    if (result.artistCorrect === undefined && result.titleCorrect === undefined) {
+      pendingArtistGuessReference.current = null;
+      pendingTitleGuessReference.current = null;
+    }
     setGuessFeedbackSequence((sequence) => sequence + 1);
     const resultRoundId = result.roundId ?? result.state?.roundId;
     if (result.tokenAwarded && resultRoundId !== undefined && !awardedRoundsReference.current.has(resultRoundId)) {
@@ -373,6 +402,7 @@ export default function GameSessionPage({ params }: PageProps) {
     if (result.state) queryClient.setQueryData(getGetGuessStateQueryKey(sessionId), result.state);
   }, [queryClient, sessionId]);
   const handleSessionEnded = useCallback((ended: SessionEnded) => {
+    if (hasLeftGameReference.current) return;
     const groupId = ended.groupId ?? knownGroupIdReference.current;
     if (groupId === undefined) {
       router.replace("/playlists");
@@ -380,8 +410,38 @@ export default function GameSessionPage({ params }: PageProps) {
     }
     router.replace(ended.groupId !== undefined ? resultsPath(sessionId, groupId) : `/groups/${groupId}`);
   }, [router, sessionId]);
-  const realtime = useGameSessionRealtime(sessionId, handleRoundEvent, handleGuessResult, handleSessionEnded, fallbackGroupId);
-  const { placeBet, previewPlacement } = realtime;
+  const handleSessionResync = useCallback(() => {
+    setPendingPlacementRoundId(null);
+    setPendingSkipBettingRoundId(null);
+  }, []);
+  const handleActionError = useCallback((actionError: SessionActionError) => {
+    const message = actionError.message?.trim() || DEFAULT_GAME_ACTION_ERROR_MESSAGE;
+    setIsGuessResultCorrect(null);
+    if (actionError.action === BET_GAME_ACTION) {
+      submittedStagedBetRoundReference.current = undefined;
+      setPendingBetRoundId(null);
+      setStagedBetGap(null);
+    } else if (actionError.action === PLACE_GAME_ACTION) {
+      setPendingPlacementRoundId(null);
+    } else if (actionError.action === SKIP_BETTING_GAME_ACTION) {
+      setPendingSkipBettingRoundId(null);
+    } else if (actionError.action === GUESS_GAME_ACTION) {
+      const pendingArtist = pendingArtistGuessReference.current;
+      const pendingTitle = pendingTitleGuessReference.current;
+      pendingArtistGuessReference.current = null;
+      pendingTitleGuessReference.current = null;
+      if (pendingArtist && pendingArtist.roundId === currentRoundIdReference.current) {
+        setArtistGuess((current) => (current === "" ? pendingArtist.value : current));
+      }
+      if (pendingTitle && pendingTitle.roundId === currentRoundIdReference.current) {
+        setTitleGuess((current) => (current === "" ? pendingTitle.value : current));
+      }
+    }
+    setGuessFeedbackSequence((sequence) => sequence + 1);
+    setFeedbackMessage(message);
+  }, []);
+  const realtime = useGameSessionRealtime(sessionId, handleRoundEvent, handleGuessResult, handleSessionEnded, sessionGroupId, handleActionError, handleSessionResync);
+  const { placeBet, previewPlacement, connectionState } = realtime;
 
   useEffect(() => {
     previewSendReference.current = previewPlacement;
@@ -397,11 +457,11 @@ export default function GameSessionPage({ params }: PageProps) {
   }, []);
 
   useEffect(() => {
-    if (hasEnded && fallbackGroupId !== undefined) {
-      void queryClient.invalidateQueries({ queryKey: getGetResultsQueryKey(fallbackGroupId) });
-      router.replace(resultsPath(sessionId, fallbackGroupId));
+    if (hasEnded && sessionGroupId !== undefined && !hasLeftGame) {
+      void queryClient.invalidateQueries({ queryKey: getGetResultsQueryKey(sessionGroupId) });
+      router.replace(resultsPath(sessionId, sessionGroupId));
     }
-  }, [fallbackGroupId, hasEnded, queryClient, router, sessionId]);
+  }, [hasEnded, hasLeftGame, queryClient, router, sessionGroupId, sessionId]);
 
   useEffect(() => {
     if (!correctGuessToast) return;
@@ -420,19 +480,19 @@ export default function GameSessionPage({ params }: PageProps) {
 
   const activePlayer = players.find((player) => player.id === currentRound?.activePlayerId);
   const djPlayer = players.find((player) => player.id === currentRound?.djPlayerId);
-  // Remove the newly scored card from the timeline so it stays in its revealed slot
-  // and gap indices match pre-scoring values.
-  const isRevealedCardInTimeline = roundStatus === SCORED_STATUS && currentRound?.placementCorrect === true && currentRound.placedPosition !== undefined;
-  const fullTimeline = activePlayer?.timeline ?? [];
-  const cards = isRevealedCardInTimeline ? fullTimeline.filter((_, cardIndex) => cardIndex !== currentRound?.placedPosition) : fullTimeline;
+  // The newly scored card stays in its revealed slot, so gap indices match pre-scoring values.
+  const cards = timelineBeforeScoredCard(activePlayer?.timeline ?? [], currentRound);
   const bets = currentRound?.bets ?? [];
   const myBet = bets.find((bet) => bet.playerId === currentPlayer?.id);
   const takenBetPositions = bets.flatMap((bet) => (bet.position === undefined ? [] : [bet.position]));
   const tokenCount = currentPlayer?.tokenCount ?? 0;
   const hasSkippedBetting = currentPlayer?.id !== undefined && (currentRound?.bettingSkippedPlayerIds ?? []).includes(currentPlayer.id);
-  const canSkipBetting = !isActivePlayer && !isDj && !myBet && tokenCount > 0 && !hasSkippedBetting;
+  const isSkipBettingPending = pendingSkipBettingRoundId === currentRound?.id && !hasSkippedBetting && roundStatus === BETTING_STATUS;
   const isAwaitingPlacement = roundStatus === AWAITING_PLACEMENT_STATUS;
-  const canStakeBet = role === "spectator" && tokenCount > 0 && !myBet && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS);
+  const isPlacementPending = pendingPlacementRoundId === currentRound?.id && roundStatus === AWAITING_PLACEMENT_STATUS;
+  const isBetPending = !myBet && (pendingBetRoundId === currentRound?.id || (roundStatus === BETTING_STATUS && stagedBetGap !== null));
+  const canSkipBetting = !isActivePlayer && !isDj && !myBet && !isBetPending && tokenCount > 0 && !hasSkippedBetting;
+  const canStakeBet = role === "spectator" && tokenCount > 0 && !myBet && !isBetPending && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS);
   const colorIndexOf = (player?: PlayerDTO) => Math.max(0, players.findIndex((candidate) => candidate.id === player?.id));
   const isIdlePlacement = isAwaitingPlacement && isActivePlayer && placementDrag === null && droppedGap === null;
   const isDroppedPlacement = isAwaitingPlacement && isActivePlayer && placementDrag === null && droppedGap !== null;
@@ -463,10 +523,11 @@ export default function GameSessionPage({ params }: PageProps) {
 
   useEffect(() => {
     if (roundStatus !== BETTING_STATUS || stagedBetGap === null || myBet || currentRound?.id === undefined) return;
+    if (connectionState !== "connected") return;
     if (submittedStagedBetRoundReference.current === currentRound.id) return;
+    if (!placeBet(stagedBetGap)) return;
     submittedStagedBetRoundReference.current = currentRound.id;
-    placeBet(stagedBetGap);
-  }, [currentRound?.id, myBet, placeBet, roundStatus, stagedBetGap]);
+  }, [connectionState, currentRound?.id, myBet, placeBet, roundStatus, stagedBetGap]);
 
   const betGapContextReference = useRef<BetGapContext>({ takenPositions: [] });
   useEffect(() => {
@@ -478,6 +539,7 @@ export default function GameSessionPage({ params }: PageProps) {
   useEffect(() => {
     if (!isPlacementDragging) return;
     function movePlacement(event: PointerEvent) {
+      placementPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
       const hoverGap = hoverGapAt(trackReference.current, betGapContextReference.current, event.clientX, event.clientY, false, cardSizePixels);
       setPlacementDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap });
       const fractions = placementPreviewFractions(trackReference.current, event.clientX, event.clientY, draggedCardLiftPixels);
@@ -489,13 +551,32 @@ export default function GameSessionPage({ params }: PageProps) {
       if (gapIndex !== null) setDroppedGap(gapIndex);
       setPlacementDrag(null);
     }
+    function cancelPlacement() {
+      setPlacementDrag(null);
+    }
+    let animationFrame = window.requestAnimationFrame(function edgeScrollPlacement() {
+      const pointer = placementPointerReference.current;
+      if (pointer && scrollTimelineAtEdge(trackReference.current, pointer.clientX)) {
+        const hoverGap = hoverGapAt(trackReference.current, betGapContextReference.current, pointer.clientX, pointer.clientY, false, cardSizePixels);
+        setPlacementDrag((previous) =>
+          previous?.hoverGap === hoverGap
+            ? previous
+            : { pointerX: pointer.clientX, pointerY: pointer.clientY, hoverGap },
+        );
+        const fractions = placementPreviewFractions(trackReference.current, pointer.clientX, pointer.clientY, draggedCardLiftPixels);
+        if (fractions) previewThrottleReference.current?.push({ position: hoverGap, ...fractions, phase: PLACEMENT_PREVIEW_DRAGGING_PHASE });
+      }
+      animationFrame = window.requestAnimationFrame(edgeScrollPlacement);
+    });
     window.addEventListener("pointermove", movePlacement);
     window.addEventListener("pointerup", dropPlacement);
-    window.addEventListener("pointercancel", dropPlacement);
+    window.addEventListener("pointercancel", cancelPlacement);
     return () => {
+      window.cancelAnimationFrame(animationFrame);
+      placementPointerReference.current = null;
       window.removeEventListener("pointermove", movePlacement);
       window.removeEventListener("pointerup", dropPlacement);
-      window.removeEventListener("pointercancel", dropPlacement);
+      window.removeEventListener("pointercancel", cancelPlacement);
     };
   }, [cardSizePixels, draggedCardLiftPixels, isPlacementDragging]);
 
@@ -503,27 +584,57 @@ export default function GameSessionPage({ params }: PageProps) {
   useEffect(() => {
     if (!isBetDragging) return;
     function moveBet(event: PointerEvent) {
+      betPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
       setBetDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap: hoverGapAt(trackReference.current, betGapContextReference.current, event.clientX, event.clientY, true, cardSizePixels) });
     }
     function dropBet(event: PointerEvent) {
       const gapIndex = hoverGapAt(trackReference.current, betGapContextReference.current, event.clientX, event.clientY, true, cardSizePixels);
       setBetDrag(null);
       if (gapIndex === null) return;
-      if (roundStatus === BETTING_STATUS) {
-        if (!placeBet(gapIndex)) setFeedbackMessage("The game connection is not ready. Try again in a moment.");
+      if (roundStatus === BETTING_STATUS && connectionState === "connected" && placeBet(gapIndex)) {
+        if (currentRound?.id !== undefined) {
+          submittedStagedBetRoundReference.current = currentRound.id;
+          setPendingBetRoundId(currentRound.id);
+        }
+        setStagedBetGap(gapIndex);
       } else {
         setStagedBetGap(gapIndex);
+        if (roundStatus === BETTING_STATUS) setFeedbackMessage("The game connection is not ready. Try again in a moment.");
       }
     }
+    function cancelBet() {
+      setBetDrag(null);
+    }
+    let animationFrame = window.requestAnimationFrame(function edgeScrollBet() {
+      const pointer = betPointerReference.current;
+      if (pointer && scrollTimelineAtEdge(trackReference.current, pointer.clientX)) {
+        const hoverGap = hoverGapAt(trackReference.current, betGapContextReference.current, pointer.clientX, pointer.clientY, true, cardSizePixels);
+        setBetDrag((previous) =>
+          previous?.hoverGap === hoverGap
+            ? previous
+            : { pointerX: pointer.clientX, pointerY: pointer.clientY, hoverGap },
+        );
+      }
+      animationFrame = window.requestAnimationFrame(edgeScrollBet);
+    });
     window.addEventListener("pointermove", moveBet);
     window.addEventListener("pointerup", dropBet);
-    window.addEventListener("pointercancel", dropBet);
+    window.addEventListener("pointercancel", cancelBet);
     return () => {
+      window.cancelAnimationFrame(animationFrame);
+      betPointerReference.current = null;
       window.removeEventListener("pointermove", moveBet);
       window.removeEventListener("pointerup", dropBet);
-      window.removeEventListener("pointercancel", dropBet);
+      window.removeEventListener("pointercancel", cancelBet);
     };
-  }, [cardSizePixels, isBetDragging, placeBet, roundStatus]);
+  }, [cardSizePixels, connectionState, currentRound?.id, isBetDragging, placeBet, roundStatus]);
+
+  useEffect(() => {
+    if (!shouldRestoreTimelineFocusReference.current) return;
+    if (!isAwaitingPlacement || !isActivePlayer || droppedGap === null || placementDrag) return;
+    shouldRestoreTimelineFocusReference.current = false;
+    trackReference.current?.querySelector<HTMLElement>(`${TIMELINE_FOCUS_SELECTOR} button`)?.focus();
+  }, [droppedGap, isActivePlayer, isAwaitingPlacement, placementDrag]);
 
   const dismissIntro = useCallback(() => {
     markIntroSeen(sessionId);
@@ -531,11 +642,20 @@ export default function GameSessionPage({ params }: PageProps) {
   }, [sessionId]);
 
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
-  if (sessionQuery.isLoading || (sessionQuery.isError && activeMembershipQuery.isLoading)) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
-  if (hasEnded && fallbackGroupId !== undefined) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
-  if (isSessionGone || !session) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
+  if (sessionQuery.isLoading || (!session && sessionQuery.isError && activeMembershipQuery.isLoading)) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
+  if ((hasEnded && sessionGroupId !== undefined && !hasLeftGame) || (hasLeftGame && (isSessionGone || isSessionForbidden || !session))) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
+  if (isSessionGone) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
     <p className="text-sm text-muted-foreground">This game has ended.</p>
     <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/playlists"} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to playlists"}</Link>
+  </main>;
+  if (isSessionForbidden) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
+    <p className="text-sm text-muted-foreground">You no longer have access to this game.</p>
+    <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/playlists"} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to playlists"}</Link>
+  </main>;
+  if (!session) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
+    <p className="text-sm text-muted-foreground">Couldn&apos;t load this game. Try again.</p>
+    <button type="button" onClick={() => void sessionQuery.refetch()} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">Try again</button>
+    <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/playlists"} className="rounded-full border-2 border-border px-5 py-2.5 font-display text-xs text-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to playlists"}</Link>
   </main>;
 
   const roundNumber = currentRound?.roundNumber ?? session.currentRoundNumber ?? FIRST_ROUND_NUMBER;
@@ -553,9 +673,15 @@ export default function GameSessionPage({ params }: PageProps) {
   const spectatorCardY = spectatorCardPreview?.y
     ?? (spectatorCardPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE ? DEFAULT_IDLE_PREVIEW_VERTICAL_FRACTION : DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION);
   const playlists = groupQuery.data?.playlists ?? [];
-  const playlistName = playlists.length === 1 ? playlists.at(0)?.name : playlists.length > 1 ? `${playlists.length} playlists` : "Auto-generated set";
-  const playlistColor = playlists.at(0)?.color;
-  const songCount = playlists.reduce((total, playlist) => total + playlist.songCount, 0);
+  const [firstPlaylist] = playlists;
+  const playlistName = playlists.length === 1 ? firstPlaylist?.name : playlists.length > 1 ? `${playlists.length} playlists` : "Auto-generated set";
+  const difficultyTier = session.difficultyTier;
+  const difficultyTierLabel = difficultyTier
+    ? `${difficultyTier.charAt(0)}${difficultyTier.slice(1).toLowerCase()} difficulty`
+    : undefined;
+  const sessionSourceLabel = difficultyTierLabel ?? playlistName;
+  const playlistColor = difficultyTierLabel ? undefined : firstPlaylist?.color;
+  const songCount = difficultyTierLabel ? 0 : playlists.reduce((total, playlist) => total + playlist.songCount, 0);
   const showsIntro = !isIntroDismissed && turnNumber === FIRST_TURN_NUMBER && isAwaitingPlacement;
   const introEndsAt = currentRound?.placementEndsAt
     ? new Date(Date.parse(currentRound.placementEndsAt) - PLACEMENT_WINDOW_MILLISECONDS + ROUND_INTRO_MILLISECONDS).toISOString()
@@ -568,8 +694,10 @@ export default function GameSessionPage({ params }: PageProps) {
   const nextTurn = predictNextTurn(players, currentRound?.activePlayerId, currentRound?.djPlayerId, session.djMode);
 
   function startPlacementDrag(event: ReactPointerEvent<HTMLElement>) {
-    if (!isActivePlayer || !isAwaitingPlacement) return;
+    if (!isActivePlayer || !isAwaitingPlacement || isPlacementPending) return;
     event.preventDefault();
+    shouldRestoreTimelineFocusReference.current = false;
+    placementPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
     setPlacementDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap: droppedGap });
     const fractions = placementPreviewFractions(trackReference.current, event.clientX, event.clientY, draggedCardLiftPixels);
     if (!fractions) return;
@@ -577,47 +705,67 @@ export default function GameSessionPage({ params }: PageProps) {
   }
 
   function moveDroppedCard(event: KeyboardEvent<HTMLElement>) {
-    if (!isActivePlayer || !isAwaitingPlacement) return;
+    if (!isActivePlayer || !isAwaitingPlacement || isPlacementPending) return;
     const lastGap = cards.length;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      setDroppedGap((gapIndex) => gapIndex ?? lastGap);
+      if (droppedGap === null) {
+        shouldRestoreTimelineFocusReference.current = true;
+        setDroppedGap(lastGap);
+      }
     } else if (event.key === "ArrowLeft") {
       event.preventDefault();
-      setDroppedGap((gapIndex) => Math.max(0, (gapIndex ?? lastGap) - 1));
+      const nextGap = Math.max(0, (droppedGap ?? lastGap) - 1);
+      if (nextGap !== droppedGap) {
+        shouldRestoreTimelineFocusReference.current = true;
+        setDroppedGap(nextGap);
+      }
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
-      setDroppedGap((gapIndex) => Math.min(lastGap, (gapIndex ?? lastGap) + 1));
+      const nextGap = Math.min(lastGap, (droppedGap ?? lastGap) + 1);
+      if (nextGap !== droppedGap) {
+        shouldRestoreTimelineFocusReference.current = true;
+        setDroppedGap(nextGap);
+      }
     }
   }
 
   function startBetDrag(event: ReactPointerEvent<HTMLElement>) {
     if (!canStakeBet) return;
     event.preventDefault();
+    betPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
     setBetDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap: stagedBetGap });
   }
 
-  // Leave the group as well because locked-group members are routed back into the active game.
+  // The leave endpoint removes the player from the session and the group in one step.
   function leaveGame() {
-    const leavingGroupId = session?.groupId;
-    if (leavingGroupId === undefined) return;
+    if (sessionGroupId === undefined) return;
+    const leavingGroupId = sessionGroupId;
+    hasLeftGameReference.current = true;
+    setHasLeftGame(true);
     leaveSession.mutate({ sessionId }, {
-      onSuccess: () => leaveGroup.mutate({ groupId: leavingGroupId }, {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({ queryKey: getGetActiveMembershipQueryKey() });
-          router.push("/playlists");
-        },
-        onError: (error) => toast.error(mutationErrorMessage(error)),
-      }),
-      onError: (error) => toast.error(mutationErrorMessage(error)),
+      onSuccess: () => {
+        queryClient.removeQueries({ queryKey: getGetActiveMembershipQueryKey() });
+        void queryClient.invalidateQueries({ queryKey: getGetActiveMembershipQueryKey() });
+        queryClient.removeQueries({ queryKey: getGetSessionQueryKey(sessionId) });
+        queryClient.removeQueries({ queryKey: getGetGroupQueryKey(leavingGroupId) });
+        router.push("/playlists");
+      },
+      onError: (error) => {
+        hasLeftGameReference.current = false;
+        setHasLeftGame(false);
+        toast.error(mutationErrorMessage(error));
+      },
     });
   }
 
   function lockIn() {
-    if (droppedGap === null) return;
+    if (droppedGap === null || isPlacementPending) return;
+    const roundId = currentRound?.id;
     if (realtime.placeCard(droppedGap)) {
       playLockInSound();
       setFeedbackMessage("");
+      if (roundId !== undefined) setPendingPlacementRoundId(roundId);
     } else {
       setFeedbackMessage("The game connection is not ready. Try again in a moment.");
     }
@@ -629,7 +777,13 @@ export default function GameSessionPage({ params }: PageProps) {
     const isSent = field === "artist" ? realtime.submitGuess(value, "") : realtime.submitGuess("", value);
     if (isSent) {
       lastArtistGuessReference.current = field === "artist";
-      if (field === "artist") setArtistGuess(""); else setTitleGuess("");
+      if (field === "artist") {
+        pendingArtistGuessReference.current = { roundId: currentRound?.id, value };
+        setArtistGuess("");
+      } else {
+        pendingTitleGuessReference.current = { roundId: currentRound?.id, value };
+        setTitleGuess("");
+      }
       setIsGuessResultCorrect(null);
       setFeedbackMessage("Checking your guess…");
     } else {
@@ -638,19 +792,28 @@ export default function GameSessionPage({ params }: PageProps) {
   }
 
   function skipBetting() {
-    if (!realtime.skipBetting()) setFeedbackMessage("The game connection is not ready. Try again in a moment.");
+    const roundId = currentRound?.id;
+    if (realtime.skipBetting()) {
+      if (roundId !== undefined) setPendingSkipBettingRoundId(roundId);
+    } else {
+      setFeedbackMessage("The game connection is not ready. Try again in a moment.");
+    }
   }
 
   const slots = new Map<number, ReactNode>();
+  const slotKeys = new Map<number, string>();
   if (isAwaitingPlacement && isActivePlayer) {
     if (placementDrag?.hoverGap !== null && placementDrag?.hoverGap !== undefined) slots.set(placementDrag.hoverGap, <DashedGap />);
-    else if (!placementDrag && droppedGap !== null) slots.set(droppedGap, <div data-timeline-focus=""><MysteryCard isInteractive levels={audioLevels} label="Your card. Choose a timeline position." onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></div>);
+    else if (!placementDrag && droppedGap !== null) {
+      slots.set(droppedGap, <div data-timeline-focus=""><MysteryCard isInteractive levelsSource={audioLevelsSource} label="Your card. Choose a timeline position." onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></div>);
+      slotKeys.set(droppedGap, "dropped-card");
+    }
   }
   if (isAwaitingPlacement && !isActivePlayer && spectatorPreviewGap !== null && spectatorPreview?.phase !== PLACEMENT_PREVIEW_DROPPED_PHASE) {
     slots.set(spectatorPreviewGap, <DashedGap />);
   }
   if (isAwaitingPlacement && !isActivePlayer && spectatorPreviewGap !== null && spectatorPreview?.phase === PLACEMENT_PREVIEW_DROPPED_PHASE) {
-    slots.set(spectatorPreviewGap, <div data-timeline-focus=""><MysteryCard levels={audioLevels} /></div>);
+    slots.set(spectatorPreviewGap, <div data-timeline-focus=""><MysteryCard levelsSource={audioLevelsSource} /></div>);
   }
   if (isLocked && !isRevealed && placedPosition !== undefined) slots.set(placedPosition, <div data-timeline-focus=""><QuestionCard /></div>);
   if (isRevealed && placedPosition !== undefined) {
@@ -667,14 +830,14 @@ export default function GameSessionPage({ params }: PageProps) {
     });
   }
   const stakeGap = betDrag ? betDrag.hoverGap : stagedBetGap;
-  if (canStakeBet && stakeGap !== null) slots.set(stakeGap, <DashedGap tone="green" isSmall>{betDrag ? null : <Coin size="small" className="gameplay-wobble" />}</DashedGap>);
+  if ((canStakeBet || isBetPending) && stakeGap !== null) slots.set(stakeGap, <DashedGap tone="green" isSmall>{betDrag ? null : <Coin size="small" className="gameplay-wobble" />}</DashedGap>);
 
   const tiltGapIndex = isAwaitingPlacement ? (isActivePlayer ? placementDrag?.hoverGap ?? null : spectatorPreviewGap) : null;
-  const canCurrentViewerBet = canStakeBet || Boolean(myBet);
+  const canCurrentViewerBet = canStakeBet || isBetPending || Boolean(myBet);
   const isTimelineDimmed = (isAwaitingPlacement && !isActivePlayer) || (isLocked && !isRevealed && !canCurrentViewerBet);
   const focusKey = isRevealed ? `revealed-${currentRound?.id}` : isLocked ? `locked-${currentRound?.id}` : droppedGap !== null && !placementDrag ? `dropped-${droppedGap}` : null;
 
-  let statusDetail: ReactNode = `Target: ${winConditionCardCount} cards. Everyone finishes the round.`;
+  let statusDetail: ReactNode = `Target: ${pluralize(winConditionCardCount, "card")}. Everyone finishes the round.`;
   let statusLabel: ReactNode = null;
   let statusClassName = "text-primary";
   if (isAwaitingPlacement) {
@@ -691,7 +854,7 @@ export default function GameSessionPage({ params }: PageProps) {
     statusClassName = "text-destructive";
     statusLabel = "Betting window";
     if (isActivePlayer) statusDetail = "You can't bet on your own card";
-    else if (myBet) statusDetail = "You staked your token";
+    else if (myBet || isBetPending) statusDetail = "You staked your token";
     else if (canStakeBet) statusDetail = "Drag a token into a gap you think is right";
     else if (isDj) statusDetail = "The DJ sits out the betting";
     else statusDetail = "No tokens to bet this round";
@@ -705,7 +868,7 @@ export default function GameSessionPage({ params }: PageProps) {
   if (isAwaitingPlacement && isActivePlayer && placementDrag?.hoverGap !== null && placementDrag?.hoverGap !== undefined) caption = <GapCaption verb="Dropping" cards={cards} gapIndex={placementDrag.hoverGap} />;
   else if (isAwaitingPlacement && isActivePlayer && droppedGap !== null && !placementDrag) caption = <GapCaption verb="Placed" cards={cards} gapIndex={droppedGap} />;
   else if (isAwaitingPlacement && !isActivePlayer && !isDj) caption = "Watching live. It's not your turn to place a card.";
-  else if (canStakeBet && stakeGap !== null) caption = <GapCaption verb={roundStatus === BETTING_STATUS ? "Staking" : "Lining up"} cards={cards} gapIndex={stakeGap} />;
+  else if ((canStakeBet || isBetPending) && stakeGap !== null) caption = <GapCaption verb={roundStatus === BETTING_STATUS ? "Staking" : "Lining up"} cards={cards} gapIndex={stakeGap} />;
   else if (isLocked && !isRevealed && myBet?.position !== undefined) caption = <GapCaption verb="You staked" cards={cards} gapIndex={myBet.position} />;
   else if (isLocked && !isRevealed && bets.length > 0) caption = `${bets.length === 1 ? "One token is" : `${bets.length} tokens are`} staked on this card.`;
   else if (isRevealed) {
@@ -718,13 +881,13 @@ export default function GameSessionPage({ params }: PageProps) {
 
   let aboveTimeline: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
-    aboveTimeline = <div className="flex flex-col items-center gap-2.5">
-      <span className="text-[11px] font-bold uppercase tracking-[2.5px] text-primary">Your card</span>
-      <div ref={idleCardReference} className="gameplay-card-float"><MysteryCard size="small" isInteractive levels={audioLevels} label="Your card. Choose a timeline position." onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></div>
-      <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><ArrowDown className="size-3" strokeWidth={2.5} />Drag onto the timeline</span>
+    aboveTimeline = <div className="flex flex-col items-center gap-2.5 [@media(max-height:780px)]:gap-1">
+      <span className="text-[11px] font-bold uppercase tracking-[2.5px] text-primary [@media(max-height:780px)]:hidden">Your card</span>
+      <div ref={idleCardReference} className="gameplay-card-float"><MysteryCard size="small" isInteractive levelsSource={audioLevelsSource} label="Your card. Choose a timeline position." onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></div>
+      <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground [@media(max-height:780px)]:hidden"><ArrowDown className="size-3" strokeWidth={2.5} />Drag onto the timeline</span>
     </div>;
   } else if (isAwaitingPlacement && isDj) {
-    const linkOut = linkOutQuery.data;
+    const linkOut = linkOutForRound(linkOutQuery.data, currentRound?.id);
     const watchUrl = linkOut?.watchUrl;
     aboveTimeline = <div className="flex w-max max-w-full flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-8">
       <SongCard artist={linkOut?.artist} title={linkOut?.title} year={linkOut?.releaseYear} color={linkOut?.color} className="shadow-[6px_6px_0_var(--shadow-color)]" />
@@ -749,7 +912,7 @@ export default function GameSessionPage({ params }: PageProps) {
       <span className="gameplay-timer-blink font-display text-[28px] text-destructive">{formatClock(secondsUntil(currentRound?.bettingWindowEndsAt, now))}</span>
       <span className="text-[11px] font-bold uppercase tracking-[2px] text-muted-foreground">Betting closes</span>
       {hasSkippedBetting ? <span className="mt-1 text-[11px] text-muted-foreground">Skipped. Waiting for the others.</span> : null}
-      {canSkipBetting ? <button type="button" onClick={skipBetting} className="mt-1 rounded-full border-2 border-border bg-card px-3.5 py-1 text-[11px] font-semibold text-card-foreground transition-colors hover:border-primary">Skip betting</button> : null}
+      {canSkipBetting ? <button type="button" onClick={skipBetting} disabled={isSkipBettingPending} className="mt-1 rounded-full border-2 border-border bg-card px-3.5 py-1 text-[11px] font-semibold text-card-foreground transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-60">{isSkipBettingPending ? "Skipping…" : "Skip betting"}</button> : null}
     </div>;
   } else if (isRevealed && currentRound?.nextRoundStartsAt) {
     aboveTimeline = <div className="flex flex-col items-center gap-3.5">
@@ -775,12 +938,12 @@ export default function GameSessionPage({ params }: PageProps) {
   </div>;
   let belowTimeline: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && droppedGap !== null && !placementDrag) {
-    belowTimeline = <div className="flex w-full max-w-[880px] flex-col items-center gap-4">
-      <button type="button" onClick={lockIn} className="inline-flex items-center gap-[9px] rounded-full bg-primary p-[13px_26px] font-display text-[13px] text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5"><Lock className="size-4" strokeWidth={2.5} />Lock in answer</button>
+    belowTimeline = <div className="flex w-full max-w-[880px] flex-col items-center gap-4 [@media(max-height:780px)]:gap-2">
+      <button type="button" onClick={lockIn} disabled={isPlacementPending} className="inline-flex items-center gap-[9px] rounded-full bg-primary p-[13px_26px] font-display text-[13px] text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"><Lock className="size-4" strokeWidth={2.5} />{isPlacementPending ? "Locking in…" : "Lock in answer"}</button>
       {guessFields}
     </div>;
   } else if (isAwaitingPlacement && !isDj) {
-    belowTimeline = <div className="flex w-full max-w-[880px] flex-col items-center gap-3">
+    belowTimeline = <div className="flex w-full max-w-[880px] flex-col items-center gap-3 [@media(max-height:780px)]:gap-1.5">
       {guessFields}
       <p className="text-center text-[11.5px] text-muted-foreground">{isActivePlayer ? "One title guess. Artists one at a time: a wrong artist ends artist guessing. The title plus one artist earns a token." : "Anyone can guess, anytime, no matter whose turn it is."}</p>
     </div>;
@@ -792,7 +955,7 @@ export default function GameSessionPage({ params }: PageProps) {
 
   const isSittingOut = isActivePlayer && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS);
 
-  return <main ref={setScreenElement} style={{ [CARD_SIZE_VARIABLE]: `${cardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))]">
+  return <main ref={setScreenElement} style={{ [CARD_SIZE_VARIABLE]: `${cardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:780px)]:gap-2 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:780px)]:pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] [@media(max-height:780px)]:pt-[max(0.75rem,env(safe-area-inset-top))]">
     {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, colorIndex: colorIndexOf(djPlayer) }} activePlayer={{ name: activePlayer?.displayName, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
     <header className="flex shrink-0 flex-wrap items-start justify-between gap-x-4 gap-y-3">
       <div className="min-w-0">
@@ -813,8 +976,8 @@ export default function GameSessionPage({ params }: PageProps) {
       </label>
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <button type="button" disabled={leaveSession.isPending || leaveGroup.isPending} className="inline-flex items-center gap-2 rounded-full border-2 border-destructive bg-transparent px-4 py-2 text-xs font-semibold text-destructive disabled:opacity-60">
-            {leaveSession.isPending || leaveGroup.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <LogOut className="size-3.5" />}
+          <button type="button" disabled={leaveSession.isPending} className="inline-flex items-center gap-2 rounded-full border-2 border-destructive bg-transparent px-4 py-2 text-xs font-semibold text-destructive disabled:opacity-60">
+            {leaveSession.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <LogOut className="size-3.5" />}
             <span className="max-sm:sr-only">Leave game</span>
           </button>
         </AlertDialogTrigger>
@@ -831,8 +994,8 @@ export default function GameSessionPage({ params }: PageProps) {
       </AlertDialog>
       <div className="inline-flex shrink-0 items-center gap-2.5 rounded-full border-2 border-border bg-card py-2 pl-2 pr-4 max-sm:hidden [@media(max-height:480px)]:hidden">
         <span className="size-[26px] rounded-lg" style={{ background: playlistColor ? (playlistColor.startsWith("#") ? playlistColor : `#${playlistColor}`) : "var(--accent)" }} />
-        <span className="max-w-[200px] truncate text-[13px] font-semibold text-card-foreground">{playlistName}</span>
-        {songCount > 0 ? <><StatusDot /><span className="text-xs text-muted-foreground">{songCount} songs</span></> : null}
+        <span className="max-w-[200px] truncate text-[13px] font-semibold text-card-foreground">{sessionSourceLabel}</span>
+        {songCount > 0 ? <><StatusDot /><span className="text-xs text-muted-foreground">{pluralize(songCount, "song")}</span></> : null}
       </div>
       </div>
     </header>
@@ -855,12 +1018,12 @@ export default function GameSessionPage({ params }: PageProps) {
         shareTest={sessionAudioShare}
       /> : null}
       <section className="absolute inset-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] overflow-y-auto overflow-x-hidden px-1" aria-label="Game stage">
-        <div className="relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1">
+        <div className="relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1 [@media(max-height:780px)]:gap-1.5">
           {aboveTimeline}
           {currentRound ? <p className="text-[12px] font-bold uppercase tracking-[3px] text-muted-foreground">Timeline</p> : null}
         </div>
         <div className="relative w-full max-w-[1500px] justify-self-center">
-          {currentRound ? <GameplayTimeline cards={cards} slots={slots} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
+          {currentRound ? <GameplayTimeline cards={cards} slots={slots} slotKeys={slotKeys} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
           {spectatorCardPreview ? <div
             data-spectator-card-preview=""
             data-phase={spectatorCardPreview.phase}
@@ -869,11 +1032,11 @@ export default function GameSessionPage({ params }: PageProps) {
             style={{ left: `${spectatorCardX * PERCENT}%`, top: `${spectatorCardY * PERCENT}%` }}
           >
             {spectatorCardPreview.phase === PLACEMENT_PREVIEW_DRAGGING_PHASE
-              ? <div className="gameplay-wobble"><MysteryCard levels={audioLevels} className="shadow-[10px_10px_0_var(--shadow-color)]" /></div>
-              : <div className="gameplay-card-float"><MysteryCard size="small" levels={audioLevels} /></div>}
+              ? <div className="gameplay-wobble"><MysteryCard levelsSource={audioLevelsSource} className="shadow-[10px_10px_0_var(--shadow-color)]" /></div>
+              : <div className="gameplay-card-float"><MysteryCard size="small" levelsSource={audioLevelsSource} /></div>}
           </div> : null}
         </div>
-        <div className="flex min-w-0 flex-col items-center justify-start gap-3 pt-1">
+        <div className="flex min-w-0 flex-col items-center justify-start gap-3 pt-1 [@media(max-height:780px)]:gap-1.5">
           {caption ? <p className="max-w-full text-center text-[12px] text-muted-foreground">{caption}</p> : null}
           {belowTimeline}
           <div aria-live="polite" className="max-w-full"><p key={guessFeedbackSequence} className={`text-center text-xs ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p></div>
@@ -898,7 +1061,7 @@ export default function GameSessionPage({ params }: PageProps) {
 
     {placementDrag ? <div className="pointer-events-none fixed left-0 top-0 z-50" style={{ transform: `translate(${placementDrag.pointerX}px, ${placementDrag.pointerY}px)` }}>
       <div style={{ transform: `translate(-50%, calc(-50% - ${draggedCardLiftPixels}px))` }}>
-        <div className="gameplay-wobble"><MysteryCard levels={audioLevels} className="shadow-[10px_10px_0_var(--shadow-color)]" /></div>
+        <div className="gameplay-wobble"><MysteryCard levelsSource={audioLevelsSource} className="shadow-[10px_10px_0_var(--shadow-color)]" /></div>
       </div>
     </div> : null}
     {betDrag ? <div className="pointer-events-none fixed left-0 top-0 z-50" style={{ transform: `translate(${betDrag.pointerX}px, ${betDrag.pointerY}px)` }}>

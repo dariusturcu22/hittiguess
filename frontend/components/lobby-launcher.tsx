@@ -44,7 +44,7 @@ export function LobbyLauncher({ isCreating, isJoining, joinError, onCreate, onJo
 
   return <>
     <button type="button" aria-label="Close lobby menu" onClick={onClose} className="fixed inset-0 z-30 cursor-default" />
-    <section role="dialog" aria-label="Start or join a lobby" className="absolute left-full top-0 z-40 ml-3 w-64 rounded-2xl border-[3px] border-border-strong bg-card p-4 shadow-lg animate-in fade-in-0">
+    <section role="dialog" aria-label="Start or join a lobby" className="absolute left-full top-0 z-40 ml-3 w-[min(16rem,calc(100vw-96px))] rounded-2xl border-[3px] border-border-strong bg-card p-4 shadow-lg animate-in fade-in-0">
       <button type="button" onClick={onCreate} disabled={isCreating} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 font-display text-xs text-primary-foreground disabled:opacity-60">
         {isCreating ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}Create a lobby
       </button>

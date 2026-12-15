@@ -26,16 +26,20 @@ AXIOS_INSTANCE.interceptors.request.use((config) => {
   return config;
 });
 
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value: unknown) => void;
-  reject: (reason?: unknown) => void;
-}> = [];
+let refreshInFlight: Promise<void> | null = null;
 
-const processQueue = (error: unknown) => {
-  failedQueue.forEach((p) => (error ? p.reject(error) : p.resolve(null)));
-  failedQueue = [];
-};
+// Every caller that finds the login expired shares one refresh request, so a rotated token is never raced.
+export function refreshLoginOnce(): Promise<void> {
+  if (refreshInFlight) return refreshInFlight;
+  const refreshAttempt = axios
+    .post(`${AXIOS_INSTANCE.defaults.baseURL}/auth/refresh`, {}, { withCredentials: true })
+    .then(() => undefined)
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  refreshInFlight = refreshAttempt;
+  return refreshAttempt;
+}
 
 AXIOS_INSTANCE.interceptors.response.use(
   (response) => response,
@@ -59,33 +63,18 @@ AXIOS_INSTANCE.interceptors.response.use(
       !isAuthEndpoint &&
       !originalRequest._retry
     ) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        }).then(() => AXIOS_INSTANCE(originalRequest));
-      }
       originalRequest._retry = true;
-      isRefreshing = true;
 
       try {
-        await axios.post(
-          `${AXIOS_INSTANCE.defaults.baseURL}/auth/refresh`,
-          {},
-          { withCredentials: true },
-        );
-
-        processQueue(null);
+        await refreshLoginOnce();
         return AXIOS_INSTANCE(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError);
         // Outside React, use a hard redirect to clear memory on expiry; public probes opt out via skipAuthRedirect.
         if (!originalRequest.skipAuthRedirect) {
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = "/login";
         }
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 

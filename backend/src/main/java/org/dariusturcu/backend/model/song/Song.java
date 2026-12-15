@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.model.song;
 
+import org.dariusturcu.backend.scheduling.SongChangeWakeListener;
 import org.dariusturcu.backend.model.playlist.Playlist;
 
 import jakarta.persistence.*;
@@ -15,6 +16,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 @Entity
+@EntityListeners(SongChangeWakeListener.class)
 @Getter
 @Setter
 @Table(name = "songs")

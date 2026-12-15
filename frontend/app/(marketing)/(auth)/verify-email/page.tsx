@@ -55,7 +55,7 @@ function VerifyEmailContent() {
             className="font-display text-2xl text-marketing-accent"
             style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
           >
-            {verified ? "Email verified" : failed ? "Link expired" : "Verifying..."}
+            {verified ? "Email verified" : failed || !token ? "Link expired" : "Verifying..."}
           </h1>
           <p className="text-muted-foreground text-sm mt-2.5 leading-relaxed">
             {verified ? (

@@ -4,6 +4,8 @@ import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.AudioCheckStatusRequest;
 import org.dariusturcu.backend.model.user.User;
 
+import org.dariusturcu.backend.scheduling.GameActivityWakeListener;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,6 +17,7 @@ import java.util.List;
 
 // Session-scoped participant snapshot; display identity is frozen for the session.
 @Entity
+@EntityListeners(GameActivityWakeListener.class)
 @Getter
 @Setter
 @Table(name = "players")

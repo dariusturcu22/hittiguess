@@ -2,27 +2,38 @@ package org.dariusturcu.backend.scheduling;
 
 import org.dariusturcu.backend.service.GroupService;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 
-// Periodically sweeps expired groups and stale voice presence.
-@Component
-@RequiredArgsConstructor
-public class GroupExpirySweeper {
+import java.time.Clock;
+import java.time.Duration;
 
-    private static final long SWEEP_INTERVAL_MILLIS = 60_000;
-    private static final long VOICE_SWEEP_INTERVAL_MILLIS = 20_000;
+// Purges expired groups. Group writes in this process wake the sweep; with no group left it sleeps until the next one.
+@Component
+public class GroupExpirySweeper extends IdleAwareJob {
 
     private final GroupService groupService;
 
-    @Scheduled(fixedRate = SWEEP_INTERVAL_MILLIS)
-    public void sweep() {
-        groupService.deleteExpiredGroups();
+    @Autowired
+    public GroupExpirySweeper(GroupService groupService, @Qualifier("taskScheduler") TaskScheduler taskScheduler,
+            @Value("${group.expiry.sweep-interval-seconds:60}") long activeIntervalSeconds,
+            @Value(IdleSchedule.IDLE_INTERVAL_EXPRESSION) long idleIntervalSeconds) {
+        this(groupService, taskScheduler, Duration.ofSeconds(activeIntervalSeconds),
+                Duration.ofSeconds(idleIntervalSeconds), Clock.systemUTC());
     }
 
-    @Scheduled(fixedRate = VOICE_SWEEP_INTERVAL_MILLIS)
-    public void sweepVoicePresence() {
-        groupService.dropStaleVoicePresence();
+    GroupExpirySweeper(GroupService groupService, TaskScheduler taskScheduler, Duration activeInterval,
+            Duration idleInterval, Clock clock) {
+        super(taskScheduler, activeInterval, idleInterval, clock);
+        this.groupService = groupService;
+    }
+
+    @Override
+    protected boolean runPass() {
+        groupService.deleteExpiredGroups();
+        return groupService.hasGroups();
     }
 }

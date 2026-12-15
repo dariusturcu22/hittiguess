@@ -35,7 +35,12 @@ const lobbyState = vi.hoisted(() => ({
   djMode: "ROTATING",
   fixedDjMemberId: undefined as number | undefined,
 }));
-const lobbyQueryState = vi.hoisted(() => ({ isLoading: false, isError: false }));
+const lobbyQueryState = vi.hoisted(() => ({
+  isLoading: false,
+  isError: false,
+  hasCachedData: false,
+  error: undefined as unknown,
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => routerMock,
@@ -47,7 +52,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
   getGetGroupQueryKey: (groupId: number) => [`/api/groups/${groupId}`],
   getGetActiveMembershipQueryKey: () => ["/api/users/me/active-group"],
   useGetGroup: () => ({
-    data: lobbyQueryState.isLoading || lobbyQueryState.isError ? undefined : {
+    data: lobbyQueryState.isLoading || (lobbyQueryState.isError && !lobbyQueryState.hasCachedData) ? undefined : {
       id: 1,
       status: lobbyState.status,
       djMode: lobbyState.djMode,
@@ -60,6 +65,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
     },
     isLoading: lobbyQueryState.isLoading,
     isError: lobbyQueryState.isError,
+    error: lobbyQueryState.error,
   }),
   useLeaveGroup: () => ({ mutate: leaveMutate, isPending: false }),
   useRemoveMember: () => ({ mutate: removeMemberMutate, isPending: false }),
@@ -364,6 +370,86 @@ describe("GroupLobbyPage start options", () => {
     expect(startSessionMutate).not.toHaveBeenCalled();
   });
 
+  it("clamps Cards to win to the server minimum and maximum", async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const winConditionInput = screen.getByRole("spinbutton", { name: "Cards to win" });
+
+    fireEvent.change(winConditionInput, { target: { value: "2" } });
+    fireEvent.blur(winConditionInput);
+    expect(winConditionInput).toHaveValue(5);
+
+    fireEvent.change(winConditionInput, { target: { value: "99" } });
+    fireEvent.blur(winConditionInput);
+    expect(winConditionInput).toHaveValue(20);
+    expect(screen.getByText("Choose 5 to 20 cards.")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(updateSettingsMutate).toHaveBeenCalledWith(
+      { groupId: 1, data: { djMode: "ROTATING", winConditionCardCount: 20, fixedDjMemberId: undefined } },
+      expect.anything(),
+    );
+  });
+
+  it("lets a player clear Cards to win and type a multi-digit value before clamping on blur", async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const winConditionInput = screen.getByRole("spinbutton", { name: "Cards to win" });
+
+    fireEvent.change(winConditionInput, { target: { value: "" } });
+    expect(winConditionInput).toHaveValue(null);
+
+    fireEvent.change(winConditionInput, { target: { value: "1" } });
+    expect(winConditionInput).toHaveValue(1);
+
+    fireEvent.change(winConditionInput, { target: { value: "12" } });
+    expect(winConditionInput).toHaveValue(12);
+    fireEvent.blur(winConditionInput);
+    expect(winConditionInput).toHaveValue(12);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(updateSettingsMutate).toHaveBeenCalledWith(
+      { groupId: 1, data: { djMode: "ROTATING", winConditionCardCount: 12, fixedDjMemberId: undefined } },
+      expect.anything(),
+    );
+  });
+
+  it("uses the smaller maximum for groups with more than three members", async () => {
+    lobbyMembers = [
+      ...lobbyMembers,
+      { id: 3, userId: 13, displayName: "Alex", isAdmin: false, isConnected: true },
+      { id: 4, userId: 14, displayName: "Jo", isAdmin: false, isConnected: true },
+    ];
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const winConditionInput = screen.getByRole("spinbutton", { name: "Cards to win" });
+    fireEvent.change(winConditionInput, { target: { value: "18" } });
+    fireEvent.blur(winConditionInput);
+
+    expect(winConditionInput).toHaveValue(15);
+    expect(screen.getByText("Choose 5 to 15 cards.")).toBeVisible();
+  });
+
+  it("shows the server error when settings are refused", async () => {
+    updateSettingsMutate.mockImplementation((_args, options) =>
+      options?.onError?.({
+        response: { data: { message: "Win-condition card count must be between 5 and 15 for a group of this size" } },
+      }),
+    );
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    const message = "Win-condition card count must be between 5 and 15 for a group of this size";
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(toastMocks.error).toHaveBeenCalledWith(message);
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeVisible();
+  });
+
   it("closes settings on outside click", async () => {
     await renderPage();
 
@@ -532,6 +618,8 @@ describe("GroupLobbyPage viewport layout", () => {
   beforeEach(() => {
     lobbyQueryState.isLoading = false;
     lobbyQueryState.isError = false;
+    lobbyQueryState.hasCachedData = false;
+    lobbyQueryState.error = undefined;
     lobbyState.status = "OPEN";
     lobbyState.cachedSessionId = undefined;
     lobbyMembers = [
@@ -572,6 +660,41 @@ describe("GroupLobbyPage viewport layout", () => {
     expect(root.className).toContain("overflow-hidden");
     expect(root.className).not.toContain("min-h-[720px]");
     expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+  });
+
+  it("keeps the lobby on screen when a background refetch fails with a server error", async () => {
+    lobbyQueryState.isError = true;
+    lobbyQueryState.hasCachedData = true;
+    lobbyQueryState.error = { isAxiosError: true, response: { status: 500 } };
+    await renderPage();
+
+    expect(screen.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Group unavailable" })).toBeNull();
+  });
+
+  it("shows group unavailable when a background refetch answers forbidden", async () => {
+    lobbyQueryState.isError = true;
+    lobbyQueryState.hasCachedData = true;
+    lobbyQueryState.error = { isAxiosError: true, response: { status: 403 } };
+    await renderPage();
+
+    expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+  });
+
+  it("shows group unavailable instead of the lobby on a first load 500 or 429", async () => {
+    for (const status of [500, 429]) {
+      lobbyQueryState.isLoading = false;
+      lobbyQueryState.isError = true;
+      lobbyQueryState.hasCachedData = false;
+      lobbyQueryState.error = { isAxiosError: true, response: { status } };
+      const view = render(
+        <QueryClientProvider client={new QueryClient()}>
+          <GroupLobbyPage params={GROUP_PARAMS} />
+        </QueryClientProvider>,
+      );
+      expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+      view.unmount();
+    }
   });
 
   it("lets the orbit stage fill the height and keeps the footer outside it", async () => {

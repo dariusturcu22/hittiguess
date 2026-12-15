@@ -21,7 +21,7 @@ import type { PlaylistMemberDTO } from "@/hooks/models/playlistMemberDTO";
 import { useUploadPlaylistCover } from "@/hooks/generated/pixel-art-images/pixel-art-images";
 import { PlaylistCoverMosaic } from "@/components/playlist-cover-mosaic";
 import { PixelImageInput } from "@/components/pixel-image-input";
-import { DEFAULT_PLAYLIST_COLOR, PLAYLIST_COLOR_PRESETS } from "@/lib/playlist-colors";
+import { DEFAULT_PLAYLIST_COLOR, PLAYLIST_COLOR_PRESETS, playlistTitleColor } from "@/lib/playlist-colors";
 import { Skeleton } from "@/components/shadcn/skeleton";
 
 const MAX_DESCRIPTION_LENGTH = 300;
@@ -126,9 +126,9 @@ function MemberRow({
           {memberInitial(member)}
         </span>
         <span className="flex-1 min-w-0">
-          <span className="flex items-center gap-1.5 font-semibold text-[13px] text-card-foreground">
-            {member.displayName || member.username}
-            <Crown className="size-[13px] text-warning" />
+          <span className="flex items-center gap-1.5 font-semibold text-[13px] text-card-foreground min-w-0">
+            <span className="truncate">{member.displayName || member.username}</span>
+            <Crown className="size-[13px] text-warning shrink-0" />
           </span>
           <span className="block text-[10.5px] text-muted-foreground mt-0.5">
             Playlist admin
@@ -139,7 +139,7 @@ function MemberRow({
   }
 
   return (
-    <div className="flex items-center gap-3 px-5 py-[11px] border-b-2 border-background last:border-b-0">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-[11px] border-b-2 border-background last:border-b-0 sm:px-5">
       <span className="w-9 h-9 rounded-full flex items-center justify-center font-display text-[13px] text-accent-foreground bg-accent shrink-0">
         {memberInitial(member)}
       </span>
@@ -152,7 +152,7 @@ function MemberRow({
         </span>
       </span>
 
-      <span className="flex gap-1.5">
+      <span className="flex shrink-0 gap-1.5">
         {GRANT_DEFINITIONS.map((grant) => {
           const on = Boolean(member[grant.key]);
           return (
@@ -174,7 +174,7 @@ function MemberRow({
         })}
       </span>
 
-      <span className="flex gap-1.5 ml-1">
+      <span className="flex shrink-0 gap-1.5 sm:ml-1">
         <button
           type="button"
           title="Kick, can rejoin"
@@ -239,17 +239,11 @@ export default function EditPlaylistPage({ params }: PageProps) {
   const [coverError, setCoverError] = React.useState("");
   const [coverVersion, setCoverVersion] = React.useState(0);
 
-  const [nameDraft, setNameDraft] = React.useState("");
-  const [descriptionDraft, setDescriptionDraft] = React.useState("");
+  const [nameDraftOverride, setNameDraftOverride] = React.useState<string | null>(null);
+  const [descriptionDraftOverride, setDescriptionDraftOverride] = React.useState<string | null>(null);
+  const nameDraft = nameDraftOverride ?? playlist?.name ?? "";
+  const descriptionDraft = descriptionDraftOverride ?? playlist?.description ?? "";
   const [saveError, setSaveError] = React.useState("");
-  React.useEffect(() => {
-    if (playlist?.name != null) {
-      setNameDraft(playlist.name);
-    }
-  }, [playlist?.name]);
-  React.useEffect(() => {
-    setDescriptionDraft(playlist?.description ?? "");
-  }, [playlist?.description]);
 
   const currentColor = playlist?.color ?? DEFAULT_PLAYLIST_COLOR;
 
@@ -290,8 +284,8 @@ export default function EditPlaylistPage({ params }: PageProps) {
   }
 
   function cancelEdits() {
-    setNameDraft(playlist?.name ?? "");
-    setDescriptionDraft(playlist?.description ?? "");
+    setNameDraftOverride(null);
+    setDescriptionDraftOverride(null);
     router.push(`/playlists/${playlistId}`);
   }
 
@@ -368,19 +362,19 @@ export default function EditPlaylistPage({ params }: PageProps) {
 
   if (isPlaylistLoading) {
     return (
-      <div className="flex-1 min-w-0 flex flex-col px-12 pt-9 pb-8" data-testid="edit-playlist-skeleton">
+      <div className="flex-1 min-w-0 flex flex-col px-4 sm:px-8 min-[1150px]:px-12 pt-6 sm:pt-9 pb-8" data-testid="edit-playlist-skeleton">
         <Skeleton className="h-8 w-56 mb-1" />
         <Skeleton className="h-4 w-72 mb-[22px]" />
-        <div className="flex gap-6 flex-1 min-h-0">
-          <Skeleton className="flex-[1.5] min-w-0 rounded-2xl" />
-          <Skeleton className="w-[460px] shrink-0 rounded-2xl" />
+        <div className="flex flex-col min-[1150px]:flex-row gap-6 flex-1 min-h-0">
+          <Skeleton className="min-h-[320px] flex-[1.5] min-w-0 rounded-2xl" />
+          <Skeleton className="min-h-[240px] w-full min-[1150px]:w-[460px] shrink-0 rounded-2xl" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col px-12 pt-9 pb-8 animate-in fade-in-0 duration-200">
+    <div className="flex-1 min-w-0 flex flex-col px-4 sm:px-8 min-[1150px]:px-12 pt-6 sm:pt-9 pb-8 animate-in fade-in-0 duration-200">
       <h1 className="font-display text-[26px] text-accent mb-1 [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
         Edit playlist
       </h1>
@@ -388,10 +382,10 @@ export default function EditPlaylistPage({ params }: PageProps) {
         Only you, as the playlist&apos;s admin, can see this screen.
       </p>
 
-      <div className="flex gap-6 flex-1 min-h-0">
-        <div className="flex-[1.5] min-w-0 bg-card border-[3px] border-border-strong rounded-2xl shadow-lg box-border p-[26px] overflow-y-auto">
-          <div className="flex gap-[22px] mb-6">
-            <div className="group relative w-[158px] h-[158px] shrink-0">
+      <div className="flex flex-col min-[1150px]:flex-row gap-6 flex-1 min-h-0">
+        <div className="flex-[1.5] min-w-0 bg-card border-[3px] border-border-strong rounded-2xl shadow-lg box-border p-4 sm:p-[26px] min-[1150px]:overflow-y-auto">
+          <div className="flex flex-col sm:flex-row gap-4 sm:gap-[22px] mb-6">
+            <div className="group relative w-[120px] h-[120px] sm:w-[158px] sm:h-[158px] shrink-0">
               <PlaylistCoverMosaic
                 key={coverVersion}
                 previewYoutubeIds={(playlist?.songs ?? []).map((song) => song.youtubeId)}
@@ -425,21 +419,21 @@ export default function EditPlaylistPage({ params }: PageProps) {
                   id="playlist-name"
                   type="text"
                   value={nameDraft}
-                  onChange={(event) => setNameDraft(event.target.value)}
+                  onChange={(event) => setNameDraftOverride(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       saveName();
                     }
                   }}
                   className="w-full box-border font-display text-[22px] bg-background border-2 border-accent rounded-md px-4 py-2.5"
-                  style={{ color: `#${currentColor}` }}
+                  style={{ color: playlistTitleColor(currentColor) }}
                 />
               </div>
               <div>
                 <label className="block mb-[9px] text-[11px] font-bold uppercase tracking-[0.5px] text-muted-foreground">
                   Title color
                 </label>
-                <div className="flex items-center gap-[11px] ml-1.5">
+                <div className="flex flex-wrap items-center gap-[11px] ml-1.5">
                   {PLAYLIST_COLOR_PRESETS.map((color) => {
                     const selected = color === currentColor;
                     return (
@@ -531,7 +525,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
               rows={3}
               maxLength={MAX_DESCRIPTION_LENGTH}
               value={descriptionDraft}
-              onChange={(event) => setDescriptionDraft(event.target.value)}
+              onChange={(event) => setDescriptionDraftOverride(event.target.value)}
               placeholder="Tell people what this playlist sounds like."
               className="w-full resize-none box-border bg-background border-2 border-secondary rounded-md px-4 py-3 text-[13px] leading-relaxed text-card-foreground"
             />
@@ -560,7 +554,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
 
           <div className="h-0.5 bg-secondary mb-5" />
 
-          <div className="bg-destructive/[0.08] border-2 border-destructive rounded-2xl box-border px-[18px] py-[15px] flex items-center justify-between gap-2.5">
+          <div className="bg-destructive/[0.08] border-2 border-destructive rounded-2xl box-border px-[18px] py-[15px] flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-[13px] text-destructive font-semibold">
                 Delete this playlist
@@ -604,7 +598,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
           </div>
         </div>
 
-        <div className="w-[460px] shrink-0 bg-card border-[3px] border-border-strong rounded-2xl shadow-lg flex flex-col overflow-hidden">
+        <div className="w-full min-[1150px]:w-[460px] shrink-0 bg-card border-[3px] border-border-strong rounded-2xl shadow-lg flex flex-col overflow-hidden">
           <div className="px-[22px] pt-[18px] pb-[14px] border-b-2 border-background shrink-0">
             <div className="font-display text-[15px] text-card-foreground">
               Members ({memberList.length})

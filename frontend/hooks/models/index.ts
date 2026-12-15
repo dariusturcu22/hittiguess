@@ -52,6 +52,7 @@ export * from './exportPlaylistQrParams';
 export * from './gameHistoryPage';
 export * from './gameParticipantSummary';
 export * from './gameSessionDTO';
+export * from './gameSessionDTODifficultyTier';
 export * from './gameSessionDTODjMode';
 export * from './gameSessionDTOStatus';
 export * from './gameSummary';
