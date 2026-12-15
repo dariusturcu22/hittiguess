@@ -60,7 +60,7 @@ public class SessionMapper {
                 round.getDjPlayer().getId(),
                 round.getStatus(),
                 round.getPlacedPosition(),
-                round.getPlacementCorrect(),
+                isRevealedOrLater ? round.getPlacementCorrect() : null,
                 // Queried directly rather than through round.getBets(): that association is
                 // lazy, and a round handed to this mapper isn't always still attached to an
                 // open persistence context by the time this runs.
