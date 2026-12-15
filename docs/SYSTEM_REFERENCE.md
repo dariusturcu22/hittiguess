@@ -505,12 +505,13 @@ The three source jobs spawn together in parallel, and branching waits until all 
 
 `PipelineStageDispatcher` runs bursts after committed wake-ups and polls all stages in one due-work query:
 
-- `pipeline.stages.interval-seconds` defaults to 5; `pipeline.stages.idle-interval-seconds` defaults to 600 (10 minutes). Startup polls immediately.
+- `pipeline.stages.interval-seconds` defaults to 5. Idle polls use the shared idle boundary from `scheduling.idle-interval-seconds` (default 1800, 30 minutes). Startup polls immediately.
 - `pipeline.stages.burst-limit` defaults to 20 jobs per slot.
 - `pipeline.stages.concurrency.youtube-metadata` defaults to 4, `llm-reconciliation` to 3, and `musicbrainz`, `discogs`, `wikidata`, and `wikipedia` to 2 each.
 - `leaseWithinLimit` locks the `stage_controls` row to enforce concurrency across core processes after reclaiming expired leases.
 - The executor holds total metadata slots plus 2 threads; a separate 2-thread scheduler handles polling and wake-up timers.
-- Wake-ups fire after commit in process; polling recovers missed or remote work within one idle interval (the 10-minute idle interval exceeds Neon's 5-minute suspend threshold; the idle-aware jobs and the readiness check add one shared wake-up every 30 minutes, see ARCHITECTURE.md). Retry timers cover the next 10 minutes; later retries rely on polling.
+- Wake-ups fire after commit in process; polling recovers missed or remote work within one idle interval. The idle interval exceeds Neon's 5-minute suspend threshold, and the pipeline dispatcher, the idle-aware jobs, and the readiness check wake together on each shared boundary (see ARCHITECTURE.md). Retry timers cover the next 10 minutes; later retries rely on polling.
+- The core datasource sets Hikari `max-lifetime=0` and `minimum-idle=0`, so idle pool maintenance does not open fresh connections and wake the database.
 - Stage HTTP calls use a 10-second connect timeout, 4-minute read timeout, and 5-minute job lease.
 - AI paces upstream calls and serves sync requests on up to 100 AnyIO worker threads in one Uvicorn process.
 - Local 429 pace deferrals reschedule without failed attempts, upstream errors follow `FailureClassifier`, and internal auth errors pause the stage. AI logs transient provider errors (429, 5xx, timeouts, connection failures) as warnings without stack traces or error-reporter capture; unexpected failures log as errors.

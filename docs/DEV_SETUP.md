@@ -84,7 +84,7 @@ Admin backfill and patient rechecks run through persisted stage queues. Stage co
 
 ## Idle-aware jobs and readiness
 
-Core jobs that query the database wait for in-process signals and check the database once per idle interval otherwise. `scheduling.idle-interval-seconds` (default 1800) sets that interval for the embedding, research delivery, group expiry, and voice presence jobs. `health.readiness.cache-seconds` (default 1800) sets how long a reachable readiness result stays cached. Active intervals use `catalog.embedding.interval-seconds`, `research.delivery.interval-seconds`, `group.expiry.sweep-interval-seconds`, and `group.voice.sweep-interval-seconds`. An idle value shorter than an active interval fails startup.
+Core jobs that query the database wait for in-process signals and check the database once per idle interval otherwise. `scheduling.idle-interval-seconds` (default 1800) sets the shared boundary for the embedding, research delivery, group expiry, voice presence, and pipeline stage jobs. `health.readiness.cache-seconds` (default 1800) sets how long a reachable readiness result stays cached. Active intervals use `catalog.embedding.interval-seconds`, `research.delivery.interval-seconds`, `group.expiry.sweep-interval-seconds`, and `group.voice.sweep-interval-seconds`. An idle value shorter than an active interval fails startup. The datasource pool uses Hikari `max-lifetime=0` and `minimum-idle=0`, so idle connections are not replaced on a timer.
 
 ## Management port
 
