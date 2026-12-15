@@ -75,6 +75,34 @@ class SessionMapperTest {
     }
 
     @Test
+    void placementCorrectIsHiddenUntilTheRoundIsRevealed() {
+        for (RoundStatus hiddenStatus : List.of(RoundStatus.AWAITING_PLACEMENT, RoundStatus.COUNTDOWN, RoundStatus.BETTING)) {
+            Round round = round(song("Flowers", 2023, "f38ba8", "Miley Cyrus"));
+            round.setStatus(hiddenStatus);
+            round.setPlacedPosition(1);
+            round.setPlacementCorrect(true);
+
+            RoundDTO roundDTO = sessionMapper.toRoundDTO(round);
+
+            assertThat(roundDTO.placementCorrect()).as("status %s", hiddenStatus).isNull();
+            assertThat(roundDTO.placedPosition()).as("status %s", hiddenStatus).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void placementCorrectIsPublishedOnceTheRoundIsRevealed() {
+        for (RoundStatus revealedStatus : List.of(RoundStatus.REVEALED, RoundStatus.SCORED)) {
+            Round round = round(song("Flowers", 2023, "f38ba8", "Miley Cyrus"));
+            round.setStatus(revealedStatus);
+            round.setPlacementCorrect(false);
+
+            RoundDTO roundDTO = sessionMapper.toRoundDTO(round);
+
+            assertThat(roundDTO.placementCorrect()).as("status %s", revealedStatus).isFalse();
+        }
+    }
+
+    @Test
     void roundCarriesTheServerTimeItWasBuiltAt() {
         Round round = round(song("Flowers", 2023, "f38ba8", "Miley Cyrus"));
         round.setStatus(RoundStatus.AWAITING_PLACEMENT);
