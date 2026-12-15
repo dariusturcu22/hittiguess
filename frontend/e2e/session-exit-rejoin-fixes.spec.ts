@@ -117,6 +117,12 @@ async function fulfillJson(route: Route, status: number, body?: unknown) {
   });
 }
 
+function parseRouteNumericId(path: string, prefix: string, suffix = ""): number | null {
+  if (!path.startsWith(prefix) || !path.endsWith(suffix)) return null;
+  const candidate = path.slice(prefix.length, path.length - suffix.length);
+  return /^\d+$/.test(candidate) ? Number(candidate) : null;
+}
+
 async function installFixture(page: Page, state: FixtureState) {
   await page.setViewportSize(DESKTOP);
   await page.context().addCookies([{ name: "session_hint", value: "exit-rejoin-fixture", url: "http://localhost:3000" }]);
@@ -146,17 +152,15 @@ async function installFixture(page: Page, state: FixtureState) {
       }
       return;
     }
-    const groupMatch = /^\/api\/groups\/(?<groupId>\d+)$/.exec(path);
-    if (groupMatch?.groups?.groupId) {
-      const groupId = Number(groupMatch.groups.groupId);
-      await fulfillJson(route, HTTP_OK, groupDetail(state, groupId));
+    const groupIdFromPath = parseRouteNumericId(path, "/api/groups/");
+    if (groupIdFromPath !== null) {
+      await fulfillJson(route, HTTP_OK, groupDetail(state, groupIdFromPath));
       return;
     }
-    const capabilityMatch = /^\/api\/groups\/(?<groupId>\d+)\/audio-capability$/.exec(path);
-    if (capabilityMatch?.groups?.groupId && method === "POST") {
-      const groupId = Number(capabilityMatch.groups.groupId);
-      const memberUserIds = state.groupMemberUserIds.get(groupId) ?? [];
-      state.capabilityGroupIds.push(groupId);
+    const capabilityGroupId = parseRouteNumericId(path, "/api/groups/", "/audio-capability");
+    if (capabilityGroupId !== null && method === "POST") {
+      const memberUserIds = state.groupMemberUserIds.get(capabilityGroupId) ?? [];
+      state.capabilityGroupIds.push(capabilityGroupId);
       if (!memberUserIds.includes(state.userId)) {
         await fulfillJson(route, HTTP_FORBIDDEN, { message: "Not a member" });
         return;
@@ -164,9 +168,9 @@ async function installFixture(page: Page, state: FixtureState) {
       await fulfillJson(route, HTTP_NO_CONTENT);
       return;
     }
-    const activeSessionMatch = /^\/api\/sessions\/groups\/(?<groupId>\d+)\/active$/.exec(path);
-    if (activeSessionMatch?.groups?.groupId) {
-      const groupId = Number(activeSessionMatch.groups.groupId);
+    const activeSessionGroupId = parseRouteNumericId(path, "/api/sessions/groups/", "/active");
+    if (activeSessionGroupId !== null) {
+      const groupId = activeSessionGroupId;
       const activeSessionId = state.activeSessionIds.get(groupId);
       if (activeSessionId === undefined) {
         await fulfillJson(route, HTTP_NO_CONTENT);
