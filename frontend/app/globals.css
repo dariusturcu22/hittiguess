@@ -32,6 +32,23 @@ html {
 
 .dark .global-scrollbar-thumb { background: rgba(166,173,200,.55); }
 
+/* The app rail keeps a visible thin scrollbar when links overflow on short screens. */
+.rail-scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: var(--icon-muted) transparent;
+}
+.rail-scroll-area::-webkit-scrollbar {
+  display: block;
+  width: 4px;
+}
+.rail-scroll-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rail-scroll-area::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--icon-muted);
+}
+
 /* Explicit scrollbar width overrides the global hidden scrollbar. */
 @utility scrollbar-thin-visible {
   scrollbar-width: thin;

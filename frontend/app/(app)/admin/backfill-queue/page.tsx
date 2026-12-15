@@ -511,7 +511,7 @@ export default function BackfillQueuePage() {
             />
             {query.data && (
               <>
-                <div className="mb-5 grid shrink-0 grid-cols-7 gap-3.5 @max-6xl:grid-cols-4 @max-4xl:grid-cols-2">
+                <div className="mb-5 grid shrink-0 grid-cols-7 gap-3.5 @max-6xl:grid-cols-4 @max-3xl:grid-cols-2 @max-md:grid-cols-1">
                   {STAGES.map((stage) => {
                     const queue = query.data.stages?.find(
                       (item) => item.stage === stage.id,

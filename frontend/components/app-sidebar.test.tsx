@@ -381,7 +381,8 @@ describe("AppSidebar on short screens", () => {
 
     expect(scrollArea.className).toContain("overflow-y-auto");
     expect(scrollArea.className).toContain("min-h-0");
-    expect(scrollArea.className).toContain("scrollbar-hidden");
+    expect(scrollArea.className).toContain("rail-scroll-area");
+    expect(scrollArea.className).not.toContain("scrollbar-hidden");
     expect(scrollArea).toContainElement(screen.getByTitle("Your playlists"));
     expect(scrollArea).toContainElement(screen.getByLabelText("Admin: Reports"));
     expect(scrollArea).not.toContainElement(screen.getByTitle("Open group lobby"));

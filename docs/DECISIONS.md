@@ -1787,3 +1787,11 @@ Why: fixed widths beside the 76 px rail pushed popovers and dialogs past 320 px,
 Decision: the edit playlist page stacks its form and member cards below 1150 px. The Explore grid uses one column below 480 px, two below 1280 px, and four above. The playlist detail page uses `min-h-full` so short viewports scroll instead of trapping songs in a small inner box, tightens narrow row spacing, and makes the search field full width on phones. Import-from-playlist pages use narrow padding and smaller icon tiles. The edit song page centers inside `min-h-full` so its top stays reachable on short windows.
 
 Why: fixed side columns and fixed-height inner scroll boxes clipped content at 320 px to 1024 px widths and landscape phone heights.
+
+---
+
+## 2026-12-15 | Add song, admin rail, and admin tables work at narrow widths and short heights (V6, V15, V16, V28, V31, V32, V33)
+
+Decision: the add-song search page scrolls from the top with a 240 px results panel minimum and wraps the add button label. The app rail scroll area uses a thin visible scrollbar (`.rail-scroll-area`) when links overflow. Recheck rows wrap below a 1024 px container and hide the column header there. The backfill stage grid drops to one column below a 448 px container. The report queue list clears `contain-size` below 48 rem when stacked, the report detail stacks signal labels and action buttons below 24 rem, and admin pages use smaller horizontal padding on phones.
+
+Why: landscape phones collapsed the add-song results to zero height, the hidden admin rail scrollbar gave no hint of more links, and fixed admin columns and non-wrapping detail rows clipped content.

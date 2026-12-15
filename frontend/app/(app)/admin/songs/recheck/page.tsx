@@ -100,7 +100,7 @@ function SongRow({
   return (
     <div
       data-testid="recheck-song-row"
-      className={`flex items-center gap-[14px] border-b-2 border-background py-2.5 pr-5 pl-[54px] ${
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-b-2 border-background px-3 py-3 sm:px-5 @5xl:flex-nowrap @5xl:gap-x-[14px] @5xl:py-2.5 @5xl:pl-[54px] @5xl:pr-5 ${
         selected ? "bg-accent/8" : ""
       }`}
     >
@@ -111,28 +111,28 @@ function SongRow({
         onChange={(next) => onToggle(song.songId, next)}
       />
       <span
-        className={`w-[290px] shrink-0 truncate text-[13px] font-semibold ${locked ? "opacity-45" : ""}`}
+        className={`min-w-0 flex-1 truncate text-[13px] font-semibold @5xl:w-[290px] @5xl:flex-none @5xl:shrink-0 ${locked ? "opacity-45" : ""}`}
         title={title}
       >
         {title}
       </span>
       <span
-        className={`w-[220px] shrink-0 truncate text-[13px] text-muted-foreground ${locked ? "opacity-45" : ""}`}
+        className={`min-w-0 max-w-full flex-1 truncate text-[13px] text-muted-foreground @5xl:w-[220px] @5xl:flex-none @5xl:shrink-0 ${locked ? "opacity-45" : ""}`}
         title={artists}
       >
         {artists}
       </span>
-      <span className={`w-[70px] shrink-0 text-[13px] ${locked ? "opacity-45" : ""}`}>
+      <span className={`shrink-0 text-xs @5xl:w-[70px] @5xl:text-[13px] ${locked ? "opacity-45" : ""}`}>
         {song.releaseYear ?? <span className="text-icon-muted">pending</span>}
       </span>
-      <span className="w-[130px] shrink-0">
+      <span className="shrink-0 @5xl:w-[130px]">
         <span
           className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 font-display text-[9px] leading-none ${pillClassName} ${locked ? "opacity-45" : ""}`}
         >
           {label}
         </span>
       </span>
-      <span className="min-w-0 flex-1 text-right text-xs text-muted-foreground">
+      <span className="w-full min-w-0 text-xs text-muted-foreground @5xl:w-auto @5xl:flex-1 @5xl:text-right">
         {locked ? (
           <span className="inline-block whitespace-nowrap rounded-full bg-peach/18 px-2.5 py-1 font-display text-[9px] leading-none text-peach">
             IN AN ACTIVE GAME
@@ -246,7 +246,7 @@ export default function RecheckSongsPage() {
         <div
           className={`${scrollingTableCardClass} rounded-[16px] border-[3px] border-border-strong bg-card shadow-lg box-border`}
         >
-          <div className="flex shrink-0 items-center gap-[14px] border-b-2 border-background px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.5px] text-icon-muted">
+          <div className="hidden shrink-0 items-center gap-[14px] border-b-2 border-background px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.5px] text-icon-muted @5xl:flex">
             <span className="w-[34px] shrink-0" />
             <span className="ml-5 w-[290px] shrink-0">Title</span>
             <span className="w-[220px] shrink-0">Artist</span>

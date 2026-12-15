@@ -246,7 +246,7 @@ export function AppSidebar() {
 
       <div className={RAIL_DIVIDER_CLASSES} />
 
-      <div data-testid="rail-scroll-area" className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden scrollbar-hidden">
+      <div data-testid="rail-scroll-area" className="rail-scroll-area min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden">
         <div className="flex flex-col items-center pb-1">
           <div className={`flex flex-col ${RAIL_GROUP_GAP_CLASSES}`}>
             <Link

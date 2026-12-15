@@ -83,9 +83,9 @@ function SignalRow({
   emphasisClassName?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-[9px] border-b border-secondary text-[12.5px] last:border-b-0">
+    <div className="flex flex-col items-start gap-0.5 py-[9px] border-b border-secondary text-[12.5px] last:border-b-0 @sm:flex-row @sm:items-center @sm:justify-between @sm:gap-3">
       <span className="text-muted-foreground">{label}</span>
-      <span className={`text-right font-bold text-card-foreground ${emphasisClassName ?? ""}`}>
+      <span className={`break-words text-left font-bold text-card-foreground @sm:text-right ${emphasisClassName ?? ""}`}>
         {value}
       </span>
     </div>
@@ -155,7 +155,7 @@ function ReportDetail({
   }
 
   return (
-    <div className="flex-1 min-w-0 bg-card border-[3px] border-border-strong rounded-xl shadow-lg box-border px-[30px] py-[26px] overflow-y-auto scrollbar-thin-visible contain-size @max-3xl:contain-none max-xl:px-6 max-xl:py-5">
+    <div className="flex-1 min-w-0 bg-card border-[3px] border-border-strong rounded-xl shadow-lg box-border px-[30px] py-[26px] overflow-y-auto scrollbar-thin-visible contain-size @max-3xl:contain-none max-xl:px-4 max-xl:py-5 sm:max-xl:px-6">
       <div className="flex flex-wrap items-center gap-[10px] mb-1">
         <div className="min-w-0 break-words font-display text-[22px] text-card-foreground">
           {item.songTitle}
@@ -243,12 +243,12 @@ function ReportDetail({
         </select>
       </div>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col gap-3 @sm:flex-row">
         <button
           type="button"
           onClick={handleResolve}
           disabled={mutating || songId == null}
-          className="flex-1 font-display text-[13px] text-primary-foreground bg-primary py-[13px] rounded-full shadow-sm box-border cursor-pointer text-center disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full flex-1 whitespace-nowrap font-display text-[13px] text-primary-foreground bg-primary py-[13px] rounded-full shadow-sm box-border cursor-pointer text-center disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {resolveMutation.isPending ? "Resolving..." : "Resolve"}
         </button>
@@ -256,7 +256,7 @@ function ReportDetail({
           type="button"
           onClick={handleDismiss}
           disabled={mutating || songId == null}
-          className="flex-1 text-center py-[13px] rounded-full border-2 border-secondary font-sans font-semibold text-[13px] text-muted-foreground cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full flex-1 whitespace-nowrap text-center py-[13px] rounded-full border-2 border-secondary font-sans font-semibold text-[13px] text-muted-foreground cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {dismissMutation.isPending ? "Dismissing..." : "Dismiss report"}
         </button>
@@ -276,9 +276,9 @@ export default function ReportQueuePage() {
     items.find((item) => item.songId === selectedSongId) ?? items[0] ?? null;
 
   return (
-    <div className="@container relative flex h-full min-w-0 flex-1 flex-col box-border overflow-y-auto overflow-x-hidden scrollbar-thin-visible bg-dotted px-14 pt-11 pb-10 max-xl:px-8 short:pt-8 short:pb-7">
+    <div className="@container relative flex h-full min-w-0 flex-1 flex-col box-border overflow-y-auto overflow-x-hidden scrollbar-thin-visible bg-dotted px-14 pt-11 pb-10 max-xl:px-4 sm:max-xl:px-8 short:pt-8 short:pb-7">
       <div className="flex flex-wrap items-center gap-[10px] mb-1">
-        <h1 className="font-display text-3xl text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
+        <h1 className="font-display text-2xl text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)] sm:text-3xl">
           Report review queue
         </h1>
         <span className="inline-flex items-center gap-[5px] bg-destructive/15 text-destructive font-display text-[10px] px-[11px] py-[5px] rounded-full">
@@ -291,9 +291,9 @@ export default function ReportQueuePage() {
       </p>
 
       {isLoading ? (
-        <div className="flex gap-6 flex-1 min-h-[440px]" data-testid="report-queue-skeleton">
-          <Skeleton className="w-[clamp(320px,42%,500px)] shrink-0 rounded-xl" />
-          <Skeleton className="flex-1 min-w-0 rounded-xl" />
+        <div className="flex flex-col gap-6 flex-1 min-h-[440px] @3xl:flex-row" data-testid="report-queue-skeleton">
+          <Skeleton className="h-[200px] w-full shrink-0 rounded-xl @3xl:h-auto @3xl:w-[clamp(320px,42%,500px)]" />
+          <Skeleton className="min-h-[200px] flex-1 min-w-0 rounded-xl" />
         </div>
       ) : isError ? (
         <div className="text-destructive">Failed to load the review queue.</div>
@@ -304,7 +304,7 @@ export default function ReportQueuePage() {
       ) : (
         <div className="flex gap-6 flex-1 min-h-[440px] animate-in fade-in-0 duration-200 @max-3xl:flex-col">
           <div className="w-[clamp(320px,42%,500px)] shrink-0 bg-card border-[3px] border-border-strong rounded-xl shadow-lg box-border overflow-hidden flex flex-col @max-3xl:max-h-[360px] @max-3xl:w-full">
-            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin-visible contain-size">
+            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin-visible contain-size @max-3xl:contain-none">
               {items.map((item) => (
                 <QueueRow
                   key={item.songId}

@@ -88,7 +88,7 @@ export function SongSearchStep({
   const queuedIds = new Set(queue.map((song) => song.id));
 
   return (
-    <div className="flex h-full flex-col p-6 md:p-11">
+    <div className="flex min-h-full flex-col p-3 sm:p-6 md:p-11">
       <Link
         href={backPath}
         className="mb-3 flex-shrink-0 self-start text-xs text-muted-foreground hover:text-foreground"
@@ -134,7 +134,7 @@ export function SongSearchStep({
             </div>
           )}
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border-[3px] border-border-strong bg-card shadow-lg">
+          <div className="flex min-h-[240px] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border-[3px] border-border-strong bg-card shadow-lg">
             <div className="min-h-0 flex-1 overflow-y-auto">
               {!isQueryLongEnough && recommendedSongs.length === 0 && !isLoadingRecommendations && (
                 <p className="p-8 text-center text-sm text-muted-foreground">
@@ -182,7 +182,7 @@ export function SongSearchStep({
         </div>
 
         <div className="flex w-full shrink-0 lg:w-[340px]">
-          <div className="flex w-full flex-col rounded-2xl border-[3px] border-border-strong bg-card p-5 shadow-lg">
+          <div className="flex w-full flex-col rounded-2xl border-[3px] border-border-strong bg-card p-4 shadow-lg sm:p-5">
             <div className="mb-1 flex-shrink-0 font-display text-[11px] tracking-wide text-muted-foreground uppercase">
               Songs to add ({queue.length})
             </div>
@@ -217,7 +217,7 @@ export function SongSearchStep({
             </div>
 
             <Button
-              className="mt-3.5 w-full flex-shrink-0"
+              className="mt-3.5 w-full shrink-0 whitespace-normal px-3 py-2 leading-tight"
               disabled={queue.length === 0 || isSubmitting}
               onClick={onSubmitQueue}
             >
