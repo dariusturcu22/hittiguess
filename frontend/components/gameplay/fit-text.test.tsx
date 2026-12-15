@@ -1,26 +1,26 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { SongCard } from "./game-pieces";
+import { FitText } from "./fit-text";
 
-const LONG_TITLE = "A title that is far too long to ever fit on one line of a song card";
-const LONG_ARTISTS = "First Artist, Second Artist, Third Artist";
+const MINIMUM_FONT_PIXELS = 12;
+const SMALL_AREA_HEIGHT_PIXELS = 30;
+const SMALL_AREA_WIDTH_PIXELS = 80;
+const OVERFLOWING_TEXT_PIXELS = 1000;
 
-describe("SongCard text", () => {
-  it("renders the full title and artists without truncation classes", () => {
-    const { container } = render(<SongCard artist={LONG_ARTISTS} title={LONG_TITLE} year={1999} />);
-
-    expect(screen.getByText(LONG_TITLE)).toBeVisible();
-    expect(screen.getByText(LONG_ARTISTS)).toBeVisible();
-    expect(container.innerHTML).not.toContain("line-clamp");
-    expect(container.innerHTML).not.toContain("truncate");
+describe("FitText", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it("keeps the year in its own row between the artist and the title", () => {
-    render(<SongCard artist="Artist" title="Title" year={1999} />);
+  it("keeps the font size at or above 12px when the text cannot fit the area", () => {
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(SMALL_AREA_HEIGHT_PIXELS);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(SMALL_AREA_WIDTH_PIXELS);
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(OVERFLOWING_TEXT_PIXELS);
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(OVERFLOWING_TEXT_PIXELS);
 
-    const card = screen.getByText("1999").closest("article");
-    expect(card?.className).toContain("grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]");
-    expect(card?.children[1]).toHaveTextContent("1999");
+    render(<FitText text="A very long artist name that cannot fit" />);
+
+    expect(screen.getByText("A very long artist name that cannot fit")).toHaveStyle({ fontSize: `${MINIMUM_FONT_PIXELS}px` });
   });
 });

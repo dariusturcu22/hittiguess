@@ -781,10 +781,10 @@ export default function GameSessionPage({ params }: PageProps) {
 
   let aboveTimeline: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
-    aboveTimeline = <div className="flex flex-col items-center gap-2.5">
-      <span className="text-[11px] font-bold uppercase tracking-[2.5px] text-primary">Your card</span>
+    aboveTimeline = <div className="flex flex-col items-center gap-2.5 [@media(max-height:700px)]:gap-1">
+      <span className="text-[11px] font-bold uppercase tracking-[2.5px] text-primary [@media(max-height:700px)]:hidden">Your card</span>
       <div ref={idleCardReference} className="gameplay-card-float"><MysteryCard size="small" isInteractive levelsSource={audioLevelsSource} label="Your card. Choose a timeline position." onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></div>
-      <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><ArrowDown className="size-3" strokeWidth={2.5} />Drag onto the timeline</span>
+      <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground [@media(max-height:700px)]:hidden"><ArrowDown className="size-3" strokeWidth={2.5} />Drag onto the timeline</span>
     </div>;
   } else if (isAwaitingPlacement && isDj) {
     const linkOut = linkOutForRound(linkOutQuery.data, currentRound?.id);
@@ -838,12 +838,12 @@ export default function GameSessionPage({ params }: PageProps) {
   </div>;
   let belowTimeline: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && droppedGap !== null && !placementDrag) {
-    belowTimeline = <div className="flex w-full max-w-[880px] flex-col items-center gap-4">
+    belowTimeline = <div className="flex w-full max-w-[880px] flex-col items-center gap-4 [@media(max-height:700px)]:gap-2">
       <button type="button" onClick={lockIn} disabled={isPlacementPending} className="inline-flex items-center gap-[9px] rounded-full bg-primary p-[13px_26px] font-display text-[13px] text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"><Lock className="size-4" strokeWidth={2.5} />{isPlacementPending ? "Locking in…" : "Lock in answer"}</button>
       {guessFields}
     </div>;
   } else if (isAwaitingPlacement && !isDj) {
-    belowTimeline = <div className="flex w-full max-w-[880px] flex-col items-center gap-3">
+    belowTimeline = <div className="flex w-full max-w-[880px] flex-col items-center gap-3 [@media(max-height:700px)]:gap-1.5">
       {guessFields}
       <p className="text-center text-[11.5px] text-muted-foreground">{isActivePlayer ? "One title guess. Artists one at a time: a wrong artist ends artist guessing. The title plus one artist earns a token." : "Anyone can guess, anytime, no matter whose turn it is."}</p>
     </div>;
@@ -855,7 +855,7 @@ export default function GameSessionPage({ params }: PageProps) {
 
   const isSittingOut = isActivePlayer && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS);
 
-  return <main ref={setScreenElement} style={{ [CARD_SIZE_VARIABLE]: `${cardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))]">
+  return <main ref={setScreenElement} style={{ [CARD_SIZE_VARIABLE]: `${cardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:700px)]:gap-2 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:700px)]:pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] [@media(max-height:700px)]:pt-[max(0.75rem,env(safe-area-inset-top))]">
     {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, colorIndex: colorIndexOf(djPlayer) }} activePlayer={{ name: activePlayer?.displayName, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
     <header className="flex shrink-0 flex-wrap items-start justify-between gap-x-4 gap-y-3">
       <div className="min-w-0">
@@ -918,7 +918,7 @@ export default function GameSessionPage({ params }: PageProps) {
         shareTest={sessionAudioShare}
       /> : null}
       <section className="absolute inset-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] overflow-y-auto overflow-x-hidden px-1" aria-label="Game stage">
-        <div className="relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1">
+        <div className="relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1 [@media(max-height:700px)]:gap-1.5">
           {aboveTimeline}
           {currentRound ? <p className="text-[12px] font-bold uppercase tracking-[3px] text-muted-foreground">Timeline</p> : null}
         </div>
@@ -936,7 +936,7 @@ export default function GameSessionPage({ params }: PageProps) {
               : <div className="gameplay-card-float"><MysteryCard size="small" levelsSource={audioLevelsSource} /></div>}
           </div> : null}
         </div>
-        <div className="flex min-w-0 flex-col items-center justify-start gap-3 pt-1">
+        <div className="flex min-w-0 flex-col items-center justify-start gap-3 pt-1 [@media(max-height:700px)]:gap-1.5">
           {caption ? <p className="max-w-full text-center text-[12px] text-muted-foreground">{caption}</p> : null}
           {belowTimeline}
           <div aria-live="polite" className="max-w-full"><p key={guessFeedbackSequence} className={`text-center text-xs ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p></div>

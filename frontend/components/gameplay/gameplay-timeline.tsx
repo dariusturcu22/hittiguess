@@ -62,7 +62,7 @@ export function GameplayTimeline({ cards, slots, tiltGapIndex = null, focusKey =
 
   return <div className="relative w-full max-w-[1500px]">
     <div ref={trackReference} data-timeline-track="" onScroll={updateScrollState} className="w-full overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ maskImage: TIMELINE_EDGE_FADE, WebkitMaskImage: TIMELINE_EDGE_FADE }}>
-      <div className={`mx-auto flex w-max items-center gap-[18px] px-16 py-6 transition-[filter,opacity] duration-300 ${isDimmed ? "opacity-60 saturate-[0.55]" : ""}`}>
+      <div className={`mx-auto flex w-max items-center gap-[18px] px-16 py-6 transition-[filter,opacity] duration-300 [@media(max-height:700px)]:py-2 ${isDimmed ? "opacity-60 saturate-[0.55]" : ""}`}>
         {timelineEntries(cards).map((entry) => {
           if (entry.kind === "gap") {
             const slot = slots.get(entry.gapIndex);

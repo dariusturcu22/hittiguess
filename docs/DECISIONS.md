@@ -1755,3 +1755,11 @@ Why: STOMP handlers return no response to the client, so a refused action left t
 Decision: `useAudioLevels` creates one stable level source with `getLevels` and `subscribe`. The analyser loop updates the source and notifies listeners each animation frame, with no React state update. `SoundBars` takes either fixed `levels` or a live `levelsSource`, subscribes in an effect, and calls `drawSoundBars` on its canvas whenever the source changes. The session page passes the level source to its mystery cards. `useGameSessionRealtime` memoizes its action publishers with `useCallback`.
 
 Why: storing audio levels in page state re-rendered the whole game page every animation frame just to redraw five bars. The canvas redraw needs no React render. Stable publisher identities stop effects that depend on them from rerunning when unrelated page state changes.
+
+---
+
+## 2026-12-15 | Laptop heights keep guess fields visible and card text at 12 px (V23, V24)
+
+Decision: `FitText` uses a 12 px minimum font size. At viewport heights up to 700 px, the session page trims main padding and gaps, reduces timeline track vertical padding, and hides the idle card labels and drag hint. The guess fields and rules line stay inside the viewport without hidden scrolling at 1280x600 to 1366x768.
+
+Why: the fixed grid rows and full padding left the guess fields below the stage scroll edge on common laptop heights, and the 6 px floor shrank the DJ card artist and title to unreadable sizes.

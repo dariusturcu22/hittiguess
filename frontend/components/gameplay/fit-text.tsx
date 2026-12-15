@@ -6,7 +6,7 @@ import { fitFontSize } from "@/lib/gameplay-layout";
 
 const MAXIMUM_LINES = 3;
 const LINE_HEIGHT = 1.12;
-const MINIMUM_FONT_PIXELS = 6;
+const MINIMUM_FONT_PIXELS = 12;
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
