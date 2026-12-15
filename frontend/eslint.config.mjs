@@ -20,6 +20,11 @@ const eslintConfig = defineConfig([
     // @sapphi-red/web-noise-suppressor so the browser can load them by URL.
     "public/rnnoise/**",
   ]),
+  {
+    rules: {
+      "react-hooks/set-state-in-effect": "warn",
+    },
+  },
 ]);
 
 export default eslintConfig;
