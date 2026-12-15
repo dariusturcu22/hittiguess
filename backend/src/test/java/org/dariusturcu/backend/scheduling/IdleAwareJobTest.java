@@ -2,6 +2,7 @@ package org.dariusturcu.backend.scheduling;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.framework.ProxyFactory;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -13,7 +14,7 @@ class IdleAwareJobTest {
     private static final Duration ACTIVE_INTERVAL = Duration.ofSeconds(10);
     private static final Duration IDLE_INTERVAL = Duration.ofMinutes(30);
 
-    private static final class RecordingJob extends IdleAwareJob {
+    private static class RecordingJob extends IdleAwareJob {
         int passes;
         boolean workRemains;
         boolean failing;
@@ -162,6 +163,21 @@ class IdleAwareJobTest {
 
         assertThat(scheduler.activePlanCount()).isZero();
         assertThat(job.isRunning()).isFalse();
+    }
+
+    @Test
+    void cglibProxyDelegatesWakeCallsToTarget() {
+        ProxyFactory proxyFactory = new ProxyFactory(job);
+        proxyFactory.setProxyTargetClass(true);
+        IdleAwareJob proxy = (IdleAwareJob) proxyFactory.getProxy();
+
+        proxy.start();
+        scheduler.runActivePlan();
+        proxy.wakeWithinActiveInterval();
+        assertThat(scheduler.activePlan().at()).isEqualTo(clock.instant().plus(ACTIVE_INTERVAL));
+
+        proxy.wake();
+        assertThat(scheduler.activePlan().at()).isEqualTo(clock.instant());
     }
 
     @Test

@@ -41,20 +41,20 @@ public abstract class IdleAwareJob implements SmartLifecycle {
     /** Returns true when more work is expected soon, so the next pass follows after the active interval. */
     protected abstract boolean runPass();
 
-    public final void wake() {
+    public void wake() {
         wakeAt(clock.instant());
     }
 
-    public final void wakeWithinActiveInterval() {
+    public void wakeWithinActiveInterval() {
         wakeAt(clock.instant().plus(activeInterval));
     }
 
-    protected final void wakeAtOrAfterActiveInterval(Instant dueAt) {
+    protected void wakeAtOrAfterActiveInterval(Instant dueAt) {
         Instant earliestRepeat = clock.instant().plus(activeInterval);
         wakeAt(dueAt.isBefore(earliestRepeat) ? earliestRepeat : dueAt);
     }
 
-    public final synchronized void wakeAt(Instant dueAt) {
+    public synchronized void wakeAt(Instant dueAt) {
         if (!started) {
             return;
         }
