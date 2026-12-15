@@ -82,7 +82,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
   - Fix saved title colors vanishing in light theme, `Cards to win` accepting values the server rejects, and singular counts (`"1 minutes"`, `"1 members"`).
   - Where: `frontend/app/(marketing)/(landing)/landing.css`, `verify-email/page.tsx`, `not-found.tsx`, `components/gameplay/fit-text.tsx`, `components/nav-user.tsx`, `components/lobby-launcher.tsx`, `components/app-sidebar.tsx`, `app/(app)/playlists/**`, `explore`, `history`, `sessions/[sessionId]`, `admin/**`, the lobby settings, `app/(join)`.
   - Tests: Playwright at `320`, `390`, `768`, `844x390`, `1280x650`, and `1440` with no horizontal overflow or clipped controls, and Vitest for minimum values, server errors, `FitText` floor, and plurals.
-- [ ] Fix drag and keyboard placement (F15). A cancelled pointer is not a drop, the timeline edge scrolls while the finger rests, and a card moved by arrow keys keeps focus
+- [x] Fix drag and keyboard placement (F15). A cancelled pointer is not a drop, the timeline edge scrolls while the finger rests, and a card moved by arrow keys keeps focus
   - Where: the session page, `frontend/components/gameplay/gameplay-timeline.tsx`.
   - Tests: Vitest for pointer cancel and repeated arrow presses.
 - [ ] Debounce song search (F16)

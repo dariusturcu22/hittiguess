@@ -375,6 +375,94 @@ describe("GameSessionPage", () => {
     }
   });
 
+  it("clears a placement drag when the pointer is cancelled instead of dropping the card", async () => {
+    const rectSpy = mockTimelineTrackBounds();
+    try {
+      await renderPage();
+
+      fireEvent.pointerDown(screen.getByRole("button", { name: "Your card. Choose a timeline position." }), POINTER_START);
+      fireEvent.pointerMove(window, POINTER_MOVED);
+      fireEvent.pointerCancel(window, POINTER_MOVED);
+
+      expect(screen.queryByRole("button", { name: "Lock in answer" })).toBeNull();
+      expect(screen.getByText("Your turn")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Your card. Choose a timeline position." })).toBeVisible();
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it("does not place a bet when the pointer is cancelled", async () => {
+    mockSessionData = withRound({ status: "BETTING", placedPosition: 1, bettingWindowEndsAt: new Date(Date.now() + BETTING_WINDOW_REMAINING_MILLISECONDS).toISOString() });
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    const rectSpy = mockTimelineTrackBounds();
+    try {
+      await renderPage();
+      const tokenDragArea = screen.getByTitle("Drag a token onto the timeline to bet");
+      fireEvent.pointerDown(tokenDragArea, { clientX: 300, clientY: 300 });
+      fireEvent.pointerMove(window, { clientX: 300, clientY: 300 });
+      fireEvent.pointerCancel(window, { clientX: 300, clientY: 300 });
+
+      expect(placeBet).not.toHaveBeenCalled();
+      await waitFor(() => expect(previewPlacement).not.toHaveBeenLastCalledWith(expect.objectContaining({ phase: "DROPPED" })));
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it("keeps focus on the dropped card through repeated arrow key moves", async () => {
+    await renderPage();
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "Your card. Choose a timeline position." }), { key: "Enter" });
+    expect(await screen.findByRole("button", { name: "Lock in answer" })).toBeVisible();
+    const droppedCard = screen.getByRole("button", { name: "Your card. Choose a timeline position." });
+    expect(document.activeElement).toBe(droppedCard);
+
+    fireEvent.keyDown(droppedCard, { key: "ArrowLeft" });
+    await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Your card. Choose a timeline position." }));
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowLeft" });
+    await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 0, phase: "DROPPED" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Your card. Choose a timeline position." }));
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowRight" });
+    await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Your card. Choose a timeline position." }));
+  });
+
+  it("scrolls the timeline while a dragged finger rests at the edge", async () => {
+    const rectSpy = mockTimelineTrackBounds();
+    const frameCallbacks: FrameRequestCallback[] = [];
+    const requestFrameSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+    const cancelFrameSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const scrollBySpy = vi.fn();
+    const originalScrollBy = HTMLElement.prototype.scrollBy;
+    HTMLElement.prototype.scrollBy = scrollBySpy;
+    try {
+      await renderPage();
+      fireEvent.pointerDown(screen.getByRole("button", { name: "Your card. Choose a timeline position." }), POINTER_START);
+      fireEvent.pointerMove(window, { clientX: 1090, clientY: 300 });
+
+      const runNextFrames = () => {
+        const callbacks = frameCallbacks.splice(0);
+        act(() => callbacks.forEach((callback) => callback(0)));
+      };
+      runNextFrames();
+      expect(scrollBySpy).toHaveBeenCalledWith({ left: 14 });
+      runNextFrames();
+      expect(scrollBySpy).toHaveBeenCalledTimes(2);
+    } finally {
+      HTMLElement.prototype.scrollBy = originalScrollBy;
+      requestFrameSpy.mockRestore();
+      cancelFrameSpy.mockRestore();
+      rectSpy.mockRestore();
+    }
+  });
+
   it("keeps the guess fields next to the lock-in button once the card is dropped", async () => {
     await renderPage();
 

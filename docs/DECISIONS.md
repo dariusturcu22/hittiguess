@@ -1811,3 +1811,11 @@ Why: pastel title colors had 2.0:1 contrast on white cards, the lobby accepted v
 Decision: the Explore page uses phone padding, a full-width search field capped at 420 px, and wrapping tabs. Edit playlist member rows wrap their grant and moderation buttons to a second line on narrow cards. History uses phone padding, stacks summary tiles below `sm`, hides the mode, result, and cards columns on phones, and shows those values under the game name. A Playwright viewport sweep covers landing, verify-email, not-found, library, Explore, playlist detail, edit playlist, add song, import from playlist, history, and lobby settings at 320, 390, 768, 844x390, 1280x650, and 1440 widths.
 
 Why: the phone sweep found controls outside the viewport on Explore, member action buttons outside the edit playlist card, and the history table wider than the page.
+
+---
+
+## 2026-12-15 | Cancelled drags clear, timeline edge scroll runs in a frame loop, and keyboard placement keeps focus
+
+Decision: a `pointercancel` clears the placement or bet drag without dropping the card or placing a bet. While a drag is active, a `requestAnimationFrame` loop scrolls the timeline whenever the pointer stays in the 72 px edge zone and recalculates the hovered gap after each scroll. The dropped card keeps the `dropped-card` slot key across gap changes and focus returns to the dropped card after keyboard placement moves.
+
+Why: a system gesture could place a card or spend a bet token, edge scroll stopped when the finger stopped moving, and each arrow key move remounted the focused card.

@@ -63,6 +63,7 @@ import { GameplayTimeline, TIMELINE_CARD_SELECTOR } from "@/components/gameplay/
 import { RoundIntro } from "@/components/gameplay/round-intro";
 import { computeGameplayCardSize } from "@/lib/gameplay-layout";
 import { recordServerTime, useServerNow } from "@/lib/server-clock";
+import { scrollTimelineAtEdge } from "@/lib/gameplay-drag";
 import { pluralize } from "@/lib/pluralize";
 
 const COMPLETED_SESSION_STATUS = "COMPLETED";
@@ -78,8 +79,6 @@ const TURN_NOTICE_DURATION_MILLISECONDS = 4_000;
 const CORRECT_GUESS_TOAST_DURATION_MILLISECONDS = 4_000;
 const CLOCK_TICK_MILLISECONDS = 250;
 const DROP_ZONE_VERTICAL_REACH_RATIO = 0.83;
-const EDGE_SCROLL_ZONE_PIXELS = 72;
-const EDGE_SCROLL_STEP_PIXELS = 14;
 // The dragged card floats above the pointer so the gap opening under it stays visible.
 const DRAGGED_CARD_LIFT_RATIO = 0.7;
 const INITIAL_SCREEN_WIDTH_PIXELS = 1280;
@@ -175,10 +174,7 @@ function hoverGapAt(track: HTMLDivElement | null, betGapContext: BetGapContext, 
   if (!track) return null;
   const trackRectangle = track.getBoundingClientRect();
   const verticalReachPixels = DROP_ZONE_VERTICAL_REACH_RATIO * cardSizePixels;
-  const edgeScrollZonePixels = EDGE_SCROLL_ZONE_PIXELS;
   if (clientY < trackRectangle.top - verticalReachPixels || clientY > trackRectangle.bottom + verticalReachPixels) return null;
-  if (clientX < trackRectangle.left + edgeScrollZonePixels) track.scrollBy({ left: -EDGE_SCROLL_STEP_PIXELS });
-  if (clientX > trackRectangle.right - edgeScrollZonePixels) track.scrollBy({ left: EDGE_SCROLL_STEP_PIXELS });
   const cardCenters = Array.from(track.querySelectorAll(TIMELINE_CARD_SELECTOR)).map((element) => {
     const cardRectangle = element.getBoundingClientRect();
     return cardRectangle.left + cardRectangle.width / 2;
@@ -331,6 +327,9 @@ export default function GameSessionPage({ params }: PageProps) {
   const [isIntroDismissed, setIsIntroDismissed] = useState(() => typeof window !== "undefined" && readIntroSeen(sessionId));
   const trackReference = useRef<HTMLDivElement>(null);
   const idleCardReference = useRef<HTMLDivElement>(null);
+  const placementPointerReference = useRef<{ clientX: number; clientY: number } | null>(null);
+  const betPointerReference = useRef<{ clientX: number; clientY: number } | null>(null);
+  const shouldRestoreTimelineFocusReference = useRef(false);
   const previewSendReference = useRef<(preview: PlacementPreviewMessage) => void>(() => {});
   const previewThrottleReference = useRef<PlacementPreviewThrottle | null>(null);
   const submittedStagedBetRoundReference = useRef<number | undefined>(undefined);
@@ -514,6 +513,7 @@ export default function GameSessionPage({ params }: PageProps) {
   useEffect(() => {
     if (!isPlacementDragging) return;
     function movePlacement(event: PointerEvent) {
+      placementPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
       const hoverGap = hoverGapAt(trackReference.current, betGapContextReference.current, event.clientX, event.clientY, false, cardSizePixels);
       setPlacementDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap });
       const fractions = placementPreviewFractions(trackReference.current, event.clientX, event.clientY, draggedCardLiftPixels);
@@ -525,13 +525,26 @@ export default function GameSessionPage({ params }: PageProps) {
       if (gapIndex !== null) setDroppedGap(gapIndex);
       setPlacementDrag(null);
     }
+    function cancelPlacement() {
+      setPlacementDrag(null);
+    }
+    let animationFrame = window.requestAnimationFrame(function edgeScrollPlacement() {
+      const pointer = placementPointerReference.current;
+      if (pointer && scrollTimelineAtEdge(trackReference.current, pointer.clientX)) {
+        const hoverGap = hoverGapAt(trackReference.current, betGapContextReference.current, pointer.clientX, pointer.clientY, false, cardSizePixels);
+        setPlacementDrag({ pointerX: pointer.clientX, pointerY: pointer.clientY, hoverGap });
+      }
+      animationFrame = window.requestAnimationFrame(edgeScrollPlacement);
+    });
     window.addEventListener("pointermove", movePlacement);
     window.addEventListener("pointerup", dropPlacement);
-    window.addEventListener("pointercancel", dropPlacement);
+    window.addEventListener("pointercancel", cancelPlacement);
     return () => {
+      window.cancelAnimationFrame(animationFrame);
+      placementPointerReference.current = null;
       window.removeEventListener("pointermove", movePlacement);
       window.removeEventListener("pointerup", dropPlacement);
-      window.removeEventListener("pointercancel", dropPlacement);
+      window.removeEventListener("pointercancel", cancelPlacement);
     };
   }, [cardSizePixels, draggedCardLiftPixels, isPlacementDragging]);
 
@@ -539,6 +552,7 @@ export default function GameSessionPage({ params }: PageProps) {
   useEffect(() => {
     if (!isBetDragging) return;
     function moveBet(event: PointerEvent) {
+      betPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
       setBetDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap: hoverGapAt(trackReference.current, betGapContextReference.current, event.clientX, event.clientY, true, cardSizePixels) });
     }
     function dropBet(event: PointerEvent) {
@@ -553,15 +567,35 @@ export default function GameSessionPage({ params }: PageProps) {
         if (roundStatus === BETTING_STATUS) setFeedbackMessage("The game connection is not ready. Try again in a moment.");
       }
     }
+    function cancelBet() {
+      setBetDrag(null);
+    }
+    let animationFrame = window.requestAnimationFrame(function edgeScrollBet() {
+      const pointer = betPointerReference.current;
+      if (pointer && scrollTimelineAtEdge(trackReference.current, pointer.clientX)) {
+        const hoverGap = hoverGapAt(trackReference.current, betGapContextReference.current, pointer.clientX, pointer.clientY, true, cardSizePixels);
+        setBetDrag({ pointerX: pointer.clientX, pointerY: pointer.clientY, hoverGap });
+      }
+      animationFrame = window.requestAnimationFrame(edgeScrollBet);
+    });
     window.addEventListener("pointermove", moveBet);
     window.addEventListener("pointerup", dropBet);
-    window.addEventListener("pointercancel", dropBet);
+    window.addEventListener("pointercancel", cancelBet);
     return () => {
+      window.cancelAnimationFrame(animationFrame);
+      betPointerReference.current = null;
       window.removeEventListener("pointermove", moveBet);
       window.removeEventListener("pointerup", dropBet);
-      window.removeEventListener("pointercancel", dropBet);
+      window.removeEventListener("pointercancel", cancelBet);
     };
   }, [cardSizePixels, connectionState, currentRound?.id, isBetDragging, placeBet, roundStatus]);
+
+  useEffect(() => {
+    if (!shouldRestoreTimelineFocusReference.current) return;
+    if (!isAwaitingPlacement || !isActivePlayer || droppedGap === null || placementDrag) return;
+    shouldRestoreTimelineFocusReference.current = false;
+    trackReference.current?.querySelector<HTMLElement>("[data-timeline-focus] button")?.focus();
+  }, [droppedGap, isActivePlayer, isAwaitingPlacement, placementDrag]);
 
   const dismissIntro = useCallback(() => {
     markIntroSeen(sessionId);
@@ -622,6 +656,8 @@ export default function GameSessionPage({ params }: PageProps) {
   function startPlacementDrag(event: ReactPointerEvent<HTMLElement>) {
     if (!isActivePlayer || !isAwaitingPlacement || isPlacementPending) return;
     event.preventDefault();
+    shouldRestoreTimelineFocusReference.current = false;
+    placementPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
     setPlacementDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap: droppedGap });
     const fractions = placementPreviewFractions(trackReference.current, event.clientX, event.clientY, draggedCardLiftPixels);
     if (!fractions) return;
@@ -633,12 +669,15 @@ export default function GameSessionPage({ params }: PageProps) {
     const lastGap = cards.length;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
+      shouldRestoreTimelineFocusReference.current = true;
       setDroppedGap((gapIndex) => gapIndex ?? lastGap);
     } else if (event.key === "ArrowLeft") {
       event.preventDefault();
+      shouldRestoreTimelineFocusReference.current = true;
       setDroppedGap((gapIndex) => Math.max(0, (gapIndex ?? lastGap) - 1));
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
+      shouldRestoreTimelineFocusReference.current = true;
       setDroppedGap((gapIndex) => Math.min(lastGap, (gapIndex ?? lastGap) + 1));
     }
   }
@@ -646,6 +685,7 @@ export default function GameSessionPage({ params }: PageProps) {
   function startBetDrag(event: ReactPointerEvent<HTMLElement>) {
     if (!canStakeBet) return;
     event.preventDefault();
+    betPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
     setBetDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap: stagedBetGap });
   }
 
@@ -706,9 +746,13 @@ export default function GameSessionPage({ params }: PageProps) {
   }
 
   const slots = new Map<number, ReactNode>();
+  const slotKeys = new Map<number, string>();
   if (isAwaitingPlacement && isActivePlayer) {
     if (placementDrag?.hoverGap !== null && placementDrag?.hoverGap !== undefined) slots.set(placementDrag.hoverGap, <DashedGap />);
-    else if (!placementDrag && droppedGap !== null) slots.set(droppedGap, <div data-timeline-focus=""><MysteryCard isInteractive levelsSource={audioLevelsSource} label="Your card. Choose a timeline position." onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></div>);
+    else if (!placementDrag && droppedGap !== null) {
+      slots.set(droppedGap, <div data-timeline-focus=""><MysteryCard isInteractive levelsSource={audioLevelsSource} label="Your card. Choose a timeline position." onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></div>);
+      slotKeys.set(droppedGap, "dropped-card");
+    }
   }
   if (isAwaitingPlacement && !isActivePlayer && spectatorPreviewGap !== null && spectatorPreview?.phase !== PLACEMENT_PREVIEW_DROPPED_PHASE) {
     slots.set(spectatorPreviewGap, <DashedGap />);
@@ -924,7 +968,7 @@ export default function GameSessionPage({ params }: PageProps) {
           {currentRound ? <p className="text-[12px] font-bold uppercase tracking-[3px] text-muted-foreground">Timeline</p> : null}
         </div>
         <div className="relative w-full max-w-[1500px] justify-self-center">
-          {currentRound ? <GameplayTimeline cards={cards} slots={slots} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
+          {currentRound ? <GameplayTimeline cards={cards} slots={slots} slotKeys={slotKeys} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
           {spectatorCardPreview ? <div
             data-spectator-card-preview=""
             data-phase={spectatorCardPreview.phase}
