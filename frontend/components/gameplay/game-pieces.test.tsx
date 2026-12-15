@@ -153,6 +153,31 @@ describe("SoundBars and drawSoundBars", () => {
     expect(activeBarsUnderReducedMotion.map((bar) => bar.height)).toEqual(restingBars.map((bar) => bar.height));
   });
 
+  it("redraws from a live level source without a React re-render", () => {
+    const { drawnBars } = stubCanvasRendering();
+    let currentLevels = SILENT_AUDIO_LEVELS;
+    const listeners = new Set<() => void>();
+    const levelsSource = {
+      getLevels: () => currentLevels,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+    const view = render(<SoundBars levelsSource={levelsSource} />);
+    const drawCountBeforeChange = drawnBars.length;
+    const heightsBeforeChange = drawnBars.slice(-EXPECTED_BAR_COUNT).map((bar) => bar.height);
+
+    currentLevels = ACTIVE_AUDIO_LEVELS;
+    listeners.forEach((listener) => listener());
+
+    expect(drawnBars.length).toBeGreaterThan(drawCountBeforeChange);
+    const heightsAfterChange = drawnBars.slice(-EXPECTED_BAR_COUNT).map((bar) => bar.height);
+    expect(heightsAfterChange).not.toEqual(heightsBeforeChange);
+    view.unmount();
+    expect(listeners.size).toBe(0);
+  });
+
   it("reacts to prefers-reduced-motion media query changes by redrawing", () => {
     const { drawnBars } = stubCanvasRendering();
     render(<SoundBars levels={ACTIVE_AUDIO_LEVELS} />);

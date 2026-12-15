@@ -101,12 +101,39 @@ function subscribeToPrefersReducedMotion(onChange: () => void): () => void {
   return () => mediaQuery.removeEventListener("change", onChange);
 }
 
-export function useAudioLevels(stream: MediaStream | null): number[] {
-  const [levels, setLevels] = useState<number[]>(silentLevels);
+export interface AudioLevelsSource {
+  getLevels(): number[];
+  subscribe(listener: () => void): () => void;
+}
+
+interface MutableAudioLevelsSource extends AudioLevelsSource {
+  setLevels(levels: number[]): void;
+}
+
+function createAudioLevelsSource(): MutableAudioLevelsSource {
+  let currentLevels = silentLevels();
+  const listeners = new Set<() => void>();
+  return {
+    getLevels: () => currentLevels,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    setLevels(levels) {
+      currentLevels = levels;
+      for (const listener of Array.from(listeners)) listener();
+    },
+  };
+}
+
+export function useAudioLevels(stream: MediaStream | null): AudioLevelsSource {
+  const [levelsSource] = useState(createAudioLevelsSource);
   const prefersReducedMotion = useSyncExternalStore(subscribeToPrefersReducedMotion, readPrefersReducedMotion, readPrefersReducedMotion);
 
   useEffect(() => {
-    setLevels(silentLevels());
+    levelsSource.setLevels(silentLevels());
     if (!stream || prefersReducedMotion) {
       return;
     }
@@ -134,7 +161,7 @@ export function useAudioLevels(stream: MediaStream | null): number[] {
     let frameReference = requestAnimationFrame(function readLevels() {
       analyser.getFloatFrequencyData(frequencyData);
       previousLevels = computeBandLevels(frequencyData, context.sampleRate, previousLevels);
-      setLevels(previousLevels);
+      levelsSource.setLevels(previousLevels);
       frameReference = requestAnimationFrame(readLevels);
     });
 
@@ -144,7 +171,7 @@ export function useAudioLevels(stream: MediaStream | null): number[] {
       analyser.disconnect();
       void context.close().catch(() => {});
     };
-  }, [stream, prefersReducedMotion]);
+  }, [levelsSource, stream, prefersReducedMotion]);
 
-  return levels;
+  return levelsSource;
 }

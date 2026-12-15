@@ -240,6 +240,24 @@ describe("useGameSessionRealtime", () => {
     expect(invalidateQueries).not.toHaveBeenCalled();
   });
 
+  it("keeps the action publishers stable across rerenders", () => {
+    const initialCallback = vi.fn();
+    const latestCallback = vi.fn();
+    const view = renderHook(({ callback }) => useGameSessionRealtime(1, callback), {
+      wrapper: wrapperFor(new QueryClient()),
+      initialProps: { callback: initialCallback },
+    });
+    const initialPublishers = view.result.current;
+
+    view.rerender({ callback: latestCallback });
+
+    expect(view.result.current.previewPlacement).toBe(initialPublishers.previewPlacement);
+    expect(view.result.current.placeCard).toBe(initialPublishers.placeCard);
+    expect(view.result.current.submitGuess).toBe(initialPublishers.submitGuess);
+    expect(view.result.current.placeBet).toBe(initialPublishers.placeBet);
+    expect(view.result.current.skipBetting).toBe(initialPublishers.skipBetting);
+  });
+
   it("forwards a rejected action error to the page", () => {
     const onActionError = vi.fn();
     renderHook(() => useGameSessionRealtime(1, undefined, undefined, undefined, undefined, onActionError), { wrapper });

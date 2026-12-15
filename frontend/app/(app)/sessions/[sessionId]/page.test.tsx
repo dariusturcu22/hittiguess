@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Profiler } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import GameSessionPage from "./page";
@@ -36,6 +37,21 @@ const useSessionAudioShareSpy = vi.fn();
 const resumePlayback = vi.fn();
 const setSongVolume = vi.fn();
 const useAudioLevelsSpy = vi.fn<(stream: MediaStream | null) => number[]>(() => []);
+let currentAudioLevels: number[] = [];
+const audioLevelsListeners = new Set<() => void>();
+const audioLevelsSource = {
+  getLevels: () => currentAudioLevels,
+  subscribe: (listener: () => void) => {
+    audioLevelsListeners.add(listener);
+    return () => {
+      audioLevelsListeners.delete(listener);
+    };
+  },
+};
+function setAudioLevels(levels: number[]) {
+  currentAudioLevels = levels;
+  for (const listener of Array.from(audioLevelsListeners)) listener();
+}
 let mockSongVolume = 100;
 let mockLinkOutRoundId = CURRENT_ROUND_ID;
 let mockIsCapturing = false;
@@ -166,7 +182,10 @@ vi.mock("@/hooks/use-audio-levels", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/hooks/use-audio-levels")>();
   return {
     ...actual,
-    useAudioLevels: (stream: MediaStream | null) => useAudioLevelsSpy(stream),
+    useAudioLevels: (stream: MediaStream | null) => {
+      currentAudioLevels = useAudioLevelsSpy(stream) ?? [];
+      return audioLevelsSource;
+    },
   };
 });
 
@@ -218,10 +237,10 @@ vi.mock("@/components/gameplay/game-pieces", async (importOriginal) => {
   type MysteryCardProps = Parameters<typeof actual.MysteryCard>[0];
   return {
     ...actual,
-    MysteryCard: ({ levels, ...rest }: MysteryCardProps) => createElement(
+    MysteryCard: ({ levels, levelsSource, ...rest }: MysteryCardProps) => createElement(
       "div",
-      { "data-audio-levels": levels?.join(",") ?? "" },
-      createElement(actual.MysteryCard, { ...rest, levels }),
+      { "data-audio-levels": (levels ?? levelsSource?.getLevels())?.join(",") ?? "" },
+      createElement(actual.MysteryCard, { ...rest, levels, levelsSource }),
     ),
   };
 });
@@ -273,6 +292,8 @@ describe("GameSessionPage", () => {
     resumePlayback.mockClear();
     setSongVolume.mockClear();
     useAudioLevelsSpy.mockClear();
+    audioLevelsListeners.clear();
+    currentAudioLevels = [];
     roundEventHandler = undefined;
     guessResultHandler = undefined;
     sessionEndedHandler = undefined;
@@ -666,6 +687,25 @@ describe("GameSessionPage", () => {
     await renderPage();
 
     expect(useAudioLevelsSpy).toHaveBeenCalledWith(visualizerStream);
+  });
+
+  it("does not re-render the page when audio levels change", async () => {
+    const renderCount = { current: 0 };
+    await act(async () => {
+      render(
+        <Profiler id="session-page" onRender={() => { renderCount.current += 1; }}>
+          <GameSessionPage params={SESSION_PARAMS} />
+        </Profiler>,
+      );
+    });
+    expect(audioLevelsListeners.size).toBeGreaterThan(0);
+    renderCount.current = 0;
+
+    act(() => {
+      setAudioLevels([0.1, 0.2, 0.3, 0.4, 0.5]);
+    });
+
+    expect(renderCount.current).toBe(0);
   });
 
   it("offers a click to enable sound while the song playback is blocked", async () => {

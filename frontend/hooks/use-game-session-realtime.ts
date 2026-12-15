@@ -232,12 +232,17 @@ export function useGameSessionRealtime(
     return publish(PREVIEW_ACTION, { ...preview });
   }, [publish, queryClient, sessionId]);
 
+  const placeCard = useCallback((position: number) => publish(PLACE_ACTION, { position }), [publish]);
+  const submitGuess = useCallback((guessedArtist: string, guessedTitle: string) => publish(GUESS_ACTION, { guessedArtist, guessedTitle }), [publish]);
+  const placeBet = useCallback((position: number) => publish(BET_ACTION, { position }), [publish]);
+  const skipBetting = useCallback(() => publish(SKIP_BETTING_ACTION), [publish]);
+
   return {
     connectionState: hasValidSessionId ? connectionState : "disconnected",
     previewPlacement,
-    placeCard: (position: number) => publish(PLACE_ACTION, { position }),
-    submitGuess: (guessedArtist: string, guessedTitle: string) => publish(GUESS_ACTION, { guessedArtist, guessedTitle }),
-    placeBet: (position: number) => publish(BET_ACTION, { position }),
-    skipBetting: () => publish(SKIP_BETTING_ACTION),
+    placeCard,
+    submitGuess,
+    placeBet,
+    skipBetting,
   };
 }

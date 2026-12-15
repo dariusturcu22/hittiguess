@@ -285,7 +285,7 @@ export default function GameSessionPage({ params }: PageProps) {
     isPlayerInSession,
     hasGroupMembership,
   });
-  const audioLevels = useAudioLevels(songMesh.visualizerStream);
+  const audioLevelsSource = useAudioLevels(songMesh.visualizerStream);
   const pausedForPlayerIds = session?.pausedForPlayerIds ?? [];
   const isPausedForCurrentPlayer = currentPlayer?.id !== undefined && pausedForPlayerIds.includes(currentPlayer.id);
   const sessionAudioShare = useSessionAudioShare({
@@ -707,13 +707,13 @@ export default function GameSessionPage({ params }: PageProps) {
   const slots = new Map<number, ReactNode>();
   if (isAwaitingPlacement && isActivePlayer) {
     if (placementDrag?.hoverGap !== null && placementDrag?.hoverGap !== undefined) slots.set(placementDrag.hoverGap, <DashedGap />);
-    else if (!placementDrag && droppedGap !== null) slots.set(droppedGap, <div data-timeline-focus=""><MysteryCard isInteractive levels={audioLevels} label="Your card. Choose a timeline position." onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></div>);
+    else if (!placementDrag && droppedGap !== null) slots.set(droppedGap, <div data-timeline-focus=""><MysteryCard isInteractive levelsSource={audioLevelsSource} label="Your card. Choose a timeline position." onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></div>);
   }
   if (isAwaitingPlacement && !isActivePlayer && spectatorPreviewGap !== null && spectatorPreview?.phase !== PLACEMENT_PREVIEW_DROPPED_PHASE) {
     slots.set(spectatorPreviewGap, <DashedGap />);
   }
   if (isAwaitingPlacement && !isActivePlayer && spectatorPreviewGap !== null && spectatorPreview?.phase === PLACEMENT_PREVIEW_DROPPED_PHASE) {
-    slots.set(spectatorPreviewGap, <div data-timeline-focus=""><MysteryCard levels={audioLevels} /></div>);
+    slots.set(spectatorPreviewGap, <div data-timeline-focus=""><MysteryCard levelsSource={audioLevelsSource} /></div>);
   }
   if (isLocked && !isRevealed && placedPosition !== undefined) slots.set(placedPosition, <div data-timeline-focus=""><QuestionCard /></div>);
   if (isRevealed && placedPosition !== undefined) {
@@ -783,7 +783,7 @@ export default function GameSessionPage({ params }: PageProps) {
   if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
     aboveTimeline = <div className="flex flex-col items-center gap-2.5">
       <span className="text-[11px] font-bold uppercase tracking-[2.5px] text-primary">Your card</span>
-      <div ref={idleCardReference} className="gameplay-card-float"><MysteryCard size="small" isInteractive levels={audioLevels} label="Your card. Choose a timeline position." onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></div>
+      <div ref={idleCardReference} className="gameplay-card-float"><MysteryCard size="small" isInteractive levelsSource={audioLevelsSource} label="Your card. Choose a timeline position." onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></div>
       <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><ArrowDown className="size-3" strokeWidth={2.5} />Drag onto the timeline</span>
     </div>;
   } else if (isAwaitingPlacement && isDj) {
@@ -932,8 +932,8 @@ export default function GameSessionPage({ params }: PageProps) {
             style={{ left: `${spectatorCardX * PERCENT}%`, top: `${spectatorCardY * PERCENT}%` }}
           >
             {spectatorCardPreview.phase === PLACEMENT_PREVIEW_DRAGGING_PHASE
-              ? <div className="gameplay-wobble"><MysteryCard levels={audioLevels} className="shadow-[10px_10px_0_var(--shadow-color)]" /></div>
-              : <div className="gameplay-card-float"><MysteryCard size="small" levels={audioLevels} /></div>}
+              ? <div className="gameplay-wobble"><MysteryCard levelsSource={audioLevelsSource} className="shadow-[10px_10px_0_var(--shadow-color)]" /></div>
+              : <div className="gameplay-card-float"><MysteryCard size="small" levelsSource={audioLevelsSource} /></div>}
           </div> : null}
         </div>
         <div className="flex min-w-0 flex-col items-center justify-start gap-3 pt-1">
@@ -961,7 +961,7 @@ export default function GameSessionPage({ params }: PageProps) {
 
     {placementDrag ? <div className="pointer-events-none fixed left-0 top-0 z-50" style={{ transform: `translate(${placementDrag.pointerX}px, ${placementDrag.pointerY}px)` }}>
       <div style={{ transform: `translate(-50%, calc(-50% - ${draggedCardLiftPixels}px))` }}>
-        <div className="gameplay-wobble"><MysteryCard levels={audioLevels} className="shadow-[10px_10px_0_var(--shadow-color)]" /></div>
+        <div className="gameplay-wobble"><MysteryCard levelsSource={audioLevelsSource} className="shadow-[10px_10px_0_var(--shadow-color)]" /></div>
       </div>
     </div> : null}
     {betDrag ? <div className="pointer-events-none fixed left-0 top-0 z-50" style={{ transform: `translate(${betDrag.pointerX}px, ${betDrag.pointerY}px)` }}>
