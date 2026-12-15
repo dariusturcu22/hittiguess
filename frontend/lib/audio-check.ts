@@ -10,6 +10,9 @@ export const AUDIO_METER_BAR_COUNT = 32;
 
 const METER_FLOOR_DECIBELS = -60;
 const DECIBELS_PER_AMPLITUDE_DECADE = 20;
+const DEFAULT_API_BASE_URL = "http://localhost:8080";
+const CSRF_COOKIE_NAME = "XSRF-TOKEN";
+const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
 
 export const OK_STATUS = "OK";
 export const TESTING_STATUS = "TESTING";
@@ -85,4 +88,35 @@ export function connectedMembersByJoinTime(group: GroupDetailDTO): MemberDTO[] {
 
 export function fixedDjCandidates(group: GroupDetailDTO): MemberDTO[] {
   return connectedMembersByJoinTime(group).filter((member) => memberAudioStatus(member) === OK_STATUS);
+}
+
+function readCsrfCookie(): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  for (const cookieEntry of document.cookie.split("; ")) {
+    const separatorIndex = cookieEntry.indexOf("=");
+    if (separatorIndex === -1) continue;
+    const cookieName = cookieEntry.slice(0, separatorIndex);
+    if (cookieName === CSRF_COOKIE_NAME) return cookieEntry.slice(separatorIndex + 1);
+  }
+  return undefined;
+}
+
+export function reportSessionAudioStatusOnUnload(
+  sessionId: number,
+  status: ReportableAudioShareStatus,
+  captureId: string | null,
+): void {
+  if (typeof fetch !== "function") return;
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_BASE_URL;
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const csrfToken = readCsrfCookie();
+  if (csrfToken) headers[CSRF_HEADER_NAME] = csrfToken;
+  const body = JSON.stringify(captureId ? { status, captureId } : { status });
+  void fetch(`${apiBaseUrl}/api/sessions/${sessionId}/audio-status`, {
+    method: "POST",
+    keepalive: true,
+    credentials: "include",
+    headers,
+    body,
+  }).catch(() => {});
 }

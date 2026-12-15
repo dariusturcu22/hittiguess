@@ -10,9 +10,9 @@ import { useGetActiveSessionForGroup, useGetSession, useReportAudioStatus } from
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGameSessionRealtime } from "@/hooks/use-game-session-realtime";
 import { useTurnSound } from "@/hooks/use-turn-sound";
-import { NOT_SHARED_STATUS, OK_STATUS } from "@/lib/audio-check";
+import { NOT_SHARED_STATUS, OK_STATUS, reportSessionAudioStatusOnUnload } from "@/lib/audio-check";
 import { AWAITING_PLACEMENT_STATUS, BETTING_STATUS, COUNTDOWN_STATUS, REVEALED_STATUS, SCORED_STATUS, secondsUntil } from "@/lib/gameplay-round";
-import { getSongCaptureStream, subscribeSongCapture } from "@/lib/song-capture";
+import { getSongCaptureId, getSongCaptureStream, subscribeSongCapture } from "@/lib/song-capture";
 import type { RoundDTO } from "@/hooks/models/roundDTO";
 import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
 import { GameSessionDTOStatus } from "@/hooks/models/gameSessionDTOStatus";
@@ -69,15 +69,38 @@ export function ActiveSessionWidget() {
   const playTurnSound = useTurnSound();
   const deadline = phaseDeadline(currentRound);
   const captureStream = useSyncExternalStore(subscribeSongCapture, getSongCaptureStream, () => null);
+  const captureId = useSyncExternalStore(subscribeSongCapture, getSongCaptureId, () => null);
+  const heldCaptureReference = useRef<{ hasHeld: boolean; captureId: string | null }>({ hasHeld: false, captureId: null });
   const { mutate: reportAudioStatus } = useReportAudioStatus();
   const sessionStatus = sessionDetailsQuery.data?.status;
   const isRequiredSharer = ownPlayer?.id !== undefined && (sessionDetailsQuery.data?.audioRequiredPlayerIds ?? []).includes(ownPlayer.id);
   const hasEnded = sessionStatus === GameSessionDTOStatus.COMPLETED || sessionStatus === GameSessionDTOStatus.ABANDONED;
 
   useEffect(() => {
-    if (!isAway || !sessionId || hasEnded || !isRequiredSharer || ownPlayer?.audioStatus !== OK_STATUS || captureStream !== null) return;
-    reportAudioStatus({ sessionId, data: { status: NOT_SHARED_STATUS } });
-  }, [captureStream, hasEnded, isAway, isRequiredSharer, ownPlayer?.audioStatus, reportAudioStatus, sessionId]);
+    if (captureStream !== null) {
+      heldCaptureReference.current = { hasHeld: true, captureId };
+      return;
+    }
+    if (!heldCaptureReference.current.hasHeld) return;
+    if (isAway && sessionId !== undefined && sessionDetailsQuery.data === undefined) return;
+    const lostCaptureId = heldCaptureReference.current.captureId;
+    heldCaptureReference.current = { hasHeld: false, captureId: null };
+    if (!isAway || !sessionId || hasEnded || !isRequiredSharer || ownPlayer?.audioStatus !== OK_STATUS) return;
+    reportAudioStatus({
+      sessionId,
+      data: lostCaptureId ? { status: NOT_SHARED_STATUS, captureId: lostCaptureId } : { status: NOT_SHARED_STATUS },
+    });
+  }, [captureId, captureStream, hasEnded, isAway, isRequiredSharer, ownPlayer?.audioStatus, reportAudioStatus, sessionDetailsQuery.data, sessionId]);
+
+  useEffect(() => {
+    if (!sessionId || hasEnded || !isRequiredSharer || ownPlayer?.audioStatus !== OK_STATUS || captureStream === null) return;
+    function handlePageHide() {
+      if (!sessionId) return;
+      reportSessionAudioStatusOnUnload(sessionId, NOT_SHARED_STATUS, captureId);
+    }
+    window.addEventListener("pagehide", handlePageHide);
+    return () => window.removeEventListener("pagehide", handlePageHide);
+  }, [captureId, captureStream, hasEnded, isRequiredSharer, ownPlayer?.audioStatus, sessionId]);
 
   useEffect(() => {
     if (!isAway || !isOwnTurn || !turnKey || notifiedTurnsReference.current.has(turnKey)) return;

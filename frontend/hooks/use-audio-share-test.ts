@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 
 import {
   advanceAudioTest,
+  CANNOT_SHARE_STATUS,
   FAILED_STATUS,
   INITIAL_AUDIO_TEST_STATE,
   NOT_SHARED_STATUS,
@@ -11,11 +12,18 @@ import {
   rootMeanSquare,
   SILENT_SHARE_TIMEOUT_MILLISECONDS,
   TESTING_STATUS,
+  type AudioShareStatus,
   type ReportableAudioShareStatus,
 } from "@/lib/audio-check";
-import { getSongCaptureStream, startSongCapture, stopSongCapture, subscribeSongCapture, type SongCaptureErrorKind } from "@/lib/song-capture";
+import { getSongCaptureId, getSongCaptureStream, startSongCapture, stopSongCapture, subscribeSongCapture, type SongCaptureErrorKind } from "@/lib/song-capture";
 
 export const AUDIO_TEST_SAMPLE_INTERVAL_MILLISECONDS = 50;
+export const OK_REPORT_INITIAL_RETRY_DELAY_MILLISECONDS = 1_000;
+export const OK_REPORT_MAX_RETRY_DELAY_MILLISECONDS = 8_000;
+export const OK_REPORT_RETRY_BACKOFF_MULTIPLIER = 2;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_REQUEST_TIMEOUT = 408;
+const HTTP_SERVER_ERROR_MINIMUM = 500;
 const ANALYSER_FFT_SIZE = 2048;
 
 interface AudioContextWindow extends Window {
@@ -26,7 +34,8 @@ export interface AudioShareTestOptions {
   isActive: boolean;
   // Skip re-testing when the server already recorded this share as passed.
   isAlreadyPassed?: boolean;
-  onStatus: (status: ReportableAudioShareStatus) => void;
+  serverStatus?: AudioShareStatus;
+  onStatus: (status: ReportableAudioShareStatus, captureId?: string) => void | Promise<unknown>;
 }
 
 export interface AudioShareTest {
@@ -41,8 +50,28 @@ export interface AudioShareTest {
   changeSharedScreen: () => Promise<void>;
 }
 
-export function useAudioShareTest({ isActive, isAlreadyPassed = false, onStatus }: AudioShareTestOptions): AudioShareTest {
+function extractHttpStatus(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  const candidate = error as { response?: { status?: unknown }; status?: unknown };
+  if (typeof candidate.response?.status === "number") return candidate.response.status;
+  if (typeof candidate.status === "number") return candidate.status;
+  return undefined;
+}
+
+function isRetryableStatusError(error: unknown): boolean {
+  const status = extractHttpStatus(error);
+  if (status === undefined) return true;
+  return status === HTTP_TOO_MANY_REQUESTS || status === HTTP_REQUEST_TIMEOUT || status >= HTTP_SERVER_ERROR_MINIMUM;
+}
+
+function hasServerMovedOutOfTesting(currentServerStatus: AudioShareStatus | undefined, hasObservedTesting: boolean): boolean {
+  if (currentServerStatus === OK_STATUS || currentServerStatus === CANNOT_SHARE_STATUS) return true;
+  return hasObservedTesting && currentServerStatus !== TESTING_STATUS;
+}
+
+export function useAudioShareTest({ isActive, isAlreadyPassed = false, serverStatus, onStatus }: AudioShareTestOptions): AudioShareTest {
   const captureStream = useSyncExternalStore(subscribeSongCapture, getSongCaptureStream, () => null);
+  const captureId = useSyncExternalStore(subscribeSongCapture, getSongCaptureId, () => null);
   const [level, setLevel] = useState(0);
   const [passedStream, setPassedStream] = useState<MediaStream | null>(() => (isAlreadyPassed ? getSongCaptureStream() : null));
   const [silentStream, setSilentStream] = useState<MediaStream | null>(null);
@@ -50,25 +79,120 @@ export function useAudioShareTest({ isActive, isAlreadyPassed = false, onStatus 
   const [shareErrorKind, setShareErrorKind] = useState<SongCaptureErrorKind | null>(null);
   const onStatusReference = useRef(onStatus);
   const reportedStreamReference = useRef<MediaStream | null>(isAlreadyPassed ? getSongCaptureStream() : null);
+  const reportedCaptureIdReference = useRef<string | null>(isAlreadyPassed ? getSongCaptureId() : null);
+  const isActiveReference = useRef(isActive);
+  const serverStatusReference = useRef(serverStatus);
+  const observedTestingStreamReference = useRef<MediaStream | null>(serverStatus === TESTING_STATUS ? getSongCaptureStream() : null);
+  const okRetryTimerReference = useRef<number | null>(null);
+  const okRetryStreamReference = useRef<MediaStream | null>(null);
   const hasPassed = captureStream !== null && passedStream === captureStream;
+
+  const cancelOkRetry = useCallback(() => {
+    if (okRetryTimerReference.current !== null) {
+      window.clearTimeout(okRetryTimerReference.current);
+      okRetryTimerReference.current = null;
+    }
+    okRetryStreamReference.current = null;
+  }, []);
+
+  const invokeStatus = useCallback((status: ReportableAudioShareStatus, streamCaptureId: string | null) => {
+    try {
+      const result = streamCaptureId
+        ? onStatusReference.current(status, streamCaptureId)
+        : onStatusReference.current(status);
+      return Promise.resolve(result);
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  }, []);
+
+  const reportOkWithRetry = useCallback((stream: MediaStream, streamCaptureId: string | null) => {
+    cancelOkRetry();
+    okRetryStreamReference.current = stream;
+
+    const attemptReport = (delayMilliseconds: number) => {
+      if (
+        !isActiveReference.current ||
+        getSongCaptureStream() !== stream ||
+        okRetryStreamReference.current !== stream
+      ) {
+        cancelOkRetry();
+        return;
+      }
+      const hasObservedTesting = observedTestingStreamReference.current === stream;
+      if (hasServerMovedOutOfTesting(serverStatusReference.current, hasObservedTesting)) {
+        cancelOkRetry();
+        return;
+      }
+      void invokeStatus(OK_STATUS, streamCaptureId).then(
+        () => {
+          if (okRetryStreamReference.current === stream) {
+            cancelOkRetry();
+          }
+        },
+        (error) => {
+          const currentHasObservedTesting = observedTestingStreamReference.current === stream;
+          if (
+            !isActiveReference.current ||
+            getSongCaptureStream() !== stream ||
+            okRetryStreamReference.current !== stream ||
+            !isRetryableStatusError(error) ||
+            hasServerMovedOutOfTesting(serverStatusReference.current, currentHasObservedTesting)
+          ) {
+            cancelOkRetry();
+            return;
+          }
+          const nextDelay = Math.min(
+            delayMilliseconds * OK_REPORT_RETRY_BACKOFF_MULTIPLIER,
+            OK_REPORT_MAX_RETRY_DELAY_MILLISECONDS,
+          );
+          okRetryTimerReference.current = window.setTimeout(() => {
+            okRetryTimerReference.current = null;
+            attemptReport(nextDelay);
+          }, delayMilliseconds);
+        },
+      );
+    };
+
+    attemptReport(OK_REPORT_INITIAL_RETRY_DELAY_MILLISECONDS);
+  }, [cancelOkRetry, invokeStatus]);
 
   useEffect(() => {
     onStatusReference.current = onStatus;
   });
 
   useEffect(() => {
-    if (!isActive) return;
+    isActiveReference.current = isActive;
+    serverStatusReference.current = serverStatus;
+    if (captureStream !== null && serverStatus === TESTING_STATUS) {
+      observedTestingStreamReference.current = captureStream;
+    }
+    const pendingStream = okRetryStreamReference.current;
+    if (pendingStream === null) return;
+    const hasObservedTesting = observedTestingStreamReference.current === pendingStream;
+    if (!isActive || captureStream !== pendingStream || hasServerMovedOutOfTesting(serverStatus, hasObservedTesting)) {
+      cancelOkRetry();
+    }
+  }, [cancelOkRetry, captureStream, isActive, serverStatus]);
+
+  useEffect(() => cancelOkRetry, [cancelOkRetry]);
+
+  useEffect(() => {
     if (captureStream === null) {
-      if (reportedStreamReference.current !== null) {
-        reportedStreamReference.current = null;
-        onStatusReference.current(NOT_SHARED_STATUS);
+      const lostCaptureId = reportedCaptureIdReference.current;
+      const hadReportedStream = reportedStreamReference.current !== null;
+      reportedStreamReference.current = null;
+      reportedCaptureIdReference.current = null;
+      if (isActive && hadReportedStream) {
+        void invokeStatus(NOT_SHARED_STATUS, lostCaptureId).catch(() => {});
       }
       return;
     }
-    if (reportedStreamReference.current === captureStream) return;
+    if (!isActive || reportedStreamReference.current === captureStream) return;
     reportedStreamReference.current = captureStream;
-    onStatusReference.current(TESTING_STATUS);
-  }, [captureStream, isActive]);
+    reportedCaptureIdReference.current = captureId;
+    void invokeStatus(TESTING_STATUS, captureId).catch(() => {});
+  }, [captureId, captureStream, invokeStatus, isActive]);
 
   useEffect(() => {
     if (!isActive || !captureStream || hasPassed) return;
@@ -96,13 +220,13 @@ export function useAudioShareTest({ isActive, isAlreadyPassed = false, onStatus 
       if (state.hasPassed) {
         window.clearInterval(sampleInterval);
         setPassedStream(captureStream);
-        onStatusReference.current(OK_STATUS);
+        reportOkWithRetry(captureStream, captureId);
       }
     }, AUDIO_TEST_SAMPLE_INTERVAL_MILLISECONDS);
     const silenceTimeout = window.setTimeout(() => {
       if (state.hasPassed) return;
       setSilentStream(captureStream);
-      onStatusReference.current(FAILED_STATUS);
+      void invokeStatus(FAILED_STATUS, captureId).catch(() => {});
     }, SILENT_SHARE_TIMEOUT_MILLISECONDS);
     return () => {
       window.clearInterval(sampleInterval);
@@ -112,7 +236,7 @@ export function useAudioShareTest({ isActive, isAlreadyPassed = false, onStatus 
       analyser.disconnect();
       void context.close().catch(() => {});
     };
-  }, [captureStream, hasPassed, isActive]);
+  }, [captureId, captureStream, hasPassed, invokeStatus, isActive, reportOkWithRetry]);
 
   const share = useCallback(async () => {
     setShareErrorMessage(null);
@@ -121,8 +245,10 @@ export function useAudioShareTest({ isActive, isAlreadyPassed = false, onStatus 
     if (result.errorMessage === null) return;
     setShareErrorMessage(result.errorMessage);
     setShareErrorKind(result.errorKind ?? null);
-    if (result.errorKind === "no-audio-track") onStatusReference.current(FAILED_STATUS);
-  }, []);
+    if (result.errorKind === "no-audio-track") {
+      void invokeStatus(FAILED_STATUS, null).catch(() => {});
+    }
+  }, [invokeStatus]);
 
   const changeSharedScreen = useCallback(async () => {
     stopSongCapture();
