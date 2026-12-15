@@ -81,7 +81,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/groups/{groupId}/session/generate` | `GroupController`, admin only, generates a difficulty-tuned song set for review without starting |
 | POST | `/api/groups/{groupId}/session/start-with-songs` | `GroupController`, admin only, stages reviewed song IDs and opens audio check |
 | POST | `/api/groups/{groupId}/session/start-custom` | `GroupController`, admin only, stages songs from an accessible playlist or pasted playlist link and opens audio check |
-| POST | `/api/groups/{groupId}/audio-check/status` | `GroupController`, member only during `AUDIO_CHECK`; body `AudioCheckStatusRequest` (`NOT_SHARED`, `TESTING`, `OK`, `FAILED`; rejects `CANNOT_SHARE`), stores status, broadcasts `AUDIO_CHECK_UPDATED`, returns `GroupDetailDTO` |
+| POST | `/api/groups/{groupId}/audio-check/status` | `GroupController`, member only during `AUDIO_CHECK`; body `AudioCheckStatusRequest` (`NOT_SHARED`, `TESTING`, `OK`, `FAILED`, plus optional `captureId` up to 128 chars; rejects `CANNOT_SHARE`), tracks the owning capture and ignores non-owning `NOT_SHARED`, stores status, broadcasts `AUDIO_CHECK_UPDATED`, returns `GroupDetailDTO` |
 | POST | `/api/groups/{groupId}/audio-check/start` | `GroupController`, admin only during `AUDIO_CHECK`; 503 if at capacity, 409 unless `AudioCheckRules` confirms all required shares passed; locks group and creates session with `GAME_SESSION_STARTED` |
 | POST | `/api/groups/{groupId}/audio-check/fixed-dj` | `GroupController`, admin only during `AUDIO_CHECK`; body `SwitchToFixedDjRequest` (`memberId`), requires connected member with `OK` share, sets `djMode` `FIXED` and `fixedDjMemberId`, broadcasts `AUDIO_CHECK_UPDATED` |
 | POST | `/api/groups/{groupId}/audio-check/cancel` | `GroupController`, admin only during `AUDIO_CHECK`; returns group to `OPEN`, resets share statuses, clears staged songs, broadcasts `AUDIO_CHECK_CANCELLED` |
@@ -101,7 +101,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/sessions/{sessionId}` | `GameSessionController` |
 | GET | `/api/sessions/{sessionId}/link-out` | `GameSessionController`, current round YouTube watch URL for the round's DJ only, refused after reveal |
 | POST | `/api/sessions/{sessionId}/leave` | `GameSessionController`, removes calling player from active session; leaving DJ hands role to next eligible player, leaving active player forfeits turn, fewer than 2 remaining players ends session; publishes `PLAYER_LEFT` on round topic |
-| POST | `/api/sessions/{sessionId}/audio-status` | `GameSessionController`, player only while `IN_PROGRESS`; body `AudioCheckStatusRequest`, updates share status, pauses session if a required sharer is not `OK` and resumes when clear, publishing `SESSION_PAUSED`, `SESSION_RESUMED`, or `AUDIO_STATUS_CHANGED`; returns 204 |
+| POST | `/api/sessions/{sessionId}/audio-status` | `GameSessionController`, player only while `IN_PROGRESS`; body `AudioCheckStatusRequest` (`status` and optional `captureId` up to 128 chars), ignores `NOT_SHARED` when another capture owns the share, pauses session if a required sharer is not `OK` and resumes when clear, publishing `SESSION_PAUSED`, `SESSION_RESUMED`, or `AUDIO_STATUS_CHANGED`; returns 204 |
 | GET | `/api/sessions/{sessionId}/guess-state` | `GameSessionController`, caller's artist/title guess state for current turn: credited artists, guessed artists, closed flags, and `tokenEarned` |
 | GET | `/api/sessions/groups/{groupId}/results` | `GameSessionController`, downloadable results export for completed session |
 | GET | `/api/users/me/history` | Participant-only paginated core history (`page` default 0, `pageSize` default 20, max 100) |
@@ -377,11 +377,12 @@ A group can cycle through `Lobby` → `AudioCheck` → `InSession` → `Lobby` a
 - Required members are all connected members in rotating mode, or the resolved fixed DJ (the stored fixed DJ if connected, otherwise the earliest-joined connected member) in fixed mode.
 - Members can still join or be removed, while settings changes return an error.
 - `GroupEventType` emits `AUDIO_CHECK_STARTED`, `AUDIO_CHECK_UPDATED`, and `AUDIO_CHECK_CANCELLED` on the membership topic.
-- Starting the session copies `OK` member statuses to `Player.audioStatus` and leaves other statuses null.
+- Starting the session copies `OK` member statuses and their `audioCaptureId` values to `Player.audioStatus` and `Player.audioCaptureId`, and leaves other statuses and capture IDs null.
 
 During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerIds`, and `pausedForPlayerIds` from `SessionAudioRules`, and `PlayerDTO` includes `audioStatus`:
 
 - Required sharers are remaining players who can DJ in rotating mode, or the fixed DJ in fixed mode. Any required sharer with a non-null status other than `OK` pauses the session.
+- `AudioCheckStatusRequest.captureId` records which browser capture owns a share. When an owner is recorded, the server ignores `NOT_SHARED` reports without a matching `captureId`, ignores non-owning `FAILED` reports while `OK`, and ignores delayed `TESTING` reports for an already-`OK` capture. On the frontend, tabs report `NOT_SHARED` only after holding and losing capture, send a `keepalive` `NOT_SHARED` request on `pagehide`, and retry retryable failures (such as HTTP 429) on `OK` reports with backoff until the server leaves `TESTING`.
 - While `pausedAt` is set, placement, countdown, betting, reveal, advance, and turn-timeout effects do nothing, placing, betting, and skipping return 409, and restart recovery leaves round timers unchanged. On resume, the active phase receives a full deadline from the resume timestamp.
 - Countdown, betting-window, and reveal-hold timers store `lockedInAt`, `bettingWindowEndsAt`, or `scoredAt` and exit without effect if a resume moved that timestamp. Turn timeouts store the `disconnectedAt` timestamp of the triggering disconnect.
 - Every state-changing request, socket event, or timer acquires the `game_sessions` row lock (`GameSessionRepository.lockById`) so transitions run sequentially and each round reveals and scores once.

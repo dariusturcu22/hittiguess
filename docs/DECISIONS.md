@@ -1620,3 +1620,11 @@ Why: stops multi-megabyte JSON memory pressure, `%` wildcard catalog dumps, 255-
 Decision: a new semi-remote play mode serves people in one room. A presenter device on a TV shows the timeline. Phones are controllers that move the card with arrow buttons instead of dragging. A separate DJ device plays the music on YouTube. There is no screen or audio sharing. The existing remote mode stays desktop only for playing. Phones must support everything else, such as finding and joining playlists and adding songs. Native mobile apps are an option instead of Flutter.
 
 Why: the players share one room, so one screen shows the timeline for everyone and one device plays the music for everyone. Arrow buttons avoid triggering the phone back gesture, which dragging can do.
+
+---
+
+## 2026-12-15 | Audio capture ownership and retrying failed OK reports
+
+Decision: `AudioCheckStatusRequest` accepts an optional `captureId` (up to 128 characters) stored on `members.audio_capture_id` and `players.audio_capture_id` (`V60__audio_capture_id.sql`). `startSession` copies `audioCaptureId` from passed members to players. The server ignores `NOT_SHARED` reports whose `captureId` does not match the recorded owner, ignores non-owning `FAILED` reports while `OK`, and ignores delayed `TESTING` reports for an already-`OK` capture. On the frontend, `ActiveSessionWidget` and `useSessionAudioShare` report `NOT_SHARED` only after that tab held capture and lost it, and send a `keepalive` `NOT_SHARED` request on `pagehide` while capturing. `useAudioShareTest` retries retryable failures (HTTP 429, 408, 5xx, and network errors) on `OK` reports with backoff (1s to 8s) until the request succeeds, the server leaves `TESTING`, capture stops, or the check ends.
+
+Why: browser capture streams live in one tab, so opening a second tab or device previously reported `NOT_SHARED` and paused the live game for everyone. Rate-limited `OK` reports after a share test passed previously left the game stuck in `TESTING`.
