@@ -38,6 +38,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private static final int SONG_AND_IMPORT_MAX_REQUESTS_PER_WINDOW = 10;
     private static final int REPORT_MAX_REQUESTS_PER_WINDOW = 5;
     private static final int AVATAR_UPLOAD_MAX_REQUESTS_PER_WINDOW = 5;
+    private static final int TWO_FACTOR_MANAGEMENT_MAX_REQUESTS_PER_WINDOW = 5;
+    private static final int PLAYLIST_EXPORT_MAX_REQUESTS_PER_WINDOW = 10;
 
     private static final Map<String, Integer> AUTH_PATH_LIMITS = Map.of(
             "/auth/login", LOGIN_MAX_REQUESTS_PER_WINDOW,
@@ -64,6 +66,13 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             "/api/songs/*/confirmations"
     );
 
+    private static final List<String> TWO_FACTOR_MANAGEMENT_PATHS = List.of(
+            "/auth/2fa/confirm",
+            "/auth/2fa/disable"
+    );
+
+    private static final String PLAYLIST_EXPORT_PATH_PATTERN = "/api/playlists/*/export/*";
+
     private static final String AVATAR_UPLOAD_PATH = "/api/users/me/avatar";
     private static final String RATE_LIMIT_EXCEEDED_MESSAGE = "Too many requests, try again later";
 
@@ -79,6 +88,11 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             new RateLimiterRegistry(REPORT_MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW);
     private final RateLimiterRegistry avatarUploadLimiter =
             new RateLimiterRegistry(AVATAR_UPLOAD_MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW);
+
+    private final RateLimiterRegistry twoFactorManagementLimiter =
+            new RateLimiterRegistry(TWO_FACTOR_MANAGEMENT_MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW);
+    private final RateLimiterRegistry playlistExportLimiter =
+            new RateLimiterRegistry(PLAYLIST_EXPORT_MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW);
 
     private static Map<String, RateLimiterRegistry> buildAuthEndpointLimiters() {
         Map<String, RateLimiterRegistry> limitersByPath = new HashMap<>();
@@ -105,6 +119,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         } else if (isSongOrImportRequest(method, requestUri)) {
             limiter = songAndImportLimiter;
             rateLimitKey = "song-import:" + clientIdentityKey(request);
+        } else if ("POST".equalsIgnoreCase(method) && TWO_FACTOR_MANAGEMENT_PATHS.contains(requestUri)) {
+            limiter = twoFactorManagementLimiter;
+            rateLimitKey = "two-factor-management:" + clientIdentityKey(request);
+        } else if ("GET".equalsIgnoreCase(method) && pathMatcher.match(PLAYLIST_EXPORT_PATH_PATTERN, requestUri)) {
+            limiter = playlistExportLimiter;
+            rateLimitKey = "playlist-export:" + clientIdentityKey(request);
         } else if ("POST".equalsIgnoreCase(method) && matchesAny(requestUri, REPORT_PATH_PATTERNS)) {
             limiter = reportLimiter;
             rateLimitKey = "report:" + clientIdentityKey(request);

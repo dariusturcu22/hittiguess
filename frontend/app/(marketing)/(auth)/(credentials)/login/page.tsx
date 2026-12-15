@@ -36,6 +36,9 @@ type LoginFormValues = z.infer<typeof LoginFormSchema>;
 
 const AUTH_INPUT_CLASSES = "h-auto px-4 py-[13px] text-sm placeholder:text-icon-muted";
 
+const TWO_FACTOR_PENDING_TOKEN_FRAGMENT_PARAMETER = "twoFactorPendingToken";
+const FRAGMENT_PREFIX_LENGTH = "#".length;
+
 const ACCOUNT_EXISTS_ERROR_CODE = "account_exists";
 const ACCOUNT_EXISTS_MESSAGE = "An account with this email already exists. Log in with your password instead.";
 const GOOGLE_SIGN_IN_FAILED_MESSAGE = "Google sign-in failed. Try again or use email and password.";
@@ -59,6 +62,20 @@ function ReturnToCapture({ onCapture }: { onCapture: (returnTo: string | null) =
   useEffect(() => {
     onCapture(safeReturnToPath(searchParams.get("returnTo")));
   }, [searchParams, onCapture]);
+
+  return null;
+}
+
+function TwoFactorHandoffCapture({ onCapture }: { onCapture: (pendingToken: string) => void }) {
+  useEffect(() => {
+    const fragmentParameters = new URLSearchParams(window.location.hash.slice(FRAGMENT_PREFIX_LENGTH));
+    const pendingToken = fragmentParameters.get(TWO_FACTOR_PENDING_TOKEN_FRAGMENT_PARAMETER);
+    if (!pendingToken) {
+      return;
+    }
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    onCapture(pendingToken);
+  }, [onCapture]);
 
   return null;
 }
@@ -230,6 +247,7 @@ export default function LoginPage() {
 
   return (
     <>
+      <TwoFactorHandoffCapture onCapture={setTwoFactorPendingToken} />
       <Suspense fallback={null}>
         <OAuthErrorToast />
         <ReturnToCapture onCapture={setReturnTo} />

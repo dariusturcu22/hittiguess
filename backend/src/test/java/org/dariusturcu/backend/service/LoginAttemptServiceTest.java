@@ -52,6 +52,17 @@ class LoginAttemptServiceTest {
     }
 
     @Test
+    void isLockedReportsAnActiveLockAndIgnoresAnExpiredOne() {
+        assertThat(loginAttemptService.isLocked(user)).isFalse();
+
+        user.setLoginLockedUntil(Instant.now().plusSeconds(LOCK_REMAINING_SECONDS));
+        assertThat(loginAttemptService.isLocked(user)).isTrue();
+
+        user.setLoginLockedUntil(Instant.now().minusSeconds(LOCK_EXPIRED_SECONDS_AGO));
+        assertThat(loginAttemptService.isLocked(user)).isFalse();
+    }
+
+    @Test
     void anExpiredLockNoLongerRefuses() {
         user.setLoginLockedUntil(Instant.now().minusSeconds(LOCK_EXPIRED_SECONDS_AGO));
 

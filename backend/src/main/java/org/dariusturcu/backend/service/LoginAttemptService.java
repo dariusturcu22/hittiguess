@@ -31,11 +31,15 @@ public class LoginAttemptService {
     // A locked account answers exactly like wrong credentials, so the response never
     // reveals that an address has an account or that someone is hammering it.
     public void requireNotLocked(User user) {
-        Instant lockedUntil = user.getLoginLockedUntil();
-        if (lockedUntil != null && lockedUntil.isAfter(Instant.now())) {
+        if (isLocked(user)) {
             log.warn("Sign-in refused because the account is locked after repeated failures");
             throw new BadCredentialsException(INVALID_CREDENTIALS_MESSAGE);
         }
+    }
+
+    public boolean isLocked(User user) {
+        Instant lockedUntil = user.getLoginLockedUntil();
+        return lockedUntil != null && lockedUntil.isAfter(Instant.now());
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
