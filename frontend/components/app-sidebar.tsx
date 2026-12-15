@@ -159,9 +159,9 @@ export function AppSidebar() {
     setIsLobbyMenuOpen((isOpen) => !isOpen);
   }
 
-  function enterLobby(groupId: number | undefined) {
+  function enterLobby(groupId: number | undefined, group?: Parameters<typeof openGroup>[2]) {
     setIsLobbyMenuOpen(false);
-    openGroup(groupId);
+    openGroup(groupId, undefined, group);
   }
 
   function createLobby() {
@@ -173,7 +173,7 @@ export function AppSidebar() {
     joinGroup.mutate(
       { data: { joinCode } },
       {
-        onSuccess: (group) => enterLobby(group.id),
+        onSuccess: (group) => enterLobby(group.id, group),
         onError: (error) => setJoinError(joinCodeErrorMessage(error)),
       },
     );

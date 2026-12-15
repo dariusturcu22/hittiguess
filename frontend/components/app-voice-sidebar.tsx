@@ -33,13 +33,18 @@ export function AppVoiceSidebar() {
   const groupId = activeGroup?.id;
   const currentMember = activeGroup?.members?.find((member) => member.userId === currentUserQuery.data?.id);
   const isInVoice = Boolean(currentMember?.isInVoice);
-  // Report browser audio-capture capability once per group for DJ rotation.
+  // Report browser audio-capture capability once per group after membership includes this user.
   const reportedGroupReference = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (groupId === undefined || !currentUserQuery.data || reportedGroupReference.current === groupId) return;
+    if (!currentUserQuery.data) return;
+    if (currentMember === undefined) {
+      reportedGroupReference.current = undefined;
+      return;
+    }
+    if (groupId === undefined || reportedGroupReference.current === groupId) return;
     reportedGroupReference.current = groupId;
     reportAudioCapability({ groupId, data: { canShareAudio: canShareSongAudio(navigator.userAgent, navigator.maxTouchPoints) } });
-  }, [currentUserQuery.data, groupId, reportAudioCapability]);
+  }, [currentMember, currentUserQuery.data, groupId, reportAudioCapability]);
   const voiceMembers = (activeGroup?.members ?? []).filter((member) => member.isInVoice);
   const refreshVoicePresence = useCallback(() => {
     if (groupId) void queryClient.invalidateQueries({ queryKey: getGetGroupQueryKey(groupId) });

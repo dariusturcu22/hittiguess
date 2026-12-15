@@ -12,6 +12,8 @@ const routerReplace = vi.fn();
 const routerPush = vi.fn();
 const leaveSessionMutate = vi.fn();
 const leaveGroupMutate = vi.fn();
+const removeQueries = vi.fn();
+const invalidateQueries = vi.fn();
 const placeCard = vi.fn(() => true);
 const previewPlacement = vi.fn(() => true);
 const submitGuess = vi.fn(() => true);
@@ -65,7 +67,7 @@ const MID_GAME_SESSION = {
   } as Record<string, unknown>,
 };
 
-type MockGameSession = Omit<typeof MID_GAME_SESSION, "currentRound"> & { currentRound: Record<string, unknown> | null };
+type MockGameSession = Omit<typeof MID_GAME_SESSION, "currentRound"> & { currentRound: Record<string, unknown> | null; difficultyTier?: "EASY" | "MEDIUM" | "HARD" };
 
 let mockSessionData: MockGameSession | null = MID_GAME_SESSION;
 let mockSessionIsLoading = false;
@@ -89,7 +91,7 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ setQueryData: vi.fn(), getQueryData: () => mockGuessState, invalidateQueries: vi.fn() }),
+  useQueryClient: () => ({ setQueryData: vi.fn(), getQueryData: () => mockGuessState, invalidateQueries, removeQueries }),
 }));
 
 vi.mock("@/hooks/generated/game-session/game-session", () => ({
@@ -105,6 +107,7 @@ vi.mock("@/hooks/generated/game-session/game-session", () => ({
   }),
   useGetGuessState: () => ({ data: mockGuessState }),
   useLeaveSession: () => ({ mutate: leaveSessionMutate, isPending: false }),
+  getGetSessionQueryKey: (sessionId: number) => [`/api/sessions/${sessionId}`],
   getGetGuessStateQueryKey: (sessionId: number) => [`/api/sessions/${sessionId}/guess-state`],
   getGetResultsQueryKey: (groupId: number) => [`/api/sessions/groups/${groupId}/results`],
   getGetCurrentRoundLinkOutQueryKey: (sessionId: number) => [`/api/sessions/${sessionId}/link-out`],
@@ -113,6 +116,7 @@ vi.mock("@/hooks/generated/game-session/game-session", () => ({
 vi.mock("@/hooks/generated/group-management/group-management", () => ({
   useGetActiveMembership: () => ({ data: mockMembership, isLoading: mockMembershipIsLoading }),
   getGetActiveMembershipQueryKey: () => ["/api/groups/active"],
+  getGetGroupQueryKey: (groupId: number) => [`/api/groups/${groupId}`],
   useLeaveGroup: () => ({ mutate: leaveGroupMutate, isPending: false }),
   useGetGroup: () => ({ data: { playlists: [{ id: 5, name: "Midnight Radio", color: "cba6f7", songCount: 32, previewYoutubeIds: [] }] } }),
 }));
@@ -259,6 +263,11 @@ describe("GameSessionPage", () => {
     sessionEndedHandler = undefined;
     mockGuessState = undefined;
     routerReplace.mockClear();
+    routerPush.mockClear();
+    leaveSessionMutate.mockReset();
+    leaveGroupMutate.mockReset();
+    removeQueries.mockClear();
+    invalidateQueries.mockClear();
     mockSessionData = MID_GAME_SESSION;
     mockSessionIsLoading = false;
     mockSessionError = undefined;
@@ -271,6 +280,15 @@ describe("GameSessionPage", () => {
     mockIsPlaybackBlocked = false;
     mockVisualizerStream = null;
     window.sessionStorage.clear();
+  });
+
+  it("shows the active difficulty tier in the header instead of an earlier custom playlist", async () => {
+    mockSessionData = { ...MID_GAME_SESSION, difficultyTier: "HARD" };
+    await renderPage();
+
+    expect(screen.getByText("Hard difficulty")).toBeVisible();
+    expect(screen.queryByText("Midnight Radio")).toBeNull();
+    expect(screen.queryByText("32 songs")).toBeNull();
   });
 
   it("shows the header with the round, the turn status, and the playlist chip", async () => {
@@ -459,13 +477,13 @@ describe("GameSessionPage", () => {
     expect(screen.getByLabelText("Guess the title")).toHaveValue("");
   });
 
-  it("shows a loader, not the ended screen, while a purged session redirects to its group's results", async () => {
+  it("shows the ended screen instead of an earlier group's results for a missing session", async () => {
     mockSessionData = null;
     await renderPage();
 
-    expect(routerReplace).toHaveBeenCalledWith("/sessions/1/results?group=2");
-    expect(screen.getByLabelText("Loading game session")).toBeVisible();
-    expect(screen.queryByText("This game has ended.")).toBeNull();
+    expect(routerReplace).not.toHaveBeenCalled();
+    expect(screen.getByText("This game has ended.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Back to lobby" })).toHaveAttribute("href", "/groups/2");
   });
 
   it("shows the ended screen when a purged session has no group to return to", async () => {
@@ -632,10 +650,9 @@ describe("GameSessionPage", () => {
     userAgent.mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36");
   });
 
-  it("leaves the session, then the group, and goes home after confirming Leave game", async () => {
+  it("leaves the session and its group in one request and clears cached state", async () => {
     mockCurrentUserId = SPECTATOR_USER_ID;
     leaveSessionMutate.mockImplementation((_variables, options) => options.onSuccess());
-    leaveGroupMutate.mockImplementation((_variables, options) => options.onSuccess());
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Leave game" }));
@@ -643,8 +660,30 @@ describe("GameSessionPage", () => {
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Leave game" }));
 
     expect(leaveSessionMutate).toHaveBeenCalledWith({ sessionId: 1 }, expect.anything());
-    expect(leaveGroupMutate).toHaveBeenCalledWith({ groupId: 2 }, expect.anything());
+    expect(leaveGroupMutate).not.toHaveBeenCalled();
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["/api/groups/active"] });
+    expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["/api/groups/active"] });
+    expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["/api/sessions/1"] });
+    expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["/api/groups/2"] });
     expect(routerPush).toHaveBeenCalledWith("/playlists");
+  });
+
+  it("does not send an abandoned session to its results when the session becomes missing", async () => {
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    leaveSessionMutate.mockImplementation(() => {});
+    let view: ReturnType<typeof render> | undefined;
+    await act(async () => {
+      view = render(<GameSessionPage params={SESSION_PARAMS} />);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave game" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Leave game" }));
+    mockSessionError = NOT_FOUND_ERROR;
+    await act(async () => {
+      view?.rerender(<GameSessionPage params={SESSION_PARAMS} />);
+    });
+
+    expect(routerReplace).not.toHaveBeenCalled();
   });
 
   it("keeps the resting card preview out of the DJ instructions", async () => {

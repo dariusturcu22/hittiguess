@@ -8,8 +8,8 @@ import { ArrowDown, ArrowRight, Bell, Check, ExternalLink, Loader2, Lock, LogOut
 import Link from "next/link";
 import { toast } from "sonner";
 
-import { getGetGuessStateQueryKey, getGetResultsQueryKey, useGetCurrentRoundLinkOut, useGetGuessState, useGetSession, useLeaveSession } from "@/hooks/generated/game-session/game-session";
-import { getGetActiveMembershipQueryKey, useGetActiveMembership, useGetGroup, useLeaveGroup } from "@/hooks/generated/group-management/group-management";
+import { getGetGuessStateQueryKey, getGetResultsQueryKey, getGetSessionQueryKey, useGetCurrentRoundLinkOut, useGetGuessState, useGetSession, useLeaveSession } from "@/hooks/generated/game-session/game-session";
+import { getGetActiveMembershipQueryKey, getGetGroupQueryKey, useGetActiveMembership, useGetGroup } from "@/hooks/generated/group-management/group-management";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/shadcn/alert-dialog";
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
@@ -237,7 +237,6 @@ export default function GameSessionPage({ params }: PageProps) {
   const queryClient = useQueryClient();
   const activeMembershipQuery = useGetActiveMembership({ query: { retry: false } });
   const leaveSession = useLeaveSession();
-  const leaveGroup = useLeaveGroup();
   const session = sessionQuery.data;
   const knownGroupIdReference = useRef<number | undefined>(undefined);
   const [knownGroupId, setKnownGroupId] = useState<number | undefined>(undefined);
@@ -259,8 +258,9 @@ export default function GameSessionPage({ params }: PageProps) {
   // Ended sessions are purged and return 404, so 404 with a known group means game over.
   // Other errors are transient and stay on the page.
   const isSessionGone = sessionQuery.isError && isAxiosError(sessionQuery.error) && sessionQuery.error.response?.status === SESSION_GONE_HTTP_STATUS;
-  const fallbackGroupId = session?.groupId ?? activeMembershipQuery.data?.id ?? knownGroupId;
-  const hasEnded = session?.status === COMPLETED_SESSION_STATUS || (isSessionGone && fallbackGroupId !== undefined);
+  const sessionGroupId = session?.groupId ?? knownGroupId;
+  const hasEnded = session?.status === COMPLETED_SESSION_STATUS || (isSessionGone && sessionGroupId !== undefined);
+  const [hasLeftGame, setHasLeftGame] = useState(false);
   const playerUserIds = players.flatMap((player) => (player.userId === undefined ? [] : [player.userId]));
   // Keep membership undefined while loading so remounts do not stop the DJ capture.
   const isPlayerInSession = sessionQuery.isLoading || currentUserQuery.isLoading ? undefined : currentPlayer !== undefined;
@@ -382,7 +382,7 @@ export default function GameSessionPage({ params }: PageProps) {
     }
     router.replace(ended.groupId !== undefined ? resultsPath(sessionId, groupId) : `/groups/${groupId}`);
   }, [router, sessionId]);
-  const realtime = useGameSessionRealtime(sessionId, handleRoundEvent, handleGuessResult, handleSessionEnded, fallbackGroupId);
+  const realtime = useGameSessionRealtime(sessionId, handleRoundEvent, handleGuessResult, handleSessionEnded, sessionGroupId);
   const { placeBet, previewPlacement } = realtime;
 
   useEffect(() => {
@@ -399,11 +399,11 @@ export default function GameSessionPage({ params }: PageProps) {
   }, []);
 
   useEffect(() => {
-    if (hasEnded && fallbackGroupId !== undefined) {
-      void queryClient.invalidateQueries({ queryKey: getGetResultsQueryKey(fallbackGroupId) });
-      router.replace(resultsPath(sessionId, fallbackGroupId));
+    if (hasEnded && sessionGroupId !== undefined && !hasLeftGame) {
+      void queryClient.invalidateQueries({ queryKey: getGetResultsQueryKey(sessionGroupId) });
+      router.replace(resultsPath(sessionId, sessionGroupId));
     }
-  }, [fallbackGroupId, hasEnded, queryClient, router, sessionId]);
+  }, [hasEnded, hasLeftGame, queryClient, router, sessionGroupId, sessionId]);
 
   useEffect(() => {
     if (!correctGuessToast) return;
@@ -531,7 +531,7 @@ export default function GameSessionPage({ params }: PageProps) {
 
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
   if (sessionQuery.isLoading || (sessionQuery.isError && activeMembershipQuery.isLoading)) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
-  if (hasEnded && fallbackGroupId !== undefined) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
+  if (hasEnded && sessionGroupId !== undefined && !hasLeftGame) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
   if (isSessionGone || !session) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
     <p className="text-sm text-muted-foreground">This game has ended.</p>
     <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/playlists"} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to playlists"}</Link>
@@ -553,8 +553,13 @@ export default function GameSessionPage({ params }: PageProps) {
     ?? (spectatorCardPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE ? DEFAULT_IDLE_PREVIEW_VERTICAL_FRACTION : DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION);
   const playlists = groupQuery.data?.playlists ?? [];
   const playlistName = playlists.length === 1 ? playlists.at(0)?.name : playlists.length > 1 ? `${playlists.length} playlists` : "Auto-generated set";
-  const playlistColor = playlists.at(0)?.color;
-  const songCount = playlists.reduce((total, playlist) => total + playlist.songCount, 0);
+  const difficultyTier = session.difficultyTier;
+  const difficultyTierLabel = difficultyTier
+    ? `${difficultyTier.charAt(0)}${difficultyTier.slice(1).toLowerCase()} difficulty`
+    : undefined;
+  const sessionSourceLabel = difficultyTierLabel ?? playlistName;
+  const playlistColor = difficultyTierLabel ? undefined : playlists.at(0)?.color;
+  const songCount = difficultyTierLabel ? 0 : playlists.reduce((total, playlist) => total + playlist.songCount, 0);
   const showsIntro = !isIntroDismissed && turnNumber === FIRST_TURN_NUMBER && isAwaitingPlacement;
   const introEndsAt = currentRound?.placementEndsAt
     ? new Date(Date.parse(currentRound.placementEndsAt) - PLACEMENT_WINDOW_MILLISECONDS + ROUND_INTRO_MILLISECONDS).toISOString()
@@ -596,19 +601,23 @@ export default function GameSessionPage({ params }: PageProps) {
     setBetDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap: stagedBetGap });
   }
 
-  // Leave the group as well because locked-group members are routed back into the active game.
+  // The leave endpoint removes the player from the session and the group in one step.
   function leaveGame() {
-    const leavingGroupId = session?.groupId;
-    if (leavingGroupId === undefined) return;
+    if (sessionGroupId === undefined) return;
+    const leavingGroupId = sessionGroupId;
+    setHasLeftGame(true);
     leaveSession.mutate({ sessionId }, {
-      onSuccess: () => leaveGroup.mutate({ groupId: leavingGroupId }, {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({ queryKey: getGetActiveMembershipQueryKey() });
-          router.push("/playlists");
-        },
-        onError: (error) => toast.error(mutationErrorMessage(error)),
-      }),
-      onError: (error) => toast.error(mutationErrorMessage(error)),
+      onSuccess: () => {
+        queryClient.removeQueries({ queryKey: getGetActiveMembershipQueryKey() });
+        void queryClient.invalidateQueries({ queryKey: getGetActiveMembershipQueryKey() });
+        queryClient.removeQueries({ queryKey: getGetSessionQueryKey(sessionId) });
+        queryClient.removeQueries({ queryKey: getGetGroupQueryKey(leavingGroupId) });
+        router.push("/playlists");
+      },
+      onError: (error) => {
+        setHasLeftGame(false);
+        toast.error(mutationErrorMessage(error));
+      },
     });
   }
 
@@ -812,8 +821,8 @@ export default function GameSessionPage({ params }: PageProps) {
       </label>
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <button type="button" disabled={leaveSession.isPending || leaveGroup.isPending} className="inline-flex items-center gap-2 rounded-full border-2 border-destructive bg-transparent px-4 py-2 text-xs font-semibold text-destructive disabled:opacity-60">
-            {leaveSession.isPending || leaveGroup.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <LogOut className="size-3.5" />}
+          <button type="button" disabled={leaveSession.isPending} className="inline-flex items-center gap-2 rounded-full border-2 border-destructive bg-transparent px-4 py-2 text-xs font-semibold text-destructive disabled:opacity-60">
+            {leaveSession.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <LogOut className="size-3.5" />}
             <span className="max-sm:sr-only">Leave game</span>
           </button>
         </AlertDialogTrigger>
@@ -830,7 +839,7 @@ export default function GameSessionPage({ params }: PageProps) {
       </AlertDialog>
       <div className="inline-flex shrink-0 items-center gap-2.5 rounded-full border-2 border-border bg-card py-2 pl-2 pr-4 max-sm:hidden [@media(max-height:480px)]:hidden">
         <span className="size-[26px] rounded-lg" style={{ background: playlistColor ? (playlistColor.startsWith("#") ? playlistColor : `#${playlistColor}`) : "var(--accent)" }} />
-        <span className="max-w-[200px] truncate text-[13px] font-semibold text-card-foreground">{playlistName}</span>
+        <span className="max-w-[200px] truncate text-[13px] font-semibold text-card-foreground">{sessionSourceLabel}</span>
         {songCount > 0 ? <><StatusDot /><span className="text-xs text-muted-foreground">{songCount} songs</span></> : null}
       </div>
       </div>

@@ -3,7 +3,6 @@
 import React, { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
 import { Pencil, UsersRound } from "lucide-react";
 
@@ -13,8 +12,8 @@ import { Label } from "@/components/shadcn/label";
 import { LogoIcon } from "@/components/logo";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGroupInvitePreview } from "@/hooks/use-group-invite-preview";
+import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
 import {
-  getGetActiveMembershipQueryKey,
   useGetActiveMembership,
   useJoinGroup,
 } from "@/hooks/generated/group-management/group-management";
@@ -62,7 +61,7 @@ function joinFailureFromError(joinError: unknown): JoinFailure {
 export default function JoinGroupPage({ params }: PageProps) {
   const { inviteCode } = use(params);
   const router = useRouter();
-  const queryClient = useQueryClient();
+  const { openGroup } = useCreateGroupAndOpen();
 
   const { data: currentUser, isLoading: isCurrentUserLoading, isError: isCurrentUserError } = useGetCurrentUser({
     query: { retry: false },
@@ -115,10 +114,7 @@ export default function JoinGroupPage({ params }: PageProps) {
         onSuccess: (group) => {
           setIsReplacingGroup(false);
           setJoinFailure(null);
-          queryClient.invalidateQueries({
-            queryKey: getGetActiveMembershipQueryKey(),
-          });
-          router.push(`/groups/${group.id}`);
+          openGroup(group.id, undefined, group);
         },
         onError: (joinError) => {
           setIsReplacingGroup(false);

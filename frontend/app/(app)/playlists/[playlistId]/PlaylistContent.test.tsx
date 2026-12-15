@@ -68,8 +68,13 @@ vi.mock("@/hooks/generated/user-management/user-management", () => ({
   useLeavePlaylist: () => ({ mutate: leaveMutate, isPending: false }),
 }));
 
+vi.mock("@/hooks/generated/game-session/game-session", () => ({
+  getGetActiveSessionForGroupQueryKey: (groupId: number) => ["active-session", groupId],
+}));
+
 vi.mock("@/hooks/generated/group-management/group-management", () => ({
   getGetActiveMembershipQueryKey: () => ["active-membership"],
+  getGetGroupQueryKey: (groupId: number) => ["group", groupId],
   useGetActiveMembership: () => ({ data: membership }),
   useCreateGroup: () => ({ mutate: createGroupMutate, isPending: createGroupPending }),
   useLeaveGroup: () => ({ mutate: leaveGroupMutate, isPending: leaveGroupPending }),
