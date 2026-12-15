@@ -33,7 +33,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Upgrade dependencies (S-H3, A-H8, A-L5, A-L6). Use the newest patch releases, replace the frozen `bucket4j_core` artifact, and run CI on the Python version of the AI image
   - Where: `frontend/package.json`, `backend/pom.xml`, `ai/uv.lock`, `.github/workflows/pr-checks.yml`.
   - Tests: all three test suites and builds pass, and `npm audit` reports no critical or high finding in production dependencies. Scans in CI stay in Release 3.
-- [ ] Rework the effects that call `setState` directly so `react-hooks/set-state-in-effect` can return to an error. Ten sites report it after the lint plugin update: `use-mobile.ts`, `app-sidebar.tsx`, `playlist-cover-mosaic.tsx`, and the settings, admin reports, playlist edit, and join pages
+- [x] Rework the effects that call `setState` directly so `react-hooks/set-state-in-effect` can return to an error. Ten sites report it after the lint plugin update: `use-mobile.ts`, `app-sidebar.tsx`, `playlist-cover-mosaic.tsx`, and the settings, admin reports, playlist edit, and join pages
   - Where: `frontend/eslint.config.mjs` and the listed files.
   - Tests: `npm run lint` reports no warning for the rule, and the existing component tests pass.
 - [x] Broadcast group presence only when it changes (F1, A-M3). Count sockets per member and group as `SessionPresenceRegistry` does, mark a member away only when the last one closes, and write under the group lock
