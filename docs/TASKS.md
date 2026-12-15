@@ -39,7 +39,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Broadcast group presence only when it changes (F1, A-M3). Count sockets per member and group as `SessionPresenceRegistry` does, mark a member away only when the last one closes, and write under the group lock
   - Where: core `websocket/GroupSessionEventListener`, `GroupPresenceRegistry`, `service/GroupService`.
   - Tests: closing one of two sockets keeps the member connected and sends nothing; an unchanged value sends nothing.
-- [ ] Stop the request burst at game start (F1, A-H5, F17). Group and session events carry full snapshots that go into the query cache, REST is used for load and reconnect only, the app holds one group socket, the lobby loading state opens none, and chat messages do not refetch the group
+- [x] Stop the request burst at game start (F1, A-H5, F17). Group and session events carry full snapshots that go into the query cache, REST is used for load and reconnect only, the app holds one group socket, the lobby loading state opens none, and chat messages do not refetch the group
   - Where: `frontend/hooks/use-group-realtime.ts`, `use-game-session-realtime.ts`, `components/group-chat-overlay.tsx`, the lobby and session pages, core `websocket/SessionBroadcastListener`.
   - Done when: an eight player game start stays clearly under the per-user request limit.
   - Depends on: the S-H1 task.

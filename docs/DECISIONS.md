@@ -1676,3 +1676,12 @@ Why: HTTP client errors carry the full request URL in their text, and the OTLP h
 Decision: the core service runs Spring Boot 4.1.3. Bucket4j comes from `com.bucket4j:bucket4j_jdk17-core` 8.23.0, the maintained artifact for Java 17 and later. The package name `io.github.bucket4j` and the API stay the same. Other core libraries, the frontend packages, and `ai/uv.lock` move to the newest releases inside their current major version. `npm audit --omit=dev` reports no finding. The AI lock keeps `sentry-sdk` below 3 and `python-dateutil` below 3 until a major upgrade is planned. CI runs the AI tests on Python 3.13, the version of `ai/Dockerfile`. The lint rule `react-hooks/set-state-in-effect` reports warnings instead of errors until the existing effects are reworked.
 
 Why: patch releases carry dependency fixes with no code change. The old Bucket4j artifact receives no releases. A CI Python version that differs from the image can hide failures that only occur in production.
+
+---
+
+## 2026-12-15 | Realtime events carry snapshots and clients write them into the cache (F1, A-H5, F17)
+
+Decision: group events carry the whole `GroupDetailDTO`, and session round events carry the whole `GameSessionDTO` in a new `session` field next to the changed `RoundDTO` payload. `SessionMapper.toSnapshotDTO` builds it from the same round mapping as the REST read. The frontend writes snapshots with `setQueryData` after cancelling older requests for the same key. Chat events add one message to the cached history, capped at 50. REST serves the first load and one refetch after each socket connect. All callers of `useGroupRealtime` share one socket for each group, a loading screen opens none, and the chat list follows the newest message id.
+
+Why: every event made every client refetch the group, the active membership, the session, and the guess state, so each added player raised the request count of every other player past the limit of 60 requests a minute. A snapshot already existed on group events and was dropped by the client. The guess state is per player and the link-out is for the DJ, so both stay on REST and refetch once per round change.
+

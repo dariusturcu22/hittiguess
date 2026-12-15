@@ -174,6 +174,8 @@ If all players disconnect and none reconnect within 10 minutes, the session ends
 
 Group and game session state sync over WebSocket/STOMP. Group and session creation and joining use REST; real-time state updates use WebSocket.
 
+Events carry full snapshots: group events carry the whole `GroupDetailDTO`, and session events carry the whole `GameSessionDTO` next to the changed `RoundDTO`. The frontend writes each snapshot into its query cache and sends no request per event. REST serves the first load and the refetch after a socket connects or reconnects. The frontend keeps one shared group socket per group. This keeps a game start with many players below the general limit of 60 requests a minute for each user, because the request count for each player no longer grows with the number of players.
+
 ### DJ playback
 
 The DJ never sees an embedded YouTube player.
