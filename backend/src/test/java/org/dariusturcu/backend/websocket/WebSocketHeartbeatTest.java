@@ -21,6 +21,8 @@ import static org.mockito.Mockito.mock;
 class WebSocketHeartbeatTest {
 
     private static final long EXPECTED_HEARTBEAT_INTERVAL_MILLISECONDS = 10_000;
+    private static final int INBOUND_POOL_SIZE = 4;
+    private static final int INBOUND_QUEUE_CAPACITY = 8;
 
     static class ExposedRegistry extends MessageBrokerRegistry {
         ExposedRegistry() {
@@ -41,7 +43,9 @@ class WebSocketHeartbeatTest {
                 mock(JwtCookieHandshakeInterceptor.class),
                 List.of("http://localhost:3000"),
                 scheduler,
-                mock(UserSocketCloser.class));
+                mock(UserSocketCloser.class),
+                INBOUND_POOL_SIZE,
+                INBOUND_QUEUE_CAPACITY);
         ExposedRegistry registry = new ExposedRegistry();
 
         config.configureMessageBroker(registry);

@@ -31,13 +31,18 @@ public class AiServiceConfig {
     public RestClient aiServiceRestClient(
             @Value("${ai.service.base-url}") String baseUrl,
             @Value("${ai.service.internal-api-key}") String internalApiKey,
+            @Value("${ai.service.connect-timeout}") Duration connectTimeout,
+            @Value("${ai.service.read-timeout}") Duration readTimeout,
             CorrelationIdPropagatingInterceptor correlationIdPropagatingInterceptor
     ) {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(connectTimeout);
+        requestFactory.setReadTimeout(readTimeout);
         return RestClient.builder()
                 .baseUrl(baseUrl)
                 .defaultHeader("X-Internal-Api-Key", internalApiKey)
                 .requestInterceptor(correlationIdPropagatingInterceptor)
-                .requestFactory(new SimpleClientHttpRequestFactory())
+                .requestFactory(requestFactory)
                 .build();
     }
 }
