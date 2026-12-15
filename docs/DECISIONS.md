@@ -1421,22 +1421,6 @@ Why: guided setup preserves recovery codes up front, disabling proves account ow
 
 ---
 
-## 2026-10-31 | Load test harness, container resource sizing, and active-game admission limit
-
-Decision: `scripts/loadtest/run_loadtest.py` simulates `N` concurrent 4-8 player games end to end (registration, invites, STOMP, WebRTC voice/song signaling, audio check, placements, betting). Core limits concurrent games via `game.session.max-active-games` (default 50, `MAX_ACTIVE_GAMES`), returning HTTP 503 (`"Server is at maximum game capacity. Please try again shortly."`) at audio check or game start when full. `scripts/azure/create-container-apps.ps1` allocates 1.0 vCPU / 2.0 GiB RAM to Core and 0.5 vCPU / 1.0 GiB RAM to AI.
-
-Why: capping active games at 50 keeps Core heap under 1.5 GiB to avoid GC pauses on timers and signaling.
-
----
-
-## 2026-10-31 | Default tiered JIT compilation and always-on Azure Container App replicas
-
-Decision: remove `-XX:TieredStopAtLevel=1` from `backend/Dockerfile` to restore default Tiered Compilation (C1 + C2), and set `$MinReplicas = 1` for Core and AI in `scripts/azure/create-container-apps.ps1`.
-
-Why: always-on replicas absorb startup once at deploy (required anyway for process-local game/STOMP state), while C2 lowers p95/p99 latency and CPU on STOMP, Jackson, and JWT paths within the 2.0 GiB budget.
-
----
-
 ## 2026-10-31 | Production deployment smoke test script and AI reachability check
 
 Decision: `scripts/smoke-test-production.sh` checks production (`https://api.hittiguess.com` and `https://www.hittiguess.com`) for unauthenticated Core probes (`/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`), `/api/enums/countries`, TLS `/ws` STOMP handshake, proxy redirects (`/playlists` 307 to `/login` without `session_hint`, 200 with it), and `AiServiceHealthIndicator`.
@@ -1827,3 +1811,16 @@ Why: a system gesture could place a card or spend a bet token, edge scroll stopp
 Decision: the add-song search step and the catalog quick-add search use the shared `useDebouncedValue` hook with a 300 ms delay. Search requests enable only after the debounced query reaches the two-character minimum. While the debounced value catches up, the list shows the searching state and hides stale results.
 
 Why: searching on every keystroke sent one request per character and could reach the request limit during fast typing.
+
+---
+
+## 2026-12-15 | Repaired load test, measured 1 vCPU and 2 GiB capacity, and JIT comparison (A-H2)
+
+Decision: repair `scripts/loadtest/run_loadtest.py` to authenticate via `/auth/login` cookies and `XSRF-TOKEN` headers (`X-XSRF-TOKEN`), call current `/api/groups` and `/api/sessions` routes, wait on real STOMP round broadcasts and user queues (failing on `/action-error`), and scrape `/actuator/prometheus` on management port `8081`. Add `scripts/loadtest/seed_local_data.py` for verified local accounts and a `100`-song catalog. Keep `MAX_ACTIVE_GAMES=50`, `1.0 vCPU / 2.0 GiB` Core sizing, and default Tiered Compilation (C1 + C2) in `backend/Dockerfile`.
+
+Measured on a `hittiguess-core` Docker container capped at `1.0` vCPU and `2.0 GiB` RAM with `4` players per game and `2` rounds (all tiers had `0` failed actions):
+- C1 + C2 cold startup took `10.279 s`. At `1`, `5`, `10`, `20`, `30`, and `50` concurrent games (`4` to `200` players), peak heap rose from `103.8 MiB` to `186.3 MiB` and container RSS from `410.0 MiB` to `587.4 MiB` (`28.68%` of `2.0 GiB`).
+- Process CPU reached `96.14%` at `10` games and `100.0%` at `30` and `50` games. At `50` games (`200` WebSockets), `card_placement` p95 was `182.8 ms`, `bet_placement` p95 was `23.6 ms`, `song_signaling` p95 was `416.7 ms`, `voice_signaling` p95 was `783.1 ms`, and HikariCP reached `10` active and `9` pending connections.
+- At `20` games (`80` players), C1-only (`-XX:TieredStopAtLevel=1`) started in `5.862 s` with `400.2 MiB` RSS vs `10.279 s` and `510.7 MiB` RSS for C1 + C2, while C1 + C2 reduced `auth_login` mean from `2660.5 ms` to `2207.5 ms`, `session_start` mean from `419.2 ms` to `300.7 ms`, `card_placement` p95 from `19.2 ms` to `12.9 ms`, and `voice_signaling` p95 from `170.1 ms` to `84.5 ms`.
+
+Why: the earlier unmeasured `2026-10-31` numbers (archived in `ARCHIVE.md`) came from a harness using deprecated routes and unauthenticated payloads. Real measurements confirm `2.0 GiB` RAM holds `50` games with wide heap headroom, while `1.0` vCPU, `BCrypt` cost `12`, `10`-connection HikariCP pooling, and the default `2`-thread STOMP inbound pool (tracked by `A-H7`) set tail latency above `20` games.

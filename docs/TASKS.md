@@ -88,7 +88,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Debounce song search (F16)
   - Where: `SongSearchStep.tsx` and `SongCatalogQuickAdd.tsx` under `frontend/app/(app)/playlists/[playlistId]`.
   - Tests: Vitest that fast typing sends one request.
-- [ ] Repair the load test and measure again (A-H2). It must use the current routes, cookie and CSRF login, verified accounts and exposed metrics
+- [x] Repair the load test and measure again (A-H2). It must use the current routes, cookie and CSRF login, verified accounts and exposed metrics
   - Where: `scripts/loadtest`, `docs/DECISIONS.md`.
   - Done when: a run against a local core limited to 1 vCPU and 2 GiB replaces the old capacity numbers.
   - Tests: a smoke test of one game against the local stack.
