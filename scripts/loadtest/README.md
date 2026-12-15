@@ -93,6 +93,28 @@ Observed resource profile on `1.0` vCPU, `2.0 GiB`:
 - Default HikariCP pool size (`10`) queues database borrows (`9` to `13` pending) at `20` to `50` concurrent games.
 - Tail latencies on STOMP actions climb at `30` to `50` games (`card_placement` p95 `182.8 ms`, `song_signaling` p95 `416.7 ms`, `voice_signaling` p95 `783.1 ms`, `stomp_connect` p95 `300.1 ms`), where Spring's default `clientInboundChannel` executor uses only `2` threads on `1` vCPU.
 
+## STOMP inbound executor comparison (A-H7)
+
+Same container, `4` players per game, `2` rounds, `--simulate-distinct-ips`, measured on 2026-12-15. "Before" is the Spring default of `2` inbound threads. "After" is a fixed pool of `16` threads with a queue of `500` and the caller-runs policy. The first run of each tier ran on a fresh local database.
+
+| Games | Tier | Failed actions | Card Place p95 (ms) | Bet Place p95 (ms) | Song Signal p95 (ms) | Voice Signal p95 (ms) | STOMP Connect p95 (ms) | HikariCP Active / Pending |
+|---|---|---|---|---|---|---|---|---|
+| 20 | Before | 0 | 883.3 | 20.4 | 896.7 | 1606.9 | 596.8 | 10 / 18 |
+| 20 | After | 0 | 387.5 | 98.2 | 496.2 | 578.8 | 716.0 | 10 / 21 |
+| 50 | Before | 0 | 2312.7 | 181.7 | 2688.1 | 3080.7 | 1080.1 | 10 / 74 |
+| 50 | After | 2 | 10.4 | 104.5 | 77.2 | 612.1 | 1291.7 | 10 / 100 |
+
+Later repeat runs at `50` games ran on a database that had grown with the earlier runs. Every tier then lost `6` to `9` voice signals (a relayed WebRTC signal that never arrived within `35` seconds), including the default `2` thread pool, so the lost signals follow the database size and the saturated `1.0` vCPU and not the executor:
+
+| Pool size | Failed actions | Card Place p95 (ms) | Song Signal p95 (ms) | Voice Signal p95 (ms) |
+|---|---|---|---|---|
+| 2 (default) | 6 | 3331.3 | 5256.9 | 5465.0 |
+| 4 | 9 | 906.1 | 1069.5 | 5491.0 |
+| 6 | 8 | 496.1 | 408.1 | 1313.2 |
+| 16 | 9 | 685.7 | 890.7 | 1707.6 |
+
+Larger pools cut the queueing delay of actions that do not wait for a database connection (card placement and song signaling). Database waits stay the limit: `HikariCP` reaches `10` active and about `100` pending connections at `50` games in every tier.
+
 ## JIT compiler comparison (C1-only vs default Tiered JIT)
 
 Measured at `20` concurrent games (`80` players, `2` rounds) on the same `1.0` vCPU, `2.0 GiB` container after a `1`-game warmup:

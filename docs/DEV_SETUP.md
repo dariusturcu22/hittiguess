@@ -86,6 +86,10 @@ Admin backfill and patient rechecks run through persisted stage queues. Stage co
 
 Core jobs that query the database wait for in-process signals and check the database once per idle interval otherwise. `scheduling.idle-interval-seconds` (default 1800) sets the shared boundary for the embedding, research delivery, group expiry, voice presence, and pipeline stage jobs. `health.readiness.cache-seconds` (default 1800) sets how long a reachable readiness result stays cached. Active intervals use `catalog.embedding.interval-seconds`, `research.delivery.interval-seconds`, `group.expiry.sweep-interval-seconds`, and `group.voice.sweep-interval-seconds`. An idle value shorter than an active interval fails startup. The datasource pool uses Hikari `max-lifetime=0` and `minimum-idle=0`, so idle connections are not replaced on a timer.
 
+## Tuning the STOMP inbound pool and the AI client timeouts
+
+`websocket.inbound.pool-size` (`WEBSOCKET_INBOUND_POOL_SIZE`, default 16) and `websocket.inbound.queue-capacity` (`WEBSOCKET_INBOUND_QUEUE_CAPACITY`, default 500) size the executor behind the STOMP inbound channel. When both are full, the receiving thread runs the action itself. `ai.service.connect-timeout` (`AI_SERVICE_CONNECT_TIMEOUT`, default `5s`) and `ai.service.read-timeout` (`AI_SERVICE_READ_TIMEOUT`, default `120s`) limit calls from core to the AI service. Durations use Spring Boot syntax such as `5s` or `2m`. Compare pool sizes with `scripts/loadtest` (see its README) by passing `-e WEBSOCKET_INBOUND_POOL_SIZE=<n>` to the core container.
+
 ## Management port
 
 Core serves Actuator, including `/actuator/prometheus`, on `management.server.port` (`MANAGEMENT_SERVER_PORT`, default 8081), which is internal and requires no login. Public port 8080 serves only health and probe endpoints. Startup fails if both ports are equal.

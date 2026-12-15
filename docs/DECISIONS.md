@@ -1833,3 +1833,10 @@ Decision: core sets `spring.jpa.properties.hibernate.default_batch_fetch_size=10
 
 Why: `Song.artists` loaded one statement per song, so a late session read ran 85 statements and a 500 song playlist read ran 503. With the batch size, the same reads run 10 and 8. The primary key of `song_playlists` starts with `song_id`, so lookups by playlist had no usable index.
 
+---
+
+## 2026-12-15 | STOMP inbound executor sizing and AI client timeouts (A-H7, A-M4)
+
+Decision: `WebSocketConfig` sets the `clientInboundChannel` executor to a fixed pool of `websocket.inbound.pool-size` threads (default 16) with a queue of `websocket.inbound.queue-capacity` messages (default 500) and `CallerRunsPolicy`. Idle threads stop after 60 seconds. The outbound channel keeps the default. `AiServiceConfig` gives `aiServiceRestClient` a connect timeout of `ai.service.connect-timeout` (default `5s`) and a read timeout of `ai.service.read-timeout` (default `120s`). `AiServiceConfigTimeoutTest` pins that a hung stub ends in a handled failure for metadata resolution, fast-tier calls, and playlist expansion.
+
+Why: the default inbound pool is twice the CPU count, so 2 threads on the 1 vCPU core, and every game action, drag preview, chat message, and signal queued behind them. A full queue under caller-runs slows the sending socket and never drops a game action or closes the connection, which a rejection exception would do. The 120-second read timeout matches the indexing client and covers the slowest call, the metadata resolve with its 90-second provider limit. At 50 concurrent games the larger pool cut card placement p95 from 2312.7 ms to 10.4 ms and song signaling p95 from 2688.1 ms to 77.2 ms (see `scripts/loadtest/README.md`). Database waits remain the limit with the 10 connection pool.
