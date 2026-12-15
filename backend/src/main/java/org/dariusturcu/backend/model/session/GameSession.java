@@ -2,6 +2,8 @@ package org.dariusturcu.backend.model.session;
 
 import org.dariusturcu.backend.model.group.DjMode;
 
+import org.dariusturcu.backend.scheduling.GameActivityWakeListener;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -12,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@EntityListeners(GameActivityWakeListener.class)
 @Getter
 @Setter
 @Table(name = "game_sessions")

@@ -50,7 +50,6 @@ import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.repository.RoundRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.repository.StoredSessionResultsRepository;
-import org.dariusturcu.backend.scheduling.GameSessionScheduler;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.websocket.SessionBroadcastEvent;
 import org.dariusturcu.backend.websocket.SessionEventType;
@@ -73,6 +72,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -125,8 +125,6 @@ class GameSessionServiceTest {
     @Mock
     private PlaylistExpansionService playlistExpansionService;
     @Mock
-    private GameSessionScheduler gameSessionScheduler;
-    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     @Mock
@@ -145,7 +143,7 @@ class GameSessionServiceTest {
     private static final long FIRST_CATALOG_SONG_ID = 11L;
     private static final long DUPLICATE_CATALOG_SONG_ID = 99L;
     private static final long SHUFFLE_SEED = 42L;
-    private static final java.time.Duration AUTO_ABANDON_DELAY = java.time.Duration.ofMinutes(10);
+    private static final Duration AUTO_ABANDON_DELAY = RoundTiming.AUTO_ABANDON_DELAY;
 
     // Built in setUp after Mockito injects betRepository into SessionMapper.
     private SessionMapper sessionMapper;
@@ -163,7 +161,7 @@ class GameSessionServiceTest {
                 gameSessionRepository, playerRepository, roundRepository, guessRepository, betRepository,
                 groupRepository, songRepository, playlistRepository, groupService, playlistAccessService,
                 playlistExpansionService, difficultySelector, sessionMapper, resultsStore,
-                gameSessionScheduler, eventPublisher, new GameSongList(new Random(SHUFFLE_SEED)),
+                eventPublisher, new GameSongList(new Random(SHUFFLE_SEED)),
                 placementPreviewGate);
         // Wires self-reference directly without Spring proxy for unit testing.
         ReflectionTestUtils.setField(gameSessionService, "self", gameSessionService);
@@ -647,7 +645,7 @@ class GameSessionServiceTest {
         round.setPlacementCorrect(false);
 
         gameSessionService.scoreRoundEffect(round.getId());
-        runScheduledEffects();
+        advanceAfterRevealHold(round);
 
         org.mockito.ArgumentCaptor<Round> captor = org.mockito.ArgumentCaptor.forClass(Round.class);
         verify(roundRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
@@ -673,7 +671,7 @@ class GameSessionServiceTest {
         round.setPlacementCorrect(false);
 
         gameSessionService.scoreRoundEffect(round.getId());
-        runScheduledEffects();
+        advanceAfterRevealHold(round);
 
         org.mockito.ArgumentCaptor<Round> captor = org.mockito.ArgumentCaptor.forClass(Round.class);
         verify(roundRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
@@ -733,10 +731,10 @@ class GameSessionServiceTest {
         Round finishedRound = round(session, finishedRoundId, (int) finishedRoundId, activePlayer, djPlayer,
                 song(200 + finishedRoundId, "Round Song " + finishedRoundId, 2000));
         finishedRound.setPlacementCorrect(false);
-        org.mockito.Mockito.clearInvocations(roundRepository, gameSessionScheduler);
+        org.mockito.Mockito.clearInvocations(roundRepository);
 
         gameSessionService.scoreRoundEffect(finishedRound.getId());
-        runScheduledEffects();
+        advanceAfterRevealHold(finishedRound);
 
         org.mockito.ArgumentCaptor<Round> captor = org.mockito.ArgumentCaptor.forClass(Round.class);
         verify(roundRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
@@ -759,7 +757,7 @@ class GameSessionServiceTest {
         round.setPlacementCorrect(false);
 
         gameSessionService.scoreRoundEffect(round.getId());
-        runScheduledEffects();
+        advanceAfterRevealHold(round);
 
         org.mockito.ArgumentCaptor<Round> captor = org.mockito.ArgumentCaptor.forClass(Round.class);
         verify(roundRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
@@ -840,7 +838,7 @@ class GameSessionServiceTest {
 
         assertThat(active.isConnected()).isTrue();
         assertThat(active.getDisconnectedAt()).isNull();
-        verify(gameSessionScheduler, never()).scheduleAfter(any(), any());
+        assertThat(session.getZeroConnectedSince()).isNull();
     }
 
     @Test
@@ -897,7 +895,6 @@ class GameSessionServiceTest {
         assertThatThrownBy(() -> gameSessionService.lockInPlacement(
                 session.getId(), active.getUser().getId(), new PlaceCardRequest(1)))
                 .isInstanceOf(ConflictException.class);
-        verify(gameSessionScheduler).scheduleAfter(eq(RoundTiming.LOCK_IN_COUNTDOWN), any());
         org.mockito.ArgumentCaptor<Object> events = org.mockito.ArgumentCaptor.forClass(Object.class);
         verify(eventPublisher, org.mockito.Mockito.atLeastOnce()).publishEvent(events.capture());
         assertThat(events.getAllValues())
@@ -940,7 +937,7 @@ class GameSessionServiceTest {
         gameSessionService.revealEffect(round.getId());
 
         assertThat(active.getTimeline()).hasSize(2);
-        verify(gameSessionScheduler).scheduleAfter(eq(RoundTiming.REVEAL_HOLD), any());
+        verify(eventPublisher, org.mockito.Mockito.times(1)).publishEvent(any(org.dariusturcu.backend.research.ScoredTurn.class));
     }
 
     @Test
@@ -1039,7 +1036,6 @@ class GameSessionServiceTest {
 
         assertThat(round.getStatus()).isEqualTo(RoundStatus.BETTING);
         assertThat(round.getBettingWindowEndsAt()).isNotNull();
-        verify(gameSessionScheduler).scheduleAfter(any(), any());
     }
 
     @Test
@@ -1223,7 +1219,7 @@ class GameSessionServiceTest {
         verify(gameSessionRepository, never()).findById(anyLong());
         verify(eventPublisher, never()).publishEvent(any(Object.class));
 
-        runScheduledEffects();
+        advanceAfterRevealHold(round);
         gameSessionService.previewPlacement(session.getId(), dj.getUser().getId(),
                 new PlacementPreviewRequest(0, 0.5, 0.5, PlacementPreviewPhase.DRAGGING));
 
@@ -1277,7 +1273,7 @@ class GameSessionServiceTest {
         });
         firstRound.setPlacementCorrect(false);
         gameSessionService.scoreRoundEffect(firstRound.getId());
-        runScheduledEffects();
+        advanceAfterRevealHold(firstRound);
         org.mockito.Mockito.clearInvocations(gameSessionRepository, roundRepository, eventPublisher);
 
         assertThatThrownBy(() -> gameSessionService.previewPlacement(session.getId(), playerA.getUser().getId(),
@@ -1304,10 +1300,10 @@ class GameSessionServiceTest {
         gameSessionService.scoreRoundEffect(round.getId());
 
         assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
+        assertThat(round.getScoredAt()).isNotNull();
         assertThat(savedRoundNumbers()).doesNotContain(2);
-        verify(gameSessionScheduler).scheduleAfter(org.mockito.ArgumentMatchers.eq(RoundTiming.REVEAL_HOLD), any());
 
-        runScheduledEffects();
+        advanceAfterRevealHold(round);
 
         assertThat(savedRoundNumbers()).contains(2);
     }
@@ -1475,7 +1471,7 @@ class GameSessionServiceTest {
     }
 
     @Test
-    void startingARoundSetsAPlacementDeadlineAndSchedulesItsTimeout() {
+    void startingARoundStoresItsPlacementDeadline() {
         GameSession session = session(DjMode.ROTATING, 10);
         Player playerA = player(session, 1L, 0, PlayerStatus.ACTIVE);
         Player playerB = player(session, 2L, 1, PlayerStatus.ACTIVE);
@@ -1489,7 +1485,6 @@ class GameSessionServiceTest {
         verify(roundRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
         Round nextRound = captor.getAllValues().getLast();
         assertThat(nextRound.getPlacementEndsAt()).isAfterOrEqualTo(beforeAdvance.plus(RoundTiming.PLACEMENT_WINDOW));
-        verify(gameSessionScheduler).scheduleAfter(eq(RoundTiming.PLACEMENT_WINDOW), any());
     }
 
     @Test
@@ -1538,7 +1533,7 @@ class GameSessionServiceTest {
     }
 
     @Test
-    void recoveryMarksEveryPlayerDisconnectedAndArmsTheAutoAbandonTimer() {
+    void recoveryMarksEveryPlayerDisconnectedAndStartsTheAutoAbandonClock() {
         GameSession session = session(DjMode.ROTATING, 10);
         Player playerA = player(session, 1L, 0, PlayerStatus.ACTIVE);
         Player playerB = player(session, 2L, 1, PlayerStatus.ACTIVE);
@@ -1549,11 +1544,41 @@ class GameSessionServiceTest {
 
         assertThat(session.getPlayers()).noneMatch(Player::isConnected);
         assertThat(session.getZeroConnectedSince()).isNotNull();
-        verify(gameSessionScheduler).scheduleAt(eq(session.getZeroConnectedSince().plus(AUTO_ABANDON_DELAY)), any());
     }
 
     @Test
-    void recoveryReschedulesAnOpenBettingWindowAtItsStoredDeadline() {
+    void recoveryRestartsTheDisconnectMarkOfEveryPlayerWhoHasNotLeft() {
+        GameSession session = session(DjMode.ROTATING, 10);
+        Player alreadyDisconnected = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        alreadyDisconnected.setConnected(false);
+        Instant earlierDisconnect = Instant.now().minus(Duration.ofHours(1));
+        alreadyDisconnected.setDisconnectedAt(earlierDisconnect);
+        Player connected = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        Player left = player(session, 3L, 2, PlayerStatus.LEFT);
+        round(session, 10L, 1, alreadyDisconnected, connected, song(200, "Round Song", 2000));
+
+        gameSessionService.recoverSession(session.getId());
+
+        assertThat(alreadyDisconnected.getDisconnectedAt()).isAfter(earlierDisconnect);
+        assertThat(connected.getDisconnectedAt()).isEqualTo(alreadyDisconnected.getDisconnectedAt());
+        assertThat(left.getDisconnectedAt()).isNull();
+    }
+
+    @Test
+    void recoveryStoresAPlacementDeadlineForARoundThatHasNone() {
+        GameSession session = session(DjMode.ROTATING, 10);
+        Player active = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        Player dj = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        Round round = round(session, 10L, 1, active, dj, song(200, "Round Song", 2000));
+        round.setPlacementEndsAt(null);
+
+        gameSessionService.recoverSession(session.getId());
+
+        assertThat(round.getPlacementEndsAt()).isAfter(Instant.now());
+    }
+
+    @Test
+    void recoveryKeepsAnOpenBettingWindowAtItsStoredDeadline() {
         GameSession session = session(DjMode.ROTATING, 10);
         Player active = player(session, 1L, 0, PlayerStatus.ACTIVE);
         Player dj = player(session, 2L, 1, PlayerStatus.ACTIVE);
@@ -1564,11 +1589,11 @@ class GameSessionServiceTest {
 
         gameSessionService.recoverSession(session.getId());
 
-        verify(gameSessionScheduler).scheduleAt(eq(bettingWindowEndsAt), any());
+        assertThat(round.getBettingWindowEndsAt()).isEqualTo(bettingWindowEndsAt);
     }
 
     @Test
-    void recoveryResumesTheRevealHoldOfAScoredRound() {
+    void recoveryKeepsTheRevealHoldOfAScoredRound() {
         GameSession session = session(DjMode.ROTATING, 10);
         Player playerA = player(session, 1L, 0, PlayerStatus.ACTIVE);
         Player playerB = player(session, 2L, 1, PlayerStatus.ACTIVE);
@@ -1579,10 +1604,53 @@ class GameSessionServiceTest {
 
         gameSessionService.recoverSession(session.getId());
 
-        org.mockito.ArgumentCaptor<Runnable> effects = org.mockito.ArgumentCaptor.forClass(Runnable.class);
-        verify(gameSessionScheduler).scheduleAt(eq(scoredAt.plus(RoundTiming.REVEAL_HOLD)), effects.capture());
-        effects.getValue().run();
+        assertThat(round.getScoredAt()).isEqualTo(scoredAt);
+        advanceAfterRevealHold(round);
         assertThat(savedRoundNumbers()).contains(2);
+    }
+
+    @Test
+    void anAbandonTimerFromBeforeAReconnectDoesNothing() {
+        GameSession session = session(DjMode.ROTATING, 10);
+        Player active = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        Player dj = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        round(session, 10L, 1, active, dj, song(200, "Round Song", 2000));
+        Instant firstDropAt = Instant.now().minus(AUTO_ABANDON_DELAY).minusSeconds(1);
+        Instant secondDropAt = Instant.now();
+        session.setZeroConnectedSince(secondDropAt);
+
+        gameSessionService.checkAutoAbandonEffect(session.getId(), firstDropAt);
+
+        assertThat(session.getStatus()).isEqualTo(SessionStatus.IN_PROGRESS);
+        verify(gameSessionRepository, never()).delete(any(GameSession.class));
+    }
+
+    @Test
+    void anAbandonTimerAfterEveryPlayerReconnectedDoesNothing() {
+        GameSession session = session(DjMode.ROTATING, 10);
+        Player active = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        Player dj = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        round(session, 10L, 1, active, dj, song(200, "Round Song", 2000));
+        session.setZeroConnectedSince(null);
+
+        gameSessionService.checkAutoAbandonEffect(session.getId(), Instant.now().minus(AUTO_ABANDON_DELAY));
+
+        verify(gameSessionRepository, never()).delete(any(GameSession.class));
+    }
+
+    @Test
+    void theCurrentAbandonTimerEndsTheSessionWithoutResults() {
+        GameSession session = session(DjMode.ROTATING, 10);
+        Player active = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        Player dj = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        round(session, 10L, 1, active, dj, song(200, "Round Song", 2000));
+        Instant droppedAt = Instant.now().minus(AUTO_ABANDON_DELAY);
+        session.setZeroConnectedSince(droppedAt);
+
+        gameSessionService.checkAutoAbandonEffect(session.getId(), droppedAt);
+
+        assertThat(session.getStatus()).isEqualTo(SessionStatus.ABANDONED);
+        verify(gameSessionRepository).delete(session);
     }
 
     @Test
@@ -1866,10 +1934,8 @@ class GameSessionServiceTest {
         return captor.getAllValues().stream().map(Round::getRoundNumber).toList();
     }
 
-    private void runScheduledEffects() {
-        org.mockito.ArgumentCaptor<Runnable> effects = org.mockito.ArgumentCaptor.forClass(Runnable.class);
-        verify(gameSessionScheduler, org.mockito.Mockito.atLeastOnce()).scheduleAfter(any(), effects.capture());
-        effects.getAllValues().forEach(Runnable::run);
+    private void advanceAfterRevealHold(Round scoredRound) {
+        gameSessionService.advanceRoundEffect(scoredRound.getId(), scoredRound.getScoredAt());
     }
 
     @AfterEach

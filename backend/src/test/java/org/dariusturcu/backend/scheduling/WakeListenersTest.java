@@ -42,4 +42,23 @@ class WakeListenersTest {
         verify(expirySweeper).wakeWithinActiveInterval();
         verify(voiceSweeper).wakeWithinActiveInterval();
     }
+
+    @Test
+    void aGameWriteWakesTheDeadlineDispatcher() {
+        DeadlineDispatcher deadlineDispatcher = mock(DeadlineDispatcher.class);
+        StaticListableBeanFactory beans = new StaticListableBeanFactory(Map.of("dispatcher", deadlineDispatcher));
+        GameActivityWakeListener listener = new GameActivityWakeListener(beans.getBeanProvider(DeadlineDispatcher.class));
+
+        listener.gameStateChanged(new Object());
+
+        verify(deadlineDispatcher).wake();
+    }
+
+    @Test
+    void aGameWriteWithoutADispatcherBeanDoesNothing() {
+        GameActivityWakeListener listener = new GameActivityWakeListener(
+                new StaticListableBeanFactory().getBeanProvider(DeadlineDispatcher.class));
+
+        listener.gameStateChanged(new Object());
+    }
 }

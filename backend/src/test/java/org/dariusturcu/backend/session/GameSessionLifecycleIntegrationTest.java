@@ -33,6 +33,8 @@ import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.BetRepository;
+import org.dariusturcu.backend.scheduling.DeadlineDispatcher;
+import org.dariusturcu.backend.scheduling.GameDeadlineReader;
 import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.GuessRepository;
@@ -43,7 +45,6 @@ import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.repository.RoundRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.repository.UserRepository;
-import org.dariusturcu.backend.scheduling.GameSessionScheduler;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.service.PlacementPreviewGate;
@@ -86,6 +87,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
@@ -94,7 +96,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Exercises session lifecycle, results export, purge, and disconnect timers against
- * Postgres using an immediate TaskScheduler.
+ * Postgres. Tests run the deadline dispatcher as of a later time to fire stored deadlines.
  */
 @Testcontainers
 @SpringBootTest(classes = GameSessionLifecycleIntegrationTest.JpaTestConfig.class)
@@ -106,47 +108,13 @@ class GameSessionLifecycleIntegrationTest {
     private ApplicationEvents applicationEvents;
 
     private static final int MAX_ROUNDS_BEFORE_GIVING_UP = 30;
+    private static final int MAX_DISPATCH_PASSES = 20;
+    private static final Duration ROUND_STEPS_HORIZON = Duration.ofSeconds(30);
+    private static final Duration DJ_GRACE_HORIZON = Duration.ofSeconds(11);
+    private static final Duration AUTO_ABANDON_HORIZON = Duration.ofMinutes(11);
     private static final int DEFAULT_WIN_CONDITION_CARD_COUNT = 5;
-
-    static class ImmediateTaskScheduler implements TaskScheduler {
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> schedule(Runnable task, org.springframework.scheduling.Trigger trigger) {
-            task.run();
-            return null;
-        }
-
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> schedule(Runnable task, Instant startTime) {
-            task.run();
-            return null;
-        }
-
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> scheduleWithFixedDelay(Runnable task, java.time.Duration delay) {
-            task.run();
-            return null;
-        }
-
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> scheduleWithFixedDelay(
-                Runnable task, Instant startTime, java.time.Duration delay) {
-            task.run();
-            return null;
-        }
-
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> scheduleAtFixedRate(Runnable task, java.time.Duration period) {
-            task.run();
-            return null;
-        }
-
-        @Override
-        public java.util.concurrent.ScheduledFuture<?> scheduleAtFixedRate(
-                Runnable task, Instant startTime, java.time.Duration period) {
-            task.run();
-            return null;
-        }
-    }
+    private static final long RETRY_INTERVAL_MILLIS = 2_000L;
+    private static final long IDLE_INTERVAL_SECONDS = 1_800L;
 
     @org.springframework.context.annotation.Import({org.dariusturcu.backend.history.HistoryDataSourceConfig.class, org.dariusturcu.backend.history.GameHistoryService.class})
     @Configuration
@@ -185,16 +153,6 @@ class GameSessionLifecycleIntegrationTest {
         }
 
         @Bean
-        TaskScheduler taskScheduler() {
-            return new ImmediateTaskScheduler();
-        }
-
-        @Bean
-        GameSessionScheduler gameSessionScheduler(TaskScheduler taskScheduler) {
-            return new GameSessionScheduler(taskScheduler);
-        }
-
-        @Bean
         GroupService groupService(GroupRepository groupRepository, MemberRepository memberRepository, GameSessionRepository gameSessionRepository,
                                    PlaylistRepository playlistRepository, GroupMapper groupMapper,
                                    ApplicationEventPublisher eventPublisher, PlaylistAccessService playlistAccessService) {
@@ -214,6 +172,20 @@ class GameSessionLifecycleIntegrationTest {
         }
 
         @Bean
+        GameDeadlineReader gameDeadlineReader(RoundRepository roundRepository,
+                GameSessionRepository gameSessionRepository, PlayerRepository playerRepository) {
+            return new GameDeadlineReader(roundRepository, gameSessionRepository, playerRepository);
+        }
+
+        @Bean
+        DeadlineDispatcher deadlineDispatcher(GameDeadlineReader gameDeadlineReader,
+                GameSessionService gameSessionService) {
+            return new DeadlineDispatcher(gameDeadlineReader, gameSessionService,
+                    org.mockito.Mockito.mock(org.springframework.scheduling.TaskScheduler.class),
+                    RETRY_INTERVAL_MILLIS, IDLE_INTERVAL_SECONDS);
+        }
+
+        @Bean
         GameSessionService gameSessionService(
                 GameSessionRepository gameSessionRepository, PlayerRepository playerRepository,
                 RoundRepository roundRepository, GuessRepository guessRepository, BetRepository betRepository,
@@ -221,12 +193,12 @@ class GameSessionLifecycleIntegrationTest {
                 GroupService groupService, PlaylistAccessService playlistAccessService,
                 PlaylistExpansionService playlistExpansionService, DifficultyTunedSongSelector difficultySelector,
                 SessionMapper sessionMapper, SessionResultsStore resultsStore,
-                GameSessionScheduler gameSessionScheduler, ApplicationEventPublisher eventPublisher,
+                ApplicationEventPublisher eventPublisher,
                 PlacementPreviewGate placementPreviewGate) {
             return new GameSessionService(gameSessionRepository, playerRepository, roundRepository, guessRepository,
                     betRepository, groupRepository, songRepository, playlistRepository, groupService,
                     playlistAccessService, playlistExpansionService, difficultySelector, sessionMapper,
-                    resultsStore, gameSessionScheduler, eventPublisher, new GameSongList(), placementPreviewGate);
+                    resultsStore, eventPublisher, new GameSongList(), placementPreviewGate);
         }
 
         @Bean
@@ -259,6 +231,10 @@ class GameSessionLifecycleIntegrationTest {
                 .migrate();
     }
 
+    @Autowired
+    private DeadlineDispatcher deadlineDispatcher;
+    @Autowired
+    private GameDeadlineReader gameDeadlineReader;
     @Autowired
     private GroupService groupService;
     @Autowired
@@ -362,6 +338,7 @@ class GameSessionLifecycleIntegrationTest {
                     .filter(card -> card.getReleaseYear() < roundSongReleaseYear)
                     .count();
             gameSessionService.lockInPlacement(sessionId, activePlayer.getUser().getId(), new PlaceCardRequest(correctPosition));
+            dispatchStoredDeadlinesWithin(ROUND_STEPS_HORIZON);
             roundsPlayed++;
         }
 
@@ -405,6 +382,7 @@ class GameSessionLifecycleIntegrationTest {
 
         gameSessionService.lockInPlacement(session.getId(), activePlayer.getUser().getId(),
                 new PlaceCardRequest(activePlayer.getTimeline().size()));
+        dispatchStoredDeadlinesWithin(ROUND_STEPS_HORIZON);
 
         Round scoredRound = roundRepository.findById(initialRoundId).orElseThrow();
         assertThat(scoredRound.getStatus()).isEqualTo(RoundStatus.SCORED);
@@ -413,7 +391,6 @@ class GameSessionLifecycleIntegrationTest {
 
     @Test
     void autoAbandonPurgesTheSessionWithNoResultsWhenEveryPlayerDisconnects() {
-        // Active player disconnects last so immediate turn timeout reassigns before auto-abandon fires.
         GameSession session = startRotatingSession("auto-abandon", 3);
         Long groupId = session.getGroupId();
         Long sessionId = session.getId();
@@ -426,10 +403,45 @@ class GameSessionLifecycleIntegrationTest {
         for (Long userId : playerUserIds) {
             gameSessionService.disconnectPlayer(sessionId, userId);
         }
+        assertThat(gameSessionRepository.findById(sessionId)).isPresent();
+
+        dispatchStoredDeadlinesWithin(AUTO_ABANDON_HORIZON);
 
         assertThat(gameSessionRepository.findById(sessionId)).isEmpty();
         assertThat(resultsStore.get(groupId)).isEmpty();
         assertThat(groupRepository.findById(groupId).orElseThrow().getStatus()).isEqualTo(GroupStatus.OPEN);
+    }
+
+    @Test
+    void anAbandonDeadlineFromBeforeAReconnectDoesNotEndTheSession() {
+        GameSession session = startRotatingSession("abandon-after-reconnect", 3);
+        Long sessionId = session.getId();
+        java.util.List<Long> playerUserIds = session.getPlayers().stream().map(player -> player.getUser().getId()).toList();
+        for (Long userId : playerUserIds) {
+            gameSessionService.disconnectPlayer(sessionId, userId);
+        }
+        gameSessionService.reconnectPlayer(sessionId, playerUserIds.getFirst());
+
+        dispatchStoredDeadlinesWithin(AUTO_ABANDON_HORIZON);
+
+        assertThat(gameSessionRepository.findById(sessionId)).isPresent();
+        assertThat(gameSessionRepository.findById(sessionId).orElseThrow().getZeroConnectedSince()).isNull();
+    }
+
+    @Test
+    void anExpiredPlacementDeadlineScoresTheRoundAndKeepsThePlayerInTheGame() {
+        GameSession session = startRotatingSession("placement-deadline", 3);
+        Round round = firstRound(session);
+        round.setPlacementEndsAt(Instant.now().minusSeconds(1));
+        roundRepository.save(round);
+
+        dispatchStoredDeadlinesWithin(Duration.ZERO);
+
+        Round scoredRound = roundRepository.findById(round.getId()).orElseThrow();
+        assertThat(scoredRound.getStatus()).isEqualTo(RoundStatus.SCORED);
+        assertThat(scoredRound.getPlacementCorrect()).isFalse();
+        assertThat(playerRepository.findById(round.getActivePlayer().getId()).orElseThrow().getStatus())
+                .isEqualTo(PlayerStatus.ACTIVE);
     }
 
     @Test
@@ -441,6 +453,7 @@ class GameSessionLifecycleIntegrationTest {
         Long activeUserId = activePlayer.getUser().getId();
 
         gameSessionService.disconnectPlayer(sessionId, activeUserId);
+        gameSessionService.turnTimeoutEffect(activePlayer.getId());
 
         Player afterTimeout = playerRepository.findById(activePlayer.getId()).orElseThrow();
         assertThat(afterTimeout.getStatus()).isEqualTo(PlayerStatus.LEFT);
@@ -458,6 +471,8 @@ class GameSessionLifecycleIntegrationTest {
         Player dj = round.getDjPlayer();
 
         gameSessionService.disconnectPlayer(session.getId(), dj.getUser().getId());
+        assertThat(gameSessionRepository.findById(session.getId()).orElseThrow().getPausedAt()).isNull();
+        dispatchStoredDeadlinesWithin(DJ_GRACE_HORIZON);
 
         Player afterDisconnect = playerRepository.findById(dj.getId()).orElseThrow();
         assertThat(afterDisconnect.getAudioStatus()).isEqualTo(AudioCheckStatus.NOT_SHARED);
@@ -534,6 +549,15 @@ class GameSessionLifecycleIntegrationTest {
         gameSessionService.leavePlayer(session.getId(), bystander.getUser().getId());
 
         assertThat(gameSessionRepository.findById(session.getId())).isPresent();
+    }
+
+    private void dispatchStoredDeadlinesWithin(Duration horizon) {
+        Instant dispatchTime = Instant.now().plus(horizon);
+        for (int pass = 0; pass < MAX_DISPATCH_PASSES
+                && gameDeadlineReader.pendingTransitions().stream().anyMatch(transition -> transition.isDue(dispatchTime));
+                pass++) {
+            deadlineDispatcher.dispatchDueTransitions(dispatchTime);
+        }
     }
 
     private Player bystanderOf(GameSession session, Round round) {

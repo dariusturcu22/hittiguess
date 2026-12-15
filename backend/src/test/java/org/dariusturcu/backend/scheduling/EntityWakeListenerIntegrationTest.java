@@ -3,7 +3,10 @@ package org.dariusturcu.backend.scheduling;
 import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupStatus;
+import org.dariusturcu.backend.model.session.GameSession;
+import org.dariusturcu.backend.model.session.SessionStatus;
 import org.dariusturcu.backend.model.song.Song;
+import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.flywaydb.core.Flyway;
@@ -46,7 +49,7 @@ class EntityWakeListenerIntegrationTest {
     @EnableAutoConfiguration(exclude = OAuth2ClientAutoConfiguration.class)
     @EntityScan("org.dariusturcu.backend.model")
     @EnableJpaRepositories(basePackageClasses = GroupRepository.class)
-    @Import({SongChangeWakeListener.class, GroupActivityWakeListener.class})
+    @Import({SongChangeWakeListener.class, GroupActivityWakeListener.class, GameActivityWakeListener.class})
     static class JpaTestConfig {
         @Bean
         SongEmbeddingScheduler embeddingScheduler() {
@@ -61,6 +64,11 @@ class EntityWakeListenerIntegrationTest {
         @Bean
         VoicePresenceSweeper voiceSweeper() {
             return mock(VoicePresenceSweeper.class);
+        }
+
+        @Bean
+        DeadlineDispatcher deadlineDispatcher() {
+            return mock(DeadlineDispatcher.class);
         }
     }
 
@@ -95,10 +103,14 @@ class EntityWakeListenerIntegrationTest {
     private GroupExpirySweeper expirySweeper;
     @Autowired
     private VoicePresenceSweeper voiceSweeper;
+    @Autowired
+    private DeadlineDispatcher deadlineDispatcher;
+    @Autowired
+    private GameSessionRepository gameSessionRepository;
 
     @BeforeEach
     void clearRecordedWakeUps() {
-        clearInvocations(embeddingScheduler, expirySweeper, voiceSweeper);
+        clearInvocations(embeddingScheduler, expirySweeper, voiceSweeper, deadlineDispatcher);
     }
 
     private Song newSong() {
@@ -149,5 +161,43 @@ class EntityWakeListenerIntegrationTest {
         verify(expirySweeper).wakeWithinActiveInterval();
         verify(voiceSweeper).wakeWithinActiveInterval();
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> groupRepository.deleteAll());
+    }
+
+    @Test
+    void aGameSessionWriteWakesTheDeadlineDispatcherOnlyAfterCommit() {
+        Group group = groupRepository.saveAndFlush(newGroup());
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            gameSessionRepository.saveAndFlush(newGameSession(group));
+            verify(deadlineDispatcher, never()).wake();
+        });
+
+        verify(deadlineDispatcher).wake();
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            gameSessionRepository.deleteAll();
+            groupRepository.deleteAll();
+        });
+    }
+
+    @Test
+    void aRolledBackGameSessionWriteWakesNothing() {
+        Group group = groupRepository.saveAndFlush(newGroup());
+        clearInvocations(deadlineDispatcher);
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            gameSessionRepository.saveAndFlush(newGameSession(group));
+            status.setRollbackOnly();
+        });
+
+        verify(deadlineDispatcher, never()).wake();
+        groupRepository.deleteAll();
+    }
+
+    private GameSession newGameSession(Group group) {
+        GameSession session = new GameSession();
+        session.setGroupId(group.getId());
+        session.setStatus(SessionStatus.IN_PROGRESS);
+        session.setDjMode(DjMode.ROTATING);
+        session.setWinConditionCardCount(WIN_CONDITION_CARD_COUNT);
+        session.setCreatedAt(Instant.now());
+        return session;
     }
 }
