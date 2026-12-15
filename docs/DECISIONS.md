@@ -1620,3 +1620,11 @@ Why: stops multi-megabyte JSON memory pressure, `%` wildcard catalog dumps, 255-
 Decision: a new semi-remote play mode serves people in one room. A presenter device on a TV shows the timeline. Phones are controllers that move the card with arrow buttons instead of dragging. A separate DJ device plays the music on YouTube. There is no screen or audio sharing. The existing remote mode stays desktop only for playing. Phones must support everything else, such as finding and joining playlists and adding songs. Native mobile apps are an option instead of Flutter.
 
 Why: the players share one room, so one screen shows the timeline for everyone and one device plays the music for everyone. Arrow buttons avoid triggering the phone back gesture, which dragging can do.
+
+---
+
+## 2026-12-15 | Stop microphone and song capture on every exit path
+
+Decision: the frontend stops voice and song capture when the player leaves the group or the game, when the game ends, and at logout. An empty `GET /api/groups/active` answer (HTTP 204, resolved to "" by the axios client) counts as no group. `app-voice-sidebar` and the session page test active-group membership with a truthiness check, not `!== undefined`. `use-voice-mesh` stops the microphone on hook unmount. The logout handler calls `stopSongCapture`.
+
+Why: a 204 answer resolves to "", so the earlier `!== undefined` check read a departed player as still in a group and left the microphone and screen share running after leave and logout.
