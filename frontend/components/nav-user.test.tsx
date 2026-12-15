@@ -23,8 +23,20 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   };
 });
 
+const logoutMocks = vi.hoisted(() => ({
+  stopSongCapture: vi.fn(),
+  onLogoutSuccess: undefined as (() => void) | undefined,
+}));
+
+vi.mock("@/lib/song-capture", () => ({
+  stopSongCapture: logoutMocks.stopSongCapture,
+}));
+
 vi.mock("@/hooks/generated/authentication-management/authentication-management", () => ({
-  useLogout: () => ({ mutate: vi.fn() }),
+  useLogout: (options?: { mutation?: { onSuccess?: () => void } }) => {
+    logoutMocks.onLogoutSuccess = options?.mutation?.onSuccess;
+    return { mutate: () => logoutMocks.onLogoutSuccess?.() };
+  },
 }));
 
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
@@ -43,6 +55,7 @@ vi.mock("@/lib/pixelate", () => ({
 describe("NavUser avatar upload", () => {
   beforeEach(() => {
     uploadAvatarMutate.mockReset();
+    logoutMocks.stopSongCapture.mockClear();
     statistics.mockReturnValue({ data: { gamesPlayed: 12, wins: 5 } });
     vi.stubGlobal("URL", {
       createObjectURL: vi.fn(() => "blob:preview"),
@@ -99,5 +112,14 @@ describe("NavUser avatar upload", () => {
     const settingsLink = screen.getByRole("link", { name: "Settings" });
     expect(settingsLink).toBeVisible();
     expect(settingsLink).toHaveAttribute("href", "/settings");
+  });
+
+  it("stops screen audio capture on logout", () => {
+    render(<NavUser />);
+    openMenu();
+
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+
+    expect(logoutMocks.stopSongCapture).toHaveBeenCalledOnce();
   });
 });

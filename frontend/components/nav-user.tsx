@@ -17,6 +17,7 @@ import { useUploadOwnAvatar } from "@/hooks/generated/pixel-art-images/pixel-art
 import { PixelImageInput } from "@/components/pixel-image-input";
 
 import { useHistoryStatistics, PERCENT_SCALE } from "@/hooks/game-history";
+import { stopSongCapture } from "@/lib/song-capture";
 
 export function NavUser() {
   const router = useRouter();
@@ -25,6 +26,7 @@ export function NavUser() {
   const { mutate: logout } = useLogout({
     mutation: {
       onSuccess: () => {
+        stopSongCapture();
         queryClient.clear();
         router.push("/login");
       },

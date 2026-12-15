@@ -56,8 +56,9 @@ export function AppVoiceSidebar() {
     ?? ((microphoneError || voiceMesh.microphoneError) ? "Microphone permission is needed." : null);
 
   // Stop microphone capture if the player leaves or is removed from the group.
+  // An empty `/api/groups/active` answer (HTTP 204) resolves to "", which counts as no group.
   const { stopVoice } = voiceMesh;
-  const hasGroup = activeGroup !== undefined;
+  const hasGroup = Boolean(activeGroup);
   useEffect(() => {
     if (!hasGroup && !activeMembershipQuery.isLoading) stopVoice();
   }, [activeMembershipQuery.isLoading, hasGroup, stopVoice]);
