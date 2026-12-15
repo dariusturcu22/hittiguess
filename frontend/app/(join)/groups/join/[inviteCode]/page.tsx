@@ -1,6 +1,6 @@
 "use client";
 
-import React, { use, useState } from "react";
+import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AxiosError } from "axios";
@@ -76,22 +76,12 @@ export default function JoinGroupPage({ params }: PageProps) {
   });
   const { data: invitePreview, isError: isInvitePreviewError } = useGroupInvitePreview(inviteCode);
 
-  const [displayName, setDisplayName] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
+  const [displayNameDraft, setDisplayNameDraft] = useState<string | null>(null);
+  const [avatarUrlDraft, setAvatarUrlDraft] = useState<string | null>(null);
+  const displayName = displayNameDraft ?? currentUser?.username ?? "";
+  const avatarUrl = avatarUrlDraft ?? currentUser?.imageUrl ?? "";
   const [isEditingIdentity, setIsEditingIdentity] = useState(false);
   const [joinFailure, setJoinFailure] = useState<JoinFailure | null>(null);
-
-  React.useEffect(() => {
-    if (currentUser?.username && !displayName) {
-      setDisplayName(currentUser.username);
-    }
-    if (currentUser?.imageUrl && !avatarUrl) {
-      setAvatarUrl(currentUser.imageUrl);
-    }
-    // Only seed once the account's own values arrive; further edits are the
-    // user's own and shouldn't be overwritten by a refetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser]);
 
   const submitJoin = (replaceCurrentGroup = false) => {
     const trimmedName = displayName.trim();
@@ -233,7 +223,7 @@ export default function JoinGroupPage({ params }: PageProps) {
             </button>
             <Input
               value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
+              onChange={(event) => setDisplayNameDraft(event.target.value)}
               maxLength={DISPLAY_NAME_MAX_LENGTH}
               className="flex-1"
             />
@@ -245,7 +235,7 @@ export default function JoinGroupPage({ params }: PageProps) {
               </Label>
               <Input
                 value={avatarUrl}
-                onChange={(event) => setAvatarUrl(event.target.value)}
+                onChange={(event) => setAvatarUrlDraft(event.target.value)}
                 placeholder="https://..."
               />
             </div>

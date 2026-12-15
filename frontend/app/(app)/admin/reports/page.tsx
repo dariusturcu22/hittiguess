@@ -110,11 +110,6 @@ function ReportDetail({
     item.verificationStatus ?? VERIFICATION_STATUS_OPTIONS[0],
   );
 
-  React.useEffect(() => {
-    setCorrectedYear(item.releaseYear != null ? String(item.releaseYear) : "");
-    setStatus(item.verificationStatus ?? VERIFICATION_STATUS_OPTIONS[0]);
-  }, [item.songId, item.releaseYear, item.verificationStatus]);
-
   const songId = item.songId;
   const mutating = resolveMutation.isPending || dismissMutation.isPending;
 
@@ -323,6 +318,7 @@ export default function ReportQueuePage() {
 
           {selectedItem ? (
             <ReportDetail
+              key={`${selectedItem.songId ?? ""}:${selectedItem.releaseYear ?? ""}:${selectedItem.verificationStatus ?? ""}`}
               item={selectedItem}
               onResolved={() => {
                 setSelectedSongId(null);

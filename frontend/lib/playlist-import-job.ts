@@ -1,5 +1,7 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+
 export interface ActivePlaylistImportJob {
   importJobId: string;
   playlistId: number;
@@ -8,12 +10,11 @@ export interface ActivePlaylistImportJob {
 const ACTIVE_IMPORT_STORAGE_KEY = "hittiguess-active-playlist-import";
 export const PLAYLIST_IMPORT_STARTED_EVENT_NAME = "playlist-import-started";
 
-// Persists the running import job across reloads for both the detail view and sidebar indicator.
-export function loadActiveImportJob(): ActivePlaylistImportJob | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  const storedJob = window.localStorage.getItem(ACTIVE_IMPORT_STORAGE_KEY);
+const activeImportListeners = new Set<() => void>();
+let cachedStorageValue: string | null = null;
+let cachedActiveImportJob: ActivePlaylistImportJob | null = null;
+
+function parseStoredJob(storedJob: string | null): ActivePlaylistImportJob | null {
   if (!storedJob) {
     return null;
   }
@@ -25,6 +26,48 @@ export function loadActiveImportJob(): ActivePlaylistImportJob | null {
   }
 }
 
+function notifyActiveImportListeners() {
+  for (const listener of activeImportListeners) {
+    listener();
+  }
+}
+
+function handleImportStartedEvent(event: Event) {
+  cachedStorageValue = window.localStorage.getItem(ACTIVE_IMPORT_STORAGE_KEY);
+  cachedActiveImportJob = (event as CustomEvent<ActivePlaylistImportJob>).detail ?? null;
+  notifyActiveImportListeners();
+}
+
+function subscribeToActiveImportJob(listener: () => void) {
+  if (activeImportListeners.size === 0) {
+    window.addEventListener(PLAYLIST_IMPORT_STARTED_EVENT_NAME, handleImportStartedEvent);
+  }
+  activeImportListeners.add(listener);
+  return () => {
+    activeImportListeners.delete(listener);
+    if (activeImportListeners.size === 0) {
+      window.removeEventListener(PLAYLIST_IMPORT_STARTED_EVENT_NAME, handleImportStartedEvent);
+    }
+  };
+}
+
+// Persists the running import job across reloads for both the detail view and sidebar indicator.
+export function loadActiveImportJob(): ActivePlaylistImportJob | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  const storedJob = window.localStorage.getItem(ACTIVE_IMPORT_STORAGE_KEY);
+  if (storedJob !== cachedStorageValue) {
+    cachedStorageValue = storedJob;
+    cachedActiveImportJob = parseStoredJob(storedJob);
+  }
+  return cachedActiveImportJob;
+}
+
+export function useActiveImportJob(): ActivePlaylistImportJob | null {
+  return useSyncExternalStore(subscribeToActiveImportJob, loadActiveImportJob, () => null);
+}
+
 export function saveActiveImportJob(job: ActivePlaylistImportJob) {
   window.localStorage.setItem(ACTIVE_IMPORT_STORAGE_KEY, JSON.stringify(job));
   window.dispatchEvent(new CustomEvent(PLAYLIST_IMPORT_STARTED_EVENT_NAME, { detail: job }));
@@ -32,6 +75,9 @@ export function saveActiveImportJob(job: ActivePlaylistImportJob) {
 
 export function clearActiveImportJob() {
   window.localStorage.removeItem(ACTIVE_IMPORT_STORAGE_KEY);
+  cachedStorageValue = null;
+  cachedActiveImportJob = null;
+  notifyActiveImportListeners();
 }
 
 const SETTLED_ITEM_STATUSES = new Set(["RESOLVED", "ALREADY_KNOWN", "UNRESOLVED"]);

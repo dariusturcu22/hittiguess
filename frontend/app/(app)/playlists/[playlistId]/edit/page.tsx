@@ -239,17 +239,11 @@ export default function EditPlaylistPage({ params }: PageProps) {
   const [coverError, setCoverError] = React.useState("");
   const [coverVersion, setCoverVersion] = React.useState(0);
 
-  const [nameDraft, setNameDraft] = React.useState("");
-  const [descriptionDraft, setDescriptionDraft] = React.useState("");
+  const [nameDraftOverride, setNameDraftOverride] = React.useState<string | null>(null);
+  const [descriptionDraftOverride, setDescriptionDraftOverride] = React.useState<string | null>(null);
+  const nameDraft = nameDraftOverride ?? playlist?.name ?? "";
+  const descriptionDraft = descriptionDraftOverride ?? playlist?.description ?? "";
   const [saveError, setSaveError] = React.useState("");
-  React.useEffect(() => {
-    if (playlist?.name != null) {
-      setNameDraft(playlist.name);
-    }
-  }, [playlist?.name]);
-  React.useEffect(() => {
-    setDescriptionDraft(playlist?.description ?? "");
-  }, [playlist?.description]);
 
   const currentColor = playlist?.color ?? DEFAULT_PLAYLIST_COLOR;
 
@@ -290,8 +284,8 @@ export default function EditPlaylistPage({ params }: PageProps) {
   }
 
   function cancelEdits() {
-    setNameDraft(playlist?.name ?? "");
-    setDescriptionDraft(playlist?.description ?? "");
+    setNameDraftOverride(null);
+    setDescriptionDraftOverride(null);
     router.push(`/playlists/${playlistId}`);
   }
 
@@ -425,7 +419,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
                   id="playlist-name"
                   type="text"
                   value={nameDraft}
-                  onChange={(event) => setNameDraft(event.target.value)}
+                  onChange={(event) => setNameDraftOverride(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       saveName();
@@ -531,7 +525,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
               rows={3}
               maxLength={MAX_DESCRIPTION_LENGTH}
               value={descriptionDraft}
-              onChange={(event) => setDescriptionDraft(event.target.value)}
+              onChange={(event) => setDescriptionDraftOverride(event.target.value)}
               placeholder="Tell people what this playlist sounds like."
               className="w-full resize-none box-border bg-background border-2 border-secondary rounded-md px-4 py-3 text-[13px] leading-relaxed text-card-foreground"
             />
