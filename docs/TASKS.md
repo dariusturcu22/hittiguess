@@ -72,7 +72,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Tell the player when a game action is rejected (F12, A-M2). Send errors to a user queue, show them, keep a pending state until the server answers, and retry or clear a staged bet
   - Where: core `controller/GameActionController`, `frontend/hooks/use-game-session-realtime.ts`, the session page.
   - Tests: a STOMP test for each refusal (paused, too late, already guessed) and a Vitest for the shown message.
-- [ ] Keep audio levels out of page state (F8). Draw the sound bars on the canvas without re-rendering the game page, and memoize the realtime functions
+- [x] Keep audio levels out of page state (F8). Draw the sound bars on the canvas without re-rendering the game page, and memoize the realtime functions
   - Where: `frontend/hooks/use-audio-levels.ts`, `use-game-session-realtime.ts`, `components/gameplay/game-pieces.tsx`, the session page.
   - Tests: a render count test that the page does not re-render while levels change.
 - [ ] Fix controls that cannot be used now (audit UI, viewport, and theme blockers):

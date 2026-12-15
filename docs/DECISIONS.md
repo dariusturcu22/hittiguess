@@ -1747,3 +1747,11 @@ Why: one rate limit or server error during a background refetch previously repla
 Decision: `GameActionController` catches `ConflictException`, `IllegalArgumentException`, `ResourceNotFoundException`, and `AccessDeniedException` from place, guess, bet, and skip-betting, and sends `GameActionErrorDTO` (`action`, `message`) to the acting user on `/user/queue/sessions/{sessionId}/action-error` through `SimpMessagingTemplate#convertAndSendToUser`. An unexpected runtime failure logs the error and sends the generic message `That action did not go through. Try again.` Preview actions send no error. `useGameSessionRealtime` subscribes to the queue and passes the error to the session page. The page shows the message in the existing feedback line, clears the pending control for that action, restores a rejected guess value, and clears a staged bet on rejection. A staged bet sends only while the socket is connected and retries on reconnect.
 
 Why: STOMP handlers return no response to the client, so a refused action left the player with no reason and left pending controls or staged bets stuck. The simple broker carries JSON strings, not `GameActionErrorDTO` objects, so the controller serializes the payload with `ObjectMapper`.
+
+---
+
+## 2026-12-15 | Audio levels draw on the canvas without page state (F8)
+
+Decision: `useAudioLevels` creates one stable level source with `getLevels` and `subscribe`. The analyser loop updates the source and notifies listeners each animation frame, with no React state update. `SoundBars` takes either fixed `levels` or a live `levelsSource`, subscribes in an effect, and calls `drawSoundBars` on its canvas whenever the source changes. The session page passes the level source to its mystery cards. `useGameSessionRealtime` memoizes its action publishers with `useCallback`.
+
+Why: storing audio levels in page state re-rendered the whole game page every animation frame just to redraw five bars. The canvas redraw needs no React render. Stable publisher identities stop effects that depend on them from rerunning when unrelated page state changes.
