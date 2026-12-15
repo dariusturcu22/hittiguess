@@ -433,6 +433,7 @@ Decision: split each round timer (3-5 second lock-in countdown, 15-second bettin
 - `disconnectPlayer` schedules `turnTimeoutEffect` mid-turn.
 - `checkAutoAbandonEffect` schedules when every player is disconnected.
 `SchedulingConfig` adds a `ThreadPoolTaskScheduler` bean, which `GroupExpirySweeper`'s `@Scheduled` job also uses.
+The timer scheduling in this entry is replaced by the 2026-12-15 entry on the deadline dispatcher. The effect methods stay.
 
 Betting concurrency uses an atomic `UPDATE` (`RoundRepository.tryAcceptBet` setting `bettor_player_id` `WHERE bettor_player_id IS NULL`) serialized by Postgres row locks instead of `SELECT ... FOR UPDATE`. `PlayerRepository.deductToken` runs only after the bet succeeds.
 
@@ -1685,3 +1686,14 @@ Decision: group events carry the whole `GroupDetailDTO`, and session round event
 
 Why: every event made every client refetch the group, the active membership, the session, and the guess state, so each added player raised the request count of every other player past the limit of 60 requests a minute. A snapshot already existed on group events and was dropped by the client. The guess state is per player and the link-out is for the DJ, so both stay on REST and refetch once per round change.
 
+---
+
+## 2026-12-15 | One deadline dispatcher runs every game transition and retries until it commits (A-H3, A-M12)
+
+Decision: `DeadlineDispatcher` replaces `GameSessionScheduler` and the three copies of timer logic in `GameSessionService` (inline scheduling, `restartRoundTimer`, and `rescheduleRoundTimer`). The database holds every deadline. `GameDeadlineReader` derives the pending transitions from the stored round fields, `players.disconnected_at`, and `game_sessions.zero_connected_since`, with no schema change. The dispatcher runs each due transition through the existing effect methods and plans the next pass at the earliest deadline ahead. A transition that throws stays due in the database, so the next pass after `game.deadlines.retry-interval-millis` (default 2000) runs it again until it commits.
+- The dispatcher extends `IdleAwareJob`. Round, player, and session commits wake it through `GameActivityWakeListener` and `AfterCommit`. With no running game it sleeps until the shared idle boundary. `GameSessionRecoveryListener` starts it after startup recovery, so its first pass reads recovered state.
+- Resume and recovery write fresh deadlines instead of scheduling timers. A resume moves a disconnected active player's `disconnectedAt` to the resume time, and recovery sets `disconnectedAt` to the recovery time for every player who has not left. The turn timeout applies only when the disconnect happened after the turn started, as before.
+- `checkAutoAbandonEffect` takes the `zeroConnectedSince` it was read with and does nothing when the stored value differs.
+- The dispatcher plans its passes on `gameDeadlineTaskScheduler`. The group, voice, and research sweeps and `@Scheduled` jobs stay on `taskScheduler`.
+
+Why: a transition that threw once was never run again, so the game stayed in countdown, betting, or reveal until the core restarted. Three copies of the timer logic had to agree on every deadline. Reading deadlines from the database makes a retry, a restart, and a resume the same code path. A shared pool let a slow sweep delay a game transition.

@@ -67,7 +67,7 @@ A disconnected player (closed tab or dropped network) stays in the session with 
 
 If the active player is disconnected when their turn starts, or disconnects mid-turn, they have 90 seconds to reconnect. After 90 seconds, their turn skips automatically and they are marked `Left`, the same status an explicit leave produces. A player marked `Left` stays visible with a distinct marker and drops out of future turns and DJ rotation, while cards already on their timeline still count toward final results.
 
-After a backend restart, active sessions retain their cards, tokens, and turn state. Players start disconnected until their sockets return, and timers resume from stored deadlines. Ten minutes with no connected players abandons the session.
+After a backend restart, active sessions retain their cards, tokens, and turn state. Players start disconnected until their sockets return, and timed transitions resume from stored deadlines. A transition that fails is retried until it succeeds, so a game never stalls on a failed timer. Ten minutes with no connected players abandons the session. A player who reconnects before then clears that countdown, and a later drop of everyone starts a fresh 10 minutes.
 
 Normal completion and abandonment save compact participant-only history before temporary session rows are removed. Interrupted games appear in history but never count as competitive wins. History survives group expiry and departure, and later group members cannot read earlier games. The latest normal result per group remains available for export until that group's next normal completion replaces it.
 

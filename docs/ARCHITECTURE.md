@@ -102,13 +102,24 @@ Spring `@Scheduled` sweepers enforce retention:
 
 `IdleAwareJob` is the shared base of the jobs that query the database on a timer: `SongEmbeddingScheduler`, `ResearchProcessingScheduler` (research delivery), `GroupExpirySweeper`, and `VoicePresenceSweeper`. A job runs one pass, then waits. A pass that reports remaining work repeats after the active interval. A pass that finds nothing sleeps until the next signal or the next idle boundary. The idle boundary is a multiple of `scheduling.idle-interval-seconds` (default 1800, 30 minutes) on the clock, so every idle job and the readiness check wake a suspended database in the same moment. Each job runs one pass on startup.
 
-Signals fire in process after the transaction commits:
+`DeadlineDispatcher` (see Game deadlines) extends the same base but starts after startup recovery, and its retry interval is the active interval. Signals fire in process after the transaction commits:
 
 - Song and song artist writes through JPA wake the embedding job, because database triggers queue the embedding work. Admin song edits and the embedding stage resume also wake it, through `StageWakeUps`. After an empty pass the job also plans a wake at the earliest retry time of a queued row.
 - Queueing a research event wakes the delivery within its active interval.
 - Group and member writes wake both group sweeps within their active intervals.
+- Round, player, and session writes wake the deadline dispatcher at once (`GameActivityWakeListener`).
 
-Writes from another process, such as a second core instance, wait for the next idle boundary. Active intervals: `catalog.embedding.interval-seconds` (10), `research.delivery.interval-seconds` (30), `group.expiry.sweep-interval-seconds` (60), `group.voice.sweep-interval-seconds` (20). The difficulty refresh (every 6 hours), the song duration refresh (every 6 hours), the free tier usage check, and the daily retention sweepers keep their own long timers.
+Writes from another process, such as a second core instance, wait for the next idle boundary. Active intervals: `catalog.embedding.interval-seconds` (10), `research.delivery.interval-seconds` (30), `group.expiry.sweep-interval-seconds` (60), `group.voice.sweep-interval-seconds` (20), `game.deadlines.retry-interval-millis` (2000). The difficulty refresh (every 6 hours), the song duration refresh (every 6 hours), the free tier usage check, and the daily retention sweepers keep their own long timers.
+
+### Game deadlines
+
+`DeadlineDispatcher` runs every timed game transition: placement timeout, turn timeout, countdown end, betting window end, reveal, reveal hold end, DJ disconnect grace, and auto-abandon. The database holds every deadline, so the dispatcher keeps no timer state of its own. `GameDeadlineReader` derives the pending transitions from the stored fields: `placement_ends_at`, `locked_in_at`, `betting_window_ends_at`, and `scored_at` with the status of each running session's current round, `players.disconnected_at`, and `game_sessions.zero_connected_since`. Paused sessions have no round transitions. Each phase length lives in `RoundTiming`.
+
+A pass runs every transition whose deadline has passed through the `GameSessionService` effect methods, one transaction each, and plans the next pass at the earliest deadline still ahead. A transition that throws stays due in the database, so the dispatcher runs it again after `game.deadlines.retry-interval-millis` (default 2000) until it commits. Each effect locks the session row and compares the stored stamp it was read with, so a transition that finds changed state does nothing and is not retried. The auto-abandon effect compares `zero_connected_since`, so a drop that was followed by a reconnect cannot end the game.
+
+Resume and startup recovery write fresh deadlines instead of scheduling timers. A resume gives the active phase a full deadline from the resume time, including the disconnect mark of a disconnected active player. Recovery marks every player who has not left as disconnected at the recovery time and starts the zero-connected clock. The dispatcher starts only after recovery ends, so its first pass reads recovered state. With no running game, a pass finds nothing and the dispatcher sleeps until the next idle boundary.
+
+The dispatcher plans its passes on its own single-thread scheduler (`gameDeadlineTaskScheduler`). The sweepers and `@Scheduled` jobs run on a separate pool (`taskScheduler`), so a blocked sweep never delays a transition.
 
 ### Account deletion and personal data export
 
@@ -170,7 +181,7 @@ GameSession
   └── songQueue[]
 ```
 
-If all players disconnect and none reconnect within 10 minutes, the session ends as abandoned with no results export. A single player's disconnect never ends the session while others remain connected.
+If all players disconnect and none reconnect within 10 minutes of the last drop, the session ends as abandoned with no results export. A single player's disconnect never ends the session while others remain connected.
 
 Group and game session state sync over WebSocket/STOMP. Group and session creation and joining use REST; real-time state updates use WebSocket.
 
@@ -229,7 +240,7 @@ Core runs the stage pipeline on a persisted job engine (`import_batches`, `pipel
 - Client address: `server.forward-headers-strategy=native` makes Tomcat read `X-Forwarded-For` only from trusted proxies. Verifying this behind Azure remains open in [TASKS.md](TASKS.md).
 - Management port: Actuator and `/actuator/prometheus` bind only to `management.server.port` (default 8081), which stays internal and open for Alloy scraping. Public port 8080 serves only health and probe endpoints through `PublicHealthController`. `ManagementPortStartupGuard` fails startup if both ports match.
 - STOMP: `StompSubscriptionAuthorizationInterceptor` authorizes every `SUBSCRIBE` (group topics require membership, session topics require a player in the session, `/user` resolves to the subscriber) and blocks client `SEND` or forged `MESSAGE` frames outside `/app`. Controllers verify application destinations. Handshake origins come from configured frontend origins, and `UserSocketCloser` closes removed members' sockets.
-- Session-row locking: every state-changing `GameSessionService` entry point (player actions, socket connect/disconnect, scheduled round timers) locks the `game_sessions` row with `SELECT ... FOR UPDATE` before reading state. Round timers carry their scheduled timestamp and exit without effect if the stored timestamp changed. When multiple bets cover correct gaps, the earliest accepted bet wins.
+- Session-row locking: every state-changing `GameSessionService` entry point (player actions, socket connect/disconnect, dispatcher transitions) locks the `game_sessions` row with `SELECT ... FOR UPDATE` before reading state. Transitions run by the deadline dispatcher carry the stored timestamp they were read with and exit without effect if the stored timestamp changed. When multiple bets cover correct gaps, the earliest accepted bet wins.
 - AI service: internal routes including `/metrics` require `X-Internal-Api-Key`, compared in constant time; an empty key fails startup. Upstream calls honor `Retry-After` headers.
 - Frontend headers (`frontend/next.config.ts`): CSP, `Referrer-Policy`, `X-Content-Type-Options`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and `Strict-Transport-Security` in production.
 - Authorization: `SecurityConfig` defines `PUBLIC_ALLOW_LIST` and `CSRF_EXEMPT_ENDPOINTS`, and generated tests verify every handler mapping against both lists.
