@@ -34,6 +34,7 @@ RESERVED_INTERNAL_HOSTS = {
 RESERVED_INTERNAL_HOST_SUFFIXES = (".localhost", ".local", ".internal")
 ALLOWED_URL_SCHEMES = ("http", "https")
 
+YOUTUBE_API_KEY_HEADER = "X-Goog-Api-Key"
 YOUTUBE_PLAYLIST_ITEMS_PAGE_SIZE = 50
 # YouTube's videos.list endpoint accepts at most 50 comma-separated ids per call.
 YOUTUBE_VIDEOS_BATCH_SIZE = 50
@@ -183,28 +184,23 @@ def escape_lucene(value: str | None) -> str:
     return LUCENE_SPECIAL_CHARS.sub(r"\\\1", value)
 
 
-def build_youtube_api_url(video_id: str, api_key: str) -> str:
+def build_youtube_api_url(video_id: str) -> str:
     return (
         "https://www.googleapis.com/youtube/v3/videos"
-        f"?part=snippet,contentDetails&id={quote(video_id)}&key={api_key}"
+        f"?part=snippet,contentDetails&id={quote(video_id)}"
     )
 
 
-def build_youtube_videos_batch_api_url(video_ids: list[str], api_key: str) -> str:
+def build_youtube_videos_batch_api_url(video_ids: list[str]) -> str:
     joined_ids = ",".join(quote(video_id) for video_id in video_ids)
-    return (
-        "https://www.googleapis.com/youtube/v3/videos"
-        f"?part=snippet&id={joined_ids}&key={api_key}"
-    )
+    return f"https://www.googleapis.com/youtube/v3/videos?part=snippet&id={joined_ids}"
 
 
-def build_youtube_playlist_items_api_url(
-    playlist_id: str, api_key: str, page_token: str | None = None
-) -> str:
+def build_youtube_playlist_items_api_url(playlist_id: str, page_token: str | None = None) -> str:
     url = (
         "https://www.googleapis.com/youtube/v3/playlistItems"
         f"?part=contentDetails&playlistId={quote(playlist_id)}"
-        f"&maxResults={YOUTUBE_PLAYLIST_ITEMS_PAGE_SIZE}&key={api_key}"
+        f"&maxResults={YOUTUBE_PLAYLIST_ITEMS_PAGE_SIZE}"
     )
     if page_token:
         url += f"&pageToken={quote(page_token)}"

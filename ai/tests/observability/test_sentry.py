@@ -1,3 +1,8 @@
+import json
+import sys
+
+from sentry_sdk.utils import event_from_exception
+
 from app.observability import sentry
 
 
@@ -21,3 +26,53 @@ def test_init_sentry_initializes_the_sdk_when_a_dsn_is_configured(mocker):
     call_kwargs = init_mock.call_args.kwargs
     assert call_kwargs["dsn"] == "https://example@o0.ingest.sentry.io/0"
     assert call_kwargs["traces_sample_rate"] == 0.5
+
+
+FAKE_API_KEY = "fake-key-value-for-tests"
+CREDENTIAL_URL = f"https://api.example.test/v1/items?part=snippet&key={FAKE_API_KEY}"
+
+
+def _event_for_failure_carrying_a_credential_url() -> dict:
+    try:
+        raise RuntimeError(f"Client error for url {CREDENTIAL_URL}")
+    except RuntimeError:
+        event, _hint = event_from_exception(sys.exc_info())
+    event["breadcrumbs"] = {"values": [{"category": "httplib", "data": {"url": CREDENTIAL_URL}}]}
+    event["request"] = {"url": CREDENTIAL_URL, "query_string": f"key={FAKE_API_KEY}&part=snippet"}
+    return event
+
+
+def test_scrub_event_masks_credentials_in_exception_text_and_breadcrumbs_and_request_data():
+    event = _event_for_failure_carrying_a_credential_url()
+    assert FAKE_API_KEY in json.dumps(event)
+
+    scrubbed_event = sentry.scrub_event(event, {})
+
+    assert FAKE_API_KEY not in json.dumps(scrubbed_event)
+    assert "RuntimeError" in json.dumps(scrubbed_event)
+
+
+def test_scrub_event_masks_credentials_in_stack_frame_variables():
+    def fail_with_a_credential_url_in_scope():
+        request_url = CREDENTIAL_URL
+        raise RuntimeError(request_url)
+
+    try:
+        fail_with_a_credential_url_in_scope()
+    except RuntimeError:
+        event, _hint = event_from_exception(sys.exc_info())
+
+    scrubbed_event = sentry.scrub_event(event, {})
+
+    assert FAKE_API_KEY not in json.dumps(scrubbed_event)
+
+
+def test_init_sentry_scrubs_error_and_transaction_events(mocker):
+    mocker.patch.object(sentry.settings, "sentry_dsn", "https://example@o0.ingest.sentry.io/0")
+    init_mock = mocker.patch.object(sentry.sentry_sdk, "init")
+
+    sentry.init_sentry()
+
+    call_kwargs = init_mock.call_args.kwargs
+    assert call_kwargs["before_send"] is sentry.scrub_event
+    assert call_kwargs["before_send_transaction"] is sentry.scrub_event
