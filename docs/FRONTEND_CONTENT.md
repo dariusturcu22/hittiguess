@@ -65,7 +65,7 @@ Next to Settings, every member sees the stored DJ mode and, in fixed mode, the f
 
 ### Game session / timeline (per player)
 
-Data: the active player's timeline (ordered cards showing artist, title, and year once revealed), whose turn it is, the DJ, each player's token count, and the current round phase (`playing`, `guess-lock-in`, `countdown`, `betting`, `reveal`, `scored`).
+Data: the active player's timeline (ordered cards showing artist, title, and year once revealed), whose turn it is, the DJ, each player's token count, the current round phase (`playing`, `guess-lock-in`, `countdown`, `betting`, `reveal`, `scored`), and the active difficulty tier in the header when the session started from a tier. Custom playlist sessions show the playlist name instead.
 
 Actions: drag-and-drop a card to place a guess (before, after, or between existing cards), lock in, submit an artist/title guess in a box available until lock-in (every player except the DJ), place a bet during the betting window if holding a token, and skip-betting.
 

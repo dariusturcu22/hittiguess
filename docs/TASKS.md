@@ -59,7 +59,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Show only current round data (F6, F7). Ignore link-out data for another round, stop firing duplicate 409 link-out requests on each reveal, and do not remove a timeline card before the new timeline arrives
   - Where: the session page, `frontend/hooks/use-game-session-realtime.ts`, `components/gameplay/gameplay-timeline.tsx`.
   - Tests: Vitest that reproduces the previous song on a DJ change, the vanishing card on a correct placement, and zero duplicate link requests.
-- [ ] Fix game exit, rejoin, difficulty header, invite audio capability, and song-add transaction bugs found in five-player play:
+- [x] Fix game exit, rejoin, difficulty header, invite audio capability, and song-add transaction bugs found in five-player play:
   - Do not send an abandoned or missing (`404`) session to an earlier game's results, make `leaveGame` leave the session and group atomically, and clear cached group lock and session state when rejoining by code so players join the next audio check.
   - Show the active difficulty tier instead of an earlier custom playlist in the session header.
   - Reuse the resolved song preview instead of running a second AI lookup inside an open database transaction in `PlaylistService.createSong`.

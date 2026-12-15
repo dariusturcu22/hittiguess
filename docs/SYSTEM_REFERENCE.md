@@ -100,7 +100,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/playlists/{playlistId}/export/duplex` | Requires read access; alternating info and QR pages for duplex printing |
 | GET | `/api/sessions/{sessionId}` | `GameSessionController` |
 | GET | `/api/sessions/{sessionId}/link-out` | `GameSessionController`, current round YouTube watch URL for the round's DJ only, refused after reveal |
-| POST | `/api/sessions/{sessionId}/leave` | `GameSessionController`, removes calling player from active session; leaving DJ hands role to next eligible player, leaving active player forfeits turn, fewer than 2 remaining players ends session; publishes `PLAYER_LEFT` on round topic |
+| POST | `/api/sessions/{sessionId}/leave` | `GameSessionController`, removes calling player from the active session and their group membership in one transaction; leaving DJ hands role to next eligible player, leaving active player forfeits turn, fewer than 2 remaining players ends session; publishes `PLAYER_LEFT` on round topic |
 | POST | `/api/sessions/{sessionId}/audio-status` | `GameSessionController`, player only while `IN_PROGRESS`; body `AudioCheckStatusRequest` (`status` and optional `captureId` up to 128 chars), ignores `NOT_SHARED` when another capture owns the share, pauses session if a required sharer is not `OK` and resumes when clear, publishing `SESSION_PAUSED`, `SESSION_RESUMED`, or `AUDIO_STATUS_CHANGED`; returns 204 |
 | GET | `/api/sessions/{sessionId}/guess-state` | `GameSessionController`, caller's artist/title guess state for current turn: credited artists, guessed artists, closed flags, and `tokenEarned` |
 | GET | `/api/sessions/groups/{groupId}/results` | `GameSessionController`, downloadable results export for completed session |
@@ -128,7 +128,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 
 Resolved metadata returns ordered `main_artists` and `featured_artists`, verification status, confidence, year, color, nullable sitelinks, and the submitted upload's nullable duration. A verified duplicate sets `canonical_song_id`; a new result leaves it null. Core exposes `canonicalSongId` to link alternate YouTube IDs without creating another `Song`. Duplicate responses carry the submitted upload's duration and must not overwrite the reused song's primary duration.
 
-`GET /api/metadata/song` saves new `VERIFIED` results to the shared catalog before returning, without creating playlist membership. Successful previews stay reusable for 10 minutes in a per-user/per-video memory cache; unverified previews require explicit submission. Playlist confirmation resolves primary and alternate IDs to the existing `Song` before creating a row. Admin imports use the same verification rules as user submissions.
+`GET /api/metadata/song` saves new `VERIFIED` results to the shared catalog before returning, without creating playlist membership. Successful previews stay reusable for 10 minutes in a per-user/per-video memory cache; unverified previews require explicit submission. Playlist confirmation resolves primary and alternate IDs to the existing `Song` before creating a row and reuses only the cached preview, never an AI lookup inside the add-song transaction. Admin imports use the same verification rules as user submissions.
 
 | Method | Path | Notes |
 |---|---|---|
@@ -401,7 +401,7 @@ A group can cycle through `Lobby` → `AudioCheck` → `InSession` → `Lobby` a
 - `GroupEventType` emits `AUDIO_CHECK_STARTED`, `AUDIO_CHECK_UPDATED`, and `AUDIO_CHECK_CANCELLED` on the membership topic.
 - Starting the session copies `OK` member statuses and their `audioCaptureId` values to `Player.audioStatus` and `Player.audioCaptureId`, and leaves other statuses and capture IDs null.
 
-During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerIds`, and `pausedForPlayerIds` from `SessionAudioRules`, and `PlayerDTO` includes `audioStatus`:
+During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerIds`, `pausedForPlayerIds` from `SessionAudioRules`, `difficultyTier` (null for a custom playlist game), and `PlayerDTO` includes `audioStatus`:
 
 - Required sharers are remaining players who can DJ in rotating mode, or the fixed DJ in fixed mode. Any required sharer with a non-null status other than `OK` pauses the session.
 - `AudioCheckStatusRequest.captureId` records which browser capture owns a share. When an owner is recorded, the server ignores `NOT_SHARED` reports without a matching `captureId`, ignores non-owning `FAILED` reports while `OK`, and ignores delayed `TESTING` reports for an already-`OK` capture. On the frontend, tabs report `NOT_SHARED` only after holding and losing capture, send a `keepalive` `NOT_SHARED` request on `pagehide`, and retry retryable failures (such as HTTP 429) on `OK` reports with backoff until the server leaves `TESTING`.
