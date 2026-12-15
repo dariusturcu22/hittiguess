@@ -8,6 +8,6 @@ export function writeSnapshot<Data>(queryClient: QueryClient, queryKey: QueryKey
 }
 
 // Refetch that joins a request already in flight instead of restarting it.
-export function refetchOnce(queryClient: QueryClient, queryKey: QueryKey): void {
-  void queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false });
+export function refetchOnce(queryClient: QueryClient, queryKey: QueryKey): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false });
 }

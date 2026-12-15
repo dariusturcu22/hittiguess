@@ -44,7 +44,9 @@ import {
   predictNextTurn,
   resultsPath,
   secondsUntil,
+  timelineBeforeScoredCard,
 } from "@/lib/gameplay-round";
+import { linkOutForRound } from "@/lib/round-link-out";
 import {
   createPlacementPreviewThrottle,
   placementPreviewFractions,
@@ -420,11 +422,8 @@ export default function GameSessionPage({ params }: PageProps) {
 
   const activePlayer = players.find((player) => player.id === currentRound?.activePlayerId);
   const djPlayer = players.find((player) => player.id === currentRound?.djPlayerId);
-  // Remove the newly scored card from the timeline so it stays in its revealed slot
-  // and gap indices match pre-scoring values.
-  const isRevealedCardInTimeline = roundStatus === SCORED_STATUS && currentRound?.placementCorrect === true && currentRound.placedPosition !== undefined;
-  const fullTimeline = activePlayer?.timeline ?? [];
-  const cards = isRevealedCardInTimeline ? fullTimeline.filter((_, cardIndex) => cardIndex !== currentRound?.placedPosition) : fullTimeline;
+  // The newly scored card stays in its revealed slot, so gap indices match pre-scoring values.
+  const cards = timelineBeforeScoredCard(activePlayer?.timeline ?? [], currentRound);
   const bets = currentRound?.bets ?? [];
   const myBet = bets.find((bet) => bet.playerId === currentPlayer?.id);
   const takenBetPositions = bets.flatMap((bet) => (bet.position === undefined ? [] : [bet.position]));
@@ -724,7 +723,7 @@ export default function GameSessionPage({ params }: PageProps) {
       <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><ArrowDown className="size-3" strokeWidth={2.5} />Drag onto the timeline</span>
     </div>;
   } else if (isAwaitingPlacement && isDj) {
-    const linkOut = linkOutQuery.data;
+    const linkOut = linkOutForRound(linkOutQuery.data, currentRound?.id);
     const watchUrl = linkOut?.watchUrl;
     aboveTimeline = <div className="flex w-max max-w-full flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-8">
       <SongCard artist={linkOut?.artist} title={linkOut?.title} year={linkOut?.releaseYear} color={linkOut?.color} className="shadow-[6px_6px_0_var(--shadow-color)]" />

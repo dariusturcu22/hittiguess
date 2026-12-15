@@ -7,8 +7,10 @@ import { getGetActiveSessionForGroupQueryKey, getGetCurrentRoundLinkOutQueryKey,
 import { getGetActiveMembershipQueryKey, getGetGroupQueryKey } from "@/hooks/generated/group-management/group-management";
 import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
 import type { RoundDTO } from "@/hooks/models/roundDTO";
+import type { RoundLinkOutDTO } from "@/hooks/models/roundLinkOutDTO";
 import { HISTORY_QUERY_KEY } from "@/hooks/game-history";
 import type { PlacementPreviewMessage, PlacementPreviewPhase } from "@/lib/placement-preview";
+import { isRoundRevealed } from "@/lib/gameplay-round";
 import { refetchOnce, writeSnapshot } from "@/lib/query-snapshot";
 import { createRealtimeTransport, type ConnectionState, type RealtimeTransport } from "@/lib/realtime-transport";
 import { watchRoundDeadline } from "@/lib/round-deadline-fallback";
@@ -21,8 +23,6 @@ const PREVIEW_ACTION = "preview";
 const PLACE_ACTION = "place";
 export const PLACEMENT_PREVIEW_EVENT = "PLACEMENT_PREVIEW";
 export const GUESS_CORRECT_EVENT = "GUESS_CORRECT";
-const REVEALED_STATUS = "REVEALED";
-const SCORED_STATUS = "SCORED";
 const GUESS_ACTION = "guess";
 const BET_ACTION = "bet";
 const SKIP_BETTING_ACTION = "skip-betting";
@@ -71,6 +71,15 @@ function sessionDestination(sessionId: number, action: string): string {
   return `${SESSION_APP_DESTINATION}/${sessionId}/${action}`;
 }
 
+// The link-out answers 409 once the song is revealed, and a link-out cached for the current round stays valid.
+function refetchLinkOutForOpenRound(queryClient: QueryClient, sessionId: number) {
+  const round = queryClient.getQueryData<GameSessionDTO>(getGetSessionQueryKey(sessionId))?.currentRound;
+  if (!round || isRoundRevealed(round.status)) return;
+  const linkOutKey = getGetCurrentRoundLinkOutQueryKey(sessionId);
+  if (queryClient.getQueryData<RoundLinkOutDTO>(linkOutKey)?.roundId === round.id) return;
+  void refetchOnce(queryClient, linkOutKey);
+}
+
 // The event carries the whole session, so the cache needs no request. The guess state is per player
 // and the link-out is for the DJ only, so each refetches once when its round or DJ changes.
 function applySessionEvent(queryClient: QueryClient, sessionId: number, roundEvent: SessionRoundEvent) {
@@ -86,9 +95,8 @@ function applySessionEvent(queryClient: QueryClient, sessionId: number, roundEve
   if (nextRound?.id !== previousRound?.id) {
     void queryClient.invalidateQueries({ queryKey: getGetGuessStateQueryKey(sessionId) });
   }
-  const isLinkOutOpen = nextRound?.status !== REVEALED_STATUS && nextRound?.status !== SCORED_STATUS;
-  if (isLinkOutOpen && (nextRound?.id !== previousRound?.id || nextRound?.djPlayerId !== previousRound?.djPlayerId)) {
-    void queryClient.invalidateQueries({ queryKey: getGetCurrentRoundLinkOutQueryKey(sessionId) });
+  if (nextRound?.id !== previousRound?.id || nextRound?.djPlayerId !== previousRound?.djPlayerId) {
+    refetchLinkOutForOpenRound(queryClient, sessionId);
   }
 }
 
@@ -124,9 +132,9 @@ export function useGameSessionRealtime(
     const sessionKey = getGetSessionQueryKey(sessionId);
 
     function refetchSessionState() {
-      refetchOnce(queryClient, sessionKey);
-      refetchOnce(queryClient, getGetGuessStateQueryKey(sessionId));
-      refetchOnce(queryClient, getGetCurrentRoundLinkOutQueryKey(sessionId));
+      const sessionRefetch = refetchOnce(queryClient, sessionKey);
+      void refetchOnce(queryClient, getGetGuessStateQueryKey(sessionId));
+      void sessionRefetch.then(() => refetchLinkOutForOpenRound(queryClient, sessionId));
     }
 
     transport.onStateChange(() => setConnectionState(transport.getConnectionState()));

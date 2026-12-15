@@ -23,6 +23,8 @@ const DJ_USER_ID = 12;
 const SPECTATOR_USER_ID = 13;
 const BETTING_WINDOW_REMAINING_MILLISECONDS = 9_000;
 const REVEAL_HOLD_REMAINING_MILLISECONDS = 4_000;
+const CURRENT_ROUND_ID = 30;
+const EARLIER_ROUND_ID = 29;
 
 const shareAudio = vi.fn(async () => {});
 const changeSharedScreen = vi.fn(async () => {});
@@ -31,6 +33,7 @@ const resumePlayback = vi.fn();
 const setSongVolume = vi.fn();
 const useAudioLevelsSpy = vi.fn<(stream: MediaStream | null) => number[]>(() => []);
 let mockSongVolume = 100;
+let mockLinkOutRoundId = CURRENT_ROUND_ID;
 let mockIsCapturing = false;
 let mockIsPlaybackBlocked = false;
 let mockVisualizerStream: MediaStream | null = null;
@@ -91,7 +94,7 @@ vi.mock("@tanstack/react-query", () => ({
 
 vi.mock("@/hooks/generated/game-session/game-session", () => ({
   useGetCurrentRoundLinkOut: (_sessionId: number, options: { query: { enabled: boolean } }) => ({
-    data: options.query.enabled ? { watchUrl: WATCH_URL, artist: "Dua Lipa", title: "Levitating", releaseYear: 2020, color: "74c7ec" } : undefined,
+    data: options.query.enabled ? { roundId: mockLinkOutRoundId, watchUrl: WATCH_URL, artist: "Dua Lipa", title: "Levitating", releaseYear: 2020, color: "74c7ec" } : undefined,
     isLoading: false,
   }),
   useGetSession: () => ({
@@ -263,6 +266,7 @@ describe("GameSessionPage", () => {
     mockMembershipIsLoading = false;
     mockCurrentUserId = ACTIVE_USER_ID;
     mockSongVolume = 100;
+    mockLinkOutRoundId = CURRENT_ROUND_ID;
     mockIsCapturing = false;
     mockIsPlaybackBlocked = false;
     mockVisualizerStream = null;
@@ -543,6 +547,55 @@ describe("GameSessionPage", () => {
     expect(link).toHaveAttribute("href", WATCH_URL);
     expect(link).toHaveAttribute("target", "_blank");
     expect(screen.getByText("Sharing your audio with the group")).toBeVisible();
+  });
+
+  it("shows the DJ no song from an earlier round while the link-out for this round loads", async () => {
+    mockCurrentUserId = DJ_USER_ID;
+    mockIsCapturing = true;
+    mockLinkOutRoundId = EARLIER_ROUND_ID;
+    await renderPage();
+
+    expect(screen.queryByRole("link", { name: "Open on YouTube to play" })).toBeNull();
+    expect(screen.queryByText("Levitating")).toBeNull();
+  });
+
+  it("keeps every card of the timeline while a correct placement waits for the scored timeline", async () => {
+    mockSessionData = withRound({
+      status: "SCORED",
+      placedPosition: 1,
+      placementCorrect: true,
+      revealedArtist: "Dua Lipa",
+      revealedTitle: "Levitating",
+      revealedYear: 2020,
+      revealedColor: "74c7ec",
+      nextRoundStartsAt: new Date(Date.now() + REVEAL_HOLD_REMAINING_MILLISECONDS).toISOString(),
+    });
+    await renderPage();
+
+    expect(screen.getByText("Torn")).toBeVisible();
+    expect(screen.getByText("Hey Ya!")).toBeVisible();
+    expect(screen.getAllByText("Levitating")).toHaveLength(1);
+  });
+
+  it("shows the scored card once, in its revealed slot, when the timeline already holds it", async () => {
+    const [firstCard, secondCard] = TIMELINE;
+    const scoredCard = { songId: 3, artist: "Dua Lipa", title: "Levitating", releaseYear: 2020, color: "74c7ec", position: 2 };
+    const session = withRound({
+      status: "SCORED",
+      placedPosition: 2,
+      placementCorrect: true,
+      revealedArtist: "Dua Lipa",
+      revealedTitle: "Levitating",
+      revealedYear: 2020,
+      revealedColor: "74c7ec",
+      nextRoundStartsAt: new Date(Date.now() + REVEAL_HOLD_REMAINING_MILLISECONDS).toISOString(),
+    });
+    mockSessionData = { ...session, players: session.players.map((player) => (player.id === 7 ? { ...player, timeline: [firstCard, secondCard, scoredCard] } : player)) };
+    await renderPage();
+
+    expect(screen.getByText("Torn")).toBeVisible();
+    expect(screen.getByText("Hey Ya!")).toBeVisible();
+    expect(screen.getAllByText("Levitating")).toHaveLength(1);
   });
 
   it("traces the song hook's visualizer stream into the audio levels", async () => {

@@ -69,7 +69,7 @@ export function GameplayTimeline({ cards, slots, tiltGapIndex = null, focusKey =
             return slot ? <div key={`gap-${entry.gapIndex}`} className="flex shrink-0 items-center justify-center">{slot}</div> : null;
           }
           const tilt = tiltGapIndex === null ? null : cardTiltAwayFromGap(entry.cardIndex, tiltGapIndex);
-          return <div key={`card-${entry.card.songId}-${entry.cardIndex}`} data-timeline-card="" className="shrink-0 transition-transform duration-300 ease-out" style={tilt ? { transform: `translateX(${tilt.shiftPixels}px) rotate(${tilt.rotateDegrees}deg)` } : undefined}>
+          return <div key={`card-${entry.card.songId ?? entry.cardIndex}`} data-timeline-card="" className="shrink-0 transition-transform duration-300 ease-out" style={tilt ? { transform: `translateX(${tilt.shiftPixels}px) rotate(${tilt.rotateDegrees}deg)` } : undefined}>
             <SongCard artist={entry.card.artist} title={entry.card.title} year={entry.card.releaseYear} color={entry.card.color} />
           </div>;
         })}

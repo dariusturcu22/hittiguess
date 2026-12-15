@@ -33,6 +33,18 @@ export function phaseDeadline(round: RoundDTO | undefined): string | undefined {
   }
 }
 
+// A scored round shows its card in the reveal slot, so the timeline drops that card once the
+// server timeline holds it. A timeline that does not hold it yet keeps every card.
+export function timelineBeforeScoredCard(timeline: PlayerCardDTO[], round: RoundDTO | undefined): PlayerCardDTO[] {
+  if (round?.status !== SCORED_STATUS || round.placementCorrect !== true || round.placedPosition === undefined) return timeline;
+  const scoredCard = timeline.at(round.placedPosition);
+  const holdsRevealedCard = scoredCard !== undefined
+    && scoredCard.title === round.revealedTitle
+    && scoredCard.artist === round.revealedArtist
+    && scoredCard.releaseYear === round.revealedYear;
+  return holdsRevealedCard ? timeline.filter((_, cardIndex) => cardIndex !== round.placedPosition) : timeline;
+}
+
 // Gap indices use 0-based insertion positions matching backend placements and bets.
 export type TimelineEntry =
   | { kind: "card"; card: PlayerCardDTO; cardIndex: number }

@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement, type ReactNode } from "react";
 
@@ -65,17 +65,26 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 describe("useGameSessionRealtime", () => {
-  it("refetches session, guess state, and round link-out on connect", () => {
+  it("refetches session and guess state on connect, and the link-out once the session shows an open round", async () => {
     const queryClient = new QueryClient();
+    queryClient.setQueryData(["session", 1], snapshotOf(ROUND_ID, "AWAITING_PLACEMENT"));
     const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
 
-    renderHook(() => useGameSessionRealtime(1), {
-      wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: queryClient }, children),
-    });
+    renderHook(() => useGameSessionRealtime(1), { wrapper: wrapperFor(queryClient) });
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["session", 1] }, { cancelRefetch: false });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["guess-state", 1] }, { cancelRefetch: false });
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] }, { cancelRefetch: false });
+    await waitFor(() => expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] }, { cancelRefetch: false }));
+  });
+
+  it("leaves the link-out alone on connect while the session shows no round", async () => {
+    const queryClient = new QueryClient();
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+
+    renderHook(() => useGameSessionRealtime(1), { wrapper: wrapperFor(queryClient) });
+    await waitFor(() => expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["session", 1] }, { cancelRefetch: false }));
+
+    expect(invalidateQueries).not.toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] }, { cancelRefetch: false });
   });
 
   it("refetches results on connect when the game is completed", () => {
@@ -172,7 +181,7 @@ describe("useGameSessionRealtime", () => {
 
     roundMessageHandler?.({ body: JSON.stringify({ type: "PLAYER_LEFT", sessionId: 1, payload: newDj.currentRound, session: newDj }) });
 
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] }, { cancelRefetch: false });
     expect(invalidateQueries).not.toHaveBeenCalledWith({ queryKey: ["guess-state", 1] });
   });
 
@@ -186,6 +195,21 @@ describe("useGameSessionRealtime", () => {
 
     roundMessageHandler?.({ body: JSON.stringify({ type: "REVEAL_TRIGGERED", sessionId: 1, payload: revealed.currentRound, session: revealed }) });
 
+    expect(invalidateQueries).not.toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] });
+  });
+
+  it("keeps the link-out cached for the current round when the DJ changes", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["session", 1], snapshotOf(ROUND_ID, "AWAITING_PLACEMENT"));
+    queryClient.setQueryData(["round-link-out", 1], { roundId: ROUND_ID });
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+    renderHook(() => useGameSessionRealtime(1), { wrapper: wrapperFor(queryClient) });
+    invalidateQueries.mockClear();
+    const newDj = snapshotOf(ROUND_ID, "AWAITING_PLACEMENT", NEW_DJ_PLAYER_ID);
+
+    roundMessageHandler?.({ body: JSON.stringify({ type: "PLAYER_LEFT", sessionId: 1, payload: newDj.currentRound, session: newDj }) });
+
+    expect(invalidateQueries).not.toHaveBeenCalledWith(expect.objectContaining({ queryKey: ["round-link-out", 1] }), expect.anything());
     expect(invalidateQueries).not.toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] });
   });
 
@@ -227,5 +251,82 @@ describe("useGameSessionRealtime", () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["group", 4] });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["active-membership"] });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["game-history"] });
+  });
+});
+
+describe("useGameSessionRealtime link-out requests", () => {
+  const SESSION_ID = 1;
+  const EARLIER_ROUND_ID = ROUND_ID - 1;
+  const REVEALED_CONFLICT = "link-out refused after the reveal";
+
+  function setUpDjView(serverRound: { id: number; status: string }) {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
+    const server = { round: serverRound };
+    const linkOutRequests: number[] = [];
+    const isOpen = () => server.round.status !== "REVEALED" && server.round.status !== "SCORED";
+    const view = renderHook(() => {
+      useGameSessionRealtime(SESSION_ID);
+      const sessionQuery = useQuery({ queryKey: ["session", SESSION_ID], queryFn: async () => snapshotOf(server.round.id, server.round.status) });
+      const currentStatus = sessionQuery.data?.currentRound.status;
+      useQuery({
+        queryKey: ["round-link-out", SESSION_ID],
+        enabled: currentStatus !== undefined && currentStatus !== "REVEALED" && currentStatus !== "SCORED",
+        queryFn: async () => {
+          linkOutRequests.push(server.round.id);
+          if (!isOpen()) throw new Error(REVEALED_CONFLICT);
+          return { roundId: server.round.id };
+        },
+      });
+    }, { wrapper: wrapperFor(queryClient) });
+    return { queryClient, server, linkOutRequests, view };
+  }
+
+  async function resync() {
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  }
+
+  async function settle(linkOutRequests: number[], expectedRequestCount: number) {
+    await waitFor(() => expect(linkOutRequests).toHaveLength(expectedRequestCount));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  }
+
+  it("sends no link-out request when a connect refetch finds the current round's link-out cached", async () => {
+    const { linkOutRequests } = setUpDjView({ id: ROUND_ID, status: "AWAITING_PLACEMENT" });
+    await settle(linkOutRequests, 1);
+
+    await resync();
+    await settle(linkOutRequests, 1);
+
+    expect(linkOutRequests).toEqual([ROUND_ID]);
+  });
+
+  it("sends no link-out request while the round is revealed and scored", async () => {
+    const { server, linkOutRequests } = setUpDjView({ id: ROUND_ID, status: "COUNTDOWN" });
+    await settle(linkOutRequests, 1);
+
+    for (const status of ["REVEALED", "SCORED"]) {
+      server.round = { id: ROUND_ID, status };
+      const snapshot = snapshotOf(ROUND_ID, status);
+      act(() => roundMessageHandler?.({ body: JSON.stringify({ type: "ROUND_UPDATE", sessionId: SESSION_ID, payload: snapshot.currentRound, session: snapshot }) }));
+      await resync();
+    }
+    await settle(linkOutRequests, 1);
+
+    expect(linkOutRequests).toEqual([ROUND_ID]);
+  });
+
+  it("sends one link-out request for a new round when the link-out cached belongs to an earlier round", async () => {
+    const { queryClient, server, linkOutRequests } = setUpDjView({ id: EARLIER_ROUND_ID, status: "AWAITING_PLACEMENT" });
+    await settle(linkOutRequests, 1);
+
+    server.round = { id: ROUND_ID, status: "AWAITING_PLACEMENT" };
+    const nextRound = snapshotOf(ROUND_ID, "AWAITING_PLACEMENT");
+    const nextRoundEvent = { type: "ROUND_STARTED", sessionId: SESSION_ID, payload: nextRound.currentRound, session: nextRound };
+    act(() => roundMessageHandler?.({ body: JSON.stringify(nextRoundEvent) }));
+    act(() => roundMessageHandler?.({ body: JSON.stringify({ ...nextRoundEvent, type: "NEXT_ROUND" }) }));
+    await settle(linkOutRequests, 2);
+
+    expect(linkOutRequests).toEqual([EARLIER_ROUND_ID, ROUND_ID]);
+    expect(queryClient.getQueryData(["round-link-out", SESSION_ID])).toEqual({ roundId: ROUND_ID });
   });
 });
