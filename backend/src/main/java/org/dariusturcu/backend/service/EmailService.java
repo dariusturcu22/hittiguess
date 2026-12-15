@@ -39,9 +39,9 @@ public class EmailService {
         String htmlBody = """
                 <p>Click the link below to verify your %s email address:</p>
                 <p><a href="%s">%s</a></p>
-                <p>This message was sent because a sign-up request was made for this email address on %s.</p>
-                <p>This link expires soon and can only be used once. If you did not create an account, you can safely ignore this email.</p>
-                <p>For questions or assistance, contact us at %s.</p>
+                <p>You received this email because someone signed up with this address on %s.</p>
+                <p>This link expires soon and works once. If you did not create an account, you can ignore this email.</p>
+                <p>Questions? Contact %s.</p>
                 """.formatted(productName, verificationLink, verificationLink, productName, contactAddress);
 
         String plainTextBody = """
@@ -49,10 +49,10 @@ public class EmailService {
 
                 %s
 
-                This message was sent because a sign-up request was made for this email address on %s.
-                This link expires soon and can only be used once. If you did not create an account, you can safely ignore this email.
+                You received this email because someone signed up with this address on %s.
+                This link expires soon and works once. If you did not create an account, you can ignore this email.
 
-                For questions or assistance, contact us at %s.
+                Questions? Contact %s.
                 """.formatted(productName, verificationLink, productName, contactAddress);
 
         send(recipientEmail, subject, htmlBody, plainTextBody);
@@ -66,9 +66,9 @@ public class EmailService {
         String htmlBody = """
                 <p>Click the link below to reset your %s password:</p>
                 <p><a href="%s">%s</a></p>
-                <p>This message was sent because a password reset request was made for your %s account.</p>
-                <p>This link expires soon and can only be used once. If you did not request a password reset, you can safely ignore this email.</p>
-                <p>For questions or assistance, contact us at %s.</p>
+                <p>You received this email because someone requested a password reset for your %s account.</p>
+                <p>This link expires soon and works once. If you did not request a password reset, you can ignore this email.</p>
+                <p>Questions? Contact %s.</p>
                 """.formatted(productName, resetLink, resetLink, productName, contactAddress);
 
         String plainTextBody = """
@@ -76,10 +76,10 @@ public class EmailService {
 
                 %s
 
-                This message was sent because a password reset request was made for your %s account.
-                This link expires soon and can only be used once. If you did not request a password reset, you can safely ignore this email.
+                You received this email because someone requested a password reset for your %s account.
+                This link expires soon and works once. If you did not request a password reset, you can ignore this email.
 
-                For questions or assistance, contact us at %s.
+                Questions? Contact %s.
                 """.formatted(productName, resetLink, productName, contactAddress);
 
         send(recipientEmail, subject, htmlBody, plainTextBody);

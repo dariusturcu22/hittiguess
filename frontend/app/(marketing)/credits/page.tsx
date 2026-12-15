@@ -19,7 +19,7 @@ const DATA_SOURCES = [
     website: "https://musicbrainz.org",
     licence: "CC0 1.0 Universal / CC BY-NC-SA 3.0",
     description:
-      "MusicBrainz is an open music encyclopedia that collects music metadata. Core database fields (artists, recordings, release groups, and earliest release dates) are dedicated to the public domain under Creative Commons Zero 1.0 (CC0). Supplementary content, including annotations and user ratings, is licensed under Creative Commons Attribution-NonCommercial-ShareAlike 3.0.",
+      "Open music encyclopedia. Core fields (artists, recordings, release groups, and earliest release dates) are public domain under Creative Commons Zero 1.0 (CC0). Annotations and user ratings are licensed under CC BY-NC-SA 3.0.",
   },
   {
     name: "Discogs",
@@ -27,7 +27,7 @@ const DATA_SOURCES = [
     website: "https://www.discogs.com",
     licence: "Discogs API Terms of Use",
     description:
-      "Data provided by Discogs. Discogs provides a user-built database of music recordings, catalog numbers, and physical release discographies accessed via the official Discogs API.",
+      "Data provided by Discogs. Discogs is a user-built database of music recordings, catalog numbers, and release discographies accessed through the official Discogs API.",
   },
   {
     name: "Wikidata",
@@ -35,7 +35,7 @@ const DATA_SOURCES = [
     website: "https://www.wikidata.org",
     licence: "CC0 1.0 Universal Public Domain Dedication",
     description:
-      "Wikidata is a collaborative, multilingual structured knowledge base. All structured data in the main and property namespaces is available worldwide under the Creative Commons Zero 1.0 Public Domain Dedication.",
+      "Collaborative, multilingual structured knowledge base. Structured data in its main and property namespaces is under the Creative Commons Zero 1.0 Public Domain Dedication.",
   },
   {
     name: "Wikipedia",
@@ -43,7 +43,7 @@ const DATA_SOURCES = [
     website: "https://www.wikipedia.org",
     licence: "CC BY-SA 4.0 / GFDL",
     description:
-      "Wikipedia is a free encyclopedia written by volunteer contributors. When structured databases disagree on an original release year, Wikipedia article prose for the track or album is consulted. Text is licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) and the GNU Free Documentation License (GFDL). Specific articles consulted are attributed in song reconciliation records.",
+      "Free encyclopedia written by volunteers. When structured databases disagree on a release year, Wikipedia article text for the track or album is checked. Text is licensed under CC BY-SA 4.0 and the GNU Free Documentation License (GFDL), and consulted articles are cited in song records.",
   },
   {
     name: "YouTube",
@@ -51,7 +51,7 @@ const DATA_SOURCES = [
     website: "https://www.youtube.com",
     licence: "YouTube Terms of Service / Google Privacy Policy",
     description:
-      "Song audio playback, video durations, and playlist expansions are retrieved through official YouTube API Services. Audio playback occurs exclusively on the official YouTube website or in official YouTube mobile applications via external link-outs. Video content, audio, channel names, and thumbnails remain the intellectual property of their respective creators and copyright holders.",
+      "Song audio, video durations, and playlist expansions use official YouTube API Services. Playback happens only on the YouTube website or official YouTube mobile apps via external links. Videos, audio, channel names, and thumbnails belong to their creators and copyright holders.",
   },
 ];
 
@@ -84,16 +84,16 @@ const FONTS = [
 
 const CLIENT_LIBRARIES = [
   { name: "Next.js", licence: "MIT", purpose: "React framework and server routing" },
-  { name: "React", licence: "MIT", purpose: "Declarative component rendering" },
+  { name: "React", licence: "MIT", purpose: "Component UI library" },
   { name: "Tailwind CSS", licence: "MIT", purpose: "Design tokens and utility styling" },
-  { name: "Radix UI", licence: "MIT", purpose: "Accessible primitive interface components" },
-  { name: "Lucide React", licence: "ISC", purpose: "User interface icons" },
-  { name: "@sentry/nextjs", licence: "MIT", purpose: "Client error monitoring and diagnostics" },
-  { name: "@stomp/stompjs", licence: "Apache 2.0", purpose: "WebSocket STOMP communication" },
+  { name: "Radix UI", licence: "MIT", purpose: "Accessible UI primitives" },
+  { name: "Lucide React", licence: "ISC", purpose: "UI icons" },
+  { name: "@sentry/nextjs", licence: "MIT", purpose: "Client error reporting" },
+  { name: "@stomp/stompjs", licence: "Apache 2.0", purpose: "WebSocket STOMP client" },
   {
     name: "@sapphi-red/web-noise-suppressor",
     licence: "MIT / BSD 3-Clause",
-    purpose: "RNNoise neural network noise suppression worklet",
+    purpose: "RNNoise noise suppression worklet",
   },
 ];
 
@@ -124,10 +124,8 @@ export default function CreditsPage() {
             Credits &amp; Licences
           </h1>
           <p className="text-muted-foreground leading-relaxed text-base">
-            hittiguess is free, open source, and operated without advertisements or tracking. It
-            depends on public music databases, open data platforms, open font collections, and
-            open-source client software. Every data provider and library is attributed below in
-            compliance with its respective terms and licence.
+            hittiguess is free, open source, and runs without ads or tracking. It uses public music
+            databases, open fonts, and open-source libraries, all credited below.
           </p>
         </div>
 
@@ -187,8 +185,8 @@ export default function CreditsPage() {
             ))}
           </div>
           <p className="text-xs text-muted-foreground mt-3">
-            All fonts are licensed under the SIL Open Font License 1.1, allowing free use, study,
-            modification, and redistribution.
+            All four fonts use the SIL Open Font License 1.1, which allows free use, modification,
+            and redistribution.
           </p>
         </section>
 

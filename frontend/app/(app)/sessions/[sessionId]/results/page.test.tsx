@@ -96,7 +96,7 @@ describe("SessionResultsPage download options", () => {
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining("Alex wins with 5 cards"),
     );
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("1. Alex - 5 cards"));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("1. Alex: 5 cards"));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining("1. Alex: 7"));
   });
 

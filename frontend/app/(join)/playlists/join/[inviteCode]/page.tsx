@@ -203,8 +203,8 @@ export default function JoinPlaylistPage({ params }: PageProps) {
             </div>
           )}
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-            Defaults to your account name and picture. Change either one to
-            join under a different identity just for this playlist.
+            Defaults to your account name and picture. Edit either one to use a
+            different name or picture in this playlist.
           </p>
         </div>
 

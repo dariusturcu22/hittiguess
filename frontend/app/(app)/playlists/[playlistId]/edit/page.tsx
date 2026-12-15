@@ -303,7 +303,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
       queryClient.invalidateQueries({ queryKey: getGetUserPlaylistsQueryKey() });
       router.push("/playlists");
     } catch {
-      setDeleteError("Could not delete this playlist. Check your connection and try again later.");
+      setDeleteError("Couldn't delete this playlist. Check your connection and try again.");
     } finally {
       setIsDeleting(false);
     }
@@ -582,7 +582,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete this playlist?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This permanently deletes the playlist. This action cannot be undone.
+                    Deletes this playlist permanently. Can&apos;t be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 {deleteError ? <p className="text-sm text-destructive">{deleteError}</p> : null}

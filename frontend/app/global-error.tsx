@@ -27,7 +27,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             </h1>
           </div>
           <p className="text-muted-foreground text-sm leading-relaxed">
-            A critical system error occurred. Our monitoring system has been notified automatically.
+            Something went wrong loading the app. An error report was sent automatically.
           </p>
           {error?.digest && (
             <p className="text-xs font-mono text-muted-foreground bg-muted py-1.5 px-3 rounded-lg inline-block">

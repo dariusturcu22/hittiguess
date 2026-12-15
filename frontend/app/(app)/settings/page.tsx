@@ -449,7 +449,7 @@ export default function AccountSettingsPage() {
           <div>
             <h2 className="font-display text-base text-foreground">Two-factor authentication</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Add an extra layer of security using an authenticator app (such as Google Authenticator, 1Password, or Authy).
+              Protect your account with an authenticator app such as Google Authenticator, 1Password, or Authy.
             </p>
           </div>
           <span
@@ -470,7 +470,7 @@ export default function AccountSettingsPage() {
               <span>Two-factor authentication is now active</span>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Save these one-time backup codes in a safe place. If you lose access to your authenticator app, each code can be used once to log in. They will not be shown again.
+              Save these backup codes somewhere safe. Each code works once if you lose your authenticator app, and they won&apos;t be shown again.
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {backupCodes.map((code) => (
@@ -643,7 +643,7 @@ export default function AccountSettingsPage() {
                 Disable two-factor authentication
               </AlertDialogTitle>
               <AlertDialogDescription className="text-sm text-muted-foreground">
-                To turn off two-factor authentication, provide your current password or an authentication code from your authenticator app.
+                Enter your current password or a code from your authenticator app to turn off two-factor authentication.
               </AlertDialogDescription>
             </AlertDialogHeader>
 
@@ -711,7 +711,7 @@ export default function AccountSettingsPage() {
       >
         <h2 className="font-display text-base text-foreground">Personal data export</h2>
         <p className="mt-1 mb-5 text-sm text-muted-foreground">
-          Under GDPR and privacy regulations, you can download a full export of your personal information, created playlists, song submissions, and gameplay history as a structured JSON file.
+          Download a JSON export of your profile, created playlists, song submissions, and game history (under GDPR).
         </p>
 
         {exportErrorMessage && (
@@ -737,7 +737,7 @@ export default function AccountSettingsPage() {
       >
         <h2 className="font-display text-base text-destructive">Delete account</h2>
         <p className="mt-1 mb-5 text-sm text-muted-foreground">
-          Permanently delete your Hittiguess account. All playlists you own, song contributions, and game progress will be removed immediately. This action cannot be reversed.
+          Permanently delete your hittiguess account. Your owned playlists, song submissions, and game history are removed right away and can&apos;t be recovered.
         </p>
 
         <button
@@ -761,14 +761,14 @@ export default function AccountSettingsPage() {
               Delete account
             </AlertDialogTitle>
             <AlertDialogDescription className="text-sm text-muted-foreground">
-              This action is permanent and cannot be reversed. All your data will be permanently wiped.
+              This can&apos;t be undone. All your data will be deleted.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="my-4 space-y-3">
             <p className="text-xs font-semibold text-foreground">
-              To confirm deletion, please type your username{" "}
-              <span className="font-mono font-bold text-destructive">{currentUsername}</span> below:
+              Type your username{" "}
+              <span className="font-mono font-bold text-destructive">{currentUsername}</span> to confirm:
             </p>
             <input
               id="confirm-username-input"
