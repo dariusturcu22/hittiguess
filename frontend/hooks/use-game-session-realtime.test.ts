@@ -7,6 +7,7 @@ import { useGameSessionRealtime } from "./use-game-session-realtime";
 
 let roundMessageHandler: ((message: { body: string }) => void) | undefined;
 let endedMessageHandler: ((message: { body: string }) => void) | undefined;
+let actionErrorMessageHandler: ((message: { body: string }) => void) | undefined;
 
 vi.mock("@/hooks/generated/game-session/game-session", () => ({
   getGetSessionQueryKey: (sessionId: number) => ["session", sessionId],
@@ -34,6 +35,9 @@ vi.mock("@stomp/stompjs", async (importOriginal) => ({
       if (destination.endsWith("/ended")) {
         endedMessageHandler = callback;
       }
+      if (destination.endsWith("/action-error")) {
+        actionErrorMessageHandler = callback;
+      }
     }
     get connected() { return true; }
     publish() {}
@@ -43,6 +47,7 @@ vi.mock("@stomp/stompjs", async (importOriginal) => ({
 afterEach(() => {
   roundMessageHandler = undefined;
   endedMessageHandler = undefined;
+  actionErrorMessageHandler = undefined;
   vi.restoreAllMocks();
 });
 
@@ -233,6 +238,15 @@ describe("useGameSessionRealtime", () => {
     roundMessageHandler?.({ body: JSON.stringify({ type: "GUESS_CORRECT", sessionId: 1, payload: { roundId: ROUND_ID, playerId: 4 } }) });
 
     expect(invalidateQueries).not.toHaveBeenCalled();
+  });
+
+  it("forwards a rejected action error to the page", () => {
+    const onActionError = vi.fn();
+    renderHook(() => useGameSessionRealtime(1, undefined, undefined, undefined, undefined, onActionError), { wrapper });
+
+    actionErrorMessageHandler?.({ body: JSON.stringify({ action: "guess", message: "The title was already guessed this round" }) });
+
+    expect(onActionError).toHaveBeenCalledWith({ action: "guess", message: "The title was already guessed this round" });
   });
 
   it("hands the ended event's group to the page and clears the dead session's cached lookups", () => {

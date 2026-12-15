@@ -7,6 +7,7 @@ let roundEventHandler: ((event: { type: string; payload?: Record<string, unknown
 type MockGuessResult = { roundId?: number; artistCorrect?: boolean; titleCorrect?: boolean; tokenAwarded?: boolean; state?: Record<string, unknown> };
 let guessResultHandler: ((result: MockGuessResult) => void) | undefined;
 let sessionEndedHandler: ((ended: { groupId?: number }) => void) | undefined;
+let actionErrorHandler: ((error: { action?: string; message?: string }) => void) | undefined;
 let mockGuessState: Record<string, unknown> | undefined;
 const routerReplace = vi.fn();
 const routerPush = vi.fn();
@@ -18,6 +19,7 @@ const placeCard = vi.fn(() => true);
 const previewPlacement = vi.fn(() => true);
 const submitGuess = vi.fn(() => true);
 const skipBetting = vi.fn(() => true);
+const placeBet = vi.fn(() => true);
 const SESSION_PARAMS = Promise.resolve({ sessionId: "1" });
 const WATCH_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 const ACTIVE_USER_ID = 11;
@@ -39,6 +41,7 @@ let mockLinkOutRoundId = CURRENT_ROUND_ID;
 let mockIsCapturing = false;
 let mockIsPlaybackBlocked = false;
 let mockVisualizerStream: MediaStream | null = null;
+let mockConnectionState: "connected" | "disconnected" | "reconnecting" = "connected";
 
 const TIMELINE = [
   { songId: 1, artist: "Natalie Imbruglia", title: "Torn", releaseYear: 1998, color: "89b4fa", position: 0 },
@@ -187,15 +190,18 @@ vi.mock("@/hooks/use-game-session-realtime", () => ({
     handler: (event: { type: string }) => void,
     onGuessResult: (result: MockGuessResult) => void,
     onSessionEnded: (ended: { groupId?: number }) => void,
+    _groupId?: number,
+    onActionError?: (error: { action?: string; message?: string }) => void,
   ) => {
     roundEventHandler = handler;
     guessResultHandler = onGuessResult;
     sessionEndedHandler = onSessionEnded;
+    actionErrorHandler = onActionError;
     return {
-      connectionState: "connected",
+      connectionState: mockConnectionState,
       placeCard,
       previewPlacement,
-      placeBet: vi.fn(() => true),
+      placeBet,
       skipBetting,
       submitGuess,
     };
@@ -241,9 +247,11 @@ function mockTimelineTrackBounds() {
 }
 
 async function renderPage() {
+  let view: ReturnType<typeof render> | undefined;
   await act(async () => {
-    render(<GameSessionPage params={SESSION_PARAMS} />);
+    view = render(<GameSessionPage params={SESSION_PARAMS} />);
   });
+  return view!;
 }
 
 describe("GameSessionPage", () => {
@@ -256,6 +264,9 @@ describe("GameSessionPage", () => {
     previewPlacement.mockClear();
     submitGuess.mockClear();
     skipBetting.mockClear();
+    placeBet.mockReset();
+    placeBet.mockReturnValue(true);
+    mockConnectionState = "connected";
     shareAudio.mockClear();
     changeSharedScreen.mockClear();
     useSessionAudioShareSpy.mockClear();
@@ -265,6 +276,7 @@ describe("GameSessionPage", () => {
     roundEventHandler = undefined;
     guessResultHandler = undefined;
     sessionEndedHandler = undefined;
+    actionErrorHandler = undefined;
     mockGuessState = undefined;
     routerReplace.mockClear();
     routerPush.mockClear();
@@ -780,6 +792,92 @@ describe("GameSessionPage", () => {
     expect(screen.getByText("Guessing is closed for this card")).toBeVisible();
     expect(screen.getByLabelText("Locked card")).toBeVisible();
     expect(screen.getByText("Sitting out")).toBeVisible();
+  });
+
+  it("shows the server reason when a guess is rejected and restores the typed value", async () => {
+    await renderPage();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Guess the artist" }), { target: { value: "Beatles" } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit guess the artist" }));
+    expect(screen.getByText("Checking your guess…")).toBeVisible();
+
+    act(() => {
+      actionErrorHandler?.({ action: "guess", message: "Artist guessing is closed for this round" });
+    });
+
+    expect(screen.getByText("Artist guessing is closed for this round")).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Guess the artist" })).toHaveValue("Beatles");
+  });
+
+  it("keeps lock-in pending until the server rejects it and then re-enables the button", async () => {
+    await renderPage();
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "Your card. Choose a timeline position." }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("button", { name: "Lock in answer" }));
+    expect(screen.getByRole("button", { name: "Locking in…" })).toBeDisabled();
+
+    act(() => {
+      actionErrorHandler?.({ action: "place", message: "The game is paused until the DJ's audio share works again" });
+    });
+
+    expect(screen.getByText("The game is paused until the DJ's audio share works again")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Lock in answer" })).toBeEnabled();
+  });
+
+  it("keeps skip betting pending until the server rejects it and then re-enables the button", async () => {
+    mockSessionData = withRound({ status: "BETTING", placedPosition: 1, bettingWindowEndsAt: new Date(Date.now() + BETTING_WINDOW_REMAINING_MILLISECONDS).toISOString() });
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip betting" }));
+    expect(screen.getByRole("button", { name: "Skipping…" })).toBeDisabled();
+
+    act(() => {
+      actionErrorHandler?.({ action: "skip-betting", message: "Only a player who can still bet this round can skip betting" });
+    });
+
+    expect(screen.getByText("Only a player who can still bet this round can skip betting")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Skip betting" })).toBeEnabled();
+  });
+
+  it("retries a staged bet when the connection returns and clears it when the server rejects it", async () => {
+    mockSessionData = withRound({ status: "BETTING", placedPosition: 1, bettingWindowEndsAt: new Date(Date.now() + BETTING_WINDOW_REMAINING_MILLISECONDS).toISOString() });
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    mockConnectionState = "disconnected";
+    placeBet.mockReturnValue(false);
+    const rectSpy = mockTimelineTrackBounds();
+    try {
+      const view = await renderPage();
+      const tokenDragArea = screen.getByTitle("Drag a token onto the timeline to bet");
+      fireEvent.pointerDown(tokenDragArea, { clientX: 300, clientY: 300 });
+      fireEvent.pointerUp(window, { clientX: 300, clientY: 300 });
+
+      expect(placeBet).not.toHaveBeenCalled();
+      expect(screen.getByText("The game connection is not ready. Try again in a moment.")).toBeVisible();
+
+      placeBet.mockReturnValue(true);
+      mockConnectionState = "connected";
+      await act(async () => {
+        view.rerender(<GameSessionPage params={SESSION_PARAMS} />);
+      });
+
+      expect(placeBet).toHaveBeenCalledTimes(1);
+      expect(placeBet).toHaveBeenLastCalledWith(2);
+
+      act(() => {
+        actionErrorHandler?.({ action: "bet", message: "Betting is not open for this round" });
+      });
+
+      expect(screen.getByText("Betting is not open for this round")).toBeVisible();
+      expect(screen.getByTitle("Drag a token onto the timeline to bet")).toBeVisible();
+
+      await act(async () => {
+        view.rerender(<GameSessionPage params={SESSION_PARAMS} />);
+      });
+      expect(placeBet).toHaveBeenCalledTimes(1);
+    } finally {
+      rectSpy.mockRestore();
+    }
   });
 
   it("gives a token holder the betting timer and the skip action", async () => {

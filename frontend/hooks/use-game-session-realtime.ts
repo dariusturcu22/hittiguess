@@ -9,6 +9,7 @@ import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
 import type { RoundDTO } from "@/hooks/models/roundDTO";
 import type { RoundLinkOutDTO } from "@/hooks/models/roundLinkOutDTO";
 import { HISTORY_QUERY_KEY } from "@/hooks/game-history";
+import type { SessionActionError } from "@/lib/game-actions";
 import type { PlacementPreviewMessage, PlacementPreviewPhase } from "@/lib/placement-preview";
 import { isRoundRevealed } from "@/lib/gameplay-round";
 import { refetchOnce, writeSnapshot } from "@/lib/query-snapshot";
@@ -18,6 +19,7 @@ import { recordServerTime } from "@/lib/server-clock";
 
 const SESSION_ROUND_TOPIC = "/topic/sessions";
 const SESSION_USER_QUEUE = "/user/queue/sessions";
+const ACTION_ERROR_QUEUE_SEGMENT = "/action-error";
 const SESSION_APP_DESTINATION = "/app/sessions";
 const PREVIEW_ACTION = "preview";
 const PLACE_ACTION = "place";
@@ -29,6 +31,7 @@ const SKIP_BETTING_ACTION = "skip-betting";
 const ROUND_EVENT_PARSE_FAILURE_MESSAGE = "Unable to parse session round event";
 const GUESS_RESULT_PARSE_FAILURE_MESSAGE = "Unable to parse guess result";
 const SESSION_ENDED_PARSE_FAILURE_MESSAGE = "Unable to parse session ended event";
+const ACTION_ERROR_PARSE_FAILURE_MESSAGE = "Unable to parse session action error";
 const ACTIVE_SESSION_QUERY_PATTERN = /^\/api\/sessions\/groups\/\d+\/active$/;
 
 export interface SessionRoundEvent {
@@ -106,16 +109,19 @@ export function useGameSessionRealtime(
   onGuessResult?: (result: GuessResult) => void,
   onSessionEnded?: (ended: SessionEnded) => void,
   groupId?: number,
+  onActionError?: (error: SessionActionError) => void,
 ) {
   const queryClient = useQueryClient();
   const onRoundEventReference = useRef(onRoundEvent);
   const onGuessResultReference = useRef(onGuessResult);
   const onSessionEndedReference = useRef(onSessionEnded);
+  const onActionErrorReference = useRef(onActionError);
   const groupIdReference = useRef(groupId);
   useEffect(() => {
     onRoundEventReference.current = onRoundEvent;
     onGuessResultReference.current = onGuessResult;
     onSessionEndedReference.current = onSessionEnded;
+    onActionErrorReference.current = onActionError;
     groupIdReference.current = groupId;
   });
   const transportReference = useRef<RealtimeTransport | null>(null);
@@ -172,6 +178,13 @@ export function useGameSessionRealtime(
         onGuessResultReference.current?.(JSON.parse(message.body) as GuessResult);
       } catch (parseError) {
         console.warn(GUESS_RESULT_PARSE_FAILURE_MESSAGE, parseError);
+      }
+    });
+    transport.subscribe(`${SESSION_USER_QUEUE}/${sessionId}${ACTION_ERROR_QUEUE_SEGMENT}`, (message) => {
+      try {
+        onActionErrorReference.current?.(JSON.parse(message.body) as SessionActionError);
+      } catch (parseError) {
+        console.warn(ACTION_ERROR_PARSE_FAILURE_MESSAGE, parseError);
       }
     });
     transport.subscribe(`${SESSION_ROUND_TOPIC}/${sessionId}/ended`, (message) => {
