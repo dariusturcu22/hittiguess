@@ -32,7 +32,9 @@ class PlaylistFetchError(Exception):
 
 def _youtube_get(operation: str, url: str, **request_options) -> httpx.Response:
     """Send a YouTube API request with the credential in a header and record quota usage on any response."""
-    response = httpx.get(url, headers={YOUTUBE_API_KEY_HEADER: settings.youtube_api_key}, **request_options)
+    caller_headers = request_options.pop("headers", None)
+    merged_headers = {**(caller_headers or {}), YOUTUBE_API_KEY_HEADER: settings.youtube_api_key}
+    response = httpx.get(url, headers=merged_headers, **request_options)
     usage_recorder.record_youtube_request(operation)
     return response
 

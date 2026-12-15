@@ -9,7 +9,7 @@ from httpx import Response
 from sentry_sdk.utils import event_from_exception
 
 from app.metadata.sources import youtube
-from app.observability.logging_config import JsonLineFormatter, SecretRedactionFilter
+from app.observability.logging_config import JsonLineFormatter, redact_log_record
 from app.observability.sentry import scrub_event
 from app.usage.recorder import OPERATION_YOUTUBE_PLAYLIST_ITEMS_LIST, OPERATION_YOUTUBE_VIDEOS_LIST
 
@@ -266,7 +266,7 @@ def test_a_quota_failure_leaks_the_credential_into_no_exception_text_log_record_
     assert FAKE_API_KEY not in formatted_exception
     (error_record,) = [record for record in caplog.records if record.exc_info]
     assert FAKE_API_KEY not in JsonLineFormatter().format(error_record)
-    redacted_record = SecretRedactionFilter().filter(error_record)
+    redacted_record = redact_log_record(error_record)
     assert FAKE_API_KEY not in repr(vars(redacted_record))
     sentry_event, _hint = event_from_exception(error_record.exc_info)
     assert FAKE_API_KEY not in json.dumps(scrub_event(sentry_event, {}))
