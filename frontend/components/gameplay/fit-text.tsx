@@ -11,7 +11,7 @@ const MINIMUM_FONT_PIXELS = 12;
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 // Fills the area its parent gives it. The text wraps onto as many lines as the area
-// holds (up to three at the largest size) and only then shrinks, so it never truncates.
+// holds (up to three at the largest size) and shrinks down to a 12 px readable floor.
 export function FitText({ text, className = "" }: { text: string; className?: string }) {
   const areaReference = useRef<HTMLDivElement>(null);
   const textReference = useRef<HTMLSpanElement>(null);

@@ -8,10 +8,10 @@ const HEX_COLOR_PATTERN = /^[0-9a-f]{6}$/;
 const LIGHT_TITLE_COLORS: Record<string, string> = {
   cba6f7: "8839ef",
   fab387: "c2410c",
-  a6e3a1: "15803d",
+  a6e3a1: "166534",
   "89b4fa": "1d4ed8",
   f5c2e7: "be185d",
-  f9e2af: "a16207",
+  f9e2af: "854d0e",
 };
 
 function normalizeColor(color: string | null | undefined): string {

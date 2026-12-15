@@ -49,7 +49,7 @@ export function ImportFromPlaylistSelectContent({
       id: playlist.id,
       name: playlist.name,
       songCount: playlist.songCount,
-      color: playlist.color ? `#${playlist.color}` : undefined,
+      color: playlistTitleColor(playlist.color),
       provenance: `public, by ${playlist.owner?.username ?? "unknown"}`,
     })),
   ];

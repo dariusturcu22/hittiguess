@@ -126,9 +126,9 @@ function MemberRow({
           {memberInitial(member)}
         </span>
         <span className="flex-1 min-w-0">
-          <span className="flex items-center gap-1.5 font-semibold text-[13px] text-card-foreground">
-            {member.displayName || member.username}
-            <Crown className="size-[13px] text-warning" />
+          <span className="flex items-center gap-1.5 font-semibold text-[13px] text-card-foreground min-w-0">
+            <span className="truncate">{member.displayName || member.username}</span>
+            <Crown className="size-[13px] text-warning shrink-0" />
           </span>
           <span className="block text-[10.5px] text-muted-foreground mt-0.5">
             Playlist admin
@@ -433,7 +433,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
                 <label className="block mb-[9px] text-[11px] font-bold uppercase tracking-[0.5px] text-muted-foreground">
                   Title color
                 </label>
-                <div className="flex items-center gap-[11px] ml-1.5">
+                <div className="flex flex-wrap items-center gap-[11px] ml-1.5">
                   {PLAYLIST_COLOR_PRESETS.map((color) => {
                     const selected = color === currentColor;
                     return (
@@ -554,7 +554,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
 
           <div className="h-0.5 bg-secondary mb-5" />
 
-          <div className="bg-destructive/[0.08] border-2 border-destructive rounded-2xl box-border px-[18px] py-[15px] flex items-center justify-between gap-2.5">
+          <div className="bg-destructive/[0.08] border-2 border-destructive rounded-2xl box-border px-[18px] py-[15px] flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-[13px] text-destructive font-semibold">
                 Delete this playlist

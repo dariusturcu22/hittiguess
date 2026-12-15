@@ -377,15 +377,41 @@ describe("GroupLobbyPage start options", () => {
     const winConditionInput = screen.getByRole("spinbutton", { name: "Cards to win" });
 
     fireEvent.change(winConditionInput, { target: { value: "2" } });
+    fireEvent.blur(winConditionInput);
     expect(winConditionInput).toHaveValue(5);
 
     fireEvent.change(winConditionInput, { target: { value: "99" } });
+    fireEvent.blur(winConditionInput);
     expect(winConditionInput).toHaveValue(20);
     expect(screen.getByText("Choose 5 to 20 cards.")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       { groupId: 1, data: { djMode: "ROTATING", winConditionCardCount: 20, fixedDjMemberId: undefined } },
+      expect.anything(),
+    );
+  });
+
+  it("lets a player clear Cards to win and type a multi-digit value before clamping on blur", async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const winConditionInput = screen.getByRole("spinbutton", { name: "Cards to win" });
+
+    fireEvent.change(winConditionInput, { target: { value: "" } });
+    expect(winConditionInput).toHaveValue(null);
+
+    fireEvent.change(winConditionInput, { target: { value: "1" } });
+    expect(winConditionInput).toHaveValue(1);
+
+    fireEvent.change(winConditionInput, { target: { value: "12" } });
+    expect(winConditionInput).toHaveValue(12);
+    fireEvent.blur(winConditionInput);
+    expect(winConditionInput).toHaveValue(12);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(updateSettingsMutate).toHaveBeenCalledWith(
+      { groupId: 1, data: { djMode: "ROTATING", winConditionCardCount: 12, fixedDjMemberId: undefined } },
       expect.anything(),
     );
   });
@@ -401,6 +427,7 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const winConditionInput = screen.getByRole("spinbutton", { name: "Cards to win" });
     fireEvent.change(winConditionInput, { target: { value: "18" } });
+    fireEvent.blur(winConditionInput);
 
     expect(winConditionInput).toHaveValue(15);
     expect(screen.getByText("Choose 5 to 15 cards.")).toBeVisible();

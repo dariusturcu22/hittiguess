@@ -11,6 +11,7 @@ import {
 import type { AdminReviewItemDTO } from "@/hooks/models/adminReviewItemDTO";
 import type { AdminReviewItemDTOVerificationStatus as VerificationStatus } from "@/hooks/models/adminReviewItemDTOVerificationStatus";
 import { Skeleton } from "@/components/shadcn/skeleton";
+import { pluralize } from "@/lib/pluralize";
 
 import {
   presentPriorityTier,
@@ -52,7 +53,7 @@ function QueueRow({
           {item.songTitle}
         </span>
         <span className="mt-0.5 block text-xs text-muted-foreground truncate">
-          {item.artistName || "Unknown artist"} · {item.openReportCount ?? 0} reports
+          {item.artistName || "Unknown artist"} · {pluralize(item.openReportCount ?? 0, "report")}
         </span>
       </span>
       <svg
@@ -248,7 +249,7 @@ function ReportDetail({
           type="button"
           onClick={handleResolve}
           disabled={mutating || songId == null}
-          className="w-full flex-1 whitespace-nowrap font-display text-[13px] text-primary-foreground bg-primary py-[13px] rounded-full shadow-sm box-border cursor-pointer text-center disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full flex-1 font-display text-[13px] text-primary-foreground bg-primary py-[13px] px-4 rounded-full shadow-sm box-border cursor-pointer text-center disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {resolveMutation.isPending ? "Resolving..." : "Resolve"}
         </button>
@@ -256,7 +257,7 @@ function ReportDetail({
           type="button"
           onClick={handleDismiss}
           disabled={mutating || songId == null}
-          className="w-full flex-1 whitespace-nowrap text-center py-[13px] rounded-full border-2 border-secondary font-sans font-semibold text-[13px] text-muted-foreground cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full flex-1 text-center py-[13px] px-4 rounded-full border-2 border-secondary font-sans font-semibold text-[13px] text-muted-foreground cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {dismissMutation.isPending ? "Dismissing..." : "Dismiss report"}
         </button>

@@ -36,7 +36,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { isForbiddenOrNotFoundError } from "@/lib/query-error";
 import { copyText } from "@/lib/clipboard";
 import { writeSnapshot } from "@/lib/query-snapshot";
-import { playlistTitleColor } from "@/lib/playlist-colors";
+import { playlistColorHex, playlistTitleColor } from "@/lib/playlist-colors";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
 import { AudioShareWarning, useBrowserCanShareAudio } from "@/components/audio-share-warning";
 import { GameStage } from "@/components/gameplay/game-stage";
@@ -329,7 +329,7 @@ function GroupLobbyScreen({ params }: PageProps) {
   const [selectedDjMode, setSelectedDjMode] = useState<"FIXED" | "ROTATING">("ROTATING");
   const [selectedPlaylistIds, setSelectedPlaylistIds] = useState<number[]>([]);
   const [selectedFixedDjMemberId, setSelectedFixedDjMemberId] = useState<number | undefined>(undefined);
-  const [winCondition, setWinCondition] = useState(MINIMUM_WIN_CONDITION);
+  const [winConditionDraft, setWinConditionDraft] = useState(String(MINIMUM_WIN_CONDITION));
   const [settingsError, setSettingsError] = useState("");
   const groupQuery = useGetGroup(groupId, { query: { retry: false } });
   const groupRealtime = useGroupRealtime(groupId, groupQuery.data !== undefined);
@@ -562,8 +562,10 @@ function GroupLobbyScreen({ params }: PageProps) {
     const storedFixedDjMemberId = groupQuery.data?.fixedDjMemberId ?? undefined;
     const isStoredFixedDjStillMember = members.some((member) => member.id === storedFixedDjMemberId);
     setSelectedFixedDjMemberId(isStoredFixedDjStillMember ? storedFixedDjMemberId : undefined);
-    setWinCondition(
-      clampWinCondition(groupQuery.data?.winConditionCardCount ?? MINIMUM_WIN_CONDITION, maximumWinCards),
+    setWinConditionDraft(
+      String(
+        clampWinCondition(groupQuery.data?.winConditionCardCount ?? MINIMUM_WIN_CONDITION, maximumWinCards),
+      ),
     );
     setSettingsError("");
     closeAllPopups();
@@ -580,8 +582,11 @@ function GroupLobbyScreen({ params }: PageProps) {
   }
 
   function saveSettings() {
-    const nextWinCondition = clampWinCondition(winCondition, maximumWinCards);
-    setWinCondition(nextWinCondition);
+    const parsedWinCondition = Number(winConditionDraft);
+    const nextWinCondition = winConditionDraft.trim() === "" || Number.isNaN(parsedWinCondition)
+      ? MINIMUM_WIN_CONDITION
+      : clampWinCondition(parsedWinCondition, maximumWinCards);
+    setWinConditionDraft(String(nextWinCondition));
     setSettingsError("");
     updateSettings.mutate(
       {
@@ -673,7 +678,7 @@ function GroupLobbyScreen({ params }: PageProps) {
             >
               <span
                 className="size-[26px] rounded-[8px]"
-                style={{ backgroundColor: featuredPlaylist ? `#${featuredPlaylist.color}` : "var(--primary)" }}
+                style={{ backgroundColor: featuredPlaylist ? playlistColorHex(featuredPlaylist.color) : "var(--primary)" }}
               />
               <span className="font-semibold text-[13px] text-card-foreground">
                 {playlistChipLabel}
@@ -916,10 +921,15 @@ function GroupLobbyScreen({ params }: PageProps) {
                     type="number"
                     min={MINIMUM_WIN_CONDITION}
                     max={maximumWinCards}
-                    value={winCondition}
-                    onChange={(event) =>
-                      setWinCondition(clampWinCondition(Number(event.target.value), maximumWinCards))
-                    }
+                    value={winConditionDraft}
+                    onChange={(event) => setWinConditionDraft(event.target.value)}
+                    onBlur={() => {
+                      const parsedWinCondition = Number(winConditionDraft);
+                      const nextWinCondition = winConditionDraft.trim() === "" || Number.isNaN(parsedWinCondition)
+                        ? MINIMUM_WIN_CONDITION
+                        : clampWinCondition(parsedWinCondition, maximumWinCards);
+                      setWinConditionDraft(String(nextWinCondition));
+                    }}
                     aria-describedby="win-condition-hint"
                     className="w-20 rounded-full border-2 border-border bg-background px-3 py-1.5 text-right text-sm font-semibold text-foreground outline-none"
                   />

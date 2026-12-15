@@ -641,7 +641,7 @@ export default function PlaylistContent({
           <LoaderCircle className="size-4 shrink-0 animate-spin text-primary" />
           <span className="text-[13px] text-card-foreground">
             <strong>
-              Importing {pendingImportItems.length} song{pendingImportItems.length === 1 ? "" : "s"} in the background...
+              Importing {pluralize(pendingImportItems.length, "song")} in the background...
             </strong>{" "}
             <span className="text-muted-foreground underline underline-offset-4">Follow progress</span>
           </span>

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { pluralize } from "./pluralize";
 
 describe("pluralize", () => {
-  it("uses the singular form for one and zero", () => {
+  it("uses the singular form for one", () => {
     expect(pluralize(1, "song")).toBe("1 song");
     expect(pluralize(1, "minute")).toBe("1 minute");
     expect(pluralize(1, "card")).toBe("1 card");

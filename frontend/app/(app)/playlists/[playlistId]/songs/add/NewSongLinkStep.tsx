@@ -126,7 +126,7 @@ export function NewSongLinkStep({
       </div>
 
       <Button
-        className="mb-4.5 w-full min-w-0 gap-2 px-3"
+        className="mb-4.5 h-auto min-h-9 w-full min-w-0 whitespace-normal gap-2 px-3 py-2"
         onClick={handleFetch}
         disabled={isFetching}
       >

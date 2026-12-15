@@ -19,9 +19,10 @@ const PLAYLISTS = [
   { id: PLAYLIST_ID, name: "Midnight Radio", color: "cba6f7", songCount: 2, ownedByCurrentUser: true, previewYoutubeIds: [] },
   { id: 8, name: "Road Trip", color: "89b4fa", songCount: 1, ownedByCurrentUser: false, previewYoutubeIds: [] },
 ];
+const [PRIMARY_PLAYLIST, SECONDARY_PLAYLIST] = PLAYLISTS;
 const PUBLIC_PLAYLISTS = [
-  { ...PLAYLISTS[0], owner: { id: OWNER_USER_ID, username: "Alex" } },
-  { ...PLAYLISTS[1], owner: { id: MEMBER_USER_ID, username: "Sam" } },
+  { ...PRIMARY_PLAYLIST, owner: { id: OWNER_USER_ID, username: "Alex" } },
+  { ...SECONDARY_PLAYLIST, owner: { id: MEMBER_USER_ID, username: "Sam" } },
 ];
 const SONGS = [
   { id: 31, title: "Sample track", artists: [{ name: "Sample artist", role: "MAIN" }], releaseYear: 1999, youtubeId: "video-one", verificationStatus: "VERIFIED", durationSeconds: 210 },
@@ -50,7 +51,7 @@ async function fixture(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route(API_PATTERN, async (route) => {
     const path = new URL(route.request().url()).pathname;
-    const group = { id: GROUP_ID, joinCode: "ABCD", inviteCode: "group-invite", status: "OPEN", djMode: "ROTATING", winConditionCardCount: 5, difficultyTier: "MEDIUM", members: LOBBY_MEMBERS, playlists: [PLAYLISTS[0]] };
+    const group = { id: GROUP_ID, joinCode: "ABCD", inviteCode: "group-invite", status: "OPEN", djMode: "ROTATING", winConditionCardCount: 5, difficultyTier: "MEDIUM", members: LOBBY_MEMBERS, playlists: [PRIMARY_PLAYLIST] };
     let body: unknown = [];
     let status = 200;
     if (path === "/api/users/me") body = { id: OWNER_USER_ID, username: "Alex", email: "alex@example.com", role: "USER" };
@@ -62,7 +63,7 @@ async function fixture(page: Page) {
     else if (path === "/api/groups/active") { status = 204; body = undefined; }
     else if (path === `/api/groups/${GROUP_ID}` || path.endsWith("/settings")) body = group;
     else if (path === "/api/playlists/public") body = PUBLIC_PLAYLISTS;
-    else if (path === `/api/playlists/${PLAYLIST_ID}`) body = { ...PLAYLISTS[0], ownerId: OWNER_USER_ID, inviteCode: "MIDNIGHT", createdAt: "2026-10-09T10:00:00Z", members: PLAYLIST_MEMBERS, songs: SONGS };
+    else if (path === `/api/playlists/${PLAYLIST_ID}`) body = { ...PRIMARY_PLAYLIST, ownerId: OWNER_USER_ID, inviteCode: "MIDNIGHT", createdAt: "2026-10-09T10:00:00Z", members: PLAYLIST_MEMBERS, songs: SONGS };
     else if (path === `/api/playlists/${PLAYLIST_ID}/members`) body = PLAYLIST_MEMBERS;
     else if (path === "/api/songs/recommended") body = { songs: SONGS, page: 0, size: 20, hasMore: false };
     else if (path === "/api/songs/search") body = SONGS;

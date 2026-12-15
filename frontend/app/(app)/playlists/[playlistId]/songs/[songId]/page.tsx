@@ -29,7 +29,7 @@ export default function SongDetailPage({ params }: PageProps) {
 
   if (isLoading || !song) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
+      <div className="flex min-h-full items-center justify-center p-6">
         <p className="text-sm text-muted-foreground">Loading song...</p>
       </div>
     );

@@ -7,6 +7,7 @@ import { Check, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
 import { SongDTO } from "@/hooks/models";
+import { pluralize } from "@/lib/pluralize";
 import { useSearchSongs } from "@/hooks/generated/song-search/song-search";
 import { useRecommendedSongs } from "@/hooks/use-recommended-songs";
 import {
@@ -140,7 +141,7 @@ export function SongSearchStep({
             <div className="mb-2.5 flex-shrink-0 text-xs text-muted-foreground">
               {isLoading || isDebouncingSearch
                 ? "Searching..."
-                : `${results?.length ?? 0} result${results?.length === 1 ? "" : "s"}`}
+                : pluralize(results?.length ?? 0, "result")}
             </div>
           )}
 
@@ -228,13 +229,13 @@ export function SongSearchStep({
             </div>
 
             <Button
-              className="mt-3.5 w-full shrink-0 whitespace-normal px-3 py-2 leading-tight"
+              className="mt-3.5 h-auto min-h-9 w-full shrink-0 whitespace-normal px-3 py-2 leading-tight"
               disabled={queue.length === 0 || isSubmitting}
               onClick={onSubmitQueue}
             >
               {isSubmitting
                 ? "Adding..."
-                : `Add ${queue.length} song${queue.length === 1 ? "" : "s"} to playlist`}
+                : `Add ${pluralize(queue.length, "song")} to playlist`}
             </Button>
           </div>
         </div>

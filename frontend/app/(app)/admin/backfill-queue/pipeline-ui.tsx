@@ -41,7 +41,7 @@ export const panelClass =
   "rounded-[16px] border-[3px] border-border-strong bg-card shadow-lg";
 // Minimum card heights preserve page scrolling on short screens.
 export const pageClass =
-  "@container relative flex h-full min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden scrollbar-thin-visible bg-dotted px-14 pt-10 pb-9 max-xl:px-8 short:pt-8 short:pb-7";
+  "@container relative flex h-full min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden scrollbar-thin-visible bg-dotted px-14 pt-10 pb-9 max-xl:px-4 sm:max-xl:px-8 short:pt-8 short:pb-7";
 export const scrollingTableCardClass =
   "flex min-h-[340px] flex-1 flex-col overflow-hidden";
 export const tableScrollAreaClass =

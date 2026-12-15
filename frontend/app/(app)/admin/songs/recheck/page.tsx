@@ -112,13 +112,13 @@ function SongRow({
         onChange={(next) => onToggle(song.songId, next)}
       />
       <span
-        className={`min-w-0 flex-1 truncate text-[13px] font-semibold @5xl:w-[290px] @5xl:flex-none @5xl:shrink-0 ${locked ? "opacity-45" : ""}`}
+        className={`min-w-0 basis-[calc(100%-2.5rem)] truncate text-[13px] font-semibold @5xl:w-[290px] @5xl:flex-none @5xl:basis-auto @5xl:shrink-0 ${locked ? "opacity-45" : ""}`}
         title={title}
       >
         {title}
       </span>
       <span
-        className={`min-w-0 max-w-full flex-1 truncate text-[13px] text-muted-foreground @5xl:w-[220px] @5xl:flex-none @5xl:shrink-0 ${locked ? "opacity-45" : ""}`}
+        className={`w-full min-w-0 truncate text-[13px] text-muted-foreground @5xl:w-[220px] @5xl:flex-none @5xl:shrink-0 ${locked ? "opacity-45" : ""}`}
         title={artists}
       >
         {artists}
@@ -201,7 +201,7 @@ export default function RecheckSongsPage() {
   return (
     <div className="relative flex h-full min-w-0 flex-1">
       <div className={`${pageClass} box-border`}>
-        <div className="mb-[18px] flex shrink-0 items-start justify-between">
+        <div className="mb-[18px] flex shrink-0 flex-wrap items-start justify-between gap-3">
           <div>
             <div className="mb-1 flex items-center gap-2.5">
               <h1 className="font-display text-[30px] text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
@@ -325,7 +325,7 @@ export default function RecheckSongsPage() {
         {chosenCount > 0 ? (
           <div
             data-testid="recheck-action-bar"
-            className="absolute right-14 bottom-[22px] left-14 flex items-center justify-between rounded-[16px] border-[3px] border-border-strong bg-card px-5 py-3.5 shadow-lg max-xl:right-8 max-xl:left-8"
+            className="absolute right-14 bottom-[22px] left-14 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border-[3px] border-border-strong bg-card px-5 py-3.5 shadow-lg max-xl:right-8 max-xl:left-8 max-sm:right-4 max-sm:left-4"
           >
             <div>
               <div className="font-display text-sm text-card-foreground">
