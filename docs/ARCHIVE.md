@@ -4591,7 +4591,7 @@ Decision: the core service refuses any request body over 1 MB with 413 in `Reque
 
 Why: Tomcat applies no size limit to JSON bodies, so one request could hold megabytes of memory per thread. An unescaped `%` turned a keyword search into a full catalog listing. A guess longer than the 255-character column failed with 500, and the edit-distance matrix grew with the square of the guess length. Link fields went to the AI service and to YouTube unchecked, so a crafted link could point the services at internal addresses. The largest legitimate body, an admin seeding request of 1000 ordinary YouTube links, is under 100 KB.
 
-### 2026-12-15 | Core jobs let the database idle (A-B1)
+---
 
 ## 2026-12-15 | Core jobs let the database idle (A-B1)
 

@@ -202,6 +202,36 @@ class TestPercentileAndHttpClient(unittest.TestCase):
         self.assertEqual(collector.total_actions_failed, 1)
         self.assertEqual(collector.error_messages, ["auth_login: HTTP 401"])
 
+    def test_wait_for_session_event_raises_on_error_before_reading_buffer(self) -> None:
+        async def run_wait() -> dict[str, object]:
+            collector = run_loadtest.MetricsCollector()
+            client = run_loadtest.StompWebSocketClient(
+                "localhost", 8080, "/ws", False, "tok", "http://localhost:3000", collector
+            )
+            client.error_messages.append("Action rejected")
+            client.buffered_round_events.append({"type": "BETTING"})
+            error_signal = asyncio.Event()
+            error_signal.set()
+            player = run_loadtest.PlayerSession(
+                player_index=0,
+                global_index=0,
+                username="p1",
+                email="p1@hittiguess.local",
+                password="pw",
+                http_client=run_loadtest.PlayerHttpClient("198.18.0.1"),
+                stomp_client=client,
+            )
+            return await run_loadtest.wait_for_session_event(
+                client,
+                [player],
+                error_signal,
+                {"BETTING"},
+                timeout_seconds=0.1,
+            )
+
+        with self.assertRaises(RuntimeError):
+            asyncio.run(run_wait())
+
 
 class TestSeedLocalData(unittest.TestCase):
     def test_builds_idempotent_seed_sql_and_parses_playlist_id(self) -> None:

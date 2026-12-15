@@ -57,6 +57,7 @@ SIMULATED_IP_OCTET_SPAN = 250
 SIMULATED_IP_PREFIX = "198.18"
 SIMULATED_IP_MIN_OCTET = 1
 MAX_RECORDED_ERROR_DETAILS = 50
+REPORT_SEPARATOR_WIDTH = 88
 
 WEBSOCKET_MASKING_KEY_LENGTH = 4
 WEBSOCKET_NONCE_BYTE_LENGTH = 16
@@ -525,17 +526,24 @@ class StompWebSocketClient:
         self.pending_frames = remaining_frames
         return next_frame
 
+    async def _read_exactly_with_deadline(self, byte_count: int, deadline: Optional[float]) -> bytes:
+        if self.reader is None:
+            raise RuntimeError("WebSocket reader is not open")
+        read_coro = self.reader.readexactly(byte_count)
+        if deadline is None:
+            return await read_coro
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Timed out reading WebSocket frame")
+        return await asyncio.wait_for(read_coro, timeout=remaining)
+
     async def _read_websocket_text_message(self, timeout_seconds: Optional[float]) -> str:
         if self.reader is None:
             raise RuntimeError("WebSocket reader is not open")
+        deadline = time.monotonic() + timeout_seconds if timeout_seconds is not None else None
         fragment_chunks: List[bytes] = []
         while True:
-            header_coro = self.reader.readexactly(WEBSOCKET_HEADER_BYTES_LEN)
-            two_bytes = (
-                await asyncio.wait_for(header_coro, timeout=timeout_seconds)
-                if timeout_seconds is not None
-                else await header_coro
-            )
+            two_bytes = await self._read_exactly_with_deadline(WEBSOCKET_HEADER_BYTES_LEN, deadline)
             first_byte, second_byte = two_bytes
             is_final_fragment = (first_byte & WEBSOCKET_FIN_BIT) != 0
             opcode = first_byte & WEBSOCKET_OPCODE_MASK
@@ -543,14 +551,22 @@ class StompWebSocketClient:
             payload_length = second_byte & WEBSOCKET_PAYLOAD_LEN_MASK
 
             if payload_length == WEBSOCKET_MEDIUM_PAYLOAD_MARKER:
-                length_bytes = await self.reader.readexactly(WEBSOCKET_MEDIUM_LEN_BYTES)
+                length_bytes = await self._read_exactly_with_deadline(WEBSOCKET_MEDIUM_LEN_BYTES, deadline)
                 payload_length = int.from_bytes(length_bytes, byteorder="big")
             elif payload_length == WEBSOCKET_LARGE_PAYLOAD_MARKER:
-                length_bytes = await self.reader.readexactly(WEBSOCKET_LARGE_LEN_BYTES)
+                length_bytes = await self._read_exactly_with_deadline(WEBSOCKET_LARGE_LEN_BYTES, deadline)
                 payload_length = int.from_bytes(length_bytes, byteorder="big")
 
-            masking_key = await self.reader.readexactly(WEBSOCKET_MASKING_KEY_LENGTH) if is_masked else b""
-            payload_data = await self.reader.readexactly(payload_length) if payload_length > 0 else b""
+            masking_key = (
+                await self._read_exactly_with_deadline(WEBSOCKET_MASKING_KEY_LENGTH, deadline)
+                if is_masked
+                else b""
+            )
+            payload_data = (
+                await self._read_exactly_with_deadline(payload_length, deadline)
+                if payload_length > 0
+                else b""
+            )
             if is_masked:
                 unmasked = bytearray(payload_length)
                 for byte_position in range(payload_length):
@@ -760,6 +776,12 @@ def collect_player_errors(players: List[PlayerSession]) -> List[str]:
     return collected
 
 
+def _raise_if_stomp_error(players: List[PlayerSession], error_signal: asyncio.Event) -> None:
+    if error_signal.is_set():
+        errors = collect_player_errors(players)
+        raise RuntimeError("; ".join(errors) if errors else "STOMP error signaled")
+
+
 async def wait_for_session_event(
     observer_client: StompWebSocketClient,
     players: List[PlayerSession],
@@ -768,15 +790,15 @@ async def wait_for_session_event(
     timeout_seconds: float = DEFAULT_EVENT_WAIT_SECONDS,
 ) -> Dict[str, Any]:
     """Waits until a SessionBroadcastEvent matching target_types arrives or fails on action-error."""
+    _raise_if_stomp_error(players, error_signal)
+
     for buffered_index, buffered_payload in enumerate(observer_client.buffered_round_events):
         if buffered_payload.get("type") in target_types:
             return observer_client.buffered_round_events.pop(buffered_index)
 
     deadline = time.monotonic() + timeout_seconds
     while True:
-        if error_signal.is_set():
-            errors = collect_player_errors(players)
-            raise RuntimeError("; ".join(errors) if errors else "STOMP error signaled")
+        _raise_if_stomp_error(players, error_signal)
 
         remaining = deadline - time.monotonic()
         if remaining <= 0:
@@ -1233,7 +1255,7 @@ async def simulate_single_game(
                 await player.stomp_client.close()
         if session_id is not None:
             for player in players:
-                await execute_player_http_call(
+                leave_status, leave_body = await execute_player_http_call(
                     metrics,
                     player,
                     ACTION_SESSION_LEAVE,
@@ -1242,9 +1264,20 @@ async def simulate_single_game(
                     expected_status_codes=(HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_CONFLICT),
                     record_metrics=(player.player_index == 0),
                 )
+                if player.player_index != 0 and leave_status not in (
+                    HTTP_NO_CONTENT,
+                    HTTP_NOT_FOUND,
+                    HTTP_CONFLICT,
+                ):
+                    await metrics.record_action(
+                        ACTION_SESSION_LEAVE,
+                        0.0,
+                        False,
+                        f"{player.username}: HTTP {leave_status}: {json.dumps(leave_body)}",
+                    )
         elif group_id is not None:
             for player in players:
-                await execute_player_http_call(
+                leave_status, leave_body = await execute_player_http_call(
                     metrics,
                     player,
                     ACTION_SESSION_LEAVE,
@@ -1253,6 +1286,13 @@ async def simulate_single_game(
                     expected_status_codes=(HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_CONFLICT),
                     record_metrics=False,
                 )
+                if leave_status not in (HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_CONFLICT):
+                    await metrics.record_action(
+                        ACTION_SESSION_LEAVE,
+                        0.0,
+                        False,
+                        f"{player.username}: HTTP {leave_status}: {json.dumps(leave_body)}",
+                    )
 
 
 def parse_prometheus_metrics(prometheus_text: str) -> Dict[str, Any]:
@@ -1438,8 +1478,8 @@ def print_summary_report(
     system_metrics: Dict[str, Any],
 ) -> Dict[str, Any]:
     total_players = games_count * players_per_game
-    header_separator = "=" * 88
-    section_separator = "-" * 88
+    header_separator = "=" * REPORT_SEPARATOR_WIDTH
+    section_separator = "-" * REPORT_SEPARATOR_WIDTH
 
     print(header_separator)
     print("HITTIGUESS LOAD TEST SUMMARY REPORT")
