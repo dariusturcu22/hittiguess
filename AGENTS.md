@@ -45,6 +45,7 @@ These rules apply to every agent.
 - Write all docs, READMEs, and text people read (interface copy, commit and pull request text, and replies) in short plain English (ASD-STE100 style) and pass them through the `humanizer` skill where installed.
 - When shortening text, keep every fact and detail in the document itself, not only in `ARCHIVE.md`.
 - Commit, push, pull, and open pull requests without asking. The owner decides every merge.
+- After opening a pull request, do not stop and do not ask whether to merge it. Take the next task and keep going. Stack the work: cut the next branch from the previous unmerged branch, open its pull request against that branch, and retarget it to `main` once the earlier one merges. Merge only when the owner names a pull request.
 - Get a go-ahead from the owner before changing secrets or live infrastructure.
 - If the local `.handoff/` folder exists, follow `.handoff/README.md`.
 
@@ -75,7 +76,7 @@ These rules apply to all natural language in the repo: markdown files, chat repl
 - The owner reviews PRs on GitHub and merges them manually. Merge only when explicitly asked for a named PR, using a regular merge (never squash) so individual commits survive. Delete the local branch after GitHub deletes the remote branch on merge.
 - Never include a `Co-Authored-By` trailer or any AI-attribution footer on commits or pull requests.
 - Commit granularly so each commit holds one coherent change.
-- For multiple tasks or stories (see the order in `docs/ROADMAP.md`), open one PR per finished batch. Several PRs may be open for review at once. Cut each batch's branch from current `main` and merge `main` into it before opening the PR so each diff stays scoped.
+- For multiple tasks or stories (see the order in `docs/ROADMAP.md`), open one PR per finished batch. Several PRs may be open for review at once. Cut each batch's branch from current `main` and merge `main` into it before opening the PR so each diff stays scoped. When earlier PRs are still unmerged, cut the branch from the latest unmerged branch instead.
 
 ## Task gate
 
