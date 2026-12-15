@@ -19,6 +19,7 @@ import org.dariusturcu.backend.model.session.CorrectGuessDTO;
 import org.dariusturcu.backend.model.session.GuessResultDTO;
 import org.dariusturcu.backend.model.session.GuessStateDTO;
 import org.dariusturcu.backend.model.session.LeaderboardEntryDTO;
+import org.dariusturcu.backend.model.session.PlayerDTO;
 import org.dariusturcu.backend.model.session.PlayerResultDTO;
 import org.dariusturcu.backend.websocket.GuessResultEvent;
 import org.dariusturcu.backend.model.session.Round;
@@ -133,6 +134,7 @@ class GameSessionServiceTest {
     private SessionResultsStore resultsStore;
 
     private static final Long GROUP_ID = 10L;
+    private static final long FIRST_GENERATED_PLAYER_ID = 5_000L;
     private static final Long ADMIN_ID = 1L;
     private static final Long OTHER_ID = 2L;
     private static final Long CUSTOM_PLAYLIST_ID = 21L;
@@ -150,6 +152,7 @@ class GameSessionServiceTest {
     private PlacementPreviewGate placementPreviewGate;
     private GameSessionService gameSessionService;
     private final Map<Long, Song> songsById = new HashMap<>();
+    private long nextGeneratedPlayerId = FIRST_GENERATED_PLAYER_ID;
 
     @BeforeEach
     void setUp() {
@@ -173,7 +176,11 @@ class GameSessionServiceTest {
             return null;
         }).when(eventPublisher).publishEvent(any(Object.class));
 
-        lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
+            GameSession savedSession = invocation.getArgument(0);
+            assignMissingPlayerIds(savedSession);
+            return savedSession;
+        });
         lenient().when(playerRepository.save(any(Player.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(roundRepository.save(any(Round.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(songRepository.findById(anyLong()))
@@ -201,6 +208,15 @@ class GameSessionServiceTest {
         songArtist.setRole(role);
         songArtist.setDisplayOrder(displayOrder);
         return songArtist;
+    }
+
+    // Saving assigns database ids, which the session snapshot of a round event reads.
+    private void assignMissingPlayerIds(GameSession savedSession) {
+        for (Player savedPlayer : savedSession.getPlayers()) {
+            if (savedPlayer.getId() == null) {
+                savedPlayer.setId(nextGeneratedPlayerId++);
+            }
+        }
     }
 
     private Player player(GameSession session, long id, int turnOrder, PlayerStatus status) {
@@ -841,6 +857,31 @@ class GameSessionServiceTest {
 
         assertThat(active.isConnected()).isFalse();
         assertThat(active.getDisconnectedAt()).isEqualTo(disconnectedAt);
+    }
+
+    @Test
+    void aRoundEventCarriesTheWholeSessionAndKeepsTheAnswerHiddenBeforeTheReveal() {
+        GameSession session = session(DjMode.ROTATING, 10);
+        Player active = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        Player dj = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        anchorCard(active, song(100, "Anchor A", 1990));
+        round(session, 10L, 1, active, dj, song(200, "Round Song", 2000));
+
+        gameSessionService.lockInPlacement(session.getId(), active.getUser().getId(), new PlaceCardRequest(1));
+
+        org.mockito.ArgumentCaptor<Object> events = org.mockito.ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher, org.mockito.Mockito.atLeastOnce()).publishEvent(events.capture());
+        SessionBroadcastEvent lockedEvent = events.getAllValues().stream()
+                .filter(SessionBroadcastEvent.class::isInstance)
+                .map(SessionBroadcastEvent.class::cast)
+                .filter(event -> event.type() == SessionEventType.GUESS_LOCKED)
+                .findFirst()
+                .orElseThrow();
+        assertThat(lockedEvent.session().id()).isEqualTo(session.getId());
+        assertThat(lockedEvent.session().players()).extracting(PlayerDTO::id).containsExactlyInAnyOrder(active.getId(), dj.getId());
+        assertThat(lockedEvent.session().currentRound()).isSameAs(lockedEvent.payload());
+        assertThat(lockedEvent.session().currentRound().placementCorrect()).isNull();
+        assertThat(lockedEvent.session().currentRound().revealedTitle()).isNull();
     }
 
     @Test

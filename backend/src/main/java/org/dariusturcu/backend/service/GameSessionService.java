@@ -28,6 +28,7 @@ import org.dariusturcu.backend.model.session.PlayerCard;
 import org.dariusturcu.backend.model.session.PlayerResultDTO;
 import org.dariusturcu.backend.model.session.PlayerStatus;
 import org.dariusturcu.backend.model.session.Round;
+import org.dariusturcu.backend.model.session.RoundDTO;
 import org.dariusturcu.backend.model.session.RoundStatus;
 import org.dariusturcu.backend.model.session.RoundLinkOutDTO;
 import org.dariusturcu.backend.model.session.RoundTiming;
@@ -1419,7 +1420,8 @@ public class GameSessionService {
             publishRoundEvent(type, session, round);
             return;
         }
-        eventPublisher.publishEvent(new SessionBroadcastEvent(type, session.getId(), null));
+        eventPublisher.publishEvent(new SessionBroadcastEvent(type, session.getId(), null,
+                sessionMapper.toSnapshotDTO(session, null)));
     }
 
     public void placementTimeoutEffect(Long roundId) {
@@ -1657,6 +1659,9 @@ public class GameSessionService {
 
     private void publishRoundEvent(SessionEventType type, GameSession session, Round round) {
         placementPreviewGate.stageRound(session.getId(), round);
-        eventPublisher.publishEvent(new SessionBroadcastEvent(type, session.getId(), sessionMapper.toRoundDTO(round)));
+        RoundDTO roundDTO = sessionMapper.toRoundDTO(round);
+        // The round's own session reference stays attached when a bulk update has cleared the persistence context.
+        eventPublisher.publishEvent(new SessionBroadcastEvent(type, session.getId(), roundDTO,
+                sessionMapper.toSnapshotDTO(round.getSession(), roundDTO)));
     }
 }

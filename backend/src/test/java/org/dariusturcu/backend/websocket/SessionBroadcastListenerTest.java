@@ -1,18 +1,26 @@
 package org.dariusturcu.backend.websocket;
 
+import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.session.GameSessionDTO;
 import org.dariusturcu.backend.model.session.GuessResultDTO;
 import org.dariusturcu.backend.model.session.GuessStateDTO;
+import org.dariusturcu.backend.model.session.SessionStatus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.transaction.event.TransactionalEventListenerFactory;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionSynchronizationUtils;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -65,6 +73,29 @@ class SessionBroadcastListenerTest {
         context.publishEvent(new SessionBroadcastEvent(SessionEventType.PLACEMENT_PREVIEW, SESSION_ID, "preview"));
 
         verify(messagingTemplate).convertAndSend(eq(SessionDestinations.roundTopic(SESSION_ID)), anyString());
+    }
+
+    @Test
+    void theBroadcastBodyCarriesTheSessionSnapshotForTheClientCache() {
+        GameSessionDTO snapshot = new GameSessionDTO(SESSION_ID, 4L, SessionStatus.IN_PROGRESS, DjMode.ROTATING, 5, 1,
+                List.of(), null, null, List.of(), List.of());
+
+        context.publishEvent(new SessionBroadcastEvent(SessionEventType.SESSION_PAUSED, SESSION_ID, null, snapshot));
+
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        verify(messagingTemplate).convertAndSend(eq(SessionDestinations.roundTopic(SESSION_ID)), body.capture());
+        JsonNode broadcast = JsonMapper.builder().build().readTree(body.getValue());
+        assertThat(broadcast.get("session").get("id").asLong()).isEqualTo(SESSION_ID);
+        assertThat(broadcast.get("session").get("groupId").asLong()).isEqualTo(4L);
+    }
+
+    @Test
+    void anEventWithoutStateChangeCarriesNoSnapshot() {
+        context.publishEvent(new SessionBroadcastEvent(SessionEventType.PLACEMENT_PREVIEW, SESSION_ID, "preview"));
+
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        verify(messagingTemplate).convertAndSend(eq(SessionDestinations.roundTopic(SESSION_ID)), body.capture());
+        assertThat(JsonMapper.builder().build().readTree(body.getValue()).get("session").isNull()).isTrue();
     }
 
     @Test
