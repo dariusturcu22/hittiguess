@@ -108,13 +108,13 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [ ] Fix audit security finding S-M4 (same as A-M1), details in the local report
   - Where: `ai/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M1, details in the local report
+- [x] Fix audit security finding S-M1, details in the local report
   - Where: `backend/`, `frontend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M2, details in the local report
+- [x] Fix audit security finding S-M2, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M3, details in the local report
+- [x] Fix audit security finding S-M3, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
 - [ ] Fix audit security finding S-M5, details in the local report
