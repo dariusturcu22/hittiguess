@@ -490,7 +490,7 @@ class GroupServiceTest {
     @Test
     void disconnectFlipsTheConnectionFlagWithoutRemovingMembership() {
         Group group = groupWithAdmin();
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         groupService.disconnect(10L);
 
@@ -807,7 +807,7 @@ class GroupServiceTest {
     @Test
     void disconnectPublishesAMemberConnectionChangedEvent() {
         Group group = groupWithAdmin();
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         groupService.disconnect(10L);
 
@@ -819,7 +819,7 @@ class GroupServiceTest {
     @Test
     void disconnectMemberFlipsTheConnectionFlagByUserIdWithoutRemovingMembership() {
         Group group = groupWithAdmin();
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         groupService.disconnectMember(10L, adminUser.getId());
 
@@ -837,7 +837,7 @@ class GroupServiceTest {
     @Test
     void disconnectMemberRecordsWhenTheSocketDropped() {
         Group group = groupWithAdmin();
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         groupService.disconnectMember(10L, adminUser.getId());
 
@@ -850,7 +850,7 @@ class GroupServiceTest {
         Member adminMember = group.getMembers().getFirst();
         adminMember.setConnected(false);
         adminMember.setDisconnectedAt(Instant.now().minusSeconds(30));
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         groupService.reconnectMember(10L, adminUser.getId());
 
@@ -913,7 +913,7 @@ class GroupServiceTest {
     @Test
     void disconnectMemberRejectsAUserWhoIsNotAMember() {
         Group group = groupWithAdmin();
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         assertThatThrownBy(() -> groupService.disconnectMember(10L, otherUser.getId()))
                 .isInstanceOf(AccessDeniedException.class);
@@ -924,7 +924,7 @@ class GroupServiceTest {
         Group group = groupWithAdmin();
         Member adminMember = group.getMembers().getFirst();
         adminMember.setConnected(false);
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         groupService.reconnectMember(10L, adminUser.getId());
 
@@ -938,10 +938,66 @@ class GroupServiceTest {
     @Test
     void reconnectMemberRejectsAUserWhoIsNotAMember() {
         Group group = groupWithAdmin();
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         assertThatThrownBy(() -> groupService.reconnectMember(10L, otherUser.getId()))
                 .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void disconnectingWhileAnotherSocketIsOpenWritesAndBroadcastsNothing() {
+        Group group = groupWithAdmin();
+        Member adminMember = group.getMembers().getFirst();
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+
+        groupService.disconnectMember(10L, adminUser.getId(), () -> true);
+
+        assertThat(adminMember.isConnected()).isTrue();
+        verify(memberRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void disconnectingAnAlreadyAwayMemberBroadcastsNothing() {
+        Group group = groupWithAdmin();
+        Member adminMember = group.getMembers().getFirst();
+        adminMember.setConnected(false);
+        adminMember.setDisconnectedAt(Instant.now().minusSeconds(30));
+        Instant firstDisconnect = adminMember.getDisconnectedAt();
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+
+        groupService.disconnectMember(10L, adminUser.getId(), () -> false);
+
+        assertThat(adminMember.getDisconnectedAt()).isEqualTo(firstDisconnect);
+        verify(memberRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void reconnectingAnAlreadyConnectedMemberBroadcastsNothing() {
+        Group group = groupWithAdmin();
+        Member adminMember = group.getMembers().getFirst();
+        assertThat(adminMember.isConnected()).isTrue();
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+
+        groupService.reconnectMember(10L, adminUser.getId(), () -> true);
+
+        verify(memberRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void reconnectingWithoutAnOpenSocketWritesAndBroadcastsNothing() {
+        Group group = groupWithAdmin();
+        Member adminMember = group.getMembers().getFirst();
+        adminMember.setConnected(false);
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+
+        groupService.reconnectMember(10L, adminUser.getId(), () -> false);
+
+        assertThat(adminMember.isConnected()).isFalse();
+        verify(memberRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test

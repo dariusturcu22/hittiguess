@@ -4,6 +4,7 @@ import org.dariusturcu.backend.controller.VoiceSignalingController;
 import org.dariusturcu.backend.model.group.CreateGroupRequest;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.JoinGroupRequest;
+import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.mapper.PlaylistMapper;
 import org.dariusturcu.backend.model.mapper.SongMapper;
@@ -188,6 +189,8 @@ class GroupWebSocketIntegrationTest {
     private AbstractSubscribableChannel clientOutboundChannel;
     @Autowired
     private VoiceSignalingController voiceSignalingController;
+    @Autowired
+    private GroupPresenceRegistry groupPresenceRegistry;
 
     private final Queue<Message<?>> outboundMessages = new ConcurrentLinkedQueue<>();
     private final ChannelInterceptor outboundCapture = new ChannelInterceptor() {
@@ -370,6 +373,31 @@ class GroupWebSocketIntegrationTest {
                 .map(member -> !member.isConnected())
                 .orElse(false));
         assertThat(groupRepository.findById(created.id())).isPresent();
+    }
+
+    @Test
+    void closingOneOfTwoSocketsLeavesTheMemberConnected() throws Exception {
+        User admin = persistUser("ws-multi-socket-admin");
+        authenticateAs(admin);
+        GroupDetailDTO created = groupService.createGroup(new CreateGroupRequest(null, null));
+        String destination = GroupDestinations.membershipTopic(created.id());
+
+        subscribe("multi-socket-one", destination, admin);
+        subscribe("multi-socket-two", destination, admin);
+
+        disconnect("multi-socket-one", authenticationFor(admin));
+
+        assertThat(groupPresenceRegistry.hasOpenSocket(created.id(), admin.getId())).isTrue();
+        assertThat(memberRepository.findByUser(admin))
+                .get()
+                .extracting(Member::isConnected)
+                .isEqualTo(true);
+
+        disconnect("multi-socket-two", authenticationFor(admin));
+
+        awaitUntil(() -> memberRepository.findByUser(admin)
+                .map(member -> !member.isConnected())
+                .orElse(false));
     }
 
     @Test

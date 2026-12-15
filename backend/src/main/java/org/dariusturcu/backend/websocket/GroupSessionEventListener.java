@@ -26,24 +26,25 @@ public class GroupSessionEventListener {
     @EventListener
     public void handleSubscribe(SessionSubscribeEvent event) {
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(event.getMessage());
-        GroupDestinations.groupIdFromMembershipTopic(accessor.getDestination())
-                .ifPresent(groupId -> {
-                    presenceRegistry.register(accessor.getSessionId(), groupId);
-                    extractUserId(event.getUser()).ifPresent(userId -> reconnectQuietly(groupId, userId));
-                });
+        Optional<Long> groupId = GroupDestinations.groupIdFromMembershipTopic(accessor.getDestination());
+        Optional<Long> userId = extractUserId(event.getUser());
+        if (groupId.isEmpty() || userId.isEmpty()) {
+            return;
+        }
+        presenceRegistry.register(accessor.getSessionId(), groupId.get(), userId.get());
+        reconnectQuietly(groupId.get(), userId.get());
     }
 
     @EventListener
     public void handleDisconnect(SessionDisconnectEvent event) {
-        String sessionId = event.getSessionId();
-        presenceRegistry.groupIdFor(sessionId).ifPresent(groupId ->
-                extractUserId(event.getUser()).ifPresent(userId -> disconnectQuietly(groupId, userId)));
-        presenceRegistry.remove(sessionId);
+        presenceRegistry.remove(event.getSessionId())
+                .filter(groupSocket -> !presenceRegistry.hasOpenSocket(groupSocket.groupId(), groupSocket.userId()))
+                .ifPresent(groupSocket -> disconnectQuietly(groupSocket.groupId(), groupSocket.userId()));
     }
 
     private void disconnectQuietly(Long groupId, Long userId) {
         try {
-            groupService.disconnectMember(groupId, userId);
+            groupService.disconnectMember(groupId, userId, () -> presenceRegistry.hasOpenSocket(groupId, userId));
         } catch (RuntimeException exception) {
             // Member may have already left or the group may be deleted.
             log.debug("Disconnect cleanup skipped for group {} user {}: {}", groupId, userId, exception.getMessage());
@@ -52,7 +53,7 @@ public class GroupSessionEventListener {
 
     private void reconnectQuietly(Long groupId, Long userId) {
         try {
-            groupService.reconnectMember(groupId, userId);
+            groupService.reconnectMember(groupId, userId, () -> presenceRegistry.hasOpenSocket(groupId, userId));
         } catch (RuntimeException exception) {
             // Member may have left before the subscribe event was processed.
             log.debug("Reconnect skipped for group {} user {}: {}", groupId, userId, exception.getMessage());
