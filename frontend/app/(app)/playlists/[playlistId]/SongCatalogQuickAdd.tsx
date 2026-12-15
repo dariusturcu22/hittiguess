@@ -14,6 +14,10 @@ import {
   useCreateSong,
 } from "@/hooks/generated/playlist-management/playlist-management";
 import { buildCreateSongRequestFromCatalog } from "./songs/add/songCatalogRequest";
+import {
+  useDebouncedValue,
+  SEARCH_DEBOUNCE_MILLISECONDS,
+} from "@/hooks/use-debounced-value";
 
 const MIN_QUERY_LENGTH = 2;
 
@@ -27,10 +31,16 @@ export function SongCatalogQuickAdd({ playlistId }: SongCatalogQuickAddProps) {
   const [addedSongIds, setAddedSongIds] = useState<number[]>([]);
   const { mutate: addSong, isPending: isAddingSong } = useCreateSong();
 
-  const isQueryLongEnough = query.trim().length >= MIN_QUERY_LENGTH;
+  const trimmedQuery = query.trim();
+  const debouncedQuery = useDebouncedValue(
+    trimmedQuery,
+    SEARCH_DEBOUNCE_MILLISECONDS,
+  );
+  const isQueryLongEnough = trimmedQuery.length >= MIN_QUERY_LENGTH;
+  const isDebouncingSearch = trimmedQuery !== debouncedQuery;
   const { data: results, isLoading } = useSearchSongs(
-    { query: query.trim() },
-    { query: { enabled: isQueryLongEnough } },
+    { query: debouncedQuery },
+    { query: { enabled: debouncedQuery.length >= MIN_QUERY_LENGTH } },
   );
 
   const handleAdd = (song: SongDTO) => {
@@ -66,17 +76,17 @@ export function SongCatalogQuickAdd({ playlistId }: SongCatalogQuickAddProps) {
       </div>
       {isQueryLongEnough && (
         <div className="w-full max-w-[360px]">
-          {isLoading && (
+          {(isLoading || isDebouncingSearch) && (
             <p className="py-2 text-center text-xs text-muted-foreground">
               Searching...
             </p>
           )}
-          {!isLoading && results?.length === 0 && (
+          {!isLoading && !isDebouncingSearch && results?.length === 0 && (
             <p className="py-2 text-center text-xs text-muted-foreground">
               No matches. Try a different search.
             </p>
           )}
-          {results?.map((song) => {
+          {!isDebouncingSearch && results?.map((song) => {
             const alreadyAdded = addedSongIds.includes(song.id);
             const artistNames = song.artists
               .map((artist) => artist.name)

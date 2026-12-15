@@ -85,7 +85,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Fix drag and keyboard placement (F15). A cancelled pointer is not a drop, the timeline edge scrolls while the finger rests, and a card moved by arrow keys keeps focus
   - Where: the session page, `frontend/components/gameplay/gameplay-timeline.tsx`.
   - Tests: Vitest for pointer cancel and repeated arrow presses.
-- [ ] Debounce song search (F16)
+- [x] Debounce song search (F16)
   - Where: `SongSearchStep.tsx` and `SongCatalogQuickAdd.tsx` under `frontend/app/(app)/playlists/[playlistId]`.
   - Tests: Vitest that fast typing sends one request.
 - [ ] Repair the load test and measure again (A-H2). It must use the current routes, cookie and CSRF login, verified accounts and exposed metrics

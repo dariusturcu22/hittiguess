@@ -9,6 +9,10 @@ import { Input } from "@/components/shadcn/input";
 import { SongDTO } from "@/hooks/models";
 import { useSearchSongs } from "@/hooks/generated/song-search/song-search";
 import { useRecommendedSongs } from "@/hooks/use-recommended-songs";
+import {
+  useDebouncedValue,
+  SEARCH_DEBOUNCE_MILLISECONDS,
+} from "@/hooks/use-debounced-value";
 
 const MIN_QUERY_LENGTH = 2;
 const RECOMMENDATION_PAGE_SIZE = 20;
@@ -70,11 +74,17 @@ export function SongSearchStep({
   onStartNewSong,
 }: SongSearchStepProps) {
   const [query, setQuery] = useState("");
-  const isQueryLongEnough = query.trim().length >= MIN_QUERY_LENGTH;
+  const trimmedQuery = query.trim();
+  const debouncedQuery = useDebouncedValue(
+    trimmedQuery,
+    SEARCH_DEBOUNCE_MILLISECONDS,
+  );
+  const isQueryLongEnough = trimmedQuery.length >= MIN_QUERY_LENGTH;
+  const isDebouncingSearch = trimmedQuery !== debouncedQuery;
 
   const { data: results, isLoading } = useSearchSongs(
-    { query: query.trim() },
-    { query: { enabled: isQueryLongEnough } },
+    { query: debouncedQuery },
+    { query: { enabled: debouncedQuery.length >= MIN_QUERY_LENGTH } },
   );
   const {
     data: recommendedPages,
@@ -128,7 +138,7 @@ export function SongSearchStep({
 
           {isQueryLongEnough && (
             <div className="mb-2.5 flex-shrink-0 text-xs text-muted-foreground">
-              {isLoading
+              {isLoading || isDebouncingSearch
                 ? "Searching..."
                 : `${results?.length ?? 0} result${results?.length === 1 ? "" : "s"}`}
             </div>
@@ -163,12 +173,13 @@ export function SongSearchStep({
                   </Button>
                 </div>
               )}
-              {isQueryLongEnough && !isLoading && results?.length === 0 && (
+              {isQueryLongEnough && !isLoading && !isDebouncingSearch && results?.length === 0 && (
                 <p className="p-8 text-center text-sm text-muted-foreground">
                   No matches. Try &quot;Add a new song&quot; instead.
                 </p>
               )}
               {isQueryLongEnough &&
+                !isDebouncingSearch &&
                 results?.map((song) => (
                   <SongResultRow
                     key={song.id}

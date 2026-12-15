@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SongSearchStep } from "./SongSearchStep";
+import { SEARCH_DEBOUNCE_MILLISECONDS } from "@/hooks/use-debounced-value";
 
+const mocks = vi.hoisted(() => ({ useSearchSongs: vi.fn() }));
 const fetchNextPage = vi.fn();
 const toggleQueued = vi.fn();
 
@@ -28,10 +30,14 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@/hooks/generated/song-search/song-search", () => ({
-  useSearchSongs: ({ query }: { query: string }) =>
-    query.trim().length >= 2
+  useSearchSongs: (
+    params: { query: string },
+    options: { query: { enabled: boolean } },
+  ) =>
+    mocks.useSearchSongs(params, options) ??
+    (params.query.trim().length >= 2
       ? { data: [searchHit], isLoading: false }
-      : { data: undefined, isLoading: false },
+      : { data: undefined, isLoading: false }),
 }));
 
 vi.mock("@/hooks/use-recommended-songs", () => ({
@@ -46,6 +52,12 @@ vi.mock("@/hooks/use-recommended-songs", () => ({
 
 describe("SongSearchStep recommendations", () => {
   beforeEach(() => {
+    mocks.useSearchSongs.mockReset();
+    mocks.useSearchSongs.mockImplementation(({ query }: { query: string }) =>
+      query.trim().length >= 2
+        ? { data: [searchHit], isLoading: false }
+        : { data: undefined, isLoading: false },
+    );
     fetchNextPage.mockReset();
     toggleQueued.mockReset();
   });
@@ -73,7 +85,7 @@ describe("SongSearchStep recommendations", () => {
     expect(fetchNextPage).toHaveBeenCalledOnce();
   });
 
-  it("queues a recommended song and searches on input", () => {
+  it("queues a recommended song and searches on input", async () => {
     renderStep();
 
     fireEvent.click(screen.getByTitle("Add to queue"));
@@ -84,7 +96,38 @@ describe("SongSearchStep recommendations", () => {
       target: { value: "hit" },
     });
 
-    expect(screen.getByText("Searched Hit")).toBeVisible();
+    expect(await screen.findByText("Searched Hit")).toBeVisible();
     expect(screen.queryByText("Recommended One")).toBeNull();
+  });
+
+  it("sends one search request while the user types quickly", () => {
+    vi.useFakeTimers();
+    try {
+      renderStep();
+      mocks.useSearchSongs.mockClear();
+      const input = screen.getByPlaceholderText("Search by title or artist...");
+
+      fireEvent.change(input, { target: { value: "h" } });
+      fireEvent.change(input, { target: { value: "hi" } });
+      fireEvent.change(input, { target: { value: "hit" } });
+      expect(
+        mocks.useSearchSongs.mock.calls.filter(
+          (call) => call[1]?.query?.enabled === true,
+        ),
+      ).toHaveLength(0);
+
+      act(() => {
+        vi.advanceTimersByTime(SEARCH_DEBOUNCE_MILLISECONDS);
+      });
+
+      const enabledCalls = mocks.useSearchSongs.mock.calls.filter(
+        (call) => call[1]?.query?.enabled === true,
+      );
+      expect(enabledCalls).toHaveLength(1);
+      expect(enabledCalls[0][0]).toEqual({ query: "hit" });
+      expect(screen.getByText("Searched Hit")).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

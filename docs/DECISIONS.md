@@ -1819,3 +1819,11 @@ Why: the phone sweep found controls outside the viewport on Explore, member acti
 Decision: a `pointercancel` clears the placement or bet drag without dropping the card or placing a bet. While a drag is active, a `requestAnimationFrame` loop scrolls the timeline whenever the pointer stays in the 72 px edge zone and recalculates the hovered gap after each scroll. The dropped card keeps the `dropped-card` slot key across gap changes and focus returns to the dropped card after keyboard placement moves.
 
 Why: a system gesture could place a card or spend a bet token, edge scroll stopped when the finger stopped moving, and each arrow key move remounted the focused card.
+
+---
+
+## 2026-12-15 | Song search waits 300 ms after typing stops
+
+Decision: the add-song search step and the catalog quick-add search use the shared `useDebouncedValue` hook with a 300 ms delay. Search requests enable only after the debounced query reaches the two-character minimum. While the debounced value catches up, the list shows the searching state and hides stale results.
+
+Why: searching on every keystroke sent one request per character and could reach the request limit during fast typing.
