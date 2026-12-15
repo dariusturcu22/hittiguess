@@ -11,7 +11,7 @@ from app.metadata.sources.youtube import fetch_video_durations
 router = APIRouter(
     prefix="/metadata",
     tags=["metadata-fast-tier"],
-    dependencies=[Depends(enforce_fast_tier_rate_limit), Depends(require_internal_api_key)],
+    dependencies=[Depends(require_internal_api_key), Depends(enforce_fast_tier_rate_limit)],
 )
 
 
