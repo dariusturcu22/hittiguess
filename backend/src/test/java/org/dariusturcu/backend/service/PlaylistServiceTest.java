@@ -83,6 +83,8 @@ class PlaylistServiceTest {
     private SongMetadataService songMetadataService;
     @Mock
     private SongCatalogService songCatalogService;
+    @Mock
+    private ImportQuotaService importQuotaService;
 
     @InjectMocks
     private PlaylistService playlistService;
@@ -282,10 +284,28 @@ class PlaylistServiceTest {
         when(songMapper.toEntity(request)).thenReturn(newSong);
         when(songRepository.save(newSong)).thenReturn(newSong);
         when(songMapper.toDTO(newSong)).thenReturn(null);
+        when(importQuotaService.tryReserveSongLookup(OWNER_ID)).thenReturn(true);
 
         playlistService.createSong(PLAYLIST_ID, request);
 
         verify(catalogSeedingService).enqueuePatientRecheck(eq(request.youtubeId()), eq(PendingImportOrigin.USER_ADD_RECHECK), any());
+        verify(playlistRepository).save(playlist);
+        assertThat(playlist.getSongs()).contains(newSong);
+    }
+
+    @Test
+    void createSongStillAddsTheSongButSkipsThePaidRecheckOnceTheDailyLookupLimitIsUsed() {
+        CreateSongRequest request = anyCreateRequest();
+        Song newSong = new Song();
+        newSong.setId(SONG_ID);
+        when(songMapper.toEntity(request)).thenReturn(newSong);
+        when(songRepository.save(newSong)).thenReturn(newSong);
+        when(songMapper.toDTO(newSong)).thenReturn(null);
+        when(importQuotaService.tryReserveSongLookup(OWNER_ID)).thenReturn(false);
+
+        playlistService.createSong(PLAYLIST_ID, request);
+
+        verify(catalogSeedingService, never()).enqueuePatientRecheck(any(), any(), any());
         verify(playlistRepository).save(playlist);
         assertThat(playlist.getSongs()).contains(newSong);
     }

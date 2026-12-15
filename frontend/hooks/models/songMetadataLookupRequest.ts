@@ -5,6 +5,6 @@
  * OpenAPI spec version: v0
  */
 
-export type GetSongMetadataParams = {
-youtubeUrl: string;
-};
+export interface SongMetadataLookupRequest {
+  youtubeUrl?: string;
+}

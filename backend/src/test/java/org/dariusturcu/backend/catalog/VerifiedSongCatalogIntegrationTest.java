@@ -17,6 +17,7 @@ import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.CatalogSeedingService;
+import org.dariusturcu.backend.service.ImportQuotaService;
 import org.dariusturcu.backend.service.PlaylistAccessService;
 import org.dariusturcu.backend.service.PlaylistService;
 import org.dariusturcu.backend.service.PlaylistRemovalService;
@@ -64,7 +65,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -95,7 +96,8 @@ class VerifiedSongCatalogIntegrationTest {
     @EntityScan("org.dariusturcu.backend.model")
     @EnableJpaRepositories(basePackageClasses = SongRepository.class)
     @Import({SongCatalogService.class, SongMetadataService.class, SongResolutionService.class,
-            PlaylistService.class, PlaylistRemovalService.class, PlaylistAccessService.class, SongMapper.class, PlaylistMapper.class})
+            PlaylistService.class, PlaylistRemovalService.class, PlaylistAccessService.class, ImportQuotaService.class,
+            SongMapper.class, PlaylistMapper.class})
     static class CatalogTestConfig {
         @Bean
         RestClient.Builder restClientBuilder() {
@@ -193,7 +195,8 @@ class VerifiedSongCatalogIntegrationTest {
     void verifiedLookupSavesTheCatalogSongBeforeAnyPlaylistConfirmation() throws Exception {
         expectMetadata(VerificationStatus.VERIFIED, null, PRIMARY_DURATION_SECONDS);
 
-        mockMvc.perform(get("/api/metadata/song").param("youtubeUrl", YOUTUBE_URL_PREFIX + VIDEO_ID))
+        mockMvc.perform(post("/api/metadata/song").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"youtubeUrl\":\"" + YOUTUBE_URL_PREFIX + VIDEO_ID + "\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content.verificationStatus").value("VERIFIED"));
 
         assertThat(jdbcTemplate.queryForObject("select count(*) from songs", Long.class)).isEqualTo(1L);

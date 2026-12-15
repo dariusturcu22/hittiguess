@@ -60,6 +60,7 @@ public class PlaylistService {
     private final CatalogSeedingService catalogSeedingService;
     private final SongMetadataService songMetadataService;
     private final SongCatalogService songCatalogService;
+    private final ImportQuotaService importQuotaService;
 
     @Autowired
     public PlaylistService(
@@ -74,7 +75,8 @@ public class PlaylistService {
             PlaylistRemovalService playlistRemovalService,
             CatalogSeedingService catalogSeedingService,
             SongMetadataService songMetadataService,
-            SongCatalogService songCatalogService) {
+            SongCatalogService songCatalogService,
+            ImportQuotaService importQuotaService) {
         this.playlistRepository = playlistRepository;
         this.songRepository = songRepository;
         this.playlistMapper = playlistMapper;
@@ -87,6 +89,7 @@ public class PlaylistService {
         this.catalogSeedingService = catalogSeedingService;
         this.songMetadataService = songMetadataService;
         this.songCatalogService = songCatalogService;
+        this.importQuotaService = importQuotaService;
     }
 
     // Only unverified or manual songs can be edited directly; higher trust tiers require a report.
@@ -219,7 +222,8 @@ public class PlaylistService {
         Song savedSong = resolvedSong.orElseGet(() -> songRepository.save(newSong));
         playlist.addSong(savedSong);
         playlistRepository.save(playlist);
-        if (savedSong.getVerificationStatus() != VerificationStatus.VERIFIED) {
+        if (savedSong.getVerificationStatus() != VerificationStatus.VERIFIED
+                && importQuotaService.tryReserveSongLookup(user.getId())) {
             catalogSeedingService.enqueuePatientRecheck(request.youtubeId(), PendingImportOrigin.USER_ADD_RECHECK, savedSong.getReleaseYear());
         }
 
@@ -304,7 +308,7 @@ public class PlaylistService {
     @Transactional(readOnly = true)
     public List<PlaylistMemberDTO> getMembers(Long playlistId) {
         Playlist playlist = findPlaylist(playlistId);
-        playlistAccessService.requireRead(playlist, SecurityUtils.getCurrentUser());
+        playlistAccessService.requireMembership(playlist, SecurityUtils.getCurrentUser());
 
         Long ownerId = playlist.getOwner().getId();
         return playlist.getMemberships().stream()

@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.exception.RateLimitExceededException;
 import org.dariusturcu.backend.model.ai.AiResponse;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
@@ -12,8 +13,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -32,12 +36,13 @@ class SongMetadataServiceTest {
     private MockRestServiceServer mockServer;
     private SongMetadataService songMetadataService;
     private final SongCatalogService songCatalogService = org.mockito.Mockito.mock(SongCatalogService.class);
+    private final ImportQuotaService importQuotaService = org.mockito.Mockito.mock(ImportQuotaService.class);
 
     @BeforeEach
     void setUp() {
         RestClient.Builder builder = RestClient.builder();
         mockServer = MockRestServiceServer.bindTo(builder).build();
-        songMetadataService = new SongMetadataService(builder.build(), songCatalogService);
+        songMetadataService = new SongMetadataService(builder.build(), songCatalogService, importQuotaService);
 
         User currentUser = new User();
         currentUser.setId(CURRENT_USER_ID);
@@ -157,5 +162,35 @@ class SongMetadataServiceTest {
         assertThat(result.status()).isEqualTo("ERROR");
         assertThat(result.content()).isNull();
         mockServer.verify();
+    }
+
+    @Test
+    void aLookupReservesOneDailySongLookupForTheCurrentUser() {
+        expectResolveCallReturning("""
+                {"status":"ERROR","model":"fixture-model","content":null}
+                """);
+
+        songMetadataService.fetchMetadata(YOUTUBE_URL);
+
+        verify(importQuotaService).reserveSongLookup(CURRENT_USER_ID);
+        mockServer.verify();
+    }
+
+    @Test
+    void aLookupOverTheDailyLimitIsRefusedBeforeTheAiServiceIsCalled() {
+        doThrow(new RateLimitExceededException("limit")).when(importQuotaService).reserveSongLookup(CURRENT_USER_ID);
+
+        assertThatThrownBy(() -> songMetadataService.fetchMetadata(YOUTUBE_URL))
+                .isInstanceOf(RateLimitExceededException.class);
+
+        mockServer.verify();
+    }
+
+    @Test
+    void anInvalidLinkDoesNotUseUpTheDailyLimit() {
+        assertThatThrownBy(() -> songMetadataService.fetchMetadata("not a youtube link"))
+                .isInstanceOf(ResponseStatusException.class);
+
+        verify(importQuotaService, never()).reserveSongLookup(any());
     }
 }

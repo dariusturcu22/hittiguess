@@ -93,7 +93,7 @@ class RateLimitingReviewIntegrationTest {
             return "ok";
         }
 
-        @GetMapping("/api/metadata/song")
+        @PostMapping("/api/metadata/song")
         String metadataLookupEndpoint() {
             return "ok";
         }
@@ -468,21 +468,31 @@ class RateLimitingReviewIntegrationTest {
     }
 
     @Test
-    void metadataLookupGetReturns429AfterThresholdAndRecover() throws Exception {
+    void metadataLookupPostReturns429AfterThresholdAndRecover() throws Exception {
         String clientAddress = "198.51.100.25";
+        String csrfToken = freshCsrfToken();
 
         for (int requestIndex = 0; requestIndex < SONG_AND_IMPORT_LIMIT_THRESHOLD; requestIndex++) {
-            mockMvc.perform(get("/api/metadata/song").with(fromAddress(clientAddress)))
+            mockMvc.perform(metadataLookup(clientAddress, csrfToken))
                     .andExpect(status().isUnauthorized());
         }
 
-        mockMvc.perform(get("/api/metadata/song").with(fromAddress(clientAddress)))
+        mockMvc.perform(metadataLookup(clientAddress, csrfToken))
                 .andExpect(status().isTooManyRequests());
 
         RateLimitTestSupport.reset(rateLimitingFilter);
 
-        mockMvc.perform(get("/api/metadata/song").with(fromAddress(clientAddress)))
+        mockMvc.perform(metadataLookup(clientAddress, csrfToken))
                 .andExpect(status().isUnauthorized());
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder metadataLookup(
+            String clientAddress, String csrfToken) {
+        return post("/api/metadata/song")
+                .with(fromAddress(clientAddress))
+                .cookie(new Cookie(CSRF_COOKIE_NAME, csrfToken))
+                .header(CSRF_HEADER_NAME, csrfToken)
+                .contentType(MediaType.APPLICATION_JSON);
     }
 
     @Test

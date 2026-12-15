@@ -10,7 +10,7 @@ import {
   getGetPlaylistQueryKey,
   useCreateSong,
 } from "@/hooks/generated/playlist-management/playlist-management";
-import { getSongMetadata } from "@/hooks/generated/song-metadata/song-metadata";
+import { lookUpSongMetadata } from "@/hooks/generated/song-metadata/song-metadata";
 import { CreateSongRequest, CreateSongRequestCountry } from "@/hooks/models";
 import { SongSearchStep } from "./SongSearchStep";
 import { NewSongLinkStep } from "./NewSongLinkStep";
@@ -119,7 +119,7 @@ export function AddSongForm({ playlistId, backPath }: AddSongFormProps) {
     setMetadataFetchError("");
 
     try {
-      const response = await getSongMetadata({
+      const response = await lookUpSongMetadata({
         youtubeUrl: `youtube.com/watch?v=${youtubeId}`,
       });
 

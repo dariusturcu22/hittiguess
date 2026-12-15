@@ -28,6 +28,13 @@ public class PlaylistAccessService {
         }
     }
 
+    public void requireMembership(Playlist playlist, User user) {
+        if (playlist.isOwnedBy(user)) {
+            return;
+        }
+        findMembership(playlist, user);
+    }
+
     public void requireRead(Playlist playlist, User user) {
         if (playlist.isOwnedBy(user)) {
             return;

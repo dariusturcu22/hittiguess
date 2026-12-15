@@ -154,7 +154,7 @@ class CatalogSeedingIntegrationTest {
 
         @Bean
         ImportQuotaService importQuotaService(ImportQuotaUsageRepository importQuotaUsageRepository) {
-            return new ImportQuotaService(importQuotaUsageRepository);
+            return new ImportQuotaService(importQuotaUsageRepository, ImportQuotaService.DEFAULT_DAILY_SONG_LOOKUP_LIMIT);
         }
 
         @Bean
@@ -218,7 +218,7 @@ class CatalogSeedingIntegrationTest {
         final Set<String> unresolvableYoutubeIds = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
         StubMetadataResolver() {
-            super(null, null);
+            super(null, null, null);
         }
 
         @Override
