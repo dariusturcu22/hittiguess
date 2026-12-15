@@ -208,8 +208,8 @@ export default function ImportYoutubePage({ params }: PageProps) {
   }
 
   return (
-    <div className="flex-1 flex items-center justify-center px-6 py-12">
-      <div className="w-[560px] max-w-full bg-card border-[3px] border-border-strong rounded-2xl shadow-lg box-border px-12 pt-11 pb-12 flex flex-col">
+    <div className="flex-1 flex items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+      <div className="w-[560px] max-w-full bg-card border-[3px] border-border-strong rounded-2xl shadow-lg box-border px-5 pt-8 pb-8 sm:px-12 sm:pt-11 sm:pb-12 flex flex-col">
         {isImportStarted ? (
           <>
             <h1 className="font-display text-2xl text-destructive mb-1.5 [text-shadow:3px_3px_0_var(--text-shadow-on-card)]">

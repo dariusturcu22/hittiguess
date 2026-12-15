@@ -176,8 +176,8 @@ export function AddSongForm({ playlistId, backPath }: AddSongFormProps) {
 
   if (mode === "new-link") {
     return (
-      <div className="flex h-full items-center justify-center p-6">
-        <div className="w-full max-w-[560px] rounded-2xl border-[3px] border-border-strong bg-card p-8 shadow-lg sm:p-11">
+      <div className="flex h-full items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-[560px] rounded-2xl border-[3px] border-border-strong bg-card p-5 shadow-lg sm:p-11">
           <NewSongLinkStep
             onFetch={handleFetchDetails}
             isFetching={isFetchingMetadata}
@@ -191,8 +191,8 @@ export function AddSongForm({ playlistId, backPath }: AddSongFormProps) {
 
   if (mode === "new-review" && pendingDetails) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
-        <div className="w-full max-w-[560px] rounded-2xl border-[3px] border-border-strong bg-card p-8 shadow-lg sm:p-11">
+      <div className="flex h-full items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-[560px] rounded-2xl border-[3px] border-border-strong bg-card p-5 shadow-lg sm:p-11">
           <NewSongReviewStep
             youtubeId={pendingYoutubeId}
             details={pendingDetails}

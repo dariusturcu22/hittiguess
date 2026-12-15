@@ -367,7 +367,7 @@ export default function PlaylistContent({
                       <UserPlus className="size-4" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
+                  <DropdownMenuContent align="end" collisionPadding={8}>
                     <DropdownMenuLabel>Invite people</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={handleCopyLink}>
@@ -408,10 +408,10 @@ export default function PlaylistContent({
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <div className="flex flex-wrap items-center gap-4">
-                    <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                    <div className="flex w-full min-w-0 flex-col gap-1.5 text-[13px] text-muted-foreground sm:w-auto sm:flex-row sm:items-center sm:gap-2">
                       <span id="export-cards-label">Cards</span>
                       <Select value={exportContent} onValueChange={(value) => setExportContent(value as "info" | "qr" | "duplex")}>
-                        <SelectTrigger aria-labelledby="export-cards-label" className="w-[240px] rounded-full border-2 border-border bg-background">
+                        <SelectTrigger aria-labelledby="export-cards-label" className="w-full min-w-0 rounded-full border-2 border-border bg-background sm:w-[240px]">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -421,10 +421,10 @@ export default function PlaylistContent({
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                    <div className="flex w-full min-w-0 flex-col gap-1.5 text-[13px] text-muted-foreground sm:w-auto sm:flex-row sm:items-center sm:gap-2">
                       <span id="export-paper-label">Paper</span>
                       <Select value={exportPaperSize} onValueChange={(value) => setExportPaperSize(value as "A4" | "LETTER" | "LEGAL" | "A3" | "A5" | "TABLOID")}>
-                        <SelectTrigger aria-labelledby="export-paper-label" className="w-[140px] rounded-full border-2 border-border bg-background">
+                        <SelectTrigger aria-labelledby="export-paper-label" className="w-full min-w-0 rounded-full border-2 border-border bg-background sm:w-[140px]">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -544,7 +544,7 @@ export default function PlaylistContent({
                 ) : null}
               </span>
             </PopoverTrigger>
-            <PopoverContent align="end" className="max-h-[360px] overflow-y-auto p-0">
+            <PopoverContent align="end" collisionPadding={8} className="w-[min(20rem,calc(100vw-96px))] max-h-[360px] overflow-y-auto p-0">
               <div className="border-b-2 border-background px-4 py-3 font-display text-[11px] text-muted-foreground">Members ({playlist.members.length})</div>
               <div>
             {playlist.members.map((member, index) => (

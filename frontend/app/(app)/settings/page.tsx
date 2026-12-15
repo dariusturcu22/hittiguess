@@ -781,7 +781,7 @@ export default function AccountSettingsPage() {
             )}
           </div>
 
-          <AlertDialogFooter className="flex flex-row justify-end gap-2">
+          <AlertDialogFooter className="gap-2 sm:flex-row sm:justify-end">
             <AlertDialogCancel
               disabled={deleteUserMutation.isPending}
               onClick={() => setIsDeleteDialogOpen(false)}

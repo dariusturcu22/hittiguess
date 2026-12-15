@@ -118,7 +118,7 @@ export function NewSongLinkStep({
             setError("");
           }}
           onKeyDown={(event) => event.key === "Enter" && handleFetch()}
-          placeholder="https://youtube.com/watch?v=..."
+          placeholder="https://youtu.be/..."
         />
         {(error || fetchError) && (
           <p className="text-sm text-destructive">{error || fetchError}</p>
@@ -126,7 +126,7 @@ export function NewSongLinkStep({
       </div>
 
       <Button
-        className="mb-4.5 w-full gap-2"
+        className="mb-4.5 w-full min-w-0 gap-2 px-3"
         onClick={handleFetch}
         disabled={isFetching}
       >

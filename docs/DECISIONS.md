@@ -1771,3 +1771,11 @@ Why: the fixed grid rows and full padding left the guess fields below the stage 
 Decision: the landing highlight cards apply their vertical offsets only from 1030 px wide. The verify-email page shows the "Link expired" heading when the link has no token. The 404 page uses compact header and card padding below the small breakpoint, hides the duplicate header Home link below it, uses `font-wordmark` for the wordmark, and keeps the action buttons on one line.
 
 Why: the landing cards overlapped between 768 px and 1027 px. The verify-email heading said "Verifying..." while the body said the link was invalid. The 404 page overflowed inside the app rail at 320 px.
+
+---
+
+## 2026-12-15 | Narrow dialogs, popovers, and forms stay inside the viewport (V13, V35 to V40)
+
+Decision: the account menu and lobby launcher popovers cap their width at the viewport minus the app rail (`calc(100vw - 96px)`). The playlist invite menu aligns to its end with collision padding, and the members popover uses the same width cap. The export dialog stacks its labels above full-width selects on narrow screens. The delete account footer stacks buttons vertically below the small breakpoint. The new-song link step and YouTube import card use smaller padding on narrow screens, the fetch button has tighter horizontal padding, and the URL placeholder is shorter.
+
+Why: fixed widths beside the 76 px rail pushed popovers and dialogs past 320 px, and the delete action forced a single-row footer.
