@@ -69,7 +69,7 @@ Data: the active player's timeline (ordered cards showing artist, title, and yea
 
 Actions: drag-and-drop a card to place a guess (before, after, or between existing cards), lock in, submit an artist/title guess in a box available until lock-in (every player except the DJ), place a bet during the betting window if holding a token, and skip-betting.
 
-Feedback: a lock-in sound cue, a token-earned animation when the active player receives a new token, and a distinct animation for an incorrect guess (`GAME_DESIGN.md` defines the visual behavior).
+Feedback: a lock-in sound cue, a token-earned animation when the active player receives a new token, and a distinct animation for an incorrect guess (`GAME_DESIGN.md` defines the visual behavior). Rejected actions show the server reason in the feedback line. Lock-in, skip betting, and bets stay pending until the server answers or the round changes. A rejected guess restores the typed value. A staged bet retries when the connection returns and clears when the server rejects it.
 
 ### DJ view
 

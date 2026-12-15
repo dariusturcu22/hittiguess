@@ -1739,3 +1739,11 @@ Why: state derived from props or browser state during render avoids an extra ren
 Decision: the shared TanStack Query client retries network and 5xx failures up to three times through `shouldRetryQuery` in `lib/query-error.ts`, and does not retry any 4xx answer. The lobby and session pages show their unavailable or access error only when no data is available or the error status is 403 or 404. A transient background refetch error keeps the cached lobby or game on screen. A session first load failure that is not 404 shows a load error with a retry button, not the ended screen. A 404 still shows the ended screen, and a 403 shows an access error.
 
 Why: one rate limit or server error during a background refetch previously replaced a loaded lobby with the unavailable screen. A 404 means the purged or missing game, while a 500 or 429 is retryable and does not mean the game ended.
+
+---
+
+## 2026-12-15 | Rejected game actions send a private action error (F12, A-M2)
+
+Decision: `GameActionController` catches `ConflictException`, `IllegalArgumentException`, `ResourceNotFoundException`, and `AccessDeniedException` from place, guess, bet, and skip-betting, and sends `GameActionErrorDTO` (`action`, `message`) to the acting user on `/user/queue/sessions/{sessionId}/action-error` through `SimpMessagingTemplate#convertAndSendToUser`. An unexpected runtime failure logs the error and sends the generic message `That action did not go through. Try again.` Preview actions send no error. `useGameSessionRealtime` subscribes to the queue and passes the error to the session page. The page shows the message in the existing feedback line, clears the pending control for that action, restores a rejected guess value, and clears a staged bet on rejection. A staged bet sends only while the socket is connected and retries on reconnect.
+
+Why: STOMP handlers return no response to the client, so a refused action left the player with no reason and left pending controls or staged bets stuck. The simple broker carries JSON strings, not `GameActionErrorDTO` objects, so the controller serializes the payload with `ObjectMapper`.

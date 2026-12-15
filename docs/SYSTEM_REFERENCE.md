@@ -217,7 +217,7 @@ All callers of `useGroupRealtime` for one group share one socket. The socket sta
 
 ## Entity model
 
-Private guess results on `/user/queue/sessions/{sessionId}/guess-result` include `roundId`, `artistCorrect`, `titleCorrect`, `tokenAwarded`, and current `state`. `tokenAwarded` is true only when that submission grants a new token, while `state.tokenEarned` stays true for later submissions in the same turn. The frontend triggers award feedback from `tokenAwarded`.
+Private guess results on `/user/queue/sessions/{sessionId}/guess-result` include `roundId`, `artistCorrect`, `titleCorrect`, `tokenAwarded`, and current `state`. `tokenAwarded` is true only when that submission grants a new token, while `state.tokenEarned` stays true for later submissions in the same turn. The frontend triggers award feedback from `tokenAwarded`. Rejected player actions (`place`, `guess`, `bet`, `skip-betting`) send `GameActionErrorDTO` (`action`, `message`) privately on `/user/queue/sessions/{sessionId}/action-error`. `GameActionController` catches expected refusals and sends their message, and sends a generic retry message for an unexpected runtime failure. Preview actions send no action error.
 
 Voice peer connections open a reliable ordered `voice-status` data channel carrying `isMuted`, `isDeafened`, and `isSpeaking`. Sender identity comes from the peer connection. Clients send current status when the channel opens and clear it when the peer closes. `isSpeaking` measures microphone audio only.
 

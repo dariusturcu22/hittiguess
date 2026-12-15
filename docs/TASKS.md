@@ -69,7 +69,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Keep loaded screens when a background refetch fails (F4). Show the error only with no data or on 403 and 404, do not retry 4xx answers, and do not say the game ended on a first load error that is not a 404
   - Where: the lobby and session pages, `frontend/components/providers.tsx`.
   - Tests: Vitest for a failed refetch with cached data, a first load 500 and a 429.
-- [ ] Tell the player when a game action is rejected (F12, A-M2). Send errors to a user queue, show them, keep a pending state until the server answers, and retry or clear a staged bet
+- [x] Tell the player when a game action is rejected (F12, A-M2). Send errors to a user queue, show them, keep a pending state until the server answers, and retry or clear a staged bet
   - Where: core `controller/GameActionController`, `frontend/hooks/use-game-session-realtime.ts`, the session page.
   - Tests: a STOMP test for each refusal (paused, too late, already guessed) and a Vitest for the shown message.
 - [ ] Keep audio levels out of page state (F8). Draw the sound bars on the canvas without re-rendering the game page, and memoize the realtime functions
