@@ -30,6 +30,14 @@ class DeadlineDispatcherTest {
     private static final Long PLAYER_ID = 20L;
     private static final Long SESSION_ID = 30L;
     private static final Duration COUNTDOWN_LENGTH = Duration.ofSeconds(4);
+    private static final Long PLACEMENT_TIMEOUT_TARGET_ID = 1L;
+    private static final Long TURN_TIMEOUT_TARGET_ID = 2L;
+    private static final Long COUNTDOWN_END_TARGET_ID = 3L;
+    private static final Long BETTING_END_TARGET_ID = 4L;
+    private static final Long REVEAL_TARGET_ID = 5L;
+    private static final Long REVEAL_HOLD_END_TARGET_ID = 6L;
+    private static final Long DJ_DISCONNECT_GRACE_TARGET_ID = 7L;
+    private static final Long AUTO_ABANDON_TARGET_ID = 8L;
 
     private GameDeadlineReader deadlineReader;
     private GameSessionService gameSessionService;
@@ -197,26 +205,26 @@ class DeadlineDispatcherTest {
     void everyTransitionKindRunsItsMatchingServiceEffect() {
         Instant stamp = clock.instant().minusSeconds(1);
         List<PendingTransition> everyKind = List.of(
-                new PendingTransition(TransitionKind.PLACEMENT_TIMEOUT, 1L, stamp, stamp),
-                new PendingTransition(TransitionKind.TURN_TIMEOUT, 2L, stamp, stamp),
-                new PendingTransition(TransitionKind.COUNTDOWN_END, 3L, stamp, stamp),
-                new PendingTransition(TransitionKind.BETTING_END, 4L, stamp, stamp),
-                new PendingTransition(TransitionKind.REVEAL, 5L, null, Instant.EPOCH),
-                new PendingTransition(TransitionKind.REVEAL_HOLD_END, 6L, stamp, stamp),
-                new PendingTransition(TransitionKind.DJ_DISCONNECT_GRACE, 7L, stamp, stamp),
-                new PendingTransition(TransitionKind.AUTO_ABANDON, 8L, stamp, stamp));
+                new PendingTransition(TransitionKind.PLACEMENT_TIMEOUT, PLACEMENT_TIMEOUT_TARGET_ID, stamp, stamp),
+                new PendingTransition(TransitionKind.TURN_TIMEOUT, TURN_TIMEOUT_TARGET_ID, stamp, stamp),
+                new PendingTransition(TransitionKind.COUNTDOWN_END, COUNTDOWN_END_TARGET_ID, stamp, stamp),
+                new PendingTransition(TransitionKind.BETTING_END, BETTING_END_TARGET_ID, stamp, stamp),
+                new PendingTransition(TransitionKind.REVEAL, REVEAL_TARGET_ID, null, Instant.EPOCH),
+                new PendingTransition(TransitionKind.REVEAL_HOLD_END, REVEAL_HOLD_END_TARGET_ID, stamp, stamp),
+                new PendingTransition(TransitionKind.DJ_DISCONNECT_GRACE, DJ_DISCONNECT_GRACE_TARGET_ID, stamp, stamp),
+                new PendingTransition(TransitionKind.AUTO_ABANDON, AUTO_ABANDON_TARGET_ID, stamp, stamp));
         when(deadlineReader.pendingTransitions()).thenReturn(everyKind);
 
         dispatcher().dispatchDueTransitions(clock.instant());
 
-        verify(gameSessionService).placementTimeoutEffect(1L);
-        verify(gameSessionService).turnTimeoutEffect(2L, stamp);
-        verify(gameSessionService).startBettingWindowEffect(3L, stamp);
-        verify(gameSessionService).revealEffect(4L, stamp);
-        verify(gameSessionService).revealEffect(5L);
-        verify(gameSessionService).advanceRoundEffect(6L, stamp);
-        verify(gameSessionService).djDisconnectTimeoutEffect(7L, stamp);
-        verify(gameSessionService).checkAutoAbandonEffect(8L, stamp);
+        verify(gameSessionService).placementTimeoutEffect(PLACEMENT_TIMEOUT_TARGET_ID);
+        verify(gameSessionService).turnTimeoutEffect(TURN_TIMEOUT_TARGET_ID, stamp);
+        verify(gameSessionService).startBettingWindowEffect(COUNTDOWN_END_TARGET_ID, stamp);
+        verify(gameSessionService).revealEffect(BETTING_END_TARGET_ID, stamp);
+        verify(gameSessionService).revealEffect(REVEAL_TARGET_ID);
+        verify(gameSessionService).advanceRoundEffect(REVEAL_HOLD_END_TARGET_ID, stamp);
+        verify(gameSessionService).djDisconnectTimeoutEffect(DJ_DISCONNECT_GRACE_TARGET_ID, stamp);
+        verify(gameSessionService).checkAutoAbandonEffect(AUTO_ABANDON_TARGET_ID, stamp);
     }
 
     @Test

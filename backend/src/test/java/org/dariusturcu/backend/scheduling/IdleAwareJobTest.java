@@ -189,4 +189,14 @@ class IdleAwareJobTest {
             }
         }).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void aZeroActiveIntervalIsRejected() {
+        assertThatThrownBy(() -> new IdleAwareJob(scheduler.scheduler(), Duration.ZERO, IDLE_INTERVAL, clock) {
+            @Override
+            protected boolean runPass() {
+                return false;
+            }
+        }).isInstanceOf(IllegalArgumentException.class);
+    }
 }

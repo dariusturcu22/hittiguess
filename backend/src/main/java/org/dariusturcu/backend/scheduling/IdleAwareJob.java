@@ -29,6 +29,8 @@ public abstract class IdleAwareJob implements SmartLifecycle {
     private Instant requestedDuringPass;
 
     protected IdleAwareJob(TaskScheduler taskScheduler, Duration activeInterval, Duration idleInterval, Clock clock) {
+        IdleSchedule.requirePositiveInterval(activeInterval, "The active interval");
+        IdleSchedule.requirePositiveInterval(idleInterval, "The idle interval");
         if (idleInterval.compareTo(activeInterval) < 0) {
             throw new IllegalArgumentException("The idle interval cannot be shorter than the active interval");
         }

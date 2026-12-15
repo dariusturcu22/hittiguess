@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -201,5 +202,16 @@ class PublicHealthControllerTest {
         }
 
         verifyNoInteractions(dataSource);
+    }
+
+    @Test
+    void aZeroOrNegativeCacheIntervalIsRejected() {
+        DataSource dataSource = mock(DataSource.class);
+        AdjustableClock clock = new AdjustableClock();
+
+        assertThatThrownBy(() -> new PublicHealthController(dataSource, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new PublicHealthController(dataSource, clock, Duration.ofSeconds(-1)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

@@ -44,6 +44,7 @@ import static org.mockito.Mockito.verify;
 class EntityWakeListenerIntegrationTest {
     private static final String JOIN_CODE = "WAKE";
     private static final int WIN_CONDITION_CARD_COUNT = 10;
+    private static final int YOUTUBE_ID_LENGTH = 11;
 
     @Configuration
     @EnableAutoConfiguration(exclude = OAuth2ClientAutoConfiguration.class)
@@ -116,7 +117,7 @@ class EntityWakeListenerIntegrationTest {
     private Song newSong() {
         Song song = new Song();
         song.setTitle("Wake Listener Song");
-        song.setYoutubeId(UUID.randomUUID().toString().substring(0, 11));
+        song.setYoutubeId(UUID.randomUUID().toString().substring(0, YOUTUBE_ID_LENGTH));
         return song;
     }
 

@@ -17,8 +17,15 @@ public final class IdleSchedule {
     private IdleSchedule() {
     }
 
+    public static Duration requirePositiveInterval(Duration interval, String description) {
+        if (interval == null || interval.toMillis() <= 0) {
+            throw new IllegalArgumentException(description + " must be positive");
+        }
+        return interval;
+    }
+
     public static Instant nextBoundary(Instant after, Duration interval) {
-        long intervalMillis = interval.toMillis();
+        long intervalMillis = requirePositiveInterval(interval, "The schedule interval").toMillis();
         long boundaryMillis = (Math.floorDiv(after.toEpochMilli(), intervalMillis) + 1) * intervalMillis;
         return Instant.ofEpochMilli(boundaryMillis);
     }

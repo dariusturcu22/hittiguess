@@ -60,11 +60,14 @@ class PipelineStageDispatcherIntegrationTest {
     private static final Duration FINISH_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration WAKE_UP_BOUND = Duration.ofSeconds(5);
     private static final Duration CHECK_PAUSE = Duration.ofMillis(20);
+    private static final Duration BEFORE_FIRST_IDLE_BOUNDARY = Duration.ofMinutes(22).plusSeconds(27);
+    private static final Duration BEFORE_SECOND_IDLE_BOUNDARY = Duration.ofMinutes(29).plusSeconds(58);
     private static final int SINGLE_SLOT = 1;
     private static final int SINGLE_JOB_BURST = 1;
     private static final int INITIAL_QUERY_COUNT = 1;
     private static final int IDLE_BOUNDARY_QUERY_COUNT = 2;
     private static final int POST_WAKE_QUERY_COUNT = 3;
+    private static final int FINAL_WAKE_QUERY_COUNT = 4;
     private static final long REQUIRED_SPEEDUP = 3;
 
     @Container
@@ -258,7 +261,7 @@ class PipelineStageDispatcherIntegrationTest {
         dispatcher.poll();
         org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(INITIAL_QUERY_COUNT)).stagesWithDueWork();
 
-        clock.advance(Duration.ofMinutes(22).plusSeconds(27));
+        clock.advance(BEFORE_FIRST_IDLE_BOUNDARY);
         dispatcher.poll();
         org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(INITIAL_QUERY_COUNT)).stagesWithDueWork();
         clock.advance(SHORT_POLL);
@@ -268,7 +271,7 @@ class PipelineStageDispatcherIntegrationTest {
         dispatcher.poll();
         org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(IDLE_BOUNDARY_QUERY_COUNT)).stagesWithDueWork();
 
-        clock.advance(Duration.ofMinutes(29).plusSeconds(58));
+        clock.advance(BEFORE_SECOND_IDLE_BOUNDARY);
         dispatcher.poll();
         org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(IDLE_BOUNDARY_QUERY_COUNT)).stagesWithDueWork();
         clock.advance(SHORT_POLL);
@@ -278,7 +281,7 @@ class PipelineStageDispatcherIntegrationTest {
         dispatcher.wake(PipelineStage.MUSICBRAINZ);
         clock.advance(SHORT_POLL);
         dispatcher.poll();
-        org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(POST_WAKE_QUERY_COUNT + 1)).stagesWithDueWork();
+        org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(FINAL_WAKE_QUERY_COUNT)).stagesWithDueWork();
         dispatcher.stop();
     }
 

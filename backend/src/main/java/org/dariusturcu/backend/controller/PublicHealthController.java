@@ -56,7 +56,8 @@ public class PublicHealthController {
     PublicHealthController(DataSource dataSource, Clock clock, Duration reachableCacheInterval) {
         this.dataSource = dataSource;
         this.clock = clock;
-        this.reachableCacheInterval = reachableCacheInterval;
+        this.reachableCacheInterval = IdleSchedule.requirePositiveInterval(
+                reachableCacheInterval, "The readiness cache interval");
     }
 
     @GetMapping("/actuator/health/liveness")

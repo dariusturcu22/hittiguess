@@ -57,13 +57,13 @@ public class SongEmbeddingScheduler extends IdleAwareJob implements StageWakeUps
     }
 
     @Override
-    public void start() {
+    public synchronized void start() {
         stageWakeUps.register(this);
         super.start();
     }
 
     @Override
-    public void stop() {
+    public synchronized void stop() {
         stageWakeUps.unregister(this);
         super.stop();
     }

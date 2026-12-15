@@ -16,6 +16,9 @@ import static org.mockito.Mockito.mock;
 /** Records every one-shot plan of an idle-aware job and runs a plan on demand. A plan is inactive once cancelled or run. */
 final class FakeTaskScheduler {
 
+    private static final int TASK_ARGUMENT_INDEX = 0;
+    private static final int INSTANT_ARGUMENT_INDEX = 1;
+
     record Plan(Runnable task, Instant at, AtomicBoolean inactive) {
     }
 
@@ -27,7 +30,10 @@ final class FakeTaskScheduler {
             AtomicBoolean inactive = new AtomicBoolean();
             ScheduledFuture<?> future = mock(ScheduledFuture.class);
             doAnswer(cancel -> inactive.getAndSet(true) ? Boolean.FALSE : Boolean.TRUE).when(future).cancel(anyBoolean());
-            plans.add(new Plan(invocation.getArgument(0), invocation.getArgument(1), inactive));
+            plans.add(new Plan(
+                    invocation.getArgument(TASK_ARGUMENT_INDEX),
+                    invocation.getArgument(INSTANT_ARGUMENT_INDEX),
+                    inactive));
             return future;
         }).when(scheduler).schedule(any(Runnable.class), any(Instant.class));
     }

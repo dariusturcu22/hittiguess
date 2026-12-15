@@ -71,6 +71,7 @@ class GameActionErrorWebSocketIntegrationTest {
     private static final Long SESSION_ID = 1L;
     private static final Long USER_ID = 41L;
     private static final String USERNAME = "action-error-player";
+    private static final String SUBSCRIPTION_ID = "sub-0";
 
     @Configuration
     @Import({
@@ -174,7 +175,7 @@ class GameActionErrorWebSocketIntegrationTest {
 
         StompHeaderAccessor subscribeAccessor = StompHeaderAccessor.create(StompCommand.SUBSCRIBE);
         subscribeAccessor.setSessionId(sessionId);
-        subscribeAccessor.setSubscriptionId("sub-0");
+        subscribeAccessor.setSubscriptionId(SUBSCRIPTION_ID);
         subscribeAccessor.setDestination("/user" + SessionDestinations.actionErrorQueue(SESSION_ID));
         subscribeAccessor.setUser(authentication);
         subscribeAccessor.setLeaveMutable(true);
@@ -270,5 +271,20 @@ class GameActionErrorWebSocketIntegrationTest {
 
         assertThat(actionErrorsFor(sessionId))
                 .containsExactly(new GameActionErrorDTO("guess", "The title was already guessed this round"));
+    }
+
+    @Test
+    void aSkipBettingRefusalReachesTheActingPlayer() throws Exception {
+        Authentication authentication = authenticationFor();
+        String sessionId = "skip-betting-action-session";
+        connectAndSubscribeToActionErrors(sessionId, authentication);
+        doThrow(new ConflictException("Betting is not open for this round"))
+                .when(gameSessionService).skipBetting(SESSION_ID, USER_ID);
+
+        sendAction(sessionId, "skip-betting", "", authentication);
+        awaitUntil(() -> !actionErrorsFor(sessionId).isEmpty());
+
+        assertThat(actionErrorsFor(sessionId))
+                .containsExactly(new GameActionErrorDTO("skip-betting", "Betting is not open for this round"));
     }
 }
