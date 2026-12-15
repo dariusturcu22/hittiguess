@@ -65,7 +65,6 @@ class PipelineStageDispatcherIntegrationTest {
     private static final int INITIAL_QUERY_COUNT = 1;
     private static final int IDLE_BOUNDARY_QUERY_COUNT = 2;
     private static final int POST_WAKE_QUERY_COUNT = 3;
-    private static final int CHECKED_ACTIVE_INTERVALS = 3;
     private static final long REQUIRED_SPEEDUP = 3;
 
     @Container
@@ -242,11 +241,11 @@ class PipelineStageDispatcherIntegrationTest {
     }
 
     @Test
-    void anIdleDispatcherOnlyReadsTheDatabaseOncePerIdleInterval() throws Exception {
+    void anIdleDispatcherOnlyReadsTheDatabaseAtSharedIdleBoundaries() throws Exception {
         PipelineJobService countingEngine = org.mockito.Mockito.spy(engine);
         PipelineStageWorker worker = new PipelineStageWorker(countingEngine, payloads, stages, completion, usage, settings,
                 StageConcurrency.defaults(), PipelineStageWorker.DEFAULT_BURST_LIMIT);
-        MutableClock clock = new MutableClock(java.time.Instant.now());
+        MutableClock clock = new MutableClock(java.time.Instant.parse("2030-01-01T00:07:30Z"));
         PipelineStageDispatcher dispatcher = new PipelineStageDispatcher(worker, countingEngine, new StageWakeUps(),
                 StageConcurrency.defaults(), mock(org.springframework.scheduling.TaskScheduler.class), Runnable::run,
                 SHORT_POLL, Duration.ofSeconds(PipelineStageDispatcher.DEFAULT_IDLE_POLL_INTERVAL_SECONDS), clock);
@@ -259,17 +258,27 @@ class PipelineStageDispatcherIntegrationTest {
         dispatcher.poll();
         org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(INITIAL_QUERY_COUNT)).stagesWithDueWork();
 
-        clock.advance(Duration.ofSeconds(PipelineStageDispatcher.DEFAULT_IDLE_POLL_INTERVAL_SECONDS).minus(SHORT_POLL.multipliedBy(CHECKED_ACTIVE_INTERVALS)));
+        clock.advance(Duration.ofMinutes(22).plusSeconds(27));
         dispatcher.poll();
         org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(INITIAL_QUERY_COUNT)).stagesWithDueWork();
         clock.advance(SHORT_POLL);
         dispatcher.poll();
         org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(IDLE_BOUNDARY_QUERY_COUNT)).stagesWithDueWork();
+        clock.advance(SHORT_POLL);
+        dispatcher.poll();
+        org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(IDLE_BOUNDARY_QUERY_COUNT)).stagesWithDueWork();
+
+        clock.advance(Duration.ofMinutes(29).plusSeconds(58));
+        dispatcher.poll();
+        org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(IDLE_BOUNDARY_QUERY_COUNT)).stagesWithDueWork();
+        clock.advance(SHORT_POLL);
+        dispatcher.poll();
+        org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(POST_WAKE_QUERY_COUNT)).stagesWithDueWork();
 
         dispatcher.wake(PipelineStage.MUSICBRAINZ);
         clock.advance(SHORT_POLL);
         dispatcher.poll();
-        org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(POST_WAKE_QUERY_COUNT)).stagesWithDueWork();
+        org.mockito.Mockito.verify(countingEngine, org.mockito.Mockito.times(POST_WAKE_QUERY_COUNT + 1)).stagesWithDueWork();
         dispatcher.stop();
     }
 

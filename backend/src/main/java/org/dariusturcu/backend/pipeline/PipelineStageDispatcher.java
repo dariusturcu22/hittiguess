@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.pipeline;
 
+import org.dariusturcu.backend.scheduling.IdleSchedule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,7 +25,7 @@ import java.util.concurrent.Semaphore;
 @Component
 public class PipelineStageDispatcher implements SmartLifecycle, StageWakeUps.Listener {
     public static final long DEFAULT_POLL_INTERVAL_SECONDS = 5;
-    public static final long DEFAULT_IDLE_POLL_INTERVAL_SECONDS = Duration.ofMinutes(10).toSeconds();
+    public static final long DEFAULT_IDLE_POLL_INTERVAL_SECONDS = IdleSchedule.DEFAULT_IDLE_INTERVAL_SECONDS;
     // Retries further out than this are left to the poll instead of holding a timer each.
     public static final Duration MAXIMUM_SCHEDULED_WAKE_DELAY = Duration.ofMinutes(10);
     private static final Logger LOGGER = LoggerFactory.getLogger(PipelineStageDispatcher.class);
@@ -49,8 +50,7 @@ public class PipelineStageDispatcher implements SmartLifecycle, StageWakeUps.Lis
             StageConcurrency concurrency, @Qualifier("pipelineStageScheduler") TaskScheduler scheduler,
             @Qualifier("pipelineStageExecutor") Executor executor,
             @Value("${pipeline.stages.interval-seconds:" + DEFAULT_POLL_INTERVAL_SECONDS + "}") long pollIntervalSeconds,
-            @Value("${pipeline.stages.idle-interval-seconds:#{T(org.dariusturcu.backend.pipeline.PipelineStageDispatcher).DEFAULT_IDLE_POLL_INTERVAL_SECONDS}}")
-            long idlePollIntervalSeconds) {
+            @Value(IdleSchedule.IDLE_INTERVAL_EXPRESSION) long idlePollIntervalSeconds) {
         this(worker, engine, wakeUps, concurrency, scheduler, executor, Duration.ofSeconds(pollIntervalSeconds),
                 Duration.ofSeconds(idlePollIntervalSeconds), Clock.systemUTC());
     }
@@ -103,7 +103,8 @@ public class PipelineStageDispatcher implements SmartLifecycle, StageWakeUps.Lis
     void poll() {
         Instant now = clock.instant();
         boolean idle = !lastPollFoundWork && !anySlotBusy();
-        if (idle && lastDatabasePollAt != null && now.isBefore(lastDatabasePollAt.plus(idlePollInterval))) {
+        if (idle && lastDatabasePollAt != null
+                && now.isBefore(IdleSchedule.nextBoundary(lastDatabasePollAt, idlePollInterval))) {
             return;
         }
         lastDatabasePollAt = now;
