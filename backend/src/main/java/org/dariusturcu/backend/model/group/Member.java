@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.model.group;
 
+import org.dariusturcu.backend.scheduling.GroupActivityWakeListener;
 import org.dariusturcu.backend.model.user.User;
 
 import jakarta.persistence.*;
@@ -10,6 +11,7 @@ import java.time.Instant;
 
 // Per-group member identity; unique constraint on user_id enforces one active group per user.
 @Entity
+@EntityListeners(GroupActivityWakeListener.class)
 @Getter
 @Setter
 @Table(name = "members", uniqueConstraints = @UniqueConstraint(columnNames = "user_id"))

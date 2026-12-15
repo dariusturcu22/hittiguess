@@ -628,6 +628,16 @@ public class GroupService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public boolean hasVoiceMembersAwaitingGrace() {
+        return memberRepository.existsInVoiceDisconnected();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasGroups() {
+        return groupRepository.count() > 0;
+    }
+
     public void deleteExpiredGroups() {
         List<Group> expiredGroups = groupRepository.findByExpiresAtBefore(Instant.now());
         groupRepository.deleteAll(expiredGroups);
