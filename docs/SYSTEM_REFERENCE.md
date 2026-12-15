@@ -42,7 +42,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/playlists/{playlistId}/songs` | `PlaylistController`, requires write access to the destination playlist |
 | PATCH | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires write access to every playlist containing the shared song |
 | DELETE | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires `canDelete` |
-| GET | `/api/playlists/{playlistId}/members` | `PlaylistController`, requires `canRead` |
+| GET | `/api/playlists/{playlistId}/members` | `PlaylistController`, owner or member only; a signed-in non-member gets 403 even on a public playlist |
 | PATCH | `/api/playlists/{playlistId}/members/{userId}` | `PlaylistController`, owner only, updates member grants |
 | DELETE | `/api/playlists/{playlistId}/members/{userId}` | `PlaylistController`, owner only, kicks a member |
 | POST | `/api/playlists/{playlistId}/members/{userId}/ban` | `PlaylistController`, owner only, bans a member |
@@ -52,7 +52,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/playlists/public` | `PlaylistController`, authenticated, returns all playlists with `isPublic` true |
 | POST | `/api/playlists/{playlistId}/save` | `PlaylistController`, authenticated, bookmarks a public playlist without creating membership; rejects non-public, own, or already-saved playlists |
 | DELETE | `/api/playlists/{playlistId}/save` | `PlaylistController`, authenticated, removes a saved playlist bookmark |
-| GET | `/api/metadata/song` | `SongMetadataController`, one in-flight request per user plus song-and-import rate limit (10 per minute) |
+| POST | `/api/metadata/song` | `SongMetadataController`, body `{youtubeUrl}` (required, at most 2000 characters), CSRF token required, one in-flight request per user, song-and-import rate limit (10 per minute), and a daily lookup limit per user (`import-quota.daily-song-lookup-limit`, default 100, UTC day, shared count with imports); over the limit returns 429 |
 | GET | `/api/songs/search` | `SongController`, authenticated, required `query` (max 200 chars), searches by artist/title keyword (min 2 chars, literal `%` and `_`) or YouTube link/ID; returns at most 50 songs |
 | GET | `/api/songs/recommended` | `SongController`, authenticated, newest verified catalog songs, paged by `page` (default 0) and `size` (default 20, max 50) |
 | GET | `/api/users/me` | `UserController` |
@@ -128,15 +128,15 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 
 Resolved metadata returns ordered `main_artists` and `featured_artists`, verification status, confidence, year, color, nullable sitelinks, and the submitted upload's nullable duration. A verified duplicate sets `canonical_song_id`; a new result leaves it null. Core exposes `canonicalSongId` to link alternate YouTube IDs without creating another `Song`. Duplicate responses carry the submitted upload's duration and must not overwrite the reused song's primary duration.
 
-`GET /api/metadata/song` saves new `VERIFIED` results to the shared catalog before returning, without creating playlist membership. Successful previews stay reusable for 10 minutes in a per-user/per-video memory cache; unverified previews require explicit submission. Playlist confirmation resolves primary and alternate IDs to the existing `Song` before creating a row and reuses only the cached preview, never an AI lookup inside the add-song transaction. Admin imports use the same verification rules as user submissions.
+`POST /api/metadata/song` saves new `VERIFIED` results to the shared catalog before returning, without creating playlist membership. Successful previews stay reusable for 10 minutes in a per-user/per-video memory cache; unverified previews require explicit submission. Playlist confirmation resolves primary and alternate IDs to the existing `Song` before creating a row and reuses only the cached preview, never an AI lookup inside the add-song transaction. Admin imports use the same verification rules as user submissions.
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/metadata/resolve` | Internal only (`X-Internal-Api-Key`), called by core `SongMetadataService`. Rate-limited at 30 req/min per client address, checked before the API key check |
-| POST | `/metadata/identify` | Internal only (`X-Internal-Api-Key`), fast-tier rate limit (1200 req/min per client address). First pass for one video: YouTube fetch, non-music hard filter, verified-duplicate check, and combined precheck LLM call with content safety. Returns title, artists, and color, a verified duplicate's full answer, or a rejection |
+| POST | `/metadata/resolve` | Internal only (`X-Internal-Api-Key`), called by core `SongMetadataService`. No per-address limit, because every call comes from core, which limits per user |
+| POST | `/metadata/identify` | Internal only (`X-Internal-Api-Key`), fast-tier rate limit (1200 req/min per client address, counted only after the API key check). First pass for one video: YouTube fetch, non-music hard filter, verified-duplicate check, and combined precheck LLM call with content safety. Returns title, artists, and color, a verified duplicate's full answer, or a rejection |
 | POST | `/metadata/date-fast` | Internal only (`X-Internal-Api-Key`), fast-tier rate limit. Body `{title, main_artists}`; resolves a provisional year via MusicBrainz or Wikipedia + LLM extraction, whichever frees up first, falling back to the other lane if empty |
-| POST | `/metadata/playlist-video-ids` | Internal only (`X-Internal-Api-Key`), 30 req/min rate limit, called by core `PlaylistExpansionService`. Body `{playlist_url_or_id}`, crawls YouTube `playlistItems.list` across `nextPageToken`, returns `{video_ids}`. Invalid link/ID returns 400; first-page upstream failure returns 502 |
-| POST | `/metadata/video-info` | Internal only (`X-Internal-Api-Key`), 30 req/min rate limit. Body `{video_ids}`; returns `{videos}` with YouTube title and channel title per ID |
+| POST | `/metadata/playlist-video-ids` | Internal only (`X-Internal-Api-Key`), called by core `PlaylistExpansionService`. Body `{playlist_url_or_id}`, crawls YouTube `playlistItems.list` across `nextPageToken`, returns `{video_ids}`. Invalid link/ID returns 400; first-page upstream failure returns 502 |
+| POST | `/metadata/video-info` | Internal only (`X-Internal-Api-Key`). Body `{video_ids}`; returns `{videos}` with YouTube title and channel title per ID |
 | POST | `/metadata/video-durations` | Internal only (`X-Internal-Api-Key`), fast-tier rate limit. Body `{video_ids}` (1 to 50 IDs); returns `{durations}` mapping ID to seconds or null; 502 on YouTube failure. Called by core `SongDurationRefreshService` |
 | GET | `/health` | Unauthenticated |
 | GET | `/metrics` | Prometheus scrape format via `prometheus-fastapi-instrumentator`, gated by `X-Internal-Api-Key` |

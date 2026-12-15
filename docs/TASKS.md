@@ -105,7 +105,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Add connect and read timeouts to the core to AI client (A-M4)
   - Where: core `config/AiServiceConfig`.
   - Tests: a slow stub server produces a handled error.
-- [ ] Fix audit security finding S-M4 (same as A-M1), details in the local report
+- [x] Fix audit security finding S-M4 (same as A-M1), details in the local report
   - Where: `ai/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
 - [x] Fix audit security finding S-M1, details in the local report
@@ -117,16 +117,16 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Fix audit security finding S-M3, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M5, details in the local report
+- [x] Fix audit security finding S-M5, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M6, details in the local report
+- [x] Fix audit security finding S-M6, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
 - [ ] Fix audit security finding S-M7, details in the local report
   - Where: `.github/workflows`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M8, details in the local report
+- [x] Fix audit security finding S-M8, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
 - [ ] Make a deploy safe for live games (A-M6). Deploy only after the tests pass, and add a switch that refuses new games while a deploy waits
