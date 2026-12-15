@@ -41,7 +41,7 @@ A round is one full pass through the active-player rotation. Every player takes 
 1. The DJ plays the song on the real YouTube page (remote sessions) or the real YouTube app (in-person sessions).
 2. A connected active player has 3 minutes to place a guess before, after, or between cards on their timeline and lock it in. Lock-in plays a sound effect. If the 3-minute deadline expires while connected, the turn skips without marking the player as departed.
 3. The active player's remote audio stream cuts off on lock-in, even if the song is still playing for the DJ.
-4. A 4-second countdown follows lock-in so other players can prepare to bet.
+4. A 4-second countdown follows lock-in so other players can prepare to bet. The result of the placement stays hidden until the reveal.
 5. A 15-second betting window opens. Any player holding a token can bet simultaneously on a gap in the active player's timeline other than the active player's chosen gap. Two bettors cannot share a gap, and a player can bet only once per round. If no player holds a token, this window is skipped. Eligible bettors can vote to skip betting; once every eligible bettor has bet or skipped, the window closes early. An arbitrary member cannot end betting alone. Placing a bet is concurrency-safe: only the first accepted bet on a gap succeeds, and a failed attempt does not spend the player's token.
 6. When the betting window closes, the song reveals automatically with artist, title, and release year. Nobody triggers the reveal manually, including the DJ.
 7. Scoring resolves, and the revealed card stays visible for 6 seconds before the next turn:

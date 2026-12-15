@@ -16,7 +16,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 
 - [ ] Owner: check the database plan and compute use in the database console, and read the hosting bill (A-B1, A-H1). Then decide whether the move to Hetzner still happens. If it does, finish it before the public launch. Check current server prices in the provider console
 - [x] Owner: review and merge PR 410 (S-H4)
-- [ ] Fix audit security finding S-H1, details in the local report
+- [x] Fix audit security finding S-H1, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
 - [ ] Let the database idle when no game or job is active (A-B1). Scheduled jobs wait for in-process signals with a long idle poll, as `PipelineStageDispatcher` does, and the readiness check does not query the database on each probe

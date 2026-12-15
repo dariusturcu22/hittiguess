@@ -152,7 +152,7 @@ GameSession
   │     ├── djPlayerId (fixed or rotating, per group setting)
   │     ├── currentSong
   │     ├── status
-  │     ├── placedPosition, placementCorrect, timelineCardCount, validInsertionSlotCount
+  │     ├── placedPosition, placementCorrect (reveal only), timelineCardCount, validInsertionSlotCount
   │     ├── phase deadlines, guesses[], bets[], betting skip voters
   │     └── guesses[] → Guess (playerId, guessedTitle, guessedArtist, titleCorrect, artistCorrect)
   └── songQueue[]

@@ -1644,3 +1644,11 @@ Why: a 204 answer resolves to "", so the earlier `!== undefined` check read a de
 Decision: `AudioCheckStatusRequest` accepts an optional `captureId` (up to 128 characters) stored on `members.audio_capture_id` and `players.audio_capture_id` (`V60__audio_capture_id.sql`). `startSession` copies `audioCaptureId` from passed members to players. The server ignores `NOT_SHARED` reports whose `captureId` does not match the recorded owner, ignores non-owning `FAILED` reports while `OK`, and ignores delayed `TESTING` reports for an already-`OK` capture. On the frontend, `ActiveSessionWidget` and `useSessionAudioShare` report `NOT_SHARED` only after that tab held capture and lost it, and send a `keepalive` `NOT_SHARED` request on `pagehide` while capturing. `useAudioShareTest` retries retryable failures (HTTP 429, 408, 5xx, and network errors) on `OK` reports with backoff (1s to 8s) until the request succeeds, the server leaves `TESTING`, capture stops, or the check ends.
 
 Why: browser capture streams live in one tab, so opening a second tab or device previously reported `NOT_SHARED` and paused the live game for everyone. Rate-limited `OK` reports after a share test passed previously left the game stuck in `TESTING`.
+
+---
+
+## 2026-12-15 | Placement result is a reveal-only field (S-H1)
+
+Decision: `SessionMapper.toRoundDTO` sets `RoundDTO.placementCorrect` only when the round status is `REVEALED` or `SCORED`. Before that it is null in the `GUESS_LOCKED` event, in later round events, and in `GET /api/sessions/{id}`. The server still stores the value at lock-in and uses it for scoring. `placedPosition` stays public from lock-in because bets target gaps relative to it.
+
+Why: the result is part of the reveal, like the song title, artist, and year. All round payloads go through one mapper, so one rule covers every path.
