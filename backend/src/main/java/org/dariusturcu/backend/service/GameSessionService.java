@@ -1195,6 +1195,12 @@ public class GameSessionService {
         }
     }
 
+    public void leaveGame(Long sessionId, Long userId) {
+        Long groupId = lockAndGetSession(sessionId).getGroupId();
+        leavePlayer(sessionId, userId);
+        groupService.leaveGroupMembershipIfPresent(groupId, userId);
+    }
+
     public void leavePlayer(Long sessionId, Long userId) {
         GameSession session = lockAndGetSession(sessionId);
         Player player = findPlayerByUserId(session, userId);

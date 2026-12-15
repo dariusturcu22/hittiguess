@@ -69,10 +69,10 @@ public class GameSessionController {
         return ResponseEntity.ok(gameSessionService.getCurrentRoundLinkOut(sessionId, currentUserId));
     }
 
-    @Operation(summary = "Leave a running game session, the game continues without the calling player")
+    @Operation(summary = "Leave a running game session and its group in one step, the game continues without the calling player")
     @PostMapping("/{sessionId}/leave")
     public ResponseEntity<Void> leaveSession(@PathVariable Long sessionId) {
-        gameSessionService.leavePlayer(sessionId, SecurityUtils.getCurrentUserId());
+        gameSessionService.leaveGame(sessionId, SecurityUtils.getCurrentUserId());
         return ResponseEntity.noContent().build();
     }
 

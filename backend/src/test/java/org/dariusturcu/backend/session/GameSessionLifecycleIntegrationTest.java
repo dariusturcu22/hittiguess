@@ -551,6 +551,31 @@ class GameSessionLifecycleIntegrationTest {
         assertThat(gameSessionRepository.findById(session.getId())).isPresent();
     }
 
+    @Test
+    void leavingTheGameMarksThePlayerLeftAndRemovesTheirGroupMembership() {
+        GameSession session = startRotatingSession("leave-game", 3);
+        Player bystander = bystanderOf(session, firstRound(session));
+        Long userId = bystander.getUser().getId();
+
+        gameSessionService.leaveGame(session.getId(), userId);
+
+        assertThat(playerRepository.findById(bystander.getId()).orElseThrow().getStatus()).isEqualTo(PlayerStatus.LEFT);
+        assertThat(groupRepository.findById(session.getGroupId()).orElseThrow().getMembers())
+                .noneMatch(member -> member.getUser().getId().equals(userId));
+    }
+
+    @Test
+    void leavingTheGameWhenTooFewPlayersRemainStillRemovesGroupMembership() {
+        GameSession session = startTwoPlayerRotatingSession("leave-game-end");
+        Long userId = session.getPlayers().getFirst().getUser().getId();
+
+        gameSessionService.leaveGame(session.getId(), userId);
+
+        assertThat(gameSessionRepository.findById(session.getId())).isEmpty();
+        assertThat(groupRepository.findById(session.getGroupId()).orElseThrow().getMembers())
+                .noneMatch(member -> member.getUser().getId().equals(userId));
+    }
+
     private void dispatchStoredDeadlinesWithin(Duration horizon) {
         Instant dispatchTime = Instant.now().plus(horizon);
         for (int pass = 0; pass < MAX_DISPATCH_PASSES

@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.model.session;
 
+import org.dariusturcu.backend.difficulty.DifficultyTier;
 import org.dariusturcu.backend.model.group.DjMode;
 
 import java.time.Instant;
@@ -16,5 +17,6 @@ public record GameSessionDTO(
         RoundDTO currentRound,
         Instant pausedAt,
         List<Long> audioRequiredPlayerIds,
-        List<Long> pausedForPlayerIds) {
+        List<Long> pausedForPlayerIds,
+        DifficultyTier difficultyTier) {
 }

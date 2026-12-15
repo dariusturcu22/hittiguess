@@ -442,6 +442,18 @@ public class GroupService {
         leaveMembership(group, member).forEach(eventPublisher::publishEvent);
     }
 
+    public void leaveGroupMembershipIfPresent(Long groupId, Long userId) {
+        Optional<Group> lockedGroup = groupRepository.findByIdForUpdate(groupId);
+        if (lockedGroup.isEmpty()) {
+            return;
+        }
+        Group group = lockedGroup.get();
+        group.getMembers().stream()
+                .filter(member -> member.getUser().getId().equals(userId))
+                .findFirst()
+                .ifPresent(member -> leaveMembership(group, member).forEach(eventPublisher::publishEvent));
+    }
+
     private List<GroupBroadcastEvent> leaveMembership(Group group, Member member) {
         boolean wasAdmin = member.isAdmin();
 

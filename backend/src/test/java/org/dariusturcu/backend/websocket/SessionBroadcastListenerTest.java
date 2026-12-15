@@ -78,7 +78,7 @@ class SessionBroadcastListenerTest {
     @Test
     void theBroadcastBodyCarriesTheSessionSnapshotForTheClientCache() {
         GameSessionDTO snapshot = new GameSessionDTO(SESSION_ID, 4L, SessionStatus.IN_PROGRESS, DjMode.ROTATING, 5, 1,
-                List.of(), null, null, List.of(), List.of());
+                List.of(), null, null, List.of(), List.of(), null);
 
         context.publishEvent(new SessionBroadcastEvent(SessionEventType.SESSION_PAUSED, SESSION_ID, null, snapshot));
 
