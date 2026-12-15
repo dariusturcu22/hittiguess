@@ -47,16 +47,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Exercises copying songs from a source playlist into a target playlist
- * against a real Postgres database, wiring PlaylistImportService together with
- * the access service and the user/playlist services the way a real request
- * would: a full import into an empty target, duplicate skipping, the target
- * write grant and source read grant both enforced, and an empty source.
- *
- * Uses a minimal JPA-only context (JpaTestConfig below) rather than the whole
- * BackendApplication: this project's OAuth2 client and AI-service RestClient
- * beans both build a java.net.http.HttpClient, which this sandbox's JDK can't
- * construct (a platform loopback-socket limitation, unrelated to this test).
+ * Exercises PlaylistImportService against Postgres using a minimal JPA context.
  */
 @Testcontainers
 @SpringBootTest(classes = PlaylistImportIntegrationTest.JpaTestConfig.class)

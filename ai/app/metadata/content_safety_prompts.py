@@ -14,11 +14,7 @@ def build_precheck_prompt(
     category_id: str,
     duration_seconds: int | None,
 ) -> str:
-    """One combined prompt covering everything a submission needs before any
-    structured source is queried: title/artist extraction, a display color,
-    a prompt-injection check, and song/compilation classification. These
-    were three separate LLM calls; merging them into one is a direct cost
-    cut, run once per submission regardless of route."""
+    """Build the combined precheck prompt for extraction, color, injection, and classification."""
     duration_line = f"{duration_seconds} seconds" if duration_seconds is not None else "unknown"
     return "\n".join(
         [

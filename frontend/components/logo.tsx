@@ -39,14 +39,10 @@ export const LogoBars = ({
   colorClassName = "bg-[#499f36] dark:bg-[#a6e3a1]",
   containerClassName = "h-6",
 }: LogoBarsProps = {}) => {
-  // Randomized once after mount so server and client render identically;
-  // every mount gets its own organic rhythm instead of a fixed loop.
   const [bars, setBars] = useState<WaveformBar[]>(STATIC_BARS);
 
   useEffect(() => {
-    // Math.random() must not run during the server render, or the client's first render
-    // mismatches it and React discards the mismatched markup; this effect is the only place
-    // safe to call it, not a synchronization step the lint rule's generic advice applies to.
+    // Randomize after mount to avoid SSR hydration mismatch.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setBars(randomWaveformBars());
   }, []);
@@ -70,9 +66,6 @@ export const LogoBars = ({
 };
 
 type LogoIconProps = {
-  // "lg" matches the 26px wordmark the auth and join-invite card mockups
-  // use for the logo at the top of a centered card; "default" is the 18px
-  // size used in page headers and rails.
   size?: "default" | "lg";
 };
 

@@ -93,18 +93,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Exercises the full game-session lifecycle against a real Postgres instance: session
- * init off a group's settings, roster snapshot, round-by-round play through win
- * condition, results export, and the purge that hands control back to the group. Also
- * covers auto-abandon and the disconnect/turn-timeout/no-restore-on-reconnect sequence.
- *
- * The TaskScheduler bean in this context fires every scheduled effect immediately rather
- * than waiting out its real delay (see ImmediateTaskScheduler below): this is the "test
- * TaskScheduler that fires immediately" case the batch's timer design calls for, proving
- * the real scheduling wiring works without a multi-second real wait per round. The betting
- * concurrency test lives in a separate, non-transactional test class instead, since it
- * needs a round's BETTING state actually committed and visible to other real connections
- * before racing concurrent bets against it.
+ * Exercises session lifecycle, results export, purge, and disconnect timers against
+ * Postgres using an immediate TaskScheduler.
  */
 @Testcontainers
 @SpringBootTest(classes = GameSessionLifecycleIntegrationTest.JpaTestConfig.class)
@@ -311,9 +301,6 @@ class GameSessionLifecycleIntegrationTest {
                 new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null, null));
     }
 
-    // Every song this test adds has a distinct release year, so the correct placement for a
-    // round's song is the timeline slot after every card whose year is smaller, whatever order
-    // the shuffled queue hands the songs out in.
     private Song persistSong(Playlist playlist, User addedBy, int releaseYear, String title) {
         Song song = new Song();
         song.setTitle(title);
@@ -386,8 +373,6 @@ class GameSessionLifecycleIntegrationTest {
         assertThat(results).isPresent();
         assertThat(results.get().cardCountRanking()).hasSize(2);
         assertThat(results.get().cardCountRanking().get(0).cardCount()).isEqualTo(minimumWinConditionCardCount);
-        // Both players place correctly every turn, so both reach the win condition in the
-        // same round; the round plays out and they share first place.
         assertThat(results.get().cardCountRanking()).allSatisfy(ranked -> {
             assertThat(ranked.cardCount()).isEqualTo(minimumWinConditionCardCount);
             assertThat(ranked.rank()).isEqualTo(1);
@@ -428,11 +413,7 @@ class GameSessionLifecycleIntegrationTest {
 
     @Test
     void autoAbandonPurgesTheSessionWithNoResultsWhenEveryPlayerDisconnects() {
-        // Three players, and the round's active player disconnects last: under this
-        // test's immediate-fire scheduler, disconnecting the active player also triggers
-        // an immediate turn timeout, which reassigns the active-player role among the
-        // two players still connected rather than ending the session outright. Only once
-        // every player has actually disconnected does the auto-abandon check fire.
+        // Active player disconnects last so immediate turn timeout reassigns before auto-abandon fires.
         GameSession session = startRotatingSession("auto-abandon", 3);
         Long groupId = session.getGroupId();
         Long sessionId = session.getId();
@@ -443,8 +424,6 @@ class GameSessionLifecycleIntegrationTest {
                 .sorted(java.util.Comparator.comparing(userId -> userId.equals(activeUserId)))
                 .toList();
         for (Long userId : playerUserIds) {
-            // The immediate-fire scheduler runs the auto-abandon check the instant the
-            // last connected player drops, rather than after a real 10-minute wait.
             gameSessionService.disconnectPlayer(sessionId, userId);
         }
 
@@ -455,15 +434,12 @@ class GameSessionLifecycleIntegrationTest {
 
     @Test
     void aDisconnectedActivePlayerIsAutoSkippedAndMarkedLeftAndAReconnectDoesNotRestoreThem() {
-        // Three players, not two: after the active player is marked Left, at least two
-        // players must remain for the round to advance rather than ending the session.
+        // Uses three players so two remain after timeout and the session advances instead of ending.
         GameSession session = startRotatingSession("disconnect-timeout", 3);
         Player activePlayer = firstRound(session).getActivePlayer();
         Long sessionId = session.getId();
         Long activeUserId = activePlayer.getUser().getId();
 
-        // The immediate-fire scheduler runs the 90-second turn-timeout effect the instant
-        // the active player disconnects, rather than after a real 90-second wait.
         gameSessionService.disconnectPlayer(sessionId, activeUserId);
 
         Player afterTimeout = playerRepository.findById(activePlayer.getId()).orElseThrow();
@@ -481,8 +457,6 @@ class GameSessionLifecycleIntegrationTest {
         Round round = firstRound(session);
         Player dj = round.getDjPlayer();
 
-        // The immediate-fire scheduler runs the DJ disconnect grace timer the instant
-        // the DJ disconnects, rather than after a real 10-second wait.
         gameSessionService.disconnectPlayer(session.getId(), dj.getUser().getId());
 
         Player afterDisconnect = playerRepository.findById(dj.getId()).orElseThrow();

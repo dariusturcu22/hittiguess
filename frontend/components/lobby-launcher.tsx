@@ -33,8 +33,6 @@ interface LobbyLauncherProps {
   onClose: () => void;
 }
 
-// The play button's menu for a player not in a group yet: start a new lobby, or type
-// the four-letter code another lobby shows.
 export function LobbyLauncher({ isCreating, isJoining, joinError, onCreate, onJoin, onClose }: LobbyLauncherProps) {
   const [joinCode, setJoinCode] = React.useState("");
   const isCodeComplete = joinCode.length === JOIN_CODE_LENGTH;

@@ -3,16 +3,11 @@ import re
 import unicodedata
 from urllib.parse import parse_qs, quote, urlsplit
 
-# MusicBrainz, Wikidata, and Wikipedia all require a descriptive User-Agent
-# identifying the application and a contact point; an unidentified or
-# generic one risks a block. Wikidata and Wikipedia are the same Wikimedia
-# infrastructure and share this same policy.
+# MusicBrainz and Wikimedia require a descriptive User-Agent with contact details.
 METADATA_SOURCE_USER_AGENT = "hittiguess/0.1 (+https://hittiguess.com; contact@hittiguess.com)"
 
 YOUTUBE_ID_PATTERN = re.compile(r"^[a-zA-Z0-9_-]{11}$")
-# Bare feat/ft markers match lowercase only: a capitalized "Ft." is a place-name
-# abbreviation (Ft. Lauderdale), while the genuine trailing marker is lowercase.
-# Parenthesized markers match either case.
+# Bare feat/ft markers match lowercase only so capitalized abbreviations are not stripped.
 FEATURED_ARTIST_SUFFIX_PATTERN = re.compile(
     r"\s*(?:\(\b(?:feat|ft)\b\.?\s+[^)]*\)|(?-i:\bfeat\b\.?\s+.*|\bft\b\.?\s+.*))$",
     re.IGNORECASE,
@@ -122,9 +117,7 @@ def extract_youtube_video_id(url: str | None) -> str | None:
 
 
 def extract_youtube_playlist_id(url_or_id: str | None) -> str | None:
-    """Accepts either a bare playlist id or a full YouTube URL carrying a
-    ?list=/&list= query parameter. A plain video URL with no list parameter
-    (or any other non-matching input) returns None rather than guessing."""
+    """Extract a playlist id from a bare id or a YouTube URL with a list parameter."""
     if not url_or_id:
         return None
 
@@ -180,7 +173,7 @@ def clean_youtube_text(text: str | None) -> str:
 
 
 def strip_featured_artist_suffix(title: str) -> str:
-    """Removes a trailing featured-artist annotation from a source query."""
+    """Remove a trailing featured-artist annotation from a source query."""
     return FEATURED_ARTIST_SUFFIX_PATTERN.sub("", title).strip()
 
 
@@ -219,9 +212,7 @@ def build_youtube_playlist_items_api_url(
 
 
 def parse_iso8601_duration_seconds(duration: str | None) -> int | None:
-    """Converts YouTube's contentDetails.duration (ISO 8601, for example
-    "PT3M52S") to whole seconds. Returns None when the value is missing or
-    not in the hours/minutes/seconds form YouTube uses for video length."""
+    """Convert an ISO 8601 YouTube duration string to whole seconds, or return None."""
     if not duration:
         return None
 
@@ -236,8 +227,7 @@ def parse_iso8601_duration_seconds(duration: str | None) -> int | None:
 
 
 def normalize_name(value: str | None) -> str:
-    """Lowercases a name, removes accents, and turns punctuation into spaces so
-    stylized and plain spellings compare as the same words."""
+    """Lowercase text, strip accents, and replace punctuation with spaces."""
     decomposed = unicodedata.normalize("NFKD", value or "")
     without_diacritics = "".join(character for character in decomposed if not unicodedata.combining(character))
     without_punctuation = re.sub(r"[\W_]+", " ", without_diacritics)
@@ -249,8 +239,7 @@ def to_artist_list(artists: list[str]) -> list[str]:
 
 
 def contains_name(text: str | None, name: str | None) -> bool:
-    """Whether the normalized name appears in the normalized text as whole words, so a
-    short name never matches inside a longer word."""
+    """Check whether the normalized name appears in the normalized text as whole words."""
     normalized_name = normalize_name(name)
     if not normalized_name:
         return False

@@ -43,16 +43,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Exercises the full playlist membership lifecycle against a real Postgres
- * database, wiring PlaylistService and UserService together the way a real
- * request would, rather than mocking the collaborators between them: join
- * with a custom identity, a revoked grant blocking the action it gates, kick
- * allowing a rejoin, and ban blocking one.
- *
- * Uses a minimal JPA-only context (JpaTestConfig below) rather than the whole
- * BackendApplication: this project's OAuth2 client and AI-service RestClient
- * beans both build a java.net.http.HttpClient, which this sandbox's JDK can't
- * construct (a platform loopback-socket limitation, unrelated to this test).
+ * Exercises playlist membership lifecycle (join, grants, kick, ban) against Postgres
+ * using a minimal JPA context.
  */
 @Testcontainers
 @SpringBootTest(classes = PlaylistMembershipLifecycleIntegrationTest.JpaTestConfig.class)

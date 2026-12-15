@@ -1,20 +1,10 @@
-"""Prompt builders for story 18's lock-or-LLM verification pipeline.
-
-Adapted from ai/spikes/combo_prompts.py's validated implementations.
-Two separate builders for two distinct LLM jobs: Wikipedia extraction
-(reading comprehension over prose, runs on DeepSeek-V4-Flash) and
-four-source reconciliation (structured candidate judgment, runs on
-gpt-5-nano). Keeping them separate reflects the spike's finding that
-one model isn't uniformly best at both tasks.
-"""
+"""Prompt builders for Wikipedia year extraction and four-source reconciliation."""
 
 _SHARED_TASK_INSTRUCTIONS = (
     "The response fields are enforced by a JSON schema, do not describe the JSON shape yourself."
 )
 
-# Without this rule, a reconciliation model can pick whichever single
-# candidate's title most literally matches the song instead of the
-# earliest year across that source's own full candidate list.
+# Prevent picking a literal title match over the earliest year in a source's list.
 _EARLIEST_CANDIDATE_PER_SOURCE_RULE = (
     "- within a single source's own candidate list, that source's answer is the EARLIEST year among "
     "ALL of its candidates, not just whichever one candidate's title happens to match the song title "
@@ -22,8 +12,7 @@ _EARLIEST_CANDIDATE_PER_SOURCE_RULE = (
     "its true original is the earliest one, scan the whole list before deciding what that source says"
 )
 
-# A reconciliation model can carry an unstated prior toward trusting one
-# source as inherently more authoritative than the others.
+# Prevent favoring one source over others by reputation.
 _NO_SOURCE_AUTHORITY_BIAS_RULE = (
     "- do not treat any one source, including MusicBrainz, as inherently more authoritative than the "
     "others by default, weigh how many candidates within and across sources actually agree on a year, "
@@ -76,24 +65,14 @@ def _format_wikidata_section(candidates: list[dict]) -> str:
 
 
 def _format_wikipedia_extraction_section(extracted_year: int | None, confidence: str | None) -> str:
-    """Wikipedia's contribution to reconciliation is a pre-extracted year,
-    not raw article prose: the extraction step (reading comprehension) is
-    kept separate from the reconciliation step, matching how every other
-    source is reduced to a candidate year before reconciliation sees it."""
+    """Format the pre-extracted Wikipedia year for the reconciliation prompt."""
     if extracted_year is None:
         return "=== WIKIPEDIA (extracted year) ===\n(no year could be extracted from the article)"
     return f"=== WIKIPEDIA (extracted year) ===\n  - {extracted_year} (extraction confidence: {confidence})"
 
 
 def build_wikipedia_extraction_prompt(title: str, artist: str, entries: list[dict]) -> str:
-    """Tests reading comprehension over Wikipedia article prose. Answer is
-    based solely on what the text states, not the model's memorized knowledge,
-    since the extraction task is to test whether the article itself states
-    the year, not to recall it from training.
-
-    entries is a list of 0-2 dicts (one per "track"/"album" query) carrying
-    the article's lead-section prose, matching the track+album comparison
-    every other source already does."""
+    """Build the prompt that extracts a release year from Wikipedia lead-section entries."""
     if not entries:
         sections = "=== WIKIPEDIA ===\n(no article extract available)"
     else:

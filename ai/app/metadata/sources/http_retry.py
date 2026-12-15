@@ -14,9 +14,7 @@ MAX_RETRY_AFTER_SECONDS = 60.0
 
 
 def parse_retry_after_seconds(retry_after_header: str | None) -> float | None:
-    """Seconds to wait per a Retry-After header, which is either delta-seconds
-    or an HTTP-date. Returns None when absent or unparseable. The result is
-    never negative and never exceeds MAX_RETRY_AFTER_SECONDS."""
+    """Parse a Retry-After delta-seconds or HTTP-date header, clamped to MAX_RETRY_AFTER_SECONDS."""
     if not retry_after_header:
         return None
     try:
@@ -45,16 +43,7 @@ def get_with_backoff(
     base_delay_seconds: float = DEFAULT_BASE_DELAY_SECONDS,
     on_retry: Callable[[], None] | None = None,
 ) -> httpx.Response:
-    """GET with retry/backoff on rate-limit responses (429/503) and transport
-    failures, honoring a Retry-After header (delta-seconds or HTTP-date,
-    capped at MAX_RETRY_AFTER_SECONDS) when the server sends one and backing
-    off exponentially otherwise. No wait follows the final attempt, and the
-    error raised is the one from that final attempt. Pass an httpx.Client to
-    reuse an existing session (for example, one already holding an
-    authenticated login's cookies) instead of a one-off anonymous request.
-    on_retry, if given, is called once per failed attempt, so a caller pacing
-    its own request rate can react to real observed failures instead of a
-    fixed guess."""
+    """Perform a GET with exponential backoff and Retry-After handling on 429/503 or transport errors."""
     requester = client.get if client is not None else httpx.get
     last_failure: httpx.TransportError | httpx.Response | None = None
 

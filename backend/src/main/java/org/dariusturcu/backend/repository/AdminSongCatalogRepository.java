@@ -19,13 +19,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The admin song catalog: every song plus every admin-seeded backlog item that has no song yet,
- * in one result set ordered newest first. Search narrows songs by title or artist substring
- * (case-insensitive, served by the trigram indexes) or exact YouTube ID, and backlog items by
- * exact YouTube ID. The status CASE expressions mirror CatalogSongRules. A stored release year
- * of 0 means no year was resolved and comes back null.
- */
+/** Admin catalog query over songs and unlinked backlog items; release year 0 maps to null. */
 @Repository
 public class AdminSongCatalogRepository {
 

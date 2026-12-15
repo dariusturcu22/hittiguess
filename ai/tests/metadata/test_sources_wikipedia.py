@@ -29,8 +29,7 @@ def test_select_best_page_falls_back_to_top_result_when_no_title_match():
 
 
 def test_select_best_page_avoids_bare_artist_page_when_an_alternative_exists():
-    # An eponymous song's title-matching filter can also catch the band's own bare
-    # artist page ("Genesis" the artist matches a "Genesis" song title search).
+    # Avoid picking a bare artist page when a disambiguated alternative exists for an eponymous song.
     results = [
         {"title": "Genesis"},
         {"title": "Genesis (disambiguation)"},

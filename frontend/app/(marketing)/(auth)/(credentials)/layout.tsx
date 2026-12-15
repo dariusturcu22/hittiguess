@@ -7,12 +7,7 @@ import { LogoIcon } from "@/components/logo";
 import { AuthPageBackground } from "@/components/auth-page-background";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-// Login and register share one card shell (logo, tab switcher, then
-// whichever page's own form) so the tab switcher survives client-side
-// navigation between the two routes and can animate its active pill,
-// instead of remounting from scratch as a static class swap on every
-// navigation. See docs/design/source/LoginDark.dc.html and
-// RegisterDark.dc.html's shared .authcard/.toggle-wrap structure.
+// Shared card shell keeps the tab switcher mounted across login and register transitions.
 export default function CredentialsAuthLayout({
   children,
 }: {

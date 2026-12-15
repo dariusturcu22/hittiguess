@@ -8,19 +8,13 @@ import { NOT_SHARED_STATUS, OK_STATUS, type ReportableAudioShareStatus } from "@
 
 export interface SessionAudioShareOptions {
   sessionId: number;
-  // The game needs this player's share: every remaining player in a rotating game who can
-  // share, only the DJ in a fixed one.
   isRequiredSharer: boolean;
-  // The player's share as the server last recorded it.
   audioStatus: string | undefined;
-  // The game is paused waiting for this player's new share.
   isPausedForCurrentPlayer: boolean;
   hasSessionEnded: boolean;
 }
 
-// Watches the share a required DJ started on the audio check. When it is gone, because
-// the share bar's Stop was clicked, the shared screen closed, or the page was reloaded,
-// the server is told, which pauses the game; the re-share and re-test then run here.
+// Reports lost DJ audio shares to pause the game and handles re-sharing inline.
 export function useSessionAudioShare({ sessionId, isRequiredSharer, audioStatus, isPausedForCurrentPlayer, hasSessionEnded }: SessionAudioShareOptions): AudioShareTest {
   const { mutate: reportAudioStatus } = useReportAudioStatus();
   const reportStatus = useCallback((status: ReportableAudioShareStatus) => {

@@ -38,9 +38,7 @@ SECRET_QUERY_PARAMETER_PATTERN = re.compile(
 
 
 def redact_secrets(text: str) -> str:
-    """Blanks the value of credential-bearing query parameters. The HTTP client logs
-    every request URL, and some external APIs (YouTube) take their key in the query
-    string, so without this a key lands in plain text in every log sink."""
+    """Mask credential-bearing query parameters in log output."""
     return SECRET_QUERY_PARAMETER_PATTERN.sub(rf"\g<prefix>{REDACTED_VALUE}", text)
 
 
@@ -55,11 +53,7 @@ class SecretRedactionFilter(logging.Filter):
 
 
 class JsonLineFormatter(logging.Formatter):
-    """Renders each log record as a single-line JSON object, the shape a
-    Loki/Promtail pipeline expects to scrape, without requiring a live Loki
-    endpoint to produce or test it. Includes the current request's correlation
-    id and OpenTelemetry trace/span id when either is available, so one user
-    action can be traced across this service's and the core service's logs."""
+    """Format log records as single-line JSON with request and trace correlation ids."""
 
     def format(self, record: logging.LogRecord) -> str:
         log_entry: dict[str, str] = {
@@ -85,11 +79,7 @@ class JsonLineFormatter(logging.Formatter):
 
 
 def configure_logging(level: int = logging.INFO) -> None:
-    """Every log record always goes to stdout as JSON, independent of whether
-    OTLP export is configured. A second handler ships the same records over
-    OTLP once otel_exporter_otlp_endpoint points at a real collector or
-    Grafana Cloud's OTLP gateway; until then this stays a safe no-op beyond
-    the stdout output, the same pattern setup_tracing uses for spans."""
+    """Configure JSON stdout logging and optional OTLP log export on the 'app' logger."""
     stdout_handler = logging.StreamHandler(sys.stdout)
     stdout_handler.setFormatter(JsonLineFormatter())
 
@@ -108,10 +98,7 @@ def configure_logging(level: int = logging.INFO) -> None:
         )
         logger_provider.add_log_record_processor(BatchLogRecordProcessor(exporter))
 
-        # Attached to the "app" logger, not the root logger: the exporter's own
-        # HTTP calls log through urllib3, which sits outside this namespace.
-        # Attaching to root would capture those transport logs too, triggering
-        # another export on every export, an unbounded feedback loop.
+        # Attach to "app" rather than root to avoid exporting the OTLP exporter's own urllib3 logs.
         otlp_handler = LoggingHandler(level=logging.NOTSET, logger_provider=logger_provider)
         otlp_handler.addFilter(SecretRedactionFilter())
         logging.getLogger("app").addHandler(otlp_handler)

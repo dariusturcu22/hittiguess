@@ -7,10 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import tools.jackson.databind.ObjectMapper;
 
-// Forwards every SessionBroadcastEvent GameSessionService publishes onto the matching
-// STOMP topic, the session-side counterpart to GroupBroadcastListener. Logs a structured
-// line per event on the same two-field shape GroupBroadcastListener already established
-// (type, id), so both timelines can be correlated the same way.
+// Forwards SessionBroadcastEvent payloads to session STOMP topics.
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -19,9 +16,7 @@ public class SessionBroadcastListener {
     private final SimpMessagingTemplate messagingTemplate;
     private final ObjectMapper objectMapper;
 
-    // After commit, not immediately: every client refetches state as soon as an event
-    // arrives, and a broadcast sent mid-transaction lets that refetch read the state
-    // from before the change. Publishers outside a transaction still broadcast at once.
+    // Runs after commit so client refetches observe committed state.
     @TransactionalEventListener(fallbackExecution = true)
     public void onSessionBroadcastEvent(SessionBroadcastEvent event) {
         Long sessionId = event.sessionId();

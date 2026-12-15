@@ -5,15 +5,11 @@ import { cn } from "@/lib/utils";
 
 const MOSAIC_TILE_COUNT = 4;
 
-// YouTube thumbnails bake letterbox bars into the image pixels, which
-// object-cover cannot trim. Over-zooming inside each tile's own
-// overflow-hidden boundary pushes the crop past the bars.
+// Zoom past baked-in YouTube thumbnail letterbox bars.
 const THUMBNAIL_ZOOM_CLASSES = "scale-[1.6]";
 
 interface PlaylistCoverMosaicProps {
-  /** Up to 4 YouTube ids, first-in-playlist first. Fewer than 4 (including
-   * none) falls back to a placeholder tile for the remaining slots, rather
-   * than inventing a color for songs that aren't there. */
+  /** Up to 4 YouTube IDs in playlist order; empty slots render placeholders. */
   previewYoutubeIds: string[];
   /** A custom uploaded cover, shown instead of the mosaic while it loads. */
   customCoverUrl?: string;

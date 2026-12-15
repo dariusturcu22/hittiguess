@@ -21,13 +21,7 @@ public interface RoundRepository extends JpaRepository<Round, Long> {
     @Query("select round.session.id from Round round where round.id = :roundId")
     Optional<Long> findSessionIdById(@Param("roundId") Long roundId);
 
-    // Per-song aggregate placement outcome across every scored round: the count of scored
-    // rounds and, of those, the count whose placement was correct. Only rounds that reached
-    // a resolved placement are counted (placedPosition and placementCorrect are null until
-    // the active player locks in), so a song's correct-placement fraction reflects real
-    // outcomes rather than in-flight rounds. Restricting to a caller-supplied set of song ids
-    // keeps the aggregate scoped to the candidate catalog being scored rather than the whole
-    // rounds table.
+    // Aggregates resolved-round placement counts per song (ignores in-flight rounds).
     @Query("""
             select new org.dariusturcu.backend.difficulty.SongPlacementStats(
                 round.song.id,

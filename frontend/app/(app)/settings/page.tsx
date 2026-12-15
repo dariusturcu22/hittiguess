@@ -88,7 +88,6 @@ export default function AccountSettingsPage() {
   const [deleteConfirmationInput, setDeleteConfirmationInput] = React.useState("");
   const [deleteErrorMessage, setDeleteErrorMessage] = React.useState<string | null>(null);
 
-  // Two-Factor Authentication state
   const isTwoFactorEnabled = Boolean(currentUser?.twoFactorEnabled);
   const [isSettingUp2fa, setIsSettingUp2fa] = React.useState(false);
   const [setupData, setSetupData] = React.useState<TwoFactorSetupResponse | null>(null);
@@ -357,7 +356,6 @@ export default function AccountSettingsPage() {
         </p>
       </div>
 
-      {/* Section 1: Profile & Credentials */}
       <section
         className="rounded-[18px] border-[3px] border-border-strong bg-card p-7 shadow-md"
         aria-label="Account information"
@@ -443,7 +441,6 @@ export default function AccountSettingsPage() {
         </form>
       </section>
 
-      {/* Section 2: Two-Factor Authentication */}
       <section
         className="rounded-[18px] border-[3px] border-border-strong bg-card p-7 shadow-md"
         aria-label="Two-factor authentication"
@@ -466,7 +463,6 @@ export default function AccountSettingsPage() {
           </span>
         </div>
 
-        {/* When backup codes were just generated after setup confirmation */}
         {backupCodes && (
           <div className="mt-6 space-y-4 rounded-xl border-2 border-primary/40 bg-primary/10 p-5">
             <div className="flex items-center gap-2 font-display text-sm text-primary">
@@ -514,7 +510,6 @@ export default function AccountSettingsPage() {
           </div>
         )}
 
-        {/* When user is actively setting up 2FA */}
         {!backupCodes && isSettingUp2fa && setupData && (
           <div className="mt-6 space-y-5 rounded-xl border-2 border-border-strong bg-background/50 p-5">
             <h3 className="font-display text-sm text-foreground">Set up authenticator</h3>
@@ -611,7 +606,6 @@ export default function AccountSettingsPage() {
           </div>
         )}
 
-        {/* When not setting up and not showing new backup codes */}
         {!backupCodes && !isSettingUp2fa && (
           <div className="mt-5">
             {isTwoFactorEnabled ? (
@@ -642,7 +636,6 @@ export default function AccountSettingsPage() {
           </div>
         )}
 
-        {/* Disable Two-Factor Dialog */}
         <AlertDialog open={isDisableDialogOpen} onOpenChange={setIsDisableDialogOpen}>
           <AlertDialogContent className="max-w-[480px] rounded-[18px] border-[3px] border-border-strong bg-card p-6 shadow-xl">
             <AlertDialogHeader>
@@ -712,7 +705,6 @@ export default function AccountSettingsPage() {
         </AlertDialog>
       </section>
 
-      {/* Section 3: Personal Data Export */}
       <section
         className="rounded-[18px] border-[3px] border-border-strong bg-card p-7 shadow-md"
         aria-label="Personal data export"
@@ -739,7 +731,6 @@ export default function AccountSettingsPage() {
         </button>
       </section>
 
-      {/* Section 4: Danger Zone */}
       <section
         className="rounded-[18px] border-[3px] border-destructive bg-card p-7 shadow-md"
         aria-label="Delete account"
@@ -763,7 +754,6 @@ export default function AccountSettingsPage() {
         </button>
       </section>
 
-      {/* Delete Confirmation Alert Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent className="max-w-[480px] rounded-[18px] border-[3px] border-border-strong bg-card p-6 shadow-xl">
           <AlertDialogHeader>

@@ -47,12 +47,7 @@ public class CookieUtil {
         return createCookie(token, maxAgeSeconds, "refresh_token", "/auth/refresh");
     }
 
-    // refresh_token itself is scoped to /auth/refresh so it's only ever sent
-    // where it's needed, which also keeps it invisible to Next.js's proxy
-    // middleware on ordinary route requests. This cookie mirrors the
-    // refresh token's lifetime at Path=/ purely so the middleware has
-    // something to check for an active session; it carries no credential
-    // value of its own.
+    // Path=/ session indicator mirroring refresh_token lifetime without carrying credentials.
     public ResponseCookie createSessionHintCookie(long maxAgeSeconds) {
         return createCookie(SESSION_HINT_COOKIE_VALUE, maxAgeSeconds, SESSION_HINT_COOKIE_NAME, "/");
     }

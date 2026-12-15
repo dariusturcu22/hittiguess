@@ -10,9 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-// Fills songs.normalized_key for rows saved before V52 or after a migration resets the column
-// because the normalization changed. Only rows without a key are read, so a normal startup
-// costs one empty query.
+// Backfills songs.normalized_key on startup for rows missing one.
 @Component
 @Slf4j
 public class SongNormalizedKeyBackfill implements ApplicationRunner {

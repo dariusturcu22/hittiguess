@@ -1,6 +1,4 @@
-// Validates a post-login redirect target from a query param: same-origin
-// absolute paths only, so a crafted link can never bounce a user off-site.
-// Browsers strip tabs and newlines from URLs, so "/\t/host" would become "//host".
+// Same-origin relative paths only; control characters are blocked because browsers strip tabs/newlines before parsing.
 const CONTROL_CHARACTER = /[\u0000-\u001F\u007F]/;
 
 export function safeReturnToPath(value: string | null): string | null {

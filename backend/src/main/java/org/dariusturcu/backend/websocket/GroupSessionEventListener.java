@@ -14,10 +14,7 @@ import org.springframework.web.socket.messaging.SessionSubscribeEvent;
 import java.security.Principal;
 import java.util.Optional;
 
-// Registers a socket session against its group on subscribe, and uses that registration
-// to flip the right member's isConnected flag false on disconnect. This is the group-side
-// half of story 11's disconnect handling only: no in-session Player exists yet, story 10
-// owns that half once its session model lands.
+// Tracks group socket subscriptions and updates member connection status on disconnect.
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -48,8 +45,7 @@ public class GroupSessionEventListener {
         try {
             groupService.disconnectMember(groupId, userId);
         } catch (RuntimeException exception) {
-            // The member may already be gone (explicit leave, group deleted) by the time
-            // the socket disconnect arrives; there is nothing left to flip in that case.
+            // Member may have already left or the group may be deleted.
             log.debug("Disconnect cleanup skipped for group {} user {}: {}", groupId, userId, exception.getMessage());
         }
     }
@@ -58,8 +54,7 @@ public class GroupSessionEventListener {
         try {
             groupService.reconnectMember(groupId, userId);
         } catch (RuntimeException exception) {
-            // The member may have left before their subscribe event was processed; there
-            // is nothing left to flip in that case.
+            // Member may have left before the subscribe event was processed.
             log.debug("Reconnect skipped for group {} user {}: {}", groupId, userId, exception.getMessage());
         }
     }

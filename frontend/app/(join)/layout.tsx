@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 
-// Invite links render standalone: logged-out visitors must reach the join
-// prompt without a session, so these routes sit outside the (app) group and
-// its sidebar, voice, and session widget shell.
+// Standalone layout so logged-out visitors can open invite links without the app shell.
 export const metadata: Metadata = {
   robots: {
     index: false,

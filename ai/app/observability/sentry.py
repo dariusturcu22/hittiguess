@@ -6,9 +6,7 @@ from app.config import settings
 
 
 def init_sentry() -> None:
-    """No-op until a real DSN is configured, matching the Sentry SDK's own
-    behavior when sentry_sdk.init() is never called: every capture_* call
-    becomes a silent no-op instead of raising."""
+    """Initialize Sentry when a DSN is configured; otherwise leave capture calls as no-ops."""
     if not settings.sentry_dsn:
         return
 

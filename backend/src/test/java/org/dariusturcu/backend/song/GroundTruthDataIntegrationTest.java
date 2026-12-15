@@ -37,14 +37,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Proves the ground-truth path returns verified songs only, in a triple shape
- * with no YouTube-sourced fields, with working page boundaries, against a real
- * Postgres instance with the real Flyway migrations applied.
- *
- * Uses a minimal JPA-only context (JpaTestConfig below) rather than the whole
- * BackendApplication: this project's OAuth2 client and AI-service RestClient
- * beans both build a java.net.http.HttpClient, which this sandbox's JDK can't
- * construct (a platform loopback-socket limitation, unrelated to this test).
+ * Verifies ground-truth reads return verified songs without YouTube fields and honor paging,
+ * using a minimal JPA context against Postgres.
  */
 @Testcontainers
 @SpringBootTest(classes = GroundTruthDataIntegrationTest.JpaTestConfig.class)

@@ -79,27 +79,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Exercises the real STOMP message-broker wiring this story adds, end to end:
- * subscription tracking, group-event broadcast, and disconnect handling, all through the
- * actual Spring beans involved (GroupSessionEventListener, GroupBroadcastListener,
- * GroupService, the real simple broker's own subscription registry), backed by a real
- * Postgres Testcontainer.
- *
- * Driven at the message-channel level (clientInboundChannel) and by publishing the
- * SessionSubscribeEvent/SessionDisconnectEvent the WebSocket transport layer would
- * normally publish, rather than through a real network socket: this sandbox's JDK cannot
- * open even a loopback TCP connection (embedded Tomcat's NIO selector fails with "Unable
- * to establish loopback connection" under both the modern and the classic Windows
- * selector provider), the same class of constraint GroupLifecycleIntegrationTest already
- * works around for java.net.http.HttpClient.
- *
- * Correctness is asserted against the simple broker's own SubscriptionRegistry (which
- * session is subscribed to which destination right now) rather than by capturing frames
- * off clientOutboundChannel: actual frame delivery to a client also passes through
- * SubProtocolWebSocketHandler, which requires a live WebSocketSession this sandbox cannot
- * create. The subscription registry is what determines delivery in production; asserting
- * against it directly proves the guarantee (no stale or duplicate subscription across a
- * reconnect) without depending on that transport-facing code.
+ * Exercises STOMP subscription tracking, group broadcasts, and disconnect handling over
+ * clientInboundChannel and SubscriptionRegistry because this JDK cannot open loopback sockets.
  */
 @Testcontainers
 @SpringBootTest(
@@ -107,13 +88,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         classes = GroupWebSocketIntegrationTest.WebSocketTestConfig.class)
 class GroupWebSocketIntegrationTest {
 
-    // WebSocketConfig, StompAuthenticationChannelInterceptor, and the two event
-    // listeners are @Import-ed rather than built through @Bean factory methods:
-    // WebSocketConfig's @EnableWebSocketMessageBroker only gets processed (registering
-    // the STOMP message broker, clientInboundChannel, and the SimpMessagingTemplate
-    // GroupBroadcastListener needs) when Spring parses the class as a configuration
-    // class in its own right, which @Import does and a plain factory-method return
-    // value would not.
+    // Uses @Import so Spring processes @EnableWebSocketMessageBroker on WebSocketConfig.
     @Configuration
     @EnableAutoConfiguration(exclude = {
             OAuth2ClientAutoConfiguration.class,
@@ -166,8 +141,6 @@ class GroupWebSocketIntegrationTest {
         }
     }
 
-    // Spring's user destination prefix a client subscribes with, and the suffix its
-    // resolver appends before the subscribing session's id.
     private static final String USER_DESTINATION_PREFIX = "/user";
     private static final String RESOLVED_USER_DESTINATION_SUFFIX = "-user";
     private static final Duration ASSERTION_TIMEOUT = Duration.ofSeconds(5);
@@ -262,10 +235,7 @@ class GroupWebSocketIntegrationTest {
         return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
     }
 
-    // Simulates a client's SUBSCRIBE frame: registers the subscription with the real
-    // simple broker's own SubscriptionRegistry, and publishes the SessionSubscribeEvent
-    // the WebSocket transport layer would normally publish, so GroupSessionEventListener
-    // registers presence too.
+    // Simulates SUBSCRIBE frame and transport SessionSubscribeEvent for GroupPresenceRegistry.
     private void subscribe(String sessionId, String destination, User subscriber) throws InterruptedException {
         Message<byte[]> message = subscribeFrame(sessionId, destination, subscriber);
 
@@ -280,8 +250,6 @@ class GroupWebSocketIntegrationTest {
         assertThat(subscribedSessionIds(destination)).doesNotContain(sessionId);
     }
 
-    // Connects the session to the broker and the user registry, as a real CONNECT does,
-    // then subscribes it to the member's own voice signal queue through the "/user" prefix.
     private void connectAndSubscribeToVoiceSignals(String sessionId, Long groupId, User member) throws InterruptedException {
         Authentication authentication = authenticationFor(member);
         StompHeaderAccessor connectAccessor = StompHeaderAccessor.create(StompCommand.CONNECT);
@@ -312,10 +280,7 @@ class GroupWebSocketIntegrationTest {
                 .toList();
     }
 
-    // Simulates the socket closing: sends the real DISCONNECT frame the simple broker
-    // itself needs to clear its SubscriptionRegistry (mirroring what StompSubProtocolHandler
-    // forwards through clientInboundChannel on a real transport), and publishes the
-    // SessionDisconnectEvent GroupSessionEventListener reacts to for the group-member half.
+    // Sends DISCONNECT frame and SessionDisconnectEvent to clear broker and presence state.
     private void disconnect(String sessionId, Authentication authentication) throws InterruptedException {
         StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.DISCONNECT);
         accessor.setSessionId(sessionId);
@@ -358,11 +323,6 @@ class GroupWebSocketIntegrationTest {
         subscribe("broadcast-session", destination, admin);
         assertThat(subscribedSessionIds(destination)).containsExactly("broadcast-session");
 
-        // GroupService.joinGroup publishes a MEMBER_JOINED event; GroupBroadcastListener
-        // converts it to JSON and hands it to the real SimpMessagingTemplate, which the
-        // real simple broker routes against the subscription just asserted above. This
-        // runs the full pipeline (event publish, JSON serialization, broker routing)
-        // without error.
         User joiner = persistUser("ws-broadcast-joiner");
         authenticateAs(joiner);
         groupService.joinGroup(new JoinGroupRequest(created.inviteCode(), null, null, null));
@@ -383,21 +343,15 @@ class GroupWebSocketIntegrationTest {
         subscribe(firstSessionId, destination, observer);
         assertThat(subscribedSessionIds(destination)).containsExactly(firstSessionId);
 
-        // The socket drops: the observer's session disconnects, flipping their
-        // isConnected flag and clearing both the broker's and the presence registry's
-        // subscription state for that session.
         disconnect(firstSessionId, authenticationFor(observer));
         awaitUntil(() -> memberRepository.findByUser(observer)
                 .map(member -> !member.isConnected())
                 .orElse(false));
         awaitUntil(() -> subscribedSessionIds(destination).isEmpty());
 
-        // Reconnect: a new session subscribes to the same group topic.
         String secondSessionId = "reconnect-session-two";
         subscribe(secondSessionId, destination, observer);
 
-        // Only the reconnected session is registered: no stale entry survived from the
-        // first session, and the new one isn't duplicated.
         assertThat(subscribedSessionIds(destination)).containsExactly(secondSessionId);
     }
 

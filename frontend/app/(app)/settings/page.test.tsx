@@ -264,17 +264,14 @@ describe("AccountSettingsPage", () => {
     expect(screen.getByText("CODE222222")).toBeVisible();
     expect(screen.getByText("CODE333333")).toBeVisible();
 
-    // Test copying backup codes
     fireEvent.click(screen.getByRole("button", { name: "Copy codes" }));
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith("CODE111111\nCODE222222\nCODE333333");
     expect(toastMocks.success).toHaveBeenCalledWith("Backup codes copied to clipboard.");
 
-    // Test downloading backup codes
     fireEvent.click(screen.getByRole("button", { name: "Download (.txt)" }));
     expect(URL.createObjectURL).toHaveBeenCalled();
     expect(toastMocks.success).toHaveBeenCalledWith("Backup codes downloaded.");
 
-    // Dismiss backup codes view
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByText("CODE111111")).not.toBeInTheDocument();
   });

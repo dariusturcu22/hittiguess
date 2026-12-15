@@ -15,21 +15,14 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Verifies V7 clears every pre-story-46 playlist and song, since none of them
- * carry a real owner, rather than backfilling one. Runs Flyway in two steps,
- * everything up to V6 first, then legacy rows inserted by hand, then V7, the
- * same sequence a real pre-story-46 database goes through.
- */
+/** Verifies the ownership migration clears unowned legacy playlists and songs after inserting pre-migration rows. */
 @Testcontainers
 class PlaylistOwnershipMigrationTest {
 
     @Container
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("pgvector/pgvector:pg18");
 
-    // The container above is static, one instance shared for the whole class, so this setup
-    // runs once via @BeforeAll rather than per-test: re-running it per-test against the same
-    // already-migrated database would try to insert the same rows twice.
+    // Runs once via @BeforeAll because the Testcontainer is shared across test methods.
     private static Connection connection;
     private static long survivingUserId;
 

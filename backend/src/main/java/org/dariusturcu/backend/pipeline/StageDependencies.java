@@ -6,11 +6,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The stage graph of one run. YouTube metadata fans out to MusicBrainz, Discogs, and Wikidata.
- * Once all three are terminal, exactly agreeing earliest years skip Wikipedia and the LLM
- * reconciliation; any disagreement, missing year, or source that did not finish queues
- * Wikipedia, then the reconciliation. Finishing the reconciliation, or skipping it, makes the
- * run ready to save. Core saves the song and ends the run; V41 executes embeddings.
+ * Stage transition graph for a run: agreeing source years skip Wikipedia and LLM reconciliation,
+ * while disagreements or missing years run them. Embeddings execute in the separate embedding queue.
  */
 public final class StageDependencies {
 
@@ -36,10 +33,7 @@ public final class StageDependencies {
         }
     }
 
-    /**
-     * What follows the given stage finishing, given every job the run has so far (the finished
-     * one included). A stage that already has a job is never created or skipped again.
-     */
+    /** Returns the stages to create or skip after {@code finishedStage} completes. */
     public static StageTransition afterStageFinished(PipelineStage finishedStage,
                                                      Map<PipelineStage, StageJobState> jobsByStage) {
         return switch (finishedStage) {

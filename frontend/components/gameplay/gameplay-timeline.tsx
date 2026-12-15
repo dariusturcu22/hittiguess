@@ -25,9 +25,6 @@ interface GameplayTimelineProps {
   trackReference: RefObject<HTMLDivElement | null>;
 }
 
-// The active player's timeline, centered on the stage: a short timeline sits in the
-// middle, a long one scrolls horizontally behind faded edges. Gap slots render whatever
-// the round puts there (the hover gap, the dropped card, the locked card, bets).
 export function GameplayTimeline({ cards, slots, tiltGapIndex = null, focusKey = null, isDimmed = false, trackReference }: GameplayTimelineProps) {
   const [scrollState, setScrollState] = useState({ canScrollBack: false, canScrollForward: false });
 
@@ -50,7 +47,6 @@ export function GameplayTimeline({ cards, slots, tiltGapIndex = null, focusKey =
     return () => resizeObserver.disconnect();
   }, [trackReference, updateScrollState]);
 
-  // Recenter on whatever the round is about right now: the dropped, locked, or revealed card.
   useEffect(() => {
     if (!focusKey) return;
     trackReference.current?.querySelector(TIMELINE_FOCUS_SELECTOR)?.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "center" });

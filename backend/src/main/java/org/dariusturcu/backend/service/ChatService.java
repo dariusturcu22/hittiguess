@@ -25,15 +25,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
-// Group-scoped chat send and history. Every path is member-only: a non-member cannot send
-// to or read a group's chat. Send enforces the message length and the per-user send rate
-// limit, persists the message for the life of the group, and broadcasts it to the group's
-// chat topic. History returns a bounded, most-recent-first slice.
-//
-// Broadcasts through SimpMessagingTemplate with the application's own ObjectMapper for the
-// same reason GroupBroadcastListener does: the STOMP broker registers only string and
-// byte-array converters by default, so a raw record payload would have nothing able to
-// convert it.
+// Member-only group chat send and history.
+// Serializes to JSON directly because the simple STOMP broker lacks a Jackson converter.
 @Service
 @Transactional
 public class ChatService {

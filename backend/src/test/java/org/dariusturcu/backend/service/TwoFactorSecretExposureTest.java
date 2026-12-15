@@ -15,10 +15,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Every class Spring puts on the response classpath is scanned for a field literally named
-// totpSecret or codeHash. The only classes allowed to declare either are the entities that
-// store them; a DTO or response record that copied the field name onto itself, deliberately
-// or by careless refactor, fails this test instead of shipping.
+// Scans classpath response/DTO classes to ensure only storage entities declare totpSecret or codeHash.
 class TwoFactorSecretExposureTest {
 
     private static final List<String> SENSITIVE_FIELD_NAMES = List.of("totpSecret", "codeHash");

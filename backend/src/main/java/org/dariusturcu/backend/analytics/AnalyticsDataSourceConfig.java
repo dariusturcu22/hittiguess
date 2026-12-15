@@ -11,9 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.sql.DataSource;
 
-// Wires the separate append-heavy Postgres instance for usage/event data (story 33): its
-// own connection pool, its own Flyway migration location and schema-history table, kept
-// fully independent of the transactional datasource and its own V1-V10 migration history.
+// Separate datasource and Flyway migration setup for the append-heavy analytics database.
 @Configuration
 public class AnalyticsDataSourceConfig {
 

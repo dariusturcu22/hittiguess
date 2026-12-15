@@ -16,11 +16,7 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Closes every open socket of one user. A STOMP subscription is authorized only when it
-// is made, so this is how access that was later revoked stops reaching the user: their
-// client reconnects, and each subscription has to pass the check again. Tracks the open
-// WebSocket sessions itself, keyed by the id STOMP uses as its session id, and finds a
-// user's sessions through the SimpUserRegistry.
+// Closes open WebSocket sessions for a user so revoked access forces reconnect and re-authorization.
 @Slf4j
 @Component
 public class UserSocketCloser implements WebSocketHandlerDecoratorFactory {

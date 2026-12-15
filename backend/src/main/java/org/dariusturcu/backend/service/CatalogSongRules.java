@@ -14,25 +14,8 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * How an admin catalog row's status, pipeline, and added-by kind follow from a song's stored
- * verification status and the pipeline runs for its YouTube ID.
- *
- * <p>Status: an active backlog row wins, PROCESSING before PENDING (shown as IN_QUEUE). Without
- * one, the latest failed run means ERROR; otherwise a VERIFIED song is VERIFIED and every
- * other verification status is NEEDS_REVIEW. A
- * backlog item with no song is PROCESSING, IN_QUEUE, or, once it failed, ERROR.
- *
- * <p>Pipeline: FAST while a recheck row (FAST_TIER_RECHECK or USER_ADD_RECHECK) is not DONE;
- * FULL when the latest backlog row is an ADMIN_SEED or ADMIN_RECHECK or a recheck row is DONE; UNKNOWN when
- * queue evidence exists but none of it decides the pipeline; LEGACY when there is no queue
- * evidence at all.
- *
- * <p>Added by: USER when the song names an account, ADMIN_SEED when it does not and an admin
- * seed row exists for its YouTube ID, UNKNOWN when queue evidence exists but names no origin,
- * and LEGACY when there is no queue evidence at all. ADMIN_RECHECK rows are not evidence of
- * who added a song, so a rerun of a song added before tracking still shows LEGACY.
- *
- * <p>The catalog list query repeats the status rule in SQL so it can filter and count by status.
+ * Derives admin catalog row status, pipeline, and added-by kind from verification status and
+ * pipeline runs. The catalog SQL query mirrors the status rule for filtering and counts.
  */
 public final class CatalogSongRules {
 

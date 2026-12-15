@@ -18,12 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Copies the songs of one playlist into another by linking the source
- * playlist's existing song rows into the target through the shared
- * song_playlists join table. No metadata pipeline runs: every song is
- * already a resolved catalog row, so the copy only adds join links.
- */
+/** Links existing catalog songs between playlists without running the metadata pipeline. */
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -74,11 +69,6 @@ public class PlaylistImportService {
         playlistAccessService.requireWrite(findPlaylist(targetPlaylistId), SecurityUtils.getCurrentUser());
     }
 
-    /**
-     * Links already-resolved catalog songs into a playlist, skipping any already
-     * present, for a caller (such as an on-the-spot bulk import) that resolved the
-     * songs itself and only needs them attached to a specific playlist afterward.
-     */
     public void addResolvedSongs(Long targetPlaylistId, List<Song> resolvedSongs) {
         User currentUser = SecurityUtils.getCurrentUser();
 
@@ -99,13 +89,7 @@ public class PlaylistImportService {
         playlistRepository.save(target);
     }
 
-    /**
-     * Links already-resolved catalog songs into a playlist by id, reloading each
-     * into the current persistence context first. Callers running off the request
-     * thread (a background import has no open-in-view session) must use this
-     * instead of addResolvedSongs, whose entities would arrive detached and fail
-     * lazy loading when the bidirectional link sync touches them.
-     */
+    /** Reloads songs by ID in the current persistence context for off-thread callers without open-in-view. */
     public void addResolvedSongIds(Long targetPlaylistId, List<Long> resolvedSongIds) {
         addResolvedSongs(targetPlaylistId, songRepository.findAllById(resolvedSongIds));
     }

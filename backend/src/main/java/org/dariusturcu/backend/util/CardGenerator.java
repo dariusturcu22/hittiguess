@@ -9,9 +9,6 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 
-// Matches the settled card design in docs/design/source/CardOptions.dc.html: square, one flat
-// color, no gradient, a thick dark border, and a hard (unblurred) offset shadow. Artist, year,
-// and title are the only content on the face, the settled design carries nothing else.
 @Component
 public class CardGenerator {
     public static final int CARD_SIZE = 800;
@@ -127,9 +124,7 @@ public class CardGenerator {
         }
     }
 
-    // The settled design picks dark or light text per card so it stays legible against
-    // whichever flat color that song happens to store, rather than assuming one fixed color
-    // works against every possible background.
+    // Picks dark or light text from background luminance.
     private static Color readableTextColorFor(Color backgroundColor) {
         double luminance = 0.299 * backgroundColor.getRed()
                 + 0.587 * backgroundColor.getGreen()

@@ -16,7 +16,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Applies V45 on top of the full migration history and checks the seeded pace rows. */
+/** Verifies the stage-pace migration seeds expected pace rows on top of the full schema. */
 @Testcontainers
 class StagePaceMigrationTest {
 

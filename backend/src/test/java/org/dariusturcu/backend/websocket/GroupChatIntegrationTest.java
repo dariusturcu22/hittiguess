@@ -72,12 +72,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Exercises group chat send, history, and group-deletion cleanup against the real STOMP
- * broker wiring and a real Postgres Testcontainer, the same harness and sandbox workaround
- * GroupWebSocketIntegrationTest documents: driven at the clientInboundChannel level rather
- * than through a real network socket, since this sandbox's JDK cannot open a loopback TCP
- * connection. Send is proven by the persisted row plus the broadcast pipeline running
- * against a real subscription without error, not by capturing a delivered frame.
+ * Exercises group chat send, history, and deletion cleanup over clientInboundChannel
+ * against Postgres because this JDK cannot open loopback sockets.
  */
 @Testcontainers
 @SpringBootTest(

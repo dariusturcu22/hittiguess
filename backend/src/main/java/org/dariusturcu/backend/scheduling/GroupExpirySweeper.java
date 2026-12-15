@@ -6,10 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-// A scheduled sweep rather than a per-group Timer or ScheduledExecutorService task:
-// a sweep is testable by setting a Group's expiresAt to a past instant and calling
-// GroupService.deleteExpiredGroups() directly, a per-instance timer isn't without
-// actually waiting out its delay.
+// Periodically sweeps expired groups and stale voice presence.
 @Component
 @RequiredArgsConstructor
 public class GroupExpirySweeper {

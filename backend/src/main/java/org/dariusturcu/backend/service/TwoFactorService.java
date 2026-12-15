@@ -35,8 +35,7 @@ public class TwoFactorService {
     private static final String TOTP_ISSUER = "hittiguess";
     private static final int TOTP_DIGITS = 6;
     private static final int TOTP_PERIOD_SECONDS = 30;
-    // Allows one 30-second step of clock drift either side of the server's own time,
-    // matching this library's own documented usage for handling client/server clock skew.
+    // Allows one step of clock drift on either side of current time.
     private static final int ALLOWED_TIME_PERIOD_DISCREPANCY = 1;
     private static final int BACKUP_CODE_COUNT = 10;
     private static final int BACKUP_CODE_LENGTH = 10;
@@ -51,8 +50,7 @@ public class TwoFactorService {
     private final TimeProvider timeProvider = new SystemTimeProvider();
     private final SecureRandom secureRandom = new SecureRandom();
 
-    // Setup replaces the secret, so it's refused while two-factor is on: otherwise it would
-    // turn two-factor off without the password-or-code proof disable requires.
+    // Refused while enabled so setup cannot overwrite the active secret without disable verification.
     public TwoFactorSetupResponse setup(User user) {
         if (user.isTwoFactorEnabled()) {
             throw new ConflictException("Two-factor authentication is already on. Turn it off before setting it up again.");
@@ -95,8 +93,6 @@ public class TwoFactorService {
         backupCodeRepository.deleteByUser(user);
     }
 
-    // Tries a TOTP code first, then falls back to an unused backup code. Used both by the
-    // second step of a 2FA login and by /auth/2fa/disable's own proof-of-possession check.
     public boolean verifyLoginCode(User user, String code) {
         return verifyAndRecordTotpCode(user, code) || verifyAndConsumeBackupCode(user, code);
     }
@@ -105,8 +101,7 @@ public class TwoFactorService {
         return matchingTotpStep(secret, code).isPresent();
     }
 
-    // Accepts a code only for a time step later than the last one this user used, then
-    // records that step, so each code works once even though it stays valid for its window.
+    // Rejects codes from the last used time step or earlier to prevent replay.
     private boolean verifyAndRecordTotpCode(User user, String code) {
         OptionalLong matchedStep = matchingTotpStep(user.getTotpSecret(), code);
         if (matchedStep.isEmpty()) {
@@ -121,8 +116,6 @@ public class TwoFactorService {
         return true;
     }
 
-    // The time step a code is valid for, checking the current step and one step of clock
-    // drift either side, the same window the library's own verifier allows.
     private OptionalLong matchingTotpStep(String secret, String code) {
         if (secret == null || code == null) {
             return OptionalLong.empty();

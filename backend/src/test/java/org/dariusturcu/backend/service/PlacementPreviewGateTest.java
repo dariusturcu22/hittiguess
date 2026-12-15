@@ -112,11 +112,9 @@ class PlacementPreviewGateTest {
         assertThat(gate.hasSessionState(SESSION_ID)).isTrue();
         assertThat(gate.hasLoadLock(SESSION_ID)).isTrue();
 
-        // Stage another round so pending entries map has a key as well.
         gate.stageRound(SESSION_ID, round);
         assertThat(gate.hasPendingEntry(SESSION_ID)).isTrue();
 
-        // When SESSION_ENDED arrives, all maps must be cleaned up.
         gate.onSessionBroadcastEvent(new SessionBroadcastEvent(
                 SessionEventType.SESSION_ENDED, SESSION_ID, null));
 
@@ -131,7 +129,6 @@ class PlacementPreviewGateTest {
         PlacementPreviewGate.Entry expectedEntry = new PlacementPreviewGate.Entry(
                 ROUND_ID, ACTIVE_PLAYER_USER_ID, ACTIVE_PLAYER_ID, TIMELINE_SIZE);
 
-        // Initial fetch misses: sets Closed state with TTL.
         Optional<PlacementPreviewGate.Entry> initialMiss = gate.getOrLoad(SESSION_ID, () -> {
             loaderCalls.incrementAndGet();
             return Optional.empty();
@@ -140,7 +137,6 @@ class PlacementPreviewGateTest {
         assertThat(loaderCalls.get()).isEqualTo(1);
         assertThat(gate.hasSessionState(SESSION_ID)).isTrue();
 
-        // Query before TTL expires: returns empty without calling loader.
         Duration halfTtl = PlacementPreviewGate.CACHE_MISS_CLOSED_TTL.dividedBy(2);
         clock.advance(halfTtl);
         Optional<PlacementPreviewGate.Entry> intermediateResult = gate.getOrLoad(SESSION_ID, () -> {
@@ -150,7 +146,6 @@ class PlacementPreviewGateTest {
         assertThat(intermediateResult).isEmpty();
         assertThat(loaderCalls.get()).isEqualTo(1);
 
-        // Advance clock past TTL: Closed state expires and loader is called again.
         clock.advance(halfTtl.plusSeconds(5));
         Optional<PlacementPreviewGate.Entry> refreshedResult = gate.getOrLoad(SESSION_ID, () -> {
             loaderCalls.incrementAndGet();
@@ -170,7 +165,6 @@ class PlacementPreviewGateTest {
 
         assertThat(gate.hasSessionState(SESSION_ID)).isTrue();
 
-        // Advance clock well beyond cache miss TTL.
         clock.advance(Duration.ofHours(2));
 
         AtomicInteger loaderCalls = new AtomicInteger();
@@ -180,7 +174,6 @@ class PlacementPreviewGateTest {
                     ROUND_ID, ACTIVE_PLAYER_USER_ID, ACTIVE_PLAYER_ID, TIMELINE_SIZE));
         });
 
-        // Remains closed and loader is never called.
         assertThat(result).isEmpty();
         assertThat(loaderCalls.get()).isZero();
         assertThat(gate.hasSessionState(SESSION_ID)).isTrue();

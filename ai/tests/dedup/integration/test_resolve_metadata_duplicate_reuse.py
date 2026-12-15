@@ -47,11 +47,7 @@ def test_submitting_a_near_duplicate_song_reuses_verified_data_instead_of_runnin
             "description": "",
         },
     )
-    # The real embedding call is mocked, but the rest of the duplicate-detection path
-    # (normalization already ran, the SQL similarity query, and reconstructing the result
-    # from the matched row) all run for real against the Postgres test container. The
-    # duplicate check runs on the free regex-cleaned title/artist, no LLM call needed
-    # to reach it.
+    # Embedding generation is mocked; normalization, SQL lookup, and result reconstruction run against Postgres.
     mocker.patch.object(service, "generate_embedding", return_value=SHARED_EMBEDDING)
     precheck_mock = mocker.patch.object(service, "_run_precheck")
     musicbrainz_search = mocker.patch.object(service.musicbrainz, "search", return_value=[])

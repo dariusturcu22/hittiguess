@@ -33,9 +33,7 @@ export function ImportFromPlaylistSelectContent({
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedId, setSelectedId] = React.useState<number | null>(null);
 
-  // Both PlaylistSummaryDTO.color and PublicPlaylistSummaryDTO.color come
-  // back as raw 6-hex-digit strings with no leading "#", so both paths need
-  // the same prefix before they can be used as a CSS color.
+  // API playlist colors omit the leading "#", so normalize before applying as CSS.
   const candidates: SourceCandidate[] = [
     ...(ownPlaylists ?? [])
       .filter((playlist) => playlist.id !== destinationPlaylistId)

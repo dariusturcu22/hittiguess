@@ -1,8 +1,4 @@
-"""Pace and cooldown state of each stage that calls an external source, kept in the
-core-owned stage_pace table so every AI service process shares one pace per source
-and the spacing survives restarts. Any database failure raises PaceStoreUnavailable,
-and the store then skips the database for a while, so callers fall back to pacing in
-memory instead of waiting on a database that is down."""
+"""Shared external-source pacing and cooldown state stored in the stage_pace table."""
 
 import logging
 import threading
@@ -125,9 +121,7 @@ class PaceStateStore:
         )
 
     def reserve_slot(self, stage: str, interval_seconds: float, maximum_wait_seconds: float | None) -> ReservedSlot:
-        """Reserves the stage's next free slot and returns it with how many seconds away it is.
-        With maximum_wait_seconds set, a slot further away is not reserved and
-        PaceWaitTooLong carries the current wait instead."""
+        """Reserve the next free slot for stage, or raise PaceWaitTooLong if wait exceeds maximum_wait_seconds."""
         slot_parameters = {"stage": stage, "interval_seconds": interval_seconds, "delay_ms": _milliseconds(interval_seconds)}
         if maximum_wait_seconds is None:
             rows = self._run(RESERVE_SLOT_SQL, **slot_parameters)

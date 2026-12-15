@@ -18,17 +18,8 @@ import org.springframework.stereotype.Component;
 import java.security.Principal;
 import java.util.Optional;
 
-// Authorizes every STOMP SUBSCRIBE: a group topic needs group membership, a session
-// topic needs a player in that session, and a "/user" destination is always allowed
-// because Spring resolves it to the subscriber's own session. Anything else, including a
-// direct subscription to a resolved per-user "/queue" destination, is refused. Throwing
-// here keeps the subscription from being registered and sends the client an ERROR frame.
-//
-// Client frames that carry a message (SEND, or a MESSAGE frame a client forges) may only
-// target the application prefix, where the membership-checked controllers live. The simple
-// broker relays any such frame addressed to a broker prefix straight to its subscribers,
-// so a client SEND to "/topic", "/queue" or "/user" is refused. Server-side broadcasts use
-// the broker channel and never pass through this interceptor.
+// Authorizes STOMP SUBSCRIBE frames by group or session membership and allows /user queues.
+// Rejects client SEND and MESSAGE frames targeting broker prefixes directly.
 @Component
 @RequiredArgsConstructor
 public class StompSubscriptionAuthorizationInterceptor implements ChannelInterceptor {

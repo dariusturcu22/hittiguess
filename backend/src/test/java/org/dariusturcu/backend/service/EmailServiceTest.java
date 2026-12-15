@@ -18,7 +18,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Every send here goes through a mocked Resend client, never a real HTTP call.
+// Uses a mocked Resend client; no real HTTP calls run.
 @ExtendWith(MockitoExtension.class)
 class EmailServiceTest {
 
@@ -56,13 +56,11 @@ class EmailServiceTest {
         assertThat(options.getTo()).containsExactly(RECIPIENT);
         assertThat(options.getSubject()).contains(PRODUCT_NAME);
 
-        // Verification email HTML part checks
         assertThat(options.getHtml()).contains(PRODUCT_NAME);
         assertThat(options.getHtml()).contains(CONTACT_ADDRESS);
         assertThat(options.getHtml()).contains(verificationLink);
         assertThat(options.getHtml()).contains("sign-up request was made");
 
-        // Verification email plain-text part checks
         assertThat(options.getText()).isNotNull();
         assertThat(options.getText()).contains(PRODUCT_NAME);
         assertThat(options.getText()).contains(CONTACT_ADDRESS);
@@ -86,13 +84,11 @@ class EmailServiceTest {
         assertThat(options.getTo()).containsExactly(RECIPIENT);
         assertThat(options.getSubject()).contains(PRODUCT_NAME);
 
-        // Password reset email HTML part checks
         assertThat(options.getHtml()).contains(PRODUCT_NAME);
         assertThat(options.getHtml()).contains(CONTACT_ADDRESS);
         assertThat(options.getHtml()).contains(resetLink);
         assertThat(options.getHtml()).contains("password reset request was made");
 
-        // Password reset email plain-text part checks
         assertThat(options.getText()).isNotNull();
         assertThat(options.getText()).contains(PRODUCT_NAME);
         assertThat(options.getText()).contains(CONTACT_ADDRESS);

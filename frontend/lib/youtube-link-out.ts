@@ -7,9 +7,7 @@ const URL_SCHEME_PATTERN = /^https?:\/\//;
 export const YOUTUBE_LINK_OUT_TARGET = "_blank";
 export const YOUTUBE_LINK_OUT_REL = "noopener noreferrer";
 
-// The DJ's link-out is a real anchor rather than window.open: a clicked link is never
-// popup-blocked, and it can't fall back into navigating the game tab. Android gets an
-// intent URL so the YouTube app claims it, with the web page as the browser fallback.
+// Uses an anchor instead of window.open to avoid popup blockers and keep the game tab open.
 export function youtubeLinkOutHref(watchUrl: string, userAgent: string): string {
   if (!ANDROID_USER_AGENT_PATTERN.test(userAgent)) {
     return watchUrl;
@@ -41,12 +39,8 @@ function chromiumMajorVersion(userAgent: string): number | null {
   return Number(major);
 }
 
-// The song is captured by sharing the entire screen with system audio, because the YouTube
-// tab does not exist yet when the DJ is asked to share. Chromium only offers system audio
-// for a screen share on Windows and ChromeOS, and on macOS from Chrome 141 (macOS 14.2 or
-// newer, which a user agent cannot show). Linux Chromium offers tab audio only, so it is out.
-// Firefox and Safari return no audio track from a screen share, and phones and tablets
-// either lack getDisplayMedia or never return audio. The platform table is in GAME_DESIGN.md.
+// Requires screen-wide system audio: supported on Windows, ChromeOS, and macOS Chrome 141+.
+// Linux Chromium, Firefox, Safari, and mobile browsers do not expose system audio here.
 export function canShareSongAudio(userAgent: string, maxTouchPoints = 0): boolean {
   if (isMobileDevice(userAgent, maxTouchPoints)) return false;
   if (FIREFOX_USER_AGENT_PATTERN.test(userAgent)) return false;

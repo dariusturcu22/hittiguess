@@ -10,14 +10,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-/**
- * Boots the whole BackendApplication context against a real transactional database and a
- * real analytics database, the one test that exercises the entire bean graph rather than a
- * scoped slice. The transactional store uses pgvector (the embeddings column depends on it);
- * the analytics store is a plain Postgres migrated by its own independent Flyway. External
- * integrations that only fail on use, not construction (the AI-service RestClient, the OAuth2
- * client) are wired with placeholder configuration so the context builds without reaching them.
- */
+/** Boots the full application context against real transactional (pgvector) and analytics Postgres containers. */
 @Testcontainers
 @SpringBootTest
 class BackendApplicationTests {
@@ -55,10 +48,7 @@ class BackendApplicationTests {
         registry.add("frontend.url", () -> PLACEHOLDER_FRONTEND_URL);
     }
 
-    // Spring's own Flyway is disabled here because baseline-on-migrate with baseline-version 1
-    // skips V1 against a fresh database, leaving tables Hibernate then fails to validate. A clean
-    // migrate with no baseline runs every migration from V1, matching how the JPA integration
-    // tests prepare their schema. The analytics store keeps its own in-context Flyway bean.
+    // Disables Spring Flyway so clean migration runs without baseline-on-migrate skipping initial SQL.
     @BeforeAll
     static void migrateTransactionalSchema() {
         Flyway.configure()

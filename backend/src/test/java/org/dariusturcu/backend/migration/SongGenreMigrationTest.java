@@ -17,13 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Verifies V5 drops song_tags entirely, with no automatic backfill into the new
- * genre column: there's no reliable mapping from the old PLAYLIST/SPECIAL/ANIME
- * categories to a real genre, so a song that had a tag before V5 simply has a
- * null genre after it. Runs Flyway in two steps, the pre-V5 schema first with a
- * tagged legacy row inserted by hand, then V5 itself.
- */
+/** Verifies the genre migration drops song_tags without backfilling legacy tags into genre. */
 @Testcontainers
 class SongGenreMigrationTest {
 
@@ -60,8 +54,7 @@ class SongGenreMigrationTest {
             statement.execute("INSERT INTO song_tags (song_id, tag) VALUES (" + taggedSongId + ", 'SPECIAL')");
         }
 
-        // Stops at V6, the genre migration itself: V7 clears every song and playlist outright,
-        // which would wipe the legacy row this test exists to check.
+        // Stops before the ownership-cleanup migration so legacy rows remain for assertions.
         Flyway.configure()
                 .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                 .target("6")

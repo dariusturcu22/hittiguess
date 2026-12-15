@@ -15,12 +15,7 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Verifies V8 enables pgvector and adds a nullable vector(1536) embedding
- * column to songs, story 16's storage for verified-song duplicate detection.
- * Requires a Postgres image that bundles the pgvector extension binary
- * (pgvector/pgvector:pg18), a plain postgres image has no extension to load.
- */
+/** Verifies the pgvector migration adds a nullable 1536-dimensional embedding column to songs. */
 @Testcontainers
 class SongEmbeddingColumnMigrationTest {
 

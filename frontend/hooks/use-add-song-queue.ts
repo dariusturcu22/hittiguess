@@ -4,10 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import type { SongDTO } from "@/hooks/models";
 
-// The add tray survives leaving the add screen: queues live outside React in
-// this module, keyed by destination playlist, so navigating away and back (or
-// queueing for another playlist in between) never loses uncommitted picks.
-// Committing clears only the submitted playlist's queue.
+// Module-level store keyed by playlist ID so queued picks survive navigating away.
 const queuesByPlaylistId = new Map<number, SongDTO[]>();
 const EMPTY_QUEUE: SongDTO[] = [];
 
@@ -29,8 +26,6 @@ function queueFor(playlistId: number): SongDTO[] {
 }
 
 export function useAddSongQueue(playlistId: number) {
-  // No persisted queue exists during prerender, so the server snapshot is
-  // always the shared empty queue; the live snapshot takes over on the client.
   const queue = useSyncExternalStore(subscribe, () => queueFor(playlistId), () => EMPTY_QUEUE);
 
   function toggleQueued(song: SongDTO) {

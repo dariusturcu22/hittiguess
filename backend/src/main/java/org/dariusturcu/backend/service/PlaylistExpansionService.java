@@ -21,13 +21,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Expands a YouTube playlist link or bare playlist id into its video ids by calling the
- * AI microservice, the only place in the system with YouTube Data API access. A failure
- * to expand, whether the link doesn't parse or the upstream call itself fails, surfaces
- * as a PlaylistImportException rather than resolving to an empty list, so a caller never
- * mistakes a rejected playlist link for a playlist that genuinely has no videos.
- */
+/** Expands YouTube playlist links via the AI microservice, throwing PlaylistImportException on invalid links or upstream errors. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -68,12 +62,6 @@ public class PlaylistExpansionService {
         }
     }
 
-    /**
-     * Expands the playlist link, when present, and merges its video ids with a caller's
-     * own already-parsed ids, deduplicating since a user might paste both a playlist link
-     * and a few extra individual links or ids. Returns the already-parsed ids unchanged
-     * when no playlist link was submitted.
-     */
     public List<String> expandAndMerge(String playlistLink, List<String> alreadyParsedYoutubeIds) {
         if (playlistLink == null || playlistLink.isBlank()) {
             return alreadyParsedYoutubeIds;
@@ -85,12 +73,7 @@ public class PlaylistExpansionService {
         return new ArrayList<>(mergedIds);
     }
 
-    /**
-     * Best-effort raw title and channel name per video id, for display before the
-     * metadata pipeline resolves a submission. Never throws: a failed call or an id
-     * YouTube doesn't recognize is simply absent from the result, since this only
-     * feeds a still-processing row's display text, not the resolution pipeline.
-     */
+    /** Best-effort raw title and channel lookup for pending import rows; never throws. */
     public Map<String, VideoInfoItem> fetchVideoInfo(List<String> videoIds) {
         if (videoIds.isEmpty() || aiServiceRestClient == null) {
             return Map.of();

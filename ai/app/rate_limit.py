@@ -6,9 +6,7 @@ from fastapi import HTTPException, Request, status
 
 REQUEST_WINDOW_SECONDS = 60.0
 METADATA_RESOLVE_MAX_REQUESTS_PER_WINDOW = 30
-# A whole playlist import is in flight at once on the fast tier, two calls per song
-# (identify, then the year), so its cap covers several maximum-size imports a minute.
-# The per-source pacers, not this cap, keep the external services within their limits.
+# Sized for concurrent playlist imports; per-source pacers enforce external API limits.
 FAST_TIER_MAX_REQUESTS_PER_WINDOW = 1200
 UNKNOWN_CLIENT_ADDRESS_KEY = "unknown"
 

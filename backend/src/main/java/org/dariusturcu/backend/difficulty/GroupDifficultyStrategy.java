@@ -6,12 +6,7 @@ import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
-// Reduces the per-player predicted difficulty scores for one candidate song into a single
-// group-level score, differently per tier. Easy protects the least experienced player by
-// taking the lowest individual score rather than an average that a strong player would drag
-// down. Hard takes a plain average with no floor to protect. Medium takes the median, a
-// middle ground between easy's worst-case protection and hard's average, with no extra
-// weighting factor to tune. See docs/GAME_DESIGN.md and docs/DECISIONS.md.
+// Reduces per-player difficulty scores into a group score: min for easy, median for medium, average for hard.
 @Component
 public class GroupDifficultyStrategy {
 

@@ -15,13 +15,7 @@ import org.springframework.web.socket.messaging.SessionSubscribeEvent;
 import java.security.Principal;
 import java.util.Optional;
 
-// The in-session-player half of disconnect handling story 11 deferred: a player's socket
-// subscribing to the round topic registers it and marks the player connected again, and
-// once that player's last registered socket for the session closes, their isConnected
-// flag flips false (and, if they were mid-turn, their 90-second turn-timeout clock
-// starts). The session/Player-layer counterpart to GroupSessionEventListener. A page reload
-// closes one socket while another subscribes on a different thread, so the service checks
-// the registry again under the session lock before it marks the player either way.
+// Tracks session round-topic subscriptions and updates player connection state under the session lock.
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -54,7 +48,7 @@ public class SessionSessionEventListener {
         try {
             gameSessionService.reconnectPlayer(sessionId, userId, () -> presenceRegistry.hasOpenSocket(sessionId, userId));
         } catch (RuntimeException exception) {
-            // The session may have ended between the subscription and this callback.
+            // Session may have ended before this callback ran.
             log.debug("Reconnect skipped for session {} user {}: {}", sessionId, userId, exception.getMessage());
         }
     }
@@ -63,8 +57,7 @@ public class SessionSessionEventListener {
         try {
             gameSessionService.disconnectPlayer(sessionId, userId, () -> presenceRegistry.hasOpenSocket(sessionId, userId));
         } catch (RuntimeException exception) {
-            // The player, or the session itself, may already be gone (session ended or
-            // abandoned) by the time the socket disconnect arrives.
+            // Player or session may already be gone when disconnect arrives.
             log.debug("Disconnect cleanup skipped for session {} user {}: {}", sessionId, userId, exception.getMessage());
         }
     }

@@ -20,8 +20,7 @@ interface PageProps {
 }
 
 const YOUTUBE_INPUT_PLACEHOLDER = "https://youtube.com/playlist?list=...";
-// Every API call counts toward the core service's per-user limit of 60 a minute, and
-// the sidebar polls the same import alongside this page, so this stays at five seconds.
+// Five-second interval stays within the core service per-user rate limit alongside sidebar polling.
 const ACTIVE_IMPORT_REFRESH_MILLISECONDS = 5_000;
 const WORKING_STAGE_LABELS: Record<string, string> = {
   IDENTIFYING: "Identifying the song...",
@@ -40,8 +39,6 @@ function isJobGoneError(error: unknown): boolean {
   return false;
 }
 
-// The size cap and the daily new-song limit come back as 400 and 429 with a message
-// saying what to do, so those are shown as they are.
 function importStartErrorMessage(error: unknown): string {
   const response = (error as AxiosError<{ message?: string }>).response;
   const isExplainedRefusal = response?.status === BAD_REQUEST_STATUS || response?.status === TOO_MANY_REQUESTS_STATUS;
@@ -156,8 +153,7 @@ export default function ImportYoutubePage({ params }: PageProps) {
   });
   const isJobGone = (!activeImportQuery.isLoading && !activeImportQuery.isError && !activeImportQuery.data)
     || (activeImportQuery.isError && isJobGoneError(activeImportQuery.error));
-  // Once the job finishes it stops being the active import, often between two polls
-  // now that songs resolve in parallel, so its final results are read by id.
+  // Finished jobs leave the active endpoint between polls, so read final results by ID.
   const finishedImportQuery = useImportJob(playlistId, importJobId ?? "", {
     query: { enabled: isJobGone && importJobId !== undefined, retry: false },
   });

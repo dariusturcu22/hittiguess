@@ -51,10 +51,7 @@ const RAIL_ICON_BASE_CLASSES =
 const RAIL_ICON_ACTIVE_CLASSES =
   "bg-accent text-accent-foreground shadow-xs";
 
-// text-icon-muted lives here, not in the base classes shared with the active
-// state: Tailwind's generated stylesheet order lets it win over
-// text-accent-foreground when both are present on the same element, which
-// left the active rail icon rendering in the inactive muted color.
+// Keep text-icon-muted out of base classes so Tailwind stylesheet order does not override active text-accent-foreground.
 const RAIL_ICON_INTERACTIVE_CLASSES =
   "text-icon-muted cursor-pointer transition-colors hover:text-sidebar-foreground";
 

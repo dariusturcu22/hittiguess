@@ -44,14 +44,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Playlist-scoped background imports. The HTTP call only parses the submitted ids,
- * persists a RUNNING job with one PENDING item per id, and returns the job id. The
- * import then runs on the import executor: songs the catalog already knows are linked
- * at once, and every new song goes through the fast tier in parallel, moving its item
- * through IDENTIFYING and DATING and joining the playlist the moment it resolves, with
- * the same progress events live clients already follow.
- */
+/** Runs playlist-scoped background imports off-thread, linking known songs immediately and resolving new ones via fast tier. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -116,9 +109,8 @@ public class PlaylistImportJobService {
         return jobId;
     }
 
+    // Check read access before querying jobs so unauthorized callers see a consistent refusal.
     @Transactional(readOnly = true)
-    // Checked before looking for a job, so a playlist the caller can't read gives the
-    // same refusal whether or not an import is running on it.
     public Optional<PlaylistImportJobDTO> findActiveImport(Long playlistId) {
         Playlist playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found"));
@@ -128,8 +120,6 @@ public class PlaylistImportJobService {
         return runningJobs.stream().findFirst().map(this::toDTO);
     }
 
-    // A finished job stops being the playlist's active import, so the import screen reads
-    // its final results through this instead. Needs read access to the playlist.
     @Transactional(readOnly = true)
     public PlaylistImportJobDTO findImport(Long playlistId, String importJobId) {
         PlaylistImportJob job = jobRepository.findById(importJobId)
@@ -177,9 +167,7 @@ public class PlaylistImportJobService {
                     updateItem(itemIdsByYoutubeId.get(youtubeId), PlaylistImportJobItemStatus.DATING, null);
                 }
 
-                // Each song joins the playlist the moment it resolves. Links are made one
-                // at a time so concurrent songs never rewrite the playlist's song list
-                // over each other.
+                // Serialize playlist linking so concurrent fast-tier completions do not overwrite each other.
                 @Override
                 public void resolved(String youtubeId, Song song) {
                     synchronized (playlistLinkLock) {
@@ -204,8 +192,7 @@ public class PlaylistImportJobService {
         }
     }
 
-    // Workers update their own items concurrently, so each update reads the row fresh
-    // rather than touching an entity another thread loaded.
+    // Re-read the item row per worker update to avoid stale state across threads.
     private void updateItem(Long itemId, PlaylistImportJobItemStatus status, Long songId) {
         itemRepository.findById(itemId).ifPresent(item -> {
             item.setStatus(status);

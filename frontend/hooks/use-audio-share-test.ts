@@ -23,11 +23,8 @@ interface AudioContextWindow extends Window {
 }
 
 export interface AudioShareTestOptions {
-  // The test runs and reports only while this is true: during the audio check for a
-  // player who has to share, or while the game waits for this player's new share.
   isActive: boolean;
-  // The server already holds this player's share as passed, so a share still running
-  // from before, after a remount, is not tested again.
+  // Skip re-testing when the server already recorded this share as passed.
   isAlreadyPassed?: boolean;
   onStatus: (status: ReportableAudioShareStatus) => void;
 }
@@ -39,15 +36,11 @@ export interface AudioShareTest {
   isSilent: boolean;
   shareErrorMessage: string | null;
   shareErrorKind: SongCaptureErrorKind | null;
-  // Both must run straight from a click: the share picker needs the click's activation.
+  // Must run directly from a click to preserve getDisplayMedia user activation.
   share: () => Promise<void>;
   changeSharedScreen: () => Promise<void>;
 }
 
-// Shares the screen's audio once and tests it: an analyser on the shared track samples
-// its level, and the test passes once the level stays above the threshold for half a
-// second. A share with no audio track fails at once. Each step is reported through
-// onStatus so the other players see it live.
 export function useAudioShareTest({ isActive, isAlreadyPassed = false, onStatus }: AudioShareTestOptions): AudioShareTest {
   const captureStream = useSyncExternalStore(subscribeSongCapture, getSongCaptureStream, () => null);
   const [level, setLevel] = useState(0);
@@ -63,8 +56,6 @@ export function useAudioShareTest({ isActive, isAlreadyPassed = false, onStatus 
     onStatusReference.current = onStatus;
   });
 
-  // A new stream is reported as being tested; a stream that ends after being reported is
-  // a stopped share.
   useEffect(() => {
     if (!isActive) return;
     if (captureStream === null) {

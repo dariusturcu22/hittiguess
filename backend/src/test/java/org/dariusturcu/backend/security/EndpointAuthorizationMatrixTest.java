@@ -226,7 +226,6 @@ class EndpointAuthorizationMatrixTest {
         Authentication ownerAuth = authFor(ownerUser);
         Authentication intruderAuth = authFor(intruderUser);
 
-        // 1. Playlists ownership check
         MvcResult playlistCreateResult = mockMvc.perform(post("/api/users/me/playlists")
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(ownerAuth)))
@@ -236,13 +235,11 @@ class EndpointAuthorizationMatrixTest {
         JsonNode playlistJson = objectMapper.readTree(playlistCreateResult.getResponse().getContentAsString());
         long playlistId = playlistJson.get("id").asLong();
 
-        // User A cannot read User B's playlist
         mockMvc.perform(get("/api/playlists/{playlistId}", playlistId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
                 .andExpect(status().isForbidden());
 
-        // User A cannot update User B's playlist
         mockMvc.perform(patch("/api/playlists/{playlistId}", playlistId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth))
@@ -250,13 +247,11 @@ class EndpointAuthorizationMatrixTest {
                         .content("{\"name\":\"Tampered Playlist\"}"))
                 .andExpect(status().isForbidden());
 
-        // User A cannot delete User B's playlist
         mockMvc.perform(delete("/api/playlists/{playlistId}", playlistId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
                 .andExpect(status().isForbidden());
 
-        // User A cannot add a song to User B's playlist
         mockMvc.perform(post("/api/playlists/{playlistId}/songs", playlistId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth))
@@ -264,31 +259,26 @@ class EndpointAuthorizationMatrixTest {
                         .content("{\"title\":\"Title\",\"artist\":\"Artist\",\"releaseYear\":2000,\"youtubeId\":\"dQw4w9WgXcQ\",\"color\":\"123456\"}"))
                 .andExpect(status().isForbidden());
 
-        // User A cannot delete a song from User B's playlist
         mockMvc.perform(delete("/api/playlists/{playlistId}/songs/999", playlistId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
                 .andExpect(status().isForbidden());
 
-        // User A cannot export User B's playlist info PDF
         mockMvc.perform(get("/api/playlists/{playlistId}/export/info", playlistId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
                 .andExpect(status().isForbidden());
 
-        // User A cannot export User B's playlist QR PDF
         mockMvc.perform(get("/api/playlists/{playlistId}/export/qr", playlistId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
                 .andExpect(status().isForbidden());
 
-        // User A cannot export User B's playlist duplex PDF
         mockMvc.perform(get("/api/playlists/{playlistId}/export/duplex", playlistId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
                 .andExpect(status().isForbidden());
 
-        // User A cannot upload a cover image for User B's playlist
         MockMultipartFile fakeCover = new MockMultipartFile(
                 "cover", "cover.png", MediaType.IMAGE_PNG_VALUE, new byte[]{(byte) 0x89, 0x50, 0x4e, 0x47});
         mockMvc.perform(multipart(HttpMethod.PUT, "/api/playlists/{playlistId}/cover", playlistId)
@@ -297,7 +287,6 @@ class EndpointAuthorizationMatrixTest {
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
                 .andExpect(status().isForbidden());
 
-        // 2. Groups ownership check
         MvcResult groupCreateResult = mockMvc.perform(post("/api/groups")
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(ownerAuth))
@@ -309,13 +298,11 @@ class EndpointAuthorizationMatrixTest {
         JsonNode groupJson = objectMapper.readTree(groupCreateResult.getResponse().getContentAsString());
         long groupId = groupJson.get("id").asLong();
 
-        // User A cannot read User B's group details
         mockMvc.perform(get("/api/groups/{groupId}", groupId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
                 .andExpect(status().isForbidden());
 
-        // User A cannot update User B's group settings
         mockMvc.perform(patch("/api/groups/{groupId}/settings", groupId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth))
@@ -323,26 +310,21 @@ class EndpointAuthorizationMatrixTest {
                         .content("{\"winConditionCardCount\":5}"))
                 .andExpect(status().isForbidden());
 
-        // User A cannot start session on User B's group
         mockMvc.perform(post("/api/groups/{groupId}/start-session", groupId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
                 .andExpect(status().isForbidden());
 
-        // 3. Game sessions ownership check
         mockMvc.perform(get("/api/sessions/{sessionId}", 999999L)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
                 .andExpect(status().isNotFound());
 
-        // 4. User profile and GDPR export ownership check
-        // User A cannot read User B's private account record
         mockMvc.perform(get("/api/users/{userId}", ownerUser.getId())
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
                 .andExpect(status().isForbidden());
 
-        // User A calling personal data export gets User A's data, never User B's data
         mockMvc.perform(get("/api/users/me/export")
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))

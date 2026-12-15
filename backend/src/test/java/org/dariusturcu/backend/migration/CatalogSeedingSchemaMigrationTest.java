@@ -15,10 +15,7 @@ import java.sql.Statement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Verifies V12 creates the alternate_youtube_ids and pending_imports tables and that a
- * given alternate YouTube ID can be linked to a canonical song only once.
- */
+/** Verifies the catalog seeding migration creates alternate_youtube_ids and pending_imports with unique constraints. */
 @Testcontainers
 class CatalogSeedingSchemaMigrationTest {
 

@@ -17,22 +17,14 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Verifies V2-V4 correctly carry forward data that predates them: song rows
- * created under V1's original single-artist, single-tag, no-verification-status
- * shape. Runs Flyway in two steps, baseline schema first, then legacy-shaped
- * rows inserted by hand, then the rest of the migrations, the same sequence a
- * real pre-story-23 database goes through.
- */
+/** Verifies early schema migrations carry forward legacy single-artist, tag, and verification columns. */
 @Testcontainers
 class SongSchemaMigrationTest {
 
     @Container
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("pgvector/pgvector:pg18");
 
-    // The container above is static, one instance shared for the whole class, so this setup
-    // runs once via @BeforeAll rather than per-test: re-running it per-test against the same
-    // already-migrated database would try to insert the same rows twice.
+    // Runs once via @BeforeAll because the Testcontainer is shared across test methods.
     private static Connection connection;
     private static long taggedSongId;
 
@@ -62,8 +54,7 @@ class SongSchemaMigrationTest {
             }
         }
 
-        // Stops at V6, before V7's playlist and song data wipe, since this test checks V2-V4's
-        // backfills, not anything V7 does.
+        // Stops before the ownership-cleanup migration so legacy rows remain for assertions.
         Flyway.configure()
                 .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                 .target("6")

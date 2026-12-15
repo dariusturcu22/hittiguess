@@ -21,9 +21,7 @@ def get_current_request_id() -> str | None:
 
 
 class CorrelationIdMiddleware(BaseHTTPMiddleware):
-    """Reuses the correlation id set by the caller (the core service, on a
-    core-service-to-AI-service call) or generates one, so one user action stays
-    traceable across both services' logs. Echoes the id back on the response."""
+    """Propagate or generate a correlation id per request and echo it in the response header."""
 
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]

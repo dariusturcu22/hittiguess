@@ -13,13 +13,7 @@ import org.springframework.web.client.RestClient;
 import java.util.List;
 import java.util.Optional;
 
-// Builds the ICE server list a client feeds RTCPeerConnection. STUN is always present so
-// most peers connect directly. Cloudflare's pay-as-you-go TURN relay is added only as a
-// fallback for connections that cannot be established directly, and only when a real
-// Cloudflare key is configured; if minting a credential fails (Cloudflare outage, revoked
-// key), a member still gets STUN-only credentials rather than being unable to join voice
-// at all. The credential lifetime is capped so a leaked short-lived credential expires on
-// its own.
+// Builds ICE server config: always includes STUN and adds short-lived Cloudflare TURN when configured.
 @Service
 @Slf4j
 public class TurnCredentialsService {
@@ -70,9 +64,7 @@ public class TurnCredentialsService {
                 log.warn("Cloudflare returned no ICE servers for a TURN credential mint");
                 return Optional.empty();
             }
-            // Cloudflare's response bundles a bare STUN echo alongside the actual TURN
-            // entry; the TURN entry is the one carrying a username, so that is what
-            // distinguishes it rather than list position.
+            // Cloudflare returns a STUN entry alongside TURN; only the TURN entry carries a username.
             Optional<IceServer> turnServer = response.iceServers().stream()
                     .filter(server -> server.username() != null && !server.username().isBlank())
                     .findFirst();

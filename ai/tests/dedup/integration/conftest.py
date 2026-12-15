@@ -15,9 +15,7 @@ POSTGRES_PASSWORD = "hittiguess_test"
 CONNECTION_RETRY_ATTEMPTS = 60
 CONNECTION_RETRY_DELAY_SECONDS = 1.0
 
-# Mirrors only the columns story 16's dedup queries touch, not the full backend
-# schema: the AI microservice never runs Flyway, it only reads and writes rows
-# against whatever schema the core service has already migrated in.
+# Minimal subset of core-owned tables needed for dedup integration queries.
 CREATE_SCHEMA_STATEMENTS = (
     "CREATE EXTENSION IF NOT EXISTS vector",
     """

@@ -89,8 +89,7 @@ public class AuthService {
 
     public LoginOutcome login(LoginRequest request) {
         String email = EmailAddresses.normalize(request.email());
-        // A locked account is refused before the password is checked, so a correct guess
-        // during the lockout doesn't succeed or reveal itself.
+        // Reject locked accounts before checking password so valid guesses during lockout cannot succeed.
         userRepository.findUserByEmail(email).ifPresent(loginAttemptService::requireNotLocked);
 
         try {
@@ -101,9 +100,7 @@ public class AuthService {
                     )
             );
         } catch (IllegalArgumentException passwordlessAccountException) {
-            // BCrypt throws this for an account with no password set, a Google-only account
-            // trying to log in with a password. Same response as any other wrong credentials,
-            // so this doesn't become a second way to tell accounts apart.
+            // BCrypt throws this for passwordless OAuth accounts; return generic credentials error.
             recordFailedLogin(email);
             throw new BadCredentialsException("Invalid username or password");
         } catch (BadCredentialsException wrongCredentialsException) {
@@ -175,8 +172,7 @@ public class AuthService {
                 throw new ConflictException("That email address is already in use");
             }
             user.setEmail(pendingEmail);
-            // Access tokens carry the old address, so every session is ended and the user
-            // signs in again with the new one.
+            // Revoke refresh tokens so existing sessions do not retain the previous email claim.
             refreshTokenRepository.deleteRefreshTokenByUser(user);
         }
         user.setEmailVerified(true);
@@ -188,14 +184,12 @@ public class AuthService {
         userRepository.findUserByEmail(EmailAddresses.normalize(email))
                 .filter(user -> !user.isEmailVerified())
                 .ifPresent(this::sendVerificationEmail);
-        // Same response whether the email doesn't exist or is already verified, so a caller
-        // can't use this endpoint to tell either apart from an actual resend.
+        // Uniform response prevents email enumeration.
     }
 
     public void requestPasswordReset(String email) {
         userRepository.findUserByEmail(EmailAddresses.normalize(email)).ifPresent(this::sendPasswordResetEmail);
-        // Always succeeds from the caller's perspective, see requestPasswordReset's caller
-        // in AuthController: a nonexistent email must not be distinguishable from a real one.
+        // Uniform response prevents email enumeration.
     }
 
     public void confirmPasswordReset(String rawToken, String newPassword) {
@@ -216,7 +210,6 @@ public class AuthService {
         token.setUsed(true);
         passwordResetTokenRepository.save(token);
 
-        // A password change invalidates any session started under the old password.
         refreshTokenRepository.deleteRefreshTokenByUser(user);
     }
 

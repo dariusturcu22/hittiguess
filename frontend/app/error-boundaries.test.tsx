@@ -72,7 +72,6 @@ describe("Route Error Boundaries and Fallbacks", () => {
     expect(screen.getByRole("button", { name: "Try Again" })).toBeDefined();
     expect(screen.getByRole("link", { name: "Back to Home" })).toBeDefined();
 
-    // Recover by resetting state with non-throwing child
     rerender(
       <TestErrorBoundary>
         <ProblematicComponent shouldThrow={false} />

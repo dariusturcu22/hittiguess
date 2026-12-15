@@ -20,16 +20,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Boots AnalyticsDataSourceConfig the same way Spring Boot's real autoconfiguration
- * process does, proving the analytics datasource, its Flyway migration, and its
- * JdbcTemplate wire up correctly alongside the auto-configured primary datasource,
- * rather than only through the hand-rolled JDBC setup the other analytics tests use.
- * Also scans the core JPA entities and repositories, the same way the real
- * application context does, so that the primary datasource's own Flyway migration
- * and Hibernate schema validation actually run here too, rather than only against
- * a context that never asks the core schema to prove itself.
- */
+/** Boots AnalyticsDataSourceConfig with primary JPA repositories to verify both Flyway beans run cleanly. */
 @Testcontainers
 @SpringBootTest(classes = AnalyticsDataSourceConfigStartupTest.AnalyticsTestConfig.class)
 class AnalyticsDataSourceConfigStartupTest {
@@ -79,10 +70,7 @@ class AnalyticsDataSourceConfigStartupTest {
 
     @Test
     void thePrimaryDatasourceStillRunsItsOwnFlywayMigrationAlongsideTheAnalyticsOne() {
-        // Reaching this point at all means Spring Boot's own auto-configured Flyway bean
-        // migrated the primary datasource and Hibernate's schema validation passed against
-        // the result, proving the analytics module's own Flyway bean doesn't satisfy Spring
-        // Boot's @ConditionalOnMissingBean(Flyway.class) guard and silently skip it.
+        // Context startup proves the analytics Flyway bean did not suppress Spring Boot's primary Flyway bean.
         assertThat(songRepository.findAll()).isEmpty();
     }
 }

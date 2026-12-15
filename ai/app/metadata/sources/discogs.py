@@ -16,15 +16,15 @@ MASTER_URL_TEMPLATE = "https://api.discogs.com/masters/{master_id}"
 REQUEST_TIMEOUT_SECONDS = 10.0
 
 MAX_RELEASES_TO_SCAN_FOR_MASTERS = 15
-SEARCH_RESULTS_PER_PAGE = 100  # the most Discogs returns in one page; more releases, more chances to see the original edition
+SEARCH_RESULTS_PER_PAGE = 100  # Maximum page size returned by Discogs.
 MAX_SINGLE_MASTER_FETCHES = 2
 
-DISCOGS_DOCUMENTED_LIMIT_PER_MINUTE = 60  # authenticated tier
-RATE_LIMIT_TARGET_UTILIZATION = 0.67  # stay comfortably inside the documented ceiling
-UTILIZATION_ADJUSTMENT_BAND = 0.05  # don't react to noise within +/-5% of the target
+DISCOGS_DOCUMENTED_LIMIT_PER_MINUTE = 60  # Authenticated tier.
+RATE_LIMIT_TARGET_UTILIZATION = 0.67
+UTILIZATION_ADJUSTMENT_BAND = 0.05  # Deadband around target utilization.
 DELAY_INCREASE_MULTIPLIER = 1.5
 DELAY_DECREASE_MULTIPLIER = 0.9
-MIN_DELAY_SECONDS = 60 / DISCOGS_DOCUMENTED_LIMIT_PER_MINUTE  # never faster than the documented ceiling implies
+MIN_DELAY_SECONDS = 60 / DISCOGS_DOCUMENTED_LIMIT_PER_MINUTE
 MAX_DELAY_SECONDS = 10.0
 BREACH_COOLDOWN_SECONDS = 8.0
 
@@ -34,13 +34,7 @@ FIRST_SPLIT_PART_INDEX = 0
 
 
 class DiscogsRateLimiter:
-    """Paces Discogs calls off the real X-Discogs-Ratelimit-* response
-    headers instead of a fixed guess, since Discogs is the one source that
-    actually reports live quota usage. Starts at a delay targeting the
-    configured utilization of the documented 60/minute ceiling, then adapts:
-    slows down and takes a one-time cooldown if a response shows usage
-    crossed the target band, eases back toward the starting delay when
-    there's headroom to spare."""
+    """Adapt request delay and trigger cooldowns from X-Discogs-Ratelimit response headers."""
 
     def __init__(self, target_utilization: float = RATE_LIMIT_TARGET_UTILIZATION):
         self.target_utilization = target_utilization
@@ -126,8 +120,7 @@ def _matches_discogs_artist(title: str, main_artists: list[str]) -> bool:
 
 
 def _release_name(release: dict) -> str:
-    """Discogs titles a release "Artist - Release name"; the part after the first dash is the
-    single's or album's own name."""
+    """Extract the release name after the artist prefix in a Discogs title."""
     title = release.get("title") or ""
     return title.split(" - ", TITLE_SPLIT_MAX_PARTS)[-1]
 
@@ -141,8 +134,7 @@ def _release_year(release: dict) -> int | None:
 
 
 def _names_the_song(release_name: str, song_title: str) -> bool:
-    """Whether a release is the song's own single or EP rather than an album that contains
-    it: its name is the song title, alone or followed by a qualifier such as (Remixes)."""
+    """Return True when the release name matches the song title alone or with a qualifier."""
     release = normalize_name(release_name)
     song = normalize_name(song_title)
     return bool(song) and (release == song or release.startswith(song + " "))
@@ -161,9 +153,7 @@ def _is_valid_release(release: dict, main_artists: list[str]) -> bool:
 
 
 def master_year(master: dict) -> int | None:
-    """Discogs uses 0, not null, for a master with no known year, a naive
-    `.get("year")` would treat that as a real, very old date instead of
-    "unknown"."""
+    """Return the master year, or None when Discogs reports 0 for an unknown year."""
     year = master.get("year")
     return year if year else None
 
@@ -171,9 +161,7 @@ def master_year(master: dict) -> int | None:
 def masterless_release_years(
     releases: list[dict], max_releases: int = MAX_RELEASES_TO_SCAN_FOR_MASTERS
 ) -> list[dict]:
-    """A release with no master_id still often carries its own `year` field directly
-    in the search result. Masterless releases are collected only as lower-confidence
-    fallback candidates when no master-based candidate exists for the song."""
+    """Collect fallback release years for results that have no master_id."""
     candidates = []
     for release in releases[:max_releases]:
         if release.get("master_id") or not release.get("year"):
@@ -189,12 +177,7 @@ def masterless_release_years(
 def _query_candidates(
     title: str, main_artists: list[str], query_label: str
 ) -> tuple[list[dict], list[dict]]:
-    """Every search result contains the searched track, so each release's own year is
-    evidence of when the song was out. Results are grouped by master. For the song's own
-    single the master year is used, since the original pressing may not be among the
-    results. For an album the earliest matching release year is used instead of the
-    master year: a song added to a later edition of an album (a reissue or deluxe
-    edition) belongs to the album's master, whose year is the original edition's."""
+    """Group search results by master; use master year for singles and earliest release year for albums."""
     raw_releases = search_release(title, main_artists, query_label).get("results", [])
     releases = [release for release in raw_releases if _is_valid_release(release, main_artists)]
 
@@ -228,11 +211,7 @@ def _query_candidates(
 def search_or_raise(
     title: str, main_artists: list[str], album: str | None = None
 ) -> list[dict]:
-    """Queries the submitted track and, when given, its parent album using
-    structured search parameters. Releases are filtered to match the main
-    artists and drop compilations and unofficial releases. Masterless release
-    years are kept only when no master-based candidate exists for the song.
-    A failed request raises."""
+    """Query Discogs for track and optional album candidates, falling back to masterless releases."""
     main_artists = to_artist_list(main_artists)
     track_masters, track_masterless = _query_candidates(title, main_artists, "track")
     album_masters, album_masterless = [], []
@@ -249,7 +228,7 @@ def search_or_raise(
 def search(
     title: str, main_artists: list[str], album: str | None = None
 ) -> list[dict]:
-    """search_or_raise, reporting a failure and returning nothing instead of raising."""
+    """Run search_or_raise, reporting failures and returning an empty list instead of raising."""
     try:
         return search_or_raise(title, main_artists, album)
     except Exception as discogs_error:

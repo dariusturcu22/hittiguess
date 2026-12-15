@@ -49,10 +49,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Exercises the report/confirmation submission endpoints and the admin review endpoints
- * through the full web stack against a real Postgres instance, on the minimal JPA-plus-web
- * security context SongSearchIntegrationTest uses. Authentication carries a real UserPrincipal
- * so the admin guard and the reporter identity both resolve the persisted user.
+ * Exercises report, confirmation, and admin review endpoints against Postgres with a minimal
+ * web security context and UserPrincipal authentication.
  */
 @Testcontainers
 @SpringBootTest(classes = SongReportEndpointIntegrationTest.WebTestConfig.class)

@@ -8,9 +8,7 @@ const HOOK_DISABLED_TICK_MILLISECONDS = 0;
 const clockOffsetSamples: number[] = [];
 let lastRecordedServerTime: string | undefined;
 
-// Each server payload carries the server's clock at the moment it was built. The
-// sample is that clock minus this browser's clock, and the median of the recent
-// samples smooths out the network delay on any single response.
+// Median of recent (serverTime - Date.now()) samples smooths network jitter.
 export function recordServerTime(serverTime: string | undefined): void {
   if (!serverTime || serverTime === lastRecordedServerTime) return;
   const parsedServerTime = Date.parse(serverTime);
@@ -33,8 +31,6 @@ export function serverNow(): number {
   return Date.now() + medianClockOffset();
 }
 
-// Re-renders on the given tick so callers holding a server deadline can recount
-// against the corrected clock without managing their own interval.
 export function useServerNow(tickMilliseconds: number): number {
   const [, setTick] = useState(0);
 

@@ -251,8 +251,7 @@ function LobbyLoadingState() {
   );
 }
 
-// Runs only when the search params change. The callback is read through a ref, so a
-// caller whose callback changes identity every render can't re-apply the same link.
+// Read callback through a ref so search-param navigation runs only when searchParams change.
 function PlaylistPreselectCapture({ onCapture }: { onCapture: (playlistId: number | null) => void }) {
   const searchParams = useSearchParams();
   const onCaptureReference = useRef(onCapture);
@@ -274,9 +273,7 @@ function PlaylistPreselectCapture({ onCapture }: { onCapture: (playlistId: numbe
   return null;
 }
 
-// The audio check replaces the lobby while it runs and lays itself out for any screen
-// size instead of the scaled lobby stage. A group back in its lobby holds no share, so a
-// share left over from a cancelled check is stopped.
+// Stop any leftover audio check capture when returning to an open lobby.
 export default function GroupLobbyPage({ params }: PageProps) {
   const { groupId: groupIdParam } = use(params);
   const groupId = Number(groupIdParam);
@@ -358,8 +355,7 @@ function GroupLobbyScreen({ params }: PageProps) {
     0,
   );
 
-  // The session query keeps its last result cached after the game ends, so only a
-  // group that is still locked counts as being in a game.
+  // Only redirect when LOCKED because activeSessionQuery keeps stale data after a game ends.
   const isGroupInGame = groupQuery.data?.status === "LOCKED";
   useEffect(() => {
     if (isGroupInGame && activeSessionQuery.data?.id) {
@@ -713,7 +709,6 @@ function GroupLobbyScreen({ params }: PageProps) {
         )}
       </header>
 
-      {/* The stage fills the space left over, so the footer actions stay on screen without page scrolling. */}
       <section className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
         <div className="z-10 text-center pointer-events-auto">
           <p className="mb-4 font-bold text-[12px] uppercase tracking-[3px] text-muted-foreground">

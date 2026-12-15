@@ -22,8 +22,6 @@ interface RoundIntroProps {
   onFinished: () => void;
 }
 
-// The first-round opener: who DJs and who plays first, over a ring that drains at a
-// steady pace before the game screen takes over.
 export function RoundIntro({ winConditionCardCount, roundNumber, countdownSeconds, endsAt, dj, activePlayer, onFinished }: RoundIntroProps) {
   const remainingSeconds = useCallback(() => endsAt
     ? Math.max(0, Math.ceil((Date.parse(endsAt) - serverNow()) / MILLISECONDS_PER_SECOND))

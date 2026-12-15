@@ -137,7 +137,6 @@ class GameSessionServiceTest {
     private static final Long OTHER_ID = 2L;
     private static final Long CUSTOM_PLAYLIST_ID = 21L;
     private static final String PASTED_PLAYLIST_LINK = "https://youtube.com/playlist?list=abc123";
-    // Two players times the fixture group's five-card win condition.
     private static final int STARTABLE_POOL_SIZE = 10;
     private static final int PREPARED_POOL_SIZE = 30;
     private static final long DISCONNECTED_USER_ID = 3L;
@@ -146,8 +145,7 @@ class GameSessionServiceTest {
     private static final long SHUFFLE_SEED = 42L;
     private static final java.time.Duration AUTO_ABANDON_DELAY = java.time.Duration.ofMinutes(10);
 
-    // Built in setUp(), not as a field initializer: SessionMapper needs the betRepository
-    // mock, which Mockito injects only after this instance's fields are constructed.
+    // Built in setUp after Mockito injects betRepository into SessionMapper.
     private SessionMapper sessionMapper;
     private PlacementPreviewGate placementPreviewGate;
     private GameSessionService gameSessionService;
@@ -164,9 +162,7 @@ class GameSessionServiceTest {
                 playlistExpansionService, difficultySelector, sessionMapper, resultsStore,
                 gameSessionScheduler, eventPublisher, new GameSongList(new Random(SHUFFLE_SEED)),
                 placementPreviewGate);
-        // Self-injection (see GameSessionService's @Lazy self field): the production
-        // context resolves this through the Spring proxy, a plain unit test wires it
-        // directly to the instance under test.
+        // Wires self-reference directly without Spring proxy for unit testing.
         ReflectionTestUtils.setField(gameSessionService, "self", gameSessionService);
 
         lenient().doAnswer(invocation -> {
@@ -182,7 +178,6 @@ class GameSessionServiceTest {
         lenient().when(roundRepository.save(any(Round.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(songRepository.findById(anyLong()))
                 .thenAnswer(invocation -> Optional.ofNullable(songsById.get((Long) invocation.getArgument(0))));
-        // No player has an existing bet on any round unless a test says otherwise.
         lenient().when(betRepository.findPlayerIdsByRoundId(anyLong())).thenReturn(Set.of());
         lenient().when(betRepository.findByRoundId(anyLong())).thenReturn(List.of());
     }
@@ -234,10 +229,7 @@ class GameSessionServiceTest {
         return card;
     }
 
-    // Adds an already-accepted bet directly to a round, bypassing placeBet: used by the
-    // scoring tests, which start from the round already in its post-betting-window state.
-    // scoreRoundEffect reads accepted bets through BetRepository, not Round's own lazy
-    // association, so this keeps that stub in sync rather than mutating the entity.
+    // Stubs BetRepository directly because scoreRoundEffect queries it instead of Round.bets.
     private Bet bet(Round round, Player bettor, int position) {
         Bet placedBet = new Bet();
         placedBet.setRound(round);
@@ -283,8 +275,6 @@ class GameSessionServiceTest {
         return round;
     }
 
-    // --- Scoring outcome rules ------------------------------------------------
-
     @Test
     void correctPlacementKeepsTheCardEvenOnATiedReleaseYear() {
         GameSession session = session(DjMode.ROTATING, 2);
@@ -295,8 +285,6 @@ class GameSessionServiceTest {
         Song tiedYearRoundSong = song(101, "Round Song", 1999);
         Round round = round(session, 10L, 1, active, dj, tiedYearRoundSong);
 
-        // Placing the tied-year song after the existing 1999 card is still correct:
-        // either relative order of equal years counts.
         gameSessionService.lockInPlacement(session.getId(), active.getUser().getId(), new PlaceCardRequest(1));
 
         assertThat(round.getPlacementCorrect()).isTrue();
@@ -316,7 +304,7 @@ class GameSessionServiceTest {
         round.setPlacementCorrect(true);
         round.setPlacedPosition(1);
         bet(round, bettor, 0);
-        bettor.setTokenCount(0); // already spent placing the bet
+        bettor.setTokenCount(0);
 
         gameSessionService.scoreRoundEffect(round.getId());
 
@@ -338,8 +326,6 @@ class GameSessionServiceTest {
         Song roundSong = song(200, "Round Song", 2000);
         Round round = round(session, 10L, 1, active, dj, roundSong);
         round.setPlacementCorrect(false);
-        // The active player wrongly placed before their own 1990 anchor; gap 1 (after it)
-        // is objectively correct for the 2000 round song, and that's what the bettor bet.
         round.setPlacedPosition(0);
         bet(round, bettor, 1);
 
@@ -347,7 +333,6 @@ class GameSessionServiceTest {
 
         assertThat(active.getTimeline()).hasSize(1);
         assertThat(bettor.getTimeline()).hasSize(2);
-        // Computed automatically on the bettor's OWN timeline, not the gap they bet on.
         assertThat(bettor.getTimeline().get(1).getReleaseYear()).isEqualTo(2000);
         verify(groupService, never()).recordGameSessionEnded(anyLong());
     }
@@ -365,8 +350,6 @@ class GameSessionServiceTest {
         Song roundSong = song(200, "Round Song", 2000);
         Round round = round(session, 10L, 1, active, dj, roundSong);
         round.setPlacementCorrect(false);
-        // Gap 1 (between 1980 and 2010) is objectively correct; the active player wrongly
-        // placed at gap 0, and the bettor bet gap 2, both wrong, so the card is discarded.
         round.setPlacedPosition(0);
         bet(round, bettor, 2);
 
@@ -411,8 +394,8 @@ class GameSessionServiceTest {
         Round round = round(session, 10L, 1, active, dj, roundSong);
         round.setPlacementCorrect(false);
         round.setPlacedPosition(0);
-        bet(round, correctBettor, 1); // between 1980 and 2010: objectively correct
-        bet(round, wrongBettor, 2); // after 2010: wrong
+        bet(round, correctBettor, 1);
+        bet(round, wrongBettor, 2);
 
         gameSessionService.scoreRoundEffect(round.getId());
 
@@ -437,8 +420,7 @@ class GameSessionServiceTest {
         Round round = round(session, 10L, 1, active, dj, song(200, "Round Song", 2000));
         round.setPlacementCorrect(false);
         round.setPlacedPosition(0);
-        // Gaps 1 and 2 both fit a 2000 song next to the 2000 anchor. The repository hands the
-        // later bet back first, so only the placement time decides.
+        // Repository returns bets out of chronological order to verify earliest timestamp wins.
         Instant earlierPlacedAt = Instant.now().minusSeconds(5);
         bet(round, laterBettor, 1).setPlacedAt(earlierPlacedAt.plusSeconds(2));
         bet(round, earlierBettor, 2).setPlacedAt(earlierPlacedAt);
@@ -448,8 +430,6 @@ class GameSessionServiceTest {
         assertThat(earlierBettor.getTimeline()).hasSize(2);
         assertThat(laterBettor.getTimeline()).hasSize(1);
     }
-
-    // --- Betting -----------------------------------------------------------
 
     @Test
     void placingABetAtAValidGapInsertsItAndDeductsAToken() {
@@ -512,8 +492,7 @@ class GameSessionServiceTest {
         Round round = round(session, 10L, 1, active, dj, roundSong);
         round.setStatus(RoundStatus.BETTING);
         round.setPlacedPosition(1);
-        // Simulates the bets_round_position unique constraint: the second INSERT for the
-        // same round and gap is a genuine conflict, mirroring what Postgres itself rejects.
+        // Simulates unique constraint conflict on (round_id, position).
         lenient().doThrow(new DataIntegrityViolationException("duplicate key value violates unique constraint"))
                 .when(betRepository).insertBet(eq(round.getId()), eq(bettorTwo.getId()), eq(0), any());
 
@@ -580,13 +559,10 @@ class GameSessionServiceTest {
         round.setStatus(RoundStatus.BETTING);
         round.setPlacedPosition(1);
 
-        // The active player's timeline has one card, so 0 and 1 are the only in-range gaps.
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
                 gameSessionService.placeBet(session.getId(), bettor.getUser().getId(), 2))
                 .isInstanceOf(IllegalArgumentException.class);
     }
-
-    // --- Leaderboard tallies ---------------------------------------------------
 
     @Test
     void aNonActivePlayersGuessUpdatesTalliesWithoutTouchingTokensOrPlacement() {
@@ -622,7 +598,6 @@ class GameSessionServiceTest {
 
         assertThat(active.getTotalArtistsGuessed()).isEqualTo(1);
         assertThat(active.getTotalTitlesGuessed()).isEqualTo(1);
-        // A fully correct guess from the active player awards a token.
         assertThat(active.getTokenCount()).isEqualTo(1);
     }
 
@@ -639,8 +614,6 @@ class GameSessionServiceTest {
                         new TitleArtistGuessRequest("Artist", "Song")))
                 .isInstanceOf(AccessDeniedException.class);
     }
-
-    // --- Round rotation ---------------------------------------------------
 
     @Test
     void fixedDjModeNeverRotatesTheDesignatedDjIntoTheActivePlayerRole() {
@@ -778,12 +751,9 @@ class GameSessionServiceTest {
                 .filter(candidate -> candidate.getRoundNumber() == 2)
                 .findFirst().orElseThrow();
 
-        // With only A and C active, rotation must skip Left player B entirely.
         assertThat(nextRound.getActivePlayer().getId()).isEqualTo(playerC.getId());
         assertThat(nextRound.getDjPlayer().getId()).isEqualTo(playerA.getId());
     }
-
-    // --- Turn timeout ---------------------------------------------------
 
     @Test
     void turnTimeoutMarksTheActivePlayerLeftAndAdvancesTheRound() {
@@ -843,8 +813,6 @@ class GameSessionServiceTest {
         assertThat(active.getStatus()).isEqualTo(PlayerStatus.LEFT);
     }
 
-    // --- Socket presence re-checked under the session lock ---------------------------
-
     @Test
     void aDisconnectIsSkippedWhileThePlayerStillHasAnOpenSocket() {
         GameSession session = session(DjMode.ROTATING, 10);
@@ -874,8 +842,6 @@ class GameSessionServiceTest {
         assertThat(active.isConnected()).isFalse();
         assertThat(active.getDisconnectedAt()).isEqualTo(disconnectedAt);
     }
-
-    // --- Each round transition runs once --------------------------------------------
 
     @Test
     void aSecondLockInIsRejectedWithoutASecondBroadcastOrCountdown() {
@@ -935,8 +901,6 @@ class GameSessionServiceTest {
         assertThat(active.getTimeline()).hasSize(2);
         verify(gameSessionScheduler).scheduleAfter(eq(RoundTiming.REVEAL_HOLD), any());
     }
-
-    // --- Superseded round timers -----------------------------------------------------
 
     @Test
     void aCountdownTimerFromBeforeARestartDoesNothing() {
@@ -998,8 +962,6 @@ class GameSessionServiceTest {
         assertThat(savedRoundNumbers()).contains(2);
     }
 
-    // --- Automatic reveal / betting window skip ---------------------------------------------------
-
     @Test
     void bettingWindowIsSkippedEntirelyWhenNoPlayerHoldsAToken() {
         GameSession session = session(DjMode.ROTATING, 10);
@@ -1017,8 +979,6 @@ class GameSessionServiceTest {
 
         gameSessionService.startBettingWindowEffect(round.getId());
 
-        // No token holders: the window is skipped, reveal and scoring both fire
-        // automatically with nothing else triggering them.
         assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
         assertThat(round.getRevealedAt()).isNotNull();
     }
@@ -1060,8 +1020,6 @@ class GameSessionServiceTest {
                 .map(event -> ((SessionBroadcastEvent) event).type())
                 .contains(SessionEventType.BETTING_OPENED);
     }
-
-    // --- Live placement preview ---------------------------------------------------
 
     @Test
     void theActivePlayersPlacementPreviewIsRelayedToTheSession() {
@@ -1292,8 +1250,6 @@ class GameSessionServiceTest {
         verify(eventPublisher).publishEvent(any(SessionBroadcastEvent.class));
     }
 
-    // --- Reveal hold before the next round ---------------------------------------------------
-
     @Test
     void scoringHoldsTheRevealBeforeStartingTheNextRound() {
         GameSession session = session(DjMode.ROTATING, 10);
@@ -1365,10 +1321,6 @@ class GameSessionServiceTest {
         verify(groupService).recordGameSessionEnded(session.getGroupId());
     }
 
-    // --- Rounds as full passes and the end-of-round win ------------------------------
-
-    // Three rotating-DJ players with the listed turns already played in game round one;
-    // the last listed turn is the one just scored.
     private Round scoredTurnAfter(GameSession session, List<Player> activePlayersSoFar, Player dj) {
         session.setCurrentGameRoundNumber(1);
         List<Round> turns = new ArrayList<>();
@@ -1481,8 +1433,6 @@ class GameSessionServiceTest {
         assertThat(results.mostArtistsGuessed()).extracting(LeaderboardEntryDTO::rank).containsExactly(1, 1, 1);
     }
 
-    // --- Idle placement timeout -----------------------------------------------------
-
     @Test
     void startingARoundSetsAPlacementDeadlineAndSchedulesItsTimeout() {
         GameSession session = session(DjMode.ROTATING, 10);
@@ -1546,8 +1496,6 @@ class GameSessionServiceTest {
         assertThat(round.getPlacedPosition()).isZero();
     }
 
-    // --- Recovery after a restart ---------------------------------------------------
-
     @Test
     void recoveryMarksEveryPlayerDisconnectedAndArmsTheAutoAbandonTimer() {
         GameSession session = session(DjMode.ROTATING, 10);
@@ -1607,8 +1555,6 @@ class GameSessionServiceTest {
 
         assertThat(session.getPlayers()).noneMatch(Player::isConnected);
     }
-
-    // --- Artist and title tallies ------------------------------------------------------
 
     @Test
     void theTitleCanOnlyBeGuessedOncePerRound() {
@@ -1764,8 +1710,6 @@ class GameSessionServiceTest {
                 .containsExactly(false);
     }
 
-    // --- Guess results ----------------------------------------------------------------
-
     @Test
     void aGuessResultGoesOnlyToTheGuessersOwnQueue() {
         GameSession session = session(DjMode.ROTATING, 10);
@@ -1813,8 +1757,6 @@ class GameSessionServiceTest {
 
         verify(eventPublisher, never()).publishEvent(any(SessionBroadcastEvent.class));
     }
-
-    // --- Skipping the betting window -------------------------------------------------
 
     private Round openBettingRound(GameSession session, Player active, Player dj) {
         anchorCard(active, song(100, "Active Anchor", 1990));
@@ -1883,7 +1825,6 @@ class GameSessionServiceTest {
         return captor.getAllValues().stream().map(Round::getRoundNumber).toList();
     }
 
-    // Runs every effect handed to the scheduler so far, standing in for the real delay.
     private void runScheduledEffects() {
         org.mockito.ArgumentCaptor<Runnable> effects = org.mockito.ArgumentCaptor.forClass(Runnable.class);
         verify(gameSessionScheduler, org.mockito.Mockito.atLeastOnce()).scheduleAfter(any(), effects.capture());
@@ -1948,8 +1889,7 @@ class GameSessionServiceTest {
         return song;
     }
 
-    // A second catalog row for the first catalog song's artist and title, so a pool that
-    // includes it collides with FIRST_CATALOG_SONG_ID under the builder's normalized key.
+    // Collides with FIRST_CATALOG_SONG_ID under normalizedKey.
     private Song duplicateOfFirstCatalogSong() {
         Song duplicate = song(DUPLICATE_CATALOG_SONG_ID, "Song " + FIRST_CATALOG_SONG_ID, 2000,
                 artist("Artist " + FIRST_CATALOG_SONG_ID, ArtistRole.MAIN, 0));
@@ -2139,7 +2079,6 @@ class GameSessionServiceTest {
 
         assertThat(session.getPlayers()).hasSize(2);
         assertThat(session.getPlayers().get(0).getTimeline()).hasSize(1);
-        // Two anchor cards and the first round's song come off the staged pool.
         assertThat(session.getSongQueue()).hasSize(STARTABLE_POOL_SIZE - 3);
         assertThat(session.getCurrentRoundNumber()).isEqualTo(1);
         assertThat(session.getCurrentGameRoundNumber()).isEqualTo(1);

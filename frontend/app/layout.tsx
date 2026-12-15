@@ -50,8 +50,7 @@ export const viewport: Viewport = {
   ],
 };
 
-// Served from the repo rather than fetched from Google Fonts at build time, so a
-// change in Google's responses can't break the build. Latin subsets only, as before.
+// Bundled locally so builds do not depend on Google Fonts responses.
 const bungee = localFont({
   variable: "--font-bungee",
   src: [{ path: "./fonts/bungee-400.woff2", weight: "400" }],
@@ -75,9 +74,7 @@ const spaceGrotesk = localFont({
   ],
 });
 
-// Loaded for the printed card preview's own typography (a settled, separate
-// design from story 47), not for page chrome. See SongForm/AddSongForm/
-// SongReadOnlyView, which hardcode 'Kanit' directly on the card preview.
+// Used only by printed song card previews, not page chrome.
 const kanit = localFont({
   variable: "--font-kanit",
   src: [

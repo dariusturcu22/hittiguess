@@ -20,9 +20,7 @@ function apiErrorMessage(error: unknown): string {
   return response?.data?.message ?? API_ERROR_FALLBACK_MESSAGE;
 }
 
-// Creates a group from the same defaults everywhere and opens its lobby, optionally
-// preselecting a playlist. Leaving the current group and creating a new one happens
-// in one server transaction through replaceCurrentGroup.
+// Replaces any existing group membership in one transaction via replaceCurrentGroup.
 export function useCreateGroupAndOpen() {
   const router = useRouter();
   const queryClient = useQueryClient();

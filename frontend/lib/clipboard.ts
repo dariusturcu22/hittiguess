@@ -1,6 +1,4 @@
-// navigator.clipboard exists only in secure contexts (HTTPS or localhost),
-// so plain-HTTP LAN testing needs the legacy path below. Returns whether
-// the text reached the clipboard through either route.
+// Fallback handles plain-HTTP LAN contexts where navigator.clipboard is unavailable.
 export async function copyText(value: string): Promise<boolean> {
   if (typeof navigator !== "undefined" && navigator.clipboard) {
     try {
@@ -13,9 +11,7 @@ export async function copyText(value: string): Promise<boolean> {
   return fallbackCopy(value);
 }
 
-// An open dialog or menu traps focus inside itself, so a textarea mounted on the
-// body loses focus, and its selection, before the copy runs. Mounting it next to
-// the focused element keeps it inside whatever trap is active.
+// Mount inside the active element's parent so open dialog focus traps do not steal selection.
 function fallbackCopyContainer(): HTMLElement {
   const focusedElement = document.activeElement;
   if (focusedElement instanceof HTMLElement && focusedElement !== document.body) {

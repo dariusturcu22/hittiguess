@@ -64,9 +64,7 @@ def test_non_music_classification_is_rejected():
 
 
 def test_injection_is_checked_before_classification():
-    """A flagged injection attempt rejects for that reason even when the
-    classification fields alone would also have failed, matching the
-    priority order the original two-call gate had."""
+    """Reject flagged prompt injection before evaluating classification fields."""
     precheck = _precheck(contains_injection_attempt=True, is_compilation=True)
 
     outcome = content_safety.evaluate_precheck(precheck, "Title", "Artist")

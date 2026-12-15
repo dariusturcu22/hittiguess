@@ -15,10 +15,7 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Verifies V23 adds a nullable fixed_dj_member_id column to groups, with no
- * default: null keeps the historical earliest-joined-member behavior.
- */
+/** Verifies the fixed-DJ migration adds a nullable fixed_dj_member_id column to groups. */
 @Testcontainers
 class GroupFixedDjMigrationTest {
 

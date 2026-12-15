@@ -23,10 +23,7 @@ public class Song {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // @OrderBy, not @OrderColumn: Hibernate only wants @OrderColumn managing the index itself
-    // for a unidirectional relation; this one is mappedBy (SongArtist owns the FK back to
-    // Song), so displayOrder is a real, explicitly-assigned column instead (confirmed live,
-    // Hibernate's own HHH160246 warning against @OrderColumn on a mappedBy association).
+    // Uses @OrderBy with explicit displayOrder because Hibernate warns against @OrderColumn on mappedBy associations.
     @OneToMany(mappedBy = "song", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("displayOrder ASC")
     private List<SongArtist> artists = new ArrayList<>();
@@ -37,8 +34,7 @@ public class Song {
 
     private Integer proposedReleaseYear;
 
-    // GameSongList.normalizedKey of the first main artist and the title, kept in sync by every
-    // path that saves a title or artists, so the pipeline finds the same song by index.
+    // Normalized key of first main artist and title for catalog deduplication.
     private String normalizedKey;
 
     private Instant proposedAt;
@@ -51,7 +47,7 @@ public class Song {
 
     public void recordOfficialDuration(Integer durationSeconds) {
         this.durationSeconds = durationSeconds != null && durationSeconds > 0 ? durationSeconds : null;
-        // A missing duration leaves the fetch time empty, which marks the song as due for the next refresh.
+        // Missing duration clears fetch time so the song stays due for refresh.
         this.durationFetchedAt = this.durationSeconds == null ? null : Instant.now();
     }
 
@@ -62,7 +58,7 @@ public class Song {
 
     private String color;
 
-    // Compatibility field; genre enrichment is dropped.
+    // Retained column; genre enrichment is inactive.
     private String genre;
 
     @Enumerated(EnumType.STRING)
@@ -72,25 +68,19 @@ public class Song {
     @Column(nullable = false)
     private VerificationStatus verificationStatus = VerificationStatus.UNVERIFIED;
 
-    // Nullable: unknown until the metadata pipeline resolves the song against a
-    // Wikidata entity, and stays null when the lookup fails. Scoring treats null
-    // as neither well-known nor obscure.
+    // Null when Wikidata lookup fails; scoring treats null as neutral.
     private Integer wikidataSitelinksCount;
 
     private String confidence;
 
-    // Not @Lob: on Postgres that maps a String to the oid large-object type, a reference into
-    // separate large-object storage, not the plain text column the TEXT migration column is.
+    // Uses TEXT instead of @Lob because Hibernate maps @Lob String to Postgres oid.
     @Column(columnDefinition = "TEXT")
     private String metadataRaw;
 
     @ManyToMany(mappedBy = "songs")
     private Set<Playlist> playlists = new HashSet<>();
 
-    // Nullable: a song is a standalone catalog entity, independent of the account that
-    // submitted it. Deleting that account clears this reference rather than blocking the
-    // deletion or deleting the song, matching the same independence already established for
-    // a song's relationship to its playlists.
+    // Cleared when the submitting user deletes their account; songs remain in the catalog.
     @ManyToOne
     @JoinColumn(name = "added_by")
     private User addedBy;

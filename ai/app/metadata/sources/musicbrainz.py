@@ -54,24 +54,17 @@ TITLE_VERSION_MARKERS = frozenset(
     }
 )
 
-MUSICBRAINZ_LIMIT_PER_MINUTE = 60  # documented hard limit is 1 request/second, per IP
-RATE_LIMIT_TARGET_UTILIZATION = 0.67  # hard cap, stay comfortably inside the documented ceiling
+MUSICBRAINZ_LIMIT_PER_MINUTE = 60  # Documented limit is 1 request/second per IP.
+RATE_LIMIT_TARGET_UTILIZATION = 0.67
 BASELINE_DELAY_SECONDS = 60 / (MUSICBRAINZ_LIMIT_PER_MINUTE * RATE_LIMIT_TARGET_UTILIZATION)
-SUCCESS_STREAK_BEFORE_EASING = 5  # only relax after a real run of clean calls, not one lucky response
+SUCCESS_STREAK_BEFORE_EASING = 5  # Require multiple clean calls before reducing backoff.
 EASE_STEP_SECONDS = 0.1
 BACKOFF_MULTIPLIER = 1.5
 MAX_DELAY_SECONDS = 10.0
 
 
 class _AdaptiveRateLimiter:
-    """MusicBrainz exposes no quota-usage headers to adapt off, unlike
-    Discogs, so this adapts off observed outcomes instead: a retryable
-    failure (429, 503, a transport error) triggers a multiplicative
-    back-off, the same congestion-control idea TCP uses. Recovers
-    additively, a small step at a time, back toward the baseline delay on a
-    sustained run of clean calls, never below that baseline, since without
-    a real usage signal there's no way to confirm going faster than the
-    documented cap allows stays safe."""
+    """Back off multiplicatively on retryable failures and recover additively toward baseline."""
 
     def __init__(self, baseline_delay_seconds: float = BASELINE_DELAY_SECONDS):
         self.baseline_delay_seconds = baseline_delay_seconds
@@ -202,12 +195,7 @@ def search_recordings(title: str, artist: str) -> dict:
 
 
 def select_best_release_group(release_groups: list[dict], prefer_type: str = "Single") -> dict | None:
-    """The top-scored result isn't necessarily the original: MusicBrainz can
-    return several equally-scored release-groups for the same title (a
-    reissue or compilation as a separate group from the original single),
-    sometimes with a later or missing first-release-date on whichever one
-    happens to sort first. Scans every top-scored candidate, prefers
-    prefer_type, and takes the earliest valid date among them."""
+    """Among top-scored release groups, prefer prefer_type and return the earliest dated group."""
     top_scored_groups = _top_scored_release_groups(release_groups)
     if not top_scored_groups:
         return None
@@ -241,10 +229,7 @@ def _candidates_from_groups(release_groups: list[dict], query_label: str) -> lis
 
 
 def _track_candidates(title: str, main_artists: list[str]) -> list[dict]:
-    """The track's own release group is the top-scored result among the
-    artist-matched original releases. Remix, live, and compilation groups
-    describe a different release, so they cannot set the track's year even
-    when their search score is higher."""
+    """Return top-scored original release-group candidates matching the main artists."""
     if not main_artists:
         return []
     first_main_artist = main_artists[0]
@@ -263,13 +248,7 @@ def _track_candidates(title: str, main_artists: list[str]) -> list[dict]:
 
 
 def _album_candidates(title: str, main_artists: list[str]) -> list[dict]:
-    """The parent album is found through a recording search, because the
-    YouTube identification supplies no album name. A release group's own
-    first-release-date can predate the track when the track was added to a
-    later edition, so the candidate date is the earliest release date among
-    the releases that contain this recording. Soundtrack release groups are
-    kept because the recording has already been matched to one of the song's
-    artists, which is the condition the soundtrack exception requires."""
+    """Find parent album candidates via recording search, dated by earliest containing release."""
     if not main_artists:
         return []
     first_main_artist = main_artists[0]
@@ -313,18 +292,14 @@ def _album_candidates(title: str, main_artists: list[str]) -> list[dict]:
 
 
 def search_recordings_by_words(title: str, artist: str) -> dict:
-    """The title's words without the phrase quotes, so a recording whose stored title is in
-    another script (狂乱 Hey Kids!! for Kyouran Hey Kids!!) still comes back."""
+    """Search recording titles by words without phrase quotes to match non-Latin scripts."""
     words = " ".join(escape_lucene(word) for word in title.split())
     query = f'recording:({words}) AND artist:"{escape_lucene(artist)}"'
     return _get(f"https://musicbrainz.org/ws/2/recording/?query={quote(query)}&fmt=json&limit={RECORDING_SEARCH_LIMIT}")
 
 
 def _transliterated_candidates(title: str, main_artists: list[str]) -> list[dict]:
-    """MusicBrainz stores a song under its original title and lists the transliterated title
-    as a pseudo-release, so a romanized title from YouTube matches no recording title. A
-    recording is accepted when one of its releases carries the song's title, and it is dated
-    by its earliest official album, EP, or single."""
+    """Match romanized titles against MusicBrainz pseudo-releases and date by earliest official release."""
     recordings = search_recordings_by_words(title, main_artists[0]).get("recordings", [])
     candidates = []
     for recording in recordings:
@@ -353,11 +328,7 @@ def _transliterated_candidates(title: str, main_artists: list[str]) -> list[dict
 
 
 def search_or_raise(title: str, main_artists: list[str]) -> list[dict]:
-    """Queries the track through the release-group search with the first main
-    artist, then finds its parent albums through the recording search. Returns
-    every candidate found, not just the selected best one, so downstream
-    reconciliation can see the full picture a single pick would hide. A failed
-    request raises."""
+    """Query track release groups and recording parent albums, falling back to transliterated matches."""
     if not main_artists:
         return []
     candidates = _track_candidates(title, main_artists) + _album_candidates(title, main_artists)
@@ -365,7 +336,7 @@ def search_or_raise(title: str, main_artists: list[str]) -> list[dict]:
 
 
 def search(title: str, main_artists: list[str]) -> list[dict]:
-    """search_or_raise, reporting a failure and returning nothing instead of raising."""
+    """Run search_or_raise, reporting failures and returning an empty list instead of raising."""
     try:
         return search_or_raise(title, main_artists)
     except Exception as musicbrainz_error:

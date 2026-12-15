@@ -34,11 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Exercises Actuator's real health endpoint against a real Postgres instance: healthy
- * while the database is reachable, and reporting the outage once it isn't. Uses the same
- * minimal JPA-plus-web security context SongSearchIntegrationTest does rather than the
- * whole BackendApplication, since this sandbox's JDK can't construct the real app's
- * OAuth2 client and AI-service RestClient beans.
+ * Verifies Actuator's health endpoint against Postgres using a minimal web security context.
  */
 @Testcontainers
 @SpringBootTest(classes = ActuatorHealthIntegrationTest.WebTestConfig.class)
@@ -72,7 +68,7 @@ class ActuatorHealthIntegrationTest {
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.flyway.enabled", () -> false);
-        // application.properties moves actuator to its own port; this MockMvc test reads it from the main context
+        // Override management port so MockMvc hits Actuator on the main context.
         registry.add("management.server.port", () -> "");
         registry.add("management.endpoints.web.exposure.include", () -> "health");
         registry.add("management.endpoint.health.show-details", () -> "always");

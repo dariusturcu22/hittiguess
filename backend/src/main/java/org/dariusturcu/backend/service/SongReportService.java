@@ -50,8 +50,7 @@ public class SongReportService {
     // or reports disagreeing on the year, do not.
     private static final long CONVERGENCE_MINIMUM_REPORTS = 2;
 
-    // Once a song accumulates this many open reports it is flagged for admin review; recorded
-    // as a log line here because story 34's real abuse-visibility pipeline is not built yet.
+    // Open report count at which a song is flagged for admin review.
     private static final long REVIEW_FLAG_REPORT_THRESHOLD = 3;
 
     private static final Set<VerificationStatus> CONFIRMABLE_VERIFICATION_STATUSES =
@@ -255,9 +254,6 @@ public class SongReportService {
                 report.getCreatedAt());
     }
 
-    // Within a tier, a card with more converging reports, then more open reports, then more
-    // confirmations, then a lower verification status ordinal (MANUAL_ENTRY before
-    // NEEDS_REVIEW before VERIFIED) outranks the rest.
     private Comparator<AdminReviewItemDTO> reviewQueueOrdering() {
         return Comparator
                 .comparingInt((AdminReviewItemDTO item) -> item.priorityTier().ordinal())

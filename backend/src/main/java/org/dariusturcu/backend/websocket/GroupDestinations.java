@@ -4,16 +4,7 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// Naming convention for every per-group STOMP destination this story defines. A client
-// subscribes to the broadcast topics below after creating or joining a group over REST;
-// subscribing to the membership topic is what registers the session in
-// GroupPresenceRegistry (see GroupSessionEventListener).
-//
-// Story 10 (game session) extends this same convention with a parallel, session-scoped
-// set: broadcast topics under "/topic/sessions/{sessionId}/..." (round started, guess
-// locked, bet placed, reveal triggered, round scored, next round) and a client-to-server
-// action channel under "/app/sessions/{sessionId}/..." (place, guess, bet, skip-betting).
-// See SessionDestinations.
+// Per-group STOMP destinations; subscribing to the membership topic registers presence.
 public final class GroupDestinations {
 
     private static final String GROUP_TOPIC_PREFIX = "/topic/groups/";
@@ -23,13 +14,9 @@ public final class GroupDestinations {
     private static final String SETTINGS_SEGMENT = "/settings";
     private static final String CHAT_SEGMENT = "/chat";
     private static final String VOICE_SEGMENT = "/voice";
-    // Client-to-server channel a member sends a single WebRTC signaling step to, relayed
-    // onto the voice topic by VoiceSignalingController.
+    // Client-to-server channel for WebRTC signaling, relayed to the target user's voice signal queue.
     private static final String VOICE_SIGNAL_SEGMENT = "/voice/signal";
-    // Reserved client-to-server channel for admin actions sent over the socket instead of
-    // REST. Nothing publishes to it yet: every admin action this batch broadcasts
-    // (settings, start session) is still triggered over REST and broadcast from
-    // GroupService's own methods, see DECISIONS.md.
+    // Reserved client-to-server channel for socket-driven admin actions.
     private static final String ADMIN_ACTIONS_SEGMENT = "/admin";
 
     private static final String VOICE_SIGNAL_QUEUE_PREFIX = "/queue/groups/";
@@ -72,9 +59,7 @@ public final class GroupDestinations {
         return GROUP_APP_PREFIX + groupId + VOICE_SIGNAL_SEGMENT;
     }
 
-    // Per-user queue each signal is delivered on, sent through
-    // SimpMessagingTemplate#convertAndSendToUser, so only its target member receives it.
-    // A client subscribes to it with the "/user" prefix.
+    // Per-user queue for WebRTC signals; clients subscribe with the "/user" prefix.
     public static String voiceSignalQueue(Long groupId) {
         return VOICE_SIGNAL_QUEUE_PREFIX + groupId + VOICE_SIGNAL_QUEUE_SEGMENT;
     }
@@ -83,9 +68,7 @@ public final class GroupDestinations {
         return groupIdMatching(GROUP_TOPIC_PATTERN, destination);
     }
 
-    // Used by GroupSessionEventListener to recognize a client's subscription to its
-    // group's membership topic, the signal that registers the session in
-    // GroupPresenceRegistry for later disconnect handling.
+    // Matches a group's membership topic so disconnect handling can track session presence.
     public static Optional<Long> groupIdFromMembershipTopic(String destination) {
         return groupIdMatching(MEMBERSHIP_TOPIC_PATTERN, destination);
     }

@@ -32,9 +32,7 @@ const SDP_FIELD_SEPARATOR = " ";
 const SDP_PARAMETER_SEPARATOR = ";";
 const SDP_PARAMETER_VALUE_SEPARATOR = "=";
 
-// Every listener pulls its own upstream from the DJ, so the bitrate is paid once per
-// listener. Stereo Opus at 128 kbps is where music stops sounding compressed; raising
-// this to 192 kbps adds 64 kbps per listener per direction.
+// Each listener pulls a separate stream from the DJ; 128 kbps stereo Opus balances quality and upload bandwidth.
 export const SONG_BITRATE_BITS_PER_SECOND = 128_000;
 
 interface SongSignal {
@@ -48,24 +46,15 @@ export interface SongMeshOptions {
   sessionId: number;
   groupId: number | undefined;
   currentUserId: number | undefined;
-  // Every player's user id in the active session, including the caller's. The song relay
-  // only accepts signals between session players, so this is also the mesh's member list.
+  // All session player user IDs; the relay only accepts signals within this set.
   playerUserIds: number[];
-  // This user is the DJ for the round in progress and the round's song has not been
-  // revealed. The captured track is attached only while this is true.
   isDjForCurrentRound: boolean;
   isSongRevealed: boolean;
-  // Percentages. The song's own volume, independent of the voice speaker volume.
+  // Song volume percentage, independent of voice speaker volume.
   songVolume?: number;
-  // The active player's song is cut off from lock-in until the round is scored. This mutes
-  // only the incoming song audio, never the DJ's voice.
   isSongSilenced?: boolean;
-  // A paused game mutes playback for listeners and detaches the DJ's track so no audio
-  // leaks during an interruption.
   isSongPaused?: boolean;
-  // Stop conditions, observed rather than queried. A true hasSessionEnded, or an explicit
-  // false on either membership flag, stops the capture and detaches the song sender.
-  // Undefined means the value is not known yet, so it never stops on its own.
+  // Undefined membership flags mean still loading and must not trigger teardown.
   hasSessionEnded: boolean;
   isPlayerInSession?: boolean;
   hasGroupMembership?: boolean;
@@ -75,8 +64,6 @@ export interface SongMesh {
   isCapturing: boolean;
   isPlaybackBlocked: boolean;
   resumePlayback: () => void;
-  // What the visualizer should analyze: the DJ's own capture while their turn is playing,
-  // otherwise the song stream arriving from the current DJ.
   visualizerStream: MediaStream | null;
   isSignalConnected: boolean;
 }
@@ -129,8 +116,7 @@ function mergeOpusFmtpLine(line: string, payloadType: string, bitrateBitsPerSeco
   return serializeOpusFmtpLine(payloadType, parameters);
 }
 
-// Opus ignores the offered channel count unless the fmtp line asks for stereo, so the
-// parameters are written into both the offer and the answer before they are sent.
+// Opus ignores channel count unless fmtp requests stereo, so munge both offer and answer SDP.
 export function applySongOpusParameters(sdp: string, bitrateBitsPerSecond: number): string {
   const lines = sdp.split(SDP_LINE_SEPARATOR);
   const opusPayloadTypes = new Set<string>();
@@ -182,13 +168,8 @@ async function applySenderBitrate(sender: RTCRtpSender, maxBitrateBitsPerSecond:
   }
 }
 
-// A second mesh, separate from voice: one peer connection per pair of session players
-// carrying a single audio transceiver. Every player joins as a listener the moment the
-// session is known, with no microphone and no click. Each DJ's share starts once on the
-// audio check and runs for the whole match; its track is swapped into the transceivers
-// with replaceTrack only while that player's DJ turn plays and the song is hidden, and
-// out again afterwards, so the connections stay up and changing who is sending never
-// renegotiates. The lower user id offers, matching the voice mesh.
+// Keeps one audio transceiver per peer pair open and swaps tracks via replaceTrack to avoid renegotiation.
+// Lower user ID always creates the offer.
 export function useSongMesh(options: SongMeshOptions): SongMesh {
   const {
     sessionId,
@@ -275,8 +256,7 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
     }
   }, []);
 
-  // The DJ is the only sender with a live track, so the first remote track that unmutes
-  // is the one the visualizer should follow; every other peer stays silent.
+  // Follow the unmuting remote track for the visualizer since only the active DJ sends live audio.
   const bindRemoteTrack = useCallback((targetMemberUserId: number, event: RTCTrackEvent) => {
     const [firstStream] = event.streams;
     const remoteStream = firstStream ?? new MediaStream([event.track]);
@@ -309,8 +289,7 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
       const transceiver = peer.addTransceiver(AUDIO_KIND, { direction: SEND_AND_RECEIVE });
       void transceiver.sender.replaceTrack(getTrackForSending());
       void applySenderBitrate(transceiver.sender, SONG_BITRATE_BITS_PER_SECOND);
-      // An offer sent before the other member finished subscribing is lost; a peer that
-      // never connects is torn down so the offer effect sends a fresh one.
+      // Close peers that never connect so the offer effect retries if an early offer was missed.
       window.setTimeout(() => {
         if (peersReference.current.get(targetMemberUserId) === peer && peer.connectionState !== CONNECTED_STATE) {
           closePeer(targetMemberUserId);
@@ -330,8 +309,6 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
     return peer;
   }, [bindRemoteTrack, closePeer, getTrackForSending, sendSignal, turnCredentialsQuery.data?.iceServers]);
 
-  // A candidate can arrive before the offer or answer it belongs to; it waits here until
-  // the peer has a remote description to attach it to.
   const flushPendingCandidates = useCallback(async (targetMemberUserId: number, peer: RTCPeerConnection) => {
     const pendingCandidates = pendingCandidatesReference.current.get(targetMemberUserId) ?? [];
     pendingCandidatesReference.current.delete(targetMemberUserId);
@@ -346,8 +323,7 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
     const payload = JSON.parse(signal.payload) as RTCSessionDescriptionInit | RTCIceCandidateInit;
     const senderUserId = signal.senderUserId;
     if (signal.type === OFFER_SIGNAL) {
-      // A fresh offer means the other side restarted its connection, so any existing
-      // peer for that member is stale.
+      // Replace any existing peer when a fresh offer arrives, as the remote side restarted.
       if (peersReference.current.has(senderUserId)) closePeer(senderUserId);
       const peer = createPeer(senderUserId, false);
       await peer.setRemoteDescription(payload as RTCSessionDescriptionInit);
@@ -383,9 +359,7 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
     handleSignalReference.current = handleSignal;
   });
 
-  // The signaling client lives exactly as long as this player is in the session; its
-  // handlers read the latest callbacks through refs so a re-render never reconnects it
-  // and drops a handshake midway.
+  // Handlers read callbacks via refs so re-renders never reconnect the signaling client.
   useEffect(() => {
     if (!isMeshActive) return;
     const peers = peersReference.current;
@@ -448,8 +422,6 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
     });
   }, [currentUserId, isMeshActive, isSignalConnected, offerToMember, peerResetCount, playerIdsKey]);
 
-  // Attaching runs as soon as this player becomes the DJ for the round, which is before
-  // the DJ opens YouTube and starts playback, so the sender is warm before audio flows.
   useEffect(() => {
     isSongActiveReference.current = shouldSendSong;
     const track = shouldSendSong ? capturedTrack ?? null : null;
@@ -460,9 +432,7 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
     });
   }, [capturedTrack, shouldSendSong]);
 
-  // The capture stops on its own for a stopped share bar or a page unload; the rest of
-  // the stop conditions arrive as options, because a route change must not end it. The
-  // mesh teardown above detaches the song sender for the same conditions.
+  // Stop screen capture only when the session closes, not on component unmount during navigation.
   useEffect(() => {
     if (isSessionOpen) return;
     stopSongCapture();

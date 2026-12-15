@@ -44,11 +44,7 @@ def _rows_as_dicts(connection, rows) -> list[dict]:
 def find_best_verified_match(
     embedding: list[float], excluded_youtube_id: str | None = None
 ) -> VerifiedSongMatch | None:
-    """Finds the closest verified song to the given embedding by cosine
-    distance, if any verified song has a stored embedding at all. The caller
-    decides what distance counts as a high-confidence match. A song that already
-    owns excluded_youtube_id, as its main or an alternate video, is never the
-    match: rerunning a catalog video must resolve it again, not find itself."""
+    """Find the closest verified song by cosine distance, excluding excluded_youtube_id."""
     connection = get_connection()
     try:
         rows = connection.run(
@@ -69,8 +65,7 @@ def find_best_verified_match(
 
 
 def store_verified_song_embedding(song_id: int, embedding: list[float]) -> None:
-    """Stores an embedding for an already-verified song. A no-op if the song
-    isn't verified, this never backfills an embedding onto unverified data."""
+    """Store an embedding on a verified song row; no-op for unverified rows."""
     connection = get_connection()
     try:
         connection.run(

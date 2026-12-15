@@ -43,10 +43,7 @@ public class Group {
     @Column(name = "dj_mode", nullable = false)
     private DjMode djMode;
 
-    // The fixed DJ's member id when djMode is FIXED, chosen by the admin in
-    // settings. Nullable: unset means the earliest-joined member DJs, the
-    // historical behavior. No foreign key: member rows come and go through
-    // orphan removal, and a stale id simply falls back the same way.
+    // Fixed DJ member ID when djMode is FIXED; null falls back to the earliest-joined member.
     private Long fixedDjMemberId;
 
     @Column(nullable = false)
@@ -63,20 +60,15 @@ public class Group {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
-    // Null while no expiry timer is running (a game session is currently in progress).
-    // Set to now + the pre-session window on creation, and to now + the between-session
-    // window once a session ends; the scheduled sweep deletes any group whose expiresAt
-    // has passed, covering both timers through the same column.
+    // Expiry timestamp for pre-session or between-session sweep; null while a session runs.
     private Instant expiresAt;
 
-    // Users the admin removed. They can't rejoin this group.
     @ElementCollection
     @CollectionTable(name = "group_removed_users", joinColumns = @JoinColumn(name = "group_id"))
     @Column(name = "user_id")
     private Set<Long> removedUserIds = new HashSet<>();
 
-    // Staged song ids for an upcoming session, preserved during the pre-game audio check
-    // and cleared on game start or cancel.
+    // Staged song IDs for the next session; cleared on start or cancel.
     @ElementCollection
     @CollectionTable(name = "group_staged_songs", joinColumns = @JoinColumn(name = "group_id"))
     @OrderColumn(name = "stage_position")

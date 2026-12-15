@@ -28,11 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-/**
- * The admin song catalog list and the read-only song detail. Search text is trimmed and must be
- * at least {@value #MINIMUM_SEARCH_LENGTH} characters when present. Pages are 0-based and hold at
- * most {@value #MAXIMUM_PAGE_SIZE} rows; a larger size is rejected rather than clamped.
- */
+/** Admin song catalog list and detail; rejects search shorter than minimum or out-of-range page sizes. */
 @Service
 public class AdminSongCatalogService {
 
@@ -64,11 +60,6 @@ public class AdminSongCatalogService {
         return catalogRepository.findRecheckCandidates();
     }
 
-    /**
-     * Returns the trimmed search text, or null when there is none to apply.
-     *
-     * @throws IllegalArgumentException when the trimmed text is shorter than the minimum
-     */
     public static String normalizeSearchText(String query) {
         if (query == null || query.isBlank()) {
             return null;
@@ -81,11 +72,6 @@ public class AdminSongCatalogService {
         return trimmedQuery;
     }
 
-    /**
-     * Returns the page size to use: the default when none is given.
-     *
-     * @throws IllegalArgumentException when the size is below one or above the maximum
-     */
     public static int resolvePageSize(Integer size) {
         if (size == null) {
             return DEFAULT_PAGE_SIZE;
@@ -135,7 +121,6 @@ public class AdminSongCatalogService {
         return new AdminCatalogPageDTO(items, resolvedPage, pageSize, totalElements, totalPages, counts);
     }
 
-    /** Counts for the whole catalog, with no search text or status filter. */
     public AdminCatalogCountsDTO catalogCounts() {
         return toCounts(catalogRepository.countByStatus(null), catalogRepository.countProposed(null));
     }

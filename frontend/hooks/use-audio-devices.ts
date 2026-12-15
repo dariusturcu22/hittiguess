@@ -21,15 +21,12 @@ const RNNOISE_ENABLED_STORAGE_KEY = "hittiguess-rnnoise-enabled";
 const SONG_VOLUME_STORAGE_KEY = "hittiguess-song-volume";
 const EMPTY_LISTS: DeviceLists = { microphones: [], speakers: [] };
 
-// Percentages. The microphone can be boosted to double for a quiet device; the speaker
-// cannot exceed the system volume, which is what an audio element's volume tops out at.
+// Percentages; mic can boost up to 200%, speaker caps at 100%.
 export const DEFAULT_VOLUME_PERCENT = 100;
 export const MAX_MICROPHONE_VOLUME_PERCENT = 200;
 export const MAX_SPEAKER_VOLUME_PERCENT = 100;
 export const MAX_SONG_VOLUME_PERCENT = 100;
 
-// The noise gate threshold runs from barely responsive to aggressive. The default sits in
-// the middle so speech passes while steady background noise is cut.
 export const MIN_NOISE_GATE_SENSITIVITY = 0;
 export const MAX_NOISE_GATE_SENSITIVITY = 100;
 export const DEFAULT_NOISE_GATE_SENSITIVITY = 50;
@@ -148,9 +145,7 @@ function persistValue(key: string, value: string | undefined) {
   }
 }
 
-// The chosen devices and volumes are shared by the voice sidebar, which opens the audio,
-// and the settings popup, which changes them, so one module-level store feeds both and a
-// change applies to the running call at once. The first read loads what was saved.
+// Shared module store so changes in settings apply immediately to active calls.
 let currentSelection: AudioSelection | null = null;
 const selectionListeners = new Set<() => void>();
 
@@ -180,16 +175,12 @@ function subscribeSelection(listener: () => void): () => void {
   };
 }
 
-// Drops the in-memory copy so the next read loads from storage again; tests use it
-// between cases.
 export function resetAudioSelection() {
   currentSelection = null;
   selectionListeners.forEach((listener) => listener());
 }
 
-// Lists the browser's audio inputs and outputs for the voice settings popup.
-// Device labels stay empty until microphone permission is granted; selection
-// persists in local storage so it survives reloads.
+// Device labels stay empty until mic permission is granted; choices persist in localStorage.
 export function useAudioDevices() {
   const { microphones, speakers } = useSyncExternalStore(subscribeLists, snapshotLists, snapshotListsServer);
   const { microphoneDeviceId, speakerDeviceId, microphoneVolume, speakerVolume, noiseGateSensitivity, isRnnoiseEnabled, songVolume } = useSyncExternalStore(

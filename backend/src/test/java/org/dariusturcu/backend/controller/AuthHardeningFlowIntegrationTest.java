@@ -65,11 +65,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// End-to-end coverage over real HTTP for the flows AuthServiceTest and TwoFactorServiceTest
-// already prove at the unit level: registration through email verification, the full
-// password-reset round trip, and the two-step 2FA login. Uses the same minimal security
-// context AuthRateLimitIntegrationTest does, extended with JwtAuthenticationFilter since
-// the 2FA setup/confirm endpoints require a real authenticated principal.
+// End-to-end HTTP tests for verification, password reset, and two-factor auth flows.
 @Testcontainers
 @SpringBootTest(classes = AuthHardeningFlowIntegrationTest.WebTestConfig.class)
 @AutoConfigureMockMvc
@@ -191,9 +187,7 @@ class AuthHardeningFlowIntegrationTest {
 
     private String lastRegisteredEmail;
 
-    // emailService is a singleton mock shared across every test method through the cached
-    // Spring context; resetting it between tests keeps one test's sent emails from being
-    // counted against another test's never()/verify() assertions.
+    // Reset shared singleton EmailService mock between tests.
     @AfterEach
     void resetEmailServiceMock() {
         Mockito.reset(emailService);
@@ -310,8 +304,7 @@ class AuthHardeningFlowIntegrationTest {
         verify(emailService, org.mockito.Mockito.never()).sendPasswordResetEmail(anyString(), anyString());
     }
 
-    // A code for the step after the current one: still inside the accepted drift window,
-    // and later than any step this test already used, so replay protection accepts it.
+    // Generates a code for the next TOTP step within drift window so replay checks pass.
     private String nextStepCode(String secret) throws Exception {
         return new DefaultCodeGenerator().generate(secret, new SystemTimeProvider().getTime() / TOTP_PERIOD_SECONDS + 1);
     }
@@ -343,7 +336,6 @@ class AuthHardeningFlowIntegrationTest {
         return accessTokenCookie;
     }
 
-    // Turns two-factor on for the signed-in account and returns its TOTP secret.
     private String enableTwoFactor(Cookie accessTokenCookie) throws Exception {
         MvcResult setupResult = mockMvc.perform(post("/auth/2fa/setup").cookie(accessTokenCookie))
                 .andExpect(status().isOk())

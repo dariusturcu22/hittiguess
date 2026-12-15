@@ -95,20 +95,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
- * Proves betting is concurrency-safe against a real Postgres instance and real threads,
- * not a single-threaded simulation: several threads call GameSessionService.placeBet
- * against the same gap in the same round's active-player timeline simultaneously, and
- * exactly one of them succeeds, relying on the bets table's own unique constraint on
- * (round_id, position) rather than application-level locking.
- *
- * Deliberately not class-level @Transactional, unlike GameSessionLifecycleIntegrationTest:
- * the round this test races bets against must actually be committed and visible to other
- * real database connections before the concurrent threads (each running the service's own
- * @Transactional method, on their own connection) start, which a single rolled-back test
- * transaction on one connection would not guarantee. Uses a real ThreadPoolTaskScheduler
- * rather than an immediate-fire test double: the round is put into BETTING by direct
- * repository manipulation instead of by waiting out the real countdown/lock-in flow, so no
- * scheduled effect needs to fire at all for this test to exercise the real race.
+ * Races concurrent placeBet calls against Postgres unique constraints; omits class-level
+ * @Transactional so worker threads observe committed state.
  */
 @Testcontainers
 @SpringBootTest(classes = GameSessionBettingConcurrencyIntegrationTest.JpaTestConfig.class)
@@ -120,9 +108,6 @@ class GameSessionBettingConcurrencyIntegrationTest {
     private static final int CONCURRENCY_TEST_TIMEOUT_SECONDS = 10;
     private static final int CONCURRENT_LOCK_IN_ATTEMPTS = 2;
     private static final int BETTING_WINDOW_SECONDS = 30;
-    // The active player starts with a single anchor card, so positions 0 and 1 are both
-    // in range. The active player's own placement is locked at position 1, leaving
-    // position 0 as the one gap both bettors race for.
     private static final int ACTIVE_PLAYER_PLACED_POSITION = 1;
     private static final int BET_POSITION = 0;
 
@@ -282,7 +267,6 @@ class GameSessionBettingConcurrencyIntegrationTest {
                 new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null, null));
     }
 
-    // Four players in turn order: the active player, the DJ, and two possible bettors.
     private GameSession startFourPlayerSession(String label) {
         User admin = persistUser(label + "-admin-" + System.nanoTime());
         User dj = persistUser(label + "-dj-" + System.nanoTime());
@@ -302,7 +286,6 @@ class GameSessionBettingConcurrencyIntegrationTest {
         playlist.setInviteCode(label + "-playlist-" + System.nanoTime());
         playlist.setOwner(admin);
         Playlist savedPlaylist = playlistRepository.save(playlist);
-        // Four players times the default five-card win condition.
         int startableSongCount = 20;
         for (int songIndex = 0; songIndex < startableSongCount; songIndex++) {
             Song song = new Song();
@@ -320,9 +303,7 @@ class GameSessionBettingConcurrencyIntegrationTest {
             savedSong.getArtists().add(artist);
             songRepository.save(savedSong);
         }
-        // Playlist.songs is the owning side of its own many-to-many with Song; savedPlaylist
-        // is detached in this non-transactional test, so addSong's in-memory mutation above
-        // never reaches song_playlists without an explicit save here.
+        // Explicitly save Playlist since savedPlaylist is detached in this non-transactional test.
         playlistRepository.save(savedPlaylist);
 
         authenticateAs(admin);
@@ -339,8 +320,6 @@ class GameSessionBettingConcurrencyIntegrationTest {
                 playerRepository.findById(activePlayerId).orElseThrow().getTimeline().size());
     }
 
-    // Puts the round straight into BETTING with a correct placement, the state the last
-    // skip and the betting-window timer both start from.
     private Instant openBettingWithACorrectPlacement(Round round) {
         int roundSongReleaseYear = round.getSong().getReleaseYear();
         int correctPosition = new TransactionTemplate(transactionManager).execute(status ->
@@ -453,9 +432,6 @@ class GameSessionBettingConcurrencyIntegrationTest {
         playerRepository.save(bettorOnePlayer);
         playerRepository.save(bettorTwoPlayer);
 
-        // The active player's own placement is locked at a different gap than the one
-        // both bettors race for, matching the real flow where a bettor can never target
-        // the gap the active player already claimed.
         round.setPlacedPosition(ACTIVE_PLAYER_PLACED_POSITION);
         round.setStatus(RoundStatus.BETTING);
         round.setBettingWindowEndsAt(Instant.now().plusSeconds(BETTING_WINDOW_SECONDS));

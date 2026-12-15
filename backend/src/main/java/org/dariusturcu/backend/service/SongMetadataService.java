@@ -37,8 +37,7 @@ public class SongMetadataService {
     private static final Duration PREVIEW_CACHE_TTL = Duration.ofMinutes(10);
     private static final String IDENTIFY_PATH = "/metadata/identify";
     private static final String FAST_DATE_PATH = "/metadata/date-fast";
-    // Mirrors the AI service's FAST_TIER_MAX_REQUESTS_PER_WINDOW, so the backend stays
-    // under that cap itself instead of discovering it through 429s.
+    // Matches the AI service's fast-tier rate cap to avoid 429 responses.
     private static final int AI_FAST_TIER_REQUESTS_PER_MINUTE = 1200;
     private static final Duration AI_FAST_TIER_REQUEST_INTERVAL =
             Duration.ofMinutes(1).dividedBy(AI_FAST_TIER_REQUESTS_PER_MINUTE);
@@ -46,9 +45,7 @@ public class SongMetadataService {
     private final RestClient aiServiceRestClient;
     private final SongCatalogService songCatalogService;
 
-    // The metadata pipeline chains several rate-limited external calls plus a paid LLM call,
-    // so one user queuing many concurrent requests can tie up threads and run up cost. Capping
-    // it at one in-flight request per user, rather than a time window, matches the actual risk.
+    // Caps interactive requests at one in-flight per user.
     private final Set<Long> usersWithRequestInFlight = ConcurrentHashMap.newKeySet();
     private final ConcurrentHashMap<PreviewCacheKey, CachedPreview> previewMetadataByKey = new ConcurrentHashMap<>();
     private final RequestPacer fastTierRequestPacer = new RequestPacer(AI_FAST_TIER_REQUEST_INTERVAL);
@@ -87,7 +84,6 @@ public class SongMetadataService {
         }
     }
 
-    // Internal resolution bypasses the interactive per-user in-flight gate.
     public AiResponse resolveByYoutubeId(String youtubeId) {
         AiResponse response = resolve(YOUTUBE_WATCH_URL_PREFIX + youtubeId);
         persistVerifiedResult(youtubeId, response, null);
@@ -101,13 +97,10 @@ public class SongMetadataService {
         }
     }
 
-    // The fast tier's first pass for one video. Empty when the AI service can't be
-    // reached or answers with nothing, which callers treat like an ERROR response.
     public Optional<AiIdentifyResponse> identifyByYoutubeId(String youtubeId) {
         return postToFastTier(IDENTIFY_PATH, new MetadataResolveRequest(YOUTUBE_WATCH_URL_PREFIX + youtubeId), AiIdentifyResponse.class);
     }
 
-    // The fast tier's one-lane year lookup for an identified song.
     public Optional<AiFastDateResponse> dateFast(String title, List<String> mainArtists) {
         return postToFastTier(FAST_DATE_PATH, new FastDateRequest(title, mainArtists), AiFastDateResponse.class);
     }
@@ -174,12 +167,7 @@ public class SongMetadataService {
         }
     }
 
-    // AiMetadataContent mirrors the AI microservice's snake_case wire format on
-    // the way in; SongMetadataResponse is the outbound shape the frontend
-    // actually consumes (camelCase, matching every other DTO in the API). The
-    // two must stay distinct types rather than one dual-purpose record, since
-    // a single Jackson naming strategy can't be snake_case for one direction
-    // and camelCase for the other.
+    // AiMetadataContent uses snake_case from the AI service; SongMetadataResponse uses camelCase for the frontend.
     static SongMetadataResponse toSongMetadataResponse(AiMetadataContent content) {
         if (content == null) {
             return null;

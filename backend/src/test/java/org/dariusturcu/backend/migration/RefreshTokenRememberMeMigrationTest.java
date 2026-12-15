@@ -15,10 +15,7 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Verifies V22 adds a not-null, default-false remember_me column to refresh_tokens,
- * so existing sessions keep the standard lifetime on upgrade.
- */
+/** Verifies the remember-me migration adds a not-null, default-false remember_me column to refresh_tokens. */
 @Testcontainers
 class RefreshTokenRememberMeMigrationTest {
 

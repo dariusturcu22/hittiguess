@@ -1,7 +1,4 @@
-"""The metadata pipeline as one endpoint per stage, for core's stage queues. Each runs
-the same stage function /metadata/resolve is composed from. A source whose next free
-slot is more than MAXIMUM_STAGE_PACE_WAIT_SECONDS away is not waited for: the call
-returns 429 with retryAfterSeconds instead."""
+"""Per-stage metadata pipeline endpoints for core's stage queues."""
 
 from collections.abc import Callable
 from typing import TypeVar

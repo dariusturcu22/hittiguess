@@ -1,8 +1,4 @@
-"""Records external API usage into the core-owned api_usage_daily table.
-
-Recording never affects the pipeline: the write runs on a background thread,
-and every failure is logged by exception type only and then dropped.
-"""
+"""Record external API usage in api_usage_daily on a background thread without failing pipeline calls."""
 
 import logging
 from concurrent.futures import Executor, ThreadPoolExecutor

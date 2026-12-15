@@ -17,8 +17,6 @@ export function stoppedSharingMessage(waitingForNames: string[]): string {
   return `${names} stopped sharing, waiting for them to share again`;
 }
 
-// The game is paused because a DJ it needs has no working audio share. That player gets
-// the share and the sound test inline; everyone else sees who the game is waiting for.
 export function AudioPauseOverlay({ waitingForNames, isWaitingForCurrentPlayer, shareTest }: AudioPauseOverlayProps) {
   return <div className="absolute inset-0 z-40 overflow-y-auto bg-background/90 px-4 py-8 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="audio-pause-title">
     <div className="mx-auto flex max-w-[680px] flex-col items-center text-center">

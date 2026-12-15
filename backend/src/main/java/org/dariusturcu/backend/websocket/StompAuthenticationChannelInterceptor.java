@@ -18,17 +18,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 
-// Authenticates every STOMP CONNECT frame against the same JWT the REST side validates,
-// following Spring's documented pattern for token-based STOMP authentication: a
-// ChannelInterceptor on the client inbound channel reads the token from the CONNECT
-// frame's own headers and calls StompHeaderAccessor#setUser, rather than relying on the
-// HTTP handshake's session or cookies. A browser WebSocket can't set arbitrary HTTP
-// request headers on the handshake itself, so the client sends the same "Authorization:
-// Bearer <token>" value as a native STOMP header on CONNECT instead.
-//
-// Throwing from preSend on CONNECT is the standard way to reject a STOMP connection:
-// Spring sends the client a STOMP ERROR frame and closes the session, no separate
-// rejection path is needed.
+// Authenticates STOMP CONNECT frames from the native Bearer header or handshake cookie attribute.
+// Throwing from preSend rejects the connection with a STOMP ERROR frame.
 @Component
 @RequiredArgsConstructor
 public class StompAuthenticationChannelInterceptor implements ChannelInterceptor {

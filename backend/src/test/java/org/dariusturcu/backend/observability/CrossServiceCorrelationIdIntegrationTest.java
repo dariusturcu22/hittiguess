@@ -30,21 +30,8 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 /**
- * Proves the correlation-id filter and the RestClient interceptor work together
- * on a core-service-to-AI-service call: a request id set on the incoming request
- * is carried by the filter into MDC and the current OpenTelemetry span, then
- * forwarded onto the outgoing AI-service call by CorrelationIdPropagatingInterceptor,
- * appears in the backend's own logs, and correlates with a single trace.
- *
- * The AI-service side of the same propagation (reusing an incoming X-Request-Id,
- * echoing it back, and logging it) is verified independently in the AI
- * microservice's own test suite (tests/observability/test_request_context.py),
- * since this sandbox's JDK cannot open real loopback sockets between processes
- * (the same limitation BackendApplicationTests is excluded for), so a literal
- * cross-process HTTP call between the two real running services can't execute
- * here. MockRestServiceServer stands in for the AI service's HTTP boundary,
- * exercising the real RestClient bean, the real interceptor, and the real
- * filter, everything short of the actual second process.
+ * Verifies CorrelationIdFilter and CorrelationIdPropagatingInterceptor propagate
+ * X-Request-Id across MDC, spans, logs, and outgoing RestClient calls via MockRestServiceServer.
  */
 class CrossServiceCorrelationIdIntegrationTest {
 

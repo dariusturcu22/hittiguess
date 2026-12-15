@@ -45,8 +45,7 @@ public interface SongRepository extends JpaRepository<Song, Long> {
 
     List<Song> findByYoutubeId(String youtubeId);
 
-    // Holds a Postgres advisory lock until the surrounding transaction ends, so work keyed on
-    // the same string runs one transaction at a time, here and across replicas.
+    // Acquires a transaction-scoped Postgres advisory lock on lockKey across replicas.
     @Query(value = "select 1 from (select pg_advisory_xact_lock(hashtext(:lockKey))) as acquired", nativeQuery = true)
     int acquireTransactionLock(@Param("lockKey") String lockKey);
 
@@ -72,8 +71,7 @@ public interface SongRepository extends JpaRepository<Song, Long> {
     @Query("select distinct song from Song song left join fetch song.artists where song.normalizedKey is null")
     List<Song> findWithoutNormalizedKey();
 
-    // The keyword arrives with its LIKE wildcards already escaped with '!', see
-    // SongService.escapeLikeWildcards.
+    // Expects LIKE wildcards escaped with '!' via SongService.escapeLikeWildcards.
     @Query("""
             select distinct song
             from Song song
@@ -84,7 +82,5 @@ public interface SongRepository extends JpaRepository<Song, Long> {
             """)
     List<Song> searchByTitleOrArtistKeyword(@Param("keyword") String keyword, Limit limit);
 
-    // A direct exists query against the join table, rather than loading a song's full playlists
-    // collection into memory just to check membership in one of them.
     boolean existsByIdAndPlaylistsId(Long songId, Long playlistId);
 }

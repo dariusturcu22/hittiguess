@@ -35,10 +35,7 @@ def test_setup_tracing_adds_an_otlp_exporter_when_an_endpoint_is_configured(mock
     setup_tracing(app)
 
     add_processor_mock.assert_called_once()
-    # The signal path must be appended explicitly: passing endpoint directly
-    # to the exporter constructor, rather than letting the SDK read it from
-    # the environment, skips the SDK's own per-signal path resolution, so a
-    # bare base URL here would silently 404 against a real OTLP gateway.
+    # Explicit signal path is required when passing endpoint directly to OTLPSpanExporter.
     exporter_mock.assert_called_once_with(
         endpoint="https://otlp-gateway.example.com/otlp/v1/traces",
         headers={"authorization": "Basic abc123"},

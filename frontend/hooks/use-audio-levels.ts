@@ -46,9 +46,7 @@ function isSilentSpectrum(frequencyData: Float32Array): boolean {
   return true;
 }
 
-// Band edges in hertz, lowest to highest, one more edge than bands, log-spaced
-// between the lowest band frequency and the top of the spectrum, clamped to the
-// Nyquist frequency of the sample rate.
+// Log-spaced band edges in Hz, clamped to the sample-rate Nyquist frequency.
 export function bandFrequencyEdges(sampleRate: number): number[] {
   const nyquistFrequency = Math.max(sampleRate / 2, LOWEST_BAND_FREQUENCY_HZ);
   const highestFrequency = Math.min(HIGHEST_BAND_FREQUENCY_HZ, nyquistFrequency);
@@ -60,10 +58,7 @@ export function bandFrequencyEdges(sampleRate: number): number[] {
   );
 }
 
-// Folds one frame of AnalyserNode decibel data into per-band levels in 0..1.
-// Each band averages the bins inside its log-spaced frequency range, gets a
-// fixed decibel tilt so the higher bands stay visible against a flat spectrum,
-// and moves toward that target with a fast rise and a slower fall.
+// Folds analyser dB bins into smoothed 0..1 band levels with spectral tilt.
 export function computeBandLevels(frequencyData: Float32Array, sampleRate: number, previousLevels: number[]): number[] {
   if (frequencyData.length === 0 || isSilentSpectrum(frequencyData)) {
     return silentLevels();
@@ -106,11 +101,6 @@ function subscribeToPrefersReducedMotion(onChange: () => void): () => void {
   return () => mediaQuery.removeEventListener("change", onChange);
 }
 
-// Drives the unrevealed card's visualizer from the song stream: an analyser
-// folds frequency data into one level per band each animation frame. The
-// microphone and the voice mesh are never read. No stream, no analyser, or a
-// spectrum at rest leaves every band on the silence floor so the card renders
-// its static bars, and reduced motion never starts the animation frame loop.
 export function useAudioLevels(stream: MediaStream | null): number[] {
   const [levels, setLevels] = useState<number[]>(silentLevels);
   const prefersReducedMotion = useSyncExternalStore(subscribeToPrefersReducedMotion, readPrefersReducedMotion, readPrefersReducedMotion);

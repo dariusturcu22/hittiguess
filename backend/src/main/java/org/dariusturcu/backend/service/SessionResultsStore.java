@@ -14,17 +14,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Holds the most recent completed session's results per group, keyed by groupId, so the
-// results screen and export stay available after GameSessionService purges the session
-// rows themselves. Written through to the session_results table so a restart doesn't
-// lose them, with the in-memory map as a cache in front of it. A later completed session
-// for the same group replaces the entry.
+// Caches and persists each group's latest completed session results after session rows are purged.
 @Component
 @RequiredArgsConstructor
 public class SessionResultsStore {
 
-    // A group's results together with the users who played that session, the only ones
-    // allowed to read them.
+    // Results paired with participant user IDs for read authorization.
     public record PlayedResults(SessionResultsDTO results, Set<Long> playerUserIds) {
         public boolean wasPlayedBy(Long userId) {
             return playerUserIds.contains(userId);
