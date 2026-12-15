@@ -74,7 +74,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/playlists/{playlistId}/import-jobs/active` | `PlaylistImportJobController`, returns active import job with per-video progress, or 204 No Content when none is active |
 | POST | `/api/groups` | `GroupController`, creator becomes admin; `replaceCurrentGroup` leaves active membership atomically in the same transaction |
 | POST | `/api/groups/join` | `GroupController`, join by invite link or join code; re-joining current group returns detail without broadcast; `replaceCurrentGroup` leaves active membership atomically after validating target; rejects already-joined, removed, started, or full groups with 409 |
-| GET | `/api/groups/active` | `GroupController`, caller's current active group |
+| GET | `/api/groups/active` | `GroupController`, caller's current active group, or 204 No Content when none. The frontend treats the resulting empty body as no membership and stops voice and song capture |
 | GET | `/api/groups/{groupId}` | `GroupController` |
 | PATCH | `/api/groups/{groupId}/settings` | `GroupController`, admin only |
 | POST | `/api/groups/{groupId}/start-session` | `GroupController`, admin only while open; checks active-game capacity (503 if full), requires 2 connected members and enough songs, then opens `AUDIO_CHECK`. `/audio-check/start` builds the session song list from the saved tier or Custom playlists, deduped by normalized artist/title and shuffled, widening across tiers if short |
@@ -188,6 +188,8 @@ Both services accept and echo `X-Request-Id` on every request. Core's `Correlati
 | `/app/sessions/{sessionId}/song/signal` | `SongSignalingController` | Relays WebRTC offer, answer, or ICE candidate between two session players for DJ song audio; delivers to target at `/user/queue/sessions/{sessionId}/song-signal`; requires both sender and target in the session |
 
 The song signal relay isolates DJ song peer connections from the group voice mesh by targeting a single session player after validating both sender and target.
+
+Group presence counts sockets per member. A subscription to `/topic/groups/{groupId}/membership` registers that STOMP session in `GroupPresenceRegistry`. `GroupSessionEventListener` marks the member away only when the last socket of that member closes, and `GroupService` rewrites `Member.connected` while holding the group row lock. A write that keeps the stored value publishes no `MEMBER_CONNECTION_CHANGED` event.
 
 On STOMP connect or reconnect, client hooks refetch queries that may have changed offline. `useGameSessionRealtime` refetches session state, guess state, current round link-out, and completed results. `useGroupRealtime` refetches the group, active membership, and chat history. If a player was removed offline, refetching displays the group-unavailable state. If a session completed offline, refetching redirects to results.
 

@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 @Service
@@ -485,26 +486,37 @@ public class GroupService {
     }
 
     public void disconnect(Long groupId) {
-        Group group = findGroup(groupId);
-        Member member = requireMembership(group, SecurityUtils.getCurrentUser());
-        setConnectedAndBroadcast(group, member, false);
+        disconnectMember(groupId, SecurityUtils.getCurrentUser().getId());
     }
 
     public void reconnect(Long groupId) {
-        Group group = findGroup(groupId);
-        Member member = requireMembership(group, SecurityUtils.getCurrentUser());
-        setConnectedAndBroadcast(group, member, true);
+        reconnectMember(groupId, SecurityUtils.getCurrentUser().getId());
     }
 
     // WebSocket listener entry point; resolves member by user ID without HTTP SecurityContext.
     public void disconnectMember(Long groupId, Long userId) {
-        Group group = findGroup(groupId);
+        disconnectMember(groupId, userId, () -> false);
+    }
+
+    // Socket presence check runs under the group lock to avoid racing reconnects.
+    public void disconnectMember(Long groupId, Long userId, BooleanSupplier hasOpenSocket) {
+        Group group = lockGroup(groupId);
+        if (hasOpenSocket.getAsBoolean()) {
+            return;
+        }
         Member member = requireMembershipByUserId(group, userId);
         setConnectedAndBroadcast(group, member, false);
     }
 
     public void reconnectMember(Long groupId, Long userId) {
-        Group group = findGroup(groupId);
+        reconnectMember(groupId, userId, () -> true);
+    }
+
+    public void reconnectMember(Long groupId, Long userId, BooleanSupplier hasOpenSocket) {
+        Group group = lockGroup(groupId);
+        if (!hasOpenSocket.getAsBoolean()) {
+            return;
+        }
         Member member = requireMembershipByUserId(group, userId);
         setConnectedAndBroadcast(group, member, true);
     }
@@ -518,6 +530,9 @@ public class GroupService {
     }
 
     private void setConnectedAndBroadcast(Group group, Member member, boolean connected) {
+        if (member.isConnected() == connected) {
+            return;
+        }
         member.setConnected(connected);
         member.setDisconnectedAt(connected ? null : Instant.now());
         memberRepository.save(member);
@@ -639,6 +654,11 @@ public class GroupService {
 
     private Group findGroup(Long groupId) {
         return groupRepository.findById(groupId)
+                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
+    }
+
+    private Group lockGroup(Long groupId) {
+        return groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
     }
 

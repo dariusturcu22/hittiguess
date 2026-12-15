@@ -1623,6 +1623,22 @@ Why: the players share one room, so one screen shows the timeline for everyone a
 
 ---
 
+## 2026-12-15 | Group presence counts sockets and broadcasts only on change
+
+Decision: `GroupPresenceRegistry` stores the group and member for each STOMP session. `GroupSessionEventListener` marks a member away only when the last socket of that member closes, and it passes a socket check to `GroupService`. `GroupService` rechecks that check and writes `Member.connected` while holding the group row lock (`findByIdForUpdate`). A write that keeps the stored value publishes no `MEMBER_CONNECTION_CHANGED` event. The HTTP `/disconnect` and `/reconnect` routes use the same locked path.
+
+Why: a second tab, a page change, or a TV with the same account closed one socket and marked a connected member as away, which also left that member out of game start. Each repeated subscribe rebroadcast the whole group snapshot, which added to the request burst at game start.
+
+---
+
+## 2026-12-15 | Stop microphone and song capture on every exit path
+
+Decision: the frontend stops voice and song capture when the player leaves the group or the game, when the game ends, and at logout. An empty `GET /api/groups/active` answer (HTTP 204, resolved to "" by the axios client) counts as no group. `app-voice-sidebar` and the session page test active-group membership with a truthiness check, not `!== undefined`. `use-voice-mesh` stops the microphone on hook unmount. The logout handler calls `stopSongCapture`.
+
+Why: a 204 answer resolves to "", so the earlier `!== undefined` check read a departed player as still in a group and left the microphone and screen share running after leave and logout.
+
+---
+
 ## 2026-12-15 | Audio capture ownership and retrying failed OK reports
 
 Decision: `AudioCheckStatusRequest` accepts an optional `captureId` (up to 128 characters) stored on `members.audio_capture_id` and `players.audio_capture_id` (`V60__audio_capture_id.sql`). `startSession` copies `audioCaptureId` from passed members to players. The server ignores `NOT_SHARED` reports whose `captureId` does not match the recorded owner, ignores non-owning `FAILED` reports while `OK`, and ignores delayed `TESTING` reports for an already-`OK` capture. On the frontend, `ActiveSessionWidget` and `useSessionAudioShare` report `NOT_SHARED` only after that tab held capture and lost it, and send a `keepalive` `NOT_SHARED` request on `pagehide` while capturing. `useAudioShareTest` retries retryable failures (HTTP 429, 408, 5xx, and network errors) on `OK` reports with backoff (1s to 8s) until the request succeeds, the server leaves `TESTING`, capture stops, or the check ends.

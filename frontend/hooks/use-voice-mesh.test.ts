@@ -188,6 +188,27 @@ describe("useVoiceMesh device selection", () => {
   });
 });
 
+describe("useVoiceMesh capture teardown", () => {
+  it("stops the microphone when the hook unmounts, such as on logout", async () => {
+    const microphoneTrack = createMicrophoneTrack();
+    const openMicrophone = vi.fn(async () => ({
+      getAudioTracks: () => [microphoneTrack],
+      getTracks: () => [microphoneTrack],
+    }));
+    defineMediaDevices({ getUserMedia: openMicrophone });
+
+    const { result, unmount } = renderHook(() => useVoiceMesh(4, 11, [], false, {}));
+    await act(async () => {
+      await result.current.startMicrophone();
+    });
+    expect(microphoneTrack.stop).not.toHaveBeenCalled();
+
+    unmount();
+
+    expect(microphoneTrack.stop).toHaveBeenCalled();
+  });
+});
+
 describe("shouldSilenceDjForActivePlayer", () => {
   const ACTIVE_PLAYER_ID = 3;
 

@@ -9,14 +9,18 @@ const reportAudioCapability = vi.fn();
 const startMicrophone = vi.fn(async () => true);
 let groupMembers: Array<{ id: number; userId: number; displayName: string; isInVoice: boolean }> = [];
 let hasGroup = true;
+// An empty `/api/groups/active` answer (HTTP 204) resolves to "", not undefined.
+let emptyMembershipData = false;
 const toggleMute = vi.fn();
 const toggleDeafen = vi.fn();
+const stopVoice = vi.fn();
 
 vi.mock("@/hooks/generated/group-management/group-management", () => ({
   getGetActiveMembershipQueryKey: () => ["active-membership"],
   getGetGroupQueryKey: (groupId: number) => ["group", groupId],
   useGetActiveMembership: () => ({
-    data: hasGroup ? { id: 4, members: groupMembers } : undefined,
+    data: emptyMembershipData ? "" : hasGroup ? { id: 4, members: groupMembers } : undefined,
+    isLoading: false,
   }),
   useJoinVoice: () => ({ mutate: joinVoice, isPending: false }),
   useLeaveVoice: () => ({ mutate: leaveVoice, isPending: false }),
@@ -36,7 +40,7 @@ vi.mock("@/hooks/use-voice-mesh", () => ({
     isSignalConnected: isSignalling && !voiceMeshState.holdSignalling,
     isVoiceStarted: voiceMeshState.isVoiceStarted,
     startMicrophone,
-    stopVoice: vi.fn(),
+    stopVoice,
     toggleMute,
     toggleDeafen,
     isMuted: false,
@@ -57,6 +61,7 @@ vi.mock("@tanstack/react-query", () => ({
 describe("AppVoiceSidebar", () => {
   beforeEach(() => {
     hasGroup = true;
+    emptyMembershipData = false;
     voiceMeshState.holdSignalling = false;
     voiceMeshState.isVoiceStarted = true;
     groupMembers = [{ id: 1, userId: 11, displayName: "Alex", isInVoice: true }];
@@ -68,6 +73,7 @@ describe("AppVoiceSidebar", () => {
     startMicrophone.mockResolvedValue(true);
     toggleMute.mockClear();
     toggleDeafen.mockClear();
+    stopVoice.mockClear();
   });
 
   it("exposes labeled voice controls that activate from the keyboard", async () => {
@@ -152,6 +158,14 @@ describe("AppVoiceSidebar", () => {
 
     expect(screen.queryByRole("complementary", { name: "Voice sidebar" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Join call" })).toBeNull();
+  });
+
+  it("stops the microphone and hides the rail on an empty active-group answer", async () => {
+    emptyMembershipData = true;
+    render(<AppVoiceSidebar />);
+
+    expect(screen.queryByRole("complementary", { name: "Voice sidebar" })).toBeNull();
+    await waitFor(() => expect(stopVoice).toHaveBeenCalled());
   });
 
   it("keeps the full sidebar everywhere while in a call", () => {

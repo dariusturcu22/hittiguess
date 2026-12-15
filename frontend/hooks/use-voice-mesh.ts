@@ -559,6 +559,13 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
     setIsDeafened(false);
   }, []);
 
+  const stopVoiceReference = useRef(stopVoice);
+  useEffect(() => {
+    stopVoiceReference.current = stopVoice;
+  });
+  // Stop the microphone when the hook unmounts, such as on logout or navigation out of the group.
+  useEffect(() => () => stopVoiceReference.current(), []);
+
   const toggleMute = useCallback(() => {
     const nextMuted = !isMuted;
     microphoneStreamReference.current?.getAudioTracks().forEach((track) => { track.enabled = !nextMuted; });

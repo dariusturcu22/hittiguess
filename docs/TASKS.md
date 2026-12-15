@@ -30,7 +30,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [ ] Upgrade dependencies (S-H3, A-H8, A-L5, A-L6). Use the newest patch releases, replace the frozen `bucket4j_core` artifact, and run CI on the Python version of the AI image
   - Where: `frontend/package.json`, `backend/pom.xml`, `ai/uv.lock`, `.github/workflows/pr-checks.yml`.
   - Tests: all three test suites and builds pass, and `npm audit` reports no critical or high finding in production dependencies. Scans in CI stay in Release 3.
-- [ ] Broadcast group presence only when it changes (F1, A-M3). Count sockets per member and group as `SessionPresenceRegistry` does, mark a member away only when the last one closes, and write under the group lock
+- [x] Broadcast group presence only when it changes (F1, A-M3). Count sockets per member and group as `SessionPresenceRegistry` does, mark a member away only when the last one closes, and write under the group lock
   - Where: core `websocket/GroupSessionEventListener`, `GroupPresenceRegistry`, `service/GroupService`.
   - Tests: closing one of two sockets keeps the member connected and sends nothing; an unchanged value sends nothing.
 - [ ] Stop the request burst at game start (F1, A-H5, F17). Group and session events carry full snapshots that go into the query cache, REST is used for load and reconnect only, the app holds one group socket, the lobby loading state opens none, and chat messages do not refetch the group
@@ -44,7 +44,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [ ] Reconnect dropped sockets and unify realtime and mesh clients (A-H4, F11, F10, F19). Replace the five `websocketUrl()` clients with one shared `RealtimeTransport` that refreshes login once in `beforeConnect` before reconnecting, refetches when the page becomes visible or a deadline passes with no event, shows a reconnect banner, and resends the drag preview on connect. Unify `use-voice-mesh.ts` and `use-song-mesh.ts` behind one `PeerAudioMesh` module that closes every socket on cleanup and offers song audio only after relay credentials load
   - Where: `frontend/hooks/use-*-realtime.ts`, `use-song-mesh.ts`, `use-voice-mesh.ts`, `frontend/lib/`.
   - Tests: Vitest for the single-flight refresh before reconnect, each cleanup, and both mesh adapters; Playwright that drops the socket, expires the access token and plays on.
-- [ ] Stop microphone and screen audio capture when the player leaves the group or the game, when the game ends and at logout (F3, F9). An empty `/api/groups/active` answer counts as no group
+- [x] Stop microphone and screen audio capture when the player leaves the group or the game, when the game ends and at logout (F3, F9). An empty `/api/groups/active` answer counts as no group
   - Where: `frontend/components/app-voice-sidebar.tsx`, the session page, `hooks/use-voice-mesh.ts`, `use-song-mesh.ts`.
   - Tests: Vitest with an empty answer, and one test per exit path that the tracks stop.
 - [x] Do not pause the game when a DJ opens a second tab or device (F5), and retry failed audio `OK` reports after a share test passes. Only the tab or socket that held the capture can report it as lost, and a failed `OK` report (such as HTTP 429) retries until the server moves out of `TESTING`
