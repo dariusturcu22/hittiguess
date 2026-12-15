@@ -1763,3 +1763,11 @@ Why: storing audio levels in page state re-rendered the whole game page every an
 Decision: `FitText` uses a 12 px minimum font size. At viewport heights up to 700 px, the session page trims main padding and gaps, reduces timeline track vertical padding, and hides the idle card labels and drag hint. The guess fields and rules line stay inside the viewport without hidden scrolling at 1280x600 to 1366x768.
 
 Why: the fixed grid rows and full padding left the guess fields below the stage scroll edge on common laptop heights, and the 6 px floor shrank the DJ card artist and title to unreadable sizes.
+
+---
+
+## 2026-12-15 | Public pages fit narrow screens and show the right verification state (V1, V34)
+
+Decision: the landing highlight cards apply their vertical offsets only from 1030 px wide. The verify-email page shows the "Link expired" heading when the link has no token. The 404 page uses compact header and card padding below the small breakpoint, hides the duplicate header Home link below it, uses `font-wordmark` for the wordmark, and keeps the action buttons on one line.
+
+Why: the landing cards overlapped between 768 px and 1027 px. The verify-email heading said "Verifying..." while the body said the link was invalid. The 404 page overflowed inside the app rail at 320 px.
