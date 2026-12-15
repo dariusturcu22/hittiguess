@@ -17,6 +17,7 @@ import {
 } from "@/hooks/generated/user-management/user-management";
 import { PlaylistCoverMosaic } from "@/components/playlist-cover-mosaic";
 import { playlistTitleColor } from "@/lib/playlist-colors";
+import { pluralize } from "@/lib/pluralize";
 
 function PlusIcon({ className }: { className?: string }) {
   return (
@@ -78,7 +79,7 @@ function PlaylistCard({ playlist }: { playlist: PlaylistCardItem }) {
           {playlist.name}
         </div>
         <div className="text-xs text-muted-foreground">
-          {playlist.songCount} songs
+          {pluralize(playlist.songCount ?? 0, "song")}
         </div>
       </div>
     </Link>

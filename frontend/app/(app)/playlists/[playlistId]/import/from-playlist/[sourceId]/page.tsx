@@ -11,6 +11,7 @@ import {
   useImportFromPlaylist,
 } from "@/hooks/generated/playlist-management/playlist-management";
 import type { SongDTO } from "@/hooks/models/songDTO";
+import { pluralize } from "@/lib/pluralize";
 
 interface PageProps {
   params: Promise<{ playlistId: string; sourceId: string }>;
@@ -75,7 +76,7 @@ export function ImportFromPlaylistConfirmContent({
       },
       {
         onSuccess: () => {
-          toast.success(`${songCount} songs added`);
+          toast.success(`${pluralize(songCount, "song")} added`);
           router.push(`/playlists/${destinationPlaylistId}`);
         },
       },
@@ -89,7 +90,7 @@ export function ImportFromPlaylistConfirmContent({
           Ready to import
         </h1>
         <p className="text-[13px] text-muted-foreground mb-[18px]">
-          {songCount} songs from{" "}
+          {pluralize(songCount, "song")} from{" "}
           <strong className="text-card-foreground">
             {sourcePlaylist?.name ?? "this playlist"}
           </strong>
@@ -147,7 +148,7 @@ export function ImportFromPlaylistConfirmContent({
           >
             {importMutation.isPending
               ? "Adding..."
-              : `Add ${songCount} songs to playlist`}
+              : `Add ${pluralize(songCount, "song")} to playlist`}
           </button>
           <Link
             href={`/playlists/${destinationPlaylistId}/import/from-playlist`}

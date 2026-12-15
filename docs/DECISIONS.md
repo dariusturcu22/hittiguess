@@ -1795,3 +1795,11 @@ Why: fixed side columns and fixed-height inner scroll boxes clipped content at 3
 Decision: the add-song search page scrolls from the top with a 240 px results panel minimum and wraps the add button label. The app rail scroll area uses a thin visible scrollbar (`.rail-scroll-area`) when links overflow. Recheck rows wrap below a 1024 px container and hide the column header there. The backfill stage grid drops to one column below a 448 px container. The report queue list clears `contain-size` below 48 rem when stacked, the report detail stacks signal labels and action buttons below 24 rem, and admin pages use smaller horizontal padding on phones.
 
 Why: landscape phones collapsed the add-song results to zero height, the hidden admin rail scrollbar gave no hint of more links, and fixed admin columns and non-wrapping detail rows clipped content.
+
+---
+
+## 2026-12-15 | Playlist titles stay readable in light theme, Cards to win matches the server range, and counts use singular forms
+
+Decision: `playlistTitleColor` returns a theme-aware CSS variable for the six preset colors, with darker light-theme values defined in `globals.css` and the pastel values kept for dark theme. Non-preset hex colors keep their literal value, and tile backgrounds use `playlistColorHex`. The lobby `Cards to win` input clamps to the server range: 5 to 20 cards for groups of three or fewer members and 5 to 15 for larger groups. A refused settings save shows the server message inline and in a toast. Count labels use the shared `pluralize` helper so a count of one reads as a singular noun.
+
+Why: pastel title colors had 2.0:1 contrast on white cards, the lobby accepted values the server rejects, and history and invite screens showed "1 minutes" and "1 members".

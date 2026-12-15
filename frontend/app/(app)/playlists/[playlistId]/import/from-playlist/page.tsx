@@ -7,6 +7,8 @@ import { AlertCircle, ListMusic, LoaderCircle, Search } from "lucide-react";
 
 import { useGetUserPlaylists } from "@/hooks/generated/user-management/user-management";
 import { useGetPublicPlaylists } from "@/hooks/generated/playlist-management/playlist-management";
+import { playlistTitleColor } from "@/lib/playlist-colors";
+import { pluralize } from "@/lib/pluralize";
 
 interface PageProps {
   params: Promise<{ playlistId: string }>;
@@ -33,7 +35,6 @@ export function ImportFromPlaylistSelectContent({
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedId, setSelectedId] = React.useState<number | null>(null);
 
-  // API playlist colors omit the leading "#", so normalize before applying as CSS.
   const candidates: SourceCandidate[] = [
     ...(ownPlaylists ?? [])
       .filter((playlist) => playlist.id !== destinationPlaylistId)
@@ -41,7 +42,7 @@ export function ImportFromPlaylistSelectContent({
         id: playlist.id,
         name: playlist.name,
         songCount: playlist.songCount,
-        color: playlist.color ? `#${playlist.color}` : undefined,
+        color: playlistTitleColor(playlist.color),
         provenance: playlist.ownedByCurrentUser ? "owned by you" : "joined",
       })),
     ...(publicPlaylists ?? []).map((playlist) => ({
@@ -165,7 +166,7 @@ export function ImportFromPlaylistSelectContent({
                         {candidate.name}
                       </span>
                       <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                        {candidate.songCount} songs &middot; {candidate.provenance}
+                        {pluralize(candidate.songCount, "song")} &middot; {candidate.provenance}
                       </span>
                     </span>
                   </button>

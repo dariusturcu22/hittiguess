@@ -39,6 +39,7 @@ import {
   songCountLabel,
   toggleSongs,
 } from "./recheck-presentation";
+import { pluralize } from "@/lib/pluralize";
 
 const SKELETON_ROW_COUNT = 8;
 const QUEUE_HINT = "Progress shows on the backfill queue.";
@@ -184,7 +185,7 @@ export default function RecheckSongsPage() {
     try {
       const result = await recheck.mutateAsync({ data: { songIds, all: false } });
       await cache.invalidateQueries({ predicate: (query) => isAdminQueryKey(query.queryKey) });
-      toast.success(`Queued ${(result.affected ?? 0).toLocaleString()} songs for a recheck.`, {
+      toast.success(`Queued ${pluralize(result.affected ?? 0, "song")} for a recheck.`, {
         description: QUEUE_HINT,
       });
       setSelectedIds(new Set());

@@ -370,6 +370,59 @@ describe("GroupLobbyPage start options", () => {
     expect(startSessionMutate).not.toHaveBeenCalled();
   });
 
+  it("clamps Cards to win to the server minimum and maximum", async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const winConditionInput = screen.getByRole("spinbutton", { name: "Cards to win" });
+
+    fireEvent.change(winConditionInput, { target: { value: "2" } });
+    expect(winConditionInput).toHaveValue(5);
+
+    fireEvent.change(winConditionInput, { target: { value: "99" } });
+    expect(winConditionInput).toHaveValue(20);
+    expect(screen.getByText("Choose 5 to 20 cards.")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(updateSettingsMutate).toHaveBeenCalledWith(
+      { groupId: 1, data: { djMode: "ROTATING", winConditionCardCount: 20, fixedDjMemberId: undefined } },
+      expect.anything(),
+    );
+  });
+
+  it("uses the smaller maximum for groups with more than three members", async () => {
+    lobbyMembers = [
+      ...lobbyMembers,
+      { id: 3, userId: 13, displayName: "Alex", isAdmin: false, isConnected: true },
+      { id: 4, userId: 14, displayName: "Jo", isAdmin: false, isConnected: true },
+    ];
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const winConditionInput = screen.getByRole("spinbutton", { name: "Cards to win" });
+    fireEvent.change(winConditionInput, { target: { value: "18" } });
+
+    expect(winConditionInput).toHaveValue(15);
+    expect(screen.getByText("Choose 5 to 15 cards.")).toBeVisible();
+  });
+
+  it("shows the server error when settings are refused", async () => {
+    updateSettingsMutate.mockImplementation((_args, options) =>
+      options?.onError?.({
+        response: { data: { message: "Win-condition card count must be between 5 and 15 for a group of this size" } },
+      }),
+    );
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    const message = "Win-condition card count must be between 5 and 15 for a group of this size";
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(toastMocks.error).toHaveBeenCalledWith(message);
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeVisible();
+  });
+
   it("closes settings on outside click", async () => {
     await renderPage();
 

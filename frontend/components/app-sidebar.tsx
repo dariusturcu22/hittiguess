@@ -22,6 +22,7 @@ import {
   countImportItems,
   useActiveImportJob,
 } from "@/lib/playlist-import-job";
+import { pluralize } from "@/lib/pluralize";
 
 const ACTIVE_IMPORT_REFRESH_MILLISECONDS = 5_000;
 
@@ -325,7 +326,7 @@ export function AppSidebar() {
           <div id="import-progress-popup" role="status" className="pointer-events-none absolute left-full top-1/2 z-30 ml-3 hidden w-52 -translate-y-1/2 rounded-2xl border-[3px] border-border-strong bg-card p-4 shadow-lg group-hover:block">
             <p className="font-display text-xs text-card-foreground">Importing playlist</p>
             <p className="mt-1 text-[11px] text-muted-foreground" aria-live="polite">
-              {importTotalCount > 0 ? `${importProcessedCount} of ${importTotalCount} songs processed so far.` : "Starting..."}
+              {importTotalCount > 0 ? `${importProcessedCount} of ${pluralize(importTotalCount, "song")} processed so far.` : "Starting..."}
             </p>
             <div className="mt-2 flex gap-1" aria-hidden="true">
               <span className="flex-1 rounded-full bg-secondary py-1 text-center text-[10px] font-bold text-muted-foreground">{importResolvedCount} added</span>

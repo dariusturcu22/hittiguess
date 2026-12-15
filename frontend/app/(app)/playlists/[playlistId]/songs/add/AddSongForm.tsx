@@ -18,6 +18,7 @@ import { NewSongReviewStep, PendingSongDetails } from "./NewSongReviewStep";
 import { buildCreateSongRequestFromCatalog } from "./songCatalogRequest";
 import { needsUserAttention } from "@/lib/song-attention";
 import { useAddSongQueue } from "@/hooks/use-add-song-queue";
+import { pluralize } from "@/lib/pluralize";
 
 type Mode = "search" | "new-link" | "new-review";
 
@@ -92,11 +93,11 @@ export function AddSongForm({ playlistId, backPath }: AddSongFormProps) {
 
     if (failureCount > 0) {
       toast.error(
-        `${failureCount} of ${queue.length} songs couldn't be added. Try again for those.`,
+        `${failureCount} of ${pluralize(queue.length, "song")} couldn't be added. Try again for those.`,
       );
     } else {
       clearQueue();
-      toast.success(`Added ${queue.length} songs to the playlist.`);
+      toast.success(`Added ${pluralize(queue.length, "song")} to the playlist.`);
     }
     goToPlaylist();
   };

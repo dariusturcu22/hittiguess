@@ -74,6 +74,7 @@ import { copyText } from "@/lib/clipboard";
 import { countImportItems } from "@/lib/playlist-import-job";
 import { formatPlaylistCreation, formatSongDuration } from "@/lib/playlist-metadata";
 import { PhantomEmptyState } from "@/components/phantom-empty-state";
+import { pluralize } from "@/lib/pluralize";
 
 const ACTIVE_IMPORT_REFRESH_MILLISECONDS = 5_000;
 const GROUP_LOCKED_STATUS = "LOCKED";
@@ -322,7 +323,7 @@ export default function PlaylistContent({
             </h1>
 
             <div className="text-[13px] text-muted-foreground">
-              {playlist.songCount} songs
+              {pluralize(playlist.songCount ?? 0, "song")}
               <span className="ml-3">{formatPlaylistCreation(playlist.createdAt)}</span>
               {owner && (
                 <>
@@ -404,7 +405,7 @@ export default function PlaylistContent({
                   <AlertDialogHeader>
                     <AlertDialogTitle>Export cards</AlertDialogTitle>
                     <AlertDialogDescription>
-                      {songs.length} songs · {exportContentLabel} · {exportPaperSize}
+                      {pluralize(songs.length, "song")} · {exportContentLabel} · {exportPaperSize}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <div className="flex flex-wrap items-center gap-4">
@@ -635,7 +636,7 @@ export default function PlaylistContent({
         <Link
           href={`/playlists/${playlistId}/import/youtube`}
           className="mb-3.5 flex items-center gap-2.5 rounded-[13px] border-2 border-dashed border-border bg-card px-4 py-3"
-          title={`${finishedImportCount} of ${activeImportItems.length} songs imported so far.`}
+          title={`${finishedImportCount} of ${pluralize(activeImportItems.length, "song")} imported so far.`}
         >
           <LoaderCircle className="size-4 shrink-0 animate-spin text-primary" />
           <span className="text-[13px] text-card-foreground">

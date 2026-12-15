@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/shadcn/skeleton";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGameHistory, useHistoryStatistics, gameModeLabel, gameDurationMinutes,
   HISTORY_PAGE_SIZE, INTERRUPTED_GAME, PERCENT_SCALE } from "@/hooks/game-history";
+import { pluralize } from "@/lib/pluralize";
 
 export default function GameHistoryPage() {
   const [page, setPage] = useState(0);
@@ -42,7 +43,7 @@ export default function GameHistoryPage() {
           const result = summary.endingReason === INTERRUPTED_GAME ? "Interrupted"
             : participant?.isWinner ? winnerCount > 1 ? "Joint winner" : "Winner" : participant ? `Rank ${participant.cardRank}` : "Results";
           return <tr key={summary.id} className="border-b border-border last:border-0">
-            <td className="p-4 font-semibold">{summary.groupName}<span className="block text-xs font-normal text-muted-foreground">{new Date(summary.endedAt).toLocaleDateString()} · {gameDurationMinutes(summary)} minutes</span></td>
+            <td className="p-4 font-semibold">{summary.groupName}<span className="block text-xs font-normal text-muted-foreground">{new Date(summary.endedAt).toLocaleDateString()} · {pluralize(gameDurationMinutes(summary), "minute")}</span></td>
             <td>{gameModeLabel(summary)}</td><td>{result}</td><td>{participant?.finalCardCount ?? "Unavailable"}</td>
             <td><Link aria-label={`View results for ${summary.groupName}`} className="font-semibold text-primary underline-offset-4 hover:underline" href={`/history/${summary.id}`}>View results</Link></td>
           </tr>;

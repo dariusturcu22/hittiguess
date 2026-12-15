@@ -16,6 +16,8 @@ import {
   useJoinPlaylist,
 } from "@/hooks/generated/user-management/user-management";
 import { useGetInvitePreview } from "@/hooks/generated/playlist-management/playlist-management";
+import { playlistTitleColor } from "@/lib/playlist-colors";
+import { pluralize } from "@/lib/pluralize";
 
 interface PageProps {
   params: Promise<{ inviteCode: string }>;
@@ -127,12 +129,12 @@ export default function JoinPlaylistPage({ params }: PageProps) {
           <div className="min-w-0 flex-1">
             <div
               className="font-display text-base"
-              style={{ color: invitePreview?.color ? `#${invitePreview.color}` : undefined }}
+              style={{ color: invitePreview?.color ? playlistTitleColor(invitePreview.color) : undefined }}
             >
               {invitePreview?.name ?? "Playlist"}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
-              {invitePreview?.songCount ?? 0} songs
+              {pluralize(invitePreview?.songCount ?? 0, "song")}
             </div>
             <div className="mt-2 flex -space-x-1.5">
               {(invitePreview?.members ?? []).slice(0, 4).map((member) => (

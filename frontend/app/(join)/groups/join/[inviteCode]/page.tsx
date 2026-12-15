@@ -17,6 +17,7 @@ import {
   useGetActiveMembership,
   useJoinGroup,
 } from "@/hooks/generated/group-management/group-management";
+import { pluralize } from "@/lib/pluralize";
 
 interface PageProps {
   params: Promise<{ inviteCode: string }>;
@@ -188,7 +189,7 @@ export default function JoinGroupPage({ params }: PageProps) {
           <div className="min-w-0 flex-1">
             <div className="font-display text-base text-foreground">Group Lobby</div>
             <div className="mt-1 text-xs text-muted-foreground">
-              {invitePreview ? `${invitePreview.memberCount ?? 0} members · ` : ""}
+              {invitePreview ? `${pluralize(invitePreview.memberCount ?? 0, "member")} · ` : ""}
               Join this group to play together
             </div>
           </div>

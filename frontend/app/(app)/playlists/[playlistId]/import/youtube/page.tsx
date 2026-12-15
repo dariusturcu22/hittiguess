@@ -13,7 +13,8 @@ import type { AxiosError } from "axios";
 import { toast } from "sonner";
 import { useBulkImportRealtime } from "@/hooks/use-bulk-import-realtime";
 import { countImportItems, loadActiveImportJob, saveActiveImportJob } from "@/lib/playlist-import-job";
-import { playlistTitleColor } from "@/lib/playlist-colors";
+import { playlistColorHex, playlistTitleColor } from "@/lib/playlist-colors";
+import { pluralize } from "@/lib/pluralize";
 
 interface PageProps {
   params: Promise<{ playlistId: string }>;
@@ -54,7 +55,7 @@ function ImportItemRow({ item }: { item: PlaylistImportJobItemDTO }) {
       <div className="flex items-center gap-3.5 border-b-2 border-background px-5 py-3 last:border-b-0">
         <span
           className="flex size-10 shrink-0 items-center justify-center rounded-[10px]"
-          style={{ backgroundColor: playlistTitleColor(item.resolvedColor) }}
+          style={{ backgroundColor: playlistColorHex(item.resolvedColor) }}
         >
           <Music className="size-[18px]" stroke="rgba(17,17,27,0.5)" />
         </span>
@@ -324,7 +325,7 @@ export default function ImportYoutubePage({ params }: PageProps) {
         ) : expandedVideoIds ? (
           <div className="mt-6 rounded-xl bg-background p-5">
             <p className="text-[13px] font-semibold text-card-foreground">
-              {expandedVideoIds.length} song{expandedVideoIds.length === 1 ? "" : "s"} found. Import them?
+              {pluralize(expandedVideoIds.length, "song")} found. Import them?
             </p>
             <div className="mt-3 grid max-h-56 grid-cols-4 gap-2 overflow-y-auto pr-1">
               {expandedVideoIds.map((videoId) => (
@@ -345,7 +346,7 @@ export default function ImportYoutubePage({ params }: PageProps) {
                 disabled={startImportMutation.isPending || expandedVideoIds.length === 0}
                 className="flex-1 rounded-full bg-primary px-4 py-2.5 font-display text-xs text-primary-foreground disabled:opacity-60"
               >
-                {startImportMutation.isPending ? "Starting..." : `Import ${expandedVideoIds.length} songs`}
+                {startImportMutation.isPending ? "Starting..." : `Import ${pluralize(expandedVideoIds.length, "song")}`}
               </button>
               <button
                 type="button"

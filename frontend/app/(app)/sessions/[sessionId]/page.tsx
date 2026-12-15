@@ -63,6 +63,7 @@ import { GameplayTimeline, TIMELINE_CARD_SELECTOR } from "@/components/gameplay/
 import { RoundIntro } from "@/components/gameplay/round-intro";
 import { computeGameplayCardSize } from "@/lib/gameplay-layout";
 import { recordServerTime, useServerNow } from "@/lib/server-clock";
+import { pluralize } from "@/lib/pluralize";
 
 const COMPLETED_SESSION_STATUS = "COMPLETED";
 const SESSION_GONE_HTTP_STATUS = NOT_FOUND_HTTP_STATUS;
@@ -737,7 +738,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const isTimelineDimmed = (isAwaitingPlacement && !isActivePlayer) || (isLocked && !isRevealed && !canCurrentViewerBet);
   const focusKey = isRevealed ? `revealed-${currentRound?.id}` : isLocked ? `locked-${currentRound?.id}` : droppedGap !== null && !placementDrag ? `dropped-${droppedGap}` : null;
 
-  let statusDetail: ReactNode = `Target: ${winConditionCardCount} cards. Everyone finishes the round.`;
+  let statusDetail: ReactNode = `Target: ${pluralize(winConditionCardCount, "card")}. Everyone finishes the round.`;
   let statusLabel: ReactNode = null;
   let statusClassName = "text-primary";
   if (isAwaitingPlacement) {
@@ -895,7 +896,7 @@ export default function GameSessionPage({ params }: PageProps) {
       <div className="inline-flex shrink-0 items-center gap-2.5 rounded-full border-2 border-border bg-card py-2 pl-2 pr-4 max-sm:hidden [@media(max-height:480px)]:hidden">
         <span className="size-[26px] rounded-lg" style={{ background: playlistColor ? (playlistColor.startsWith("#") ? playlistColor : `#${playlistColor}`) : "var(--accent)" }} />
         <span className="max-w-[200px] truncate text-[13px] font-semibold text-card-foreground">{sessionSourceLabel}</span>
-        {songCount > 0 ? <><StatusDot /><span className="text-xs text-muted-foreground">{songCount} songs</span></> : null}
+        {songCount > 0 ? <><StatusDot /><span className="text-xs text-muted-foreground">{pluralize(songCount, "song")}</span></> : null}
       </div>
       </div>
     </header>

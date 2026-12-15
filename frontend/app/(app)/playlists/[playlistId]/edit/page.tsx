@@ -21,7 +21,7 @@ import type { PlaylistMemberDTO } from "@/hooks/models/playlistMemberDTO";
 import { useUploadPlaylistCover } from "@/hooks/generated/pixel-art-images/pixel-art-images";
 import { PlaylistCoverMosaic } from "@/components/playlist-cover-mosaic";
 import { PixelImageInput } from "@/components/pixel-image-input";
-import { DEFAULT_PLAYLIST_COLOR, PLAYLIST_COLOR_PRESETS } from "@/lib/playlist-colors";
+import { DEFAULT_PLAYLIST_COLOR, PLAYLIST_COLOR_PRESETS, playlistTitleColor } from "@/lib/playlist-colors";
 import { Skeleton } from "@/components/shadcn/skeleton";
 
 const MAX_DESCRIPTION_LENGTH = 300;
@@ -426,7 +426,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
                     }
                   }}
                   className="w-full box-border font-display text-[22px] bg-background border-2 border-accent rounded-md px-4 py-2.5"
-                  style={{ color: `#${currentColor}` }}
+                  style={{ color: playlistTitleColor(currentColor) }}
                 />
               </div>
               <div>

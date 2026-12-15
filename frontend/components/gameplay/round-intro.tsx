@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { PlayerAvatar } from "./game-pieces";
 import { serverNow } from "@/lib/server-clock";
+import { pluralize } from "@/lib/pluralize";
 
 const RING_RADIUS = 60;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -40,7 +41,7 @@ export function RoundIntro({ winConditionCardCount, roundNumber, countdownSecond
   return (
     <div role="status" aria-live="polite" className="absolute inset-0 z-40 flex flex-col items-center justify-center overflow-hidden bg-background bg-dotted px-6 text-center">
       <div className="flex flex-col items-center">
-        <p className="mb-[18px] text-[13px] font-bold uppercase tracking-[4px] text-muted-foreground">Target: {winConditionCardCount} cards. Everyone finishes the round.</p>
+        <p className="mb-[18px] text-[13px] font-bold uppercase tracking-[4px] text-muted-foreground">Target: {pluralize(winConditionCardCount, "card")}. Everyone finishes the round.</p>
         <h2 className="mb-[44px] font-display text-[72px] text-foreground [text-shadow:5px_5px_0_var(--text-shadow-on-page)]">Round {roundNumber}</h2>
       </div>
       <div className="relative mb-[48px] size-[140px]">
