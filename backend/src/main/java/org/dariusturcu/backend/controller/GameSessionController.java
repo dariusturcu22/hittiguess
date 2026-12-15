@@ -80,7 +80,7 @@ public class GameSessionController {
     @PostMapping("/{sessionId}/audio-status")
     public ResponseEntity<Void> reportAudioStatus(@PathVariable Long sessionId,
                                                   @Valid @RequestBody AudioCheckStatusRequest request) {
-        gameSessionService.reportPlayerAudioStatus(sessionId, SecurityUtils.getCurrentUserId(), request.status());
+        gameSessionService.reportPlayerAudioStatus(sessionId, SecurityUtils.getCurrentUserId(), request.status(), request.normalizedCaptureId());
         return ResponseEntity.noContent().build();
     }
 

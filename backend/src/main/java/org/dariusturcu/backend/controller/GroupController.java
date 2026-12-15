@@ -97,7 +97,7 @@ public class GroupController {
     public ResponseEntity<GroupDetailDTO> reportAudioCheckStatus(
             @PathVariable Long groupId,
             @Valid @RequestBody AudioCheckStatusRequest request) {
-        return ResponseEntity.ok(groupService.reportAudioCheckStatus(groupId, request.status()));
+        return ResponseEntity.ok(groupService.reportAudioCheckStatus(groupId, request.status(), request.normalizedCaptureId()));
     }
 
     @Operation(summary = "Start the game once every required DJ's audio share passed, admin only, locks the group to new members")
