@@ -20,6 +20,7 @@ public final class SessionDestinations {
     private static final String SONG_SIGNAL_SEGMENT = "/song/signal";
     private static final String SESSION_QUEUE_PREFIX = "/queue/sessions/";
     private static final String GUESS_RESULT_SEGMENT = "/guess-result";
+    private static final String ACTION_ERROR_SEGMENT = "/action-error";
     private static final String SONG_SIGNAL_QUEUE_SEGMENT = "/song-signal";
 
     private static final Pattern SESSION_TOPIC_PATTERN = Pattern.compile(
@@ -42,6 +43,11 @@ public final class SessionDestinations {
     // Per-user queue for guess results; clients subscribe with the "/user" prefix.
     public static String guessResultQueue(Long sessionId) {
         return SESSION_QUEUE_PREFIX + sessionId + GUESS_RESULT_SEGMENT;
+    }
+
+    // Per-user queue for rejected game actions; clients subscribe with the "/user" prefix.
+    public static String actionErrorQueue(Long sessionId) {
+        return SESSION_QUEUE_PREFIX + sessionId + ACTION_ERROR_SEGMENT;
     }
 
     public static String previewDestination(Long sessionId) {
