@@ -2,7 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
 import { resetServerClock } from "@/lib/server-clock";
-import { ActiveSessionWidget, phaseDeadline } from "./active-session-widget";
+import { ActiveSessionWidget } from "./active-session-widget";
+import { phaseDeadline } from "@/lib/gameplay-round";
 
 const CURRENT_USER_ID = 11;
 const SESSION_ID = 9;

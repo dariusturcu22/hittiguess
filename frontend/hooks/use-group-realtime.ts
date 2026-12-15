@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import { Client } from "@stomp/stompjs";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { getGetActiveMembershipQueryKey, getGetGroupQueryKey } from "@/hooks/generated/group-management/group-management";
@@ -11,11 +10,10 @@ import type { ChatMessageDTO } from "@/hooks/models/chatMessageDTO";
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { UserDetailDTO } from "@/hooks/models/userDetailDTO";
 import { refetchOnce, writeSnapshot } from "@/lib/query-snapshot";
+import { createRealtimeTransport, type ConnectionState, type RealtimeTransport } from "@/lib/realtime-transport";
 
-const WEBSOCKET_PATH = "/ws";
 const GROUP_TOPIC_PREFIX = "/topic/groups";
 const GROUP_APP_PREFIX = "/app/groups";
-const RECONNECT_DELAY_MILLISECONDS = 3_000;
 // Page changes unmount one hook and mount the next. The socket outlives the gap.
 const RELEASE_DELAY_MILLISECONDS = 5_000;
 const CHAT_HISTORY_LIMIT = 50;
@@ -23,7 +21,7 @@ const CHAT_TOPIC = "chat";
 const GROUP_STATE_TOPICS = ["membership", "settings", "voice"];
 const WARNING_PARSE_FAILURE = "Unable to parse group event";
 
-export type ConnectionState = "connecting" | "connected" | "disconnected" | "error";
+export type { ConnectionState };
 
 interface GroupSnapshotEvent {
   type?: string;
@@ -32,8 +30,7 @@ interface GroupSnapshotEvent {
 
 interface SharedGroupConnection {
   queryClient: QueryClient;
-  client: Client;
-  connectionState: ConnectionState;
+  transport: RealtimeTransport;
   referenceCount: number;
   releaseTimer: ReturnType<typeof setTimeout> | undefined;
 }
@@ -48,14 +45,6 @@ function notifyConnectionListeners() {
 function subscribeToConnections(listener: () => void) {
   connectionListeners.add(listener);
   return () => { connectionListeners.delete(listener); };
-}
-
-function websocketUrl(): string {
-  const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080");
-  apiUrl.protocol = apiUrl.protocol === "https:" ? "wss:" : "ws:";
-  apiUrl.pathname = WEBSOCKET_PATH;
-  apiUrl.search = "";
-  return apiUrl.toString();
 }
 
 function refetchGroupState(queryClient: QueryClient, groupId: number) {
@@ -110,38 +99,25 @@ function handleTopicMessage(queryClient: QueryClient, groupId: number, topic: st
 }
 
 function openConnection(groupId: number, queryClient: QueryClient): SharedGroupConnection {
-  const connection: SharedGroupConnection = {
-    queryClient,
-    connectionState: "connecting",
-    referenceCount: 0,
-    releaseTimer: undefined,
-    client: new Client({
-      brokerURL: websocketUrl(),
-      reconnectDelay: RECONNECT_DELAY_MILLISECONDS,
-      onConnect: () => {
-        connection.connectionState = "connected";
-        notifyConnectionListeners();
-        // Events missed while disconnected, including this user's own removal, show up on this refetch.
-        refetchGroupState(queryClient, groupId);
-        void queryClient.invalidateQueries({ queryKey: getGetHistoryQueryKey(groupId) }, { cancelRefetch: false });
-        [...GROUP_STATE_TOPICS, CHAT_TOPIC].forEach((topic) => {
-          connection.client.subscribe(`${GROUP_TOPIC_PREFIX}/${groupId}/${topic}`, (message) => {
-            handleTopicMessage(queryClient, groupId, topic, message.body);
-          });
-        });
-      },
-      onWebSocketClose: () => { connection.connectionState = "disconnected"; notifyConnectionListeners(); },
-      onWebSocketError: () => { connection.connectionState = "error"; notifyConnectionListeners(); },
-      onStompError: () => { connection.connectionState = "error"; notifyConnectionListeners(); },
-    }),
-  };
-  return connection;
+  const transport = createRealtimeTransport();
+  transport.onStateChange(notifyConnectionListeners);
+  // Events missed while disconnected, including this user's own removal, show up on this refetch.
+  transport.onResync(() => {
+    refetchGroupState(queryClient, groupId);
+    void queryClient.invalidateQueries({ queryKey: getGetHistoryQueryKey(groupId) }, { cancelRefetch: false });
+  });
+  [...GROUP_STATE_TOPICS, CHAT_TOPIC].forEach((topic) => {
+    transport.subscribe(`${GROUP_TOPIC_PREFIX}/${groupId}/${topic}`, (message) => {
+      handleTopicMessage(queryClient, groupId, topic, message.body);
+    });
+  });
+  return { queryClient, transport, referenceCount: 0, releaseTimer: undefined };
 }
 
 function closeConnection(groupId: number, connection: SharedGroupConnection) {
   clearTimeout(connection.releaseTimer);
   if (sharedConnections.get(groupId) === connection) sharedConnections.delete(groupId);
-  void connection.client.deactivate();
+  void connection.transport.close();
   notifyConnectionListeners();
 }
 
@@ -158,7 +134,7 @@ function acquireConnection(groupId: number, queryClient: QueryClient): SharedGro
   connection.referenceCount = 1;
   sharedConnections.set(groupId, connection);
   notifyConnectionListeners();
-  connection.client.activate();
+  connection.transport.activate();
   return connection;
 }
 
@@ -182,15 +158,14 @@ export function useGroupRealtime(groupId: number, isEnabled = true) {
 
   const connectionState = useSyncExternalStore<ConnectionState>(
     subscribeToConnections,
-    () => (isActive ? sharedConnections.get(groupId)?.connectionState ?? "connecting" : "disconnected"),
+    () => (isActive ? sharedConnections.get(groupId)?.transport.getConnectionState() ?? "connecting" : "disconnected"),
     () => "disconnected",
   );
 
   const sendChat = useCallback((content: string) => {
-    const client = sharedConnections.get(groupId)?.client;
-    if (!client?.connected || !content.trim()) return false;
-    client.publish({ destination: `${GROUP_APP_PREFIX}/${groupId}/chat`, body: JSON.stringify({ content: content.trim() }) });
-    return true;
+    const transport = sharedConnections.get(groupId)?.transport;
+    if (!transport || !content.trim()) return false;
+    return transport.publish(`${GROUP_APP_PREFIX}/${groupId}/chat`, JSON.stringify({ content: content.trim() }));
   }, [groupId]);
 
   return { connectionState, sendChat };

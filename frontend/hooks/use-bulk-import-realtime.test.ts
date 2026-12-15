@@ -7,7 +7,8 @@ const websocketCallbacks = vi.hoisted(() => ({
   close: undefined as (() => void) | undefined,
 }));
 
-vi.mock("@stomp/stompjs", () => ({
+vi.mock("@stomp/stompjs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@stomp/stompjs")>()),
   Client: class {
     constructor(configuration: { onWebSocketClose?: () => void }) {
       websocketCallbacks.close = configuration.onWebSocketClose;

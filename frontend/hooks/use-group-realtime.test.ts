@@ -27,7 +27,8 @@ vi.mock("@/hooks/generated/user-management/user-management", () => ({
   getGetCurrentUserQueryKey: () => ["current-user"],
 }));
 
-vi.mock("@stomp/stompjs", () => ({
+vi.mock("@stomp/stompjs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@stomp/stompjs")>()),
   Client: class {
     constructor(private readonly options: { onConnect: () => void }) { createdClients.push(this); }
     activate() { this.options.onConnect(); }
@@ -86,6 +87,17 @@ describe("useGroupRealtime", () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["group", TEST_GROUP_ID] }, { cancelRefetch: false });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["active-membership"] }, { cancelRefetch: false });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["chat-history", TEST_GROUP_ID] }, { cancelRefetch: false });
+  });
+
+  it("refetches group and active membership when the page becomes visible again", () => {
+    const queryClient = createQueryClientWithMember();
+    renderHook(() => useGroupRealtime(TEST_GROUP_ID), { wrapper: createTestWrapper(queryClient) });
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+
+    document.dispatchEvent(new Event("visibilitychange"));
+
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["group", TEST_GROUP_ID] }, { cancelRefetch: false });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["active-membership"] }, { cancelRefetch: false });
   });
 
   it("writes a group event snapshot into the group and active membership caches without a refetch", () => {

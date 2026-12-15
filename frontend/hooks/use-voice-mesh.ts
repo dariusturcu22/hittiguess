@@ -1,27 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Client } from "@stomp/stompjs";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { NoiseGateWorkletNode, RnnoiseWorkletNode } from "@sapphi-red/web-noise-suppressor";
 import { useGetVoiceTurnCredentials } from "@/hooks/generated/group-management/group-management";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
+import { createPeerAudioMesh, toRtcIceServers, type PeerAudioMesh } from "@/lib/peer-audio-mesh";
 import { MAX_NOISE_GATE_SENSITIVITY, useAudioDevices } from "@/hooks/use-audio-devices";
 import { observeMicrophoneSpeaking, parseVoiceStatus, sendVoiceStatus, VOICE_STATUS_CHANNEL, type VoiceStatus } from "@/lib/voice-status";
 
-const WEBSOCKET_PATH = "/ws";
 const VOICE_TOPIC_PREFIX = "/topic/groups";
 const VOICE_SIGNAL_PREFIX = "/app/groups";
 const VOICE_SIGNAL_QUEUE_PREFIX = "/user/queue/groups";
-const RECONNECT_DELAY_MILLISECONDS = 3_000;
-const PEER_CONNECT_TIMEOUT_MILLISECONDS = 8_000;
-const OFFER_SIGNAL = "OFFER";
-const ANSWER_SIGNAL = "ANSWER";
-const CANDIDATE_SIGNAL = "CANDIDATE";
 const VOICE_PRESENCE_CHANGED_EVENT = "VOICE_PRESENCE_CHANGED";
-const AUDIO_KIND = "audio";
 const PERCENT = 100;
-const SEND_AND_RECEIVE = "sendrecv";
 const NOT_ALLOWED_ERROR_NAME = "NotAllowedError";
 const NOT_FOUND_ERROR_NAME = "NotFoundError";
 const OVERCONSTRAINED_ERROR_NAME = "OverconstrainedError";
@@ -44,8 +36,6 @@ const NOISE_GATE_WORKLET_URL = "/rnnoise/noiseGateWorklet.js";
 const RNNOISE_WORKLET_URL = "/rnnoise/rnnoiseWorklet.js";
 const RNNOISE_WASM_URL = "/rnnoise/rnnoise.wasm";
 const RNNOISE_SIMD_WASM_URL = "/rnnoise/rnnoise_simd.wasm";
-
-interface VoiceSignal { type: string; senderUserId: number; targetMemberUserId: number; payload: string; }
 
 interface AudioMixer {
   context: AudioContext;
@@ -86,14 +76,6 @@ function describeMicrophoneError(error: unknown): string {
     }
   }
   return MICROPHONE_START_FAILED_MESSAGE;
-}
-
-function websocketUrl(): string {
-  const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080");
-  apiUrl.protocol = apiUrl.protocol === "https:" ? "wss:" : "ws:";
-  apiUrl.pathname = WEBSOCKET_PATH;
-  apiUrl.search = "";
-  return apiUrl.toString();
 }
 
 function createAudioMixer(): AudioMixer | null {
@@ -198,18 +180,6 @@ function microphoneConstraints(deviceId: string | undefined): MediaStreamConstra
   return { audio };
 }
 
-async function capSenderBitrate(sender: RTCRtpSender): Promise<void> {
-  try {
-    const parameters = sender.getParameters();
-    const encodings = parameters.encodings?.length ? parameters.encodings : [{}];
-    encodings.forEach((encoding) => { encoding.maxBitrate = VOICE_MAX_BITRATE_BITS_PER_SECOND; });
-    parameters.encodings = encodings;
-    await sender.setParameters(parameters);
-  } catch {
-    // A sender can reject parameters until its negotiation settles; the cap is best effort.
-  }
-}
-
 interface VoiceMeshOptions {
   microphoneDeviceId?: string;
   speakerDeviceId?: string;
@@ -230,13 +200,24 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
   useEffect(() => {
     onPresenceChangeReference.current = onPresenceChange;
   });
+  const meshReference = useRef<PeerAudioMesh | null>(null);
+  const relayServersReference = useRef<RTCIceServer[] | undefined>(undefined);
+  const speakerDeviceIdReference = useRef(speakerDeviceId);
   const turnCredentialsQuery = useGetVoiceTurnCredentials(groupId, { query: { enabled: isInVoice, retry: false } });
-  const clientReference = useRef<Client | null>(null);
+  // Offers wait for the relay servers. A failed load falls back to a direct connection.
+  const turnIceServers = turnCredentialsQuery.data?.iceServers;
+  const hasRelayOutcome = turnCredentialsQuery.isSuccess || turnCredentialsQuery.isError;
+  const relayServers = useMemo(() => (hasRelayOutcome ? toRtcIceServers(turnIceServers) : undefined), [hasRelayOutcome, turnIceServers]);
+  const isRelayReady = relayServers !== undefined;
+  useEffect(() => {
+    relayServersReference.current = relayServers;
+    meshReference.current?.setRelayServers(relayServers);
+  }, [relayServers]);
+  useEffect(() => {
+    speakerDeviceIdReference.current = speakerDeviceId;
+  });
   const mixerReference = useRef<AudioMixer | null>(null);
   const microphoneStreamReference = useRef<MediaStream | null>(null);
-  const peersReference = useRef(new Map<number, RTCPeerConnection>());
-  const pendingCandidatesReference = useRef(new Map<number, RTCIceCandidateInit[]>());
-  const remoteAudioReference = useRef(new Map<number, HTMLAudioElement>());
   const statusChannelsReference = useRef(new Map<number, RTCDataChannel>());
   const localStatusReference = useRef<VoiceStatus>({ isMuted: false, isDeafened: false, isSpeaking: false });
   const [memberStatuses, setMemberStatuses] = useState<Record<number, VoiceStatus>>({});
@@ -297,22 +278,14 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
     return mixerReference.current;
   }, []);
 
-  const applyVoiceBitrateCap = useCallback((peer: RTCPeerConnection) => {
-    peer.getTransceivers().forEach((transceiver) => { void capSenderBitrate(transceiver.sender); });
-  }, []);
-
   const refreshOutgoingTrack = useCallback(() => {
-    const track = outgoingTrack();
     setHasOutgoingAudio(true);
-    peersReference.current.forEach((peer) => {
-      peer.getTransceivers().forEach((transceiver) => { void transceiver.sender.replaceTrack(track); });
-      applyVoiceBitrateCap(peer);
-    });
-  }, [applyVoiceBitrateCap, outgoingTrack]);
+    meshReference.current?.refreshOutgoingTracks();
+  }, []);
 
   useEffect(() => {
     speakerVolumeReference.current = speakerVolume;
-    remoteAudioReference.current.forEach((audio) => { audio.volume = speakerVolume / PERCENT; });
+    meshReference.current?.forEachRemoteAudio((audio) => { audio.volume = speakerVolume / PERCENT; });
   }, [speakerVolume]);
 
   useEffect(() => {
@@ -332,17 +305,12 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
   }, [isRnnoiseEnabled, noiseGateSensitivity]);
 
   const applyRemoteAudioMuting = useCallback(() => {
-    remoteAudioReference.current.forEach((audio) => {
+    meshReference.current?.forEachRemoteAudio((audio) => {
       audio.muted = isDeafenedReference.current;
     });
   }, []);
 
-  const sendSignal = useCallback((type: string, targetMemberUserId: number, payload: unknown) => {
-    if (!clientReference.current?.connected) return;
-    clientReference.current.publish({ destination: `${VOICE_SIGNAL_PREFIX}/${groupId}/voice/signal`, body: JSON.stringify({ type, targetMemberUserId, payload: JSON.stringify(payload) }) });
-  }, [groupId]);
-
-  const closePeer = useCallback((targetMemberUserId: number) => {
+  const handlePeerClosed = useCallback((targetMemberUserId: number) => {
     statusChannelsReference.current.get(targetMemberUserId)?.close();
     statusChannelsReference.current.delete(targetMemberUserId);
     setMemberStatuses((current) => {
@@ -350,163 +318,68 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
       delete remaining[targetMemberUserId];
       return remaining;
     });
-    peersReference.current.get(targetMemberUserId)?.close();
-    peersReference.current.delete(targetMemberUserId);
-    pendingCandidatesReference.current.delete(targetMemberUserId);
-    remoteAudioReference.current.get(targetMemberUserId)?.pause();
-    remoteAudioReference.current.delete(targetMemberUserId);
   }, []);
 
-  const createPeer = useCallback((targetMemberUserId: number, isOfferer: boolean) => {
-    const existingPeer = peersReference.current.get(targetMemberUserId);
-    if (existingPeer) return existingPeer;
-    const iceServers = turnCredentialsQuery.data?.iceServers?.flatMap((server) => server.urls ? [{ urls: server.urls, username: server.username, credential: server.credential }] : []) ?? [];
-    const peer = new RTCPeerConnection({ iceServers });
+  const handleRemoteTrack = useCallback((_targetMemberUserId: number, event: RTCTrackEvent, audio: HTMLAudioElement) => {
+    const remoteStream = event.streams.at(0) ?? new MediaStream([event.track]);
+    audio.srcObject = remoteStream;
+    audio.muted = isDeafenedReference.current;
+    audio.volume = speakerVolumeReference.current / PERCENT;
+    const sinkableAudio = audio as HTMLAudioElement & { setSinkId?: (deviceId: string) => Promise<void> };
+    const speakerDeviceId = speakerDeviceIdReference.current;
+    if (speakerDeviceId && typeof sinkableAudio.setSinkId === "function") {
+      void sinkableAudio.setSinkId(speakerDeviceId).catch(() => {});
+    }
+    void audio.play().catch(() => {});
+  }, []);
+
+  const handlePeerCreated = useCallback((targetMemberUserId: number, peer: RTCPeerConnection, isOfferer: boolean) => {
     peer.ondatachannel = (event) => bindStatusChannel(targetMemberUserId, event.channel);
-    if (isOfferer) {
-      bindStatusChannel(targetMemberUserId, peer.createDataChannel(VOICE_STATUS_CHANNEL));
-      const transceiver = peer.addTransceiver(AUDIO_KIND, { direction: SEND_AND_RECEIVE });
-      void transceiver.sender.replaceTrack(outgoingTrack());
-      applyVoiceBitrateCap(peer);
-      // Close peers that never connect so the offer effect retries if an early offer was missed.
-      window.setTimeout(() => {
-        if (peersReference.current.get(targetMemberUserId) === peer && peer.connectionState !== "connected") {
-          closePeer(targetMemberUserId);
-          setPeerResetCount((count) => count + 1);
-        }
-      }, PEER_CONNECT_TIMEOUT_MILLISECONDS);
-    }
-    peer.onicecandidate = (event) => { if (event.candidate) sendSignal(CANDIDATE_SIGNAL, targetMemberUserId, event.candidate.toJSON()); };
-    peer.ontrack = (event) => {
-      const remoteStream = event.streams.at(0) ?? new MediaStream([event.track]);
-      const audio = remoteAudioReference.current.get(targetMemberUserId) ?? new Audio();
-      audio.srcObject = remoteStream;
-      audio.muted = isDeafenedReference.current;
-      audio.volume = speakerVolumeReference.current / PERCENT;
-      const sinkableAudio = audio as HTMLAudioElement & { setSinkId?: (deviceId: string) => Promise<void> };
-      if (speakerDeviceId && typeof sinkableAudio.setSinkId === "function") {
-        void sinkableAudio.setSinkId(speakerDeviceId).catch(() => {});
-      }
-      remoteAudioReference.current.set(targetMemberUserId, audio);
-      void audio.play().catch(() => {});
-    };
-    peer.onconnectionstatechange = () => {
-      if ((peer.connectionState === "failed" || peer.connectionState === "closed") && peersReference.current.get(targetMemberUserId) === peer) {
-        closePeer(targetMemberUserId);
-        setPeerResetCount((count) => count + 1);
-      }
-    };
-    peersReference.current.set(targetMemberUserId, peer);
-    return peer;
-  }, [applyVoiceBitrateCap, bindStatusChannel, closePeer, outgoingTrack, sendSignal, speakerDeviceId, turnCredentialsQuery.data?.iceServers]);
+    if (isOfferer) bindStatusChannel(targetMemberUserId, peer.createDataChannel(VOICE_STATUS_CHANNEL));
+  }, [bindStatusChannel]);
 
-  const flushPendingCandidates = useCallback(async (targetMemberUserId: number, peer: RTCPeerConnection) => {
-    const pendingCandidates = pendingCandidatesReference.current.get(targetMemberUserId) ?? [];
-    pendingCandidatesReference.current.delete(targetMemberUserId);
-    for (const candidate of pendingCandidates) {
-      await peer.addIceCandidate(candidate).catch(() => {});
-    }
-  }, []);
-
-  const handleSignal = useCallback(async (signal: VoiceSignal) => {
-    const payload = JSON.parse(signal.payload) as RTCSessionDescriptionInit | RTCIceCandidateInit;
-    const senderUserId = signal.senderUserId;
-    if (signal.type === OFFER_SIGNAL) {
-      // Replace any existing peer when a fresh offer arrives, as the remote side restarted.
-      if (peersReference.current.has(senderUserId)) closePeer(senderUserId);
-      const peer = createPeer(senderUserId, false);
-      await peer.setRemoteDescription(payload as RTCSessionDescriptionInit);
-      peer.getTransceivers().forEach((transceiver) => {
-        transceiver.direction = SEND_AND_RECEIVE;
-        void transceiver.sender.replaceTrack(outgoingTrack());
-      });
-      applyVoiceBitrateCap(peer);
-      const answer = await peer.createAnswer();
-      await peer.setLocalDescription(answer);
-      sendSignal(ANSWER_SIGNAL, senderUserId, answer);
-      await flushPendingCandidates(senderUserId, peer);
-      return;
-    }
-    const existingPeer = peersReference.current.get(senderUserId);
-    if (signal.type === ANSWER_SIGNAL && existingPeer) {
-      await existingPeer.setRemoteDescription(payload as RTCSessionDescriptionInit);
-      await flushPendingCandidates(senderUserId, existingPeer);
-      return;
-    }
-    if (signal.type === CANDIDATE_SIGNAL) {
-      if (existingPeer?.remoteDescription) {
-        await existingPeer.addIceCandidate(payload as RTCIceCandidateInit).catch(() => {});
-      } else {
-        const pendingCandidates = pendingCandidatesReference.current.get(senderUserId) ?? [];
-        pendingCandidatesReference.current.set(senderUserId, [...pendingCandidates, payload as RTCIceCandidateInit]);
-      }
-    }
-  }, [applyVoiceBitrateCap, closePeer, createPeer, flushPendingCandidates, outgoingTrack, sendSignal]);
-  const handleSignalReference = useRef(handleSignal);
-  useEffect(() => {
-    handleSignalReference.current = handleSignal;
-  });
-
-  // Handlers read callbacks via refs so re-renders never reconnect the signaling client.
+  // The mesh and its socket live while the player is in voice. Closing it closes every peer and the socket.
   useEffect(() => {
     if (!isInVoice || !currentUserId) return;
-    const peers = peersReference.current;
-    const statusChannels = statusChannelsReference.current;
-    const remoteAudio = remoteAudioReference.current;
-    const client = new Client({
-      brokerURL: websocketUrl(),
-      reconnectDelay: RECONNECT_DELAY_MILLISECONDS,
-      onConnect: () => {
-        client.subscribe(`${VOICE_TOPIC_PREFIX}/${groupId}/voice`, (message) => {
-          const event = JSON.parse(message.body) as { type?: string };
-          if (event.type === VOICE_PRESENCE_CHANGED_EVENT) onPresenceChangeReference.current?.();
-        });
-        client.subscribe(`${VOICE_SIGNAL_QUEUE_PREFIX}/${groupId}/voice-signal`, (message) => {
-          const signal = JSON.parse(message.body) as Partial<VoiceSignal>;
-          if (!signal.type || !signal.senderUserId || !signal.payload) return;
-          void handleSignalReference.current(signal as VoiceSignal).catch(() => {});
-        });
-        // Re-read voice members on connect to catch presence events missed before subscribing.
-        onPresenceChangeReference.current?.();
-        setIsSignalConnected(true);
-      },
-      onWebSocketClose: () => setIsSignalConnected(false),
-      onStompError: () => setIsSignalConnected(false),
+    const mesh = createPeerAudioMesh({
+      signalDestination: `${VOICE_SIGNAL_PREFIX}/${groupId}/voice/signal`,
+      signalQueueDestination: `${VOICE_SIGNAL_QUEUE_PREFIX}/${groupId}/voice-signal`,
+      maxBitrateBitsPerSecond: VOICE_MAX_BITRATE_BITS_PER_SECOND,
+      outgoingTrack,
+      onPeerCreated: handlePeerCreated,
+      onPeerClosed: handlePeerClosed,
+      onRemoteTrack: handleRemoteTrack,
+      onSignalConnectionChange: setIsSignalConnected,
+      onPeerReset: () => setPeerResetCount((count) => count + 1),
+    }, relayServersReference.current);
+    meshReference.current = mesh;
+    mesh.transport.subscribe(`${VOICE_TOPIC_PREFIX}/${groupId}/voice`, (message) => {
+      const event = JSON.parse(message.body) as { type?: string };
+      if (event.type === VOICE_PRESENCE_CHANGED_EVENT) onPresenceChangeReference.current?.();
     });
-    clientReference.current = client;
-    client.activate();
+    // Re-read voice members on connect and on return to the page to catch presence events missed while away.
+    mesh.transport.onResync(() => onPresenceChangeReference.current?.());
+    mesh.start();
     return () => {
-      clientReference.current = null;
-      setIsSignalConnected(false);
-      peers.forEach((peer) => peer.close());
-      peers.clear();
-      statusChannels.forEach((channel) => channel.close());
-      statusChannels.clear();
+      meshReference.current = null;
       setMemberStatuses({});
-      remoteAudio.forEach((audio) => audio.pause());
-      remoteAudio.clear();
-      void client.deactivate();
+      void mesh.dispose();
     };
-  }, [currentUserId, groupId, isInVoice]);
+  }, [currentUserId, groupId, handlePeerClosed, handlePeerCreated, handleRemoteTrack, isInVoice, outgoingTrack]);
 
   useEffect(() => {
-    const activeMemberIds = new Set(voiceMembers.map((member) => member.userId));
-    peersReference.current.forEach((_peer, memberUserId) => {
-      if (!activeMemberIds.has(memberUserId)) closePeer(memberUserId);
-    });
-  }, [closePeer, voiceMembers]);
+    const activeMemberIds = new Set(voiceMembers.flatMap((member) => (member.userId === undefined ? [] : [member.userId])));
+    meshReference.current?.closePeersExcept(activeMemberIds);
+  }, [voiceMembers]);
 
   useEffect(() => {
-    if (!isInVoice || !currentUserId || !hasOutgoingAudio || !isSignalConnected) return;
-    voiceMembers.forEach(async (member) => {
+    if (!isInVoice || !currentUserId || !hasOutgoingAudio || !isSignalConnected || !isRelayReady) return;
+    voiceMembers.forEach((member) => {
       const memberUserId = member.userId;
-      if (!memberUserId || memberUserId <= currentUserId || peersReference.current.has(memberUserId)) return;
-      const peer = createPeer(memberUserId, true);
-      const offer = await peer.createOffer();
-      await peer.setLocalDescription(offer);
-      sendSignal(OFFER_SIGNAL, memberUserId, offer);
+      if (!memberUserId || memberUserId <= currentUserId) return;
+      void meshReference.current?.offerTo(memberUserId);
     });
-  }, [createPeer, currentUserId, hasOutgoingAudio, isInVoice, isSignalConnected, peerResetCount, sendSignal, voiceMembers]);
+  }, [currentUserId, hasOutgoingAudio, isInVoice, isRelayReady, isSignalConnected, peerResetCount, voiceMembers]);
 
   // Always call refreshOutgoingTrack so listen-only peers still connect without a microphone.
   const startMicrophone = useCallback(async () => {
@@ -546,10 +419,7 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
     statusChannelsReference.current.forEach((channel) => channel.close());
     statusChannelsReference.current.clear();
     setMemberStatuses({});
-    peersReference.current.forEach((peer) => peer.close());
-    peersReference.current.clear();
-    remoteAudioReference.current.forEach((audio) => audio.pause());
-    remoteAudioReference.current.clear();
+    meshReference.current?.closeAllPeers();
     if (mixerReference.current) disconnectMicrophoneGraph(mixerReference.current);
     void mixerReference.current?.context.close().catch(() => {});
     mixerReference.current = null;

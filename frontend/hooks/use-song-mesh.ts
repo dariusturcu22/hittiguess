@@ -1,26 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Client } from "@stomp/stompjs";
 
 import { useGetVoiceTurnCredentials } from "@/hooks/generated/group-management/group-management";
+import { createPeerAudioMesh, toRtcIceServers, type PeerAudioMesh } from "@/lib/peer-audio-mesh";
 import { getSongCaptureStream, getSongCaptureTrack, stopSongCapture, subscribeSongCapture } from "@/lib/song-capture";
 
-const WEBSOCKET_PATH = "/ws";
 const SESSION_SIGNAL_PREFIX = "/app/sessions";
 const SESSION_SIGNAL_QUEUE_PREFIX = "/user/queue/sessions";
 const SONG_SIGNAL_ACTION = "song/signal";
 const SONG_SIGNAL_QUEUE = "song-signal";
-const RECONNECT_DELAY_MILLISECONDS = 3_000;
-const PEER_CONNECT_TIMEOUT_MILLISECONDS = 8_000;
-const OFFER_SIGNAL = "OFFER";
-const ANSWER_SIGNAL = "ANSWER";
-const CANDIDATE_SIGNAL = "CANDIDATE";
-const AUDIO_KIND = "audio";
-const SEND_AND_RECEIVE = "sendrecv";
-const CONNECTED_STATE = "connected";
-const FAILED_STATE = "failed";
-const CLOSED_STATE = "closed";
 const PERCENT = 100;
 const DEFAULT_SONG_VOLUME_PERCENT = 100;
 const SONG_MAX_PLAYBACK_RATE_HZ = 48_000;
@@ -34,13 +23,6 @@ const SDP_PARAMETER_VALUE_SEPARATOR = "=";
 
 // Each listener pulls a separate stream from the DJ; 128 kbps stereo Opus balances quality and upload bandwidth.
 export const SONG_BITRATE_BITS_PER_SECOND = 128_000;
-
-interface SongSignal {
-  type: string;
-  senderUserId: number;
-  targetMemberUserId: number;
-  payload: string;
-}
 
 export interface SongMeshOptions {
   sessionId: number;
@@ -66,14 +48,6 @@ export interface SongMesh {
   resumePlayback: () => void;
   visualizerStream: MediaStream | null;
   isSignalConnected: boolean;
-}
-
-function websocketUrl(): string {
-  const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080");
-  apiUrl.protocol = apiUrl.protocol === "https:" ? "wss:" : "ws:";
-  apiUrl.pathname = WEBSOCKET_PATH;
-  apiUrl.search = "";
-  return apiUrl.toString();
 }
 
 function opusPayloadTypeFromRtpmap(line: string): string | null {
@@ -153,21 +127,6 @@ function withSongAudioParameters(bitrateBitsPerSecond: number) {
   });
 }
 
-async function applySenderBitrate(sender: RTCRtpSender, maxBitrateBitsPerSecond: number) {
-  try {
-    const parameters = sender.getParameters();
-    if (parameters.encodings.length === 0) {
-      parameters.encodings = [{}];
-    }
-    parameters.encodings.forEach((encoding) => {
-      encoding.maxBitrate = maxBitrateBitsPerSecond;
-    });
-    await sender.setParameters(parameters);
-  } catch {
-    // A sender can refuse parameters before negotiation; the SDP ceiling still applies.
-  }
-}
-
 // Keeps one audio transceiver per peer pair open and swaps tracks via replaceTrack to avoid renegotiation.
 // Lower user ID always creates the offer.
 export function useSongMesh(options: SongMeshOptions): SongMesh {
@@ -195,15 +154,13 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
   const [capturedTrack] = capturedStream?.getAudioTracks() ?? [];
   const shouldSendSong = isDjForCurrentRound && !isSongRevealed && !isSongPaused;
 
-  const clientReference = useRef<Client | null>(null);
-  const peersReference = useRef(new Map<number, RTCPeerConnection>());
-  const pendingCandidatesReference = useRef(new Map<number, RTCIceCandidateInit[]>());
-  const remoteAudioReference = useRef(new Map<number, HTMLAudioElement>());
+  const meshReference = useRef<PeerAudioMesh | null>(null);
   const activeRemoteUserIdReference = useRef<number | undefined>(undefined);
   const isSongActiveReference = useRef(false);
   const songVolumeReference = useRef(songVolume);
   const isSongSilencedReference = useRef(isSongSilenced);
   const playerUserIdsReference = useRef<number[]>(playerUserIds);
+  const relayServersReference = useRef<RTCIceServer[] | undefined>(undefined);
 
   useEffect(() => {
     playerUserIdsReference.current = playerUserIds;
@@ -211,14 +168,14 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
 
   useEffect(() => {
     songVolumeReference.current = songVolume;
-    remoteAudioReference.current.forEach((audio) => {
+    meshReference.current?.forEachRemoteAudio((audio) => {
       audio.volume = songVolume / PERCENT;
     });
   }, [songVolume]);
 
   useEffect(() => {
     isSongSilencedReference.current = isSongSilenced || isSongPaused;
-    remoteAudioReference.current.forEach((audio) => {
+    meshReference.current?.forEachRemoteAudio((audio) => {
       audio.muted = isSongSilenced || isSongPaused;
     });
   }, [isSongPaused, isSongSilenced]);
@@ -230,41 +187,27 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
   const turnCredentialsQuery = useGetVoiceTurnCredentials(groupId ?? 0, {
     query: { enabled: Boolean(groupId) && isMeshActive, retry: false },
   });
+  // Song audio is offered only once the relay servers are known. A failed load falls back to a direct connection.
+  const turnIceServers = turnCredentialsQuery.data?.iceServers;
+  const hasRelayOutcome = turnCredentialsQuery.isSuccess || turnCredentialsQuery.isError;
+  const relayServers = useMemo(
+    () => (hasRelayOutcome ? toRtcIceServers(turnIceServers) : undefined),
+    [hasRelayOutcome, turnIceServers],
+  );
+  const isRelayReady = relayServers !== undefined;
 
-  const getTrackForSending = useCallback((): MediaStreamTrack | null => {
-    return isSongActiveReference.current ? getSongCaptureTrack() : null;
-  }, []);
+  useEffect(() => {
+    relayServersReference.current = relayServers;
+    meshReference.current?.setRelayServers(relayServers);
+  }, [relayServers]);
 
-  const sendSignal = useCallback((type: string, targetMemberUserId: number, payload: unknown) => {
-    const client = clientReference.current;
-    if (!client?.connected) return;
-    client.publish({
-      destination: `${SESSION_SIGNAL_PREFIX}/${sessionId}/${SONG_SIGNAL_ACTION}`,
-      body: JSON.stringify({ type, targetMemberUserId, payload: JSON.stringify(payload) }),
-    });
-  }, [sessionId]);
-
-  const closePeer = useCallback((targetMemberUserId: number) => {
-    peersReference.current.get(targetMemberUserId)?.close();
-    peersReference.current.delete(targetMemberUserId);
-    pendingCandidatesReference.current.delete(targetMemberUserId);
-    remoteAudioReference.current.get(targetMemberUserId)?.pause();
-    remoteAudioReference.current.delete(targetMemberUserId);
-    if (activeRemoteUserIdReference.current === targetMemberUserId) {
-      activeRemoteUserIdReference.current = undefined;
-      setActiveRemoteStream(null);
-    }
-  }, []);
-
-  // Follow the unmuting remote track for the visualizer since only the active DJ sends live audio.
-  const bindRemoteTrack = useCallback((targetMemberUserId: number, event: RTCTrackEvent) => {
+  // Bind the remote track to the visualizer since only the active DJ sends live audio.
+  const bindRemoteTrack = useCallback((targetMemberUserId: number, event: RTCTrackEvent, audio: HTMLAudioElement) => {
     const [firstStream] = event.streams;
     const remoteStream = firstStream ?? new MediaStream([event.track]);
-    const audio = remoteAudioReference.current.get(targetMemberUserId) ?? new Audio();
     audio.srcObject = remoteStream;
     audio.volume = songVolumeReference.current / PERCENT;
     audio.muted = isSongSilencedReference.current;
-    remoteAudioReference.current.set(targetMemberUserId, audio);
     const markActive = () => {
       activeRemoteUserIdReference.current = targetMemberUserId;
       setActiveRemoteStream(remoteStream);
@@ -280,156 +223,52 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
     void audio.play().catch(() => setIsPlaybackBlocked(true));
   }, []);
 
-  const createPeer = useCallback((targetMemberUserId: number, isOfferer: boolean) => {
-    const existingPeer = peersReference.current.get(targetMemberUserId);
-    if (existingPeer) return existingPeer;
-    const iceServers = turnCredentialsQuery.data?.iceServers?.flatMap((server) => server.urls ? [{ urls: server.urls, username: server.username, credential: server.credential }] : []) ?? [];
-    const peer = new RTCPeerConnection({ iceServers });
-    if (isOfferer) {
-      const transceiver = peer.addTransceiver(AUDIO_KIND, { direction: SEND_AND_RECEIVE });
-      void transceiver.sender.replaceTrack(getTrackForSending());
-      void applySenderBitrate(transceiver.sender, SONG_BITRATE_BITS_PER_SECOND);
-      // Close peers that never connect so the offer effect retries if an early offer was missed.
-      window.setTimeout(() => {
-        if (peersReference.current.get(targetMemberUserId) === peer && peer.connectionState !== CONNECTED_STATE) {
-          closePeer(targetMemberUserId);
-          setPeerResetCount((count) => count + 1);
-        }
-      }, PEER_CONNECT_TIMEOUT_MILLISECONDS);
-    }
-    peer.onicecandidate = (event) => { if (event.candidate) sendSignal(CANDIDATE_SIGNAL, targetMemberUserId, event.candidate.toJSON()); };
-    peer.ontrack = (event) => bindRemoteTrack(targetMemberUserId, event);
-    peer.onconnectionstatechange = () => {
-      if ((peer.connectionState === FAILED_STATE || peer.connectionState === CLOSED_STATE) && peersReference.current.get(targetMemberUserId) === peer) {
-        closePeer(targetMemberUserId);
-        setPeerResetCount((count) => count + 1);
-      }
-    };
-    peersReference.current.set(targetMemberUserId, peer);
-    return peer;
-  }, [bindRemoteTrack, closePeer, getTrackForSending, sendSignal, turnCredentialsQuery.data?.iceServers]);
-
-  const flushPendingCandidates = useCallback(async (targetMemberUserId: number, peer: RTCPeerConnection) => {
-    const pendingCandidates = pendingCandidatesReference.current.get(targetMemberUserId) ?? [];
-    pendingCandidatesReference.current.delete(targetMemberUserId);
-    for (const candidate of pendingCandidates) {
-      await peer.addIceCandidate(candidate).catch(() => {});
-    }
-  }, []);
-
   const mungeDescription = useMemo(() => withSongAudioParameters(SONG_BITRATE_BITS_PER_SECOND), []);
 
-  const handleSignal = useCallback(async (signal: SongSignal) => {
-    const payload = JSON.parse(signal.payload) as RTCSessionDescriptionInit | RTCIceCandidateInit;
-    const senderUserId = signal.senderUserId;
-    if (signal.type === OFFER_SIGNAL) {
-      // Replace any existing peer when a fresh offer arrives, as the remote side restarted.
-      if (peersReference.current.has(senderUserId)) closePeer(senderUserId);
-      const peer = createPeer(senderUserId, false);
-      await peer.setRemoteDescription(payload as RTCSessionDescriptionInit);
-      peer.getTransceivers().forEach((transceiver) => {
-        transceiver.direction = SEND_AND_RECEIVE;
-        void transceiver.sender.replaceTrack(getTrackForSending());
-        void applySenderBitrate(transceiver.sender, SONG_BITRATE_BITS_PER_SECOND);
-      });
-      const answer = await peer.createAnswer();
-      const mungedAnswer = mungeDescription(answer);
-      await peer.setLocalDescription(mungedAnswer);
-      sendSignal(ANSWER_SIGNAL, senderUserId, mungedAnswer);
-      await flushPendingCandidates(senderUserId, peer);
-      return;
-    }
-    const existingPeer = peersReference.current.get(senderUserId);
-    if (signal.type === ANSWER_SIGNAL && existingPeer) {
-      await existingPeer.setRemoteDescription(payload as RTCSessionDescriptionInit);
-      await flushPendingCandidates(senderUserId, existingPeer);
-      return;
-    }
-    if (signal.type === CANDIDATE_SIGNAL) {
-      if (existingPeer?.remoteDescription) {
-        await existingPeer.addIceCandidate(payload as RTCIceCandidateInit).catch(() => {});
-      } else {
-        const pendingCandidates = pendingCandidatesReference.current.get(senderUserId) ?? [];
-        pendingCandidatesReference.current.set(senderUserId, [...pendingCandidates, payload as RTCIceCandidateInit]);
-      }
-    }
-  }, [closePeer, createPeer, flushPendingCandidates, getTrackForSending, mungeDescription, sendSignal]);
-  const handleSignalReference = useRef(handleSignal);
-  useEffect(() => {
-    handleSignalReference.current = handleSignal;
-  });
-
-  // Handlers read callbacks via refs so re-renders never reconnect the signaling client.
   useEffect(() => {
     if (!isMeshActive) return;
-    const peers = peersReference.current;
-    const remoteAudio = remoteAudioReference.current;
-    const client = new Client({
-      brokerURL: websocketUrl(),
-      reconnectDelay: RECONNECT_DELAY_MILLISECONDS,
-      onConnect: () => {
-        client.subscribe(`${SESSION_SIGNAL_QUEUE_PREFIX}/${sessionId}/${SONG_SIGNAL_QUEUE}`, (message) => {
-          const signal = JSON.parse(message.body) as Partial<SongSignal>;
-          if (!signal.type || !signal.senderUserId || !signal.payload) return;
-          void handleSignalReference.current(signal as SongSignal).catch(() => {});
-        });
-        setIsSignalConnected(true);
+    const mesh = createPeerAudioMesh({
+      signalDestination: `${SESSION_SIGNAL_PREFIX}/${sessionId}/${SONG_SIGNAL_ACTION}`,
+      signalQueueDestination: `${SESSION_SIGNAL_QUEUE_PREFIX}/${sessionId}/${SONG_SIGNAL_QUEUE}`,
+      maxBitrateBitsPerSecond: SONG_BITRATE_BITS_PER_SECOND,
+      outgoingTrack: () => (isSongActiveReference.current ? getSongCaptureTrack() : null),
+      prepareDescription: mungeDescription,
+      onRemoteTrack: bindRemoteTrack,
+      onPeerClosed: (targetMemberUserId) => {
+        if (activeRemoteUserIdReference.current !== targetMemberUserId) return;
+        activeRemoteUserIdReference.current = undefined;
+        setActiveRemoteStream(null);
       },
-      onWebSocketClose: () => setIsSignalConnected(false),
-      onStompError: () => setIsSignalConnected(false),
-    });
-    clientReference.current = client;
-    client.activate();
+      onSignalConnectionChange: setIsSignalConnected,
+      onPeerReset: () => setPeerResetCount((count) => count + 1),
+    }, relayServersReference.current);
+    meshReference.current = mesh;
+    mesh.start();
     return () => {
-      clientReference.current = null;
-      setIsSignalConnected(false);
-      peers.forEach((peer) => {
-        peer.getTransceivers().forEach((transceiver) => {
-          void transceiver.sender.replaceTrack(null);
-        });
-        peer.close();
-      });
-      peers.clear();
-      remoteAudio.forEach((audio) => audio.pause());
-      remoteAudio.clear();
+      meshReference.current = null;
       activeRemoteUserIdReference.current = undefined;
       setActiveRemoteStream(null);
+      void mesh.dispose();
     };
-  }, [isMeshActive, sessionId]);
+  }, [bindRemoteTrack, isMeshActive, mungeDescription, sessionId]);
 
   const playerIdsKey = useMemo(() => [...playerUserIds].sort((first, second) => first - second).join(","), [playerUserIds]);
 
   useEffect(() => {
-    const activeMemberIds = new Set(playerUserIdsReference.current);
-    peersReference.current.forEach((_peer, memberUserId) => {
-      if (!activeMemberIds.has(memberUserId)) closePeer(memberUserId);
-    });
-  }, [closePeer, playerIdsKey]);
-
-  const offerToMember = useCallback(async (memberUserId: number) => {
-    const peer = createPeer(memberUserId, true);
-    const offer = await peer.createOffer();
-    const mungedOffer = mungeDescription(offer);
-    await peer.setLocalDescription(mungedOffer);
-    sendSignal(OFFER_SIGNAL, memberUserId, mungedOffer);
-  }, [createPeer, mungeDescription, sendSignal]);
+    meshReference.current?.closePeersExcept(new Set(playerUserIdsReference.current));
+  }, [playerIdsKey]);
 
   useEffect(() => {
-    if (!isMeshActive || !isSignalConnected || currentUserId === undefined) return;
+    if (!isMeshActive || !isSignalConnected || !isRelayReady || currentUserId === undefined) return;
     playerUserIdsReference.current.forEach((memberUserId) => {
-      if (!memberUserId || memberUserId <= currentUserId || peersReference.current.has(memberUserId)) return;
-      void offerToMember(memberUserId).catch(() => {});
+      if (!memberUserId || memberUserId <= currentUserId) return;
+      void meshReference.current?.offerTo(memberUserId);
     });
-  }, [currentUserId, isMeshActive, isSignalConnected, offerToMember, peerResetCount, playerIdsKey]);
+  }, [currentUserId, isMeshActive, isRelayReady, isSignalConnected, peerResetCount, playerIdsKey]);
 
   useEffect(() => {
     isSongActiveReference.current = shouldSendSong;
-    const track = shouldSendSong ? capturedTrack ?? null : null;
-    peersReference.current.forEach((peer) => {
-      peer.getTransceivers().forEach((transceiver) => {
-        void transceiver.sender.replaceTrack(track);
-      });
-    });
+    meshReference.current?.refreshOutgoingTracks();
   }, [capturedTrack, shouldSendSong]);
 
   // Stop screen capture only when the session closes, not on component unmount during navigation.
@@ -439,7 +278,8 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
   }, [isSessionOpen]);
 
   const resumePlayback = useCallback(() => {
-    const remoteAudio = [...remoteAudioReference.current.values()];
+    const remoteAudio: HTMLAudioElement[] = [];
+    meshReference.current?.forEachRemoteAudio((audio) => remoteAudio.push(audio));
     void Promise.allSettled(remoteAudio.map((audio) => audio.play())).then((results) => {
       setIsPlaybackBlocked(results.some((result) => result.status === "rejected"));
     });
@@ -453,4 +293,3 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
     isSignalConnected,
   };
 }
-

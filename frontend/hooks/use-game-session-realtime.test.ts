@@ -21,7 +21,8 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
   getGetGroupQueryKey: (groupId: number) => ["group", groupId],
 }));
 
-vi.mock("@stomp/stompjs", () => ({
+vi.mock("@stomp/stompjs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@stomp/stompjs")>()),
   Client: class {
     constructor(private readonly options: { onConnect: () => void }) {}
     activate() { this.options.onConnect(); }

@@ -1,3 +1,4 @@
+import type { RoundDTO } from "@/hooks/models/roundDTO";
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import type { PlayerDTO } from "@/hooks/models/playerDTO";
 
@@ -19,6 +20,17 @@ export function isPlacementLocked(status: string | undefined): boolean {
 
 export function isRoundRevealed(status: string | undefined): boolean {
   return status === REVEALED_STATUS || status === SCORED_STATUS;
+}
+
+export function phaseDeadline(round: RoundDTO | undefined): string | undefined {
+  switch (round?.status) {
+    case AWAITING_PLACEMENT_STATUS: return round.placementEndsAt;
+    case COUNTDOWN_STATUS: return round.countdownEndsAt;
+    case BETTING_STATUS: return round.bettingWindowEndsAt;
+    case REVEALED_STATUS:
+    case SCORED_STATUS: return round.nextRoundStartsAt;
+    default: return undefined;
+  }
 }
 
 // Gap indices use 0-based insertion positions matching backend placements and bets.
