@@ -45,6 +45,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const ROUND_ID = 7;
+const DJ_PLAYER_ID = 2;
+const NEW_DJ_PLAYER_ID = 3;
+
+function snapshotOf(roundId: number, status: string, djPlayerId = DJ_PLAYER_ID) {
+  return { id: 1, groupId: 4, status: "IN_PROGRESS", players: [], currentRound: { id: roundId, status, djPlayerId } };
+}
+
+function wrapperFor(queryClient: QueryClient) {
+  return function QueryWrapper({ children }: { children: ReactNode }) {
+    return createElement(QueryClientProvider, { client: queryClient }, children);
+  };
+}
+
 function wrapper({ children }: { children: ReactNode }) {
   return createElement(QueryClientProvider, { client: new QueryClient() }, children);
 }
@@ -58,9 +72,9 @@ describe("useGameSessionRealtime", () => {
       wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: queryClient }, children),
     });
 
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["session", 1] });
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["guess-state", 1] });
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["session", 1] }, { cancelRefetch: false });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["guess-state", 1] }, { cancelRefetch: false });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] }, { cancelRefetch: false });
   });
 
   it("refetches results on connect when the game is completed", () => {
@@ -115,32 +129,85 @@ describe("useGameSessionRealtime", () => {
     expect(invalidateQueries).not.toHaveBeenCalled();
   });
 
-  it("refetches the session for every round state change", () => {
+  it("writes the session snapshot of a round event into the cache without refetching it", () => {
     const queryClient = new QueryClient();
+    queryClient.setQueryData(["session", 1], snapshotOf(ROUND_ID, "AWAITING_PLACEMENT"));
     const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
-    renderHook(() => useGameSessionRealtime(1), {
-      wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: queryClient }, children),
-    });
-
+    renderHook(() => useGameSessionRealtime(1), { wrapper: wrapperFor(queryClient) });
     invalidateQueries.mockClear();
-    roundMessageHandler?.({ body: JSON.stringify({ type: "BETTING_OPENED", sessionId: 1 }) });
+    const betting = snapshotOf(ROUND_ID, "BETTING");
 
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["session", 1] });
+    roundMessageHandler?.({ body: JSON.stringify({ type: "BETTING_OPENED", sessionId: 1, payload: betting.currentRound, session: betting }) });
+
+    expect(queryClient.getQueryData(["session", 1])).toEqual(betting);
+    expect(invalidateQueries).not.toHaveBeenCalledWith({ queryKey: ["session", 1] });
+    expect(invalidateQueries).not.toHaveBeenCalledWith({ queryKey: ["guess-state", 1] });
+    expect(invalidateQueries).not.toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] });
+  });
+
+  it("refetches the guess state and the link-out once when a new round starts", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["session", 1], snapshotOf(ROUND_ID, "SCORED"));
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+    renderHook(() => useGameSessionRealtime(1), { wrapper: wrapperFor(queryClient) });
+    invalidateQueries.mockClear();
+    const nextRound = snapshotOf(ROUND_ID + 1, "AWAITING_PLACEMENT");
+    const nextRoundEvent = { type: "ROUND_STARTED", sessionId: 1, payload: nextRound.currentRound, session: nextRound };
+
+    roundMessageHandler?.({ body: JSON.stringify(nextRoundEvent) });
+    roundMessageHandler?.({ body: JSON.stringify({ ...nextRoundEvent, type: "NEXT_ROUND" }) });
+
+    expect(invalidateQueries.mock.calls.filter(([filters]) => filters?.queryKey?.[0] === "guess-state")).toHaveLength(1);
+    expect(invalidateQueries.mock.calls.filter(([filters]) => filters?.queryKey?.[0] === "round-link-out")).toHaveLength(1);
+  });
+
+  it("refetches the link-out when the DJ changes in the same round", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["session", 1], snapshotOf(ROUND_ID, "AWAITING_PLACEMENT"));
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+    renderHook(() => useGameSessionRealtime(1), { wrapper: wrapperFor(queryClient) });
+    invalidateQueries.mockClear();
+    const newDj = snapshotOf(ROUND_ID, "AWAITING_PLACEMENT", NEW_DJ_PLAYER_ID);
+
+    roundMessageHandler?.({ body: JSON.stringify({ type: "PLAYER_LEFT", sessionId: 1, payload: newDj.currentRound, session: newDj }) });
+
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] });
+    expect(invalidateQueries).not.toHaveBeenCalledWith({ queryKey: ["guess-state", 1] });
   });
 
   it("does not refresh the DJ link-out once the song is revealed", () => {
     const queryClient = new QueryClient();
+    queryClient.setQueryData(["session", 1], snapshotOf(ROUND_ID, "COUNTDOWN"));
     const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
-    renderHook(() => useGameSessionRealtime(1), {
-      wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: queryClient }, children),
-    });
-
+    renderHook(() => useGameSessionRealtime(1), { wrapper: wrapperFor(queryClient) });
     invalidateQueries.mockClear();
-    roundMessageHandler?.({ body: JSON.stringify({ type: "REVEAL_TRIGGERED", sessionId: 1, payload: { id: 5, status: "REVEALED" } }) });
+    const revealed = snapshotOf(ROUND_ID + 1, "REVEALED");
+
+    roundMessageHandler?.({ body: JSON.stringify({ type: "REVEAL_TRIGGERED", sessionId: 1, payload: revealed.currentRound, session: revealed }) });
+
+    expect(invalidateQueries).not.toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] });
+  });
+
+  it("refetches the session when an event arrives without a snapshot", () => {
+    const queryClient = new QueryClient();
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+    renderHook(() => useGameSessionRealtime(1), { wrapper: wrapperFor(queryClient) });
+    invalidateQueries.mockClear();
+
+    roundMessageHandler?.({ body: JSON.stringify({ type: "BETTING_OPENED", sessionId: 1 }) });
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["session", 1] });
-    expect(invalidateQueries).not.toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] });
+  });
+
+  it("does not refetch anything for a correct guess", () => {
+    const queryClient = new QueryClient();
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+    renderHook(() => useGameSessionRealtime(1), { wrapper: wrapperFor(queryClient) });
+    invalidateQueries.mockClear();
+
+    roundMessageHandler?.({ body: JSON.stringify({ type: "GUESS_CORRECT", sessionId: 1, payload: { roundId: ROUND_ID, playerId: 4 } }) });
+
+    expect(invalidateQueries).not.toHaveBeenCalled();
   });
 
   it("hands the ended event's group to the page and clears the dead session's cached lookups", () => {

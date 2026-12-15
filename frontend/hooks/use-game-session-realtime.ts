@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Client } from "@stomp/stompjs";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { getGetActiveSessionForGroupQueryKey, getGetCurrentRoundLinkOutQueryKey, getGetGuessStateQueryKey, getGetResultsQueryKey, getGetSessionQueryKey } from "@/hooks/generated/game-session/game-session";
 import { getGetActiveMembershipQueryKey, getGetGroupQueryKey } from "@/hooks/generated/group-management/group-management";
@@ -10,6 +10,7 @@ import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
 import type { RoundDTO } from "@/hooks/models/roundDTO";
 import { HISTORY_QUERY_KEY } from "@/hooks/game-history";
 import type { PlacementPreviewMessage, PlacementPreviewPhase } from "@/lib/placement-preview";
+import { refetchOnce, writeSnapshot } from "@/lib/query-snapshot";
 import { recordServerTime } from "@/lib/server-clock";
 
 const WEBSOCKET_PATH = "/ws";
@@ -21,6 +22,8 @@ const PREVIEW_ACTION = "preview";
 const PLACE_ACTION = "place";
 export const PLACEMENT_PREVIEW_EVENT = "PLACEMENT_PREVIEW";
 export const GUESS_CORRECT_EVENT = "GUESS_CORRECT";
+const REVEALED_STATUS = "REVEALED";
+const SCORED_STATUS = "SCORED";
 const GUESS_ACTION = "guess";
 const BET_ACTION = "bet";
 const SKIP_BETTING_ACTION = "skip-betting";
@@ -34,6 +37,7 @@ type ConnectionState = "connecting" | "connected" | "disconnected" | "error";
 export interface SessionRoundEvent {
   type: string;
   sessionId: number;
+  session?: GameSessionDTO | null;
   payload?: RoundDTO & { position?: number | null; x?: number; y?: number; phase?: PlacementPreviewPhase; playerId?: number; displayName?: string; artistGuessed?: boolean; titleGuessed?: boolean; roundId?: number };
 }
 
@@ -78,6 +82,27 @@ function sessionDestination(sessionId: number, action: string): string {
   return `${SESSION_APP_DESTINATION}/${sessionId}/${action}`;
 }
 
+// The event carries the whole session, so the cache needs no request. The guess state is per player
+// and the link-out is for the DJ only, so each refetches once when its round or DJ changes.
+function applySessionEvent(queryClient: QueryClient, sessionId: number, roundEvent: SessionRoundEvent) {
+  const sessionKey = getGetSessionQueryKey(sessionId);
+  const snapshot = roundEvent.session;
+  if (!snapshot) {
+    void queryClient.invalidateQueries({ queryKey: sessionKey });
+    return;
+  }
+  const previousRound = queryClient.getQueryData<GameSessionDTO>(sessionKey)?.currentRound;
+  writeSnapshot(queryClient, sessionKey, snapshot);
+  const nextRound = snapshot.currentRound;
+  if (nextRound?.id !== previousRound?.id) {
+    void queryClient.invalidateQueries({ queryKey: getGetGuessStateQueryKey(sessionId) });
+  }
+  const isLinkOutOpen = nextRound?.status !== REVEALED_STATUS && nextRound?.status !== SCORED_STATUS;
+  if (isLinkOutOpen && (nextRound?.id !== previousRound?.id || nextRound?.djPlayerId !== previousRound?.djPlayerId)) {
+    void queryClient.invalidateQueries({ queryKey: getGetCurrentRoundLinkOutQueryKey(sessionId) });
+  }
+}
+
 export function useGameSessionRealtime(
   sessionId: number,
   onRoundEvent?: (event: SessionRoundEvent) => void,
@@ -110,9 +135,9 @@ export function useGameSessionRealtime(
       reconnectDelay: RECONNECT_DELAY_MILLISECONDS,
       onConnect: () => {
         setConnectionState("connected");
-        void queryClient.invalidateQueries({ queryKey: getGetSessionQueryKey(sessionId) });
-        void queryClient.invalidateQueries({ queryKey: getGetGuessStateQueryKey(sessionId) });
-        void queryClient.invalidateQueries({ queryKey: getGetCurrentRoundLinkOutQueryKey(sessionId) });
+        refetchOnce(queryClient, getGetSessionQueryKey(sessionId));
+        refetchOnce(queryClient, getGetGuessStateQueryKey(sessionId));
+        refetchOnce(queryClient, getGetCurrentRoundLinkOutQueryKey(sessionId));
         const cachedSession = queryClient.getQueryData<GameSessionDTO>(getGetSessionQueryKey(sessionId));
         const effectiveGroupId = groupIdReference.current ?? cachedSession?.groupId;
         if (effectiveGroupId !== undefined && cachedSession?.status === "COMPLETED") {
@@ -127,26 +152,9 @@ export function useGameSessionRealtime(
           } catch (parseError) {
             console.warn(ROUND_EVENT_PARSE_FAILURE_MESSAGE, parseError);
           }
-          // A placement preview only mirrors the active player's drag; the round itself
-          // hasn't changed, so there's nothing to refetch.
-          if (roundEvent?.type !== PLACEMENT_PREVIEW_EVENT) {
-            if (roundEvent?.payload && roundEvent.type !== GUESS_CORRECT_EVENT) {
-              const roundPayload = roundEvent.payload;
-              queryClient.setQueryData<GameSessionDTO>(getGetSessionQueryKey(sessionId), (session) => session
-                ? {
-                    ...session,
-                    currentRound: roundPayload,
-                    currentRoundNumber: roundPayload.roundNumber ?? session.currentRoundNumber,
-                  }
-                : session);
-            }
-            void queryClient.invalidateQueries({ queryKey: getGetSessionQueryKey(sessionId) });
-            void queryClient.invalidateQueries({ queryKey: getGetGuessStateQueryKey(sessionId) });
-            // The link-out is refused once the song is revealed, so refreshing it then only
-            // produces a 409.
-            if (roundEvent?.payload?.status !== "REVEALED" && roundEvent?.payload?.status !== "SCORED") {
-              void queryClient.invalidateQueries({ queryKey: getGetCurrentRoundLinkOutQueryKey(sessionId) });
-            }
+          // A placement preview and a correct guess leave the session unchanged.
+          if (roundEvent && roundEvent.type !== PLACEMENT_PREVIEW_EVENT && roundEvent.type !== GUESS_CORRECT_EVENT) {
+            applySessionEvent(queryClient, sessionId, roundEvent);
           }
         });
         client.subscribe(`${SESSION_USER_QUEUE}/${sessionId}/guess-result`, (message) => {

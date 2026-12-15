@@ -32,7 +32,7 @@ function mutationErrorMessage(error: unknown): string {
 
 export function AudioCheckRoute({ groupId }: { groupId: number }) {
   const groupQuery = useGetGroup(groupId, { query: { retry: false } });
-  useGroupRealtime(groupId);
+  useGroupRealtime(groupId, groupQuery.data !== undefined);
   const { data: currentUser } = useGetCurrentUser();
   if (!groupQuery.data || !currentUser) return null;
   return <AudioCheckForMember groupId={groupId} group={groupQuery.data} currentUserId={currentUser.id} />;
@@ -80,7 +80,7 @@ function AudioCheckForMember({ groupId, group, currentUserId }: { groupId: numbe
       startGame.mutate({ groupId }, {
         onSuccess: (startedGroup) => {
           applyGroup(startedGroup);
-          void queryClient.invalidateQueries({ queryKey: getGetActiveMembershipQueryKey() });
+          queryClient.setQueryData(getGetActiveMembershipQueryKey(), startedGroup);
         },
         onError: (error) => setErrorMessage(mutationErrorMessage(error)),
       });

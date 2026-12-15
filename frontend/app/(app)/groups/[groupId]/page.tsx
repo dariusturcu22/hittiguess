@@ -30,6 +30,7 @@ import {
 import { useGetCurrentUser, useGetUserPlaylists } from "@/hooks/generated/user-management/user-management";
 import { useGetActiveSessionForGroup } from "@/hooks/generated/game-session/game-session";
 import type { GenerateDifficultySetRequestTier } from "@/hooks/models/generateDifficultySetRequestTier";
+import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { useQueryClient } from "@tanstack/react-query";
 import { copyText } from "@/lib/clipboard";
@@ -311,7 +312,7 @@ function GroupLobbyScreen({ params }: PageProps) {
   const [selectedFixedDjMemberId, setSelectedFixedDjMemberId] = useState<number | undefined>(undefined);
   const [winCondition, setWinCondition] = useState(MINIMUM_WIN_CONDITION);
   const groupQuery = useGetGroup(groupId, { query: { retry: false } });
-  const groupRealtime = useGroupRealtime(groupId);
+  const groupRealtime = useGroupRealtime(groupId, groupQuery.data !== undefined);
   const { data: currentUser } = useGetCurrentUser();
   const playlistsQuery = useGetUserPlaylists({ query: { retry: false } });
   const startSession = useStartGameSession();
@@ -363,8 +364,9 @@ function GroupLobbyScreen({ params }: PageProps) {
     }
   }, [activeSessionQuery.data?.id, isGroupInGame, router]);
 
-  function refreshGroup() {
-    queryClient.invalidateQueries({ queryKey: getGetGroupQueryKey(groupId) });
+  function applyGroupResponse(group: GroupDetailDTO) {
+    queryClient.setQueryData(getGetGroupQueryKey(groupId), group);
+    queryClient.setQueryData(getGetActiveMembershipQueryKey(), group);
   }
 
   function refreshActiveMembership() {
@@ -397,7 +399,7 @@ function GroupLobbyScreen({ params }: PageProps) {
     startSession.mutate(
       { groupId },
       {
-        onSuccess: () => { refreshGroup(); refreshActiveMembership(); closeAllPopups(); },
+        onSuccess: (group) => { applyGroupResponse(group); closeAllPopups(); },
         onError: (error) => {
           const message = mutationErrorMessage(error);
           toast.error(message);
@@ -465,8 +467,8 @@ function GroupLobbyScreen({ params }: PageProps) {
     updateSettings.mutate(
       { groupId, data: { difficultyTier: selectedTier } },
       {
-        onSuccess: () => {
-          refreshGroup();
+        onSuccess: (group) => {
+          applyGroupResponse(group);
           setPlaylistSource("tier");
           closeAllPopups();
         },
@@ -483,8 +485,8 @@ function GroupLobbyScreen({ params }: PageProps) {
     updateSettings.mutate(
       { groupId, data: { playlistIds: selectedPlaylistIds } },
       {
-        onSuccess: () => {
-          refreshGroup();
+        onSuccess: (group) => {
+          applyGroupResponse(group);
           setPlaylistSource("custom");
           setIsCustomPickerOpen(false);
         },
@@ -512,7 +514,7 @@ function GroupLobbyScreen({ params }: PageProps) {
     removeMember.mutate(
       { groupId, memberId },
       {
-        onSuccess: refreshGroup,
+        onSuccess: applyGroupResponse,
         onError: (error) => toast.error(mutationErrorMessage(error)),
       },
     );
@@ -525,9 +527,7 @@ function GroupLobbyScreen({ params }: PageProps) {
     }
     promoteMember.mutate({ groupId, memberId }, {
       onSuccess: (group) => {
-        queryClient.setQueryData(getGetGroupQueryKey(groupId), group);
-        refreshGroup();
-        refreshActiveMembership();
+        applyGroupResponse(group);
         closeAllPopups();
         setMemberPendingPromotion(null);
         toast.success("Group admin transferred");
@@ -566,8 +566,8 @@ function GroupLobbyScreen({ params }: PageProps) {
         },
       },
       {
-        onSuccess: () => {
-          refreshGroup();
+        onSuccess: (group) => {
+          applyGroupResponse(group);
           setIsSettingsOpen(false);
           toast.success("Settings saved");
         },

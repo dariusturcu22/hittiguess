@@ -11,10 +11,10 @@ interface TestChatMessage {
   createdAt: string;
 }
 
-const historyState = vi.hoisted(() => ({ messages: [] as TestChatMessage[] }));
+const historyState = vi.hoisted(() => ({ messages: [] as TestChatMessage[], isLoading: false }));
 
 vi.mock("@/hooks/generated/group-chat/group-chat", () => ({
-  useGetHistory: () => ({ data: historyState.messages, isLoading: false }),
+  useGetHistory: () => ({ data: historyState.messages, isLoading: historyState.isLoading }),
 }));
 
 const GROUP_IDENTIFIER = 42;
@@ -28,9 +28,46 @@ const NEWEST_MESSAGE_TEXT = "second message";
 const OLDEST_MESSAGE_TIMESTAMP = "2024-05-01T20:45:00";
 const NEWEST_MESSAGE_TIMESTAMP = "2024-05-01T20:46:00";
 
+const CHAT_HISTORY_LIMIT = 50;
+const SCROLL_HEIGHT_PIXELS = 4_000;
+
+// The server sends the newest message first and never more than the limit.
+function fullHistoryEndingAt(newestId: number): TestChatMessage[] {
+  return Array.from({ length: CHAT_HISTORY_LIMIT }, (_, index) => ({
+    id: newestId - index,
+    senderId: FIRST_SENDER_ID,
+    senderDisplayName: FIRST_SENDER_NAME,
+    content: `message ${newestId - index}`,
+    createdAt: OLDEST_MESSAGE_TIMESTAMP,
+  }));
+}
+
 describe("GroupChatOverlay", () => {
   beforeEach(() => {
     historyState.messages = [];
+    historyState.isLoading = false;
+  });
+
+  it("does not claim the chat is empty while the history loads", () => {
+    historyState.isLoading = true;
+    render(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={vi.fn()} sendChat={vi.fn(() => true)} />);
+
+    expect(screen.queryByText("No messages yet.")).not.toBeInTheDocument();
+  });
+
+  it("follows the newest message after the history reaches the server limit of 50", () => {
+    const scrollWrites: number[] = [];
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(SCROLL_HEIGHT_PIXELS);
+    vi.spyOn(HTMLElement.prototype, "scrollTop", "set").mockImplementation((value: number) => { scrollWrites.push(value); });
+    historyState.messages = fullHistoryEndingAt(CHAT_HISTORY_LIMIT);
+    const view = render(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={vi.fn()} sendChat={vi.fn(() => true)} />);
+    scrollWrites.length = 0;
+
+    historyState.messages = fullHistoryEndingAt(CHAT_HISTORY_LIMIT + 1);
+    view.rerender(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={vi.fn()} sendChat={vi.fn(() => true)} />);
+
+    expect(historyState.messages).toHaveLength(CHAT_HISTORY_LIMIT);
+    expect(scrollWrites).toEqual([SCROLL_HEIGHT_PIXELS]);
   });
 
   it("keeps sending disabled until the realtime connection is ready", () => {
