@@ -1731,3 +1731,11 @@ Why: the pipeline dispatcher kept its own 10-minute idle poll on its own phase, 
 Decision: the frontend lint rule `react-hooks/set-state-in-effect` is an error again. Form fields on the settings, playlist edit, and join pages hold an optional user override and fall back to the loaded account or playlist value while the override is null. `PlaylistCoverMosaic` remembers the URL whose image failed instead of resetting state in an effect. The admin report detail remounts through a key when the selected song or its locked values change. `useIsMobile` and the sidebar mount flag read browser state through `useSyncExternalStore`. The active playlist import job lives in a small external store in `lib/playlist-import-job.ts` with a cached snapshot, and clearing it notifies subscribed components.
 
 Why: state derived from props or browser state during render avoids an extra render pass and stale first paint. External stores give one shared snapshot for every subscriber and keep the stored import job in sync without effect-driven setState calls.
+
+---
+
+## 2026-12-15 | Failed refetches keep the loaded screen (F4)
+
+Decision: the shared TanStack Query client retries network and 5xx failures up to three times through `shouldRetryQuery` in `lib/query-error.ts`, and does not retry any 4xx answer. The lobby and session pages show their unavailable or access error only when no data is available or the error status is 403 or 404. A transient background refetch error keeps the cached lobby or game on screen. A session first load failure that is not 404 shows a load error with a retry button, not the ended screen. A 404 still shows the ended screen, and a 403 shows an access error.
+
+Why: one rate limit or server error during a background refetch previously replaced a loaded lobby with the unavailable screen. A 404 means the purged or missing game, while a 500 or 429 is retryable and does not mean the game ended.
