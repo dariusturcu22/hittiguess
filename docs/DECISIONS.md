@@ -1779,3 +1779,11 @@ Why: the landing cards overlapped between 768 px and 1027 px. The verify-email h
 Decision: the account menu and lobby launcher popovers cap their width at the viewport minus the app rail (`calc(100vw - 96px)`). The playlist invite menu aligns to its end with collision padding, and the members popover uses the same width cap. The export dialog stacks its labels above full-width selects on narrow screens. The delete account footer stacks buttons vertically below the small breakpoint. The new-song link step and YouTube import card use smaller padding on narrow screens, the fetch button has tighter horizontal padding, and the URL placeholder is shorter.
 
 Why: fixed widths beside the 76 px rail pushed popovers and dialogs past 320 px, and the delete action forced a single-row footer.
+
+---
+
+## 2026-12-15 | Library layouts stack below 1150 px and scroll from the top (V5, V7, V12, V14, V17, V29)
+
+Decision: the edit playlist page stacks its form and member cards below 1150 px. The Explore grid uses one column below 480 px, two below 1280 px, and four above. The playlist detail page uses `min-h-full` so short viewports scroll instead of trapping songs in a small inner box, tightens narrow row spacing, and makes the search field full width on phones. Import-from-playlist pages use narrow padding and smaller icon tiles. The edit song page centers inside `min-h-full` so its top stays reachable on short windows.
+
+Why: fixed side columns and fixed-height inner scroll boxes clipped content at 320 px to 1024 px widths and landscape phone heights.

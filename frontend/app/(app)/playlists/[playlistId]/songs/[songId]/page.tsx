@@ -36,8 +36,8 @@ export default function SongDetailPage({ params }: PageProps) {
   }
 
   return (
-    <div className="flex h-full items-center justify-center p-6">
-      <div className="w-full max-w-[640px] rounded-2xl border-[3px] border-border-strong bg-card p-8 shadow-lg sm:p-11">
+    <div className="flex min-h-full items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-[640px] rounded-2xl border-[3px] border-border-strong bg-card p-5 shadow-lg sm:p-11">
         {EDITABLE_VERIFICATION_STATUSES.includes(song.verificationStatus) ? (
           <SongForm
             song={song}

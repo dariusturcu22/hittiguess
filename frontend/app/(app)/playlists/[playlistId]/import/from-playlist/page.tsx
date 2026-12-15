@@ -75,7 +75,7 @@ export function ImportFromPlaylistSelectContent({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex justify-center px-14 pt-11 pb-10">
+    <div className="flex-1 min-h-0 flex justify-center px-3 sm:px-8 min-[1150px]:px-14 pt-6 sm:pt-11 pb-6 sm:pb-10">
       <div className="w-[640px] max-w-full flex flex-col">
         <h1 className="font-display text-[28px] text-destructive mb-1.5 [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
           Import from a playlist
@@ -141,7 +141,7 @@ export function ImportFromPlaylistSelectContent({
                     type="button"
                     key={candidate.id}
                     onClick={() => setSelectedId(candidate.id)}
-                    className={`flex w-full items-center gap-[14px] px-5 py-[14px] border-b-2 border-background text-left last:border-b-0 cursor-pointer ${
+                    className={`flex w-full items-center gap-2.5 sm:gap-[14px] px-3 sm:px-5 py-[14px] border-b-2 border-background text-left last:border-b-0 cursor-pointer ${
                       selected ? "bg-destructive/10" : ""
                     }`}
                   >
@@ -154,7 +154,7 @@ export function ImportFromPlaylistSelectContent({
                         <span className="w-2.5 h-2.5 rounded-full bg-destructive" />
                       ) : null}
                     </span>
-                    <span className="w-11 h-11 rounded-[10px] shrink-0 flex items-center justify-center bg-secondary">
+                    <span className="w-8 h-8 sm:w-11 sm:h-11 rounded-[10px] shrink-0 flex items-center justify-center bg-secondary">
                       <ListMusic className="size-[18px] text-foreground/40" />
                     </span>
                     <span className="flex-1 min-w-0">

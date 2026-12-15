@@ -362,19 +362,19 @@ export default function EditPlaylistPage({ params }: PageProps) {
 
   if (isPlaylistLoading) {
     return (
-      <div className="flex-1 min-w-0 flex flex-col px-12 pt-9 pb-8" data-testid="edit-playlist-skeleton">
+      <div className="flex-1 min-w-0 flex flex-col px-4 sm:px-8 min-[1150px]:px-12 pt-6 sm:pt-9 pb-8" data-testid="edit-playlist-skeleton">
         <Skeleton className="h-8 w-56 mb-1" />
         <Skeleton className="h-4 w-72 mb-[22px]" />
-        <div className="flex gap-6 flex-1 min-h-0">
-          <Skeleton className="flex-[1.5] min-w-0 rounded-2xl" />
-          <Skeleton className="w-[460px] shrink-0 rounded-2xl" />
+        <div className="flex flex-col min-[1150px]:flex-row gap-6 flex-1 min-h-0">
+          <Skeleton className="min-h-[320px] flex-[1.5] min-w-0 rounded-2xl" />
+          <Skeleton className="min-h-[240px] w-full min-[1150px]:w-[460px] shrink-0 rounded-2xl" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col px-12 pt-9 pb-8 animate-in fade-in-0 duration-200">
+    <div className="flex-1 min-w-0 flex flex-col px-4 sm:px-8 min-[1150px]:px-12 pt-6 sm:pt-9 pb-8 animate-in fade-in-0 duration-200">
       <h1 className="font-display text-[26px] text-accent mb-1 [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
         Edit playlist
       </h1>
@@ -382,10 +382,10 @@ export default function EditPlaylistPage({ params }: PageProps) {
         Only you, as the playlist&apos;s admin, can see this screen.
       </p>
 
-      <div className="flex gap-6 flex-1 min-h-0">
-        <div className="flex-[1.5] min-w-0 bg-card border-[3px] border-border-strong rounded-2xl shadow-lg box-border p-[26px] overflow-y-auto">
-          <div className="flex gap-[22px] mb-6">
-            <div className="group relative w-[158px] h-[158px] shrink-0">
+      <div className="flex flex-col min-[1150px]:flex-row gap-6 flex-1 min-h-0">
+        <div className="flex-[1.5] min-w-0 bg-card border-[3px] border-border-strong rounded-2xl shadow-lg box-border p-4 sm:p-[26px] min-[1150px]:overflow-y-auto">
+          <div className="flex flex-col sm:flex-row gap-4 sm:gap-[22px] mb-6">
+            <div className="group relative w-[120px] h-[120px] sm:w-[158px] sm:h-[158px] shrink-0">
               <PlaylistCoverMosaic
                 key={coverVersion}
                 previewYoutubeIds={(playlist?.songs ?? []).map((song) => song.youtubeId)}
@@ -598,7 +598,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
           </div>
         </div>
 
-        <div className="w-[460px] shrink-0 bg-card border-[3px] border-border-strong rounded-2xl shadow-lg flex flex-col overflow-hidden">
+        <div className="w-full min-[1150px]:w-[460px] shrink-0 bg-card border-[3px] border-border-strong rounded-2xl shadow-lg flex flex-col overflow-hidden">
           <div className="px-[22px] pt-[18px] pb-[14px] border-b-2 border-background shrink-0">
             <div className="font-display text-[15px] text-card-foreground">
               Members ({memberList.length})

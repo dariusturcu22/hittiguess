@@ -146,7 +146,7 @@ export default function ExplorePlaylistsPage() {
 
       <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col">
         {isLoading ? (
-          <div className="grid grid-cols-4 gap-6" data-testid="explore-loading-skeleton">
+          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 min-[480px]:gap-6 min-[1280px]:grid-cols-4" data-testid="explore-loading-skeleton">
             {Array.from({ length: LOADING_SKELETON_CARD_COUNT }, (_, index) => (
               <Skeleton key={index} className="h-56 rounded-xl" />
             ))}
@@ -168,7 +168,7 @@ export default function ExplorePlaylistsPage() {
             />
           )
         ) : (
-          <div className="grid grid-cols-4 gap-6 animate-in fade-in-0 slide-in-from-top-1 duration-200">
+          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 min-[480px]:gap-6 min-[1280px]:grid-cols-4 animate-in fade-in-0 slide-in-from-top-1 duration-200">
             {visiblePlaylists.map((playlist) => (
               <PlaylistCard key={playlist.id} playlist={playlist} saved={savedIds.has(playlist.id)} />
             ))}

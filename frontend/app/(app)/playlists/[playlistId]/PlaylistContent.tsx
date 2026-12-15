@@ -280,7 +280,7 @@ export default function PlaylistContent({
 
   if (isLoading || !playlist) {
     return (
-      <div className="flex h-full flex-col p-6 md:p-11">
+      <div className="flex min-h-full flex-col p-3 sm:p-6 md:p-11">
         <p className="text-sm text-muted-foreground">Loading playlist...</p>
       </div>
     );
@@ -302,12 +302,12 @@ export default function PlaylistContent({
   const owner = playlist.members.find((member) => member.owner);
 
   return (
-    <div className="flex h-full flex-col p-6 md:p-11">
-      <div className="mb-9 flex flex-col gap-7 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-7 sm:flex-row">
+    <div className="flex min-h-full flex-col p-3 sm:p-6 md:p-11">
+      <div className="mb-5 sm:mb-9 flex flex-col gap-3 sm:gap-7 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-col gap-3 sm:gap-7 md:flex-row">
           <PlaylistCoverMosaic
             previewYoutubeIds={(playlist.songs ?? []).map((song) => song.youtubeId)}
-            className="w-[180px] shrink-0"
+            className="w-[120px] sm:w-[180px] shrink-0"
           />
 
           <div className="flex flex-col justify-center gap-2.5">
@@ -577,13 +577,13 @@ export default function PlaylistContent({
         <div className="font-display text-base">Songs</div>
         <div className="flex flex-wrap items-center gap-2.5">
           {songs.length > 0 ? (
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search songs..."
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                className="h-9 w-[260px] rounded-full pl-9 sm:w-[340px]"
+                className="h-9 w-full rounded-full pl-9 sm:w-[340px]"
               />
             </div>
           ) : null}
@@ -694,7 +694,7 @@ function SongRow({
 
   return (
     <div
-      className={`flex w-full min-w-0 items-center gap-2 border-b-2 border-background px-3 py-3.5 last:border-b-0 sm:gap-4.5 sm:px-5.5 ${
+      className={`flex w-full min-w-0 items-center gap-1.5 border-b-2 border-background px-2.5 py-3.5 last:border-b-0 sm:gap-4.5 sm:px-5.5 ${
         isNeedsReview
           ? "bg-warning/6"
           : isManualEntry
@@ -728,7 +728,7 @@ function SongRow({
           {song.artists.map((artist) => artist.name).join(", ")}
         </div>
       </div>
-      <div className="w-9 shrink-0 text-right text-[13px] text-muted-foreground sm:w-[50px]">
+      <div className="w-8 shrink-0 text-right text-xs text-muted-foreground sm:w-[50px] sm:text-[13px]">
         {song.releaseYear}
       </div>
       <span className="hidden shrink-0 text-right text-xs tabular-nums text-muted-foreground sm:block sm:w-20" aria-label={`Duration: ${formatSongDuration(song.durationSeconds)}`}>
@@ -737,7 +737,7 @@ function SongRow({
       <Link
         href={`/playlists/${playlistId}/songs/${song.id}`}
         title={isManualEntry ? "Edit song details" : "View song details"}
-        className={`flex size-8 shrink-0 items-center justify-center rounded-md ${
+        className={`flex size-7 shrink-0 items-center justify-center rounded-md sm:size-8 ${
           isManualEntry ? "text-destructive" : "text-muted-foreground"
         } hover:bg-secondary`}
       >
@@ -752,7 +752,7 @@ function SongRow({
           <button
             type="button"
             title="Remove from playlist"
-            className="flex size-8 shrink-0 items-center justify-center rounded-md text-destructive hover:bg-destructive/10"
+            className="flex size-7 shrink-0 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 sm:size-8"
           >
             <Trash2 className="size-4" />
           </button>

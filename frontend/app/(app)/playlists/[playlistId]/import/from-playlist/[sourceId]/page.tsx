@@ -25,9 +25,9 @@ function artistNames(song: SongDTO): string {
 
 function ConfirmRow({ song }: { song: SongDTO }) {
   return (
-    <div className="flex items-center gap-[14px] px-5 py-3 border-b-2 border-background last:border-b-0">
+    <div className="flex items-center gap-2.5 sm:gap-[14px] px-3 sm:px-5 py-3 border-b-2 border-background last:border-b-0">
       <span
-        className="w-9 h-9 rounded-[9px] shrink-0 flex items-center justify-center"
+        className="w-8 h-8 sm:w-9 sm:h-9 rounded-[9px] shrink-0 flex items-center justify-center"
         style={{ background: song.color ?? undefined }}
       >
         <ListMusic className="size-4 text-foreground/40" />
@@ -83,7 +83,7 @@ export function ImportFromPlaylistConfirmContent({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex justify-center px-14 pt-11 pb-10">
+    <div className="flex-1 min-h-0 flex justify-center px-3 sm:px-8 min-[1150px]:px-14 pt-6 sm:pt-11 pb-6 sm:pb-10">
       <div className="w-[640px] max-w-full flex flex-col">
         <h1 className="font-display text-[28px] text-destructive mb-1.5 [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
           Ready to import
