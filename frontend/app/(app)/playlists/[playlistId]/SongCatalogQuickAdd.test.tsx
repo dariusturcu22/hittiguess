@@ -87,7 +87,7 @@ describe("SongCatalogQuickAdd", () => {
       fireEvent.change(input, { target: { value: "cat" } });
       expect(
         mocks.useSearchSongs.mock.calls.filter(
-          (call) => call[1]?.query?.enabled === true,
+          ([, options]) => options?.query?.enabled === true,
         ),
       ).toHaveLength(0);
 
@@ -96,10 +96,12 @@ describe("SongCatalogQuickAdd", () => {
       });
 
       const enabledCalls = mocks.useSearchSongs.mock.calls.filter(
-        (call) => call[1]?.query?.enabled === true,
+        ([, options]) => options?.query?.enabled === true,
       );
+      const [firstEnabledCall] = enabledCalls;
+      const [firstParams] = firstEnabledCall;
       expect(enabledCalls).toHaveLength(1);
-      expect(enabledCalls[0][0]).toEqual({ query: "cat" });
+      expect(firstParams).toEqual({ query: "cat" });
       expect(screen.getByText("Catalog Song")).toBeVisible();
     } finally {
       vi.useRealTimers();

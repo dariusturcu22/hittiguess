@@ -36,7 +36,7 @@ const changeSharedScreen = vi.fn(async () => {});
 const useSessionAudioShareSpy = vi.fn();
 const resumePlayback = vi.fn();
 const setSongVolume = vi.fn();
-const useAudioLevelsSpy = vi.fn<(stream: MediaStream | null) => number[]>(() => []);
+const useAudioLevelsSpy = vi.fn<(stream: MediaStream | null) => number[] | undefined>(() => []);
 let currentAudioLevels: number[] = [];
 const audioLevelsListeners = new Set<() => void>();
 const audioLevelsSource = {
@@ -1183,5 +1183,56 @@ describe("GameSessionPage viewport layout", () => {
     const ring = view.container.querySelector('[class*="size-[140px]"]');
     expect(ring?.className).toContain("size-[140px]");
     expect(ring?.className).not.toContain("short:");
+  });
+
+  it("ignores SESSION_ENDED broadcasts after the player initiates leaving", async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave game" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Leave game" }));
+    act(() => {
+      sessionEndedHandler?.({ groupId: 2 });
+    });
+
+    expect(routerReplace).not.toHaveBeenCalled();
+  });
+
+  it("keeps the pending bet coin and status visible until the bet snapshot arrives", async () => {
+    mockSessionData = withRound({
+      status: "BETTING",
+      placedPosition: 1,
+      bettingWindowEndsAt: new Date(Date.now() + BETTING_WINDOW_REMAINING_MILLISECONDS).toISOString(),
+    });
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    const rectSpy = mockTimelineTrackBounds();
+    try {
+      await renderPage();
+      const tokenDragArea = screen.getByTitle("Drag a token onto the timeline to bet");
+      fireEvent.pointerDown(tokenDragArea, { clientX: 300, clientY: 300 });
+      fireEvent.pointerUp(window, { clientX: 300, clientY: 300 });
+
+      expect(placeBet).toHaveBeenCalledWith(2);
+      expect(screen.getByText("You staked your token")).toBeVisible();
+      expect(screen.queryByText("No tokens to bet this round")).toBeNull();
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it("restores only a failed guess when artist and title guesses are submitted rapidly", async () => {
+    await renderPage();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Guess the artist" }), { target: { value: "OutKast" } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit guess the artist" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Guess the title" }), { target: { value: "Roses" } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit guess the title" }));
+
+    act(() => {
+      guessResultHandler?.({ artistCorrect: true, state: { roundId: CURRENT_ROUND_ID, artistCount: 1, correctArtistCount: 1 } });
+      actionErrorHandler?.({ action: "guess", message: "Guess refused" });
+    });
+
+    expect(screen.getByRole("textbox", { name: "Guess the artist" })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Guess the title" })).toHaveValue("Roses");
   });
 });

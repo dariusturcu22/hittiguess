@@ -15,7 +15,7 @@ import { LobbyLauncher, joinCodeErrorMessage } from "@/components/lobby-launcher
 import { getGetPlaylistQueryKey } from "@/hooks/generated/playlist-management/playlist-management";
 import { useActiveImport } from "@/hooks/generated/playlist-import-jobs/playlist-import-jobs";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
-import { UserDetailDTORole } from "@/hooks/models";
+import { type GroupDetailDTO, UserDetailDTORole } from "@/hooks/models";
 import { ADMIN_NAVIGATION_ITEMS, isAdminNavigationItemActive } from "@/lib/admin-navigation";
 import {
   clearActiveImportJob,
@@ -174,7 +174,7 @@ export function AppSidebar() {
     setIsLobbyMenuOpen((isOpen) => !isOpen);
   }
 
-  function enterLobby(groupId: number | undefined, group?: Parameters<typeof openGroup>[2]) {
+  function enterLobby(groupId: number | undefined, group?: GroupDetailDTO) {
     setIsLobbyMenuOpen(false);
     openGroup(groupId, undefined, group);
   }

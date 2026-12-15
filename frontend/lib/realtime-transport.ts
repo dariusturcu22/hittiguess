@@ -105,7 +105,7 @@ export function createRealtimeTransport(): RealtimeTransport {
       await refreshLoginOnce();
     } catch (refreshError) {
       // A rejected refresh means the login is over. The refetch lets the request layer send the player to the login page.
-      if (isLoginRejection(refreshError)) callAll(resyncListeners);
+      if (!isClosed && isLoginRejection(refreshError)) callAll(resyncListeners);
     }
   }
 

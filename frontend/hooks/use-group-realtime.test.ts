@@ -120,7 +120,9 @@ describe("useGroupRealtime", () => {
 
     sendEvent("settings", { type: "SETTINGS_CHANGED", group: groupSnapshot([CURRENT_USER_ID], { playlists: [{ id: 3, ownedByCurrentUser: false }] }) });
 
-    expect(queryClient.getQueryData<{ playlists: { ownedByCurrentUser?: boolean }[] }>(["group", TEST_GROUP_ID])?.playlists[0]?.ownedByCurrentUser).toBe(true);
+    const cachedGroup = queryClient.getQueryData<{ playlists: { ownedByCurrentUser?: boolean }[] }>(["group", TEST_GROUP_ID]);
+    const [firstPlaylist] = cachedGroup?.playlists ?? [];
+    expect(firstPlaylist?.ownedByCurrentUser).toBe(true);
   });
 
   it("refetches instead of caching a snapshot that no longer lists the current user", () => {
@@ -157,8 +159,9 @@ describe("useGroupRealtime", () => {
     sendEvent("chat", { id: CHAT_HISTORY_LIMIT + 1 });
 
     const history = queryClient.getQueryData<{ id: number }[]>(["chat-history", TEST_GROUP_ID]) ?? [];
+    const [newestMessage] = history;
     expect(history).toHaveLength(CHAT_HISTORY_LIMIT);
-    expect(history[0]?.id).toBe(CHAT_HISTORY_LIMIT + 1);
+    expect(newestMessage?.id).toBe(CHAT_HISTORY_LIMIT + 1);
   });
 
   it("does not create a chat history that was never loaded", () => {

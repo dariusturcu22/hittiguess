@@ -159,8 +159,9 @@ export default function AccountSettingsPage() {
             : "Profile updated successfully.";
           setProfileSuccessMessage(successMessage);
           toast.success(successMessage);
+          setUsernameDraft(null);
           if (isEmailChanged) {
-            setEmailDraft(currentUser?.email ?? "");
+            setEmailDraft(null);
             setEmailChangePasswordInput("");
           }
           void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });

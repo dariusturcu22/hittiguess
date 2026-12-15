@@ -11,7 +11,7 @@ import type { RoundLinkOutDTO } from "@/hooks/models/roundLinkOutDTO";
 import { HISTORY_QUERY_KEY } from "@/hooks/game-history";
 import type { SessionActionError } from "@/lib/game-actions";
 import type { PlacementPreviewMessage, PlacementPreviewPhase } from "@/lib/placement-preview";
-import { isRoundRevealed } from "@/lib/gameplay-round";
+import { AWAITING_PLACEMENT_STATUS, isRoundRevealed } from "@/lib/gameplay-round";
 import { refetchOnce, writeSnapshot } from "@/lib/query-snapshot";
 import { createRealtimeTransport, type ConnectionState, type RealtimeTransport } from "@/lib/realtime-transport";
 import { watchRoundDeadline } from "@/lib/round-deadline-fallback";
@@ -110,18 +110,21 @@ export function useGameSessionRealtime(
   onSessionEnded?: (ended: SessionEnded) => void,
   groupId?: number,
   onActionError?: (error: SessionActionError) => void,
+  onResync?: () => void,
 ) {
   const queryClient = useQueryClient();
   const onRoundEventReference = useRef(onRoundEvent);
   const onGuessResultReference = useRef(onGuessResult);
   const onSessionEndedReference = useRef(onSessionEnded);
   const onActionErrorReference = useRef(onActionError);
+  const onResyncReference = useRef(onResync);
   const groupIdReference = useRef(groupId);
   useEffect(() => {
     onRoundEventReference.current = onRoundEvent;
     onGuessResultReference.current = onGuessResult;
     onSessionEndedReference.current = onSessionEnded;
     onActionErrorReference.current = onActionError;
+    onResyncReference.current = onResync;
     groupIdReference.current = groupId;
   });
   const transportReference = useRef<RealtimeTransport | null>(null);
@@ -145,6 +148,7 @@ export function useGameSessionRealtime(
 
     transport.onStateChange(() => setConnectionState(transport.getConnectionState()));
     transport.onResync(() => {
+      onResyncReference.current?.();
       refetchSessionState();
       const cachedSession = queryClient.getQueryData<GameSessionDTO>(sessionKey);
       const effectiveGroupId = groupIdReference.current ?? cachedSession?.groupId;
@@ -155,8 +159,8 @@ export function useGameSessionRealtime(
     // A preview sent before the socket opened never reached the spectators, so the last one goes out again.
     transport.onConnect(() => {
       const lastPreview = lastPreviewReference.current;
-      const currentRoundId = queryClient.getQueryData<GameSessionDTO>(sessionKey)?.currentRound?.id;
-      if (!lastPreview || lastPreview.roundId !== currentRoundId) return;
+      const currentRound = queryClient.getQueryData<GameSessionDTO>(sessionKey)?.currentRound;
+      if (!lastPreview || lastPreview.roundId !== currentRound?.id || currentRound?.status !== AWAITING_PLACEMENT_STATUS) return;
       transport.publish(sessionDestination(sessionId, PREVIEW_ACTION), JSON.stringify(lastPreview.preview));
     });
     transport.subscribe(`${SESSION_ROUND_TOPIC}/${sessionId}/round`, (message) => {

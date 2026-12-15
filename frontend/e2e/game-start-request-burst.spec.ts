@@ -23,6 +23,7 @@ const TOO_MANY_REQUESTS_STATUS = 429;
 const SOCKET_SETTLE_MILLISECONDS = 2_000;
 const TRAILING_REFETCH_MILLISECONDS = 4_000;
 const GAME_START_TIMEOUT_MILLISECONDS = 60_000;
+const FULL_TEST_TIMEOUT_MILLISECONDS = GAME_START_TIMEOUT_MILLISECONDS * 6;
 const SESSION_URL_PATTERN = /\/sessions\/\d+$/;
 const SESSION_READ_PATTERN = /\/api\/sessions\/\d+$/;
 const GROUP_READ_PATTERN = /\/api\/groups\/(active|\d+)$/;
@@ -167,7 +168,7 @@ function assertRequestBudget(countedRequests: CountedRequest[][]): void {
 }
 
 test("game start from the lobby to the first turn stays far below the request limit", async ({ browser }) => {
-  test.setTimeout(GAME_START_TIMEOUT_MILLISECONDS * 6);
+  test.setTimeout(FULL_TEST_TIMEOUT_MILLISECONDS);
   const pages = await Promise.all(ACCOUNTS.map((account) => login(browser, account)));
   for (const page of pages) await leaveActiveGroup(page);
   const [adminPage, firstMemberPage, lateMemberPage] = pages;

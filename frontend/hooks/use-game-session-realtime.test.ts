@@ -172,8 +172,18 @@ describe("useGameSessionRealtime", () => {
     roundMessageHandler?.({ body: JSON.stringify(nextRoundEvent) });
     roundMessageHandler?.({ body: JSON.stringify({ ...nextRoundEvent, type: "NEXT_ROUND" }) });
 
-    expect(invalidateQueries.mock.calls.filter(([filters]) => filters?.queryKey?.[0] === "guess-state")).toHaveLength(1);
-    expect(invalidateQueries.mock.calls.filter(([filters]) => filters?.queryKey?.[0] === "round-link-out")).toHaveLength(1);
+    expect(
+      invalidateQueries.mock.calls.filter(([filters]) => {
+        const [firstKey] = filters?.queryKey ?? [];
+        return firstKey === "guess-state";
+      }),
+    ).toHaveLength(1);
+    expect(
+      invalidateQueries.mock.calls.filter(([filters]) => {
+        const [firstKey] = filters?.queryKey ?? [];
+        return firstKey === "round-link-out";
+      }),
+    ).toHaveLength(1);
   });
 
   it("refetches the link-out when the DJ changes in the same round", () => {

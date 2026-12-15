@@ -112,7 +112,7 @@ describe("SongSearchStep recommendations", () => {
       fireEvent.change(input, { target: { value: "hit" } });
       expect(
         mocks.useSearchSongs.mock.calls.filter(
-          (call) => call[1]?.query?.enabled === true,
+          ([, options]) => options?.query?.enabled === true,
         ),
       ).toHaveLength(0);
 
@@ -121,10 +121,12 @@ describe("SongSearchStep recommendations", () => {
       });
 
       const enabledCalls = mocks.useSearchSongs.mock.calls.filter(
-        (call) => call[1]?.query?.enabled === true,
+        ([, options]) => options?.query?.enabled === true,
       );
+      const [firstEnabledCall] = enabledCalls;
+      const [firstParams] = firstEnabledCall;
       expect(enabledCalls).toHaveLength(1);
-      expect(enabledCalls[0][0]).toEqual({ query: "hit" });
+      expect(firstParams).toEqual({ query: "hit" });
       expect(screen.getByText("Searched Hit")).toBeVisible();
     } finally {
       vi.useRealTimers();

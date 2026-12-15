@@ -146,15 +146,15 @@ async function installFixture(page: Page, state: FixtureState) {
       }
       return;
     }
-    const groupMatch = /^\/api\/groups\/(\d+)$/.exec(path);
-    if (groupMatch) {
-      const groupId = Number(groupMatch.at(1));
+    const groupMatch = /^\/api\/groups\/(?<groupId>\d+)$/.exec(path);
+    if (groupMatch?.groups?.groupId) {
+      const groupId = Number(groupMatch.groups.groupId);
       await fulfillJson(route, HTTP_OK, groupDetail(state, groupId));
       return;
     }
-    const capabilityMatch = /^\/api\/groups\/(\d+)\/audio-capability$/.exec(path);
-    if (capabilityMatch && method === "POST") {
-      const groupId = Number(capabilityMatch.at(1));
+    const capabilityMatch = /^\/api\/groups\/(?<groupId>\d+)\/audio-capability$/.exec(path);
+    if (capabilityMatch?.groups?.groupId && method === "POST") {
+      const groupId = Number(capabilityMatch.groups.groupId);
       const memberUserIds = state.groupMemberUserIds.get(groupId) ?? [];
       state.capabilityGroupIds.push(groupId);
       if (!memberUserIds.includes(state.userId)) {
@@ -164,9 +164,9 @@ async function installFixture(page: Page, state: FixtureState) {
       await fulfillJson(route, HTTP_NO_CONTENT);
       return;
     }
-    const activeSessionMatch = /^\/api\/sessions\/groups\/(\d+)\/active$/.exec(path);
-    if (activeSessionMatch) {
-      const groupId = Number(activeSessionMatch.at(1));
+    const activeSessionMatch = /^\/api\/sessions\/groups\/(?<groupId>\d+)\/active$/.exec(path);
+    if (activeSessionMatch?.groups?.groupId) {
+      const groupId = Number(activeSessionMatch.groups.groupId);
       const activeSessionId = state.activeSessionIds.get(groupId);
       if (activeSessionId === undefined) {
         await fulfillJson(route, HTTP_NO_CONTENT);

@@ -14,6 +14,7 @@ export function scrollTimelineAtEdge(track: HTMLDivElement | null, pointerX: num
   if (!track) return false;
   const direction = timelineEdgeScrollDirection(track, pointerX);
   if (direction === 0) return false;
+  const previousScrollLeft = track.scrollLeft;
   track.scrollBy({ left: direction * EDGE_SCROLL_STEP_PIXELS });
-  return true;
+  return track.scrollLeft !== previousScrollLeft;
 }

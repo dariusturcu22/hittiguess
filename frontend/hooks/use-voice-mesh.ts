@@ -354,7 +354,12 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
     }, relayServersReference.current);
     meshReference.current = mesh;
     mesh.transport.subscribe(`${VOICE_TOPIC_PREFIX}/${groupId}/voice`, (message) => {
-      const event = JSON.parse(message.body) as { type?: string };
+      let event: { type?: string };
+      try {
+        event = JSON.parse(message.body) as { type?: string };
+      } catch {
+        return;
+      }
       if (event.type === VOICE_PRESENCE_CHANGED_EVENT) onPresenceChangeReference.current?.();
     });
     // Re-read voice members on connect and on return to the page to catch presence events missed while away.

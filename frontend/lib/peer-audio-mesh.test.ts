@@ -173,7 +173,7 @@ describe("createPeerAudioMesh relay credentials", () => {
 
     const [message] = latestClient().published;
     expect(JSON.parse(JSON.parse(message.body).payload).sdp).toBe("offer-sdp+prepared");
-    expect(latestClient().published[0].destination).toBe(SIGNAL_DESTINATION);
+    expect(message.destination).toBe(SIGNAL_DESTINATION);
     void mesh.dispose();
   });
 
@@ -201,8 +201,9 @@ describe("createPeerAudioMesh cleanup", () => {
     await mesh.dispose();
 
     mocks.peers.forEach((peer) => {
+      const [firstTransceiver] = (peer as FakePeerConnection).transceivers;
       expect((peer as FakePeerConnection).close).toHaveBeenCalled();
-      expect((peer as FakePeerConnection).transceivers[0].sender.replaceTrack).toHaveBeenLastCalledWith(null);
+      expect(firstTransceiver.sender.replaceTrack).toHaveBeenLastCalledWith(null);
     });
     expect(onPeerClosed).toHaveBeenCalledWith(FIRST_PEER_ID);
     expect(onPeerClosed).toHaveBeenCalledWith(SECOND_PEER_ID);
@@ -264,7 +265,8 @@ describe("createPeerAudioMesh signaling", () => {
     expect(transceiver.direction).toBe("sendrecv");
     expect(transceiver.sender.replaceTrack).toHaveBeenCalledWith(track);
     const [parameters] = transceiver.sender.setParameters.mock.lastCall as unknown as [RTCRtpSendParameters];
-    expect(parameters.encodings[0].maxBitrate).toBe(MAX_BITRATE);
+    const [firstEncoding] = parameters.encodings;
+    expect(firstEncoding.maxBitrate).toBe(MAX_BITRATE);
     void mesh.dispose();
   });
 

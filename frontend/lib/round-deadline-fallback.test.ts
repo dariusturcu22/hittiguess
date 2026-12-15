@@ -6,6 +6,9 @@ import { DEADLINE_GRACE_MILLISECONDS, DEADLINE_RETRY_MILLISECONDS, MAXIMUM_DEADL
 const SESSION_KEY = ["session", 1];
 const START_MILLISECONDS = Date.parse("2026-12-15T12:00:00.000Z");
 const BETTING_WINDOW_MILLISECONDS = 20_000;
+const REVEAL_OFFSET_MILLISECONDS = BETTING_WINDOW_MILLISECONDS * 2;
+const PAUSE_WAIT_MILLISECONDS = 40_000;
+const STOPPED_WAIT_MILLISECONDS = 20_000;
 
 let currentMilliseconds = START_MILLISECONDS;
 
@@ -57,7 +60,7 @@ describe("watchRoundDeadline", () => {
     const stop = startWatch(queryClient, refetch);
 
     advance(BETTING_WINDOW_MILLISECONDS);
-    queryClient.setQueryData(SESSION_KEY, { id: 1, currentRound: { id: 7, status: "REVEALED", nextRoundStartsAt: isoAt(BETTING_WINDOW_MILLISECONDS * 2) } });
+    queryClient.setQueryData(SESSION_KEY, { id: 1, currentRound: { id: 7, status: "REVEALED", nextRoundStartsAt: isoAt(REVEAL_OFFSET_MILLISECONDS) } });
     advance(DEADLINE_GRACE_MILLISECONDS + 1);
 
     expect(refetch).not.toHaveBeenCalled();
@@ -101,7 +104,7 @@ describe("watchRoundDeadline", () => {
     const refetch = vi.fn();
     const stop = startWatch(queryClient, refetch);
 
-    advance(DEADLINE_GRACE_MILLISECONDS * 4);
+    advance(PAUSE_WAIT_MILLISECONDS);
 
     expect(refetch).not.toHaveBeenCalled();
     stop();
@@ -113,7 +116,7 @@ describe("watchRoundDeadline", () => {
     const stopEmpty = startWatch(queryClient, refetch);
     queryClient.setQueryData(SESSION_KEY, sessionWithBettingEnd(0));
     stopEmpty();
-    advance(DEADLINE_GRACE_MILLISECONDS * 2);
+    advance(STOPPED_WAIT_MILLISECONDS);
 
     expect(refetch).not.toHaveBeenCalled();
   });

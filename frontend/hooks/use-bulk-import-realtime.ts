@@ -81,7 +81,12 @@ export function useBulkImportRealtime({
     }
     transport.onStateChange(() => publishConnectionState(transport.getConnectionState() === "connected"));
     transport.subscribe(BULK_IMPORT_PROGRESS_DESTINATION, (message) => {
-      const progressEvent = JSON.parse(message.body) as BulkImportProgressEvent;
+      let progressEvent: BulkImportProgressEvent;
+      try {
+        progressEvent = JSON.parse(message.body) as BulkImportProgressEvent;
+      } catch {
+        return;
+      }
       setEvents((previousEvents) => [...previousEvents, progressEvent]);
       window.dispatchEvent(new CustomEvent(BULK_IMPORT_EVENT_NAME, { detail: progressEvent }));
     });

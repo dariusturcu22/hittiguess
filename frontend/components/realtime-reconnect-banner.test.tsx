@@ -24,6 +24,9 @@ interface FakeClient {
   drop: () => void;
 }
 
+const CONNECTED_OBSERVATION_MILLISECONDS = RECONNECT_BANNER_DELAY_MILLISECONDS * 2;
+const SHORT_DROP_MILLISECONDS = RECONNECT_BANNER_DELAY_MILLISECONDS / 2;
+
 function latestClient() {
   return mocks.clients.at(-1) as FakeClient;
 }
@@ -45,7 +48,7 @@ describe("RealtimeReconnectBanner", () => {
     act(() => latestClient().connect());
 
     act(() => {
-      vi.advanceTimersByTime(RECONNECT_BANNER_DELAY_MILLISECONDS * 2);
+      vi.advanceTimersByTime(CONNECTED_OBSERVATION_MILLISECONDS);
     });
 
     expect(screen.queryByRole("status")).toBeNull();
@@ -81,7 +84,7 @@ describe("RealtimeReconnectBanner", () => {
 
     act(() => latestClient().drop());
     act(() => {
-      vi.advanceTimersByTime(RECONNECT_BANNER_DELAY_MILLISECONDS / 2);
+      vi.advanceTimersByTime(SHORT_DROP_MILLISECONDS);
     });
     act(() => latestClient().connect());
     act(() => {

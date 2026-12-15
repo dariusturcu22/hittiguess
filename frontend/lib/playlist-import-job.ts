@@ -69,7 +69,10 @@ export function useActiveImportJob(): ActivePlaylistImportJob | null {
 }
 
 export function saveActiveImportJob(job: ActivePlaylistImportJob) {
-  window.localStorage.setItem(ACTIVE_IMPORT_STORAGE_KEY, JSON.stringify(job));
+  const serializedJob = JSON.stringify(job);
+  window.localStorage.setItem(ACTIVE_IMPORT_STORAGE_KEY, serializedJob);
+  cachedStorageValue = serializedJob;
+  cachedActiveImportJob = job;
   window.dispatchEvent(new CustomEvent(PLAYLIST_IMPORT_STARTED_EVENT_NAME, { detail: job }));
 }
 

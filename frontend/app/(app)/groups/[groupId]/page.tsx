@@ -35,6 +35,7 @@ import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { useQueryClient } from "@tanstack/react-query";
 import { isForbiddenOrNotFoundError } from "@/lib/query-error";
 import { copyText } from "@/lib/clipboard";
+import { writeSnapshot } from "@/lib/query-snapshot";
 import { playlistTitleColor } from "@/lib/playlist-colors";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
 import { AudioShareWarning, useBrowserCanShareAudio } from "@/components/audio-share-warning";
@@ -385,8 +386,8 @@ function GroupLobbyScreen({ params }: PageProps) {
   }, [activeSessionQuery.data?.id, isGroupInGame, router]);
 
   function applyGroupResponse(group: GroupDetailDTO) {
-    queryClient.setQueryData(getGetGroupQueryKey(groupId), group);
-    queryClient.setQueryData(getGetActiveMembershipQueryKey(), group);
+    writeSnapshot(queryClient, getGetGroupQueryKey(groupId), group);
+    writeSnapshot(queryClient, getGetActiveMembershipQueryKey(), group);
   }
 
   function refreshActiveMembership() {

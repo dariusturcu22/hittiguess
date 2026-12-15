@@ -152,6 +152,10 @@ export function createPeerAudioMesh(adapter: PeerAudioMeshAdapter, initialRelayS
     }
   }
 
+  function isPeerCurrent(targetUserId: number, peer: RTCPeerConnection) {
+    return !isDisposed && peers.get(targetUserId) === peer;
+  }
+
   async function handleSignal(signal: MeshSignal) {
     await relayReady;
     if (isDisposed) return;
@@ -162,10 +166,13 @@ export function createPeerAudioMesh(adapter: PeerAudioMeshAdapter, initialRelayS
       if (peers.has(senderUserId)) closePeer(senderUserId);
       const peer = createPeer(senderUserId, false);
       await peer.setRemoteDescription(payload as RTCSessionDescriptionInit);
+      if (!isPeerCurrent(senderUserId, peer)) return;
       peer.getTransceivers().forEach((transceiver) => { transceiver.direction = SEND_AND_RECEIVE; });
       attachOutgoingTrack(peer);
       const answer = prepare(await peer.createAnswer());
+      if (!isPeerCurrent(senderUserId, peer)) return;
       await peer.setLocalDescription(answer);
+      if (!isPeerCurrent(senderUserId, peer)) return;
       sendSignal(ANSWER_SIGNAL, senderUserId, answer);
       await flushPendingCandidates(senderUserId, peer);
       return;
@@ -173,6 +180,7 @@ export function createPeerAudioMesh(adapter: PeerAudioMeshAdapter, initialRelayS
     const existingPeer = peers.get(senderUserId);
     if (signal.type === ANSWER_SIGNAL && existingPeer) {
       await existingPeer.setRemoteDescription(payload as RTCSessionDescriptionInit);
+      if (!isPeerCurrent(senderUserId, existingPeer)) return;
       await flushPendingCandidates(senderUserId, existingPeer);
       return;
     }
@@ -217,7 +225,9 @@ export function createPeerAudioMesh(adapter: PeerAudioMeshAdapter, initialRelayS
       const peer = createPeer(targetUserId, true);
       try {
         const offer = prepare(await peer.createOffer());
+        if (!isPeerCurrent(targetUserId, peer)) return;
         await peer.setLocalDescription(offer);
+        if (!isPeerCurrent(targetUserId, peer)) return;
         sendSignal(OFFER_SIGNAL, targetUserId, offer);
       } catch {
         // The connect timeout closes the peer and the offer effect tries again.
@@ -235,6 +245,7 @@ export function createPeerAudioMesh(adapter: PeerAudioMeshAdapter, initialRelayS
     forEachRemoteAudio: (callback) => remoteAudio.forEach(callback),
     dispose: () => {
       isDisposed = true;
+      markRelayReady();
       closeAllPeers();
       adapter.onSignalConnectionChange(false);
       return transport.close();
