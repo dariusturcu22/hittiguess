@@ -1668,3 +1668,11 @@ Why: fixed timers of 10, 20, 30, and 60 seconds plus a 10-second readiness query
 Decision: the AI service sends the YouTube API credential in the `X-Goog-Api-Key` request header. The URL builders in `ai/app/metadata/sources/util.py` take no credential, and `_youtube_get` adds the header to every YouTube call. `app/observability/redaction.py` holds one redaction function for credential-bearing query parameters. `SecretRedactionFilter` returns a redacted copy of each record for the OTLP handler, with the exception type, message, and stack trace as redacted attributes. The stdout `JsonLineFormatter` redacts the message and the exception text. `init_sentry` passes `before_send` and `before_send_transaction` hooks that redact every string in an event.
 
 Why: HTTP client errors carry the full request URL in their text, and the OTLP handler exports exception text and stack traces from `exc_info`. A header keeps the credential out of exception text. The redaction layers cover credentials that still appear in URLs, messages, or stack data.
+
+---
+
+## 2026-12-15 | Dependencies move to current patch releases (S-H3, A-H8, A-L5, A-L6)
+
+Decision: the core service runs Spring Boot 4.1.3. Bucket4j comes from `com.bucket4j:bucket4j_jdk17-core` 8.23.0, the maintained artifact for Java 17 and later. The package name `io.github.bucket4j` and the API stay the same. Other core libraries, the frontend packages, and `ai/uv.lock` move to the newest releases inside their current major version. `npm audit --omit=dev` reports no finding. The AI lock keeps `sentry-sdk` below 3 and `python-dateutil` below 3 until a major upgrade is planned. CI runs the AI tests on Python 3.13, the version of `ai/Dockerfile`. The lint rule `react-hooks/set-state-in-effect` reports warnings instead of errors until the existing effects are reworked.
+
+Why: patch releases carry dependency fixes with no code change. The old Bucket4j artifact receives no releases. A CI Python version that differs from the image can hide failures that only occur in production.
