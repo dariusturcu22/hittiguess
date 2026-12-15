@@ -2,7 +2,7 @@
 
 ## Test accounts
 
-The core service seeds three reusable accounts on every startup when `DEV_SEED_TEST_ACCOUNTS=true` is set (it is in `backend/.env.example`; add it to an existing `backend/.env`) and the environment is not Production, so a multiplayer round (one DJ, one active player, one other player) can be tested with three genuinely separate logged-in sessions instead of one account reused across tabs. Account 1 is an `ADMIN`, so it also opens the admin pages (backfill queue, song catalog, report queue); accounts 2 and 3 have the `TEST` role.
+The core service seeds three reusable accounts on startup when `DEV_SEED_TEST_ACCOUNTS=true` is set and the environment is not Production. `backend/.env.example` includes this flag; add it to an existing `backend/.env`. Three separate accounts let you test a multiplayer round (one DJ, one active player, and one other player) without reusing one account across tabs. Account 1 has the `ADMIN` role and can open the admin pages (backfill queue, song catalog, report queue). Accounts 2 and 3 have the `TEST` role.
 
 Credentials:
 
@@ -10,11 +10,11 @@ Credentials:
 - `test-agent-2@hittiguess.local` / `HittiguessTestAgent2!2026`
 - `test-agent-3@hittiguess.local` / `HittiguessTestAgent3!2026`
 
-Seeding is idempotent per account and only corrects a role that differs. The seeder is off unless `dev.seed-test-accounts` is true and is disabled when `APP_ENV` is `prod`. In Production a startup check fails the application if a `TEST`-role row or an `ADMIN` account with a `.local` address exists. The container image sets `APP_ENV_REQUIRED=true`, so a container started without `APP_ENV` fails at startup instead of running as dev; local `mvnw` runs default to `dev`.
+Seeding is idempotent per account and updates a role only if it differs. The seeder stays off unless `dev.seed-test-accounts` is true, and it never runs when `APP_ENV` is `prod`. In Production, a startup check fails the app if any `TEST`-role row or any `ADMIN` account with a `.local` address exists. The container image sets `APP_ENV_REQUIRED=true`, so starting a container without `APP_ENV` fails instead of defaulting to `dev`. Local `mvnw` runs default to `dev`.
 
 ## Running on macOS
 
-Install JDK 25, Node, `uv` and a Docker runtime (Docker Desktop or OrbStack). `make dev` and `make backend` select JDK 25 through `/usr/libexec/java_home`, which finds JDKs under `/Library/Java/JavaVirtualMachines` and `~/Library/Java/JavaVirtualMachines`. A Homebrew `openjdk@25` is keg-only and needs a link in one of those folders:
+Install JDK 25, Node, `uv`, and a Docker runtime (Docker Desktop or OrbStack). `make dev` and `make backend` select JDK 25 with `/usr/libexec/java_home`, which searches `/Library/Java/JavaVirtualMachines` and `~/Library/Java/JavaVirtualMachines`. Homebrew `openjdk@25` is keg-only and needs a symlink in one of those directories:
 
 ```
 mkdir -p ~/Library/Java/JavaVirtualMachines
@@ -25,13 +25,13 @@ Before running `./mvnw` directly, run `. ./scripts/use-project-java.sh` from the
 
 ## Running the backend on Windows
 
-Starting the core service on Windows, with `./mvnw spring-boot:run` or any test that boots a Spring context, can fail at startup with `java.io.IOException: Unable to establish loopback connection` caused by `SocketException: Invalid argument: connect`. It comes from the JDK's own networking on Windows, not from the project, and `-Djava.net.preferIPv4Stack=true` does not fix it. The same failure stops `BackendApplicationTests` and `CsrfSecurityTest` locally; CI on Linux runs them.
+Running `./mvnw spring-boot:run` or Spring-context tests on Windows can fail at startup with `java.io.IOException: Unable to establish loopback connection` caused by `SocketException: Invalid argument: connect`. That error comes from JDK networking on Windows, and `-Djava.net.preferIPv4Stack=true` does not fix it. It blocks `BackendApplicationTests` and `CsrfSecurityTest` locally; Linux CI runs them.
 
-Run the service in WSL instead. Unit tests that do not start Spring, such as mapper and service tests, run normally on Windows.
+Run the core service in WSL instead. Unit tests that do not boot Spring, such as mapper and service tests, run normally on Windows.
 
-1. Use a WSL 2 Ubuntu distribution with JDK 25 installed (for example Amazon Corretto in `~/.jdks`). The repository is reachable from WSL at `/mnt/c/Users/<name>/Documents/hittiguess`.
-2. Start the Postgres containers on Windows with `make db`. WSL reaches them on `localhost:5500` and `localhost:5501`.
-3. From `backend/` in WSL, set `JAVA_HOME` to the Linux JDK explicitly, because the Windows `JAVA_HOME` leaks into WSL and breaks `mvnw`. Load `.env` with its carriage returns removed:
+1. Use a WSL 2 Ubuntu distribution with JDK 25 installed (such as Amazon Corretto in `~/.jdks`). Access the repository from WSL at `/mnt/c/Users/<name>/Documents/hittiguess`.
+2. Start the Postgres containers on Windows with `make db`. WSL reaches them at `localhost:5500` and `localhost:5501`.
+3. From `backend/` in WSL, set `JAVA_HOME` to the Linux JDK explicitly so the Windows `JAVA_HOME` does not leak into WSL and break `mvnw`. Load `.env` with carriage returns stripped:
 
 ```
 export JAVA_HOME="$HOME/.jdks/<jdk-25-directory>"
@@ -42,123 +42,86 @@ export JAVA_HOME="$HOME/.jdks/<jdk-25-directory>"
 ./mvnw spring-boot:run
 ```
 
-4. The first start downloads dependencies and takes more than a minute. Check `http://localhost:8080/v3/api-docs` from inside WSL.
-5. Depending on the WSL networking mode, Windows may not reach port 8080 of the WSL process. For tools that need the API from Windows, such as the client generator, save the spec from WSL (`curl localhost:8080/v3/api-docs -o openapi.json`) and point the tool at the file.
+4. The first start downloads dependencies and takes over a minute. Verify `http://localhost:8080/v3/api-docs` from inside WSL.
+5. Depending on the WSL networking mode, Windows may not reach port 8080 of the WSL process. For Windows tools that need the spec, such as the client generator, save it from WSL (`curl localhost:8080/v3/api-docs -o openapi.json`) and point the tool at that file.
 
 ### Regenerating the API client
 
-`npm run api:gen` in `frontend/` generates `hooks/generated`, `hooks/models`, and `hooks/zod` from the running backend's spec. The generator version is pinned by `package-lock.json`. Run `npm ci` in `frontend/` first: an older installed `orval` generates different code and rewrites well over a hundred unrelated files. With the pinned version the diff contains only real contract changes.
+Run `npm run api:gen` in `frontend/` to generate `hooks/generated`, `hooks/models`, and `hooks/zod` from the running backend's OpenAPI spec. `package-lock.json` pins the generator version. Run `npm ci` in `frontend/` first, because an older installed `orval` rewrites over a hundred unrelated files. With the pinned version, the diff shows only real contract changes.
 
 ## Running the AI tests
 
-Run `pytest` from `ai/` with the virtual environment (`.venv/bin/python -m pytest tests -q` on macOS and Linux, `.venv/Scripts/python.exe -m pytest tests -q` on Windows). Integration tests start Postgres through Testcontainers and need Docker running. On Windows, set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` first: `localhost` resolves to IPv6 there, and without the override each connection stalls for about a minute.
+Run `pytest` from `ai/` using the virtual environment (`.venv/bin/python -m pytest tests -q` on macOS and Linux, `.venv/Scripts/python.exe -m pytest tests -q` on Windows). Integration tests start Postgres through Testcontainers and require Docker. On Windows, set `TESTCONTAINERS_HOST_OVERRIDE=127.0.0.1` first; otherwise `localhost` resolves to IPv6 and each connection stalls for about a minute.
 
 ## Running the year benchmark
 
-`ai/benchmark` measures the year lock against songs with known release years: `songs.csv` (65 songs) and `catalog.csv` (369 rows from the production catalog, 308 labelled). `captures/<source>/<slug>.json` holds each source's recorded answer, and `OBSERVATIONS.md` records the latest results. Run the commands from `ai/`.
+`ai/benchmark` measures the year lock against songs with known release years: `songs.csv` (65 songs) and `catalog.csv` (369 rows from the production catalog, 308 labelled). `captures/<source>/<slug>.json` stores each source's recorded response, and `OBSERVATIONS.md` records the latest results. Run benchmark commands from `ai/`.
 
-Recording answers queries the live sources and the extraction model, so it makes real API calls that cost money and time. It needs the keys in `ai/.env` (OpenAI, Discogs, and the Wikidata and Wikipedia bot logins; see `ai/.env.example`). Run one process per source so a slow source does not hold the others up. Add `--songs benchmark/catalog.csv` for the catalog set and `--refresh` to record songs that already have a capture again:
+Recording answers queries live sources and the extraction model, so it spends API quota, money, and time. It requires keys in `ai/.env` (OpenAI, Discogs, and the Wikidata and Wikipedia bot logins; see `ai/.env.example`). Run one process per source so a slow source does not block the others. Pass `--songs benchmark/catalog.csv` for the catalog set and `--refresh` to re-record existing captures:
 
 ```
 .venv/Scripts/python.exe -m benchmark.capture --source musicbrainz
 .venv/Scripts/python.exe -m benchmark.capture --source discogs --songs benchmark/catalog.csv
 ```
 
-MusicBrainz pacing state lives in the `stage_pace` table of the local database, so start `make db` first. Without the database the pacer falls back to in-memory pacing, which waits longer between requests.
+MusicBrainz pacing state lives in the `stage_pace` table of the local database, so start `make db` first. Without the database, the pacer falls back to in-memory pacing and waits longer between requests.
 
-Scoring the recorded answers needs no network access. `--misses <rule>` lists the songs a rule gets wrong and `--unlabelled` prints the lock's year for songs without a known year:
+Scoring recorded answers needs no network access. Pass `--misses <rule>` to list wrong songs for a rule and `--unlabelled` to print the lock's year for unlabelled songs:
 
 ```
 .venv/Scripts/python.exe -m benchmark.evaluate --songs benchmark/catalog.csv --misses production --unlabelled
 ```
 
-`tests/metadata/test_year_benchmark.py` replays `songs.csv` through the lock offline, and fails if the lock takes a wrong year or leaves more songs unresolved than allowed.
+`tests/metadata/test_year_benchmark.py` replays `songs.csv` through the lock offline. It fails if the lock picks a wrong year or leaves too many songs unresolved.
 
 ## Checking the task list
 
-`python scripts/archive_completed_tasks.py` moves every fully ticked section of `docs/TASKS.md` into `docs/ARCHIVE.md` and removes the matching `docs/PROJECT_STATE.md` row for a story marked Implemented. Run it before opening a pull request that touches `docs/TASKS.md`. With the `--check` flag it only reports what would move and exits with status 1 when something would. No test reads `TASKS.md`; the script is the only automated check on it.
+Run `python scripts/archive_completed_tasks.py` before opening a pull request that changes `docs/TASKS.md`. It moves every fully checked section of `docs/TASKS.md` into `docs/ARCHIVE.md` and removes the matching `docs/PROJECT_STATE.md` row for stories marked `Implemented`. With `--check`, it reports what would move and exits with status 1 when changes are needed. This script is the only automated check on `TASKS.md`.
 
 ## Local stage pipeline
 
-Admin backfill and patient rechecks always use the persisted stage queues, with no cutover flag. The stage concurrency settings, polling intervals, and `PIPELINE_YOUTUBE_RESERVE_UNITS` are supported; a leftover `PIPELINE_STAGES_ENABLED` variable is ignored and can be removed. The admin queue page is `/admin/backfill-queue`.
+Admin backfill and patient rechecks run through persisted stage queues. Stage concurrency settings, polling intervals, and `PIPELINE_YOUTUBE_RESERVE_UNITS` control the pipeline; `PIPELINE_STAGES_ENABLED` is ignored. The admin queue page is `/admin/backfill-queue`.
 
 ## Management port
 
-Core serves Actuator, including `/actuator/prometheus`, on `management.server.port` (`MANAGEMENT_SERVER_PORT`, default 8081), which is not public and needs no login. The public port 8080 serves only the health and probe endpoints. Startup fails if the two ports are equal.
+Core serves Actuator, including `/actuator/prometheus`, on `management.server.port` (`MANAGEMENT_SERVER_PORT`, default 8081), which is internal and requires no login. Public port 8080 serves only health and probe endpoints. Startup fails if both ports are equal.
 
 ## Running the Playwright end-to-end suite
 
-The `frontend/e2e` suite runs against a real, running backend and frontend,
-not a mocked stack. Start the local stack first with `make dev` from the
-repository root (or the equivalent manual two-terminal backend and frontend
-start), then run the suite from `frontend`:
+The `frontend/e2e` suite runs against a real running backend and frontend. Start the stack first with `make dev` from the repository root (or start backend and frontend manually in two terminals), then run the suite from `frontend/`:
 
 ```
 npm run e2e
 ```
 
-This targets `http://localhost:3000` by default. The seeded test accounts
-above are what the suite logs in with; it does not register its own users.
+The suite targets `http://localhost:3000` by default and logs in with the seeded test accounts above.
 
 ## Local-network playtest
 
-To let other devices on the same network play against this machine:
+To let other devices on the same network play against your machine:
 
-1. Find this machine's LAN address (`ipconfig`, the Wi-Fi adapter's
-   `IPv4 Address`).
-2. Backend `.env`: set `FRONTEND_URL` and `FRONTEND_ALLOWED_ORIGINS` to
-   `http://<address>:3000`. Restart the backend.
-3. Frontend `.env.local`: set `NEXT_PUBLIC_API_URL` to
-   `http://<address>:8080`. Restart the dev server or rebuild; the value
-   embeds at build time. The dev server derives its allowed LAN origin
-   from the same value, so no config edit is needed.
-4. Other players open `http://<address>:3000`. Accept the Windows Firewall
-   prompts for Node.js and Java.
-5. Players register local accounts. Google sign-in is unavailable over the
-   LAN. Configure Resend to deliver verification email, or use already verified
-   development accounts. Without a Resend key, email is not sent. Verification
-   tokens and links never appear in logs.
-6. Voice always has STUN and also uses Cloudflare TURN when configured.
-   Direct connections normally succeed on one subnet; one-sided silence
-   requires checking the configured relay and actual media delivery.
-7. Afterward, delete playtest accounts, playlists, groups, and sessions
-   from the dev database.
+1. Find your machine's LAN address (`ipconfig`, the Wi-Fi adapter's `IPv4 Address`).
+2. In backend `.env`, set `FRONTEND_URL` and `FRONTEND_ALLOWED_ORIGINS` to `http://<address>:3000`, then restart the backend.
+3. In frontend `.env.local`, set `NEXT_PUBLIC_API_URL` to `http://<address>:8080`, then restart the dev server or rebuild so the build-time value updates. The dev server derives its allowed LAN origin from the same variable.
+4. Other players open `http://<address>:3000`. Accept the Windows Firewall prompts for Node.js and Java.
+5. Players register local accounts because Google sign-in does not work over a LAN. Configure Resend to send verification email, or use verified development accounts. Without a Resend key, no email is sent; verification tokens and links never appear in logs.
+6. Voice uses STUN and adds Cloudflare TURN when configured. Direct connections usually succeed on one subnet; one-sided silence means you need to check the relay configuration and media path.
+7. Afterward, delete playtest accounts, playlists, groups, and sessions from the dev database.
 
 ### Voice and the DJ's audio need HTTPS
 
-Browsers only allow the microphone, tab-audio capture, and the Clipboard API
-on a secure origin, and a plain `http://<address>:3000` page isn't one. Over
-plain HTTP, voice is listen-only and the DJ can't share YouTube audio. For a
-playtest with voice, put both services behind one HTTPS origin:
+Browsers allow the microphone, tab-audio capture, and Clipboard API only on a secure origin, and `http://<address>:3000` is not one. Over plain HTTP, voice is listen-only and the DJ cannot share YouTube audio. Put both services behind one HTTPS origin for a full playtest:
 
-1. Backend `.env`: set `FRONTEND_URL` to `https://<address>:3443` and add
-   `https://<address>:3443` to `FRONTEND_ALLOWED_ORIGINS`. Restart the
-   backend.
-2. Frontend `.env.local`: set `NEXT_PUBLIC_API_URL` to
-   `https://<address>:3443`. Restart the dev server.
-3. Run `node scripts/lan-https-proxy.mjs <address>` from the repository
-   root, next to the running backend and dev server. The first run creates
-   a self-signed certificate for the address with the JDK's `keytool` in
-   `.lan-https/` (gitignored); it's regenerated when the address changes.
-4. Everyone opens `https://<address>:3443` and accepts the certificate
-   warning once. API calls and sockets go through the same origin, so there
-   is no second warning. Allow Node.js through the firewall for port 3443.
+1. In backend `.env`, set `FRONTEND_URL` to `https://<address>:3443` and add `https://<address>:3443` to `FRONTEND_ALLOWED_ORIGINS`, then restart the backend.
+2. In frontend `.env.local`, set `NEXT_PUBLIC_API_URL` to `https://<address>:3443`, then restart the dev server.
+3. Run `node scripts/lan-https-proxy.mjs <address>` from the repository root alongside the backend and dev server. The first run uses the JDK's `keytool` to create a self-signed certificate in `.lan-https/` (gitignored), and regenerates it when the address changes.
+4. Everyone opens `https://<address>:3443` and accepts the certificate warning once. API calls and WebSockets share that origin, so no second warning appears. Allow Node.js through the firewall on port 3443.
 
 ## Client address behind Azure Container Apps
 
-`RateLimitingFilter` keys on `request.getRemoteAddr()`. In production
-`server.forward-headers-strategy=native` makes Tomcat's `RemoteIpValve` replace
-that value with the `X-Forwarded-For` client address, but only when the
-request arrives from one of the valve's default trusted proxies (loopback and
-private ranges). This assumes the Azure Container Apps ingress connects from a
-private address, which has not been checked against the deployed app (open item in TASKS.md).
+`RateLimitingFilter` keys on `request.getRemoteAddr()`. In production, `server.forward-headers-strategy=native` configures Tomcat's `RemoteIpValve` to read `X-Forwarded-For` from default trusted proxies (loopback and private ranges). This assumes Azure Container Apps ingress connects from a private address, which remains open to verify in `TASKS.md`.
 
-After a deploy, confirm it in both directions:
+After deploying, confirm both directions:
 
-1. Send a request through the public hostname and check that the client
-   address in the core logs or a debug log of `getRemoteAddr()` is the
-   caller's public address, not an ingress or internal address. If every
-   caller shows the same internal address, all players share one rate limit
-   bucket and the ingress range needs adding to `server.tomcat.remoteip.internal-proxies`.
-2. Send a request with a forged `X-Forwarded-For` header and check that the
-   recorded address is still the caller's real one, not the forged value.
+1. Send a request through the public hostname and verify that `getRemoteAddr()` in core logs shows the caller's public IP, not an internal ingress IP. If every caller shares one internal address, add the ingress range to `server.tomcat.remoteip.internal-proxies`.
+2. Send a request with a forged `X-Forwarded-For` header and verify that the recorded address remains the caller's real IP.

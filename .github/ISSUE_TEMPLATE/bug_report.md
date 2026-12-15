@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report something that isn't working as expected
+about: Report behavior that does not match expectations
 title: ""
 labels: bug
 assignees: ""
@@ -8,7 +8,7 @@ assignees: ""
 
 ## What happened
 
-A clear description of the bug.
+State what went wrong clearly.
 
 ## Steps to reproduce
 
@@ -18,7 +18,7 @@ A clear description of the bug.
 
 ## Expected behavior
 
-What you expected to happen instead.
+State what should happen instead.
 
 ## Environment
 
@@ -29,4 +29,4 @@ What you expected to happen instead.
 
 ## Additional context
 
-Logs, screenshots, or anything else relevant to the problem.
+Include logs, screenshots, or other relevant details.
