@@ -185,4 +185,11 @@ describe("JoinGroupPage", () => {
 
     expect(screen.getByText("3 members · Join this group to play together")).toBeVisible();
   });
+
+  it("uses a singular member for a one-member preview", async () => {
+    groupPreviewState = { data: { memberCount: 1, members: [] }, isError: false };
+    await renderPage();
+
+    expect(screen.getByText("1 member · Join this group to play together")).toBeVisible();
+  });
 });

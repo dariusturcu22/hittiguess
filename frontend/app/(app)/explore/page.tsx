@@ -106,12 +106,12 @@ export default function ExplorePlaylistsPage() {
   });
 
   return (
-    <div className="h-full min-h-0 box-border flex flex-col px-14 pt-11 pb-[50px]">
-      <h1 className="font-display text-[34px] text-accent mb-6 [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
+    <div className="h-full min-h-0 box-border flex flex-col px-4 sm:px-8 lg:px-14 pt-6 sm:pt-9 lg:pt-11 pb-8 sm:pb-[50px]">
+      <h1 className="font-display text-[26px] sm:text-[34px] text-accent mb-4 sm:mb-6 [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
         Explore public playlists
       </h1>
 
-      <div className="relative w-[420px] mb-5">
+      <div className="relative w-full max-w-[420px] mb-4 sm:mb-5">
         <svg
           width="16"
           height="16"
@@ -136,9 +136,9 @@ export default function ExplorePlaylistsPage() {
         />
       </div>
 
-      <div className="flex gap-4 mb-5">
+      <div className="flex flex-wrap gap-2 sm:gap-4 mb-4 sm:mb-5">
         {EXPLORE_TABS.map((tab) => (
-          <button key={tab.id} type="button" onClick={() => setExploreTab(tab.id)} className={`cursor-pointer rounded-full px-6 py-2.5 font-display text-xs ${exploreTab === tab.id ? "bg-accent text-accent-foreground shadow-xs" : "text-muted-foreground border-border border-2"}`}>
+          <button key={tab.id} type="button" onClick={() => setExploreTab(tab.id)} className={`cursor-pointer whitespace-nowrap rounded-full px-4 py-2 sm:px-6 sm:py-2.5 font-display text-xs ${exploreTab === tab.id ? "bg-accent text-accent-foreground shadow-xs" : "text-muted-foreground border-border border-2"}`}>
             {tab.label}
           </button>
         ))}

@@ -75,7 +75,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Keep audio levels out of page state (F8). Draw the sound bars on the canvas without re-rendering the game page, and memoize the realtime functions
   - Where: `frontend/hooks/use-audio-levels.ts`, `use-game-session-realtime.ts`, `components/gameplay/game-pieces.tsx`, the session page.
   - Tests: a render count test that the page does not re-render while levels change.
-- [ ] Fix controls that cannot be used now (audit UI, viewport, and theme blockers):
+- [x] Fix controls that cannot be used now (audit UI, viewport, and theme blockers):
   - On desktop laptops (`1280x600` to `1366x768`), keep the title and artist guess fields reachable without hidden scrolling, and keep `FitText` on the DJ card at `12px` or larger (`V23`, `V24`).
   - Fix landing cards overlapping at `768` to `1027px` (`V1`), `verify-email` showing `"Verifying..."` with no token, and `not-found.tsx` crowding and overflowing inside `(app)` (`V34`).
   - Fix off-screen or overflowing dialogs, popovers, and forms at `320` to `1024px`: Join playlist popup, NavUser account menu (`V35`), LobbyLauncher (`V36`), Export cards dialog (`V37`), Delete account footer (`V38`), Playlist invite/members popovers (`V39`), Edit playlist side panel below `1150px` (`V12`), Explore `grid-cols-4` (`V29`), Import from playlist (`V14`), Add song search on landscape phones (`V15`), Fetch details button (`V40`), Edit song `items-center` top-clipping (`V17`), Playlist detail landscape height (`V5`, `V7`), admin rail hidden links (`V6`), and admin reports/recheck/queue clipping (`V28`, `V31`, `V32`, `V33`).

@@ -1803,3 +1803,11 @@ Why: landscape phones collapsed the add-song results to zero height, the hidden 
 Decision: `playlistTitleColor` returns a theme-aware CSS variable for the six preset colors, with darker light-theme values defined in `globals.css` and the pastel values kept for dark theme. Non-preset hex colors keep their literal value, and tile backgrounds use `playlistColorHex`. The lobby `Cards to win` input clamps to the server range: 5 to 20 cards for groups of three or fewer members and 5 to 15 for larger groups. A refused settings save shows the server message inline and in a toast. Count labels use the shared `pluralize` helper so a count of one reads as a singular noun.
 
 Why: pastel title colors had 2.0:1 contrast on white cards, the lobby accepted values the server rejects, and history and invite screens showed "1 minutes" and "1 members".
+
+---
+
+## 2026-12-15 | Explore, edit playlist members, and history fit phone widths
+
+Decision: the Explore page uses phone padding, a full-width search field capped at 420 px, and wrapping tabs. Edit playlist member rows wrap their grant and moderation buttons to a second line on narrow cards. History uses phone padding, stacks summary tiles below `sm`, hides the mode, result, and cards columns on phones, and shows those values under the game name. A Playwright viewport sweep covers landing, verify-email, not-found, library, Explore, playlist detail, edit playlist, add song, import from playlist, history, and lobby settings at 320, 390, 768, 844x390, 1280x650, and 1440 widths.
+
+Why: the phone sweep found controls outside the viewport on Explore, member action buttons outside the edit playlist card, and the history table wider than the page.

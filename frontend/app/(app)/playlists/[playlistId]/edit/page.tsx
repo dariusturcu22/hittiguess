@@ -139,7 +139,7 @@ function MemberRow({
   }
 
   return (
-    <div className="flex items-center gap-3 px-5 py-[11px] border-b-2 border-background last:border-b-0">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-[11px] border-b-2 border-background last:border-b-0 sm:px-5">
       <span className="w-9 h-9 rounded-full flex items-center justify-center font-display text-[13px] text-accent-foreground bg-accent shrink-0">
         {memberInitial(member)}
       </span>
@@ -152,7 +152,7 @@ function MemberRow({
         </span>
       </span>
 
-      <span className="flex gap-1.5">
+      <span className="flex shrink-0 gap-1.5">
         {GRANT_DEFINITIONS.map((grant) => {
           const on = Boolean(member[grant.key]);
           return (
@@ -174,7 +174,7 @@ function MemberRow({
         })}
       </span>
 
-      <span className="flex gap-1.5 ml-1">
+      <span className="flex shrink-0 gap-1.5 sm:ml-1">
         <button
           type="button"
           title="Kick, can rejoin"
