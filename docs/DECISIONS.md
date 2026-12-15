@@ -1697,3 +1697,11 @@ Decision: `DeadlineDispatcher` replaces `GameSessionScheduler` and the three cop
 - The dispatcher plans its passes on `gameDeadlineTaskScheduler`. The group, voice, and research sweeps and `@Scheduled` jobs stay on `taskScheduler`.
 
 Why: a transition that threw once was never run again, so the game stayed in countdown, betting, or reveal until the core restarted. Three copies of the timer logic had to agree on every deadline. Reading deadlines from the database makes a retry, a restart, and a resume the same code path. A shared pool let a slow sweep delay a game transition.
+
+---
+
+## 2026-12-15 | One realtime transport refreshes the login before each reconnect (A-H4, F10, F11, F19)
+
+Decision: every frontend socket comes from `createRealtimeTransport`. It refreshes the login through the shared `refreshLoginOnce` request in `beforeConnect` before each reconnect, skips the refresh on the first attempt, backs off from 3 to 30 seconds, restores subscriptions on connect, and runs resync listeners on connect and when the page becomes visible. `useGameSessionRealtime` also refetches when a phase deadline passes with no event and sends the last placement preview again on connect. `RealtimeReconnectBanner` shows while any socket stays down for 2 seconds. `createPeerAudioMesh` replaces the duplicated peer logic of `useVoiceMesh` and `useSongMesh`, closes its socket on cleanup, and sends no offer until the relay credentials query has settled. The hooks keep one transport each, not one socket for the whole tab.
+
+Why: the handshake reads the 15-minute access token cookie, and nothing refreshed it, so a phone sleep or a deploy left the socket failing every 3 seconds with no event to trigger a refresh. A dropped socket froze timers because nothing refetched. The song hook never closed its socket, so each visit left a live client. Song offers went out before the relay credentials loaded and waited 8 seconds for a retry. Group presence counts the sockets that subscribe to the membership topic, so merging all hooks into one socket would keep a member present after the group page closed. The interceptor and the transport share one refresh request, because a rotated refresh token would fail a second request that runs at the same time.

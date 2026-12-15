@@ -83,6 +83,10 @@ Data: each voice member as a per-group avatar with name, a microphone speaking r
 
 Data: message history for the group (sender's per-group display name, message body, timestamp), loaded on join, rendered oldest-first with the newest message at the bottom, times in 24-hour format, and one stable avatar color per sender. The panel scrolls to the newest message when opened and when a new message arrives, and holds the reader's position once they scroll up. Reconnecting refetches chat history. Actions: send a message (500-character limit, rate-limited to 5 per 10 seconds), toggle the overlay open or closed.
 
+### Reconnect banner
+
+Content: a short banner at the top of every app page with the text "Connection lost. Reconnecting." and a wifi-off icon. It shows only after a connection has stayed down for 2 seconds, so a page change or a brief drop shows nothing. It hides when every connection is back. It has no action and does not block the page. Screen readers hear it as a status message.
+
 ### Turn notification
 
 Content: a sound cue and a clickable visual banner shown while the player has an unlocked placement turn and is on another app page. The sound plays once per session and turn, including across reconnects, after a browser interaction enables audio. Action: clicking the banner returns the player to the game screen.

@@ -200,6 +200,17 @@ Realtime events carry full snapshots, and clients write them into the TanStack Q
 
 On STOMP connect or reconnect, client hooks refetch queries that may have changed offline, and a refetch that is already in flight is reused. `useGameSessionRealtime` refetches session state, guess state, current round link-out, and completed results. `useGroupRealtime` refetches the group and active membership, and marks the chat history stale. If a player was removed offline, refetching displays the group-unavailable state. If a session completed offline, refetching redirects to results.
 
+Client transport rules:
+
+- `createRealtimeTransport` in `frontend/lib/realtime-transport.ts` is the only code that creates a STOMP client. A transport restores its registered subscriptions on every connect, then runs its connect listeners, then its resync listeners.
+- The first connection attempt of a transport sends no refresh. Every later attempt runs `refreshLoginOnce` in `beforeConnect` and waits for it. `refreshLoginOnce` in `frontend/lib/axios-instance.ts` sends one `POST /auth/refresh` for all callers that ask at the same time, including the request interceptor. A failed refresh never stops the reconnect. A refresh that the server rejects with 401 or 403 also runs the resync listeners, so the request layer sends the player to the login page.
+- Reconnect delays start at 3 seconds, double on each failed attempt, and stop at 30 seconds. A successful connect resets the delay.
+- Resync listeners run on every connect and whenever the page becomes visible. `useGroupRealtime` refetches the group, the active membership, and the chat history. `useGameSessionRealtime` refetches session, guess state, and link-out. `useVoiceMesh` re-reads the voice members.
+- `watchRoundDeadline` (`frontend/lib/round-deadline-fallback.ts`) refetches the session when the stored phase deadline plus 3 seconds passes and no snapshot replaced the cached session. It retries every 5 seconds, up to 5 times for one phase, and waits while the game is paused.
+- `useGameSessionRealtime` keeps the last placement preview with the round id it belongs to. A preview sent before the socket opened goes out again on connect when the cached round is still the same.
+- `RealtimeReconnectBanner` in the app layout reads `hasDroppedTransport` and shows after any open socket has stayed down for 2 seconds.
+- `createPeerAudioMesh` runs the signaling socket and the peer connections of `useVoiceMesh` and `useSongMesh`. The hooks pass an adapter for the signal destinations, the outgoing track, the bitrate cap, the SDP changes, and the handling of remote tracks. The mesh sends no offer and answers no offer until the relay credentials query has succeeded or failed. A failed query falls back to a direct connection. Disposing the mesh detaches the sender tracks, closes every peer and remote audio element, and deactivates the socket.
+
 All callers of `useGroupRealtime` for one group share one socket. The socket stays open for 5 seconds after the last caller unmounts, so a move from the lobby to the audio check or the game reuses it. A page that has no group data yet (the loading state) passes `isEnabled = false` and opens no socket.
 
 ## Entity model
