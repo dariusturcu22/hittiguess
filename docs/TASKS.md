@@ -30,7 +30,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [ ] Upgrade dependencies (S-H3, A-H8, A-L5, A-L6). Use the newest patch releases, replace the frozen `bucket4j_core` artifact, and run CI on the Python version of the AI image
   - Where: `frontend/package.json`, `backend/pom.xml`, `ai/uv.lock`, `.github/workflows/pr-checks.yml`.
   - Tests: all three test suites and builds pass, and `npm audit` reports no critical or high finding in production dependencies. Scans in CI stay in Release 3.
-- [ ] Broadcast group presence only when it changes (F1, A-M3). Count sockets per member and group as `SessionPresenceRegistry` does, mark a member away only when the last one closes, and write under the group lock
+- [x] Broadcast group presence only when it changes (F1, A-M3). Count sockets per member and group as `SessionPresenceRegistry` does, mark a member away only when the last one closes, and write under the group lock
   - Where: core `websocket/GroupSessionEventListener`, `GroupPresenceRegistry`, `service/GroupService`.
   - Tests: closing one of two sockets keeps the member connected and sends nothing; an unchanged value sends nothing.
 - [ ] Stop the request burst at game start (F1, A-H5, F17). Group and session events carry full snapshots that go into the query cache, REST is used for load and reconnect only, the app holds one group socket, the lobby loading state opens none, and chat messages do not refetch the group
