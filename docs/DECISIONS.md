@@ -1620,3 +1620,11 @@ Why: stops multi-megabyte JSON memory pressure, `%` wildcard catalog dumps, 255-
 Decision: a new semi-remote play mode serves people in one room. A presenter device on a TV shows the timeline. Phones are controllers that move the card with arrow buttons instead of dragging. A separate DJ device plays the music on YouTube. There is no screen or audio sharing. The existing remote mode stays desktop only for playing. Phones must support everything else, such as finding and joining playlists and adding songs. Native mobile apps are an option instead of Flutter.
 
 Why: the players share one room, so one screen shows the timeline for everyone and one device plays the music for everyone. Arrow buttons avoid triggering the phone back gesture, which dragging can do.
+
+---
+
+## 2026-12-15 | Group presence counts sockets and broadcasts only on change
+
+Decision: `GroupPresenceRegistry` stores the group and member for each STOMP session. `GroupSessionEventListener` marks a member away only when the last socket of that member closes, and it passes a socket check to `GroupService`. `GroupService` rechecks that check and writes `Member.connected` while holding the group row lock (`findByIdForUpdate`). A write that keeps the stored value publishes no `MEMBER_CONNECTION_CHANGED` event. The HTTP `/disconnect` and `/reconnect` routes use the same locked path.
+
+Why: a second tab, a page change, or a TV with the same account closed one socket and marked a connected member as away, which also left that member out of game start. Each repeated subscribe rebroadcast the whole group snapshot, which added to the request burst at game start.

@@ -189,6 +189,8 @@ Both services accept and echo `X-Request-Id` on every request. Core's `Correlati
 
 The song signal relay isolates DJ song peer connections from the group voice mesh by targeting a single session player after validating both sender and target.
 
+Group presence counts sockets per member. A subscription to `/topic/groups/{groupId}/membership` registers that STOMP session in `GroupPresenceRegistry`. `GroupSessionEventListener` marks the member away only when the last socket of that member closes, and `GroupService` rewrites `Member.connected` while holding the group row lock. A write that keeps the stored value publishes no `MEMBER_CONNECTION_CHANGED` event.
+
 On STOMP connect or reconnect, client hooks refetch queries that may have changed offline. `useGameSessionRealtime` refetches session state, guess state, current round link-out, and completed results. `useGroupRealtime` refetches the group, active membership, and chat history. If a player was removed offline, refetching displays the group-unavailable state. If a session completed offline, refetching redirects to results.
 
 ## Entity model
