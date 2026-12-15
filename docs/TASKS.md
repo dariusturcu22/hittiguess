@@ -25,7 +25,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [ ] Align the pipeline stage poll with the idle boundary (A-B1 follow-up). `PipelineStageDispatcher` polls every 10 minutes on its own phase, so the database can still wake about six times an hour while idle. Use the shared idle boundary or a longer idle interval, and check Hikari `maxLifetime` and connection churn
   - Where: core `pipeline/PipelineStageDispatcher`, `application.properties`.
   - Tests: no query between idle boundaries; a stage signal still wakes the dispatcher.
-- [ ] Fix audit security finding S-H2, details in the local report
+- [x] Fix audit security finding S-H2, details in the local report
   - Where: `ai/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
 - [ ] Owner: do the manual steps of finding S-H2, details in the local report
