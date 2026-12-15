@@ -204,7 +204,7 @@ def test_the_otlp_handler_exports_no_credential_for_a_record_with_exc_info():
     otlp_handler = LoggingHandler(level=logging.NOTSET, logger_provider=LoggerProvider())
     redacted_record = SecretRedactionFilter().filter(_make_record_with_exception())
 
-    exported_attributes = otlp_handler._get_attributes(redacted_record)
+    exported_attributes = otlp_handler._translate(redacted_record).attributes
 
     assert FAKE_API_KEY not in repr(dict(exported_attributes))
 
@@ -212,7 +212,7 @@ def test_the_otlp_handler_exports_no_credential_for_a_record_with_exc_info():
 def test_the_otlp_handler_would_export_the_credential_without_the_redaction_filter():
     otlp_handler = LoggingHandler(level=logging.NOTSET, logger_provider=LoggerProvider())
 
-    exported_attributes = otlp_handler._get_attributes(_make_record_with_exception())
+    exported_attributes = otlp_handler._translate(_make_record_with_exception()).attributes
 
     assert FAKE_API_KEY in repr(dict(exported_attributes))
 
