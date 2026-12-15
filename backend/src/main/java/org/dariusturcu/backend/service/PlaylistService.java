@@ -231,8 +231,11 @@ public class PlaylistService {
             return;
         }
 
-        AiResponse response = songMetadataService.findCachedPreview(request.youtubeId())
-                .orElseGet(() -> songMetadataService.resolveByYoutubeId(request.youtubeId()));
+        Optional<AiResponse> cachedPreview = songMetadataService.findCachedPreview(request.youtubeId());
+        if (cachedPreview.isEmpty()) {
+            return;
+        }
+        AiResponse response = cachedPreview.get();
         if (!"SUCCESS".equals(response.status()) || response.content() == null) {
             return;
         }
