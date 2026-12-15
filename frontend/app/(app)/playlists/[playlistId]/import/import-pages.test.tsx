@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ImportChooseSourceContent } from "./page";
-import { ImportFromPlaylistSelectContent } from "./from-playlist/page";
-import { ImportFromPlaylistConfirmContent } from "./from-playlist/[sourceId]/page";
+import { ImportChooseSourceContent } from "./ImportChooseSourceContent";
+import { ImportFromPlaylistSelectContent } from "./from-playlist/ImportFromPlaylistSelectContent";
+import { ImportFromPlaylistConfirmContent } from "./from-playlist/[sourceId]/ImportFromPlaylistConfirmContent";
 
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 

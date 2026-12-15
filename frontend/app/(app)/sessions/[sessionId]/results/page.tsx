@@ -11,6 +11,7 @@ import { copyText } from "@/lib/clipboard";
 import type { LeaderboardEntryDTO } from "@/hooks/models/leaderboardEntryDTO";
 import type { PlayerResultDTO } from "@/hooks/models/playerResultDTO";
 import { pluralize } from "@/lib/pluralize";
+import { csvCell, escapeHtml } from "./results-export";
 
 const FIRST_PLACE = 1;
 const PLAYER_COLORS = ["bg-peach", "bg-blue", "bg-warning", "bg-pink", "bg-green", "bg-accent"];
@@ -32,22 +33,6 @@ function StatBoard({ title, entries, colorClass }: { title: string; entries: Lea
   return <section className="w-full max-w-[280px]"><h2 className={`font-display text-[11px] tracking-wide ${colorClass}`}>{title}</h2><div className={`mt-2 h-0.5 w-9 ${colorClass.replace("text-", "bg-")}`} />{entries.map((entry, index) => <div key={`${entry.playerId}-${entry.displayName}`} className="flex items-center gap-2 border-b border-border/70 py-2.5 last:border-0"><span className="w-4 font-display text-xs text-muted-foreground">{entry.rank ?? index + 1}</span><span className={`avatar-initial flex size-7 items-center justify-center rounded-full font-display text-[10px] text-primary-foreground ${PLAYER_COLORS[index % PLAYER_COLORS.length]}`}>{initial(entry.displayName)}</span><span className="flex-1 text-sm text-card-foreground">{entry.displayName ?? "Player"}</span><strong className={colorClass}>{entry.value ?? 0}</strong></div>)}</section>;
 }
 
-export function csvCell(value: string | number | undefined): string {
-  const renderedValue = String(value ?? "");
-  const formulaPrefix = /^[=+\-@]/;
-  const safeValue = formulaPrefix.test(renderedValue) ? `'${renderedValue}` : renderedValue;
-  return `"${safeValue.replaceAll('"', '""')}"`;
-}
-
-export function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
 interface ResultsSummary {
   winnerLine: string;
   rankingLines: string[];
@@ -65,7 +50,7 @@ function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
-export function winnerHeadline(ranking: PlayerResultDTO[]): string {
+function winnerHeadline(ranking: PlayerResultDTO[]): string {
   const winningPlayers = winners(ranking);
   const cardCount = winningPlayers.at(0)?.cardCount ?? 0;
   const names = joinNames(winningPlayers.map((player) => player.displayName ?? "Player"));
