@@ -23,8 +23,13 @@ export const ReportAudioStatusParams = zod.object({
   "sessionId": zod.int()
 })
 
+export const reportAudioStatusBodyCaptureIdMax = 128;
+
+
+
 export const ReportAudioStatusBody = zod.object({
-  "status": zod.enum(['NOT_SHARED', 'TESTING', 'OK', 'FAILED', 'CANNOT_SHARE'])
+  "status": zod.enum(['NOT_SHARED', 'TESTING', 'OK', 'FAILED', 'CANNOT_SHARE']),
+  "captureId": zod.string().max(reportAudioStatusBodyCaptureIdMax).optional()
 })
 
 export const ReportAudioStatusResponse = zod.unknown()

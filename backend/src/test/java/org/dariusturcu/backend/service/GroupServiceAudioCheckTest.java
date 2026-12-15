@@ -51,6 +51,8 @@ class GroupServiceAudioCheckTest {
     private static final long OTHER_USER_ID = 2L;
     private static final long JOINING_USER_ID = 3L;
     private static final long MEMBER_ID_OFFSET = 100L;
+    private static final String FIRST_CAPTURE_ID = "capture-tab-one";
+    private static final String SECOND_CAPTURE_ID = "capture-tab-two";
 
     @Mock
     private GroupRepository groupRepository;
@@ -298,5 +300,38 @@ class GroupServiceAudioCheckTest {
         groupService.reportAudioCapability(GROUP_ID, false);
 
         assertThat(publishedGroupEvents()).containsExactly(GroupEventType.AUDIO_CHECK_UPDATED);
+    }
+
+    @Test
+    void onlyTheOwningCaptureCanResetAnOkAudioCheckStatus() {
+        group.setStatus(GroupStatus.AUDIO_CHECK);
+        authenticateAs(otherUser);
+
+        groupService.reportAudioCheckStatus(GROUP_ID, AudioCheckStatus.OK, FIRST_CAPTURE_ID);
+        groupService.reportAudioCheckStatus(GROUP_ID, AudioCheckStatus.NOT_SHARED, SECOND_CAPTURE_ID);
+        groupService.reportAudioCheckStatus(GROUP_ID, AudioCheckStatus.NOT_SHARED, null);
+
+        assertThat(otherMember.getAudioCheckStatus()).isEqualTo(AudioCheckStatus.OK);
+        assertThat(otherMember.getAudioCaptureId()).isEqualTo(FIRST_CAPTURE_ID);
+
+        groupService.reportAudioCheckStatus(GROUP_ID, AudioCheckStatus.NOT_SHARED, FIRST_CAPTURE_ID);
+
+        assertThat(otherMember.getAudioCheckStatus()).isEqualTo(AudioCheckStatus.NOT_SHARED);
+        assertThat(otherMember.getAudioCaptureId()).isNull();
+        assertThat(publishedGroupEvents()).containsExactly(
+                GroupEventType.AUDIO_CHECK_UPDATED,
+                GroupEventType.AUDIO_CHECK_UPDATED);
+    }
+
+    @Test
+    void cancellingTheAudioCheckClearsStoredCaptureOwners() {
+        group.setStatus(GroupStatus.AUDIO_CHECK);
+        otherMember.setAudioCheckStatus(AudioCheckStatus.OK);
+        otherMember.setAudioCaptureId(FIRST_CAPTURE_ID);
+
+        groupService.cancelAudioCheck(GROUP_ID);
+
+        assertThat(otherMember.getAudioCheckStatus()).isEqualTo(AudioCheckStatus.NOT_SHARED);
+        assertThat(otherMember.getAudioCaptureId()).isNull();
     }
 }

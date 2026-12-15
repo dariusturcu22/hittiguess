@@ -47,7 +47,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Stop microphone and screen audio capture when the player leaves the group or the game, when the game ends and at logout (F3, F9). An empty `/api/groups/active` answer counts as no group
   - Where: `frontend/components/app-voice-sidebar.tsx`, the session page, `hooks/use-voice-mesh.ts`, `use-song-mesh.ts`.
   - Tests: Vitest with an empty answer, and one test per exit path that the tracks stop.
-- [ ] Do not pause the game when a DJ opens a second tab or device (F5), and retry failed audio `OK` reports after a share test passes. Only the tab or socket that held the capture can report it as lost, and a failed `OK` report (such as HTTP 429) retries until the server moves out of `TESTING`
+- [x] Do not pause the game when a DJ opens a second tab or device (F5), and retry failed audio `OK` reports after a share test passes. Only the tab or socket that held the capture can report it as lost, and a failed `OK` report (such as HTTP 429) retries until the server moves out of `TESTING`
   - Where: `frontend/components/active-session-widget.tsx`, `hooks/use-session-audio-share.ts`, `hooks/use-audio-share-test.ts`, the core audio status endpoint.
   - Tests: a second tab without capture reports nothing; losing the real capture still pauses; a `429` on `OK` retries and unpauses the game.
 - [ ] Show only current round data (F6, F7). Ignore link-out data for another round, stop firing duplicate 409 link-out requests on each reveal, and do not remove a timeline card before the new timeline arrives

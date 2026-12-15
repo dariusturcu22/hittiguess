@@ -54,7 +54,17 @@ export interface SongCaptureResult {
 
 let capturedStream: MediaStream | null = null;
 let capturedTrack: MediaStreamTrack | null = null;
+let capturedId: string | null = null;
+let captureSequence = 0;
 const captureListeners = new Set<() => void>();
+
+function createCaptureId(): string {
+  captureSequence += 1;
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `capture-${Date.now()}-${captureSequence}`;
+}
 
 function emitCapture() {
   captureListeners.forEach((listener) => listener());
@@ -73,6 +83,10 @@ export function getSongCaptureStream(): MediaStream | null {
 
 export function getSongCaptureTrack(): MediaStreamTrack | null {
   return capturedTrack;
+}
+
+export function getSongCaptureId(): string | null {
+  return capturedId;
 }
 
 export function describeBrowser(userAgent: string): string {
@@ -96,6 +110,7 @@ export function stopSongCapture() {
   capturedStream.getTracks().forEach((track) => track.stop());
   capturedStream = null;
   capturedTrack = null;
+  capturedId = null;
   if (typeof window !== "undefined") {
     window.removeEventListener("pagehide", stopSongCapture);
     window.removeEventListener("unload", stopSongCapture);
@@ -144,6 +159,7 @@ export async function startSongCapture(): Promise<SongCaptureResult> {
   }
   audioTrack.contentHint = SONG_AUDIO_CONTENT_HINT;
   capturedTrack = audioTrack;
+  capturedId = createCaptureId();
   capturedStream = new MediaStream([audioTrack]);
   audioTrack.addEventListener("ended", stopSongCapture);
   if (typeof window !== "undefined") {

@@ -1,6 +1,7 @@
 package org.dariusturcu.backend.model.session;
 
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
+import org.dariusturcu.backend.model.group.AudioCheckStatusRequest;
 import org.dariusturcu.backend.model.user.User;
 
 import jakarta.persistence.*;
@@ -60,6 +61,9 @@ public class Player {
     @Enumerated(EnumType.STRING)
     @Column(name = "audio_status")
     private AudioCheckStatus audioStatus;
+
+    @Column(name = "audio_capture_id", length = AudioCheckStatusRequest.MAX_CAPTURE_ID_LENGTH)
+    private String audioCaptureId;
 
     @Column(name = "total_artists_guessed", nullable = false)
     private int totalArtistsGuessed;

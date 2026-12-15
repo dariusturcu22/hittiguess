@@ -5,6 +5,7 @@ import org.dariusturcu.backend.exception.RateLimitExceededException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.exception.ResourceType;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
+import org.dariusturcu.backend.model.group.AudioCheckStatusRequest;
 import org.dariusturcu.backend.model.group.CreateGroupRequest;
 import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.Group;
@@ -306,6 +307,10 @@ public class GroupService {
     }
 
     public GroupDetailDTO reportAudioCheckStatus(Long groupId, AudioCheckStatus status) {
+        return reportAudioCheckStatus(groupId, status, null);
+    }
+
+    public GroupDetailDTO reportAudioCheckStatus(Long groupId, AudioCheckStatus status, String captureId) {
         if (status == AudioCheckStatus.CANNOT_SHARE) {
             throw new IllegalArgumentException("The browser capability report decides whether a member can share audio");
         }
@@ -315,10 +320,29 @@ public class GroupService {
         if (group.getStatus() != GroupStatus.AUDIO_CHECK) {
             throw new ConflictException("This group is not checking audio");
         }
+        String normalizedCaptureId = AudioCheckStatusRequest.normalizeCaptureId(captureId);
+        String activeCaptureId = member.getAudioCaptureId();
+        if (status == AudioCheckStatus.NOT_SHARED && activeCaptureId != null && !activeCaptureId.equals(normalizedCaptureId)) {
+            return groupMapper.toDetailDTO(group);
+        }
+        if (status == AudioCheckStatus.FAILED && member.getAudioCheckStatus() == AudioCheckStatus.OK
+                && activeCaptureId != null && !activeCaptureId.equals(normalizedCaptureId)) {
+            return groupMapper.toDetailDTO(group);
+        }
+        if (status == AudioCheckStatus.TESTING && member.getAudioCheckStatus() == AudioCheckStatus.OK
+                && activeCaptureId != null && activeCaptureId.equals(normalizedCaptureId)) {
+            return groupMapper.toDetailDTO(group);
+        }
         if (member.getAudioCheckStatus() == status) {
+            if ((status == AudioCheckStatus.OK || status == AudioCheckStatus.TESTING)
+                    && normalizedCaptureId != null && !normalizedCaptureId.equals(activeCaptureId)) {
+                member.setAudioCaptureId(normalizedCaptureId);
+                return groupMapper.toDetailDTO(groupRepository.save(group));
+            }
             return groupMapper.toDetailDTO(group);
         }
         member.setAudioCheckStatus(status);
+        member.setAudioCaptureId(status == AudioCheckStatus.NOT_SHARED ? null : normalizedCaptureId);
         return saveAndBroadcast(group, GroupEventType.AUDIO_CHECK_UPDATED);
     }
 
@@ -387,7 +411,10 @@ public class GroupService {
     }
 
     private void resetAudioCheckStatuses(Group group) {
-        group.getMembers().forEach(member -> member.setAudioCheckStatus(AudioCheckStatus.NOT_SHARED));
+        group.getMembers().forEach(member -> {
+            member.setAudioCheckStatus(AudioCheckStatus.NOT_SHARED);
+            member.setAudioCaptureId(null);
+        });
     }
 
     private GroupDetailDTO saveAndBroadcast(Group group, GroupEventType eventType) {

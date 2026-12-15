@@ -4,6 +4,7 @@ import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.exception.ResourceType;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
+import org.dariusturcu.backend.model.group.AudioCheckStatusRequest;
 import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
@@ -240,7 +241,9 @@ public class GameSessionService {
             player.setStatus(PlayerStatus.ACTIVE);
             player.setConnected(true);
             player.setCanDj(member.isCanShareAudio());
-            player.setAudioStatus(member.effectiveAudioCheckStatus() == AudioCheckStatus.OK ? AudioCheckStatus.OK : null);
+            boolean passedAudio = member.effectiveAudioCheckStatus() == AudioCheckStatus.OK;
+            player.setAudioStatus(passedAudio ? AudioCheckStatus.OK : null);
+            player.setAudioCaptureId(passedAudio ? member.getAudioCaptureId() : null);
             player.setTotalArtistsGuessed(0);
             player.setTotalTitlesGuessed(0);
             session.addPlayer(player);
@@ -1287,6 +1290,7 @@ public class GameSessionService {
         gameSessionRepository.save(session);
         if (newFixedDj.getAudioStatus() != AudioCheckStatus.OK) {
             newFixedDj.setAudioStatus(AudioCheckStatus.NOT_SHARED);
+            newFixedDj.setAudioCaptureId(null);
             playerRepository.save(newFixedDj);
         }
     }
@@ -1297,6 +1301,10 @@ public class GameSessionService {
     }
 
     public void reportPlayerAudioStatus(Long sessionId, Long userId, AudioCheckStatus status) {
+        reportPlayerAudioStatus(sessionId, userId, status, null);
+    }
+
+    public void reportPlayerAudioStatus(Long sessionId, Long userId, AudioCheckStatus status, String captureId) {
         if (status == AudioCheckStatus.CANNOT_SHARE) {
             throw new IllegalArgumentException("The browser capability report decides whether a player can share audio");
         }
@@ -1308,10 +1316,29 @@ public class GameSessionService {
         if (player.getStatus() == PlayerStatus.LEFT) {
             throw new ConflictException("This player has left the session");
         }
+        String normalizedCaptureId = AudioCheckStatusRequest.normalizeCaptureId(captureId);
+        String activeCaptureId = player.getAudioCaptureId();
+        if (status == AudioCheckStatus.NOT_SHARED && activeCaptureId != null && !activeCaptureId.equals(normalizedCaptureId)) {
+            return;
+        }
+        if (status == AudioCheckStatus.FAILED && player.getAudioStatus() == AudioCheckStatus.OK
+                && activeCaptureId != null && !activeCaptureId.equals(normalizedCaptureId)) {
+            return;
+        }
+        if (status == AudioCheckStatus.TESTING && player.getAudioStatus() == AudioCheckStatus.OK
+                && activeCaptureId != null && activeCaptureId.equals(normalizedCaptureId)) {
+            return;
+        }
         if (player.getAudioStatus() == status) {
+            if ((status == AudioCheckStatus.OK || status == AudioCheckStatus.TESTING)
+                    && normalizedCaptureId != null && !normalizedCaptureId.equals(activeCaptureId)) {
+                player.setAudioCaptureId(normalizedCaptureId);
+                playerRepository.save(player);
+            }
             return;
         }
         player.setAudioStatus(status);
+        player.setAudioCaptureId(status == AudioCheckStatus.NOT_SHARED ? null : normalizedCaptureId);
         playerRepository.save(player);
         if (!reevaluateAudioPause(session)) {
             publishSessionEvent(SessionEventType.AUDIO_STATUS_CHANGED, session);
@@ -1470,6 +1497,7 @@ public class GameSessionService {
         }
 
         player.setAudioStatus(AudioCheckStatus.NOT_SHARED);
+        player.setAudioCaptureId(null);
         playerRepository.save(player);
         if (!reevaluateAudioPause(session)) {
             publishSessionEvent(SessionEventType.AUDIO_STATUS_CHANGED, session);

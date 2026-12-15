@@ -74,6 +74,8 @@ class GameSessionAudioPauseTest {
     private static final long FIRST_SONG_ID = 900L;
     private static final int WIN_CONDITION_CARD_COUNT = 5;
     private static final int STARTABLE_SONG_COUNT = 10;
+    private static final String FIRST_CAPTURE_ID = "capture-tab-one";
+    private static final String SECOND_CAPTURE_ID = "capture-tab-two";
 
     @Mock
     private GameSessionRepository gameSessionRepository;
@@ -433,6 +435,97 @@ class GameSessionAudioPauseTest {
 
         verify(gameSessionScheduler, never()).scheduleAfter(eq(GameSessionService.DJ_DISCONNECT_GRACE), any());
     }
+
+    @Test
+    void aNonOwningTabReportingNotSharedDoesNotPauseTheSession() {
+        GameSession session = session(DjMode.ROTATING);
+        Player active = player(session, 1L, 0, AudioCheckStatus.OK);
+        Player dj = player(session, 2L, 1, AudioCheckStatus.OK);
+        dj.setAudioCaptureId(FIRST_CAPTURE_ID);
+        round(session, active, dj);
+
+        gameSessionService.reportPlayerAudioStatus(SESSION_ID, dj.getUser().getId(), AudioCheckStatus.NOT_SHARED, null);
+        gameSessionService.reportPlayerAudioStatus(SESSION_ID, dj.getUser().getId(), AudioCheckStatus.NOT_SHARED, SECOND_CAPTURE_ID);
+
+        assertThat(dj.getAudioStatus()).isEqualTo(AudioCheckStatus.OK);
+        assertThat(dj.getAudioCaptureId()).isEqualTo(FIRST_CAPTURE_ID);
+        assertThat(session.getPausedAt()).isNull();
+        assertThat(publishedSessionEvents()).isEmpty();
+    }
+
+    @Test
+    void theOwningTabReportingNotSharedPausesTheSessionAndClearsTheCaptureOwner() {
+        GameSession session = session(DjMode.ROTATING);
+        Player active = player(session, 1L, 0, AudioCheckStatus.OK);
+        Player dj = player(session, 2L, 1, AudioCheckStatus.OK);
+        dj.setAudioCaptureId(FIRST_CAPTURE_ID);
+        round(session, active, dj);
+
+        gameSessionService.reportPlayerAudioStatus(SESSION_ID, dj.getUser().getId(), AudioCheckStatus.NOT_SHARED, FIRST_CAPTURE_ID);
+
+        assertThat(dj.getAudioStatus()).isEqualTo(AudioCheckStatus.NOT_SHARED);
+        assertThat(dj.getAudioCaptureId()).isNull();
+        assertThat(session.getPausedAt()).isNotNull();
+        assertThat(publishedSessionEvents()).containsExactly(SessionEventType.SESSION_PAUSED);
+    }
+
+    @Test
+    void aReplacementCaptureResumesTheSessionAndIgnoresLateStopsFromThePreviousCapture() {
+        GameSession session = session(DjMode.ROTATING);
+        Player active = player(session, 1L, 0, AudioCheckStatus.OK);
+        Player dj = player(session, 2L, 1, AudioCheckStatus.NOT_SHARED);
+        round(session, active, dj);
+        session.setPausedAt(Instant.now());
+
+        gameSessionService.reportPlayerAudioStatus(SESSION_ID, dj.getUser().getId(), AudioCheckStatus.OK, SECOND_CAPTURE_ID);
+
+        assertThat(dj.getAudioStatus()).isEqualTo(AudioCheckStatus.OK);
+        assertThat(dj.getAudioCaptureId()).isEqualTo(SECOND_CAPTURE_ID);
+        assertThat(session.getPausedAt()).isNull();
+
+        gameSessionService.reportPlayerAudioStatus(SESSION_ID, dj.getUser().getId(), AudioCheckStatus.NOT_SHARED, FIRST_CAPTURE_ID);
+
+        assertThat(dj.getAudioStatus()).isEqualTo(AudioCheckStatus.OK);
+        assertThat(dj.getAudioCaptureId()).isEqualTo(SECOND_CAPTURE_ID);
+        assertThat(session.getPausedAt()).isNull();
+        assertThat(publishedSessionEvents()).containsExactly(SessionEventType.SESSION_RESUMED);
+    }
+
+    @Test
+    void delayedTestingForTheSameCaptureAndNonOwningFailuresDoNotPauseAnOkShare() {
+        GameSession session = session(DjMode.ROTATING);
+        Player active = player(session, 1L, 0, AudioCheckStatus.OK);
+        Player dj = player(session, 2L, 1, AudioCheckStatus.OK);
+        dj.setAudioCaptureId(FIRST_CAPTURE_ID);
+        round(session, active, dj);
+
+        gameSessionService.reportPlayerAudioStatus(SESSION_ID, dj.getUser().getId(), AudioCheckStatus.TESTING, FIRST_CAPTURE_ID);
+        gameSessionService.reportPlayerAudioStatus(SESSION_ID, dj.getUser().getId(), AudioCheckStatus.FAILED, SECOND_CAPTURE_ID);
+
+        assertThat(dj.getAudioStatus()).isEqualTo(AudioCheckStatus.OK);
+        assertThat(dj.getAudioCaptureId()).isEqualTo(FIRST_CAPTURE_ID);
+        assertThat(session.getPausedAt()).isNull();
+        assertThat(publishedSessionEvents()).isEmpty();
+    }
+
+    @Test
+    void disconnectingBeyondTheGracePeriodClearsTheCaptureOwner() {
+        GameSession session = session(DjMode.ROTATING);
+        Player active = player(session, 1L, 0, AudioCheckStatus.OK);
+        Player dj = player(session, 2L, 1, AudioCheckStatus.OK);
+        dj.setAudioCaptureId(FIRST_CAPTURE_ID);
+        round(session, active, dj);
+
+        when(playerRepository.findById(dj.getId())).thenReturn(Optional.of(dj));
+
+        ArgumentCaptor<Runnable> scheduledEffect = ArgumentCaptor.forClass(Runnable.class);
+        gameSessionService.disconnectPlayer(SESSION_ID, dj.getUser().getId());
+        verify(gameSessionScheduler).scheduleAfter(eq(GameSessionService.DJ_DISCONNECT_GRACE), scheduledEffect.capture());
+        scheduledEffect.getValue().run();
+
+        assertThat(dj.getAudioStatus()).isEqualTo(AudioCheckStatus.NOT_SHARED);
+        assertThat(dj.getAudioCaptureId()).isNull();
+    }
     @Test
     void aSessionStartCarriesOverPassedShares() {
         Group group = new Group();
@@ -440,7 +533,9 @@ class GameSessionAudioPauseTest {
         group.setDjMode(DjMode.ROTATING);
         group.setWinConditionCardCount(WIN_CONDITION_CARD_COUNT);
         Member passed = member(group, 1L, AudioCheckStatus.OK);
-        member(group, 2L, AudioCheckStatus.TESTING);
+        passed.setAudioCaptureId(FIRST_CAPTURE_ID);
+        Member untested = member(group, 2L, AudioCheckStatus.TESTING);
+        untested.setAudioCaptureId(SECOND_CAPTURE_ID);
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         List<Long> songIds = new ArrayList<>();
         for (long songId = FIRST_SONG_ID; songId < FIRST_SONG_ID + STARTABLE_SONG_COUNT; songId++) {
@@ -463,6 +558,7 @@ class GameSessionAudioPauseTest {
         GameSession started = gameSessionService.startSession(GROUP_ID);
 
         assertThat(started.getPlayers()).extracting(Player::getAudioStatus).containsExactly(AudioCheckStatus.OK, null);
+        assertThat(started.getPlayers()).extracting(Player::getAudioCaptureId).containsExactly(FIRST_CAPTURE_ID, null);
         assertThat(started.getPlayers().getFirst().getUser()).isEqualTo(passed.getUser());
         assertThat(group.getStagedSongIds()).isEmpty();
     }

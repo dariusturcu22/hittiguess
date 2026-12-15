@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { startSongCapture, stopSongCapture } from "./song-capture";
+import { getSongCaptureId, startSongCapture, stopSongCapture } from "./song-capture";
 
 vi.mock("@/lib/audio-share-outcome", () => ({ recordAudioShareOutcome: vi.fn() }));
 
@@ -38,5 +38,22 @@ describe("startSongCapture", () => {
     expect(getDisplayMedia).toHaveBeenCalledWith(
       expect.objectContaining({ audio: expect.objectContaining({ restrictOwnAudio: true, echoCancellation: false }) }),
     );
+  });
+
+  it("assigns a fresh capture id when starting and clears it when stopping", async () => {
+    stubDisplayMedia();
+    expect(getSongCaptureId()).toBeNull();
+
+    await startSongCapture();
+    const firstCaptureId = getSongCaptureId();
+    expect(firstCaptureId).toBeTruthy();
+
+    stopSongCapture();
+    expect(getSongCaptureId()).toBeNull();
+
+    await startSongCapture();
+    const secondCaptureId = getSongCaptureId();
+    expect(secondCaptureId).toBeTruthy();
+    expect(secondCaptureId).not.toBe(firstCaptureId);
   });
 });

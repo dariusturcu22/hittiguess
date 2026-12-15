@@ -41,7 +41,7 @@ export function AudioCheckRoute({ groupId }: { groupId: number }) {
 // Wait for group and user so a previously passed share is recognized on first render.
 function AudioCheckForMember({ groupId, group, currentUserId }: { groupId: number; group: GroupDetailDTO; currentUserId: number | undefined }) {
   const queryClient = useQueryClient();
-  const { mutate: reportAudioCheckStatus } = useReportAudioCheckStatus();
+  const { mutateAsync: reportAudioCheckStatusAsync } = useReportAudioCheckStatus();
   const startGame = useStartGameAfterAudioCheck();
   const switchToFixedDj = useSwitchToFixedDj();
   const cancelAudioCheck = useCancelAudioCheck();
@@ -55,13 +55,15 @@ function AudioCheckForMember({ groupId, group, currentUserId }: { groupId: numbe
     queryClient.setQueryData(getGetGroupQueryKey(groupId), updatedGroup);
   }, [groupId, queryClient]);
 
-  const reportStatus = useCallback((status: ReportableAudioShareStatus) => {
-    reportAudioCheckStatus({ groupId, data: { status } }, { onSuccess: applyGroup });
-  }, [applyGroup, groupId, reportAudioCheckStatus]);
+  const reportStatus = useCallback((status: ReportableAudioShareStatus, captureId?: string) => {
+    const data = captureId ? { status, captureId } : { status };
+    return reportAudioCheckStatusAsync({ groupId, data }).then(applyGroup);
+  }, [applyGroup, groupId, reportAudioCheckStatusAsync]);
 
   const shareTest = useAudioShareTest({
     isActive: isRequired && currentStatus !== CANNOT_SHARE_STATUS,
     isAlreadyPassed: currentStatus === OK_STATUS,
+    serverStatus: currentStatus,
     onStatus: reportStatus,
   });
 

@@ -14,13 +14,16 @@ const SERVER_AHEAD_MILLISECONDS = 30_000;
 const PHASE_LENGTH_MILLISECONDS = 10_000;
 const ELAPSED_MILLISECONDS = 3_000;
 const REMAINING_SECONDS_AFTER_ELAPSING = 7;
+const CAPTURE_ID = "capture-tab-one";
 const playSound = vi.fn();
 const reportAudioStatusSpy = vi.fn();
 let capturedStream: MediaStream | null = null;
+let capturedId: string | null = null;
 const captureListeners = new Set<() => void>();
 
 vi.mock("@/lib/song-capture", () => ({
   getSongCaptureStream: () => capturedStream,
+  getSongCaptureId: () => capturedId,
   subscribeSongCapture: (listener: () => void) => {
     captureListeners.add(listener);
     return () => {
@@ -51,7 +54,9 @@ beforeEach(() => {
   playSound.mockClear();
   reportAudioStatusSpy.mockClear();
   capturedStream = null;
+  capturedId = null;
   captureListeners.clear();
+  vi.unstubAllGlobals();
   pathname = "/playlists";
   session = { currentRound: { id: ROUND_ID, roundNumber: 2, activePlayerId: OWN_PLAYER_ID, status: "AWAITING_PLACEMENT" }, players: [{ id: OWN_PLAYER_ID, userId: CURRENT_USER_ID, displayName: "Sam", tokenCount: 3 }] };
 });
@@ -128,8 +133,9 @@ describe("ActiveSessionWidget", () => {
     expect(phaseDeadline(undefined)).toBeUndefined();
   });
 
-  it("reports not shared when audio share stops while the player is away from the session", () => {
+  it("reports not shared with captureId when audio share stops while the player is away from the session", () => {
     capturedStream = {} as MediaStream;
+    capturedId = CAPTURE_ID;
     session = {
       status: "IN_PROGRESS",
       audioRequiredPlayerIds: [OWN_PLAYER_ID],
@@ -140,13 +146,103 @@ describe("ActiveSessionWidget", () => {
 
     act(() => {
       capturedStream = null;
+      capturedId = null;
       captureListeners.forEach((listener) => listener());
     });
 
     expect(reportAudioStatusSpy).toHaveBeenCalledWith({
       sessionId: SESSION_ID,
-      data: { status: "NOT_SHARED" },
+      data: { status: "NOT_SHARED", captureId: CAPTURE_ID },
     });
+  });
+
+  it("reports nothing from a second tab away from the session when that tab never held capture", () => {
+    capturedStream = null;
+    capturedId = null;
+    session = {
+      status: "IN_PROGRESS",
+      audioRequiredPlayerIds: [OWN_PLAYER_ID],
+      players: [{ id: OWN_PLAYER_ID, userId: CURRENT_USER_ID, audioStatus: "OK" }],
+    };
+    render(<ActiveSessionWidget />);
+
+    expect(reportAudioStatusSpy).not.toHaveBeenCalled();
+  });
+
+  it("does not report not shared again when another tab later brings audioStatus back to OK", () => {
+    capturedStream = {} as MediaStream;
+    capturedId = CAPTURE_ID;
+    session = {
+      status: "IN_PROGRESS",
+      audioRequiredPlayerIds: [OWN_PLAYER_ID],
+      players: [{ id: OWN_PLAYER_ID, userId: CURRENT_USER_ID, audioStatus: "OK" }],
+    };
+    const view = render(<ActiveSessionWidget />);
+
+    act(() => {
+      capturedStream = null;
+      capturedId = null;
+      captureListeners.forEach((listener) => listener());
+    });
+    expect(reportAudioStatusSpy).toHaveBeenCalledTimes(1);
+
+    session = {
+      status: "IN_PROGRESS",
+      audioRequiredPlayerIds: [OWN_PLAYER_ID],
+      players: [{ id: OWN_PLAYER_ID, userId: CURRENT_USER_ID, audioStatus: "NOT_SHARED" }],
+    };
+    view.rerender(<ActiveSessionWidget />);
+
+    session = {
+      status: "IN_PROGRESS",
+      audioRequiredPlayerIds: [OWN_PLAYER_ID],
+      players: [{ id: OWN_PLAYER_ID, userId: CURRENT_USER_ID, audioStatus: "OK" }],
+    };
+    view.rerender(<ActiveSessionWidget />);
+
+    expect(reportAudioStatusSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a keepalive NOT_SHARED request on pagehide when capturing and sends nothing when not capturing", () => {
+    const fetchSpy = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    document.cookie = "XSRF-TOKEN=csrf-secret-value";
+
+    session = {
+      status: "IN_PROGRESS",
+      audioRequiredPlayerIds: [OWN_PLAYER_ID],
+      players: [{ id: OWN_PLAYER_ID, userId: CURRENT_USER_ID, audioStatus: "OK" }],
+    };
+    const view = render(<ActiveSessionWidget />);
+
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide"));
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    act(() => {
+      capturedStream = {} as MediaStream;
+      capturedId = CAPTURE_ID;
+      captureListeners.forEach((listener) => listener());
+    });
+    view.rerender(<ActiveSessionWidget />);
+
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide"));
+    });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      `http://localhost:8080/api/sessions/${SESSION_ID}/audio-status`,
+      expect.objectContaining({
+        method: "POST",
+        keepalive: true,
+        credentials: "include",
+        headers: expect.objectContaining({
+          "Content-Type": "application/json",
+          "X-XSRF-TOKEN": "csrf-secret-value",
+        }),
+        body: JSON.stringify({ status: "NOT_SHARED", captureId: CAPTURE_ID }),
+      }),
+    );
   });
 
   it("does not report stopped share from the shell when on the session page", () => {

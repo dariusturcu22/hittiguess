@@ -52,6 +52,9 @@ public class Member {
     @Column(name = "audio_check_status", nullable = false)
     private AudioCheckStatus audioCheckStatus = AudioCheckStatus.NOT_SHARED;
 
+    @Column(name = "audio_capture_id", length = AudioCheckStatusRequest.MAX_CAPTURE_ID_LENGTH)
+    private String audioCaptureId;
+
     public AudioCheckStatus effectiveAudioCheckStatus() {
         return canShareAudio ? audioCheckStatus : AudioCheckStatus.CANNOT_SHARE;
     }
