@@ -39,7 +39,6 @@ import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.service.PlacementPreviewGate;
 import org.dariusturcu.backend.service.GameSongList;
-import org.dariusturcu.backend.service.GameSessionStartListener;
 import org.dariusturcu.backend.service.GroupService;
 import org.dariusturcu.backend.service.PlaylistAccessService;
 import org.dariusturcu.backend.service.PlaylistExpansionService;
@@ -64,6 +63,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.web.client.RestClient;
 import org.springframework.security.access.AccessDeniedException;
@@ -96,6 +96,7 @@ class GameSessionLinkOutIntegrationTest {
     private static final String DISTINCT_YOUTUBE_ID = "dQw4w9WgXcQ";
 
     @Configuration
+    @Import(SessionFlowTestConfig.class)
     @EnableAutoConfiguration(exclude = OAuth2ClientAutoConfiguration.class)
     @EntityScan("org.dariusturcu.backend.model")
     @EnableJpaRepositories(basePackageClasses = GroupRepository.class)
@@ -130,12 +131,6 @@ class GameSessionLinkOutIntegrationTest {
             return new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build());
         }
 
-        @Bean
-        GroupService groupService(GroupRepository groupRepository, MemberRepository memberRepository, GameSessionRepository gameSessionRepository,
-                                   PlaylistRepository playlistRepository, GroupMapper groupMapper,
-                                   ApplicationEventPublisher eventPublisher, PlaylistAccessService playlistAccessService) {
-            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator());
-        }
 
         @Bean
         DifficultyTunedSongSelector difficultySelector(SongRepository songRepository, RoundRepository roundRepository) {
@@ -149,31 +144,8 @@ class GameSessionLinkOutIntegrationTest {
             return new PlaylistExpansionService(RestClient.create());
         }
 
-        @Bean
-        GameSessionService gameSessionService(
-                GameSessionRepository gameSessionRepository, PlayerRepository playerRepository,
-                RoundRepository roundRepository, GuessRepository guessRepository, BetRepository betRepository,
-                GroupRepository groupRepository, SongRepository songRepository, PlaylistRepository playlistRepository,
-                GroupService groupService, PlaylistAccessService playlistAccessService,
-                PlaylistExpansionService playlistExpansionService, DifficultyTunedSongSelector difficultySelector,
-                SessionMapper sessionMapper, SessionResultsStore resultsStore,
-                ApplicationEventPublisher eventPublisher,
-                PlacementPreviewGate placementPreviewGate) {
-            return new GameSessionService(gameSessionRepository, playerRepository, roundRepository, guessRepository,
-                    betRepository, groupRepository, songRepository, playlistRepository, groupService,
-                    playlistAccessService, playlistExpansionService, difficultySelector, sessionMapper,
-                    resultsStore, eventPublisher, new GameSongList(), placementPreviewGate, AdmissionGuards.unlimited(gameSessionRepository));
-        }
 
-        @Bean
-        PlacementPreviewGate placementPreviewGate() {
-            return new PlacementPreviewGate();
-        }
 
-        @Bean
-        GameSessionStartListener gameSessionStartListener(GameSessionService gameSessionService) {
-            return new GameSessionStartListener(gameSessionService);
-        }
     }
 
     @Container

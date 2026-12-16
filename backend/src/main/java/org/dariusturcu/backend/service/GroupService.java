@@ -49,7 +49,6 @@ public class GroupService {
 
     private static final String NOT_A_MEMBER_MESSAGE = "You are not a member of this group";
     private static final Duration PRE_SESSION_WINDOW = Duration.ofMinutes(30);
-    private static final Duration BETWEEN_SESSION_WINDOW = Duration.ofMinutes(30);
     private static final Duration VOICE_DISCONNECT_GRACE = Duration.ofMinutes(2);
 
     static final int MAX_JOIN_CODE_ATTEMPTS_PER_WINDOW = 10;
@@ -70,6 +69,8 @@ public class GroupService {
     private final PlaylistAccessService playlistAccessService;
     private final GameSessionAdmissionGuard admissionGuard;
     private final InviteCodeGenerator inviteCodeGenerator;
+    private final GroupSessionStateService groupSessionStateService;
+    private final SessionStartService sessionStartService;
 
     public GroupService(GroupRepository groupRepository,
                         MemberRepository memberRepository,
@@ -79,7 +80,9 @@ public class GroupService {
                         ApplicationEventPublisher eventPublisher,
                         PlaylistAccessService playlistAccessService,
                         GameSessionAdmissionGuard admissionGuard,
-                        InviteCodeGenerator inviteCodeGenerator) {
+                        InviteCodeGenerator inviteCodeGenerator,
+                        GroupSessionStateService groupSessionStateService,
+                        SessionStartService sessionStartService) {
         this.groupRepository = groupRepository;
         this.memberRepository = memberRepository;
         this.gameSessionRepository = gameSessionRepository;
@@ -89,6 +92,8 @@ public class GroupService {
         this.playlistAccessService = playlistAccessService;
         this.admissionGuard = admissionGuard;
         this.inviteCodeGenerator = inviteCodeGenerator;
+        this.groupSessionStateService = groupSessionStateService;
+        this.sessionStartService = sessionStartService;
     }
 
     // Join codes are short enough to guess, so each user gets a few tries per window.
@@ -288,18 +293,7 @@ public class GroupService {
     }
 
     public GroupDetailDTO beginAudioCheck(Long groupId) {
-        admissionGuard.requireAdmissionCapacity();
-        Group group = groupRepository.findByIdForUpdate(groupId)
-                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
-        if (group.getStatus() != GroupStatus.OPEN) {
-            throw new ConflictException("This group is already checking audio or playing");
-        }
-        requireAdmin(group, SecurityUtils.getCurrentUser());
-
-        group.setStatus(GroupStatus.AUDIO_CHECK);
-        group.setExpiresAt(Instant.now().plus(PRE_SESSION_WINDOW));
-        resetAudioCheckStatuses(group);
-        return saveAndBroadcast(group, GroupEventType.AUDIO_CHECK_STARTED);
+        return groupSessionStateService.beginAudioCheck(groupId);
     }
 
     public GroupDetailDTO reportAudioCheckStatus(Long groupId, AudioCheckStatus status) {
@@ -403,6 +397,7 @@ public class GroupService {
         Group savedGroup = groupRepository.save(group);
         GroupDetailDTO result = groupMapper.toDetailDTO(savedGroup);
         eventPublisher.publishEvent(new GroupBroadcastEvent(GroupEventType.GAME_SESSION_STARTED, result));
+        sessionStartService.startSession(groupId);
         return result;
     }
 
@@ -421,14 +416,7 @@ public class GroupService {
     }
 
     public GroupDetailDTO recordGameSessionEnded(Long groupId) {
-        Group group = findGroup(groupId);
-        group.setStatus(GroupStatus.OPEN);
-        group.setExpiresAt(Instant.now().plus(BETWEEN_SESSION_WINDOW));
-
-        Group savedGroup = groupRepository.save(group);
-        GroupDetailDTO result = groupMapper.toDetailDTO(savedGroup, null);
-        eventPublisher.publishEvent(new GroupBroadcastEvent(GroupEventType.GAME_SESSION_ENDED, result));
-        return result;
+        return groupSessionStateService.recordGameSessionEnded(groupId);
     }
 
     public void leaveGroup(Long groupId) {

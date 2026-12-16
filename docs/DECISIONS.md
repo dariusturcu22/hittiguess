@@ -1963,3 +1963,11 @@ Why: the largest real inbound message is a WebRTC offer of about 1.5 KiB, and th
 Decision: when the active player is disconnected at turn start or mid-turn, the turn skips after 90 seconds and the player stays in the session, not marked `Left`. An explicit leave marks the player `Left`. A placement locked before an explicit leave still resolves and scores normally; leave does not clear a locked placement. A connected player who lets the 3-minute deadline pass skips the turn without leaving, as before.
 
 Why: a sleeping phone must not remove a player for the rest of the game, and a placement already locked in is part of the current round.
+
+---
+
+## 2026-12-16 | Focused session services behind a play-mode policy (A-M9)
+
+Decision: `GameSessionService` becomes a thin facade over `SessionStartService`, `GameSessionRoundEngine`, `SessionLifecycleService`, `SessionPresenceService`, `SessionAudioPauseService`, `SessionGuessService`, `GameSessionQueryService`, and `PlacementPreviewService`. `GameSessionStore` holds the shared lock, lookup, and broadcast helpers. `PlayModePolicy` decides required audio shares and audio pauses, and `RemotePlayModePolicy` keeps the `SessionAudioRules` behavior. `GroupService` starts sessions through `SessionStartService` and delegates group audio-check state to `GroupSessionStateService`. `GameSessionStartListener`, the `@Lazy` self reference, and `GameSessionService.cancelAudioCheck` are removed. No schema or behavior change.
+
+Why: the single service held every session transition and needed a listener and a lazy self reference to close a dependency cycle. Focused services separate start, rounds, lifecycle, presence, audio pause, and guessing so room play can supply another play-mode policy and each module has direct unit tests.

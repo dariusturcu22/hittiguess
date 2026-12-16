@@ -71,6 +71,8 @@ class GroupServiceTest {
     private ApplicationEventPublisher eventPublisher;
     @Mock
     private PlaylistAccessService playlistAccessService;
+    @Mock
+    private SessionStartService sessionStartService;
 
     private GroupMapper groupMapper;
 
@@ -94,7 +96,11 @@ class GroupServiceTest {
         otherUser.setRole(Role.USER);
 
         groupMapper = new GroupMapper(new PlaylistMapper(null, null));
-        groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator());
+        GroupSessionStateService groupSessionStateService = new GroupSessionStateService(
+                groupRepository, groupMapper, eventPublisher, AdmissionGuards.unlimited(gameSessionRepository));
+        groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
+                groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository),
+                new InviteCodeGenerator(), groupSessionStateService, sessionStartService);
 
         lenient().when(groupRepository.save(any(Group.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(memberRepository.save(any(Member.class))).thenAnswer(invocation -> invocation.getArgument(0));

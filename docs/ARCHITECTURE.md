@@ -176,6 +176,8 @@ Group
 
 A game session holds round-by-round gameplay, started by the group admin. Temporary gameplay rows are purged when the session ends. Compact participant-only history saves first, and the latest normal result per group stays available for export. `game.session.max-active-games` (default 50) limits concurrent sessions in the single-replica container; starting above that limit returns HTTP 503 Service Unavailable.
 
+`GameSessionService` is the session facade for controllers and the deadline dispatcher. It delegates to focused services: `SessionStartService` for audio check, pool selection, and round one; `GameSessionRoundEngine` for round creation, placement, betting, reveal, scoring, and rotation; `SessionLifecycleService` for completion, abandonment, and recovery; `SessionPresenceService` for socket presence and leave; `SessionAudioPauseService` for audio shares and pause state; `SessionGuessService` for title and artist guesses; `GameSessionQueryService` for reads and link-out; and `PlacementPreviewService` for live drag previews. `GameSessionStore` owns shared session row locking, lookups, and broadcast publication. `PlayModePolicy` decides which audio shares matter and when audio state pauses play. `RemotePlayModePolicy` keeps the current `SessionAudioRules` behavior, and room play can supply another implementation. `GroupService` calls `SessionStartService` to start the session and delegates group audio-check state changes to `GroupSessionStateService`, which removes the listener cycle.
+
 ```
 GameSession
   ├── id, groupId, status, difficultyTier, currentRoundNumber, currentGameRoundNumber
