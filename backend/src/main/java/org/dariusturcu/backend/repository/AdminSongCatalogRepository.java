@@ -3,6 +3,7 @@ package org.dariusturcu.backend.repository;
 import org.dariusturcu.backend.model.song.CatalogSongStatus;
 import org.dariusturcu.backend.model.song.PendingImportOrigin;
 import org.dariusturcu.backend.model.song.RecheckCandidateDTO;
+import org.dariusturcu.backend.model.song.RecheckMonthDTO;
 import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.dariusturcu.backend.pipeline.PipelineJobFailures;
@@ -175,22 +176,57 @@ public class AdminSongCatalogRepository {
              FROM pipeline_runs run WHERE run.status <> 'CANCELLED')
             """;
 
+    public static final String RECHECKABLE_SONG = "song.youtube_id IS NOT NULL AND song.youtube_id <> ''";
+    public static final String SONG_IN_ACTIVE_GAME = """
+            (EXISTS (SELECT FROM rounds WHERE rounds.song_id = song.id)
+                OR EXISTS (SELECT FROM player_cards WHERE player_cards.song_id = song.id)
+                OR EXISTS (SELECT FROM game_session_song_queue queue WHERE queue.song_id = song.id))""";
+    private static final String LAST_CHECKED_AT = """
+            COALESCE((SELECT max(run.finished_at) FROM pipeline_runs run
+                WHERE run.youtube_id = song.youtube_id AND run.status = 'DONE'), song.created_at)""";
+    private static final String UNKNOWN_MONTH = "unknown";
+    /** The UTC month a song was last checked in, as yyyy-MM. */
+    public static final String RECHECK_MONTH =
+            "COALESCE(to_char((" + LAST_CHECKED_AT + ") AT TIME ZONE 'UTC', 'YYYY-MM'), '" + UNKNOWN_MONTH + "')";
+
+    private static final String RECHECK_MONTHS_QUERY = """
+            SELECT candidate.month, count(*) AS song_count,
+                count(*) FILTER (WHERE candidate.in_active_game) AS locked_count
+            FROM (SELECT %s AS month, %s AS in_active_game FROM songs song WHERE %s) candidate
+            GROUP BY candidate.month
+            ORDER BY NULLIF(candidate.month, '%s') DESC NULLS LAST
+            """.formatted(RECHECK_MONTH, SONG_IN_ACTIVE_GAME, RECHECKABLE_SONG, UNKNOWN_MONTH);
+
     private static final String RECHECK_CANDIDATES_QUERY = """
             SELECT song.id, song.title, NULLIF(song.release_year, 0) AS release_year, song.verification_status,
-                (EXISTS (SELECT FROM rounds WHERE rounds.song_id = song.id)
-                    OR EXISTS (SELECT FROM player_cards WHERE player_cards.song_id = song.id)
-                    OR EXISTS (SELECT FROM game_session_song_queue queue WHERE queue.song_id = song.id)) AS in_active_game,
-                COALESCE((SELECT max(run.finished_at) FROM pipeline_runs run
-                    WHERE run.youtube_id = song.youtube_id AND run.status = 'DONE'), song.created_at) AS last_checked_at,
+                %s AS in_active_game,
+                %s AS last_checked_at,
                 ARRAY(SELECT artist.name FROM song_artists artist
                     WHERE artist.song_id = song.id ORDER BY artist.display_order) AS artist_names
             FROM songs song
-            WHERE song.youtube_id IS NOT NULL AND song.youtube_id <> ''
+            WHERE %s AND %s = ?
             ORDER BY last_checked_at DESC NULLS LAST, song.id DESC
-            """;
+            LIMIT ? OFFSET ?
+            """.formatted(SONG_IN_ACTIVE_GAME, LAST_CHECKED_AT, RECHECKABLE_SONG, RECHECK_MONTH);
 
-    /** Every song with a YouTube ID, newest last check first, for choosing songs to recheck. */
-    public List<RecheckCandidateDTO> findRecheckCandidates() {
+    private static final String COUNT_RECHECK_CANDIDATES_QUERY =
+            "SELECT count(*) FROM songs song WHERE %s AND %s = ?".formatted(RECHECKABLE_SONG, RECHECK_MONTH);
+
+    /** Months that hold songs to recheck, newest first, the undated songs last. */
+    public List<RecheckMonthDTO> findRecheckMonths() {
+        return core.query(RECHECK_MONTHS_QUERY, (resultSet, rowNumber) -> new RecheckMonthDTO(
+                resultSet.getString("month"),
+                resultSet.getLong("song_count"),
+                resultSet.getLong("locked_count")));
+    }
+
+    public long countRecheckCandidates(String month) {
+        Long count = core.queryForObject(COUNT_RECHECK_CANDIDATES_QUERY, Long.class, month);
+        return count == null ? 0L : count;
+    }
+
+    /** One page of a month's songs with a YouTube ID, newest last check first. */
+    public List<RecheckCandidateDTO> findRecheckCandidates(String month, int pageSize, long offset) {
         return core.query(RECHECK_CANDIDATES_QUERY, (resultSet, rowNumber) -> {
             OffsetDateTime lastCheckedAt = resultSet.getObject("last_checked_at", OffsetDateTime.class);
             return new RecheckCandidateDTO(
@@ -201,7 +237,7 @@ public class AdminSongCatalogRepository {
                     VerificationStatus.valueOf(resultSet.getString("verification_status")),
                     resultSet.getBoolean("in_active_game"),
                     lastCheckedAt == null ? null : lastCheckedAt.toInstant());
-        });
+        }, month, pageSize, offset);
     }
 
     public AdminSongCatalogRepository(@Qualifier("coreJdbcTemplate") JdbcTemplate core) {

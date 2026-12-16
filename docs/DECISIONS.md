@@ -1898,3 +1898,10 @@ Decision: migration `V65` indexes `players(session_id)`, `player_cards(player_id
 
 Why: session reads query all three tables, and no primary key or unique constraint covered those columns. A floating tag can change the image between two builds of one commit. The index digest keeps both amd64 and arm64 builds working.
 
+---
+
+## 2026-12-16 | Paged playlist songs and recheck candidates (A-M8 follow-up)
+
+Decision: `GET /api/playlists/{playlistId}/songs` returns one page and searches title and artist in the database. The playlist detail takes `includeSongs=false`, which the web app sends, and then carries the song count, cover previews, and review facts without the songs. The default keeps the full list for other callers. The recheck page reads month totals first and each month's songs page by page. A selection is sent as whole months, single song IDs, and excluded song IDs, and the server resolves it.
+
+Why: both screens loaded every row to show the first few. A filter covers rows the browser never loaded and stays under the request size limits, which a list of IDs for the whole catalog does not.

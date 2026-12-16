@@ -22,7 +22,7 @@ Authenticated. Combines membership playlists and saved public playlists without 
 
 ### Playlist detail (`/playlists/[playlistId]`)
 
-Authenticated and playlist-access-gated. Shows name, description, song count, owner, creation date, invite controls, songs, and member circles that open a popup. Editing belongs to the dedicated Edit playlist route. Add song opens a menu with individual song entry and Import playlist (YouTube and accessible-playlist sources). Each song displays artist names, title, release year, and official YouTube video duration. Legacy creation dates and missing or expired durations show unavailable text. Empty, loaded, importing, attention-needed, and no-search-results states stay distinct.
+Authenticated and playlist-access-gated. Shows name, description, song count, owner, creation date, invite controls, songs, and member circles that open a popup. Editing belongs to the dedicated Edit playlist route. Add song opens a menu with individual song entry and Import playlist (YouTube and accessible-playlist sources). Songs arrive 50 at a time, and Load more songs appends the next page. The server searches title and artist across the whole playlist. The song count, cover, export, and review notice cover every song. Each song displays artist names, title, release year, and official YouTube video duration. Legacy creation dates and missing or expired durations show unavailable text. Empty, loaded, importing, attention-needed, and no-search-results states stay distinct.
 
 ### Song detail (`/playlists/[playlistId]/songs/[songId]`)
 
@@ -126,6 +126,10 @@ Shows every song plus queued or failed admin seeds that have no song yet, newest
 Under the Proposed year filter, each row has a checkbox and the header has a select-all checkbox for the page. Accept selected and Dismiss selected ask for confirmation with the selected count, then display a toast reporting accepted/dismissed count and skipped count with skipped song IDs. Selection clears when the page, filter, or search changes.
 
 The detail drawer shows metadata, per-source findings and earliest years from the latest run, the structured review reason when available, stored values in an expandable section, and queue history. Source sections are omitted without a run. Re-run pipeline, Set year, Set status, and Delete each require confirmation. Invalid years stay in the dialog with feedback; server errors keep confirmations open. Deleting removes playlist links and unfinished work, closes the drawer, and refreshes catalog data. Songs referenced by game rows cannot be deleted. The close control receives focus, Escape closes the drawer outside a confirmation, and focus returns to the previous control.
+
+### Recheck songs (`/admin/songs/recheck`)
+
+Lists songs by the month they were last checked, newest first. Only the newest month starts expanded. An expanded month loads 50 songs at a time, and Load more songs appends the next page. Month headers show how many songs are selected and how many an active game uses. Select all and a month checkbox cover every matching song, loaded or not. Songs in an active game cannot be selected. Recheck asks for confirmation with the selected count.
 
 ### Report review queue
 

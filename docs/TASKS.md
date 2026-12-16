@@ -146,7 +146,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Stop loading and rewriting whole lists (A-M8). Use count queries, paginate public playlists and long lists, keep the session song queue as fixed rows with an index, turn on JDBC batching, and make the export and TURN endpoints lighter
   - Where: core `model/session/GameSession`, `model/mapper/PlaylistMapper`, `service/PlaylistService`, the Explore page.
   - Tests: pagination tests, and a query count test for one turn with a 500 song pool.
-- [ ] Page the remaining long lists: the songs of a playlist detail, and the admin recheck candidates.
+- [x] Page the remaining long lists: the songs of a playlist detail, and the admin recheck candidates.
   - Where: core `controller/PlaylistController`, `repository/AdminSongCatalogRepository`, the playlist detail page, `admin/songs/recheck`.
   - Tests: pagination tests for both endpoints, and frontend tests for search, sort, and select all across pages.
 - [x] Fix audit security finding S-L1, S-L2, S-L3 and S-L6, details in the local report

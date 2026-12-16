@@ -5,10 +5,12 @@ import org.dariusturcu.backend.model.playlist.PlaylistDetailDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistInvitePreviewDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMemberDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMembership;
+import org.dariusturcu.backend.model.playlist.PlaylistReviewFacts;
 import org.dariusturcu.backend.model.playlist.PlaylistSongCount;
 import org.dariusturcu.backend.model.playlist.PlaylistSummaryDTO;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistSummaryDTO;
 import org.dariusturcu.backend.model.playlist.UpdatePlaylistRequest;
+import org.dariusturcu.backend.model.song.SongDTO;
 import org.dariusturcu.backend.model.user.UserSummaryDTO;
 
 import org.dariusturcu.backend.repository.PlaylistRepository;
@@ -77,49 +79,67 @@ public class PlaylistMapper {
         );
     }
 
+    // The song list is null when the caller reads songs page by page; the other song facts then come from queries.
+    private record SongFacts(int songCount, List<SongDTO> songs, List<String> previewYoutubeIds,
+                             int needsReviewCount, Long firstNeedsReviewSongId) {
+    }
+
+    private SongFacts songFacts(Playlist playlist, boolean includeSongs) {
+        if (!includeSongs) {
+            CardFacts facts = cardFacts(List.of(playlist));
+            PlaylistReviewFacts review = playlistRepository.findReviewFacts(playlist.getId());
+            return new SongFacts(facts.songCount(playlist), null, facts.previews(playlist),
+                    Math.toIntExact(review.needsReviewCount()), review.firstSongId());
+        }
+        List<SongDTO> songs = playlist.getSongs().stream()
+                .map(songMapper::toDTO)
+                .toList();
+        List<String> previewYoutubeIds = songs.stream()
+                .map(SongDTO::youtubeId)
+                .limit(COVER_PREVIEW_SONG_COUNT)
+                .toList();
+        List<Long> needsReviewSongIds = songs.stream()
+                .filter(SongDTO::needsUserAttention)
+                .map(SongDTO::id)
+                .toList();
+        return new SongFacts(playlist.getSongCount(), songs, previewYoutubeIds, needsReviewSongIds.size(),
+                needsReviewSongIds.stream().findFirst().orElse(null));
+    }
+
     public PlaylistDetailDTO toDetailDTO(Playlist playlist) {
-        Long ownerId = playlist.getOwner().getId();
-        return new PlaylistDetailDTO(
-                playlist.getId(),
-                playlist.getName(),
-                playlist.getColor(),
-                playlist.getDescription(),
-                playlist.getInviteCode(),
-                playlist.getSongCount(),
-                playlist.getSongs().stream()
-                        .map(songMapper::toDTO)
-                        .toList(),
-                ownerId,
-                playlist.getMemberships().stream()
-                        .map(membership -> toMemberDTO(membership, membership.getUser().getId().equals(ownerId)))
-                        .collect(Collectors.toSet()),
-                playlist.isPublic(),
-                playlist.getCreatedAt()
-        );
+        return toDetailDTO(playlist, true, true);
     }
 
     public PlaylistDetailDTO toDetailDTOForViewer(Playlist playlist, Long viewerId) {
-        Long ownerId = playlist.getOwner().getId();
-        boolean viewerIsMember = ownerId.equals(viewerId)
+        return toDetailDTOForViewer(playlist, viewerId, true);
+    }
+
+    public PlaylistDetailDTO toDetailDTOForViewer(Playlist playlist, Long viewerId, boolean includeSongs) {
+        boolean viewerIsMember = playlist.getOwner().getId().equals(viewerId)
                 || playlist.getMemberships().stream()
                         .anyMatch(membership -> membership.getUser().getId().equals(viewerId));
-        if (viewerIsMember) {
-            return toDetailDTO(playlist);
-        }
+        return toDetailDTO(playlist, viewerIsMember, includeSongs);
+    }
+
+    // A viewer outside the playlist gets no invite code and sees only the owner among the members.
+    private PlaylistDetailDTO toDetailDTO(Playlist playlist, boolean viewerIsMember, boolean includeSongs) {
+        Long ownerId = playlist.getOwner().getId();
+        SongFacts facts = songFacts(playlist, includeSongs);
         return new PlaylistDetailDTO(
                 playlist.getId(),
                 playlist.getName(),
                 playlist.getColor(),
                 playlist.getDescription(),
-                null,
-                playlist.getSongCount(),
-                playlist.getSongs().stream()
-                        .map(songMapper::toDTO)
-                        .toList(),
+                viewerIsMember ? playlist.getInviteCode() : null,
+                facts.songCount(),
+                facts.songs(),
+                facts.previewYoutubeIds(),
+                facts.needsReviewCount(),
+                facts.firstNeedsReviewSongId(),
                 ownerId,
                 playlist.getMemberships().stream()
-                        .filter(membership -> membership.getUser().getId().equals(ownerId))
-                        .map(membership -> toMemberDTO(membership, true))
+                        .filter(membership -> viewerIsMember || membership.getUser().getId().equals(ownerId))
+                        .map(membership -> toMemberDTO(membership, membership.getUser().getId().equals(ownerId)))
                         .collect(Collectors.toSet()),
                 playlist.isPublic(),
                 playlist.getCreatedAt()

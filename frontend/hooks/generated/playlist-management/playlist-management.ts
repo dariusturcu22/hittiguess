@@ -25,6 +25,9 @@ import type {
 
 import type {
   CreateSongRequest,
+  GetPlaylistParams,
+  GetPlaylistSongsParams,
+  PlaylistSongPageDTO,
   ImportFromPlaylistRequest,
   ImportFromPlaylistResultDTO,
   PlaylistDetailDTO,
@@ -590,16 +593,18 @@ export const useImportFromPlaylist = <TError = unknown,
       return useMutation(getImportFromPlaylistMutationOptions(options), queryClient);
     }
     /**
- * @summary Get playlist information
+ * @summary Get playlist information; includeSongs=false leaves the song list out
  */
 export const getPlaylist = (
     playlistId: number,
+    params?: GetPlaylistParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
 
       return customInstance<PlaylistDetailDTO>(
-      {url: `/api/playlists/${playlistId}`, method: 'GET', signal
+      {url: `/api/playlists/${playlistId}`, method: 'GET',
+        params, signal
     },
       options);
     }
@@ -607,23 +612,23 @@ export const getPlaylist = (
 
 
 
-export const getGetPlaylistQueryKey = (playlistId: number,) => {
+export const getGetPlaylistQueryKey = (playlistId: number, params?: GetPlaylistParams,) => {
     return [
-    `/api/playlists/${playlistId}`
+    `/api/playlists/${playlistId}`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetPlaylistQueryOptions = <TData = Awaited<ReturnType<typeof getPlaylist>>, TError = unknown>(playlistId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylist>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetPlaylistQueryOptions = <TData = Awaited<ReturnType<typeof getPlaylist>>, TError = unknown>(playlistId: number, params?: GetPlaylistParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylist>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetPlaylistQueryKey(playlistId);
+  const queryKey =  queryOptions?.queryKey ?? getGetPlaylistQueryKey(playlistId, params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlaylist>>> = ({ signal }) => getPlaylist(playlistId, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlaylist>>> = ({ signal }) => getPlaylist(playlistId, params, requestOptions, signal);
 
 
 
@@ -637,7 +642,7 @@ export type GetPlaylistQueryError = unknown
 
 
 export function useGetPlaylist<TData = Awaited<ReturnType<typeof getPlaylist>>, TError = unknown>(
- playlistId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylist>>, TError, TData>> & Pick<
+ playlistId: number, params: undefined | GetPlaylistParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylist>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getPlaylist>>,
           TError,
@@ -647,7 +652,7 @@ export function useGetPlaylist<TData = Awaited<ReturnType<typeof getPlaylist>>, 
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetPlaylist<TData = Awaited<ReturnType<typeof getPlaylist>>, TError = unknown>(
- playlistId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylist>>, TError, TData>> & Pick<
+ playlistId: number, params?: GetPlaylistParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylist>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getPlaylist>>,
           TError,
@@ -657,19 +662,113 @@ export function useGetPlaylist<TData = Awaited<ReturnType<typeof getPlaylist>>, 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetPlaylist<TData = Awaited<ReturnType<typeof getPlaylist>>, TError = unknown>(
- playlistId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylist>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ playlistId: number, params?: GetPlaylistParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylist>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Get playlist information
+ * @summary Get playlist information; includeSongs=false leaves the song list out
  */
 
 export function useGetPlaylist<TData = Awaited<ReturnType<typeof getPlaylist>>, TError = unknown>(
- playlistId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylist>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ playlistId: number, params?: GetPlaylistParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylist>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetPlaylistQueryOptions(playlistId,options)
+  const queryOptions = getGetPlaylistQueryOptions(playlistId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get the playlist's songs, paged in the order they entered the catalog, with a title or artist search
+ */
+export const getPlaylistSongs = (
+    playlistId: number,
+    params?: GetPlaylistSongsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PlaylistSongPageDTO>(
+      {url: `/api/playlists/${playlistId}/songs`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetPlaylistSongsQueryKey = (playlistId: number, params?: GetPlaylistSongsParams,) => {
+    return [
+    `/api/playlists/${playlistId}/songs`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPlaylistSongsQueryOptions = <TData = Awaited<ReturnType<typeof getPlaylistSongs>>, TError = unknown>(playlistId: number, params?: GetPlaylistSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylistSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlaylistSongsQueryKey(playlistId, params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlaylistSongs>>> = ({ signal }) => getPlaylistSongs(playlistId, params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlaylistSongs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlaylistSongsQueryResult = NonNullable<Awaited<ReturnType<typeof getPlaylistSongs>>>
+export type GetPlaylistSongsQueryError = unknown
+
+
+export function useGetPlaylistSongs<TData = Awaited<ReturnType<typeof getPlaylistSongs>>, TError = unknown>(
+ playlistId: number, params: undefined | GetPlaylistSongsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylistSongs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlaylistSongs>>,
+          TError,
+          Awaited<ReturnType<typeof getPlaylistSongs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlaylistSongs<TData = Awaited<ReturnType<typeof getPlaylistSongs>>, TError = unknown>(
+ playlistId: number, params?: GetPlaylistSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylistSongs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlaylistSongs>>,
+          TError,
+          Awaited<ReturnType<typeof getPlaylistSongs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlaylistSongs<TData = Awaited<ReturnType<typeof getPlaylistSongs>>, TError = unknown>(
+ playlistId: number, params?: GetPlaylistSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylistSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the playlist's songs, paged in the order they entered the catalog, with a title or artist search
+ */
+
+export function useGetPlaylistSongs<TData = Awaited<ReturnType<typeof getPlaylistSongs>>, TError = unknown>(
+ playlistId: number, params?: GetPlaylistSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlaylistSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlaylistSongsQueryOptions(playlistId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

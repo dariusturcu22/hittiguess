@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import PlaylistContent, { buildInviteMessage } from "./PlaylistContent";
 
+const SERVER_PAGE_SIZE = 2;
+
 const routerPush = vi.fn();
 const leaveMutate = vi.fn();
 const createGroupMutate = vi.fn();
@@ -17,6 +19,28 @@ let playlistMembers = [
   { userId: 12, displayName: "Sam", username: "sam", owner: false },
 ];
 let playlistSongs: Array<{ id: number; title: string; artists: Array<{ name: string }>; youtubeId: string; durationSeconds?: number }> = [];
+let needsReviewFacts: { needsReviewCount: number; firstNeedsReviewSongId?: number } = { needsReviewCount: 0 };
+// Stands in for the paged, searched song endpoint.
+const getPlaylistSongs = vi.hoisted(() => vi.fn());
+
+function serveSongPage(_playlistId: number, { page, search }: { page: number; search: string }) {
+  const query = search.toLowerCase();
+  const matches = playlistSongs.filter(
+    (song) => song.title.toLowerCase().includes(query) || song.artists.some((artist) => artist.name.toLowerCase().includes(query)),
+  );
+  const first = page * SERVER_PAGE_SIZE;
+  return Promise.resolve({
+    items: matches.slice(first, first + SERVER_PAGE_SIZE),
+    page,
+    size: SERVER_PAGE_SIZE,
+    totalElements: matches.length,
+    hasMore: first + SERVER_PAGE_SIZE < matches.length,
+  });
+}
+
+function numberedSong(id: number, title: string, artist = "Artist") {
+  return { id, title, artists: [{ name: artist }], youtubeId: `video-${id}` };
+}
 
 const playlistDetail = {
   id: 7,
@@ -57,9 +81,10 @@ vi.mock("@/components/phantom-empty-state", () => ({
 vi.mock("@/hooks/generated/playlist-management/playlist-management", () => ({
   getGetPlaylistQueryKey: (playlistId: number) => ["playlist", playlistId],
   useGetPlaylist: () => ({
-    data: { ...playlistDetail, members: playlistMembers, songs: playlistSongs, songCount: playlistSongs.length },
+    data: { ...playlistDetail, ...needsReviewFacts, members: playlistMembers, songCount: playlistSongs.length },
     isLoading: false,
   }),
+  getPlaylistSongs,
   useDeleteSong: () => ({ mutate: vi.fn() }),
 }));
 
@@ -100,9 +125,10 @@ async function renderContent() {
 describe("PlaylistContent detail states", () => {
   it("shows unavailable metadata for legacy rows", async () => {
     playlistSongs = [{ id: 31, title: "Legacy track", artists: [{ name: "Artist" }], youtubeId: "legacy-video" }];
+    getPlaylistSongs.mockImplementation(serveSongPage);
     await renderContent();
     expect(screen.getByText("Creation date unavailable")).toBeVisible();
-    expect(screen.getByLabelText("Duration: Unavailable")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Duration: Unavailable")).toBeInTheDocument();
   });
   beforeEach(async () => {
     routerPush.mockReset();
@@ -115,6 +141,9 @@ describe("PlaylistContent detail states", () => {
     const { toast } = await import("sonner");
     vi.mocked(toast.error).mockClear();
     playlistSongs = [];
+    needsReviewFacts = { needsReviewCount: 0 };
+    getPlaylistSongs.mockReset();
+    getPlaylistSongs.mockImplementation(serveSongPage);
     playlistMembers = [
       { userId: 11, displayName: "Alex", username: "alex", owner: true },
       { userId: 12, displayName: "Sam", username: "sam", owner: false },
@@ -131,6 +160,59 @@ describe("PlaylistContent detail states", () => {
 
     expect(screen.getByText("No songs yet")).toBeVisible();
     expect(screen.queryByPlaceholderText("Search songs...")).toBeNull();
+  });
+
+  it("loads further songs page by page, keeping the server order", async () => {
+    playlistSongs = [numberedSong(1, "Alpha"), numberedSong(2, "Bravo"), numberedSong(3, "Charlie")];
+    await renderContent();
+
+    expect(await screen.findByText("Bravo")).toBeVisible();
+    expect(screen.queryByText("Charlie")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Load more songs" }));
+
+    expect(await screen.findByText("Charlie")).toBeVisible();
+    expect(screen.getAllByText(/^(Alpha|Bravo|Charlie)$/).map((row) => row.textContent)).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(screen.queryByRole("button", { name: "Load more songs" })).toBeNull();
+  });
+
+  it("searches on the server, so songs on unloaded pages are found", async () => {
+    playlistSongs = [numberedSong(1, "Alpha"), numberedSong(2, "Bravo"), numberedSong(3, "Charlie", "Zeta")];
+    await renderContent();
+    await screen.findByText("Alpha");
+
+    fireEvent.change(screen.getByPlaceholderText("Search songs..."), { target: { value: "zeta" } });
+
+    expect(await screen.findByText("Charlie")).toBeVisible();
+    await waitFor(() => expect(screen.queryByText("Alpha")).toBeNull());
+    expect(getPlaylistSongs).toHaveBeenLastCalledWith(7, expect.objectContaining({ page: 0, search: "zeta" }), undefined, expect.anything());
+
+    fireEvent.change(screen.getByPlaceholderText("Search songs..."), { target: { value: "nothing" } });
+    expect(await screen.findByText("No songs match your search.")).toBeVisible();
+  });
+
+  it("links the review banner to a song that is not loaded yet", async () => {
+    playlistSongs = [numberedSong(1, "Alpha"), numberedSong(2, "Bravo"), numberedSong(3, "Charlie")];
+    needsReviewFacts = { needsReviewCount: 2, firstNeedsReviewSongId: 3 };
+    await renderContent();
+
+    expect(screen.getByText("2 songs need review.")).toBeVisible();
+    expect(screen.getByRole("link", { name: /Review now/ })).toHaveAttribute("href", "/playlists/7/songs/3");
+  });
+
+  it("offers a retry when the songs cannot be loaded", async () => {
+    playlistSongs = [numberedSong(1, "Alpha")];
+    getPlaylistSongs.mockReset();
+    getPlaylistSongs.mockRejectedValueOnce(new Error("offline")).mockImplementation(serveSongPage);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <PlaylistContent playlistId={7} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Alpha")).toBeVisible();
   });
 
   it("links pending imports to the progress page", async () => {

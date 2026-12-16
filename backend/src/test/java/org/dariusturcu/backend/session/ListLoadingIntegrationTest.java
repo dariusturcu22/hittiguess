@@ -16,6 +16,8 @@ import org.dariusturcu.backend.model.mapper.PlaylistMapper;
 import org.dariusturcu.backend.model.mapper.SessionMapper;
 import org.dariusturcu.backend.model.mapper.SongMapper;
 import org.dariusturcu.backend.model.playlist.Playlist;
+import org.dariusturcu.backend.model.playlist.PlaylistDetailDTO;
+import org.dariusturcu.backend.model.playlist.PlaylistSongPageDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMembership;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistFilter;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistPageDTO;
@@ -28,6 +30,8 @@ import org.dariusturcu.backend.model.session.RoundStatus;
 import org.dariusturcu.backend.model.song.ArtistRole;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.model.song.SongArtist;
+import org.dariusturcu.backend.model.song.SongArtistDTO;
+import org.dariusturcu.backend.model.song.SongDTO;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
@@ -75,11 +79,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -91,6 +97,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Pins how much long lists cost: one turn with a large song pool, one page of public playlists,
@@ -221,6 +228,10 @@ class ListLoadingIntegrationTest {
     @Autowired
     private PlaylistMapper playlistMapper;
     @Autowired
+    private SongMapper songMapper;
+    @Autowired
+    private PlaylistAccessService playlistAccessService;
+    @Autowired
     private UserRepository userRepository;
     @Autowired
     private SongRepository songRepository;
@@ -333,6 +344,114 @@ class ListLoadingIntegrationTest {
                 .extracting(PublicPlaylistSummaryDTO::id).containsExactly(published.getFirst().getId());
         assertThat(publicPage(playlistService, 0, marker, PublicPlaylistFilter.NOT_SAVED).totalElements())
                 .isEqualTo(PUBLIC_PLAYLIST_COUNT - 1);
+    }
+
+    @Test
+    void playlistSongsArePagedAndSearchedAcrossEveryPage() {
+        String marker = "songs" + System.nanoTime();
+        User owner = persistUser(marker + "-owner");
+        List<Song> persisted = persistSongs(marker, SMALL_POOL_SIZE);
+        Playlist playlist = persistPlaylist(owner, marker, false, persisted);
+        authenticateAs(owner);
+        PlaylistService playlistService = playlistReadService();
+
+        PlaylistSongPageDTO firstPage = songPage(playlistService, playlist, 0, "");
+        PlaylistSongPageDTO lastPage = songPage(playlistService, playlist, SMALL_POOL_SIZE / PAGE_SIZE - 1, "");
+
+        assertThat(firstPage.totalElements()).isEqualTo(SMALL_POOL_SIZE);
+        assertThat(firstPage.items()).extracting(SongDTO::id)
+                .containsExactly(persisted.getFirst().getId(), persisted.get(1).getId());
+        assertThat(firstPage.items().getFirst().artists()).extracting(SongArtistDTO::name)
+                .containsExactly(marker + " Artist 0");
+        assertThat(firstPage.hasMore()).isTrue();
+        assertThat(lastPage.items()).extracting(SongDTO::id).last().isEqualTo(persisted.getLast().getId());
+        assertThat(lastPage.hasMore()).isFalse();
+        assertThat(songPage(playlistService, playlist, 0, marker.toUpperCase() + " SONG 17").items())
+                .extracting(SongDTO::id).containsExactly(persisted.get(17).getId());
+        assertThat(songPage(playlistService, playlist, 0, "artist 19").items())
+                .extracting(SongDTO::id).containsExactly(persisted.getLast().getId());
+        assertThat(songPage(playlistService, playlist, 0, "Song 1").totalElements()).isEqualTo(11);
+        assertThat(songPage(playlistService, playlist, 0, "%").totalElements()).isZero();
+        assertThatThrownBy(() -> playlistService.getSongs(playlist.getId(), -1, PAGE_SIZE, ""))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> playlistService.getSongs(playlist.getId(), 0, 101, ""))
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void playlistDetailCanLeaveOutTheSongListAndStillCarriesItsFacts() {
+        String marker = "facts" + System.nanoTime();
+        User owner = persistUser(marker + "-owner");
+        List<Song> persisted = persistSongs(marker, SMALL_POOL_SIZE);
+        Playlist playlist = persistPlaylist(owner, marker, false, persisted);
+        jdbcTemplate.update("UPDATE songs SET verification_status = 'MANUAL_ENTRY' WHERE id = ?", persisted.get(15).getId());
+        jdbcTemplate.update("UPDATE songs SET verification_status = 'NEEDS_REVIEW', confidence = 'LOW' WHERE id = ?",
+                persisted.get(7).getId());
+        jdbcTemplate.update("UPDATE songs SET verification_status = 'NEEDS_REVIEW', confidence = 'high' WHERE id = ?",
+                persisted.get(3).getId());
+        authenticateAs(owner);
+        PlaylistService playlistService = playlistReadService();
+
+        statistics().clear();
+        PlaylistDetailDTO withoutSongs = transactionTemplate.execute(status ->
+                playlistService.getPlaylist(playlist.getId(), false));
+        long loadedSongs = statistics().getEntityStatistics(Song.class.getName()).getLoadCount();
+        PlaylistDetailDTO withSongs = transactionTemplate.execute(status ->
+                playlistService.getPlaylist(playlist.getId(), true));
+
+        assertThat(loadedSongs).isZero();
+        assertThat(withoutSongs.songs()).isNull();
+        assertThat(withSongs.songs()).hasSize(SMALL_POOL_SIZE);
+        for (PlaylistDetailDTO detail : List.of(withoutSongs, withSongs)) {
+            assertThat(detail.songCount()).isEqualTo(SMALL_POOL_SIZE);
+            assertThat(detail.previewYoutubeIds()).hasSize(PREVIEW_SONG_COUNT).first().isEqualTo(marker + "-video-0");
+            assertThat(detail.needsReviewCount()).isEqualTo(2);
+            assertThat(detail.firstNeedsReviewSongId()).isEqualTo(persisted.get(7).getId());
+        }
+    }
+
+    @Test
+    void onlyAReaderOfThePlaylistGetsItsSongPages() {
+        String marker = "access" + System.nanoTime();
+        Playlist playlist = persistPlaylist(persistUser(marker + "-owner"), marker, false,
+                persistSongs(marker, PAGE_SIZE));
+        User stranger = persistUser(marker + "-stranger");
+        User mutedMember = persistUser(marker + "-muted");
+        User reader = persistUser(marker + "-reader");
+        addMember(playlist, mutedMember, false);
+        addMember(playlist, reader, true);
+        PlaylistService playlistService = playlistReadService();
+
+        authenticateAs(stranger);
+        assertThatThrownBy(() -> songPage(playlistService, playlist, 0, ""))
+                .isInstanceOf(AccessDeniedException.class);
+        authenticateAs(mutedMember);
+        assertThatThrownBy(() -> songPage(playlistService, playlist, 0, ""))
+                .isInstanceOf(AccessDeniedException.class);
+        authenticateAs(reader);
+        assertThat(songPage(playlistService, playlist, 0, "").items()).hasSize(PAGE_SIZE);
+    }
+
+    private PlaylistService playlistReadService() {
+        return new PlaylistService(playlistRepository, songRepository, playlistMapper, songMapper,
+                playlistAccessService, null, null, null, null, null, null, null, null);
+    }
+
+    private PlaylistSongPageDTO songPage(PlaylistService playlistService, Playlist playlist, int page, String search) {
+        return transactionTemplate.execute(status ->
+                playlistService.getSongs(playlist.getId(), page, PAGE_SIZE, search));
+    }
+
+    private void addMember(Playlist playlist, User user, boolean canRead) {
+        transactionTemplate.executeWithoutResult(status -> {
+            Playlist managed = playlistRepository.findById(playlist.getId()).orElseThrow();
+            PlaylistMembership membership = new PlaylistMembership();
+            membership.setUser(user);
+            membership.setDisplayName(user.getUsername());
+            membership.setJoinedAt(Instant.now());
+            membership.setCanRead(canRead);
+            managed.addMembership(membership);
+        });
     }
 
     @Test

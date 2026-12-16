@@ -264,10 +264,12 @@ class RequestDtoValidationTest {
 
     @Test
     void recheckSongsRequestEnforcesListSize() {
-        RecheckSongsRequest request = new RecheckSongsRequest(Collections.nCopies(1001, 1L), false);
+        RecheckSongsRequest request = new RecheckSongsRequest(Collections.nCopies(1001, 1L), false,
+                Collections.nCopies(1201, "2026-10"), Collections.nCopies(1001, 1L));
 
         assertThat(validator.validate(request))
-                .anyMatch(violation -> violation.getPropertyPath().toString().equals("songIds"));
+                .extracting(violation -> violation.getPropertyPath().toString())
+                .contains("songIds", "months", "excludedSongIds");
     }
 
     @Test

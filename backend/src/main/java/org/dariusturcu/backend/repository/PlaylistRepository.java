@@ -2,6 +2,7 @@ package org.dariusturcu.backend.repository;
 
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.playlist.PlaylistPreviewSong;
+import org.dariusturcu.backend.model.playlist.PlaylistReviewFacts;
 import org.dariusturcu.backend.model.playlist.PlaylistSongCount;
 import org.dariusturcu.backend.model.song.Song;
 
@@ -46,6 +47,33 @@ public interface PlaylistRepository extends JpaRepository<Playlist, Long> {
                                              @Param("includeSaved") boolean includeSaved,
                                              @Param("includeUnsaved") boolean includeUnsaved,
                                              Pageable pageable);
+
+    String PLAYLIST_SONG_SEARCH_CONDITIONS = """
+            where playlist.id = :playlistId
+              and (lower(coalesce(song.title, '')) like lower(:searchPattern) escape '!'
+                or exists (select artist.id from SongArtist artist
+                           where artist.song = song and lower(artist.name) like lower(:searchPattern) escape '!'))
+            """;
+
+    // Expects LIKE wildcards in the search pattern escaped with '!'.
+    @Query(value = "select song from Playlist playlist join playlist.songs song left join fetch song.addedBy "
+            + PLAYLIST_SONG_SEARCH_CONDITIONS + " order by song.id",
+            countQuery = "select count(song) from Playlist playlist join playlist.songs song "
+                    + PLAYLIST_SONG_SEARCH_CONDITIONS)
+    Page<Song> findSongPage(@Param("playlistId") Long playlistId,
+                            @Param("searchPattern") String searchPattern,
+                            Pageable pageable);
+
+    // Matches the songs SongMapper marks as needing user attention.
+    @Query("""
+            select new org.dariusturcu.backend.model.playlist.PlaylistReviewFacts(count(song), min(song.id))
+            from Playlist playlist join playlist.songs song
+            where playlist.id = :playlistId
+              and (song.verificationStatus = org.dariusturcu.backend.model.song.VerificationStatus.MANUAL_ENTRY
+                or (song.verificationStatus = org.dariusturcu.backend.model.song.VerificationStatus.NEEDS_REVIEW
+                    and lower(song.confidence) = 'low'))
+            """)
+    PlaylistReviewFacts findReviewFacts(@Param("playlistId") Long playlistId);
 
     @Query("select count(song) from Playlist playlist join playlist.songs song where playlist.id = :playlistId")
     long countSongs(@Param("playlistId") Long playlistId);
