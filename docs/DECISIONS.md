@@ -1929,3 +1929,11 @@ Why: two import paths repeated the admission rules and one of them needed a lock
 Decision: toasts show at the top right, below the theme toggle and the reconnect banner and inside the app rails. An action that leaves an `AlertDialog` open on failure shows the reason in the dialog and raises no toast.
 
 Why: `NotificationOptions.dc.html` places toasts at the top right. Bottom right covered the voice rail, the page footers and the active game card. A modal dialog hides the toaster from assistive technology and blocks its close button.
+
+---
+
+## 2026-12-16 | An unreachable analytics database does not stop core, and realtime payloads are validated (A-L3)
+
+Decision: `AnalyticsSchemaMigrator` replaces the eager analytics Flyway bean. It skips the migration when the database is unreachable and retries on a schedule. A migration that fails on a reachable database at startup still stops core. The web app checks every STOMP message, mesh signal, and stored import state with a zod schema in `lib/realtime-payloads.ts`, and ignores a message that fails.
+
+Why: analytics holds no product data, so its outage must not block a start or a deploy. A broken migration is a code defect and stays visible. A type cast let a malformed message reach the query cache and the peer connections.
