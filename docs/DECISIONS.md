@@ -1987,3 +1987,11 @@ Why: the Hetzner deploy script reads a local `.env.hetzner` file that the root `
 Decision: the frontend `script-src` drops `'unsafe-inline'`. The proxy (`frontend/proxy.ts`) generates a fresh nonce per request, builds the CSP with `'nonce-<value>' 'strict-dynamic' 'wasm-unsafe-eval'`, sets the policy on the response, and passes the nonce to the render through the `x-nonce` request header. `frontend/app/layout.tsx` reads the nonce, hands it to `next-themes`, and sets `dynamic = "force-dynamic"` so every page server-renders per request and carries a matching nonce. The CSP builder and static-header builder move to `frontend/lib/security-headers.ts`; `next.config.ts` keeps only the static headers. The API (`SecurityConfig`) now sends a strict `Content-Security-Policy` (`default-src 'none'`), `Referrer-Policy: no-referrer`, a `Permissions-Policy`, nosniff, `X-Frame-Options: DENY`, no-store `Cache-Control`, and HSTS over HTTPS, skipping the strict CSP on Springdoc paths. `style-src` keeps `'unsafe-inline'` because the UI still ships inline styles.
 
 Why: `'unsafe-inline'` in `script-src` lets any injected inline script run, which defeats the CSP against cross-site scripting. A nonce with `'strict-dynamic'` admits only the scripts the server marks, so the per-request nonce and forced dynamic rendering are the cost of removing it. The API served no security headers of its own, so a direct API response carried none; the strict `default-src 'none'` policy fits a JSON API that never renders HTML. Springdoc needs inline assets, so its paths skip the strict CSP and stay outside production anyway.
+
+---
+
+## 2026-12-16 | A drop places the card and Lock in locks it
+
+Decision: the game screen mockups keep a Lock in button. A drop only places the card. The player can drag it or move it with the keyboard until Lock in is pressed. A placed card looks movable and a locked card does not.
+
+Why: `GAME_DESIGN.md` and the approved mockups have a separate lock step.

@@ -1387,8 +1387,26 @@
       "page": "page-1"
     },
     {
-      "file": "RebuildPlayersPanelDesktopDark.dc.html",
+      "file": "RebuildDroppedDesktopDark.dc.html",
       "x": 5888,
+      "y": 47224,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: card placed, not locked, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDroppedTabletDark.dc.html",
+      "x": 7528,
+      "y": 47224,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: card placed, not locked, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlayersPanelDesktopDark.dc.html",
+      "x": 8496,
       "y": 47224,
       "w": 1440,
       "h": 900,
@@ -1397,7 +1415,7 @@
     },
     {
       "file": "RebuildRevealDesktopDark.dc.html",
-      "x": 7528,
+      "x": 10136,
       "y": 47224,
       "w": 1440,
       "h": 900,
@@ -1406,7 +1424,7 @@
     },
     {
       "file": "RebuildBettingDesktopDark.dc.html",
-      "x": 9168,
+      "x": 11776,
       "y": 47224,
       "w": 1440,
       "h": 900,

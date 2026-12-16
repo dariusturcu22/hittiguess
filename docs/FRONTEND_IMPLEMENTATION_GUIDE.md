@@ -27,7 +27,7 @@ These dark theme mockups are proposals for the lobby, gameplay and results. The 
 | Screen | Phone (390x844) | Tablet (768x1024) | Desktop (1440x900) |
 | --- | --- | --- | --- |
 | Group lobby | `RebuildLobbyMobileDark.dc.html` (host), `RebuildLobbyGuestMobileDark.dc.html` (guest) | `RebuildLobbyTabletDark.dc.html` | `RebuildLobbyDesktopDark.dc.html`, `RebuildLobbyEightPlayersDesktopDark.dc.html` |
-| Turn | none | `RebuildTurnTabletDark.dc.html` | `RebuildTurnDesktopDark.dc.html`, `RebuildTurnLongDesktopDark.dc.html` (11 cards), `RebuildDragDesktopDark.dc.html` (card dragged), `RebuildPlayersPanelDesktopDark.dc.html` |
+| Turn | none | `RebuildTurnTabletDark.dc.html` | `RebuildTurnDesktopDark.dc.html`, `RebuildTurnLongDesktopDark.dc.html` (11 cards), `RebuildDragDesktopDark.dc.html` (card dragged), `RebuildDroppedDesktopDark.dc.html` and `RebuildDroppedTabletDark.dc.html` (card placed, not locked), `RebuildPlayersPanelDesktopDark.dc.html` |
 | Betting | none | none | `RebuildBettingDesktopDark.dc.html` |
 | Reveal | none | none | `RebuildRevealDesktopDark.dc.html` |
 | Results | `RebuildResultsMobileDark.dc.html` | none | `RebuildResultsDesktopDark.dc.html` |
@@ -46,6 +46,8 @@ Game screen:
 - A row that scrolls starts in its middle, so that a card peeks in at both edges. Round arrow buttons sit under the row ends. A swipe or the wheel also scrolls. A card dragged near an edge scrolls the row. The landing gap and the revealed card scroll into view.
 - On tablet, the free height splits evenly above the hidden card, above the timeline and below it. Sound rings surround the hidden card.
 - A dragged card makes the neighbors slide apart and shake. A thin peach line marks the landing gap.
+- A drop places the card and does not lock it. The placed card sits higher than the other cards, has a peach border and wobbles. A locked card lies flat and still. The player can drag the placed card again. The arrow keys move it and Escape returns it to the hand. A drag released away from the timeline returns the card to where it started.
+- Lock in appears under the row while a card is placed. Only Lock in locks the card. Enter on the card moves focus to the button. The cards keep their size. Lock in drops the card flat with a short pop, closes guessing and starts the existing lock countdown, betting and reveal.
 - Betting marks each open gap with a thin peach line. The line is the drop and click target for a token, with a 44px hit area.
 - The turn notice is a small chip beside the round title, with the timer. The reveal result is a toast with a few words.
 - The players are a stack of avatars in the bottom left. It copies the member stack of the playlist page: three avatars, a count, and a popover. The popover lists cards, artists guessed, songs guessed and tokens for each player, and marks the turn and the DJ. The data comes from `PlayerDTO` (`totalArtistsGuessed`, `totalTitlesGuessed`, `tokenCount`, `timeline`). The stack replaces the DJ and Turn pill.
@@ -59,7 +61,6 @@ Results:
 
 Open before the build:
 
-- A drop on the timeline does not lock the card. `GAME_DESIGN.md` has a separate lock step, and no mockup draws the Lock in control. The interactive prototype locks on drop.
 - The playlist name is not on the game screen mockups.
 - Phone mockups open the navigation from a menu button. The app shows the side rail on phones today.
 - Not drawn: the DJ view, round intro, audio check, pause, shared ranks, the settings, song picker and chat panels, and loading and error states. The presenter and phone controller views belong to story 59.
