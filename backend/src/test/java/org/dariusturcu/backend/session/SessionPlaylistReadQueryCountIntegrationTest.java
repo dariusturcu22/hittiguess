@@ -80,6 +80,9 @@ class SessionPlaylistReadQueryCountIntegrationTest {
     private static final int JOIN_CODE_LENGTH = 4;
     private static final String SONG_ARTISTS_SONG_ID_INDEX = "song_artists_song_id_idx";
     private static final String SONG_PLAYLISTS_PLAYLIST_ID_INDEX = "song_playlists_playlist_id_idx";
+    private static final String PLAYER_CARDS_PLAYER_ID_INDEX = "player_cards_player_id_idx";
+    private static final String ROUNDS_SESSION_ID_INDEX = "rounds_session_id_idx";
+    private static final String PLAYERS_SESSION_ID_INDEX = "players_session_id_idx";
     private static final long SESSION_READ_STATEMENT_LIMIT = 15;
     private static final long PLAYLIST_READ_STATEMENT_LIMIT = 12;
 
@@ -279,11 +282,17 @@ class SessionPlaylistReadQueryCountIntegrationTest {
     }
 
     @Test
-    void lookupIndexesExistOnTheSongJoinTables() {
+    void lookupIndexesExistOnTheReadPathTables() {
         List<String> indexNames = jdbcTemplate.queryForList(
-                "SELECT indexname FROM pg_indexes WHERE tablename IN ('song_artists', 'song_playlists')",
+                "SELECT indexname FROM pg_indexes "
+                        + "WHERE tablename IN ('song_artists', 'song_playlists', 'player_cards', 'rounds', 'players')",
                 String.class);
 
-        assertThat(indexNames).contains(SONG_ARTISTS_SONG_ID_INDEX, SONG_PLAYLISTS_PLAYLIST_ID_INDEX);
+        assertThat(indexNames).contains(
+                SONG_ARTISTS_SONG_ID_INDEX,
+                SONG_PLAYLISTS_PLAYLIST_ID_INDEX,
+                PLAYER_CARDS_PLAYER_ID_INDEX,
+                ROUNDS_SESSION_ID_INDEX,
+                PLAYERS_SESSION_ID_INDEX);
     }
 }
