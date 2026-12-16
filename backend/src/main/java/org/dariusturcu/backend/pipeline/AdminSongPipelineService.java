@@ -11,6 +11,7 @@ import org.dariusturcu.backend.model.admin.SourceFindingDTO;
 import org.dariusturcu.backend.model.admin.RecheckSongsRequest;
 import org.dariusturcu.backend.model.admin.UpdateCatalogSongRequest;
 import org.dariusturcu.backend.model.song.PendingImportOrigin;
+import org.dariusturcu.backend.repository.AdminSongCatalogRepository;
 import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -253,24 +254,43 @@ public class AdminSongPipelineService {
     // holds one long transaction and every queued run is visible to the stage workers at once.
     public PipelineControlResultDTO recheck(RecheckSongsRequest request) {
         boolean recheckAll = request != null && Boolean.TRUE.equals(request.all());
-        if (request == null || (!recheckAll && (request.songIds() == null || request.songIds().isEmpty()))) {
-            throw new IllegalArgumentException("Either all must be true or songIds must not be empty");
+        List<Long> songIds = request == null || request.songIds() == null ? List.of() : request.songIds();
+        List<String> months = request == null || request.months() == null ? List.of() : request.months();
+        if (request == null || (!recheckAll && songIds.isEmpty() && months.isEmpty())) {
+            throw new IllegalArgumentException("Either all must be true, or songIds or months must not be empty");
         }
-        String songFilter = recheckAll ? ""
-                : "AND song.id IN (" + String.join(",", Collections.nCopies(request.songIds().size(), "?")) + ")";
-        Object[] parameters = recheckAll ? new Object[0] : request.songIds().toArray();
+        List<Object> parameters = new ArrayList<>();
+        StringBuilder songFilter = new StringBuilder();
+        if (!recheckAll) {
+            List<String> choices = new ArrayList<>();
+            if (!months.isEmpty()) {
+                choices.add(AdminSongCatalogRepository.RECHECK_MONTH + " IN (" + placeholders(months.size()) + ")");
+                parameters.addAll(months);
+            }
+            if (!songIds.isEmpty()) {
+                choices.add("song.id IN (" + placeholders(songIds.size()) + ")");
+                parameters.addAll(songIds);
+            }
+            songFilter.append("AND (").append(String.join(" OR ", choices)).append(")");
+        }
+        if (request.excludedSongIds() != null && !request.excludedSongIds().isEmpty()) {
+            songFilter.append(" AND song.id NOT IN (").append(placeholders(request.excludedSongIds().size())).append(")");
+            parameters.addAll(request.excludedSongIds());
+        }
         List<String> youtubeIds = core.queryForList("""
                 SELECT song.youtube_id FROM songs song
-                WHERE song.youtube_id IS NOT NULL AND song.youtube_id <> ''
-                  AND NOT EXISTS (SELECT FROM rounds WHERE rounds.song_id = song.id)
-                  AND NOT EXISTS (SELECT FROM player_cards WHERE player_cards.song_id = song.id)
-                  AND NOT EXISTS (SELECT FROM game_session_song_queue queue WHERE queue.song_id = song.id)
+                WHERE %s AND NOT %s
                   %s
                 ORDER BY song.id
-                """.formatted(songFilter), String.class, parameters);
+                """.formatted(AdminSongCatalogRepository.RECHECKABLE_SONG, AdminSongCatalogRepository.SONG_IN_ACTIVE_GAME,
+                songFilter), String.class, parameters.toArray());
         youtubeIds.forEach(youtubeId ->
                 engine.startRun(youtubeId, PipelineLane.BACKFILL, PendingImportOrigin.ADMIN_RECHECK, null, null));
         return new PipelineControlResultDTO(youtubeIds.size());
+    }
+
+    private static String placeholders(int count) {
+        return String.join(",", Collections.nCopies(count, "?"));
     }
 
     public boolean isSongInActiveGame(long songId) {

@@ -76,6 +76,29 @@ class AdminSongPipelineControllerTest {
     }
 
     @Test
+    void recheckEndpointAcceptsMonthsWithExclusions() throws Exception {
+        authenticate(Role.ADMIN);
+        when(songs.recheck(any())).thenReturn(new PipelineControlResultDTO(1));
+
+        mockMvc.perform(post(RECHECK_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"months\": [\"2026-10\", \"unknown\"], \"excludedSongIds\": [4]}"))
+                .andExpect(status().isOk());
+
+        verify(songs).recheck(new RecheckSongsRequest(null, null, List.of("2026-10", "unknown"), List.of(4L)));
+    }
+
+    @Test
+    void recheckEndpointRejectsAMalformedMonth() throws Exception {
+        authenticate(Role.ADMIN);
+
+        mockMvc.perform(post(RECHECK_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"months\": [\"October\"]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void recheckEndpointQueuesSongsForAdmin() throws Exception {
         authenticate(Role.ADMIN);
         when(songs.recheck(any())).thenReturn(new PipelineControlResultDTO(5));
@@ -86,7 +109,7 @@ class AdminSongPipelineControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.affected").value(5));
 
-        verify(songs).recheck(new RecheckSongsRequest(List.of(1L, 2L, 3L), null));
+        verify(songs).recheck(new RecheckSongsRequest(List.of(1L, 2L, 3L), null, null, null));
     }
 
     @Test

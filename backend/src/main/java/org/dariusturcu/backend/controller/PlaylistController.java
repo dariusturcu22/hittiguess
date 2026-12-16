@@ -6,6 +6,7 @@ import org.dariusturcu.backend.model.playlist.ImportFromPlaylistResultDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistDetailDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistInvitePreviewDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMemberDTO;
+import org.dariusturcu.backend.model.playlist.PlaylistSongPageDTO;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistFilter;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistPageDTO;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistSummaryDTO;
@@ -52,12 +53,24 @@ public class PlaylistController {
         return ResponseEntity.ok(preview);
     }
 
-    @Operation(summary = "Get playlist information")
+    @Operation(summary = "Get playlist information; includeSongs=false leaves the song list out")
     @GetMapping("/{playlistId}")
     public ResponseEntity<PlaylistDetailDTO> getPlaylist(
-            @PathVariable Long playlistId) {
-        PlaylistDetailDTO playlist = playlistService.getPlaylist(playlistId);
+            @PathVariable Long playlistId,
+            @RequestParam(defaultValue = "true") boolean includeSongs) {
+        PlaylistDetailDTO playlist = playlistService.getPlaylist(playlistId, includeSongs);
         return ResponseEntity.ok(playlist);
+    }
+
+    @Operation(summary = "Get the playlist's songs, paged in the order they entered the catalog, "
+            + "with a title or artist search")
+    @GetMapping("/{playlistId}/songs")
+    public ResponseEntity<PlaylistSongPageDTO> getPlaylistSongs(
+            @PathVariable Long playlistId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(defaultValue = "") String search) {
+        return ResponseEntity.ok(playlistService.getSongs(playlistId, page, size, search));
     }
 
     @Operation(summary = "Update playlist information")

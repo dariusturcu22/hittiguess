@@ -12,6 +12,8 @@ import org.dariusturcu.backend.model.song.CatalogSongStatus;
 import org.dariusturcu.backend.model.song.PendingImport;
 import org.dariusturcu.backend.model.song.PendingImportOrigin;
 import org.dariusturcu.backend.model.song.RecheckCandidateDTO;
+import org.dariusturcu.backend.model.song.RecheckCandidatePageDTO;
+import org.dariusturcu.backend.model.song.RecheckMonthDTO;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.model.song.SongArtist;
 import org.dariusturcu.backend.model.song.SongReportStatus;
@@ -37,6 +39,8 @@ public class AdminSongCatalogService {
     public static final int MAXIMUM_PAGE_SIZE = 25;
     public static final int MINIMUM_PAGE_SIZE = 1;
     public static final int FIRST_PAGE = 0;
+    public static final int DEFAULT_RECHECK_PAGE_SIZE = 50;
+    public static final int MAXIMUM_RECHECK_PAGE_SIZE = 100;
 
     private static final int UNRESOLVED_RELEASE_YEAR = 0;
 
@@ -56,8 +60,19 @@ public class AdminSongCatalogService {
     }
 
     @Transactional(readOnly = true)
-    public List<RecheckCandidateDTO> recheckCandidates() {
-        return catalogRepository.findRecheckCandidates();
+    public List<RecheckMonthDTO> recheckMonths() {
+        return catalogRepository.findRecheckMonths();
+    }
+
+    @Transactional(readOnly = true)
+    public RecheckCandidatePageDTO recheckCandidates(String month, Integer page, Integer size) {
+        int resolvedPage = resolvePage(page);
+        int pageSize = resolvePageSize(size, DEFAULT_RECHECK_PAGE_SIZE, MAXIMUM_RECHECK_PAGE_SIZE);
+        long offset = (long) resolvedPage * pageSize;
+        long totalElements = catalogRepository.countRecheckCandidates(month);
+        List<RecheckCandidateDTO> items = catalogRepository.findRecheckCandidates(month, pageSize, offset);
+        return new RecheckCandidatePageDTO(items, resolvedPage, pageSize, totalElements,
+                offset + items.size() < totalElements);
     }
 
     public static String normalizeSearchText(String query) {
@@ -73,12 +88,16 @@ public class AdminSongCatalogService {
     }
 
     public static int resolvePageSize(Integer size) {
+        return resolvePageSize(size, DEFAULT_PAGE_SIZE, MAXIMUM_PAGE_SIZE);
+    }
+
+    private static int resolvePageSize(Integer size, int defaultSize, int maximumSize) {
         if (size == null) {
-            return DEFAULT_PAGE_SIZE;
+            return defaultSize;
         }
-        if (size < MINIMUM_PAGE_SIZE || size > MAXIMUM_PAGE_SIZE) {
+        if (size < MINIMUM_PAGE_SIZE || size > maximumSize) {
             throw new IllegalArgumentException(
-                    "Page size must be between " + MINIMUM_PAGE_SIZE + " and " + MAXIMUM_PAGE_SIZE);
+                    "Page size must be between " + MINIMUM_PAGE_SIZE + " and " + maximumSize);
         }
         return size;
     }

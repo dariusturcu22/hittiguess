@@ -11,6 +11,7 @@ import org.dariusturcu.backend.model.playlist.PlaylistDetailDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistInvitePreviewDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMemberDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMembership;
+import org.dariusturcu.backend.model.playlist.PlaylistSongPageDTO;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistFilter;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistPageDTO;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistSummaryDTO;
@@ -53,7 +54,7 @@ import java.util.Set;
 public class PlaylistService {
 
     private static final String MAIN_ARTIST_MATCH_SEPARATOR = " & ";
-    private static final int MAXIMUM_PUBLIC_PLAYLIST_PAGE_SIZE = 100;
+    private static final int MAXIMUM_PAGE_SIZE = 100;
 
     private final PlaylistRepository playlistRepository;
     private final SongRepository songRepository;
@@ -153,12 +154,42 @@ public class PlaylistService {
 
     @Transactional(readOnly = true)
     public PlaylistDetailDTO getPlaylist(
-            Long playlistId) {
+            Long playlistId,
+            boolean includeSongs) {
 
         Playlist playlist = findPlaylist(playlistId);
         User viewer = SecurityUtils.getCurrentUser();
         playlistAccessService.requireRead(playlist, viewer);
-        return playlistMapper.toDetailDTOForViewer(playlist, viewer.getId());
+        return playlistMapper.toDetailDTOForViewer(playlist, viewer.getId(), includeSongs);
+    }
+
+    @Transactional(readOnly = true)
+    public PlaylistSongPageDTO getSongs(Long playlistId, int page, int size, String search) {
+        requireValidPage(page, size);
+        Playlist playlist = findPlaylist(playlistId);
+        playlistAccessService.requireRead(playlist, SecurityUtils.getCurrentUser());
+
+        Page<Song> songs = playlistRepository.findSongPage(playlistId, containsPattern(search), PageRequest.of(page, size));
+        return new PlaylistSongPageDTO(
+                songs.getContent().stream().map(songMapper::toDTO).toList(),
+                page,
+                size,
+                songs.getTotalElements(),
+                songs.hasNext());
+    }
+
+    private static void requireValidPage(int page, int size) {
+        if (page < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page must not be negative");
+        }
+        if (size < 1 || size > MAXIMUM_PAGE_SIZE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Page size must be between 1 and " + MAXIMUM_PAGE_SIZE);
+        }
+    }
+
+    private static String containsPattern(String search) {
+        return "%" + SongService.escapeLikeWildcards(search.trim()) + "%";
     }
 
     @Transactional(readOnly = true)
@@ -412,17 +443,10 @@ public class PlaylistService {
 
     @Transactional(readOnly = true)
     public PublicPlaylistPageDTO getPublicPlaylists(int page, int size, String search, PublicPlaylistFilter filter) {
-        if (page < 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Playlist page must not be negative");
-        }
-        if (size < 1 || size > MAXIMUM_PUBLIC_PLAYLIST_PAGE_SIZE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Playlist page size must be between 1 and " + MAXIMUM_PUBLIC_PLAYLIST_PAGE_SIZE);
-        }
+        requireValidPage(page, size);
         User currentUser = SecurityUtils.getCurrentUser();
-        String searchPattern = "%" + SongService.escapeLikeWildcards(search.trim()) + "%";
         Page<Playlist> playlists = playlistRepository.findDiscoverablePlaylists(
-                currentUser.getId(), searchPattern, filter.includesSaved(), filter.includesUnsaved(),
+                currentUser.getId(), containsPattern(search), filter.includesSaved(), filter.includesUnsaved(),
                 PageRequest.of(page, size));
         return new PublicPlaylistPageDTO(
                 playlistMapper.toPublicSummaryDTOs(playlists.getContent()),

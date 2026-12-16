@@ -506,7 +506,7 @@ class AdminPipelineIntegrationTest {
                 """, Long.class, group);
         core.update("INSERT INTO game_session_song_queue (session_id, queue_position, song_id) VALUES (?, 0, ?)", session, activeSong);
 
-        var result = transaction(() -> songs.recheck(new RecheckSongsRequest(List.of(activeSong, idleSong), false)));
+        var result = transaction(() -> songs.recheck(new RecheckSongsRequest(List.of(activeSong, idleSong), false, null, null)));
 
         assertThat(result.affected()).isEqualTo(1);
         assertThat(core.queryForObject("SELECT count(*) FROM pipeline_runs WHERE youtube_id = ? AND lane = 'BACKFILL'",
@@ -515,6 +515,28 @@ class AdminPipelineIntegrationTest {
                 Long.class, VIDEO)).isZero();
         assertThat(core.queryForObject("SELECT origin FROM pipeline_runs WHERE youtube_id = ?", String.class, OTHER_VIDEO))
                 .isEqualTo("ADMIN_RECHECK");
+    }
+
+    @Test
+    void recheckByMonthCoversTheWholeMonthAddsSingleSongsAndLeavesOutExclusions() {
+        long first = song(VIDEO);
+        long excluded = song(OTHER_VIDEO);
+        long otherMonth = song("other-month-video");
+        core.update("UPDATE songs SET created_at = '2026-09-10T10:00:00Z' WHERE id IN (?, ?)", first, excluded);
+        core.update("UPDATE songs SET created_at = '2026-08-10T10:00:00Z' WHERE id = ?", otherMonth);
+
+        var monthResult = transaction(() -> songs.recheck(
+                new RecheckSongsRequest(null, null, List.of("2026-09"), List.of(excluded))));
+
+        assertThat(monthResult.affected()).isEqualTo(1);
+        assertThat(core.queryForList("SELECT youtube_id FROM pipeline_runs", String.class)).containsExactly(VIDEO);
+
+        var mixedResult = transaction(() -> songs.recheck(
+                new RecheckSongsRequest(List.of(otherMonth), null, List.of("2026-09"), null)));
+
+        assertThat(mixedResult.affected()).isEqualTo(3);
+        assertThat(core.queryForList("SELECT youtube_id FROM pipeline_runs", String.class))
+                .containsExactlyInAnyOrder(VIDEO, OTHER_VIDEO, "other-month-video");
     }
 
     @Test

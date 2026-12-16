@@ -3,6 +3,7 @@ package org.dariusturcu.backend.repository;
 import org.dariusturcu.backend.model.song.CatalogSongStatus;
 import org.dariusturcu.backend.model.song.PendingImportOrigin;
 import org.dariusturcu.backend.model.song.RecheckCandidateDTO;
+import org.dariusturcu.backend.model.song.RecheckMonthDTO;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -354,10 +356,17 @@ class AdminSongCatalogRepositoryIntegrationTest {
                 SELECT ?, 0, id FROM songs WHERE title = ?
                 """, sessionId, BARBIE_GIRL);
 
-        List<RecheckCandidateDTO> candidates = repository.findRecheckCandidates();
+        List<RecheckCandidateDTO> november = repository.findRecheckCandidates("2026-11", WHOLE_CATALOG, FIRST_OFFSET);
+        List<RecheckCandidateDTO> candidates = new ArrayList<>(november);
+        candidates.addAll(repository.findRecheckCandidates("2026-10", WHOLE_CATALOG, FIRST_OFFSET));
+        candidates.addAll(repository.findRecheckCandidates("unknown", WHOLE_CATALOG, FIRST_OFFSET));
 
         assertThat(candidates).extracting(RecheckCandidateDTO::title).containsExactly(DRAGOSTEA, BARBIE_GIRL, ZI_MI,
                 SA_NU_MI, TAKE_FIVE, UNKNOWN_ORIGIN);
+        assertThat(repository.findRecheckMonths()).containsExactly(
+                new RecheckMonthDTO("2026-11", 1L, 0L),
+                new RecheckMonthDTO("2026-10", 4L, 1L),
+                new RecheckMonthDTO("unknown", 1L, 0L));
         RecheckCandidateDTO dragostea = candidates.getFirst();
         assertThat(dragostea.lastCheckedAt()).isEqualTo(Instant.parse("2026-11-02T10:00:00Z"));
         assertThat(dragostea.artists()).containsExactly("O-Zone");
@@ -369,6 +378,18 @@ class AdminSongCatalogRepositoryIntegrationTest {
         RecheckCandidateDTO unknownOrigin = candidates.getLast();
         assertThat(unknownOrigin.releaseYear()).isNull();
         assertThat(unknownOrigin.lastCheckedAt()).isNull();
+    }
+
+    @Test
+    void recheckCandidatesArePagedWithinAMonthInLastCheckedOrder() {
+        List<RecheckCandidateDTO> firstPage = repository.findRecheckCandidates("2026-10", SMALL_PAGE, FIRST_OFFSET);
+        List<RecheckCandidateDTO> secondPage = repository.findRecheckCandidates("2026-10", SMALL_PAGE, SMALL_PAGE);
+
+        assertThat(repository.countRecheckCandidates("2026-10")).isEqualTo(5);
+        assertThat(firstPage).extracting(RecheckCandidateDTO::title)
+                .containsExactly(BARBIE_GIRL, ZI_MI, DRAGOSTEA, SA_NU_MI);
+        assertThat(secondPage).extracting(RecheckCandidateDTO::title).containsExactly(TAKE_FIVE);
+        assertThat(repository.countRecheckCandidates("2025-01")).isZero();
     }
 
     @Test

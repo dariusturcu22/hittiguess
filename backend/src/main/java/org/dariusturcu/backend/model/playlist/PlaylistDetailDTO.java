@@ -20,6 +20,11 @@ public record PlaylistDetailDTO(
         int songCount,
         List<SongDTO> songs,
         @NotNull
+        List<String> previewYoutubeIds,
+        @NotNull
+        int needsReviewCount,
+        Long firstNeedsReviewSongId,
+        @NotNull
         Long ownerId,
         @NotNull
         Set<PlaylistMemberDTO> members,
