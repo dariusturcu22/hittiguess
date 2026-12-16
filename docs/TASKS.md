@@ -135,7 +135,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [ ] Pin the Docker base images to digests (S-M7 follow-up). The Dockerfiles still use floating tags
   - Where: `backend/Dockerfile`, `ai/Dockerfile`.
   - Tests: both smoke-test scripts pass with the pinned digests.
-- [ ] Keep one refresh token per device (A-M7)
+- [x] Keep one refresh token per device (A-M7)
   - Where: core `service/AuthService`, the refresh token entity and a migration.
   - Tests: two devices both stay signed in; concurrent refresh succeeds; password reset still ends every session.
 - [ ] Owner: decide what happens to an active player who disconnects or leaves (A-M5), including `leavePlayer` overwriting a locked placement

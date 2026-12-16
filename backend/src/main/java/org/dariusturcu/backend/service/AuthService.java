@@ -35,6 +35,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -63,6 +64,12 @@ public class AuthService {
 
     @Value("${frontend.url}")
     private String frontendUrl;
+
+    @Value("${jwt.max-refresh-tokens-per-user}")
+    private int maxRefreshTokensPerUser;
+
+    @Value("${jwt.refresh-reuse-grace-seconds}")
+    private long refreshReuseGraceSeconds;
 
     public RegisterResult register(RegisterRequest request) {
         String email = EmailAddresses.normalize(request.email());
@@ -224,7 +231,7 @@ public class AuthService {
 
         User user = storedToken.getUser();
         boolean rememberMe = storedToken.isRememberMe();
-        refreshTokenRepository.delete(storedToken);
+        retireRotatedToken(storedToken);
 
         return issueTokens(user, rememberMe);
     }
@@ -270,10 +277,38 @@ public class AuthService {
         emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
     }
 
+    // A rotated token stays valid for a short grace window so two requests from one
+    // device that carry the same token at nearly the same time both succeed. After
+    // the window it is expired and refused.
+    private void retireRotatedToken(RefreshToken rotatedToken) {
+        Instant graceEnd = Instant.now().plusSeconds(refreshReuseGraceSeconds);
+        if (graceEnd.isBefore(rotatedToken.getExpiresAt())) {
+            rotatedToken.setExpiresAt(graceEnd);
+            refreshTokenRepository.save(rotatedToken);
+        }
+    }
+
+    private void makeRoomForNewRefreshToken(User user) {
+        refreshTokenRepository.deleteByUserAndExpiresAtBefore(user, Instant.now());
+        // Rows inside the grace window are on their way out and do not take a session slot.
+        Instant graceEnd = Instant.now().plusSeconds(refreshReuseGraceSeconds);
+        List<RefreshToken> sessionTokens = refreshTokenRepository.findByUserOrderByCreatedAtAscIdAsc(user).stream()
+                .filter(storedToken -> storedToken.getExpiresAt().isAfter(graceEnd))
+                .toList();
+        int surplusCount = sessionTokens.size() - (maxRefreshTokensPerUser - 1);
+        if (surplusCount > 0) {
+            List<Long> surplusIds = sessionTokens.subList(0, surplusCount).stream()
+                    .map(RefreshToken::getId)
+                    .toList();
+            if (!surplusIds.isEmpty()) {
+                refreshTokenRepository.deleteByIdIn(surplusIds);
+            }
+        }
+    }
+
     @Modifying
     public String createAndSaveRefreshToken(User user, boolean rememberMe) {
-        refreshTokenRepository.deleteRefreshTokenByUser(user);
-        refreshTokenRepository.flush();
+        makeRoomForNewRefreshToken(user);
         String tokenValue = jwtUtil.generateRefreshToken();
         RefreshToken newToken = new RefreshToken();
         newToken.setToken(TokenHasher.hash(tokenValue));

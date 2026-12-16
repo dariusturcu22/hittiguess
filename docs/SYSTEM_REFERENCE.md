@@ -20,8 +20,8 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 |---|---|---|
 | POST | `/auth/register` | `AuthController`, rate-limited |
 | POST | `/auth/login` | `AuthController`, rate-limited; returns a pending token instead of session tokens when `twoFactorEnabled` is true |
-| POST | `/auth/refresh` | `AuthController` |
-| POST | `/auth/logout` | `AuthController` |
+| POST | `/auth/refresh` | `AuthController`, rotates only the refresh token it receives; the old token works for a short grace window and then returns 401 |
+| POST | `/auth/logout` | `AuthController`, ends only the session of this device |
 | POST | `/auth/verify-email` | `AuthController` |
 | POST | `/auth/resend-verification` | `AuthController`, rate-limited |
 | POST | `/auth/password-reset/request` | `AuthController`, always 200 |
@@ -306,9 +306,11 @@ SongArtist
 
 RefreshToken
   ├── id, token (unique, hashed)
-  ├── user: User  (@OneToOne)
+  ├── user: User  (@ManyToOne; one row per device or browser, at most
+  │     jwt.max-refresh-tokens-per-user rows, oldest removed first)
   ├── rememberMe (default false, controls cookie expiry length)
-  └── expiresAt
+  ├── createdAt (set on persist, orders the rows for the cap)
+  └── expiresAt (shortened to the reuse grace window when the token is rotated)
 ```
 
 `Group` also stores `joinCode` (unique 4-letter code) and nullable `fixedDjMemberId` (when `djMode` is `FIXED`, unset falls back to earliest-joined member; settings updates store it only when `djMode` is `FIXED`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the rest of `Group`.
