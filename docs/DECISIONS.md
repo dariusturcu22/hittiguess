@@ -1865,3 +1865,11 @@ Decision: `deploy-backend.yml` calls `pr-checks.yml` as a reusable workflow in a
 
 Why: a push to `main` reached production without a test run, and a restart drops sockets and in-memory game state. An environment change on a container app creates a new revision, so it cannot drain the old one. A runtime switch can. The workflow holds no admin credentials, so the owner turns the switch on before a merge. Base images still float and stay a follow-up.
 
+
+---
+
+## 2026-12-16 | One refresh token per device (A-M7)
+
+Decision: `refresh_tokens` holds one row per device or browser. Migration `V62` drops the unique constraint on `user_id`, indexes that column, and adds `created_at`. A login adds a row, a refresh rotates only the row it uses, and logout deletes only that row. A rotated token keeps working for `jwt.refresh-reuse-grace-seconds` (default 10) and then returns 401. Each user keeps at most `jwt.max-refresh-tokens-per-user` rows (default 10), oldest removed first. A password reset, a confirmed email change, and account deletion still delete every row of the user.
+
+Why: a single row per user meant a login on one device ended the session on another. Two requests from one device can carry the same token at nearly the same time, and a short window lets both succeed with no stored raw token and no lock. Inside that window the old token can issue one more session, which the cap bounds.
