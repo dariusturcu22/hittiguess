@@ -34,24 +34,40 @@ These dark theme mockups are proposals for the lobby, gameplay and results. The 
 
 Lobby:
 
-- Tablet and desktop: the code is in the center. Copy link, Chat, Settings and Start game are directly under it. The players orbit this block on an ellipse and drift. Reduced motion stops them.
+- Desktop: the code and its controls form one centered column, sized by importance. "Enter code to join" is 13px, spaced out and muted. The code is the largest element, Bungee at 104px. Copy link, Chat and Settings are 34px outline buttons with 13px text, in a row no wider than the code. Start game is the only filled accent button, 200x48 with 16px text. The visible gaps in the column are about 26px.
+- Desktop: the page title is small and muted. The playlist chip and Leave lobby are small outline buttons in the corners. Avatars are 72px with 13px names.
+- Desktop: the players sit on an ellipse around the center, 460px by 300px in radius. The ellipse is not drawn. The seats are spaced by distance along the ellipse, and the whole group turns together once in 150 seconds. No avatar bobs, rotates or moves on its own. Reduced motion stops the turn.
+- Tablet: the code is in the center with Copy link, Chat, Settings and Start game directly under it. The players orbit this block on an ellipse and drift. Reduced motion stops them.
 - The orbit never covers the center block. A player menu (make admin, remove) opens from the player's avatar.
 - Phone: no orbit. The players sit in a grid of three columns. A phone plays only the semi-remote mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. The party mode rules are open in story 59.
 
-Game screen:
+Game screen, all widths:
 
-- The timeline is the largest element. It is always one row, oldest to newest. It has no heading and no add buttons. Cards sit 10px apart.
-- One card look serves every state: a square with the artist, a large centered year and the title. The hidden card has the same size, radius and shadow.
-- The card size fits one card more than the timeline holds, up to 264px, so the landing gap needs no resize. The minimum is 180px on desktop, 140px on tablet and 120px on a narrow window. Below the minimum, the size fits only the cards on the timeline or stays at the minimum, and the row scrolls. The size does not change during a turn. The mockups use 240px on desktop with four cards, 180px with eleven cards, and 159px on tablet.
-- A row that scrolls starts in its middle, so that a card peeks in at both edges. Round arrow buttons sit under the row ends. A swipe or the wheel also scrolls. A card dragged near an edge scrolls the row. The landing gap and the revealed card scroll into view.
-- On tablet, the free height splits evenly above the hidden card, above the timeline and below it. Sound rings surround the hidden card.
+- The timeline is the largest element. It is always one row, oldest to newest. It has no heading and no add buttons.
+- A card that does not fit the row makes the row scroll. It starts in its middle, so that a card peeks in at both edges. Round arrow buttons sit under the row ends. A swipe or the wheel also scrolls. A card dragged near an edge scrolls the row. The landing gap and the revealed card scroll into view.
 - A dragged card makes the neighbors slide apart and shake. A thin peach line marks the landing gap.
-- A drop places the card and does not lock it. The placed card sits higher than the other cards, has a peach border and wobbles. A locked card lies flat and still. The player can drag the placed card again. The arrow keys move it and Escape returns it to the hand. A drag released away from the timeline returns the card to where it started.
-- Lock in appears under the row while a card is placed. Only Lock in locks the card. Enter on the card moves focus to the button. The cards keep their size. Lock in drops the card flat with a short pop, closes guessing and starts the existing lock countdown, betting and reveal.
+- A drop places the card and does not lock it. A locked card lies flat and still. The player can drag the placed card again. The arrow keys move it and Escape returns it to the hand. A drag released away from the timeline returns the card to where it started.
+- Only Lock in locks the card. Enter on the card moves focus to the button. The timeline cards keep their size. Lock in drops the card flat with a short pop, closes guessing and starts the existing lock countdown, betting and reveal.
 - Betting marks each open gap with a thin peach line. The line is the drop and click target for a token, with a 44px hit area.
-- The turn notice is a small chip beside the round title, with the timer. The reveal result is a toast with a few words.
+- The reveal result is a toast with a few words.
 - The players are a stack of avatars in the bottom left. It copies the member stack of the playlist page: three avatars, a count, and a popover. The popover lists cards, artists guessed, songs guessed and tokens for each player, and marks the turn and the DJ. The data comes from `PlayerDTO` (`totalArtistsGuessed`, `totalTitlesGuessed`, `tokenCount`, `timeline`). The stack replaces the DJ and Turn pill.
-- The artist and title fields are two small pills in the bottom row.
+
+Desktop game screen (the turn, drag and dropped mockups and the prototype):
+
+- The card follows the physical Hitster card. It is a flat colored square with a corner radius of 5% of its side, no border, a soft shadow and much empty space. The artist is Space Grotesk 500 at 8.5% of the side, centered 17% from the top. The year is Space Grotesk 700 at 27%, centered in the card. The title is Space Grotesk 500 italic at 8%, centered 83% from the top. The font has no italic face, so the browser slants it. Long names wrap, and a name over 20 characters uses a smaller size. Every card uses these rules.
+- The timeline cards are 240px, 14px apart, centered on the screen in both directions. Four cards and the opening fifth slot fit at 1440px.
+- The hidden card waits above the timeline at 112px. It grows to full size while dragged and does not move the timeline.
+- The turn notice is accent text with the timer, centered at the top, with no pill. The round label is small and muted in the top left. Sound and leave are 36px outline buttons in the top right.
+- The placed card sits 12px higher than the other cards, with a thin peach ring and a slow float. Lock in is 120x40, under the placed card. It is the only filled accent button on the screen.
+- The artist and title fields are 180x36, centered at the bottom, with muted send arrows. The player avatars are 32px. Chat and tokens are 36px.
+
+Tablet and phone game screens, and the long timeline, players panel, betting and reveal mockups, which still use the earlier card:
+
+- Cards sit 10px apart. One card look serves every state: a square with the artist, a large centered year and the title. The hidden card has the same size, radius and shadow.
+- The card size fits one card more than the timeline holds, up to 264px, so the landing gap needs no resize. The minimum is 180px on desktop, 140px on tablet and 120px on a narrow window. Below the minimum, the size fits only the cards on the timeline or stays at the minimum. The size does not change during a turn. These mockups use 240px on desktop with four cards, 180px with eleven cards, and 159px on tablet.
+- On tablet, the free height splits evenly above the hidden card, above the timeline and below it. Sound rings surround the hidden card.
+- The placed card sits higher than the other cards, has a peach border and wobbles. Lock in appears under the row while a card is placed.
+- The turn notice is a small chip beside the round title, with the timer. The artist and title fields are two small pills in the bottom row.
 - At tablet width, the navigation rail collapses to a menu button on the game screen. The voice rail stays.
 
 Results:
