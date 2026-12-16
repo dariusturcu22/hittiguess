@@ -1,3 +1,4 @@
+import re
 from enum import Enum
 from typing import Literal
 
@@ -7,6 +8,8 @@ from app.metadata.sources.util import YOUTUBE_VIDEOS_BATCH_SIZE
 ConfidenceLevel = Literal["low", "medium", "high"]
 LOW_CONFIDENCE = "low"
 VALID_CONFIDENCE_LEVELS = frozenset({"low", "medium", "high"})
+HEX_COLOR_PATTERN = re.compile(r"[0-9a-fA-F]{6}")
+DEFAULT_SONG_COLOR = "cba6f7"
 
 
 def _normalize_confidence(value: object) -> ConfidenceLevel:
@@ -46,6 +49,12 @@ class SubmissionPreCheckResult(BaseModel):
     is_compilation: bool
     classification_confidence: ConfidenceLevel
     classification_reasoning: str
+
+    @field_validator("color")
+    @classmethod
+    def require_hex_color(cls, value: str) -> str:
+        hex_digits = value.strip().removeprefix("#")
+        return hex_digits if HEX_COLOR_PATTERN.fullmatch(hex_digits) else DEFAULT_SONG_COLOR
 
     @field_validator("classification_confidence", mode="before")
     @classmethod
