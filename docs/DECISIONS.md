@@ -1940,6 +1940,14 @@ Why: analytics holds no product data, so its outage must not block a start or a 
 
 ---
 
+## 2026-12-16 | Only the game screens get a new design, and they look like a game
+
+Decision: new mockups cover the lobby, gameplay and results. The library, playlists, Explore, history, admin and app shell keep their current design. The lobby on tablet and desktop keeps the players orbiting the join code. A phone shows a grid and offers only the semi-remote mode. Results keep the podium and separate leaderboards. Gameplay shows the timeline as large as the screen allows, with little text. A timeline is always one row, oldest to newest. Cards keep a minimum size and the row scrolls.
+
+Why: the owner rejected gameplay mockups that replaced the game design with a static website layout.
+
+---
+
 ## 2026-12-16 | STOMP transport limits and dependency scans apart from the deploy checks
 
 Decision: one inbound STOMP message holds at most 16 KiB, a socket buffers at most 1 MiB of outbound data, and one send takes at most 15 seconds. `security-checks.yml` holds `npm audit`, OSV-Scanner, `pip-audit` and CodeQL, apart from `pr-checks.yml`. OSV-Scanner reads `backend/pom.xml`, and `scripts/check_osv_report.py` fails the job on high, critical or unrated findings. The fix for two moderate advisories raises the OpenTelemetry instrumentation BOM to 2.33.0 and sets `org.json` to 20260719.
