@@ -87,6 +87,11 @@ class PipelineStageDispatcherIntegrationTest {
         ApiUsageService usage() { return mock(ApiUsageService.class); }
 
         @Bean
+        org.dariusturcu.backend.service.LlmSpendGuard llmSpendGuard() {
+            return mock(org.dariusturcu.backend.service.LlmSpendGuard.class);
+        }
+
+        @Bean
         SlowStages stages(ObjectMapper mapper) { return new SlowStages(mapper); }
     }
 
@@ -111,6 +116,7 @@ class PipelineStageDispatcherIntegrationTest {
     @Autowired StageWakeUps engineWakeUps;
     @Autowired JdbcTemplate core;
     @Autowired ApiUsageService usage;
+    @Autowired org.dariusturcu.backend.service.LlmSpendGuard llmSpendGuard;
     @Autowired SlowStages stages;
     @Autowired SongRepository songs;
 
@@ -135,7 +141,7 @@ class PipelineStageDispatcherIntegrationTest {
 
     private PipelineStageDispatcher dispatcher(StageConcurrency concurrency, int burstLimit, StageWakeUps wakeUps,
                                                Duration pollInterval) {
-        PipelineStageWorker worker = new PipelineStageWorker(engine, payloads, stages, completion, usage, settings,
+        PipelineStageWorker worker = new PipelineStageWorker(engine, payloads, stages, completion, usage, llmSpendGuard, settings,
                 concurrency, burstLimit);
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(PipelineStageConfig.SCHEDULER_THREADS);
@@ -151,7 +157,7 @@ class PipelineStageDispatcherIntegrationTest {
 
     private Duration drainOneJobPerPoll() throws InterruptedException {
         StageConcurrency concurrency = StageConcurrency.uniform(SINGLE_SLOT);
-        PipelineStageWorker worker = new PipelineStageWorker(engine, payloads, stages, completion, usage, settings,
+        PipelineStageWorker worker = new PipelineStageWorker(engine, payloads, stages, completion, usage, llmSpendGuard, settings,
                 concurrency, SINGLE_JOB_BURST);
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(concurrency.totalMetadataLimit());
@@ -246,7 +252,7 @@ class PipelineStageDispatcherIntegrationTest {
     @Test
     void anIdleDispatcherOnlyReadsTheDatabaseAtSharedIdleBoundaries() throws Exception {
         PipelineJobService countingEngine = org.mockito.Mockito.spy(engine);
-        PipelineStageWorker worker = new PipelineStageWorker(countingEngine, payloads, stages, completion, usage, settings,
+        PipelineStageWorker worker = new PipelineStageWorker(countingEngine, payloads, stages, completion, usage, llmSpendGuard, settings,
                 StageConcurrency.defaults(), PipelineStageWorker.DEFAULT_BURST_LIMIT);
         MutableClock clock = new MutableClock(java.time.Instant.parse("2030-01-01T00:07:30Z"));
         PipelineStageDispatcher dispatcher = new PipelineStageDispatcher(worker, countingEngine, new StageWakeUps(),
