@@ -42,9 +42,9 @@ public class AdminRegistrationController {
     @PutMapping
     public ResponseEntity<RegistrationStatusDTO> setWaitlist(@Valid @RequestBody RegistrationWaitlistRequest request) {
         adminAccessGuard.requireAdmin();
+        registrationGate.setWaitlistEnabled(request.waitlistEnabled());
         auditService.record(AdminAuditAction.REGISTRATION_WAITLIST_SET, REGISTRATION_TARGET_TYPE, null,
                 request.waitlistEnabled() ? "waitlist on" : "waitlist off");
-        registrationGate.setWaitlistEnabled(request.waitlistEnabled());
         return ResponseEntity.ok(currentStatus());
     }
 

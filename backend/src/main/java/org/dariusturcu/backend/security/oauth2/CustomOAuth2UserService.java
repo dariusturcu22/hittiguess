@@ -4,6 +4,7 @@ import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.UserRepository;
+import org.dariusturcu.backend.service.RegistrationGate;
 import org.dariusturcu.backend.util.EmailAddresses;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
@@ -19,14 +20,17 @@ import java.util.Optional;
 public class CustomOAuth2UserService extends DefaultOAuth2UserService {
     public static final String ACCOUNT_EXISTS_ERROR_CODE = "account_exists";
     public static final String EMAIL_NOT_VERIFIED_ERROR_CODE = "email_not_verified";
+    public static final String REGISTRATION_PAUSED_ERROR_CODE = "registration_paused";
     private static final String ACCOUNT_EXISTS_MESSAGE =
             "An account with this email already exists, log in with your password instead";
 
     private final UserRepository userRepository;
+    private final RegistrationGate registrationGate;
 
-    public CustomOAuth2UserService(UserRepository userRepository) {
+    public CustomOAuth2UserService(UserRepository userRepository, RegistrationGate registrationGate) {
         super();
         this.userRepository = userRepository;
+        this.registrationGate = registrationGate;
     }
 
     @Override
@@ -76,6 +80,11 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
         if (userRepository.existsUserByEmail(email)) {
             throw accountExists();
+        }
+
+        if (registrationGate.isWaitlistEnabled()) {
+            throw new OAuth2AuthenticationException(
+                    new OAuth2Error(REGISTRATION_PAUSED_ERROR_CODE), RegistrationGate.WAITLIST_MESSAGE);
         }
 
         User user = new User();

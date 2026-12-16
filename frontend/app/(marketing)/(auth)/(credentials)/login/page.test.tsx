@@ -79,6 +79,15 @@ describe("LoginPage", () => {
     await waitFor(() => expect(loginMutate).toHaveBeenCalledWith({ data: { email: "player@example.com", password: "CorrectHorseBatteryStaple1!", rememberMe: true } }));
   });
 
+  it("says sign-ups are paused when Google sign-in is refused by the waitlist", async () => {
+    loginSearchParams = new URLSearchParams("error=registration_paused");
+    render(<LoginPage />);
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(
+      "New sign-ups are paused during high demand. Please check back soon.",
+      { id: "oauth-sign-in-error" },
+    ));
+  });
+
   it("redirects to /playlists after successful password login without 2FA", async () => {
     render(<LoginPage />);
     act(() => loginMutationCallbacks.onSuccess?.({ id: 1, username: "alex" }));
@@ -176,6 +185,22 @@ describe("LoginPage", () => {
     expect(verifyTwoFactorMutate).toHaveBeenCalledWith({
       data: { pendingToken: "fragment-pending-token", code: "123456" },
     });
+  });
+
+  it("preserves returnTo when Google 2FA handoff triggers before returnTo resolves", async () => {
+    window.history.replaceState(null, "", "/login#twoFactorPendingToken=fragment-pending-token");
+    const renderResult = render(<LoginPage />);
+
+    expect(await screen.findByRole("heading", { name: "Two-factor authentication" })).toBeVisible();
+
+    loginSearchParams = new URLSearchParams("returnTo=/playlists/join/code123");
+    renderResult.rerender(<LoginPage />);
+
+    fireEvent.change(screen.getByLabelText("Authentication or backup code"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify and log in" }));
+    act(() => verifyTwoFactorCallbacks.onSuccess?.({ id: 1, username: "alex" }));
+
+    expect(loginPush).toHaveBeenCalledWith("/playlists/join/code123");
   });
 
   it("returns to credentials form when clicking Back to login", async () => {

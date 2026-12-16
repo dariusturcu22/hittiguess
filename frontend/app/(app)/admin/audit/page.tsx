@@ -13,6 +13,9 @@ import {
 } from "./audit-log-presentation";
 
 const PAGE_SIZE = 50;
+const FIRST_PAGE_INDEX = 0;
+const PAGE_STEP = 1;
+const EMPTY_TARGET_LABEL = "None";
 
 function AuditRow({ entry }: { entry: AdminAuditLogDTO }) {
   const target = presentAuditTarget(entry.targetType, entry.targetId);
@@ -28,7 +31,7 @@ function AuditRow({ entry }: { entry: AdminAuditLogDTO }) {
         {presentAuditAction(entry.action)}
       </td>
       <td className="px-4 py-3 align-top text-[13px] text-muted-foreground break-words">
-        {target || "\u2014"}
+        {target || EMPTY_TARGET_LABEL}
         {entry.detail ? <span className="block text-xs">{entry.detail}</span> : null}
       </td>
     </tr>
@@ -36,7 +39,7 @@ function AuditRow({ entry }: { entry: AdminAuditLogDTO }) {
 }
 
 export default function AuditLogPage() {
-  const [page, setPage] = React.useState(0);
+  const [page, setPage] = React.useState(FIRST_PAGE_INDEX);
   const { data, isLoading, isError } = useAuditLog({ page, size: PAGE_SIZE });
 
   const items = data?.items ?? [];
@@ -98,23 +101,23 @@ export default function AuditLogPage() {
         </div>
       )}
 
-      {totalPages > 1 ? (
+      {totalPages > PAGE_STEP ? (
         <div className="mt-6 flex items-center gap-4">
           <button
             type="button"
-            onClick={() => setPage((current) => Math.max(0, current - 1))}
-            disabled={page <= 0}
+            onClick={() => setPage((current) => Math.max(FIRST_PAGE_INDEX, current - PAGE_STEP))}
+            disabled={page <= FIRST_PAGE_INDEX}
             className="font-sans font-semibold text-[13px] text-muted-foreground border-2 border-secondary rounded-full px-5 py-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             Previous
           </button>
           <span className="text-[13px] text-muted-foreground tabular-nums">
-            Page {page + 1} of {totalPages} &middot; {totalElements} total
+            Page {page + PAGE_STEP} of {totalPages} &middot; {totalElements} total
           </span>
           <button
             type="button"
-            onClick={() => setPage((current) => Math.min(totalPages - 1, current + 1))}
-            disabled={page >= totalPages - 1}
+            onClick={() => setPage((current) => Math.min(totalPages - PAGE_STEP, current + PAGE_STEP))}
+            disabled={page >= totalPages - PAGE_STEP}
             className="font-sans font-semibold text-[13px] text-muted-foreground border-2 border-secondary rounded-full px-5 py-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             Next

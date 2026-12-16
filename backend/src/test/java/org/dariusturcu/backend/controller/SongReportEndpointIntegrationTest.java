@@ -1,5 +1,8 @@
 package org.dariusturcu.backend.controller;
 
+import org.dariusturcu.backend.model.admin.AdminAuditAction;
+import org.dariusturcu.backend.service.AdminAuditService;
+import org.junit.jupiter.api.BeforeEach;
 import tools.jackson.databind.ObjectMapper;
 import org.dariusturcu.backend.model.song.ResolveReportRequest;
 import org.dariusturcu.backend.model.song.Song;
@@ -42,6 +45,9 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -58,6 +64,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class SongReportEndpointIntegrationTest {
 
+    private static final long MISSING_SONG_ID = 999_999L;
     private static final int SUGGESTED_YEAR = 1999;
     private static final int OTHER_SUGGESTED_YEAR = 1985;
 
@@ -93,14 +100,14 @@ class SongReportEndpointIntegrationTest {
         }
 
         @Bean
-        org.dariusturcu.backend.service.AdminAuditService adminAuditService() {
-            return org.mockito.Mockito.mock(org.dariusturcu.backend.service.AdminAuditService.class);
+        AdminAuditService adminAuditService() {
+            return org.mockito.Mockito.mock(AdminAuditService.class);
         }
 
         @Bean
         AdminSongReportController adminSongReportController(SongReportService songReportService,
                                                            AdminAccessGuard adminAccessGuard,
-                                                           org.dariusturcu.backend.service.AdminAuditService adminAuditService) {
+                                                           AdminAuditService adminAuditService) {
             return new AdminSongReportController(songReportService, adminAccessGuard, adminAuditService);
         }
 
@@ -149,6 +156,13 @@ class SongReportEndpointIntegrationTest {
     private SongRepository songRepository;
     @Autowired
     private SongReportRepository songReportRepository;
+    @Autowired
+    private AdminAuditService adminAuditService;
+
+    @BeforeEach
+    void resetAuditMock() {
+        reset(adminAuditService);
+    }
 
     @Test
     void submittingAReportEndToEndSurfacesItOnTheAdminQueue() throws Exception {
@@ -216,6 +230,7 @@ class SongReportEndpointIntegrationTest {
                         .content(objectMapper.writeValueAsString(
                                 new ResolveReportRequest(null, VerificationStatus.MANUAL_ENTRY))))
                 .andExpect(status().isForbidden());
+        verifyNoInteractions(adminAuditService);
     }
 
     @Test
@@ -234,6 +249,10 @@ class SongReportEndpointIntegrationTest {
         Song reloaded = songRepository.findById(song.getId()).orElseThrow();
         assertThat(reloaded.getReleaseYear()).isEqualTo(SUGGESTED_YEAR);
         assertThat(reloaded.getVerificationStatus()).isEqualTo(VerificationStatus.VERIFIED);
+        verify(adminAuditService).record(
+                AdminAuditAction.SONG_REPORT_RESOLVE,
+                "SONG",
+                String.valueOf(song.getId()));
     }
 
     @Test
@@ -250,6 +269,22 @@ class SongReportEndpointIntegrationTest {
                         .with(authentication(authFor(admin))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+        verify(adminAuditService).record(
+                AdminAuditAction.SONG_REPORT_DISMISS,
+                "SONG",
+                String.valueOf(song.getId()));
+    }
+
+    @Test
+    void failingReportResolveWritesNoAuditEntry() throws Exception {
+        User admin = persistUser("admin", Role.ADMIN);
+        mockMvc.perform(post("/api/admin/song-reports/{songId}/resolve", MISSING_SONG_ID)
+                        .with(authentication(authFor(admin)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new ResolveReportRequest(SUGGESTED_YEAR, VerificationStatus.VERIFIED))))
+                .andExpect(status().isNotFound());
+        verifyNoInteractions(adminAuditService);
     }
 
     @Test
