@@ -5,6 +5,9 @@
  * OpenAPI spec version: v0
  */
 
+export * from './adminAuditLogDTO';
+export * from './adminAuditLogDTOAction';
+export * from './adminAuditLogPageDTO';
 export * from './adminCatalogCountsDTO';
 export * from './adminCatalogPageDTO';
 export * from './adminCatalogSeedingRequest';
@@ -27,6 +30,7 @@ export * from './adminSongDetailDTOVerificationStatus';
 export * from './adminUsageDTO';
 export * from './aiResponse';
 export * from './audioCapabilityRequest';
+export * from './auditLogParams';
 export * from './audioCheckDTO';
 export * from './audioCheckStatusRequest';
 export * from './audioCheckStatusRequestStatus';

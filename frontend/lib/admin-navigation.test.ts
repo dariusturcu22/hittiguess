@@ -9,7 +9,20 @@ describe("ADMIN_NAVIGATION_ITEMS", () => {
       "Backfill queue",
       "Song catalog",
       "Reports",
+      "Audit log",
     ]);
+  });
+
+  it("treats the audit log as active on its own route and nested routes only", () => {
+    const auditItem = ADMIN_NAVIGATION_ITEMS.find((item) => item.href === "/admin/audit");
+    expect(auditItem).toBeDefined();
+    if (!auditItem) {
+      return;
+    }
+
+    expect(isAdminNavigationItemActive(auditItem, "/admin/audit")).toBe(true);
+    expect(isAdminNavigationItemActive(auditItem, "/admin")).toBe(false);
+    expect(isAdminNavigationItemActive(auditItem, null)).toBe(false);
   });
 
   it("treats the song catalog as active on its own route and nested routes only", () => {
