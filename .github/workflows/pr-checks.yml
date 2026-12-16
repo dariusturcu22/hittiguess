@@ -68,4 +68,4 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
-      - run: uv run --no-project --with pyyaml python -m unittest scripts.test_workflows
+      - run: uv run --no-project --with pyyaml python -m unittest scripts.test_workflows scripts.test_check_osv_report

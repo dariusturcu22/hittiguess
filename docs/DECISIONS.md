@@ -1946,3 +1946,10 @@ Decision: new mockups cover the lobby, gameplay and results. The library, playli
 
 Why: the owner rejected gameplay mockups that replaced the game design with a static website layout.
 
+---
+
+## 2026-12-16 | STOMP transport limits and dependency scans apart from the deploy checks
+
+Decision: one inbound STOMP message holds at most 16 KiB, a socket buffers at most 1 MiB of outbound data, and one send takes at most 15 seconds. `security-checks.yml` holds `npm audit`, OSV-Scanner, `pip-audit` and CodeQL, apart from `pr-checks.yml`. OSV-Scanner reads `backend/pom.xml`, and `scripts/check_osv_report.py` fails the job on high, critical or unrated findings. The fix for two moderate advisories raises the OpenTelemetry instrumentation BOM to 2.33.0 and sets `org.json` to 20260719.
+
+Why: the largest real inbound message is a WebRTC offer of about 1.5 KiB, and the largest session snapshot is about 274 KiB. The deploy workflow reuses `pr-checks.yml`, so an advisory published overnight would block a deploy. GitHub dependency review reads only the changes of a pull request, and Maven transitive dependencies need a submission step with write access to the repository. OSV-Scanner reads the whole tree with read access and no account. It has no severity threshold, which is why a script decides.

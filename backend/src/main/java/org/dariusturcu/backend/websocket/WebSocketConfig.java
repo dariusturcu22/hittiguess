@@ -13,6 +13,7 @@ import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ThreadPoolExecutor;
 
@@ -39,6 +40,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final UserSocketCloser userSocketCloser;
     private final int inboundPoolSize;
     private final int inboundQueueCapacity;
+    private final int messageSizeLimitBytes;
+    private final int sendBufferSizeLimitBytes;
+    private final Duration sendTimeLimit;
 
     public WebSocketConfig(
             StompAuthenticationChannelInterceptor stompAuthenticationChannelInterceptor,
@@ -48,7 +52,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             @Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler messageBrokerTaskScheduler,
             UserSocketCloser userSocketCloser,
             @Value("${websocket.inbound.pool-size}") int inboundPoolSize,
-            @Value("${websocket.inbound.queue-capacity}") int inboundQueueCapacity
+            @Value("${websocket.inbound.queue-capacity}") int inboundQueueCapacity,
+            @Value("${websocket.transport.message-size-limit-bytes}") int messageSizeLimitBytes,
+            @Value("${websocket.transport.send-buffer-size-limit-bytes}") int sendBufferSizeLimitBytes,
+            @Value("${websocket.transport.send-time-limit}") Duration sendTimeLimit
     ) {
         this.stompAuthenticationChannelInterceptor = stompAuthenticationChannelInterceptor;
         this.stompSubscriptionAuthorizationInterceptor = stompSubscriptionAuthorizationInterceptor;
@@ -58,11 +65,17 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         this.userSocketCloser = userSocketCloser;
         this.inboundPoolSize = inboundPoolSize;
         this.inboundQueueCapacity = inboundQueueCapacity;
+        this.messageSizeLimitBytes = messageSizeLimitBytes;
+        this.sendBufferSizeLimitBytes = sendBufferSizeLimitBytes;
+        this.sendTimeLimit = sendTimeLimit;
     }
 
     @Override
     public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
         registration.addDecoratorFactory(userSocketCloser);
+        registration.setMessageSizeLimit(messageSizeLimitBytes)
+                .setSendBufferSizeLimit(sendBufferSizeLimitBytes)
+                .setSendTimeLimit(Math.toIntExact(sendTimeLimit.toMillis()));
     }
 
     @Override
