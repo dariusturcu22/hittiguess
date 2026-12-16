@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.websocket;
 
+import org.dariusturcu.backend.service.AdmissionGuards;
+import org.dariusturcu.backend.service.InviteCodeGenerator;
 import org.dariusturcu.backend.controller.VoiceSignalingController;
 import org.dariusturcu.backend.model.group.CreateGroupRequest;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
@@ -103,25 +105,30 @@ class GroupWebSocketIntegrationTest {
     @Import({
             JwtUtil.class,
             CustomUserDetailsService.class,
-            GroupPresenceRegistry.class,
+            PresenceRegistry.class,
             StompAuthenticationChannelInterceptor.class,
             StompSubscriptionAuthorizationInterceptor.class,
             JwtCookieHandshakeInterceptor.class,
             VoiceSignalingController.class,
             UserSocketCloser.class,
             WebSocketConfig.class,
-            GroupSessionEventListener.class,
+            PresenceEventListener.class,
             GroupBroadcastListener.class
     })
     static class WebSocketTestConfig {
+        @Bean
+        org.dariusturcu.backend.service.GameSessionService gameSessionService() {
+            return org.mockito.Mockito.mock(org.dariusturcu.backend.service.GameSessionService.class);
+        }
+
         @Bean
         SongMapper songMapper() {
             return new SongMapper();
         }
 
         @Bean
-        PlaylistMapper playlistMapper() {
-            return new PlaylistMapper(null);
+        PlaylistMapper playlistMapper(PlaylistRepository playlistRepository) {
+            return new PlaylistMapper(null, playlistRepository);
         }
 
         @Bean
@@ -138,7 +145,7 @@ class GroupWebSocketIntegrationTest {
         GroupService groupService(GroupRepository groupRepository, MemberRepository memberRepository, GameSessionRepository gameSessionRepository,
                                    PlaylistRepository playlistRepository, GroupMapper groupMapper,
                                    ApplicationEventPublisher eventPublisher, PlaylistAccessService playlistAccessService) {
-            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService);
+            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator(), org.mockito.Mockito.mock(org.dariusturcu.backend.service.GroupSessionStateService.class), org.mockito.Mockito.mock(org.dariusturcu.backend.service.SessionStartService.class));
         }
     }
 
@@ -190,7 +197,7 @@ class GroupWebSocketIntegrationTest {
     @Autowired
     private VoiceSignalingController voiceSignalingController;
     @Autowired
-    private GroupPresenceRegistry groupPresenceRegistry;
+    private PresenceRegistry presenceRegistry;
 
     private final Queue<Message<?>> outboundMessages = new ConcurrentLinkedQueue<>();
     private final ChannelInterceptor outboundCapture = new ChannelInterceptor() {
@@ -238,7 +245,7 @@ class GroupWebSocketIntegrationTest {
         return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
     }
 
-    // Simulates SUBSCRIBE frame and transport SessionSubscribeEvent for GroupPresenceRegistry.
+    // Simulates SUBSCRIBE frame and transport SessionSubscribeEvent for PresenceRegistry.
     private void subscribe(String sessionId, String destination, User subscriber) throws InterruptedException {
         Message<byte[]> message = subscribeFrame(sessionId, destination, subscriber);
 
@@ -387,7 +394,8 @@ class GroupWebSocketIntegrationTest {
 
         disconnect("multi-socket-one", authenticationFor(admin));
 
-        assertThat(groupPresenceRegistry.hasOpenSocket(created.id(), admin.getId())).isTrue();
+        assertThat(presenceRegistry.hasOpenSocket(new PresenceRegistry.Presence(
+                PresenceRegistry.PresenceScope.GROUP, created.id(), admin.getId()))).isTrue();
         assertThat(memberRepository.findByUser(admin))
                 .get()
                 .extracting(Member::isConnected)

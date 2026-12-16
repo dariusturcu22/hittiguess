@@ -70,6 +70,25 @@ class PlaylistAccessServiceTest {
     }
 
     @Test
+    void requireMembershipRejectsAUserWithNoMembershipEvenOnAPublicPlaylist() {
+        playlist.setPublic(true);
+        when(playlistMembershipRepository.findByPlaylistIdAndUserId(PLAYLIST_ID, MEMBER_ID))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> playlistAccessService.requireMembership(playlist, member))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void requireMembershipPassesForAMemberAndForTheOwner() {
+        when(playlistMembershipRepository.findByPlaylistIdAndUserId(PLAYLIST_ID, MEMBER_ID))
+                .thenReturn(Optional.of(membershipWithGrants(false, false, false)));
+
+        assertThatCode(() -> playlistAccessService.requireMembership(playlist, member)).doesNotThrowAnyException();
+        assertThatCode(() -> playlistAccessService.requireMembership(playlist, owner)).doesNotThrowAnyException();
+    }
+
+    @Test
     void requireOwnerRejectsANonOwnerMemberRegardlessOfGrants() {
         assertThatThrownBy(() -> playlistAccessService.requireOwner(playlist, member))
                 .isInstanceOf(AccessDeniedException.class);

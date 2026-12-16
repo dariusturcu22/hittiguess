@@ -12,6 +12,7 @@ os.environ.setdefault("SENTRY_DSN", "")
 
 import pytest
 
+from app.dedup.database import core_db_client
 from app.metadata.sources import pace_state
 from app.usage import recorder
 
@@ -32,3 +33,11 @@ def pace_sources_in_memory(monkeypatch):
     """Keeps every source pacer off the database, pacing in memory as it does when
     stage_pace is unavailable. Tests of the persisted pace state set their own store."""
     monkeypatch.setattr(pace_state, "shared_store", None)
+
+
+@pytest.fixture(autouse=True)
+def reset_core_db_client():
+    """Keeps a pooled connection or an outage backoff from one test out of the next."""
+    core_db_client.close()
+    yield
+    core_db_client.close()

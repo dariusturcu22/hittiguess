@@ -6,12 +6,17 @@ import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
+import org.dariusturcu.backend.util.CardGenerator;
 import org.dariusturcu.backend.util.PaperSize;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.web.server.ResponseStatusException;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -19,6 +24,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,14 +40,18 @@ import static org.mockito.Mockito.verify;
 class ExportServiceTest {
 
     private static final Long PLAYLIST_ID = 7L;
+    private static final int RENDER_PERMITS = 2;
+    private static final long AWAIT_SECONDS = 30;
 
     @Mock
     private PlaylistRepository playlistRepository;
     @Mock
     private PlaylistAccessService playlistAccessService;
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     private ExportService service() {
-        return new ExportService(playlistRepository, playlistAccessService);
+        return new ExportService(playlistRepository, playlistAccessService, transactionManager, RENDER_PERMITS);
     }
 
     private static Song songWithTitle(String title) {
@@ -54,6 +68,8 @@ class ExportServiceTest {
         for (Song song : songs) {
             playlist.getSongs().add(song);
         }
+        Mockito.lenient().when(playlistRepository.countSongs(PLAYLIST_ID)).thenReturn((long) songs.length);
+        Mockito.lenient().when(playlistRepository.findSongsWithArtists(PLAYLIST_ID)).thenReturn(playlist.getSongs());
         return playlist;
     }
 
@@ -132,6 +148,19 @@ class ExportServiceTest {
     }
 
     @Test
+    void aPlaylistOverTheExportLimitIsRejectedWithoutLoadingItsSongs() {
+        Playlist playlist = playlistWithSongs(songWithTitle("One"));
+        Mockito.when(playlistRepository.findById(PLAYLIST_ID)).thenReturn(Optional.of(playlist));
+        Mockito.when(playlistRepository.countSongs(PLAYLIST_ID)).thenReturn(501L);
+
+        assertThatThrownBy(() -> exportWithUser(service(), playlist,
+                (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4)))
+                .hasMessageContaining("too many to export");
+
+        verify(playlistRepository, Mockito.never()).findSongsWithArtists(PLAYLIST_ID);
+    }
+
+    @Test
     void missingPlaylistRaisesNotFound() {
         Mockito.when(playlistRepository.findById(PLAYLIST_ID)).thenReturn(Optional.empty());
 
@@ -160,5 +189,85 @@ class ExportServiceTest {
                 (exportService, playlistId) -> exportService.generateDuplexPdf(playlistId, PaperSize.A4));
 
         verify(playlistAccessService).requireRead(any(Playlist.class), any(User.class));
+    }
+
+    @Test
+    void anExportOverTheConcurrencyLimitIsRefusedAndTheLimitFreesWhenARenderEnds() throws Exception {
+        CountDownLatch renderStarted = new CountDownLatch(1);
+        CountDownLatch releaseRender = new CountDownLatch(1);
+        Song blockingSong = new Song() {
+            @Override
+            public String getTitle() {
+                renderStarted.countDown();
+                awaitQuietly(releaseRender);
+                return "Blocking";
+            }
+        };
+        blockingSong.setReleaseYear(2000);
+        blockingSong.setYoutubeId("video-blocking");
+        Playlist blockingPlaylist = playlistWithSongs(blockingSong);
+        Playlist quickPlaylist = playlistWithSongs(songWithTitle("Quick"));
+        Mockito.when(playlistRepository.findById(PLAYLIST_ID))
+                .thenReturn(Optional.of(blockingPlaylist), Optional.of(quickPlaylist), Optional.of(quickPlaylist));
+        ExportService limitedService = new ExportService(playlistRepository, playlistAccessService, transactionManager, 1);
+        Mockito.when(playlistRepository.countSongs(PLAYLIST_ID)).thenReturn(1L);
+        Mockito.when(playlistRepository.findSongsWithArtists(PLAYLIST_ID))
+                .thenReturn(blockingPlaylist.getSongs(), quickPlaylist.getSongs());
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+
+        try {
+            Future<byte[]> runningExport = executor.submit(() -> exportWithUser(limitedService, blockingPlaylist,
+                    (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4)));
+            assertThat(renderStarted.await(AWAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+
+            assertThatThrownBy(() -> exportWithUser(limitedService, quickPlaylist,
+                    (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4)))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+
+            // The refused export loads no songs.
+            verify(playlistRepository).findSongsWithArtists(PLAYLIST_ID);
+            releaseRender.countDown();
+            assertThat(runningExport.get(AWAIT_SECONDS, TimeUnit.SECONDS)).isNotEmpty();
+        } finally {
+            releaseRender.countDown();
+            executor.shutdownNow();
+        }
+
+        byte[] laterExport = exportWithUser(limitedService, quickPlaylist,
+                (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4));
+        assertThat(laterExport).isNotEmpty();
+    }
+
+    @Test
+    void aFailedRenderClosesTheDocumentKeepsTheCauseAndFreesThePermit() {
+        Playlist playlist = playlistWithSongs(songWithTitle("One"));
+        Mockito.when(playlistRepository.findById(PLAYLIST_ID)).thenReturn(Optional.of(playlist));
+        ExportService limitedService = new ExportService(playlistRepository, playlistAccessService, transactionManager, 1);
+        IllegalStateException renderFailure = new IllegalStateException("render failed");
+
+        try (MockedConstruction<PDDocument> documents = Mockito.mockConstruction(PDDocument.class);
+             MockedStatic<CardGenerator> cards = Mockito.mockStatic(CardGenerator.class)) {
+            cards.when(() -> CardGenerator.generateInfoPage(any(), any())).thenThrow(renderFailure);
+
+            assertThatThrownBy(() -> exportWithUser(limitedService, playlist,
+                    (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4)))
+                    .isSameAs(renderFailure);
+
+            assertThat(documents.constructed()).singleElement()
+                    .satisfies(document -> verify(document).close());
+        }
+
+        byte[] laterExport = exportWithUser(limitedService, playlist,
+                (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4));
+        assertThat(laterExport).isNotEmpty();
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(AWAIT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

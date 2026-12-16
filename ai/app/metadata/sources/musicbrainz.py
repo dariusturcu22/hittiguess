@@ -2,6 +2,7 @@ import re
 import time
 from urllib.parse import quote
 
+from app.metadata.candidates import ALBUM_QUERY, TRACK_QUERY, MusicBrainzCandidate
 from app.metadata.sources.http_retry import get_with_backoff
 from app.metadata.sources.pace_state import STAGE_MUSICBRAINZ
 from app.metadata.sources.pacing import PersistedRequestPacer
@@ -212,23 +213,21 @@ def select_best_release_group(release_groups: list[dict], prefer_type: str = "Si
     return first_candidate
 
 
-def _candidates_from_groups(release_groups: list[dict], query_label: str) -> list[dict]:
-    candidates = []
-    for release_group in release_groups:
-        candidates.append(
-            {
-                "query": query_label,
-                "title": release_group.get("title"),
-                "artist": _artist_credit_display(release_group.get("artist-credit", [])),
-                "date": release_group.get("first-release-date"),
-                "type": release_group.get("primary-type"),
-                "score": release_group.get("score"),
-            }
+def _candidates_from_groups(release_groups: list[dict], query_label: str) -> list[MusicBrainzCandidate]:
+    return [
+        MusicBrainzCandidate(
+            query=query_label,
+            title=release_group.get("title"),
+            artist=_artist_credit_display(release_group.get("artist-credit", [])),
+            date=release_group.get("first-release-date"),
+            type=release_group.get("primary-type"),
+            score=release_group.get("score"),
         )
-    return candidates
+        for release_group in release_groups
+    ]
 
 
-def _track_candidates(title: str, main_artists: list[str]) -> list[dict]:
+def _track_candidates(title: str, main_artists: list[str]) -> list[MusicBrainzCandidate]:
     """Return top-scored original release-group candidates matching the main artists."""
     if not main_artists:
         return []
@@ -244,16 +243,16 @@ def _track_candidates(title: str, main_artists: list[str]) -> list[dict]:
         for release_group in artist_matched_groups
         if _is_original_track_release_group(release_group)
     ]
-    return _candidates_from_groups(_top_scored_release_groups(original_groups), "track")
+    return _candidates_from_groups(_top_scored_release_groups(original_groups), TRACK_QUERY)
 
 
-def _album_candidates(title: str, main_artists: list[str]) -> list[dict]:
+def _album_candidates(title: str, main_artists: list[str]) -> list[MusicBrainzCandidate]:
     """Find parent album candidates via recording search, dated by earliest containing release."""
     if not main_artists:
         return []
     first_main_artist = main_artists[0]
     recordings = search_recordings(title, first_main_artist).get("recordings", [])
-    candidates_by_release_group: dict[str, dict] = {}
+    candidates_by_release_group: dict[str, MusicBrainzCandidate] = {}
 
     for recording in recordings:
         if not _recording_matches(recording, title, main_artists):
@@ -276,18 +275,18 @@ def _album_candidates(title: str, main_artists: list[str]) -> list[dict]:
             release_group_id = release_group.get("id") or f"{release_group.get('title')}|{primary_type}"
             existing_candidate = candidates_by_release_group.get(release_group_id)
             if existing_candidate is None:
-                candidates_by_release_group[release_group_id] = {
-                    "query": "album",
-                    "title": release_group.get("title") or release.get("title"),
-                    "artist": _artist_credit_display(release_group.get("artist-credit", [])) or recording_artist,
-                    "date": release_date,
-                    "type": primary_type,
-                    "score": recording.get("score"),
-                }
-            elif release_date < existing_candidate["date"]:
-                existing_candidate["date"] = release_date
+                candidates_by_release_group[release_group_id] = MusicBrainzCandidate(
+                    query=ALBUM_QUERY,
+                    title=release_group.get("title") or release.get("title"),
+                    artist=_artist_credit_display(release_group.get("artist-credit", [])) or recording_artist,
+                    date=release_date,
+                    type=primary_type,
+                    score=recording.get("score"),
+                )
+            elif release_date < existing_candidate.date:
+                existing_candidate.date = release_date
 
-    candidates = sorted(candidates_by_release_group.values(), key=lambda candidate: candidate["date"])
+    candidates = sorted(candidates_by_release_group.values(), key=lambda candidate: candidate.date)
     return candidates[:CANDIDATES_TO_KEEP_PER_QUERY]
 
 
@@ -298,7 +297,7 @@ def search_recordings_by_words(title: str, artist: str) -> dict:
     return _get(f"https://musicbrainz.org/ws/2/recording/?query={quote(query)}&fmt=json&limit={RECORDING_SEARCH_LIMIT}")
 
 
-def _transliterated_candidates(title: str, main_artists: list[str]) -> list[dict]:
+def _transliterated_candidates(title: str, main_artists: list[str]) -> list[MusicBrainzCandidate]:
     """Match romanized titles against MusicBrainz pseudo-releases and date by earliest official release."""
     recordings = search_recordings_by_words(title, main_artists[0]).get("recordings", [])
     candidates = []
@@ -321,13 +320,20 @@ def _transliterated_candidates(title: str, main_artists: list[str]) -> list[dict
                 EXCLUDED_RELEASE_SECONDARY_TYPES)
         ]
         if official_dates:
-            candidates.append({"query": "track", "title": recording.get("title"),
-                               "artist": _artist_credit_display(recording.get("artist-credit", [])),
-                               "date": min(official_dates), "type": "Recording", "score": recording.get("score")})
-    return sorted(candidates, key=lambda candidate: candidate["date"])[:CANDIDATES_TO_KEEP_PER_QUERY]
+            candidates.append(
+                MusicBrainzCandidate(
+                    query=TRACK_QUERY,
+                    title=recording.get("title"),
+                    artist=_artist_credit_display(recording.get("artist-credit", [])),
+                    date=min(official_dates),
+                    type="Recording",
+                    score=recording.get("score"),
+                )
+            )
+    return sorted(candidates, key=lambda candidate: candidate.date)[:CANDIDATES_TO_KEEP_PER_QUERY]
 
 
-def search_or_raise(title: str, main_artists: list[str]) -> list[dict]:
+def search_or_raise(title: str, main_artists: list[str]) -> list[MusicBrainzCandidate]:
     """Query track release groups and recording parent albums, falling back to transliterated matches."""
     if not main_artists:
         return []
@@ -335,7 +341,7 @@ def search_or_raise(title: str, main_artists: list[str]) -> list[dict]:
     return candidates or _transliterated_candidates(title, main_artists)
 
 
-def search(title: str, main_artists: list[str]) -> list[dict]:
+def search(title: str, main_artists: list[str]) -> list[MusicBrainzCandidate]:
     """Run search_or_raise, reporting failures and returning an empty list instead of raising."""
     try:
         return search_or_raise(title, main_artists)

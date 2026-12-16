@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { bulkImportProgressEventSchema, parsePayload, storedBulkImportEventsSchema } from "@/lib/realtime-payloads";
 import { createRealtimeTransport } from "@/lib/realtime-transport";
 
 const BULK_IMPORT_PROGRESS_DESTINATION = "/user/queue/bulk-import-progress";
@@ -10,6 +11,8 @@ const BULK_IMPORT_EVENT_NAME = "bulk-import-event";
 const BULK_IMPORT_RESET_EVENT_NAME = "bulk-import-progress-reset";
 const BULK_IMPORT_CONNECTION_EVENT_NAME = "bulk-import-connection";
 const BULK_IMPORT_CONNECTION_STORAGE_KEY = "bulk-import-connection-state";
+const PROGRESS_EVENT_PARSE_FAILURE_MESSAGE = "Unable to parse bulk import progress event";
+const STORED_EVENTS_PARSE_FAILURE_MESSAGE = "Unable to read stored bulk import progress";
 
 export interface BulkImportProgressEvent {
   importJobId?: string;
@@ -33,8 +36,9 @@ export function useBulkImportRealtime({
       return [];
     }
     try {
-      return JSON.parse(savedEvents) as BulkImportProgressEvent[];
-    } catch {
+      return parsePayload(savedEvents, storedBulkImportEventsSchema);
+    } catch (storedEventsError) {
+      console.warn(STORED_EVENTS_PARSE_FAILURE_MESSAGE, storedEventsError);
       sessionStorage.removeItem(BULK_IMPORT_EVENTS_STORAGE_KEY);
       return [];
     }
@@ -83,8 +87,9 @@ export function useBulkImportRealtime({
     transport.subscribe(BULK_IMPORT_PROGRESS_DESTINATION, (message) => {
       let progressEvent: BulkImportProgressEvent;
       try {
-        progressEvent = JSON.parse(message.body) as BulkImportProgressEvent;
-      } catch {
+        progressEvent = parsePayload(message.body, bulkImportProgressEventSchema);
+      } catch (parseError) {
+        console.warn(PROGRESS_EVENT_PARSE_FAILURE_MESSAGE, parseError);
         return;
       }
       setEvents((previousEvents) => [...previousEvents, progressEvent]);

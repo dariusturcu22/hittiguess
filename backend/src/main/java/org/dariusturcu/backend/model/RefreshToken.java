@@ -17,7 +17,7 @@ public class RefreshToken {
     @Column(nullable = false, unique = true)
     private String token;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
 
@@ -29,6 +29,9 @@ public class RefreshToken {
     // stays remembered until logout or expiry.
     @Column(nullable = false)
     private boolean rememberMe;
+
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt = Instant.now();
 
     public boolean isExpired() {
         return Instant.now().isAfter(expiresAt);

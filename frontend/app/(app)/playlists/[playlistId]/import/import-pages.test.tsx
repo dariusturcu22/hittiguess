@@ -23,6 +23,9 @@ const mocks = vi.hoisted(() => ({
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: vi.fn(),
   },
   sourcePlaylist: {
     data: undefined as unknown,
@@ -46,8 +49,14 @@ vi.mock("@/hooks/generated/user-management/user-management", () => ({
   useGetUserPlaylists: () => mocks.ownPlaylists,
 }));
 
+vi.mock("@/hooks/use-public-playlists", () => ({
+  usePublicPlaylists: () => ({
+    ...mocks.publicPlaylists,
+    data: mocks.publicPlaylists.data ? { pages: [{ items: mocks.publicPlaylists.data }] } : undefined,
+  }),
+}));
+
 vi.mock("@/hooks/generated/playlist-management/playlist-management", () => ({
-  useGetPublicPlaylists: () => mocks.publicPlaylists,
   useGetPlaylist: () => mocks.sourcePlaylist,
   useImportFromPlaylist: () => mocks.importMutation,
 }));
@@ -98,6 +107,18 @@ describe("playlist import pages", () => {
       "href",
       "/playlists/12/import/from-playlist",
     );
+  });
+
+  it("loads the next page of public playlists on request", async () => {
+    mocks.ownPlaylists.data = [];
+    mocks.publicPlaylists.data = [{ id: 56, name: "Public mix", songCount: 3, color: "cba6f7" }];
+    mocks.publicPlaylists.hasNextPage = true;
+    renderSelectPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Load more public playlists" }));
+
+    expect(mocks.publicPlaylists.fetchNextPage).toHaveBeenCalled();
+    mocks.publicPlaylists.hasNextPage = false;
   });
 
   it("shows loading, empty, and retryable error states for playlist selection", async () => {

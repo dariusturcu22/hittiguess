@@ -71,6 +71,11 @@ class PipelineCutoverIntegrationTest {
         ApiUsageService usage() { return mock(ApiUsageService.class); }
 
         @Bean
+        org.dariusturcu.backend.service.LlmSpendGuard llmSpendGuard() {
+            return mock(org.dariusturcu.backend.service.LlmSpendGuard.class);
+        }
+
+        @Bean
         FakeStages stages(ObjectMapper mapper) { return new FakeStages(mapper); }
     }
 
@@ -294,20 +299,17 @@ class PipelineCutoverIntegrationTest {
     }
 
     @Test
-    void patientYearIsRecordedWhenTheRunAndSongCommitTogether() {
-        int provisionalYear = DIFFERENT_YEAR;
-        engine.startRun(VIDEO_ID, PipelineLane.USER_IMPORT, PendingImportOrigin.FAST_TIER_RECHECK, null, provisionalYear);
-        core.update("""
-                INSERT INTO pending_imports (youtube_id, status, origin, enqueued_at, provisional_year)
-                VALUES (?, 'PENDING', 'FAST_TIER_RECHECK', now() AT TIME ZONE 'UTC', ?)
-                """, VIDEO_ID, provisionalYear);
+    void patientYearIsRecordedOnTheRunWhenTheRunAndSongCommitTogether() {
+        engine.startRun(VIDEO_ID, PipelineLane.USER_IMPORT, PendingImportOrigin.FAST_TIER_RECHECK, null, DIFFERENT_YEAR);
         worker.work(PipelineStage.YOUTUBE_METADATA);
         sources();
-        assertThat(core.queryForObject("SELECT patient_year FROM pending_imports", Integer.class)).isEqualTo(YEAR);
-        assertThat(core.queryForObject("SELECT status FROM pending_imports", String.class)).isEqualTo("DONE");
+        assertThat(core.queryForObject("SELECT patient_year FROM pipeline_runs", Integer.class)).isEqualTo(YEAR);
+        assertThat(core.queryForObject("SELECT count(*) FROM pending_imports", Long.class)).isZero();
         var repository = new org.dariusturcu.backend.repository.AdminSongCatalogRepository(core);
-        assertThat(repository.pipelineHistory(VIDEO_ID)).singleElement().satisfies(history ->
-                assertThat(history.getPatientYear()).isEqualTo(YEAR));
+        assertThat(repository.pipelineHistory(VIDEO_ID)).singleElement().satisfies(history -> {
+            assertThat(history.getPatientYear()).isEqualTo(YEAR);
+            assertThat(history.getProvisionalYear()).isEqualTo(DIFFERENT_YEAR);
+        });
     }
 
     @Test

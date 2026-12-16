@@ -9,6 +9,7 @@ import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.MemberRepository;
 import org.dariusturcu.backend.repository.PlayerRepository;
+import org.dariusturcu.backend.security.CustomUserDetailsService;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.security.util.JwtUtil;
 import org.dariusturcu.backend.service.GameSessionService;
@@ -38,7 +39,6 @@ import org.springframework.util.MultiValueMap;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.socket.messaging.SessionConnectedEvent;
 import org.springframework.web.socket.messaging.SessionSubscribeEvent;
@@ -95,8 +95,8 @@ class GameActionErrorWebSocketIntegrationTest {
         }
 
         @Bean
-        UserDetailsService userDetailsService() {
-            return Mockito.mock(UserDetailsService.class);
+        CustomUserDetailsService userDetailsService() {
+            return Mockito.mock(CustomUserDetailsService.class);
         }
 
         @Bean

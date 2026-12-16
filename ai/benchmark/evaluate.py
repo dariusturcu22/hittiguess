@@ -11,9 +11,18 @@ from pathlib import Path
 
 from benchmark.capture import DEFAULT_SONGS_FILE, SOURCES, read_songs, slug
 from app.metadata import verification
+from app.metadata.candidates import (
+    ALBUM_QUERY,
+    TRACK_QUERY,
+    DiscogsCandidate,
+    MusicBrainzCandidate,
+    SourceCandidate,
+    WikidataCandidate,
+)
 from app.metadata.verification import _all_three_agree, _extract_earliest_year
 
 CAPTURE_DIRECTORY = Path(__file__).parent / "captures"
+CANDIDATE_MODELS = {"musicbrainz": MusicBrainzCandidate, "discogs": DiscogsCandidate, "wikidata": WikidataCandidate}
 MINIMUM_SUPPORTING_SOURCES = 2
 
 
@@ -24,11 +33,19 @@ def load_captures(songs_file: Path) -> list[dict]:
         name = f"{slug(song['title'], song['main_artists'])}.json"
         paths = {source: CAPTURE_DIRECTORY / source / name for source in SOURCES}
         if all(path.exists() for path in paths.values()):
-            captures.append({**song, **{source: json.loads(path.read_text(encoding="utf8")) for source, path in paths.items()}})
+            captures.append({**song, **{source: _read_capture(source, path) for source, path in paths.items()}})
     return captures
 
 
-def year_of(candidate: dict) -> int | None:
+def _read_capture(source: str, path: Path) -> object:
+    answer = json.loads(path.read_text(encoding="utf8"))
+    candidate_model = CANDIDATE_MODELS.get(source)
+    if candidate_model is None:
+        return answer
+    return [candidate_model.model_validate(candidate) for candidate in answer or []]
+
+
+def year_of(candidate: SourceCandidate) -> int | None:
     return _extract_earliest_year([candidate])
 
 
@@ -38,8 +55,8 @@ def evidence(capture: dict) -> dict:
     return {
         "musicbrainz": _extract_earliest_year(capture.get("musicbrainz") or []),
         "discogs": _extract_earliest_year(capture.get("discogs") or []),
-        "wikidata_track": _extract_earliest_year([c for c in wikidata if c.get("query") == "track"]),
-        "wikidata_album": _extract_earliest_year([c for c in wikidata if c.get("query") == "album"]),
+        "wikidata_track": _extract_earliest_year([candidate for candidate in wikidata if candidate.query == TRACK_QUERY]),
+        "wikidata_album": _extract_earliest_year([candidate for candidate in wikidata if candidate.query == ALBUM_QUERY]),
         "wikipedia": (capture.get("wikipedia") or {}).get("year"),
     }
 

@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.session;
 
+import org.dariusturcu.backend.service.AdmissionGuards;
+import org.dariusturcu.backend.service.InviteCodeGenerator;
 import org.dariusturcu.backend.difficulty.AggregateBaselinePredictor;
 import org.dariusturcu.backend.difficulty.DifficultyBand;
 import org.dariusturcu.backend.difficulty.DifficultyTier;
@@ -46,7 +48,6 @@ import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.service.PlacementPreviewGate;
 import org.dariusturcu.backend.service.GameSongList;
-import org.dariusturcu.backend.service.GameSessionStartListener;
 import org.dariusturcu.backend.service.GroupService;
 import org.dariusturcu.backend.service.PlaylistAccessService;
 import org.dariusturcu.backend.service.PlaylistExpansionService;
@@ -67,6 +68,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -117,6 +119,7 @@ class DifficultySessionStartIntegrationTest {
     private static final Duration GENERATION_TIME_BUDGET = Duration.ofSeconds(1);
 
     @Configuration
+    @Import(SessionFlowTestConfig.class)
     @EnableAutoConfiguration(exclude = OAuth2ClientAutoConfiguration.class)
     @EntityScan("org.dariusturcu.backend.model")
     @EnableJpaRepositories(basePackageClasses = GroupRepository.class)
@@ -127,8 +130,8 @@ class DifficultySessionStartIntegrationTest {
         }
 
         @Bean
-        PlaylistMapper playlistMapper() {
-            return new PlaylistMapper(null);
+        PlaylistMapper playlistMapper(PlaylistRepository playlistRepository) {
+            return new PlaylistMapper(null, playlistRepository);
         }
 
         @Bean
@@ -166,12 +169,6 @@ class DifficultySessionStartIntegrationTest {
             return new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build());
         }
 
-        @Bean
-        GroupService groupService(GroupRepository groupRepository, MemberRepository memberRepository, GameSessionRepository gameSessionRepository,
-                                  PlaylistRepository playlistRepository, GroupMapper groupMapper,
-                                  ApplicationEventPublisher eventPublisher, PlaylistAccessService playlistAccessService) {
-            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService);
-        }
 
         @Bean
         org.dariusturcu.backend.difficulty.PreparedDifficultyService preparedDifficultyService(
@@ -189,31 +186,8 @@ class DifficultySessionStartIntegrationTest {
                     new GroupDifficultyStrategy(), new AggregateBaselinePredictor());
         }
 
-        @Bean
-        GameSessionService gameSessionService(
-                GameSessionRepository gameSessionRepository, PlayerRepository playerRepository,
-                RoundRepository roundRepository, GuessRepository guessRepository, BetRepository betRepository,
-                GroupRepository groupRepository, SongRepository songRepository, PlaylistRepository playlistRepository,
-                GroupService groupService, PlaylistAccessService playlistAccessService,
-                PlaylistExpansionService playlistExpansionService, DifficultyTunedSongSelector difficultySelector,
-                SessionMapper sessionMapper, SessionResultsStore resultsStore,
-                ApplicationEventPublisher eventPublisher,
-                PlacementPreviewGate placementPreviewGate) {
-            return new GameSessionService(gameSessionRepository, playerRepository, roundRepository, guessRepository,
-                    betRepository, groupRepository, songRepository, playlistRepository, groupService,
-                    playlistAccessService, playlistExpansionService, difficultySelector, sessionMapper,
-                    resultsStore, eventPublisher, new GameSongList(), placementPreviewGate);
-        }
 
-        @Bean
-        PlacementPreviewGate placementPreviewGate() {
-            return new PlacementPreviewGate();
-        }
 
-        @Bean
-        GameSessionStartListener gameSessionStartListener(GameSessionService gameSessionService) {
-            return new GameSessionStartListener(gameSessionService);
-        }
     }
 
     @Container
@@ -522,7 +496,7 @@ class DifficultySessionStartIntegrationTest {
         Group reloaded = groupRepository.findById(createdGroup.id()).orElseThrow();
         assertThat(reloaded.getStagedSongIds()).containsExactlyElementsOf(playlistSongIds);
 
-        gameSessionService.cancelAudioCheck(createdGroup.id());
+        groupService.cancelAudioCheck(createdGroup.id());
 
         entityManager.flush();
         entityManager.clear();

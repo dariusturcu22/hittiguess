@@ -79,6 +79,8 @@ def pace_database_url():
         _wait_until_connectable(connection_url)
         connection = open_connection(connection_url)
         try:
+            # Every pooled connection registers pgvector, which core's migrations install.
+            connection.run("CREATE EXTENSION IF NOT EXISTS vector")
             for statement in _migration_statements():
                 connection.run(statement)
         finally:

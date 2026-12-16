@@ -17,9 +17,12 @@ import org.dariusturcu.backend.model.auth.TwoFactorSetupResponse;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.TwoFactorBackupCodeRepository;
 import org.dariusturcu.backend.repository.UserRepository;
+import org.dariusturcu.backend.security.util.TotpSecretCipher;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -40,10 +43,13 @@ public class TwoFactorService {
     private static final int BACKUP_CODE_COUNT = 10;
     private static final int BACKUP_CODE_LENGTH = 10;
     private static final String BACKUP_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final String TOO_MANY_ATTEMPTS_MESSAGE = "Too many failed attempts, try again later";
 
     private final UserRepository userRepository;
     private final TwoFactorBackupCodeRepository backupCodeRepository;
     private final PasswordEncoder passwordEncoder;
+    private final LoginAttemptService loginAttemptService;
+    private final TotpSecretCipher totpSecretCipher;
 
     private final SecretGenerator secretGenerator = new DefaultSecretGenerator();
     private final CodeGenerator codeGenerator = new DefaultCodeGenerator();
@@ -56,41 +62,53 @@ public class TwoFactorService {
             throw new ConflictException("Two-factor authentication is already on. Turn it off before setting it up again.");
         }
         String secret = secretGenerator.generate();
-        user.setTotpSecret(secret);
+        user.setTotpSecret(totpSecretCipher.encrypt(secret));
         user.setTotpLastUsedStep(null);
         userRepository.save(user);
         return new TwoFactorSetupResponse(secret, buildProvisioningUri(user, secret));
     }
 
     public List<String> confirm(User user, String code) {
+        requireNotLocked(user);
         if (user.getTotpSecret() == null) {
             throw new ConflictException("Two-factor setup has not been started");
         }
         if (!verifyAndRecordTotpCode(user, code)) {
+            loginAttemptService.recordFailure(user.getId());
             throw new IllegalArgumentException("Invalid verification code");
         }
 
+        loginAttemptService.resetFailures(user);
         user.setTwoFactorEnabled(true);
         userRepository.save(user);
         return generateBackupCodes(user);
     }
 
     public void disable(User user, String currentPassword, String code) {
+        requireNotLocked(user);
         boolean passwordMatches = user.getPassword() != null
                 && currentPassword != null
                 && passwordEncoder.matches(currentPassword, user.getPassword());
-        boolean codeMatches = code != null && verifyLoginCode(user, code);
+        boolean codeMatches = !passwordMatches && code != null && verifyLoginCode(user, code);
 
         if (!passwordMatches && !codeMatches) {
+            loginAttemptService.recordFailure(user.getId());
             throw new IllegalArgumentException(
                     "Current password or a valid authentication code is required to disable two-factor authentication");
         }
 
+        loginAttemptService.resetFailures(user);
         user.setTotpSecret(null);
         user.setTotpLastUsedStep(null);
         user.setTwoFactorEnabled(false);
         userRepository.save(user);
         backupCodeRepository.deleteByUser(user);
+    }
+
+    private void requireNotLocked(User user) {
+        if (loginAttemptService.isLocked(user)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, TOO_MANY_ATTEMPTS_MESSAGE);
+        }
     }
 
     public boolean verifyLoginCode(User user, String code) {
@@ -103,7 +121,10 @@ public class TwoFactorService {
 
     // Rejects codes from the last used time step or earlier to prevent replay.
     private boolean verifyAndRecordTotpCode(User user, String code) {
-        OptionalLong matchedStep = matchingTotpStep(user.getTotpSecret(), code);
+        if (user.getTotpSecret() == null) {
+            return false;
+        }
+        OptionalLong matchedStep = matchingTotpStep(totpSecretCipher.decrypt(user.getTotpSecret()), code);
         if (matchedStep.isEmpty()) {
             return false;
         }

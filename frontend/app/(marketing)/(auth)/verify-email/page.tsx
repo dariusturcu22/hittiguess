@@ -1,25 +1,16 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { LogoIcon } from "@/components/logo";
 import { AuthPageBackground } from "@/components/auth-page-background";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useVerifyEmail } from "@/hooks/generated/authentication-management/authentication-management";
+import { useLinkToken } from "@/hooks/use-link-token";
 
 export default function VerifyEmailPage() {
-  return (
-    <Suspense fallback={null}>
-      <VerifyEmailContent />
-    </Suspense>
-  );
-}
-
-function VerifyEmailContent() {
-  const searchParams = useSearchParams();
-  const token = searchParams.get("token") ?? "";
+  const token = useLinkToken();
   const [verified, setVerified] = useState(false);
   const [failed, setFailed] = useState(false);
   const verifyEmail = useVerifyEmail();
@@ -55,12 +46,12 @@ function VerifyEmailContent() {
             className="font-display text-2xl text-marketing-accent"
             style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
           >
-            {verified ? "Email verified" : failed || !token ? "Link expired" : "Verifying..."}
+            {verified ? "Email verified" : failed || token === "" ? "Link expired" : "Verifying..."}
           </h1>
           <p className="text-muted-foreground text-sm mt-2.5 leading-relaxed">
             {verified ? (
               <>Your email is confirmed. <Link href="/login" className="text-primary underline underline-offset-[3px]">Log in</Link> to start playing.</>
-            ) : failed || !token ? (
+            ) : failed || token === "" ? (
               <>This link is invalid or expired. Request a new one from the login screen.</>
             ) : (
               <>Confirming your email address.</>

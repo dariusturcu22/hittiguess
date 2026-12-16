@@ -92,82 +92,94 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
   - Where: `scripts/loadtest`, `docs/DECISIONS.md`.
   - Done when: a run against a local core limited to 1 vCPU and 2 GiB replaces the old capacity numbers.
   - Tests: a smoke test of one game against the local stack.
-- [ ] Reduce queries on session and playlist reads (A-H6). Set a default batch fetch size and add indexes on `song_artists(song_id)` and `song_playlists(playlist_id)` in a migration
+- [x] Reduce queries on session and playlist reads (A-H6). Set a default batch fetch size and add indexes on `song_artists(song_id)` and `song_playlists(playlist_id)` in a migration
   - Where: core `model/song/Song`, `model/mapper/SessionMapper`, `service/GameSongList`, `backend/src/main/resources/db/migration`.
   - Tests: an integration test with a query count limit for a late game session read and a 500 song playlist.
-- [ ] Size the STOMP inbound executor explicitly, with a bounded queue (A-H7)
+- [x] Add indexes for session reads (A-H6 follow-up). `player_cards(player_id)`, `rounds(session_id)` and `players(session_id)` have no index, and session reads query all three
+  - Where: core `backend/src/main/resources/db/migration`.
+  - Tests: the index existence check in `SessionPlaylistReadQueryCountIntegrationTest` covers the new indexes.
+- [x] Size the STOMP inbound executor explicitly, with a bounded queue (A-H7)
   - Where: core `websocket/WebSocketConfig`.
   - Depends on: the load test repair.
   - Tests: a configuration test, and load test numbers before and after.
-- [ ] Add connect and read timeouts to the core to AI client (A-M4)
+- [x] Add connect and read timeouts to the core to AI client (A-M4)
   - Where: core `config/AiServiceConfig`.
   - Tests: a slow stub server produces a handled error.
-- [ ] Fix audit security finding S-M4 (same as A-M1), details in the local report
+- [x] Fix audit security finding S-M4 (same as A-M1), details in the local report
   - Where: `ai/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M1, details in the local report
+- [x] Fix audit security finding S-M1, details in the local report
   - Where: `backend/`, `frontend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M2, details in the local report
+- [x] Fix audit security finding S-M2, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M3, details in the local report
+- [x] Fix audit security finding S-M3, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M5, details in the local report
+- [x] Fix audit security finding S-M5, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M6, details in the local report
+- [x] Fix audit security finding S-M6, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M7, details in the local report
+- [x] Fix audit security finding S-M7, details in the local report
   - Where: `.github/workflows`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M8, details in the local report
+- [x] Fix audit security finding S-M8, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Make a deploy safe for live games (A-M6). Deploy only after the tests pass, and add a switch that refuses new games while a deploy waits
+- [x] Make a deploy safe for live games (A-M6). Deploy only after the tests pass, and add a switch that refuses new games while a deploy waits
   - Where: `.github/workflows/deploy-backend.yml`, core `service/GameSessionAdmissionGuard`.
   - Tests: a test for the refusal answer; a failing test blocks the deploy job.
-- [ ] Keep one refresh token per device (A-M7)
+- [x] Pin the Docker base images to digests (S-M7 follow-up). The Dockerfiles still use floating tags
+  - Where: `backend/Dockerfile`, `ai/Dockerfile`.
+  - Tests: both smoke-test scripts pass with the pinned digests.
+- [x] Keep one refresh token per device (A-M7)
   - Where: core `service/AuthService`, the refresh token entity and a migration.
   - Tests: two devices both stay signed in; concurrent refresh succeeds; password reset still ends every session.
 - [x] Owner: decide what happens to an active player who disconnects or leaves (A-M5), including `leavePlayer` overwriting a locked placement
-- [ ] Apply that rule so a locked phone does not remove a player for the rest of the game (A-M5)
+- [x] Apply that rule so a locked phone does not remove a player for the rest of the game (A-M5)
   - Where: core `service/GameSessionService.turnTimeoutEffect` and `leavePlayer`, `docs/GAME_DESIGN.md`.
   - Depends on: the Owner rule above.
   - Tests: return after the timeout, and leaving after a locked placement.
-- [ ] Stop loading and rewriting whole lists (A-M8). Use count queries, paginate public playlists and long lists, keep the session song queue as fixed rows with an index, turn on JDBC batching, and make the export and TURN endpoints lighter
+- [x] Stop loading and rewriting whole lists (A-M8). Use count queries, paginate public playlists and long lists, keep the session song queue as fixed rows with an index, turn on JDBC batching, and make the export and TURN endpoints lighter
   - Where: core `model/session/GameSession`, `model/mapper/PlaylistMapper`, `service/PlaylistService`, the Explore page.
   - Tests: pagination tests, and a query count test for one turn with a 500 song pool.
-- [ ] Fix audit security finding S-L1, S-L2, S-L3 and S-L6, details in the local report
+- [x] Page the remaining long lists: the songs of a playlist detail, and the admin recheck candidates.
+  - Where: core `controller/PlaylistController`, `repository/AdminSongCatalogRepository`, the playlist detail page, `admin/songs/recheck`.
+  - Tests: pagination tests for both endpoints, and frontend tests for search, sort, and select all across pages.
+- [x] Fix audit security finding S-L1, S-L2, S-L3 and S-L6, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-L4, details in the local report
-  - Where: `frontend/`; `.handoff/audit/security.md` (local).
+- [x] Fix audit security finding S-L4, details in the local report
+  - Where: `frontend/`, core `service/AuthService` and `service/EmailChangeService`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-L5, details in the local report
+- [x] Fix audit security finding S-L5, details in the local report
   - Where: `ai/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-L7 and S-L8, details in the local report
+- [x] Fix audit security finding S-L7 and S-L8, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Pool AI database connections and order the duplicate search by distance before the joins (A-L1, A-L2). Share one pooled `CoreDbClient` (and outage backoff) across `dedup`, `usage`, and `pace_state.py`, share one pooled `httpx.Client` in `http_retry.py`, share `MediaWikiClient` between `wikidata.py` and `wikipedia.py`, and replace untyped candidate dicts in `ai/app/metadata/` with Pydantic models
+- [ ] Owner: approve the new refresh cookie path `/auth` for `docs/legal/privacy-policy.md`, which still names `/api/auth/refresh`
+- [ ] Owner: set `TOTP_ENCRYPTION_KEY` in production and keep `JWT_SECRET` unchanged until the next start has moved the stored secrets (see `docs/DEV_SETUP.md`)
+- [ ] Owner: decide whether password sign-in also needs a high failure limit across all addresses (S-L3)
+- [x] Pool AI database connections and order the duplicate search by distance before the joins (A-L1, A-L2). Share one pooled `CoreDbClient` (and outage backoff) across `dedup`, `usage`, and `pace_state.py`, share one pooled `httpx.Client` in `http_retry.py`, share `MediaWikiClient` between `wikidata.py` and `wikipedia.py`, and replace untyped candidate dicts in `ai/app/metadata/` with Pydantic models
   - Where: `ai/app/dedup`, `ai/app/usage/recorder.py`, `ai/app/metadata/sources`, `ai/app/metadata/verification.py`, `ai/app/metadata/service.py`.
   - Tests: pytest for the pool, backoff, typed candidates, and unchanged search results, with an `EXPLAIN` that shows the vector index.
-- [ ] Consolidate backend song import intake, user/playlist ownership, and lightweight membership checks:
+- [x] Consolidate backend song import intake, user/playlist ownership, and lightweight membership checks:
   - Unify `BulkImportService` and `PlaylistImportJobService` into one `SongImportIntake` module with idempotent `INSERT ... ON CONFLICT DO NOTHING` playlist linking (removing `playlistLinkLock` and `SongResolutionService`), and batch `PipelineJobRepository.cancelWaitingJobsOfRuns`.
-  - Move playlist lifecycle methods from `UserService` to `PlaylistService`, delegate account-deletion group cleanup to `GroupService`, extract `InviteCodeGenerator`, drop nullable test constructors and hardcoded `50` admission limits, and use `requireCurrentUserMembership` in `GroupController.getVoiceTurnCredentials`.
+  - Move playlist lifecycle methods from `UserService` to `PlaylistService`, delegate account-deletion group cleanup to `GroupService`, extract `InviteCodeGenerator`, drop nullable test constructors and hardcoded `50` admission limits.
   - Unify `GroupPresenceRegistry`/`GroupSessionEventListener` with `SessionPresenceRegistry`/`SessionSessionEventListener` (checking open sockets under the group lock, `A-M3`) and persist `patient_year` on `pipeline_runs` to end `pending_imports` dual-writes and SQL string `.replace()` in `AdminSongCatalogRepository`.
   - Where: core `service/BulkImportService`, `PlaylistImportJobService`, `PlaylistImportService`, `SongResolutionService`, `UserService`, `PlaylistService`, `GroupService`, `GroupController`, `websocket/`, `pipeline/PipelineJobRepository`, `AdminSongCatalogRepository`.
   - Tests: existing unit and integration suites pass, plus tests for concurrent playlist linking, user deletion group handoff, and multi-socket presence.
-- [ ] Fix Sonner toast bugs and design-system styling. Pass a stable `id` in `OAuthErrorToast` (`login/page.tsx`) to stop duplicate StrictMode error toasts. Move `<Toaster />` off `bottom-right` with `offset` and `mobileOffset` that clear side rails and bottom controls. Pass `resolvedTheme`, enable `closeButton` and inline error states inside `AlertDialog`s (`aria-hidden` blocks `Toaster` while modals are open), style toasts with design-system tokens (or `toast.custom`), and add `motion-reduce:animate-none` on `Loader2Icon`
+- [x] Fix Sonner toast bugs and design-system styling. Pass a stable `id` in `OAuthErrorToast` (`login/page.tsx`) to stop duplicate StrictMode error toasts. Move `<Toaster />` off `bottom-right` with `offset` and `mobileOffset` that clear side rails and bottom controls. Pass `resolvedTheme`, enable `closeButton` and inline error states inside `AlertDialog`s (`aria-hidden` blocks `Toaster` while modals are open), style toasts with design-system tokens (or `toast.custom`), and add `motion-reduce:animate-none` on `Loader2Icon`
   - Where: `frontend/components/shadcn/sonner.tsx`, `components/providers.tsx`, `app/(marketing)/(auth)/(credentials)/login/page.tsx`, dialogs in `settings`, `groups`, and `admin/songs`.
   - Tests: Playwright on `/login?error=oauth_failed` renders one toast and clears rails/controls; Vitest for `resolvedTheme` and close button.
-- [ ] Clean up runtime error-handling, type-safety, and dead-code slop across backend, AI, and frontend. Replace raw `Map<String, Object>` casts in `AdminSongPipelineService` (null `release_year` throws NPE). Replace silent catches and stack-trace-stripping wrappers in `AuthController`, `FreeTierUsageCheckService`, `ExportService`, `CardGenerator`, and `pipeline-ui.tsx`. Close `httpx.Client` on failed auth in `mediawiki_auth.py`. Validate STOMP and mesh `JSON.parse` payloads instead of casting `as Type`. Replace render-phase `setState` in `NewSongLinkStep.tsx`. Remove unused `components/ui/button.tsx`, duplicate `components/ui/label.tsx`, and hardcoded `REVIEW_PREVIEW_DETAILS` in `AddSongForm.tsx`
+- [x] Clean up runtime error-handling, type-safety, and dead-code slop across backend, AI, and frontend. Replace raw `Map<String, Object>` casts in `AdminSongPipelineService` (null `release_year` throws NPE). Replace silent catches and stack-trace-stripping wrappers in `AuthController`, `FreeTierUsageCheckService`, `ExportService`, `CardGenerator`, and `pipeline-ui.tsx`. Close `httpx.Client` on failed auth in `mediawiki_auth.py`. Validate STOMP and mesh `JSON.parse` payloads instead of casting `as Type`. Replace render-phase `setState` in `NewSongLinkStep.tsx`. Remove unused `components/ui/button.tsx`, duplicate `components/ui/label.tsx`, and hardcoded `REVIEW_PREVIEW_DETAILS` in `AddSongForm.tsx`
   - Where: core `pipeline/AdminSongPipelineService`, `controller/AuthController`, `service/FreeTierUsageCheckService`, `ExportService`, `util/CardGenerator`, `ai/app/metadata/sources/mediawiki_auth.py`, `frontend/hooks/use-*-realtime.ts`, `use-*-mesh.ts`, `playlists/[playlistId]/songs/add/`, `frontend/components/ui/`.
   - Tests: regression tests for null `release_year`, failed `ExportService`/`FreeTierUsageCheckService`/`mediawiki_auth` cleanup, and malformed STOMP payloads.
-- [ ] Start core when the analytics database is down (A-L3)
+- [x] Start core when the analytics database is down (A-L3)
   - Where: core `analytics/AnalyticsDataSourceConfig`.
   - Tests: an integration test that starts with that database unreachable.
 
@@ -175,10 +187,10 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 
 Keep the logo, colors, fonts and flat offset shadow. Rebuild the layout, the shared components and the small screens. Playing in the remote mode stays desktop only; everything else works on phones (`DECISIONS.md`, 2026-12-14). The phone game controller is story 59. Screen details are in the local `.handoff/audit/ui.md`. Split the large page files as each screen is rebuilt (A-M11).
 
-- [ ] Add a screenshot check for every route at 390, 768 and 1440 px in both themes that fails on horizontal overflow
+- [x] Add a screenshot check for every route at 390, 768 and 1440 px in both themes that fails on horizontal overflow
   - Where: `frontend/e2e`.
   - Tests: the check itself; screens not yet rebuilt are listed as expected failures.
-- [ ] Draw phone and desktop mockups for the app shell, a library page, the lobby, a turn and reveal on desktop and tablet, and results
+- [x] Draw mockups for the lobby on phone, tablet and desktop, a turn on tablet and desktop, the card drag, players panel, betting and reveal on desktop, and results on phone and desktop
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
 - [ ] Owner: approve the mockups and the darker light theme shades that reach AA contrast
@@ -188,7 +200,7 @@ Keep the logo, colors, fonts and flat offset shadow. Rebuild the layout, the sha
   - Depends on: the Owner approval above.
   - Tests: a contrast test for every text and background token pair, plus CSS token checks.
 - [ ] Build one shared set of components: Button (wrapping when width-constrained, no `whitespace-nowrap` overflow), Input with visible `:focus-visible` ring and forced-colors `outline-transparent` fallback, Card (`minmax(0, 1fr)` header), Tabs, Dialog/Sheet/Popover/Menu (`inert`, focus trap/return, Escape, trigger `transform-origin`), PageHeader, PageContainer, EmptyState, ListRow, and shared `api-error.ts` and `download.ts`. Keep targets at least 24 px (`44 px` for touch), give icon-only controls `aria-label`, provide full-text fallbacks on truncated values, keep animations GPU-only and under `300 ms` (no `transition-all`, no `width`/`height`/`left`/`top` transitions, honor `prefers-reduced-motion` including `tw-animate-css`), and use logical CSS properties for spacing
-  - Where: `frontend/components/ui` (replacing legacy `components/shadcn/*` wrappers after removing unused `ui/button.tsx` and duplicate `ui/label.tsx`), `frontend/lib/`.
+  - Where: `frontend/components/ui` (replacing legacy `components/shadcn/*` wrappers), `frontend/lib/`.
   - Depends on: the design tokens task.
   - Tests: Vitest per component for variants, focus, accessible names, Escape, and reduced motion.
 - [ ] Rebuild the app shell (F2). Add `<main id="main">` and a Skip to content link. Wrap primary nav in `<nav aria-label="Primary">` with `aria-current="page"`, export per-route `<title>` metadata (`title.absolute` on `/`), set `viewportFit: "cover"` and `scroll-padding-block-start`, and keep visible scroll cues on inner scroll boxes instead of global `scrollbar-width: none`. Replace `100vw` widgets, remove infinite `LogoBars` animation from persistent chrome, add a "How to play" help entry, and give phones a bottom bar instead of both side rails and voice in a sheet (`h-dvh`, one labeled icon set, slim away bar)
@@ -231,8 +243,8 @@ Keep the logo, colors, fonts and flat offset shadow. Rebuild the layout, the sha
 One room: a TV shows the timeline, phones are controllers with arrow buttons, and a separate device plays the music on YouTube (`DECISIONS.md`, 2026-12-14).
 
 - [x] Owner: agree the rules of the semi-remote mode with an agent, then record them in `DECISIONS.md` and `GAME_DESIGN.md` and set story 59 to Ready. Open points: who moves the card, whether the DJ device belongs to a player, guesses and bets on phones, pairing, player limits, disconnects, and whether the unused game start routes stay (A-M10)
-- [ ] Split `GameSessionService` into session start, round engine, presence and audio pause (behind a `PlayMode` policy), and guessing, remove `@Lazy self`, `GameSessionStartListener`, and pass-through `cancelAudioCheck`, and drop the test-only constructors (A-M9). No behavior change
-  - Where: core `service/GameSessionService`, `GameSessionStartListener`, `GroupService`.
+- [x] Split `GameSessionService` into session start, round engine, presence and audio pause (behind a `PlayMode` policy), and guessing, remove `@Lazy self`, `GameSessionStartListener`, and pass-through `cancelAudioCheck`, and drop the test-only constructors (A-M9). No behavior change
+  - Where: core `service/GameSessionService`, `service/SessionStartService`, `service/GameSessionRoundEngine`, `service/SessionLifecycleService`, `service/SessionPresenceService`, `service/SessionAudioPauseService`, `service/SessionGuessService`, `service/GameSessionStore`, `service/PlayModePolicy`, `service/GroupSessionStateService`, `GroupService`.
   - Depends on: the round timer task (A-H3).
   - Tests: the existing suite passes and each new module has unit tests.
 - [ ] Remove the game start and presence routes no client calls, unless the rules keep them (A-M10)
@@ -404,12 +416,22 @@ Existing protections to build on: JWT cookie authentication (`JwtAuthenticationF
   - Links: only `http` and `https` links on YouTube hosts are accepted, internal and private addresses are refused, in core and in the AI service.
   - Frontend: no `dangerouslySetInnerHTML` or `innerHTML`; the print view writes only escaped text.
   - Tests: DTO validation unit tests for every limit, image controller tests for type, size and emptiness, link parser tests for internal hosts, a filter test for the body limit, search tests for escaping and the result cap, a guess length test, AI util tests, and a frontend test for the escaping.
-- [ ] Secrets handling: scan the full git history with a secret scanner, rotate anything found, confirm `.env` files are untracked and `.env.example` holds placeholders, turn on GitHub secret scanning and push protection, and list every production secret with where it is stored and who can rotate it in `docs/DEV_SETUP.md`. Owner: perform the key rotations in the provider consoles.
-- [ ] Dependency vulnerability scans in CI and a clean first run: `npm audit` for the frontend, a Maven dependency check (OWASP dependency-check or the GitHub dependency graph) for core, and `uv` with `pip-audit` for the AI service; add `.github/dependabot.yml` for all three ecosystems and GitHub code scanning; fail the PR check on high or critical findings and fix or document every current one.
-- [ ] Security headers: the frontend now sends a CSP, Referrer-Policy, `X-Content-Type-Options`, `Permissions-Policy` (microphone for the site only), `Cross-Origin-Opener-Policy` and, in production, `Strict-Transport-Security` (`frontend/next.config.ts`). Still open: check what the API answers, replace `'unsafe-inline'` in `script-src` with nonces if Next allows it, verify with an online header scanner while voice, screen share and the noise filter keep working, and assert the header values in a config test (none exists).
-- [ ] WebSocket security: subscription authorization, the SEND destination guard (a client SEND to `/topic`, `/queue` or `/user` is refused), allowed handshake origins and `UserSocketCloser` exist (`StompSubscriptionAuthorizationInterceptor`, `StompAuthenticationChannelInterceptor`, `WebSocketConfig`). Still open: bound STOMP message sizes (no limit is configured), and tests that the handshake rejects unauthenticated and foreign-origin connections and that a non-member cannot subscribe to or send on another group's or session's destinations.
+- [x] Secrets handling: scan the full git history with a secret scanner, rotate anything found, confirm `.env` files are untracked and `.env.example` holds placeholders, turn on GitHub secret scanning and push protection, and list every production secret with where it is stored and who can rotate it in `docs/DEV_SETUP.md`. Owner: perform the key rotations in the provider consoles.
+- [x] Dependency vulnerability scans in CI and a clean first run: `npm audit` for the frontend, a Maven dependency check (OWASP dependency-check or the GitHub dependency graph) for core, and `uv` with `pip-audit` for the AI service; add `.github/dependabot.yml` for all three ecosystems and GitHub code scanning; fail the PR check on high or critical findings and fix or document every current one.
+- [ ] Triage the findings of the first CodeQL run and fix or document each high or critical one. Depends on: the first pull request to `main` that runs `.github/workflows/security-checks.yml`.
+- [ ] Owner: after the first run of `security-checks.yml`, make its jobs and the code scanning results check required for `main` in the branch protection settings
+- [ ] Owner: turn on Dependabot alerts and Dependabot security updates in the repository settings, so a fix for a new advisory arrives as a pull request
+- [x] Security headers: the frontend sends a CSP, Referrer-Policy, `X-Content-Type-Options`, `Permissions-Policy` (microphone for the site only), `Cross-Origin-Opener-Policy` and, in production, `Strict-Transport-Security`. The static headers live in `frontend/lib/security-headers.ts` and `frontend/next.config.ts`. The proxy (`frontend/proxy.ts`) now sets a per-request `script-src` nonce with `'strict-dynamic'` and no `'unsafe-inline'`; `frontend/app/layout.tsx` reads the nonce and forces dynamic rendering. The API adds its own CSP, Referrer-Policy, Permissions-Policy, nosniff, frame denial and HSTS (`SecurityConfig`), skipping the strict CSP on Springdoc paths. Tests assert every header value (`SecurityHeadersTest`, `frontend/security-headers.test.ts`). The noise filter worklet and WebAssembly load under the new CSP. An online scanner run waits for a production deploy of this branch.
+- [x] WebSocket security: subscription authorization, the SEND destination guard (a client SEND to `/topic`, `/queue` or `/user` is refused), allowed handshake origins and `UserSocketCloser` exist (`StompSubscriptionAuthorizationInterceptor`, `StompAuthenticationChannelInterceptor`, `WebSocketConfig`). STOMP message sizes, the send buffer and the send time are bounded by `websocket.transport.*` properties. Tests cover that the handshake rejects unauthenticated and foreign-origin connections and that a non-member cannot subscribe to or send on another group's or session's destinations.
 - [ ] Moderation of user content: chat messages, display names, group and playlist names, public playlists on Explore, and avatars can carry abuse. Add a report action for playlists, users and chat messages (songs already have reports: `SongReportController`, `AdminSongReportController`), an admin review queue for them, the ability for an admin to suspend an account or hide a public playlist, and per-player mute of chat. Owner decision first on the policy (what is removed, response time); record it in `DECISIONS.md`. Depends on: the Owner decision in Release 1 for the contact route.
 - [ ] Admin hardening: require two-factor for admin accounts, add an audit log of admin actions (pipeline controls, merges, year changes, deletions, suspensions) with an admin view, and confirm the admin routes are not indexed or linked for normal users. The two-factor screens exist in `/settings`.
+  - Open item: only account suspension logging remains. It waits on the moderation task above, which adds suspension. Depends on: Moderation of user content.
+  - Grace-flow two-factor: an `ADMIN` account with `twoFactorEnabled=false` is refused every admin route with a dedicated 403 but can still reach `/auth/2fa/*` to enrol. Enforcement goes in `AdminAccessGuard.requireAdmin()`, the single chokepoint every admin controller calls.
+  - Audit log: a new `admin_audit_log` table (Flyway after V66), an `AdminAuditLog` entity and repository, and an `AdminAuditService.record(...)` called from every admin write action, which stores the actor id and username, an action code, the target type and id, and the time. Logged actions: admission drain switch, catalog seeding enqueue, pipeline and queue pause/resume, run retry/discard/bump, retry-failed, batch cancel, pipeline enqueue and run-now, song recheck and rerun, song update (year change), proposal accept/dismiss and delete, song delete, song merge, and report resolve/dismiss. Account suspension is logged when the moderation task adds it.
+  - Admin view: a read-only `GET /api/admin/audit` paged endpoint and DTO, and a new `/admin/audit` frontend page with a nav item, showing the actor, action, target, and time newest first.
+  - Admin routes not indexed or linked: `app/(app)/layout.tsx` already sets `robots: { index: false }`, `robots.ts` disallows `/admin*`, and the admin nav rail renders only for an admin. Confirm each and leave a test.
+  - Where: core `security/AdminAccessGuard`, a new `security/AdminTwoFactorRequiredException`, `model/admin/AdminAuditLog`, `repository/AdminAuditLogRepository`, `service/AdminAuditService`, the admin controllers listed above, a new `controller/AdminAuditController` and `model/admin/AdminAuditLogDTO`, a Flyway migration; `frontend/app/(app)/admin/audit`, `lib/admin-navigation.ts`, the generated client.
+  - Tests: unit tests that each admin write action writes one audit row; MockMvc that `GET /api/admin/audit` answers for an admin and 403 for a normal user; grace-flow tests that an admin without two-factor is refused an admin route, an admin with two-factor is allowed, and the `/auth/2fa/*` setup route stays reachable without two-factor; a frontend test for the audit page and one that the admin nav is hidden for a normal user.
 - [ ] Dynamic scan: run OWASP ZAP baseline against a staging or local full stack, triage the findings, and keep the report summary in the PR description. Depends on: the other tasks in this section.
 - [ ] Owner: backups and restore are tracked under Story 8 (the Neon export and isolated restore rehearsal); sign off here that the restore worked and the recovery targets are acceptable before launch
 
@@ -419,9 +441,26 @@ Story 7 holds the cost alerts and the cost-control test; the load test, admissio
 
 - [ ] Alert rules and an uptime monitor: define alerts for 5xx rate, p95 latency, core or AI container restarts, database connection failures, a stalled pipeline stage, YouTube quota near the daily limit, and LLM spend, plus external uptime checks for the site, the API health endpoint, and a WebSocket connect. Owner: create the monitoring account and the notification route (email or phone), then an agent configures the rules as code or documents them in `docs/ARCHITECTURE.md`.
 - [ ] Error tracking verified end to end for the frontend, core, and AI: release tagging, source maps uploaded for the frontend, personal data scrubbing (no default PII, no tokens, no chat text), sampling rates, and one alert rule per service. Test by triggering one error per service in a non-production environment.
-- [ ] Log hygiene and retention: grep the logs of a full game for emails, tokens, cookies, IP addresses and chat text, remove or mask what appears, and set and document retention for application logs and traces. Test: a log-capture test on login, password reset and chat asserts none of those values is written.
-- [ ] LLM and third-party spend limits: the pipeline tracks LLM cost but has no ceiling. Add configurable daily and monthly cost ceilings in core that pause the LLM stages and raise the dashboard banner when reached, with tests; document the YouTube, Resend, Cloudflare TURN and Neon plan limits and what happens at each. Owner: set hard monthly caps in the DeepInfra, OpenAI, Cloudflare and Resend consoles.
-- [ ] Signup spike safeguards: confirm what happens when many accounts register at once (email send limits, database connections on the Neon plan, single-replica core) and add a switch that turns registration into a waitlist message without a deploy. The Story 7 load test is done.
+- [x] Log hygiene and retention: grep the logs of a full game for emails, tokens, cookies, IP addresses and chat text, remove or mask what appears, and set and document retention for application logs and traces. Test: a log-capture test on login, password reset and chat asserts none of those values is written.
+  - Finding: core log statements today do not interpolate raw email, token, cookie or IP, and `ChatService` logs nothing; exception messages are generic. The AI service already masks credential query parameters (`ai/app/observability/redaction.py`). The gap is a central masking safety net on the core log encoder and an explicit log and trace retention period.
+  - Add a reusable `LogRedactor` (core `observability/logging`) that masks email addresses, bearer and JWT-like tokens, `Cookie`/`Set-Cookie` header values, and IPv4 and IPv6 literals in a string. Apply it in `JsonLineEncoder` to the rendered message, every MDC value, and the exception text, before escaping, and in `RedactingLogRecordExporter` to the records sent over OTLP. Leave `requestId`, `traceId` and `spanId` untouched because they are opaque ids, not personal data.
+  - Set and document retention: core and AI ship logs and traces to Grafana Cloud over OTLP, where the Loki log and Tempo trace retention periods apply, and Azure Log Analytics keeps 30 days at a 0.25 GB daily cap. State the periods in `docs/ARCHITECTURE.md` and note the core masking beside the existing AI note.
+  - Where: core `observability/logging/LogRedactor`, `observability/logging/JsonLineEncoder`, `observability/logging/RedactingLogRecordExporter`, `observability/logging/LogExportRedactionConfig`, `docs/ARCHITECTURE.md`.
+  - Tests: a `LogRedactor` unit test for each pattern and for safe text that must survive; a `JsonLineEncoder` log-capture test that a login, password reset and chat log event carrying an email, token, cookie and IP comes out masked, and that an ordinary message and the correlation ids are unchanged.
+- [x] LLM and third-party spend limits: the pipeline tracks LLM cost but has no ceiling. Add configurable daily and monthly cost ceilings in core that pause the LLM stages and raise the dashboard banner when reached, with tests; document the YouTube, Resend, Cloudflare TURN and Neon plan limits and what happens at each. Owner: set hard monthly caps in the DeepInfra, OpenAI, Cloudflare and Resend consoles.
+  - `ApiUsageService` already computes today's and the month's estimated LLM cost from `ApiUsageRecord` rows. Add a `LlmSpendGuard` with configurable daily and monthly USD ceilings (`usage.llm.daily-cost-limit-usd`, `usage.llm.monthly-cost-limit-usd`; `0` or unset means no limit; a negative value fails startup). It reports whether either ceiling is reached and which one.
+  - Gate the paid LLM stage: `PipelineStageWorker.drain()` leases no new `LLM_RECONCILIATION` job while a ceiling is reached, mirroring the existing YouTube-reserve gate on `YOUTUBE_METADATA`. The free metadata stages keep running, so a run stalls at reconciliation and resumes when the next day or month opens or the ceiling is raised.
+  - Surface it to admins: add `llmSpendPaused` and the reached ceiling to `AdminUsageDTO` (so the dashboard carries it), and show a banner on the admin dashboard page.
+  - Document the external plan limits and the behaviour at each: YouTube Data API daily quota, Resend send limits, Cloudflare TURN, and the Neon plan, in `docs/ARCHITECTURE.md`; name the two config keys in `docs/DEV_SETUP.md`.
+  - Where: core `service/LlmSpendGuard`, `service/ApiUsageService`, `pipeline/PipelineStageWorker`, `model/usage/AdminUsageDTO`, the dashboard assembly; `frontend/app/(app)/admin` dashboard page and its presentation; `docs/ARCHITECTURE.md`, `docs/DEV_SETUP.md`.
+  - Tests: a `LlmSpendGuard` unit test (daily reached, monthly reached, below both, zero or unset means no limit); a `PipelineStageWorker` test that a reached ceiling leases no `LLM_RECONCILIATION` job and still runs another stage; a config validation test that a negative ceiling fails startup; a frontend test for the banner.
+- [x] Signup spike safeguards: confirm what happens when many accounts register at once (email send limits, database connections on the Neon plan, single-replica core) and add a switch that turns registration into a waitlist message without a deploy. The Story 7 load test is done.
+  - Registration (`POST /auth/register`) is already rate-limited per client address by `RateLimitingFilter`, and verification email sends are rate-limited too. The spike pressure points are the Resend send-rate limit, the HikariCP connection pool against the Neon plan, and single-replica core CPU. Document these and the behaviour at each in `docs/ARCHITECTURE.md`.
+  - Add a `RegistrationGate` with an in-memory waitlist switch (default `registration.waitlist-enabled`, default false), mirroring `GameSessionAdmissionGuard`. `AuthController.register()` checks it first and answers 503 with a waitlist message, creating no account, while the switch is on.
+  - Admin toggle without a deploy: `AdminRegistrationController` (`GET`/`PUT /api/admin/registration`) with a status DTO and a request DTO, admin-only through `AdminAccessGuard`, recorded through `AdminAuditService` (new action `REGISTRATION_WAITLIST_SET`). Mirrors `AdminAdmissionController`.
+  - The register page surfaces the server's waitlist message to the user.
+  - Where: core `service/RegistrationGate`, `controller/AuthController`, a new `controller/AdminRegistrationController` with `model/admin/RegistrationStatusDTO` and `RegistrationWaitlistRequest`, `model/admin/AdminAuditAction`; `docs/ARCHITECTURE.md`, `docs/DEV_SETUP.md`.
+  - Tests: a `RegistrationGate` unit test; an `AuthController` test that registration is refused with the waitlist message and no account is created while the switch is on, and works while off; an admin toggle MockMvc test (admin vs non-admin, and one audit row); a config-default test; a frontend test that the register page shows the waitlist message.
 - [ ] Incident runbook `docs/RUNBOOK.md`: restart a service, roll back a deploy, pause the pipeline, rotate each secret, restore a database, disable registration, and where each dashboard lives. Depends on: the tasks above and the rollback task in Release 6.
 - [ ] Owner: decide whether a public status page is wanted; if yes, an agent wires it to the uptime checks
 

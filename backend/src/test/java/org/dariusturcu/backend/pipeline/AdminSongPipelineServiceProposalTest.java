@@ -6,7 +6,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -35,9 +34,8 @@ class AdminSongPipelineServiceProposalTest {
 
     private void songWithProposal(long songId, boolean proposed) {
         when(core.queryForList(SELECT_YOUTUBE_ID, String.class, songId)).thenReturn(List.of("video" + songId));
-        List<Map<String, Object>> proposalRows = new java.util.ArrayList<>();
-        proposalRows.add(java.util.Collections.singletonMap("proposed_release_year", proposed ? PROPOSED_YEAR : null));
-        when(core.queryForList(SELECT_PROPOSAL, songId)).thenReturn(proposalRows);
+        List<Integer> proposedYears = java.util.Collections.singletonList(proposed ? PROPOSED_YEAR : null);
+        when(core.queryForList(SELECT_PROPOSAL, Integer.class, songId)).thenReturn(proposedYears);
     }
 
     private void songInActiveGame(long songId) {

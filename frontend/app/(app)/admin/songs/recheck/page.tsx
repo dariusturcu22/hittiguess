@@ -16,28 +16,35 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
 } from "@/components/shadcn/alert-dialog";
+import { DialogError } from "@/components/dialog-error";
 import { Skeleton } from "@/components/shadcn/skeleton";
-import { useRecheckCandidates } from "@/hooks/generated/admin-song-catalog/admin-song-catalog";
+import { useRecheckCandidateMonths } from "@/hooks/generated/admin-song-catalog/admin-song-catalog";
 import { useRecheckSongs } from "@/hooks/generated/admin-song-pipeline/admin-song-pipeline";
 import type { RecheckCandidateDTO } from "@/hooks/models/recheckCandidateDTO";
+import type { RecheckMonthDTO } from "@/hooks/models/recheckMonthDTO";
+import { useRecheckCandidatePages } from "@/hooks/use-recheck-candidates";
 
 import { isAdminQueryKey } from "../../live-admin-data";
 import {
   pageClass,
   scrollingTableCardClass,
   SmallButton,
-  useAdminMutationFeedback,
+  adminErrorMessage,
 } from "../../backfill-queue/pipeline-ui";
 import { formatCatalogDate, STATUS_PRESENTATION } from "../song-catalog-presentation";
 import {
   GROUPING_NOTE,
-  groupByMonth,
-  selectableSongIds,
+  isSongSelected,
+  monthLabel,
+  selectableCount,
   selectedCount,
+  type Selection,
   type SelectionState,
   selectionState,
+  setMonths,
+  setSong,
   songCountLabel,
-  toggleSongs,
+  toRecheckRequest,
 } from "./recheck-presentation";
 import { pluralize } from "@/lib/pluralize";
 
@@ -146,22 +153,134 @@ function SongRow({
   );
 }
 
+function LoadingRows() {
+  return (
+    <div data-testid="recheck-skeleton" className="flex flex-col gap-2 px-5 py-3">
+      {Array.from({ length: SKELETON_ROW_COUNT }, (_unused, rowIndex) => (
+        <Skeleton key={rowIndex} className="h-6 w-full rounded-md" />
+      ))}
+    </div>
+  );
+}
+
+function LoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
+      <p className="text-[13px] text-destructive">Couldn&apos;t load the songs.</p>
+      <SmallButton onClick={onRetry}>Retry</SmallButton>
+    </div>
+  );
+}
+
+function MonthSongs({
+  month,
+  selection,
+  onToggle,
+}: {
+  month: string;
+  selection: Selection;
+  onToggle: (songId: number, selected: boolean) => void;
+}) {
+  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useRecheckCandidatePages(month);
+  if (isLoading) return <LoadingRows />;
+  if (isError && !data) return <LoadError onRetry={() => void refetch()} />;
+  const songs = data?.pages.flatMap((page) => page.items) ?? [];
+  return (
+    <>
+      {songs.map((song) => (
+        <SongRow
+          key={song.songId}
+          song={song}
+          selected={!song.inActiveGame && isSongSelected(selection, month, song.songId)}
+          onToggle={onToggle}
+        />
+      ))}
+      {hasNextPage ? (
+        <div className="flex justify-center border-b-2 border-background px-5 py-3">
+          <SmallButton disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+            {isFetchingNextPage ? "Loading…" : "Load more songs"}
+          </SmallButton>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function MonthSection({
+  month,
+  selection,
+  expanded,
+  onToggleExpanded,
+  onSelectionChange,
+}: {
+  month: RecheckMonthDTO;
+  selection: Selection;
+  expanded: boolean;
+  onToggleExpanded: () => void;
+  onSelectionChange: (change: (current: Selection) => Selection) => void;
+}) {
+  const label = monthLabel(month.month);
+  const selectable = selectableCount(month);
+  const selected = selectedCount(month, selection);
+  return (
+    <section data-testid="recheck-month">
+      <div className="flex items-center gap-[14px] border-b-2 border-background bg-secondary/60 px-5 py-3">
+        <SelectionBox
+          state={selectionState(selected, selectable)}
+          label={`Select ${label}`}
+          disabled={selectable === 0}
+          onChange={(next) => onSelectionChange((current) => setMonths(current, [month], next))}
+        />
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-label={`${expanded ? "Collapse" : "Expand"} ${label}`}
+          onClick={onToggleExpanded}
+          className="flex min-w-0 flex-1 items-center gap-[14px] text-left"
+        >
+          {expanded ? (
+            <ChevronDownIcon className="size-4 text-muted-foreground" />
+          ) : (
+            <ChevronRightIcon className="size-4 text-muted-foreground" />
+          )}
+          <span className="font-display text-[13px] text-card-foreground">{label}</span>
+          <span className="text-xs text-muted-foreground">
+            {selected.toLocaleString()} of {selectable.toLocaleString()} selected
+            {month.lockedCount > 0 ? (
+              <span className="text-peach">, {month.lockedCount.toLocaleString()} in an active game</span>
+            ) : null}
+          </span>
+        </button>
+      </div>
+      {expanded ? (
+        <MonthSongs
+          month={month.month}
+          selection={selection}
+          onToggle={(songId, next) =>
+            onSelectionChange((current) => setSong(current, month, songId, next))
+          }
+        />
+      ) : null}
+    </section>
+  );
+}
+
 export default function RecheckSongsPage() {
-  const { data: candidates, isLoading, isError, refetch } = useRecheckCandidates();
+  const { data, isLoading, isError, refetch } = useRecheckCandidateMonths();
   const cache = useQueryClient();
-  const feedback = useAdminMutationFeedback();
-  const recheck = useRecheckSongs({ mutation: { onError: feedback.onError } });
-  const [selectedIds, setSelectedIds] = React.useState<ReadonlySet<number>>(new Set());
+  const recheck = useRecheckSongs();
+  const [recheckError, setRecheckError] = React.useState<string | null>(null);
+  const [selection, setSelection] = React.useState<Selection>(new Map());
   const [collapsedKeys, setCollapsedKeys] = React.useState<ReadonlySet<string>>(new Set());
   const [openedKeys, setOpenedKeys] = React.useState<ReadonlySet<string>>(new Set());
   const [confirming, setConfirming] = React.useState(false);
 
-  const songs = React.useMemo(() => candidates ?? [], [candidates]);
-  const groups = React.useMemo(() => groupByMonth(songs), [songs]);
-  const newestKey = groups[0]?.key;
-  const totalSelectable = React.useMemo(() => selectableSongIds(songs).length, [songs]);
-  const lockedCount = songs.length - totalSelectable;
-  const chosenCount = selectedIds.size;
+  const months = React.useMemo(() => data ?? [], [data]);
+  const newestKey = months[0]?.month;
+  const totalSelectable = months.reduce((total, month) => total + selectableCount(month), 0);
+  const lockedCount = months.reduce((total, month) => total + month.lockedCount, 0);
+  const chosenCount = months.reduce((total, month) => total + selectedCount(month, selection), 0);
 
   function isExpanded(key: string) {
     if (key === newestKey) return !collapsedKeys.has(key);
@@ -176,27 +295,22 @@ export default function RecheckSongsPage() {
     }
   }
 
-  function setSongs(songIds: number[], selected: boolean) {
-    setSelectedIds((current) => toggleSongs(current, songIds, selected));
-  }
-
   async function confirmRecheck() {
-    const songIds = [...selectedIds].sort((first, second) => first - second);
+    setRecheckError(null);
     try {
-      const result = await recheck.mutateAsync({ data: { songIds, all: false } });
+      const result = await recheck.mutateAsync({ data: toRecheckRequest(months, selection) });
       await cache.invalidateQueries({ predicate: (query) => isAdminQueryKey(query.queryKey) });
       toast.success(`Queued ${pluralize(result.affected ?? 0, "song")} for a recheck.`, {
         description: QUEUE_HINT,
       });
-      setSelectedIds(new Set());
+      setSelection(new Map());
       setConfirming(false);
-    } catch {
-      // The mutation's onError already reported the failure.
+    } catch (error) {
+      setRecheckError(adminErrorMessage(error));
     }
   }
 
-  const selectAllState: SelectionState =
-    chosenCount === 0 ? "none" : chosenCount === totalSelectable ? "all" : "some";
+  const selectAllState: SelectionState = selectionState(chosenCount, totalSelectable);
 
   return (
     <div className="relative flex h-full min-w-0 flex-1">
@@ -229,7 +343,7 @@ export default function RecheckSongsPage() {
               state={selectAllState}
               label="Select all"
               disabled={totalSelectable === 0}
-              onChange={(next) => setSongs(selectableSongIds(songs), next)}
+              onChange={(next) => setSelection((current) => setMonths(current, months, next))}
             />
             <span className="text-[13px] font-semibold">Select all</span>
             <span className="text-xs text-muted-foreground">
@@ -257,67 +371,22 @@ export default function RecheckSongsPage() {
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto pb-24 scrollbar-thin-visible contain-size">
             {isLoading ? (
-              <div data-testid="recheck-skeleton" className="flex flex-col gap-2 px-5 py-3">
-                {Array.from({ length: SKELETON_ROW_COUNT }, (_unused, rowIndex) => (
-                  <Skeleton key={rowIndex} className="h-6 w-full rounded-md" />
-                ))}
-              </div>
+              <LoadingRows />
             ) : isError ? (
-              <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
-                <p className="text-[13px] text-destructive">Couldn&apos;t load the songs.</p>
-                <SmallButton onClick={() => void refetch()}>Retry</SmallButton>
-              </div>
-            ) : groups.length === 0 ? (
+              <LoadError onRetry={() => void refetch()} />
+            ) : months.length === 0 ? (
               <div className="px-5 py-10 text-center text-[13px] text-muted-foreground">No songs yet</div>
             ) : (
-              groups.map((group) => {
-                const expanded = isExpanded(group.key);
-                const groupSelectable = selectableSongIds(group.songs).length;
-                const groupSelected = selectedCount(group.songs, selectedIds);
-                const groupLocked = group.songs.length - groupSelectable;
-                return (
-                  <section key={group.key} data-testid="recheck-month">
-                    <div className="flex items-center gap-[14px] border-b-2 border-background bg-secondary/60 px-5 py-3">
-                      <SelectionBox
-                        state={selectionState(group.songs, selectedIds)}
-                        label={`Select ${group.label}`}
-                        disabled={groupSelectable === 0}
-                        onChange={(next) => setSongs(selectableSongIds(group.songs), next)}
-                      />
-                      <button
-                        type="button"
-                        aria-expanded={expanded}
-                        aria-label={`${expanded ? "Collapse" : "Expand"} ${group.label}`}
-                        onClick={() => toggleExpanded(group.key)}
-                        className="flex min-w-0 flex-1 items-center gap-[14px] text-left"
-                      >
-                        {expanded ? (
-                          <ChevronDownIcon className="size-4 text-muted-foreground" />
-                        ) : (
-                          <ChevronRightIcon className="size-4 text-muted-foreground" />
-                        )}
-                        <span className="font-display text-[13px] text-card-foreground">{group.label}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {groupSelected.toLocaleString()} of {groupSelectable.toLocaleString()} selected
-                          {groupLocked > 0 ? (
-                            <span className="text-peach">, {groupLocked.toLocaleString()} in an active game</span>
-                          ) : null}
-                        </span>
-                      </button>
-                    </div>
-                    {expanded
-                      ? group.songs.map((song) => (
-                          <SongRow
-                            key={song.songId}
-                            song={song}
-                            selected={selectedIds.has(song.songId)}
-                            onToggle={(songId, next) => setSongs([songId], next)}
-                          />
-                        ))
-                      : null}
-                  </section>
-                );
-              })
+              months.map((month) => (
+                <MonthSection
+                  key={month.month}
+                  month={month}
+                  selection={selection}
+                  expanded={isExpanded(month.month)}
+                  onToggleExpanded={() => toggleExpanded(month.month)}
+                  onSelectionChange={setSelection}
+                />
+              ))
             )}
           </div>
         </div>
@@ -336,7 +405,7 @@ export default function RecheckSongsPage() {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <SmallButton disabled={recheck.isPending} onClick={() => setSelectedIds(new Set())}>
+              <SmallButton disabled={recheck.isPending} onClick={() => setSelection(new Map())}>
                 Clear selection
               </SmallButton>
               <SmallButton primary disabled={recheck.isPending} onClick={() => setConfirming(true)}>
@@ -347,7 +416,14 @@ export default function RecheckSongsPage() {
         ) : null}
       </div>
 
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+      <AlertDialog
+        open={confirming}
+        onOpenChange={(isOpen) => {
+          if (!isOpen && recheck.isPending) return;
+          setRecheckError(null);
+          setConfirming(isOpen);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogTitle>Recheck {songCountLabel(chosenCount)}?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -359,6 +435,7 @@ export default function RecheckSongsPage() {
             Verified songs keep their year. When the new result differs, it is stored as a proposed year to review
             under Proposed year in the song catalog.
           </p>
+          <DialogError message={recheckError} />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={recheck.isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction

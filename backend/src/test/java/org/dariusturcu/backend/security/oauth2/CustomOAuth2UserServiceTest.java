@@ -4,6 +4,7 @@ import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.UserRepository;
+import org.dariusturcu.backend.service.RegistrationGate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -33,8 +34,10 @@ class CustomOAuth2UserServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    private final RegistrationGate registrationGate = new RegistrationGate(false);
+
     private CustomOAuth2UserService service() {
-        return new CustomOAuth2UserService(userRepository);
+        return new CustomOAuth2UserService(userRepository, registrationGate);
     }
 
     private GoogleOAuth2UserInfo userInfo() {
@@ -77,6 +80,31 @@ class CustomOAuth2UserServiceTest {
         assertThat(user.getUsername()).isEqualTo(GOOGLE_NAME);
         assertThat(user.getEmail()).isEqualTo(GOOGLE_EMAIL);
         assertThat(user.isEmailVerified()).isTrue();
+    }
+
+    @Test
+    void firstGoogleLoginIsRefusedWhileRegistrationIsAWaitlist() {
+        registrationGate.setWaitlistEnabled(true);
+        when(userRepository.findUserByAuthProviderAndAuthProviderId(AuthProvider.GOOGLE, GOOGLE_SUBJECT))
+                .thenReturn(Optional.empty());
+        when(userRepository.existsUserByEmail(GOOGLE_EMAIL)).thenReturn(false);
+
+        assertThatThrownBy(() -> processOAuth2User("google", userInfo()))
+                .isInstanceOf(OAuth2AuthenticationException.class)
+                .extracting(exception -> ((OAuth2AuthenticationException) exception).getError().getErrorCode())
+                .isEqualTo(CustomOAuth2UserService.REGISTRATION_PAUSED_ERROR_CODE);
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void returningGoogleLoginStillWorksWhileRegistrationIsAWaitlist() {
+        registrationGate.setWaitlistEnabled(true);
+        User user = existingGoogleUser();
+        when(userRepository.findUserByAuthProviderAndAuthProviderId(AuthProvider.GOOGLE, GOOGLE_SUBJECT))
+                .thenReturn(Optional.of(user));
+        when(userRepository.save(user)).thenReturn(user);
+
+        assertThat(processOAuth2User("google", userInfo())).isSameAs(user);
     }
 
     @Test

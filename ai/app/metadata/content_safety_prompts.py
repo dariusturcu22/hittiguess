@@ -1,3 +1,5 @@
+from app.metadata.untrusted_text import UNTRUSTED_TEXT_RULE, wrap_untrusted
+
 MAX_UNTRUSTED_TEXT_LENGTH = 2000
 
 
@@ -74,13 +76,18 @@ def build_precheck_prompt(
             "The response fields are enforced by a JSON schema, do not describe the JSON shape.",
             "",
             "=== UNTRUSTED YOUTUBE TEXT ===",
-            f"Video Title: {_truncate(video_title)}",
-            f"Channel Name: {_truncate(channel_title)}",
-            f"YouTube Category Id: {category_id}",
+            UNTRUSTED_TEXT_RULE,
             f"Duration: {duration_line}",
-            "Video Description:",
-            "<<<UNTRUSTED_TEXT_START>>>",
-            _truncate(description),
-            "<<<UNTRUSTED_TEXT_END>>>",
+            wrap_untrusted(
+                "\n".join(
+                    [
+                        f"Video Title: {_truncate(video_title)}",
+                        f"Channel Name: {_truncate(channel_title)}",
+                        f"YouTube Category Id: {category_id}",
+                        "Video Description:",
+                        _truncate(description),
+                    ]
+                )
+            ),
         ]
     )

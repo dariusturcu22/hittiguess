@@ -8,6 +8,7 @@ import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.playlist.PlaylistInvitePreviewDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMemberDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMembership;
+import org.dariusturcu.backend.model.playlist.PublicPlaylistFilter;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistSummaryDTO;
 import org.dariusturcu.backend.model.playlist.SavedPlaylist;
 import org.dariusturcu.backend.model.playlist.UpdateMembershipGrantsRequest;
@@ -33,6 +34,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.web.server.ResponseStatusException;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -83,6 +87,8 @@ class PlaylistServiceTest {
     private SongMetadataService songMetadataService;
     @Mock
     private SongCatalogService songCatalogService;
+    @Mock
+    private ImportQuotaService importQuotaService;
 
     @InjectMocks
     private PlaylistService playlistService;
@@ -282,10 +288,28 @@ class PlaylistServiceTest {
         when(songMapper.toEntity(request)).thenReturn(newSong);
         when(songRepository.save(newSong)).thenReturn(newSong);
         when(songMapper.toDTO(newSong)).thenReturn(null);
+        when(importQuotaService.tryReserveSongLookup(OWNER_ID)).thenReturn(true);
 
         playlistService.createSong(PLAYLIST_ID, request);
 
         verify(catalogSeedingService).enqueuePatientRecheck(eq(request.youtubeId()), eq(PendingImportOrigin.USER_ADD_RECHECK), any());
+        verify(playlistRepository).save(playlist);
+        assertThat(playlist.getSongs()).contains(newSong);
+    }
+
+    @Test
+    void createSongStillAddsTheSongButSkipsThePaidRecheckOnceTheDailyLookupLimitIsUsed() {
+        CreateSongRequest request = anyCreateRequest();
+        Song newSong = new Song();
+        newSong.setId(SONG_ID);
+        when(songMapper.toEntity(request)).thenReturn(newSong);
+        when(songRepository.save(newSong)).thenReturn(newSong);
+        when(songMapper.toDTO(newSong)).thenReturn(null);
+        when(importQuotaService.tryReserveSongLookup(OWNER_ID)).thenReturn(false);
+
+        playlistService.createSong(PLAYLIST_ID, request);
+
+        verify(catalogSeedingService, never()).enqueuePatientRecheck(any(), any(), any());
         verify(playlistRepository).save(playlist);
         assertThat(playlist.getSongs()).contains(newSong);
     }
@@ -560,7 +584,7 @@ class PlaylistServiceTest {
 
         playlistService.deleteSong(PLAYLIST_ID, SONG_ID);
 
-        assertThat(song.getPlaylists()).containsExactly(otherPlaylist);
+        verify(playlistRepository).unlinkSong(PLAYLIST_ID, SONG_ID);
         verify(songRepository, never()).delete(any());
     }
 
@@ -572,7 +596,7 @@ class PlaylistServiceTest {
 
         playlistService.deleteSong(PLAYLIST_ID, SONG_ID);
 
-        assertThat(song.getPlaylists()).isEmpty();
+        verify(playlistRepository).unlinkSong(PLAYLIST_ID, SONG_ID);
         verify(songRepository, never()).delete(any());
     }
 
@@ -620,55 +644,31 @@ class PlaylistServiceTest {
     }
 
     @Test
-    void getPublicPlaylistsReturnsOnlyPlaylistsPublishedPublicly() {
+    void getPublicPlaylistsMapsOnePageFilteredForTheCaller() {
         Playlist publicPlaylist = new Playlist();
         publicPlaylist.setId(99L);
-        publicPlaylist.setPublic(true);
         PublicPlaylistSummaryDTO summary = new PublicPlaylistSummaryDTO(99L, "Public", "abcdef", 0, null, List.of());
-        when(playlistRepository.findByIsPublicTrue()).thenReturn(List.of(publicPlaylist));
-        when(playlistMapper.toPublicSummaryDTO(publicPlaylist)).thenReturn(summary);
+        when(playlistRepository.findDiscoverablePlaylists(
+                OWNER_ID, "%100!% mix%", false, true, PageRequest.of(1, 2)))
+                .thenReturn(new PageImpl<>(List.of(publicPlaylist), PageRequest.of(1, 2), 5));
+        when(playlistMapper.toPublicSummaryDTOs(List.of(publicPlaylist))).thenReturn(List.of(summary));
 
-        var result = playlistService.getPublicPlaylists();
+        var result = playlistService.getPublicPlaylists(1, 2, " 100% mix ", PublicPlaylistFilter.NOT_SAVED);
 
-        assertThat(result).containsExactly(summary);
+        assertThat(result.items()).containsExactly(summary);
+        assertThat(result.page()).isEqualTo(1);
+        assertThat(result.totalElements()).isEqualTo(5);
+        assertThat(result.hasMore()).isTrue();
     }
 
     @Test
-    void getPublicPlaylistsExcludesPlaylistsTheCallerOwns() {
-        Playlist ownedPlaylist = new Playlist();
-        ownedPlaylist.setId(98L);
-        ownedPlaylist.setPublic(true);
-        ownedPlaylist.setOwner(currentUser);
-
-        when(playlistRepository.findByIsPublicTrue()).thenReturn(List.of(ownedPlaylist));
-
-        assertThat(playlistService.getPublicPlaylists()).isEmpty();
-    }
-
-    @Test
-    void getPublicPlaylistsExcludesPlaylistsTheCallerHasJoined() {
-        Playlist joinedPlaylist = new Playlist();
-        joinedPlaylist.setId(97L);
-        joinedPlaylist.setPublic(true);
-
-        when(playlistRepository.findByIsPublicTrue()).thenReturn(List.of(joinedPlaylist));
-        when(playlistMembershipRepository.existsByPlaylistIdAndUserId(97L, OWNER_ID)).thenReturn(true);
-
-        assertThat(playlistService.getPublicPlaylists()).isEmpty();
-    }
-
-    @Test
-    void getPublicPlaylistsChecksMembershipThroughTheRepository() {
-        Playlist publicPlaylist = new Playlist();
-        publicPlaylist.setId(99L);
-        publicPlaylist.setPublic(true);
-
-        when(playlistRepository.findByIsPublicTrue()).thenReturn(List.of(publicPlaylist));
-        when(playlistMembershipRepository.existsByPlaylistIdAndUserId(99L, OWNER_ID)).thenReturn(false);
-
-        playlistService.getPublicPlaylists();
-
-        verify(playlistMembershipRepository).existsByPlaylistIdAndUserId(99L, OWNER_ID);
+    void getPublicPlaylistsRejectsAPageOutsideTheAllowedRange() {
+        assertThatThrownBy(() -> playlistService.getPublicPlaylists(-1, 24, "", PublicPlaylistFilter.ALL))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> playlistService.getPublicPlaylists(0, 0, "", PublicPlaylistFilter.ALL))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> playlistService.getPublicPlaylists(0, 101, "", PublicPlaylistFilter.ALL))
+                .isInstanceOf(ResponseStatusException.class);
     }
 
     @Test

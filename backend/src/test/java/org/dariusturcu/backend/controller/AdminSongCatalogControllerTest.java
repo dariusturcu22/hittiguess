@@ -6,6 +6,7 @@ import org.dariusturcu.backend.model.song.CatalogAddedByKind;
 import org.dariusturcu.backend.model.song.CatalogPipeline;
 import org.dariusturcu.backend.model.song.CatalogSongStatus;
 import org.dariusturcu.backend.model.song.RecheckCandidateDTO;
+import org.dariusturcu.backend.model.song.RecheckMonthDTO;
 import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
@@ -39,6 +40,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -53,6 +55,8 @@ class AdminSongCatalogControllerTest {
     private static final String CATALOG_PATH = "/api/admin/songs";
     private static final String DETAIL_PATH = "/api/admin/songs/{songId}";
     private static final String RECHECK_CANDIDATES_PATH = "/api/admin/songs/recheck-candidates";
+    private static final String RECHECK_MONTHS_PATH = "/api/admin/songs/recheck-candidates/months";
+    private static final String MONTH = "2026-10";
     private static final long SONG_ID = 12;
     private static final String YOUTUBE_ID = "dQw4w9WgXcQ";
 
@@ -74,6 +78,7 @@ class AdminSongCatalogControllerTest {
         User user = new User();
         user.setUsername("catalog-test-" + role.name().toLowerCase());
         user.setRole(role);
+        user.setTwoFactorEnabled(true);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null, null));
     }
@@ -121,26 +126,64 @@ class AdminSongCatalogControllerTest {
     }
 
     @Test
-    void anAdminGetsTheRecheckCandidates() throws Exception {
+    void anAdminGetsOnePageOfAMonthsRecheckCandidates() throws Exception {
         authenticateWithRole(Role.ADMIN);
-        when(catalogRepository.findRecheckCandidates()).thenReturn(List.of(new RecheckCandidateDTO(SONG_ID, "Zi-mi",
-                List.of("Loredana"), 2019, VerificationStatus.NEEDS_REVIEW, true, Instant.parse("2026-10-15T09:14:00Z"))));
+        when(catalogRepository.countRecheckCandidates(MONTH)).thenReturn(3L);
+        when(catalogRepository.findRecheckCandidates(MONTH, 2, 0L)).thenReturn(List.of(recheckCandidate(), recheckCandidate()));
+        when(catalogRepository.findRecheckCandidates(MONTH, 2, 2L)).thenReturn(List.of(recheckCandidate()));
 
-        mockMvc.perform(get(RECHECK_CANDIDATES_PATH))
+        mockMvc.perform(get(RECHECK_CANDIDATES_PATH).param("month", MONTH).param("size", "2"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].songId").value(SONG_ID))
-                .andExpect(jsonPath("$[0].artists[0]").value("Loredana"))
-                .andExpect(jsonPath("$[0].verificationStatus").value(VerificationStatus.NEEDS_REVIEW.name()))
-                .andExpect(jsonPath("$[0].inActiveGame").value(true));
+                .andExpect(jsonPath("$.items[0].songId").value(SONG_ID))
+                .andExpect(jsonPath("$.items[0].artists[0]").value("Loredana"))
+                .andExpect(jsonPath("$.items[0].verificationStatus").value(VerificationStatus.NEEDS_REVIEW.name()))
+                .andExpect(jsonPath("$.items[0].inActiveGame").value(true))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.hasMore").value(true));
+        mockMvc.perform(get(RECHECK_CANDIDATES_PATH).param("month", MONTH).param("size", "2").param("page", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.hasMore").value(false));
+    }
+
+    @Test
+    void anOutOfRangeRecheckPageIsRejected() throws Exception {
+        authenticateWithRole(Role.ADMIN);
+
+        mockMvc.perform(get(RECHECK_CANDIDATES_PATH).param("month", MONTH).param("page", "-1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(RECHECK_CANDIDATES_PATH).param("month", MONTH)
+                        .param("size", String.valueOf(AdminSongCatalogService.MAXIMUM_RECHECK_PAGE_SIZE + 1)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void anAdminGetsTheRecheckMonths() throws Exception {
+        authenticateWithRole(Role.ADMIN);
+        when(catalogRepository.findRecheckMonths()).thenReturn(List.of(new RecheckMonthDTO(MONTH, 3L, 1L)));
+
+        mockMvc.perform(get(RECHECK_MONTHS_PATH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].month").value(MONTH))
+                .andExpect(jsonPath("$[0].songCount").value(3))
+                .andExpect(jsonPath("$[0].lockedCount").value(1));
     }
 
     @Test
     void aNormalUserIsForbiddenFromTheRecheckCandidates() throws Exception {
         authenticateWithRole(Role.USER);
 
-        mockMvc.perform(get(RECHECK_CANDIDATES_PATH)).andExpect(status().isForbidden());
+        mockMvc.perform(get(RECHECK_CANDIDATES_PATH).param("month", MONTH)).andExpect(status().isForbidden());
+        mockMvc.perform(get(RECHECK_MONTHS_PATH)).andExpect(status().isForbidden());
 
-        verify(catalogRepository, never()).findRecheckCandidates();
+        verifyNoInteractions(catalogRepository);
+    }
+
+    private static RecheckCandidateDTO recheckCandidate() {
+        return new RecheckCandidateDTO(SONG_ID, "Zi-mi", List.of("Loredana"), 2019, VerificationStatus.NEEDS_REVIEW,
+                true, Instant.parse("2026-10-15T09:14:00Z"));
     }
 
     @Test

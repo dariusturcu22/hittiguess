@@ -77,7 +77,7 @@ class CsrfCookieDomainTest {
     }
 
     @Test
-    void csrfCookieInProductionCarriesSecureAndSameSiteNoneWithoutHttpOnly() {
+    void csrfCookieInProductionCarriesSecureAndSameSiteLaxWithoutHttpOnly() {
         SecurityConfig securityConfig = securityConfig();
         ReflectionTestUtils.setField(securityConfig, "appEnv", "prod");
         ReflectionTestUtils.setField(securityConfig, "cookieDomain", SHARED_PARENT_DOMAIN);
@@ -85,13 +85,13 @@ class CsrfCookieDomainTest {
         Cookie cookie = savedCsrfCookie(securityConfig);
 
         assertThat(cookie.getSecure()).isTrue();
-        assertThat(cookie.getAttribute("SameSite")).isEqualTo("None");
+        assertThat(cookie.getAttribute("SameSite")).isEqualTo("Lax");
         assertThat(cookie.getDomain()).isEqualTo(SHARED_PARENT_DOMAIN);
         assertThat(cookie.isHttpOnly()).isFalse();
     }
 
     @Test
-    void csrfCookieInDevelopmentOmitsSecureAndSameSiteNone() {
+    void csrfCookieInDevelopmentOmitsSecureAndSameSite() {
         SecurityConfig securityConfig = securityConfig();
         ReflectionTestUtils.setField(securityConfig, "appEnv", "dev");
 

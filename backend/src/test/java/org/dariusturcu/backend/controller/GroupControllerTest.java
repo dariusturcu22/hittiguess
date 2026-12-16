@@ -8,11 +8,13 @@ import org.dariusturcu.backend.model.session.GenerateDifficultySetRequest;
 import org.dariusturcu.backend.model.session.GeneratedSongPreviewDTO;
 import org.dariusturcu.backend.model.session.StartCustomSessionRequest;
 import org.dariusturcu.backend.model.session.StartSessionWithSongsRequest;
+import org.dariusturcu.backend.model.voice.TurnCredentialsResponse;
 import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.service.GroupService;
 import org.dariusturcu.backend.service.TurnCredentialsService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -21,7 +23,9 @@ import org.springframework.http.ResponseEntity;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -75,6 +79,20 @@ class GroupControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isEqualTo(started);
+    }
+
+    @Test
+    void turnCredentialsCheckMembershipWithoutLoadingTheGroup() {
+        TurnCredentialsResponse credentials = new TurnCredentialsResponse(List.of(), false);
+        when(turnCredentialsService.issueCredentials()).thenReturn(credentials);
+
+        ResponseEntity<TurnCredentialsResponse> response = controller().getVoiceTurnCredentials(GROUP_ID);
+
+        assertThat(response.getBody()).isEqualTo(credentials);
+        InOrder order = inOrder(groupService, turnCredentialsService);
+        order.verify(groupService).requireCurrentUserMembership(GROUP_ID);
+        order.verify(turnCredentialsService).issueCredentials();
+        verifyNoMoreInteractions(groupService);
     }
 
     @Test

@@ -13,6 +13,13 @@ import java.util.Optional;
 public class CookieUtil {
     public static final String SESSION_HINT_COOKIE_NAME = "session_hint";
     private static final String SESSION_HINT_COOKIE_VALUE = "1";
+    public static final String REFRESH_TOKEN_COOKIE_NAME = "refresh_token";
+    // Covers both /auth/refresh and /auth/logout.
+    public static final String REFRESH_TOKEN_COOKIE_PATH = "/auth";
+    // Earlier releases scoped the refresh cookie to this path; the browser keeps it until deleted.
+    public static final String LEGACY_REFRESH_TOKEN_COOKIE_PATH = "/auth/refresh";
+    private static final String PRODUCTION_SAME_SITE = "Lax";
+    private static final String DEVELOPMENT_SAME_SITE = "Strict";
 
     @Value("${app.env}")
     private String appEnv;
@@ -30,7 +37,7 @@ public class CookieUtil {
         ResponseCookie.ResponseCookieBuilder cookie = ResponseCookie.from(name, token)
                 .httpOnly(true)
                 .secure(isProduction)
-                .sameSite(isProduction ? "None" : "Strict")
+                .sameSite(isProduction ? PRODUCTION_SAME_SITE : DEVELOPMENT_SAME_SITE)
                 .path(path)
                 .maxAge(maxAgeSeconds);
         if (!cookieDomain.isBlank()) {
@@ -44,7 +51,11 @@ public class CookieUtil {
     }
 
     public ResponseCookie createRefreshTokenCookie(String token, long maxAgeSeconds) {
-        return createCookie(token, maxAgeSeconds, "refresh_token", "/auth/refresh");
+        return createCookie(token, maxAgeSeconds, REFRESH_TOKEN_COOKIE_NAME, REFRESH_TOKEN_COOKIE_PATH);
+    }
+
+    public ResponseCookie deleteLegacyRefreshTokenCookie() {
+        return deleteCookie(REFRESH_TOKEN_COOKIE_NAME, LEGACY_REFRESH_TOKEN_COOKIE_PATH);
     }
 
     // Path=/ session indicator mirroring refresh_token lifetime without carrying credentials.

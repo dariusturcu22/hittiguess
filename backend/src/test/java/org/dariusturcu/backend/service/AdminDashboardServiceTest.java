@@ -26,9 +26,10 @@ class AdminDashboardServiceTest {
 
     private final AdminSongCatalogService adminSongCatalogService = mock(AdminSongCatalogService.class);
     private final AdminSongCatalogRepository catalogRepository = mock(AdminSongCatalogRepository.class);
-    private final ApiUsageService apiUsageService = mock(ApiUsageService.class);
+    private final LlmSpendGuard llmSpendGuard = mock(LlmSpendGuard.class);
     private final AdminDashboardService service =
-            new AdminDashboardService(adminSongCatalogService, catalogRepository, apiUsageService);
+            new AdminDashboardService(adminSongCatalogService, catalogRepository, llmSpendGuard,
+                    mock(org.dariusturcu.backend.pipeline.AdminPipelineService.class));
 
     @Test
     void theDashboardCombinesCatalogCountsQueueTotalsAndTheUsageView() {
@@ -38,7 +39,7 @@ class AdminDashboardServiceTest {
                 ALL_COUNT, VERIFIED_COUNT, NEEDS_REVIEW_COUNT, IN_QUEUE_COUNT, PROCESSING_COUNT, ERROR_COUNT, 0L));
         when(catalogRepository.countQueue())
                 .thenReturn(new AdminSongCatalogRepository.QueueCounts(WAITING_ROWS, IN_PROGRESS_ROWS));
-        when(apiUsageService.usage()).thenReturn(usage);
+        when(llmSpendGuard.usageWithSpendStatus()).thenReturn(usage);
 
         AdminDashboardDTO dashboard = service.dashboard();
 
@@ -62,7 +63,7 @@ class AdminDashboardServiceTest {
         when(adminSongCatalogService.catalogCounts()).thenReturn(new AdminCatalogCountsDTO(
                 ALL_COUNT, VERIFIED_COUNT, NEEDS_REVIEW_COUNT, IN_QUEUE_COUNT, PROCESSING_COUNT, ERROR_COUNT, 0L));
         when(catalogRepository.countQueue()).thenReturn(new AdminSongCatalogRepository.QueueCounts(WAITING_ROWS, IN_PROGRESS_ROWS));
-        var dashboard = new AdminDashboardService(adminSongCatalogService, catalogRepository, apiUsageService, pipeline).dashboard();
+        var dashboard = new AdminDashboardService(adminSongCatalogService, catalogRepository, llmSpendGuard, pipeline).dashboard();
         assertThat(dashboard.pipeline()).isSameAs(queues);
         assertThat(dashboard.songs().total()).isEqualTo(ALL_COUNT);
         assertThat(dashboard.queue().waiting()).isEqualTo(WAITING_ROWS);

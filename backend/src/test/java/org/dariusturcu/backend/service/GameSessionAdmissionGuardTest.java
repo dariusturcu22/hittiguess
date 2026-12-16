@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -28,7 +29,7 @@ class GameSessionAdmissionGuardTest {
     @Test
     void allowsSessionWhenActiveGamesCountIsBelowLimit() {
         GameSessionAdmissionGuard admissionGuard =
-                new GameSessionAdmissionGuard(gameSessionRepository, CONFIGURED_MAXIMUM_ACTIVE_GAMES);
+                new GameSessionAdmissionGuard(gameSessionRepository, CONFIGURED_MAXIMUM_ACTIVE_GAMES, false);
         when(gameSessionRepository.countByStatus(SessionStatus.IN_PROGRESS))
                 .thenReturn(ACTIVE_GAMES_BELOW_LIMIT);
 
@@ -39,7 +40,7 @@ class GameSessionAdmissionGuardTest {
     @Test
     void throwsServiceUnavailableWhenActiveGamesCountReachesLimit() {
         GameSessionAdmissionGuard admissionGuard =
-                new GameSessionAdmissionGuard(gameSessionRepository, CONFIGURED_MAXIMUM_ACTIVE_GAMES);
+                new GameSessionAdmissionGuard(gameSessionRepository, CONFIGURED_MAXIMUM_ACTIVE_GAMES, false);
         when(gameSessionRepository.countByStatus(SessionStatus.IN_PROGRESS))
                 .thenReturn(ACTIVE_GAMES_AT_LIMIT);
 
@@ -56,7 +57,7 @@ class GameSessionAdmissionGuardTest {
     @Test
     void throwsServiceUnavailableWhenActiveGamesCountExceedsLimit() {
         GameSessionAdmissionGuard admissionGuard =
-                new GameSessionAdmissionGuard(gameSessionRepository, CONFIGURED_MAXIMUM_ACTIVE_GAMES);
+                new GameSessionAdmissionGuard(gameSessionRepository, CONFIGURED_MAXIMUM_ACTIVE_GAMES, false);
         when(gameSessionRepository.countByStatus(SessionStatus.IN_PROGRESS))
                 .thenReturn(ACTIVE_GAMES_ABOVE_LIMIT);
 
@@ -74,9 +75,54 @@ class GameSessionAdmissionGuardTest {
     void allowsSessionWhenAdmissionLimitIsDisabledWithZeroOrNegativeConfiguration() {
         int disabledLimit = 0;
         GameSessionAdmissionGuard admissionGuard =
-                new GameSessionAdmissionGuard(gameSessionRepository, disabledLimit);
+                new GameSessionAdmissionGuard(gameSessionRepository, disabledLimit, false);
 
         assertThatCode(admissionGuard::requireAdmissionCapacity)
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void throwsServiceUnavailableWithDrainingMessageWhileDraining() {
+        GameSessionAdmissionGuard admissionGuard =
+                new GameSessionAdmissionGuard(gameSessionRepository, CONFIGURED_MAXIMUM_ACTIVE_GAMES, true);
+
+        assertThatThrownBy(admissionGuard::requireAdmissionCapacity)
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(thrownException -> {
+                    ResponseStatusException responseStatusException = (ResponseStatusException) thrownException;
+                    assertThat(responseStatusException.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                    assertThat(responseStatusException.getReason())
+                            .isEqualTo(GameSessionAdmissionGuard.DRAINING_MESSAGE);
+                });
+        verifyNoInteractions(gameSessionRepository);
+    }
+
+    @Test
+    void drainingRefusesEvenWhenTheCapacityLimitIsDisabled() {
+        int disabledLimit = 0;
+        GameSessionAdmissionGuard admissionGuard =
+                new GameSessionAdmissionGuard(gameSessionRepository, disabledLimit, true);
+
+        assertThatThrownBy(admissionGuard::requireAdmissionCapacity)
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void switchingDrainingOnAndOffChangesTheAnswerAtRuntime() {
+        GameSessionAdmissionGuard admissionGuard =
+                new GameSessionAdmissionGuard(gameSessionRepository, CONFIGURED_MAXIMUM_ACTIVE_GAMES, false);
+        when(gameSessionRepository.countByStatus(SessionStatus.IN_PROGRESS))
+                .thenReturn(ACTIVE_GAMES_BELOW_LIMIT);
+
+        assertThat(admissionGuard.isDraining()).isFalse();
+        assertThatCode(admissionGuard::requireAdmissionCapacity).doesNotThrowAnyException();
+
+        admissionGuard.setDraining(true);
+        assertThat(admissionGuard.isDraining()).isTrue();
+        assertThatThrownBy(admissionGuard::requireAdmissionCapacity)
+                .isInstanceOf(ResponseStatusException.class);
+
+        admissionGuard.setDraining(false);
+        assertThatCode(admissionGuard::requireAdmissionCapacity).doesNotThrowAnyException();
     }
 }

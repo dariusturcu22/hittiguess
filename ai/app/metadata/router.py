@@ -11,12 +11,11 @@ from app.metadata.schemas import (
 )
 from app.metadata.service import InvalidPlaylistLinkError, expand_playlist, fetch_video_info, resolve_metadata
 from app.metadata.sources.youtube import PlaylistFetchError
-from app.rate_limit import enforce_metadata_resolve_rate_limit
 
 router = APIRouter(
     prefix="/metadata",
     tags=["metadata"],
-    dependencies=[Depends(enforce_metadata_resolve_rate_limit), Depends(require_internal_api_key)],
+    dependencies=[Depends(require_internal_api_key)],
 )
 
 

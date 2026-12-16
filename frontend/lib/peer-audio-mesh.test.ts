@@ -270,6 +270,26 @@ describe("createPeerAudioMesh signaling", () => {
     void mesh.dispose();
   });
 
+  it.each([
+    "not json",
+    JSON.stringify({ type: "OFFER" }),
+    JSON.stringify({ type: "HANGUP", senderUserId: FIRST_PEER_ID, payload: "{}" }),
+    JSON.stringify({ type: "OFFER", senderUserId: FIRST_PEER_ID, payload: "not json" }),
+    JSON.stringify({ type: "OFFER", senderUserId: FIRST_PEER_ID, payload: JSON.stringify({ type: "offer" }) }),
+    JSON.stringify({ type: "CANDIDATE", senderUserId: FIRST_PEER_ID, payload: JSON.stringify({}) }),
+  ])("warns and creates no peer for a malformed signal %s", async (body) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const mesh = createPeerAudioMesh(createAdapter(), []);
+    mesh.start();
+
+    latestClient().subscriptions.get(SIGNAL_QUEUE)?.({ body });
+
+    await vi.waitFor(() => expect(warn).toHaveBeenCalledOnce());
+    expect(mocks.peers).toHaveLength(0);
+    warn.mockRestore();
+    void mesh.dispose();
+  });
+
   it("applies candidates that arrive before the offer once the remote description is set", async () => {
     const mesh = createPeerAudioMesh(createAdapter(), []);
     mesh.start();

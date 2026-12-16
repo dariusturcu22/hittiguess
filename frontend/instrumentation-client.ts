@@ -5,6 +5,7 @@ import {
   registerAudioShareOutcomeRecorder,
   type AudioShareOutcome,
 } from "@/lib/audio-share-outcome";
+import { redactTokens } from "@/lib/sensitive-url";
 
 const SHARE_BREADCRUMB_CATEGORY = "audio.share";
 
@@ -16,6 +17,9 @@ if (sentryDsn) {
   Sentry.init({
     dsn: sentryDsn,
     environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.NODE_ENV,
+    beforeSend: (event) => redactTokens(event),
+    beforeBreadcrumb: (breadcrumb) => redactTokens(breadcrumb),
+    beforeSendSpan: (span) => redactTokens(span),
   });
 
   registerAudioShareOutcomeRecorder((outcome: AudioShareOutcome) => {

@@ -120,6 +120,38 @@ describe("useGameSessionRealtime", () => {
     expect(latestCallback).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    "not json",
+    JSON.stringify(null),
+    JSON.stringify({ sessionId: 1 }),
+    JSON.stringify({ type: "PLAYER_LEFT", sessionId: 1, session: { currentRound: "none" } }),
+    JSON.stringify({ type: "PLACEMENT_PREVIEW", sessionId: 1, payload: { position: "first" } }),
+  ])("warns and ignores a malformed round event %s", (body) => {
+    const onRoundEvent = vi.fn();
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["session", 1], snapshotOf(ROUND_ID, "AWAITING_PLACEMENT"));
+    renderHook(() => useGameSessionRealtime(1, onRoundEvent), { wrapper: wrapperFor(queryClient) });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    roundMessageHandler?.({ body });
+
+    expect(warn).toHaveBeenCalledOnce();
+    expect(onRoundEvent).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(["session", 1])).toEqual(snapshotOf(ROUND_ID, "AWAITING_PLACEMENT"));
+  });
+
+  it("accepts the null fields the server sends for absent values", () => {
+    const onRoundEvent = vi.fn();
+    const queryClient = new QueryClient();
+    const waitingSession = { id: 1, groupId: 4, status: "IN_PROGRESS", players: [], currentRound: null, pausedAt: null };
+    renderHook(() => useGameSessionRealtime(1, onRoundEvent), { wrapper: wrapperFor(queryClient) });
+
+    roundMessageHandler?.({ body: JSON.stringify({ type: "PLAYER_LEFT", sessionId: 1, payload: null, session: waitingSession }) });
+
+    expect(onRoundEvent).toHaveBeenCalledOnce();
+    expect(queryClient.getQueryData(["session", 1])).toEqual(waitingSession);
+  });
+
   it("forwards a guess-locked event immediately", () => {
     const onRoundEvent = vi.fn();
     renderHook(() => useGameSessionRealtime(1, onRoundEvent), { wrapper });

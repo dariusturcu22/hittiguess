@@ -22,6 +22,8 @@ import java.io.IOException;
 @Component
 public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
     private static final String RETURN_TO_PARAMETER = "returnTo";
+    private static final String LOGIN_PATH = "/login";
+    private static final String TWO_FACTOR_PENDING_TOKEN_FRAGMENT_PARAMETER = "twoFactorPendingToken";
 
     private final JwtUtil jwtUtil;
     private final CookieUtil cookieUtil;
@@ -44,6 +46,9 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     @Value("${app.oauth2.redirect-uri}")
     private String redirectUri;
 
+    @Value("${frontend.url}")
+    private String frontendUrl;
+
     @Override
     public void onAuthenticationSuccess(
             HttpServletRequest request,
@@ -53,6 +58,11 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
 
         CustomOAuth2User oAuth2User = (CustomOAuth2User) authentication.getPrincipal();
         User user = oAuth2User.getUser();
+
+        if (user.isTwoFactorEnabled()) {
+            redirectToTwoFactorStep(request, response, user);
+            return;
+        }
 
         String accessToken = jwtUtil.generateToken(user);
         String refreshToken = authService.createAndSaveRefreshToken(user, false);
@@ -73,12 +83,29 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         );
         response.addHeader(
                 HttpHeaders.SET_COOKIE,
+                cookieUtil.deleteLegacyRefreshTokenCookie().toString()
+        );
+        response.addHeader(
+                HttpHeaders.SET_COOKIE,
                 cookieUtil.createSessionHintCookie(
                         jwtUtil.getRefreshExpirationSeconds()
                 ).toString()
         );
 
         getRedirectStrategy().sendRedirect(request, response, targetUrl(request));
+    }
+
+    // The pending token travels in the URL fragment, which browsers never send to a server.
+    private void redirectToTwoFactorStep(HttpServletRequest request, HttpServletResponse response, User user)
+            throws IOException {
+        String pendingToken = jwtUtil.generateTwoFactorPendingToken(user);
+        UriComponentsBuilder loginUrl = UriComponentsBuilder.fromUriString(frontendUrl + LOGIN_PATH);
+        String returnTo = carriedReturnTo(request);
+        if (returnTo != null) {
+            loginUrl.queryParam(RETURN_TO_PARAMETER, returnTo);
+        }
+        loginUrl.fragment(TWO_FACTOR_PENDING_TOKEN_FRAGMENT_PARAMETER + "=" + pendingToken);
+        getRedirectStrategy().sendRedirect(request, response, loginUrl.build().toUriString());
     }
 
     private String targetUrl(HttpServletRequest request) {

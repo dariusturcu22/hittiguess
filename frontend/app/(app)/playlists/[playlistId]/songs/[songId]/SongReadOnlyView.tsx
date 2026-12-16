@@ -195,7 +195,7 @@ export function SongReadOnlyView({
             />
           </div>
           {reportError && (
-            <p className="text-sm text-destructive">{reportError}</p>
+            <p role="alert" className="text-sm text-destructive">{reportError}</p>
           )}
         </div>
         <AlertDialogFooter>

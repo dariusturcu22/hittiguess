@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -36,6 +37,9 @@ class ImportQuotaServiceTest {
     private static final int NO_NEW_SONGS = 0;
     private static final int ROW_UPDATED = 1;
     private static final int NO_ROW_UPDATED = 0;
+    private static final int SONG_LOOKUP_LIMIT = 25;
+    private static final int ONE_LOOKUP = 1;
+    private static final int NO_LOOKUPS = 0;
 
     @Mock
     private ImportQuotaUsageRepository importQuotaUsageRepository;
@@ -94,5 +98,36 @@ class ImportQuotaServiceTest {
         importQuotaService.reserveNewSongResolutions(USER_ID, NO_NEW_SONGS);
 
         verify(importQuotaUsageRepository, never()).addWithinDailyLimit(anyLong(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void aSongLookupDrawsOneFromTheDailyCountUpToTheLookupLimit() {
+        when(importQuotaUsageRepository.addWithinDailyLimit(
+                USER_ID, TODAY_IN_UTC, ONE_LOOKUP, SONG_LOOKUP_LIMIT)).thenReturn(ROW_UPDATED);
+
+        assertThat(lookupQuotaService().tryReserveSongLookup(USER_ID)).isTrue();
+    }
+
+    @Test
+    void aSongLookupPastTheLookupLimitIsRefused() {
+        when(importQuotaUsageRepository.addWithinDailyLimit(
+                USER_ID, TODAY_IN_UTC, ONE_LOOKUP, SONG_LOOKUP_LIMIT)).thenReturn(NO_ROW_UPDATED);
+
+        assertThat(lookupQuotaService().tryReserveSongLookup(USER_ID)).isFalse();
+        assertThatThrownBy(() -> lookupQuotaService().reserveSongLookup(USER_ID))
+                .isInstanceOf(RateLimitExceededException.class);
+    }
+
+    @Test
+    void aLookupLimitOfZeroRefusesEveryLookupWithoutTouchingTheCount() {
+        ImportQuotaService disabledLookups =
+                new ImportQuotaService(importQuotaUsageRepository, Clock.fixed(NOW, ZoneOffset.UTC), NO_LOOKUPS);
+
+        assertThat(disabledLookups.tryReserveSongLookup(USER_ID)).isFalse();
+        verify(importQuotaUsageRepository, never()).addWithinDailyLimit(anyLong(), any(), anyInt(), anyInt());
+    }
+
+    private ImportQuotaService lookupQuotaService() {
+        return new ImportQuotaService(importQuotaUsageRepository, Clock.fixed(NOW, ZoneOffset.UTC), SONG_LOOKUP_LIMIT);
     }
 }

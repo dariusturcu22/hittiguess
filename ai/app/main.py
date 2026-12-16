@@ -14,6 +14,7 @@ from app.observability.sentry import init_sentry
 from app.observability.tracing import setup_tracing
 from app.auth import require_internal_api_key
 from app.config import settings
+from app.dedup.database import core_db_client
 from app.dedup.router import router as catalog_router
 
 configure_logging()
@@ -34,6 +35,7 @@ WORKER_THREAD_LIMIT = 100
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     anyio.to_thread.current_default_thread_limiter().total_tokens = WORKER_THREAD_LIMIT
     yield
+    core_db_client.close()
 
 
 app = FastAPI(

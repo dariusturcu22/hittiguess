@@ -12,6 +12,10 @@ Credentials:
 
 Seeding is idempotent per account and updates a role only if it differs. The seeder stays off unless `dev.seed-test-accounts` is true, and it never runs when `APP_ENV` is `prod`. In Production, a startup check fails the app if any `TEST`-role row or any `ADMIN` account with a `.local` address exists. The container image sets `APP_ENV_REQUIRED=true`, so starting a container without `APP_ENV` fails instead of defaulting to `dev`. Local `mvnw` runs default to `dev`.
 
+## Two-factor secret key
+
+`TOTP_ENCRYPTION_KEY` is optional. It encrypts the stored two-factor secrets and needs at least 32 characters. When it is unset, the key comes from `JWT_SECRET`, so a new `JWT_SECRET` then makes existing authenticator secrets unreadable. Set the key once and keep it. On the next start, the core service moves the stored secrets to the new key while `JWT_SECRET` is unchanged.
+
 ## Running on macOS
 
 Install JDK 25, Node, `uv` with Python 3.13 (the version of the AI image and of CI), and a Docker runtime (Docker Desktop or OrbStack). `make dev` and `make backend` select JDK 25 with `/usr/libexec/java_home`, which searches `/Library/Java/JavaVirtualMachines` and `~/Library/Java/JavaVirtualMachines`. Homebrew `openjdk@25` is keg-only and needs a symlink in one of those directories:
@@ -78,6 +82,41 @@ Scoring recorded answers needs no network access. Pass `--misses <rule>` to list
 
 Run `python scripts/archive_completed_tasks.py` before opening a pull request that changes `docs/TASKS.md`. It moves every fully checked section of `docs/TASKS.md` into `docs/ARCHIVE.md` and removes the matching `docs/PROJECT_STATE.md` row for stories marked `Implemented`. With `--check`, it reports what would move and exits with status 1 when changes are needed. This script is the only automated check on `TASKS.md`.
 
+## Dependency and code scanning
+
+`.github/workflows/security-checks.yml` scans dependencies and code. These commands give the same answers locally, except CodeQL, which runs only on GitHub.
+
+Frontend, from `frontend/`:
+
+```
+npm audit --package-lock-only --omit=dev --audit-level=high
+```
+
+AI service, from `ai/`:
+
+```
+uv export --locked --no-emit-project --format requirements-txt --output-file /tmp/requirements.txt
+uvx pip-audit@2.10.1 --requirement /tmp/requirements.txt --require-hashes --disable-pip
+```
+
+Core, from the repository root, with Docker running. The container gets a copy of `pom.xml` only, so no local file with secrets is mounted:
+
+```
+mkdir -p /tmp/osv/backend && cp backend/pom.xml /tmp/osv/backend/
+docker run --rm -v /tmp/osv:/github/workspace -w /github/workspace ghcr.io/google/osv-scanner-action:v2.7.1 "$(printf -- '--lockfile=backend/pom.xml\n--all-packages\n--format=json\n--output-file=osv-results.json')"
+python3 scripts/check_osv_report.py /tmp/osv/osv-results.json --minimum-packages 150
+```
+
+`check_osv_report.py` fails on a high, critical or unrated finding, and when fewer packages than the minimum were resolved. Its tests run with the workflow tests: `uv run --no-project --with pyyaml python -m unittest scripts.test_workflows scripts.test_check_osv_report`.
+
+State on 2026-12-16: the production dependencies of all three services have no known findings. The frontend development tools have these findings, all in the `shadcn` 3 package, which is not part of the built app's code. The fix needs the major upgrade to `shadcn` 4, whose stylesheet `app/globals.css` imports, so the upgrade needs a visual check.
+
+| Advisory | Package | Severity |
+| --- | --- | --- |
+| GHSA-mrhx-c7xc-m3w5 | `zod` below 4.6.6 | high |
+| GHSA-g3hv-75wg-m249 | `minimatch` | moderate |
+| GHSA-c859-jr93-m5j4 | `minimatch` | moderate |
+
 ## Local stage pipeline
 
 Admin backfill and patient rechecks run through persisted stage queues. Stage concurrency settings, polling intervals, and `PIPELINE_YOUTUBE_RESERVE_UNITS` control the pipeline; `PIPELINE_STAGES_ENABLED` is ignored. The admin queue page is `/admin/backfill-queue`.
@@ -85,6 +124,16 @@ Admin backfill and patient rechecks run through persisted stage queues. Stage co
 ## Idle-aware jobs and readiness
 
 Core jobs that query the database wait for in-process signals and check the database once per idle interval otherwise. `scheduling.idle-interval-seconds` (default 1800) sets the shared boundary for the embedding, research delivery, group expiry, voice presence, and pipeline stage jobs. `health.readiness.cache-seconds` (default 1800) sets how long a reachable readiness result stays cached. Active intervals use `catalog.embedding.interval-seconds`, `research.delivery.interval-seconds`, `group.expiry.sweep-interval-seconds`, and `group.voice.sweep-interval-seconds`. An idle value shorter than an active interval fails startup. The datasource pool uses Hikari `max-lifetime=0` and `minimum-idle=0`, so idle connections are not replaced on a timer.
+
+## Tuning the STOMP inbound pool and the AI client timeouts
+
+`websocket.inbound.pool-size` (`WEBSOCKET_INBOUND_POOL_SIZE`, default 16) and `websocket.inbound.queue-capacity` (`WEBSOCKET_INBOUND_QUEUE_CAPACITY`, default 500) size the executor behind the STOMP inbound channel. When both are full, the receiving thread runs the action itself. `ai.service.connect-timeout` (`AI_SERVICE_CONNECT_TIMEOUT`, default `5s`) and `ai.service.read-timeout` (`AI_SERVICE_READ_TIMEOUT`, default `120s`) limit calls from core to the AI service. Durations use Spring Boot syntax such as `5s` or `2m`. Compare pool sizes with `scripts/loadtest` (see its README) by passing `-e WEBSOCKET_INBOUND_POOL_SIZE=<n>` to the core container.
+
+`websocket.transport.message-size-limit-bytes` (default 16384), `websocket.transport.send-buffer-size-limit-bytes` (default 1048576) and `websocket.transport.send-time-limit` (default `15s`) bound the STOMP transport. Spring accepts a single WebSocket frame of at least 16 KiB, so a higher message limit also needs a higher frame limit in the server.
+
+## Daily limit for paid song lookups
+
+`import-quota.daily-song-lookup-limit` (`IMPORT_QUOTA_DAILY_SONG_LOOKUP_LIMIT`, default 100) caps the single-song metadata lookups and the paid rechecks queued by manual song adds for each user per UTC day. The count is shared with imports, which keep their own limit of 500 new songs a day. Set it to 0 to refuse every lookup.
 
 ## Management port
 
@@ -99,6 +148,22 @@ npm run e2e
 ```
 
 The suite targets `http://localhost:3000` by default and logs in with the seeded test accounts above.
+
+### Route screenshot check
+
+This check needs only the frontend server. It answers every API request with fixtures, so the backend and the databases can stay off. Run `npm run dev` in one terminal, then run this from `frontend/`:
+
+```
+npm run e2e:routes
+```
+
+It opens every route at 390, 768 and 1440 px in the light and dark themes. A case fails when the document or a horizontal scroll container is wider than its box, or when text, an image or a control is cut off. Screenshots go to `frontend/test-results/`, which git ignores. The next Playwright run clears that folder.
+
+- `e2e/support/route-catalog.ts` lists the routes. A test fails when a `page.tsx` under `frontend/app` has no entry.
+- `e2e/support/route-api-mock.ts` holds the fixtures. A case fails when a screen calls an API path that has none.
+- `e2e/support/route-expected-overflows.ts` lists the route, width and theme cases that still overflow. A listed case that stops overflowing fails the run, so remove its entry in the same pull request.
+
+The fixtures point at `NEXT_PUBLIC_API_URL` from the shell, or `http://localhost:8080`. If `.env.local` uses another API address, set the same value in the shell. CI does not run Playwright.
 
 ## Local-network playtest
 
@@ -121,11 +186,84 @@ Browsers allow the microphone, tab-audio capture, and Clipboard API only on a se
 3. Run `node scripts/lan-https-proxy.mjs <address>` from the repository root alongside the backend and dev server. The first run uses the JDK's `keytool` to create a self-signed certificate in `.lan-https/` (gitignored), and regenerates it when the address changes.
 4. Everyone opens `https://<address>:3443` and accepts the certificate warning once. API calls and WebSockets share that origin, so no second warning appears. Allow Node.js through the firewall on port 3443.
 
+## Production secrets
+
+State on 2026-12-16. `gitleaks git --redact .` scanned all 1569 commits in the git history and found no leaked secrets. Only the example files are tracked: `backend/.env.example`, `ai/.env.example`, `frontend/.env.example`, and `scripts/hetzner/.env.hetzner.example`. They hold local defaults and placeholder text only. Local `.env` files are ignored by `.gitignore`: `backend/.env`, `ai/.env`, `frontend/.env.local`, and `scripts/hetzner/.env.hetzner`.
+
+GitHub secret scanning and push protection are enabled on the public repository. Dependabot security updates are a separate item in `TASKS.md`.
+
+Production stores backend secrets as Azure Container Apps secrets in resource group `hittiguess-rg`. Core uses app `hittiguess-core`; AI uses app `hittiguess-ai`. Each app reads its secrets through `secretref:` environment variables. The owner (`dariusturcu22`) holds the provider accounts and the Azure subscription. Only the owner can rotate each secret below.
+
+### Core app secrets
+
+| Secret | Purpose | Stored in | Who can rotate and where |
+| --- | --- | --- | --- |
+| `db-url`, `db-username`, `db-password` | Neon transactional database URL, role, and password for core | `hittiguess-core` Container Apps secrets with the same names | Owner resets the role password in the Neon console, updates these three secrets and the AI app's `database-url`, then restarts both apps. |
+| `analytics-db-url`, `analytics-db-username`, `analytics-db-password` | Neon analytics database URL, role, and password for core | `hittiguess-core` Container Apps secrets with the same names | Owner resets the password in the Neon console, updates these three secrets, then restarts core. |
+| `jwt-secret` | Signs access tokens and derives the two-factor encryption key when `TOTP_ENCRYPTION_KEY` is empty | `hittiguess-core` Container Apps secret `jwt-secret` | Owner generates a new value, sets it with `az containerapp secret set`, then restarts core. Rotation signs out every session and makes stored two-factor secrets unreadable unless `TOTP_ENCRYPTION_KEY` is set first. |
+| `internal-service-api-key` | Shared header secret for core to AI calls | Container Apps secret `internal-service-api-key` on both `hittiguess-core` and `hittiguess-ai` | Owner sets the same new value on both apps, then restarts both. |
+| `oauth2-client-id`, `oauth2-client-secret` | Google OAuth2 sign-in client ID and secret | `hittiguess-core` Container Apps secrets with the same names | Owner rotates the client secret in the Google Cloud console, updates `oauth2-client-secret`, then restarts core. |
+| `resend-api-key` | Resend API key for transactional email | `hittiguess-core` Container Apps secret `resend-api-key` | Owner creates a new key in the Resend dashboard, updates the secret, then restarts core. |
+| `sentry-dsn` | Sentry error reporting DSN for core | `hittiguess-core` Container Apps secret `sentry-dsn` | Owner rotates the client key in the core Sentry project, updates the secret, then restarts core. |
+| `otel-exporter-otlp-headers` | Grafana Cloud OTLP authorization header for core logs and traces | `hittiguess-core` Container Apps secret `otel-exporter-otlp-headers` | Owner rotates the Grafana Cloud token, updates the secret with `scripts/azure/set-observability-secrets.ps1` or `az containerapp secret set`, then restarts core. |
+| `voice-turn-cloudflare-key-id`, `voice-turn-cloudflare-api-token` | Cloudflare Realtime TURN key ID and API token for the voice relay fallback | `hittiguess-core` Container Apps secrets with the same names | Owner rotates the TURN key and token in the Cloudflare dashboard, updates both secrets, then restarts core. |
+
+### AI app secrets
+
+| Secret | Purpose | Stored in | Who can rotate and where |
+| --- | --- | --- | --- |
+| `database-url` | Neon transactional database URL with password for AI | `hittiguess-ai` Container Apps secret `database-url` | Owner resets the Neon role password in the Neon console, updates this secret and the core app's `db-url`, `db-username`, and `db-password`, then restarts both apps. |
+| `openai-api-key` | OpenAI API key for metadata extraction | `hittiguess-ai` Container Apps secret `openai-api-key` | Owner rotates the key in the OpenAI dashboard, updates the secret, then restarts AI. |
+| `deepinfra-api-key` | DeepInfra API key for the extraction model | `hittiguess-ai` Container Apps secret `deepinfra-api-key` | Owner rotates the key in the DeepInfra dashboard, updates the secret, then restarts AI. |
+| `youtube-api-key` | YouTube Data API key sent in the `X-Goog-Api-Key` header | `hittiguess-ai` Container Apps secret `youtube-api-key` | Owner rotates the key in the Google Cloud console, updates the secret, then restarts AI. |
+| `discogs-consumer-key`, `discogs-consumer-secret` | Discogs API credentials | `hittiguess-ai` Container Apps secrets with the same names | Owner rotates the key and secret in the Discogs account settings, updates both secrets, then restarts AI. |
+| `wikidata-bot-username`, `wikidata-bot-password` | Wikidata bot login | `hittiguess-ai` Container Apps secrets with the same names | Owner resets the bot password in Wikimedia Special:BotPasswords, updates both secrets, then restarts AI. |
+| `wikipedia-bot-username`, `wikipedia-bot-password` | Wikipedia bot login | `hittiguess-ai` Container Apps secrets with the same names | Owner resets the bot password in Wikimedia Special:BotPasswords, updates both secrets, then restarts AI. |
+| `sentry-dsn` | Sentry error reporting DSN for AI | `hittiguess-ai` Container Apps secret `sentry-dsn` | Owner rotates the client key in the AI Sentry project, updates the secret, then restarts AI. |
+| `otel-exporter-otlp-headers` | Grafana Cloud OTLP authorization header for AI logs and traces | `hittiguess-ai` Container Apps secret `otel-exporter-otlp-headers` | Owner rotates the Grafana Cloud token, updates the secret with `scripts/azure/set-observability-secrets.ps1` or `az containerapp secret set`, then restarts AI. |
+
+`TOTP_ENCRYPTION_KEY` is not set in production yet. The owner task in `TASKS.md` covers setting it. When set, it belongs in a `hittiguess-core` Container Apps secret and the matching environment variable. Set it once and keep it.
+
+The planned Hetzner deployment reads the same secret values from `scripts/hetzner/.env.hetzner` on the server. Only the owner edits that file. The file is ignored by git. Only `scripts/hetzner/.env.hetzner.example` is tracked, and it holds placeholder values.
+
+The Vercel frontend project stores public build-time settings: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SENTRY_DSN`, and `NEXT_PUBLIC_SENTRY_ENVIRONMENT`. Next.js embeds these in browser bundles, so they are not secrets. The frontend holds no server-side secrets. Only the owner edits these values in the Vercel dashboard.
+
+GitHub Actions stores no repository secrets. The deploy workflow signs in to Azure with OIDC through the repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID`. The owner manages those variables and the federated identity in Microsoft Entra ID.
+
 ## Client address behind Azure Container Apps
 
-`RateLimitingFilter` keys on `request.getRemoteAddr()`. In production, `server.forward-headers-strategy=native` configures Tomcat's `RemoteIpValve` to read `X-Forwarded-For` from default trusted proxies (loopback and private ranges). This assumes Azure Container Apps ingress connects from a private address, which remains open to verify in `TASKS.md`.
+`RateLimitingFilter` keys on `request.getRemoteAddr()`. In production, `server.forward-headers-strategy=native` configures Tomcat's `RemoteIpValve` to read `X-Forwarded-For` from proxies listed in `server.tomcat.remoteip.internal-proxies`. The property reads `TRUSTED_PROXY_RANGES`, a comma-separated list of CIDR ranges. The default is the Spring Boot default (loopback, link-local, and private ranges, and the carrier-grade NAT range). A peer outside the list cannot set the client address, so every client behind that peer would share one rate limit bucket.
 
-After deploying, confirm both directions:
+In production, core logs one warning naming the property when a forwarded request still resolves to an internal address. After deploying, confirm both directions:
 
-1. Send a request through the public hostname and verify that `getRemoteAddr()` in core logs shows the caller's public IP, not an internal ingress IP. If every caller shares one internal address, add the ingress range to `server.tomcat.remoteip.internal-proxies`.
+1. Send a request through the public hostname and check the core logs. If the warning appears, set `TRUSTED_PROXY_RANGES` to the ranges the ingress connects from and redeploy.
 2. Send a request with a forged `X-Forwarded-For` header and verify that the recorded address remains the caller's real IP.
+
+## Drain switch before a deploy
+
+`GameSessionAdmissionGuard` refuses new audio checks and game starts with HTTP 503 and the message "New games are paused while the service updates. Please try again in a few minutes." while the drain switch is on. Games that already run continue. The default is off.
+
+1. Before merging to `main`, sign in as an admin and send `PUT /api/admin/admission` with `{"draining": true}`. `GET /api/admin/admission` returns the current state and the active-game limit.
+2. Wait until no game is in progress, then merge. The new revision starts with the switch off.
+3. To cancel a drain without a deploy, send `{"draining": false}`.
+
+`GAME_ADMISSION_DRAINING=true` (property `game.admission.draining`) starts a process with the switch on. Use it for a local check of the refusal. The switch lives in memory and is per process.
+
+## LLM spend ceiling
+
+`LlmSpendGuard` pauses the paid `LLM_RECONCILIATION` pipeline stage when recorded DeepInfra and OpenAI cost reaches a configured ceiling. Two properties set the ceilings, both in USD:
+
+- `usage.llm.daily-cost-limit-usd` (`USAGE_LLM_DAILY_COST_LIMIT_USD`): the current UTC day's estimated cost.
+- `usage.llm.monthly-cost-limit-usd` (`USAGE_LLM_MONTHLY_COST_LIMIT_USD`): the current UTC month's estimated cost.
+
+Both default to `0`, which means no limit. A negative value fails startup. While a ceiling is reached, the free metadata stages keep running and the admin dashboard shows a banner; reconciliation resumes when the next day or month opens or the ceiling is raised. Set hard monthly caps in the DeepInfra and OpenAI consoles as a backstop.
+
+## Registration waitlist switch
+
+`RegistrationGate` turns new-account registration into a waitlist message during a signup spike. `registration.waitlist-enabled` (`REGISTRATION_WAITLIST_ENABLED`, property `registration.waitlist-enabled`) sets the start state; the default is `false` (registration open).
+
+1. Sign in as an admin and send `PUT /api/admin/registration` with `{"waitlistEnabled": true}`. `GET /api/admin/registration` returns the current state.
+2. While on, `POST /auth/register` answers 503 with the waitlist message and creates no account. Existing accounts keep logging in. The register page shows the message to the user.
+3. To reopen registration, send `{"waitlistEnabled": false}`.
+
+The switch lives in memory, is per process, and resets to the configured default on restart. The toggle is recorded in the admin audit log.

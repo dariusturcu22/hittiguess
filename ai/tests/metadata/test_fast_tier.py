@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from app.auth import INTERNAL_API_KEY_HEADER
 from app.config import settings
 from app.main import app
+from app.metadata.candidates import MusicBrainzCandidate, WikipediaEntry
 from app.metadata import fast_tier, service
 from app.metadata.schemas import MetadataResolveResponse, SongMetadataResult
 from app.metadata.sources import musicbrainz, wikipedia
@@ -38,7 +39,7 @@ def test_a_busy_lane_hands_the_next_song_to_the_lane_that_frees_up_first():
 
 
 def test_date_fast_answers_from_one_lane_only(mocker):
-    musicbrainz_search = mocker.patch.object(musicbrainz, "search", return_value=[{"date": "1999-05-01"}])
+    musicbrainz_search = mocker.patch.object(musicbrainz, "search", return_value=[MusicBrainzCandidate(date="1999-05-01")])
     wikipedia_search = mocker.patch.object(wikipedia, "search")
 
     result = fast_tier.date_fast("Test Song", ["Test Artist"])
@@ -53,7 +54,7 @@ def test_date_fast_answers_from_one_lane_only(mocker):
 
 def test_date_fast_falls_back_to_the_other_lane_when_the_first_finds_nothing(mocker):
     mocker.patch.object(musicbrainz, "search", return_value=[])
-    mocker.patch.object(wikipedia, "search", return_value=[{"query": "track", "page_title": "Test Song", "extract": "Released in 2004."}])
+    mocker.patch.object(wikipedia, "search", return_value=[WikipediaEntry(query="track", page_title="Test Song", extract="Released in 2004.")])
     extraction = mocker.Mock(release_year=2004)
     mocker.patch.object(fast_tier, "_run_wikipedia_extraction", return_value=extraction)
 

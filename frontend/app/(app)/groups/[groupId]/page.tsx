@@ -33,6 +33,7 @@ import type { GenerateDifficultySetRequestTier } from "@/hooks/models/generateDi
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { useQueryClient } from "@tanstack/react-query";
+import { DialogError } from "@/components/dialog-error";
 import { isForbiddenOrNotFoundError } from "@/lib/query-error";
 import { copyText } from "@/lib/clipboard";
 import { writeSnapshot } from "@/lib/query-snapshot";
@@ -340,6 +341,7 @@ function GroupLobbyScreen({ params }: PageProps) {
   const removeMember = useRemoveMember();
   const promoteMember = usePromoteMember1();
   const [memberPendingPromotion, setMemberPendingPromotion] = useState<MemberDTO | null>(null);
+  const [promotionError, setPromotionError] = useState<string | null>(null);
   const [memberPendingRemoval, setMemberPendingRemoval] = useState<MemberDTO | null>(null);
   const updateSettings = useUpdateGroupSettings();
   const activeSessionQuery = useGetActiveSessionForGroup(groupId, {
@@ -546,6 +548,7 @@ function GroupLobbyScreen({ params }: PageProps) {
     if (memberId === undefined || !isCurrentUserAdmin || promoteMember.isPending) {
       return;
     }
+    setPromotionError(null);
     promoteMember.mutate({ groupId, memberId }, {
       onSuccess: (group) => {
         applyGroupResponse(group);
@@ -553,7 +556,7 @@ function GroupLobbyScreen({ params }: PageProps) {
         setMemberPendingPromotion(null);
         toast.success("Group admin transferred");
       },
-      onError: (error) => toast.error(mutationErrorMessage(error)),
+      onError: (error) => setPromotionError(mutationErrorMessage(error)),
     });
   }
 
@@ -794,12 +797,17 @@ function GroupLobbyScreen({ params }: PageProps) {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-        <AlertDialog open={memberPendingPromotion !== null} onOpenChange={(isOpen) => { if (!isOpen && !promoteMember.isPending) setMemberPendingPromotion(null); }}>
+        <AlertDialog open={memberPendingPromotion !== null} onOpenChange={(isOpen) => {
+          if (isOpen || promoteMember.isPending) return;
+          setPromotionError(null);
+          setMemberPendingPromotion(null);
+        }}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Make {memberPendingPromotion?.displayName || "this player"} group admin?</AlertDialogTitle>
               <AlertDialogDescription>They will control group settings and membership. Your admin controls will be removed.</AlertDialogDescription>
             </AlertDialogHeader>
+            <DialogError message={promotionError} />
             <AlertDialogFooter>
               <AlertDialogCancel disabled={promoteMember.isPending}>Cancel</AlertDialogCancel>
               <button type="button" onClick={handleConfirmPromotion} disabled={promoteMember.isPending} className="cursor-pointer rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-60">

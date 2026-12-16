@@ -1,6 +1,7 @@
 package org.dariusturcu.backend.pipeline;
 
 import org.dariusturcu.backend.service.ApiUsageService;
+import org.dariusturcu.backend.service.LlmSpendGuard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Stage slots lease within the shared concurrency limit and run bounded bursts. */
 @Component
@@ -23,20 +25,24 @@ public class PipelineStageWorker {
     private final AiStageClient client;
     private final PipelineCompletionService completion;
     private final ApiUsageService usage;
+    private final LlmSpendGuard llmSpendGuard;
     private final PipelineSettings settings;
     private final StageConcurrency concurrency;
     private final int burstLimit;
     private final String owner = UUID.randomUUID().toString();
+    private final AtomicBoolean spendHoldActive = new AtomicBoolean();
 
     public PipelineStageWorker(PipelineJobService engine, StagePayloads payloads, AiStageClient client,
-            PipelineCompletionService completion, ApiUsageService usage, PipelineSettings settings) {
-        this(engine, payloads, client, completion, usage, settings, StageConcurrency.defaults(), DEFAULT_BURST_LIMIT);
+            PipelineCompletionService completion, ApiUsageService usage, LlmSpendGuard llmSpendGuard,
+            PipelineSettings settings) {
+        this(engine, payloads, client, completion, usage, llmSpendGuard, settings,
+                StageConcurrency.defaults(), DEFAULT_BURST_LIMIT);
     }
 
     @Autowired
     public PipelineStageWorker(PipelineJobService engine, StagePayloads payloads, AiStageClient client,
-            PipelineCompletionService completion, ApiUsageService usage, PipelineSettings settings,
-            StageConcurrency concurrency,
+            PipelineCompletionService completion, ApiUsageService usage, LlmSpendGuard llmSpendGuard,
+            PipelineSettings settings, StageConcurrency concurrency,
             @Value("${pipeline.stages.burst-limit:" + DEFAULT_BURST_LIMIT + "}") int burstLimit) {
         if (burstLimit < MINIMUM_BURST_LIMIT) {
             throw new IllegalArgumentException("The burst limit must be at least one job");
@@ -46,6 +52,7 @@ public class PipelineStageWorker {
         this.client = client;
         this.completion = completion;
         this.usage = usage;
+        this.llmSpendGuard = llmSpendGuard;
         this.settings = settings;
         this.concurrency = concurrency;
         this.burstLimit = burstLimit;
@@ -70,6 +77,9 @@ public class PipelineStageWorker {
         while (processed < burstLimit) {
             Optional<PipelineJob> leased;
             try {
+                if (isHeldBySpendCeiling(stage)) {
+                    return processed;
+                }
                 boolean allowBackfill = stage != PipelineStage.YOUTUBE_METADATA
                         || usage.youtubeUnitsRemaining() >= settings.youtubeReserveUnits();
                 leased = engine.leaseWithinLimit(stage, owner, allowBackfill, concurrency.limit(stage));
@@ -85,6 +95,19 @@ public class PipelineStageWorker {
             execute(leased.get());
         }
         return processed;
+    }
+
+    // Slots poll a held stage repeatedly, so the hold is logged only when it starts.
+    private boolean isHeldBySpendCeiling(PipelineStage stage) {
+        if (stage != PipelineStage.LLM_RECONCILIATION) {
+            return false;
+        }
+        boolean held = llmSpendGuard.isLlmSpendPaused();
+        boolean wasHeld = spendHoldActive.getAndSet(held);
+        if (held && !wasHeld) {
+            LOGGER.warn("Pipeline stage {} held: an LLM cost ceiling is reached", stage);
+        }
+        return held;
     }
 
     private void execute(PipelineJob job) {

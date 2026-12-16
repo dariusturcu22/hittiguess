@@ -44,6 +44,7 @@ public class SongMetadataService {
 
     private final RestClient aiServiceRestClient;
     private final SongCatalogService songCatalogService;
+    private final ImportQuotaService importQuotaService;
 
     // Caps interactive requests at one in-flight per user.
     private final Set<Long> usersWithRequestInFlight = ConcurrentHashMap.newKeySet();
@@ -71,6 +72,7 @@ public class SongMetadataService {
         }
 
         try {
+            importQuotaService.reserveSongLookup(userId);
             String canonicalWatchUrl = YoutubeLinkParser.buildWatchUrl(youtubeId);
             AiResponse response = resolve(canonicalWatchUrl);
 

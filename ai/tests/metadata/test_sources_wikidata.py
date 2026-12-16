@@ -111,10 +111,10 @@ def test_search_returns_track_and_album_candidates_via_part_of(mocker):
 
     assert len(candidates) == 2
     track_candidate, album_candidate = candidates
-    assert track_candidate == {"query": "track", "entity_id": "Q1", "description": "1999 song by Test Artist", "date": "+1999-00-00T00:00:00Z"}
-    assert album_candidate["query"] == "album"
-    assert album_candidate["entity_id"] == "Q2"
-    assert album_candidate["date"] == "+1998-00-00T00:00:00Z"
+    assert track_candidate.model_dump() == {"query": "track", "entity_id": "Q1", "description": "1999 song by Test Artist", "date": "+1999-00-00T00:00:00Z"}
+    assert album_candidate.query == "album"
+    assert album_candidate.entity_id == "Q2"
+    assert album_candidate.date == "+1998-00-00T00:00:00Z"
 
 
 @respx.mock
@@ -199,8 +199,8 @@ def test_wikidata_matches_whats_my_name_rihanna_drake(mocker):
 
     candidates = wikidata.search("What's My Name?", ["Rihanna", "Drake"])
     assert len(candidates) >= 1
-    assert candidates[0]["entity_id"] == "Q16051784"
-    assert str(candidates[0]["date"]).startswith("+2010")
+    assert candidates[0].entity_id == "Q16051784"
+    assert str(candidates[0].date).startswith("+2010")
 
 
 @respx.mock
@@ -243,8 +243,8 @@ def test_wikidata_matches_yeah_usher_lil_jon_ludacris(mocker):
 
     candidates = wikidata.search("Yeah!", ["Usher", "Lil Jon", "Ludacris"])
     assert len(candidates) >= 1
-    assert candidates[0]["entity_id"] == "Q744297"
-    assert str(candidates[0]["date"]).startswith("+2004")
+    assert candidates[0].entity_id == "Q744297"
+    assert str(candidates[0].date).startswith("+2004")
 
 
 @respx.mock
@@ -287,8 +287,8 @@ def test_wikidata_matches_bang_bang_jessie_j_ariana_nicki(mocker):
 
     candidates = wikidata.search("Bang Bang", ["Jessie J", "Ariana Grande", "Nicki Minaj"])
     assert len(candidates) >= 1
-    assert candidates[0]["entity_id"] == "Q17468562"
-    assert str(candidates[0]["date"]).startswith("+2014")
+    assert candidates[0].entity_id == "Q17468562"
+    assert str(candidates[0].date).startswith("+2014")
 
 
 def test_performer_check_does_not_match_a_name_inside_a_longer_name():
@@ -321,7 +321,7 @@ def test_full_text_search_finds_a_song_with_a_common_title(mocker):
 
     candidates = wikidata.search("Burn", ["Ellie Goulding"])
 
-    assert candidates == [{"query": "track", "entity_id": "Q14200893", "description": "2013 single by Ellie Goulding",
+    assert [candidate.model_dump() for candidate in candidates] == [{"query": "track", "entity_id": "Q14200893", "description": "2013 single by Ellie Goulding",
                            "date": "+2013-07-05T00:00:00Z"}]
 
 

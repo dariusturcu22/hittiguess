@@ -1,8 +1,12 @@
 package org.dariusturcu.backend.service;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.ObjectMapper;
@@ -11,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @ExtendWith(MockitoExtension.class)
@@ -94,5 +99,30 @@ class FreeTierUsageCheckServiceTest {
         serviceWith(builder.build()).checkUsageLimits();
 
         server.verify();
+    }
+
+    @Test
+    void aFailedSentryCheckLogsItsCauseAndStillChecksGrafana() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.createServer(builder);
+        server.expect(requestTo(startsWith("https://sentry.io/"))).andRespond(withServerError());
+        server.expect(requestTo(startsWith("https://usage.example.com/api/v1/query")))
+                .andRespond(withSuccess("{\"data\": {\"result\": []}}", org.springframework.http.MediaType.APPLICATION_JSON));
+        Logger serviceLogger = (Logger) LoggerFactory.getLogger(FreeTierUsageCheckService.class);
+        ListAppender<ILoggingEvent> loggedEvents = new ListAppender<>();
+        loggedEvents.start();
+        serviceLogger.addAppender(loggedEvents);
+
+        try {
+            serviceWith(builder.build()).checkUsageLimits();
+        } finally {
+            serviceLogger.detachAppender(loggedEvents);
+        }
+
+        server.verify();
+        assertThat(loggedEvents.list)
+                .filteredOn(event -> event.getFormattedMessage().equals("Sentry usage check failed"))
+                .singleElement()
+                .satisfies(event -> assertThat(event.getThrowableProxy()).isNotNull());
     }
 }

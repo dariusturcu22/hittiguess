@@ -1,7 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { connection } from "next/server";
+import { headers } from "next/headers";
 import "./globals.css";
 import Providers from "@/components/providers";
+
+// The proxy adds a fresh script nonce to every request, and Next.js attaches it
+// only to a server-rendered page. Every page therefore renders per request.
+export const dynamic = "force-dynamic";
 
 const PRODUCTION_URL = "https://hittiguess.com";
 const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || PRODUCTION_URL;
@@ -85,17 +91,19 @@ const kanit = localFont({
   ],
 });
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" suppressHydrationWarning>
       <body
         className={`${bungee.variable} ${baloo2.variable} ${spaceGrotesk.variable} ${kanit.variable} antialiased`}
       >
-        <Providers>{children}</Providers>
+        <Providers nonce={nonce}>{children}</Providers>
       </body>
     </html>
   );

@@ -10,7 +10,7 @@ Public, unauthenticated. Shows the product name, a one-line explanation, and a c
 
 ### Login, Register, Forgot password (`(auth)`)
 
-Public, unauthenticated. Login provides username/email and password fields, an OAuth2 login option, and links to register and forgot-password. Register provides username, email, and password fields. Forgot password requests a reset email, and reset-password accepts the token and new password. Verify-email handles registration tokens. Both flows show pending, success, and failure states. Accounts with two-factor authentication transition to a second step for a 6-digit TOTP code or an unused backup code.
+Public, unauthenticated. Login provides username/email and password fields, an OAuth2 login option, and links to register and forgot-password. Register provides username, email, and password fields. Forgot password requests a reset email, and reset-password accepts the token and new password. Verify-email handles registration tokens. Both flows show pending, success, and failure states. Accounts with two-factor authentication transition to a second step for a 6-digit TOTP code or an unused backup code. This applies to password and Google sign-in. After Google sign-in, the login page opens that second step directly. A failed Google sign-in returns to the login page, which shows one error toast.
 
 ### OAuth2 redirect (`/oauth2/redirect`)
 
@@ -22,7 +22,7 @@ Authenticated. Combines membership playlists and saved public playlists without 
 
 ### Playlist detail (`/playlists/[playlistId]`)
 
-Authenticated and playlist-access-gated. Shows name, description, song count, owner, creation date, invite controls, songs, and member circles that open a popup. Editing belongs to the dedicated Edit playlist route. Add song opens a menu with individual song entry and Import playlist (YouTube and accessible-playlist sources). Each song displays artist names, title, release year, and official YouTube video duration. Legacy creation dates and missing or expired durations show unavailable text. Empty, loaded, importing, attention-needed, and no-search-results states stay distinct.
+Authenticated and playlist-access-gated. Shows name, description, song count, owner, creation date, invite controls, songs, and member circles that open a popup. Editing belongs to the dedicated Edit playlist route. Add song opens a menu with individual song entry and Import playlist (YouTube and accessible-playlist sources). Songs arrive 50 at a time, and Load more songs appends the next page. The server searches title and artist across the whole playlist. The song count, cover, export, and review notice cover every song. Each song displays artist names, title, release year, and official YouTube video duration. Legacy creation dates and missing or expired durations show unavailable text. Empty, loaded, importing, attention-needed, and no-search-results states stay distinct.
 
 ### Song detail (`/playlists/[playlistId]/songs/[songId]`)
 
@@ -40,14 +40,14 @@ Authenticated. Previews the playlist before joining, including cover, name, song
 
 ### Explore public playlists
 
-Authenticated. Public playlist cards show their owner and song count and open playlist detail. All, Saved, and Not saved filters combine with name search. Save adds a public playlist to the library without granting membership. Loading, error, empty-catalog, empty-filter, and no-search-results states stay distinct. The desktop grid uses four columns.
+Authenticated. Public playlist cards show their owner and song count and open playlist detail. All, Saved, and Not saved filters combine with a search on playlist name and owner. The server applies both and returns one page at a time; Load more appends the next page. Save adds a public playlist to the library without granting membership. Loading, error, empty-catalog, empty-filter, and no-search-results states stay distinct. The desktop grid uses four columns.
 
 ### Import playlist
 
 Reached from Playlist detail's Add song menu, with two sources:
 
 - **From YouTube**: Paste a playlist link to start the background import. Rows start with raw video titles and channel names, then show `identifying`, `dating`, `resolved`, `already-known`, or `unresolved`. Identification runs concurrently; fast-tier years are provisional and patient processing rechecks them. Songs join the playlist as each resolves. Leaving the page does not cancel the job; the sidebar progress icon and toast reopen it. Polling runs no faster than every 5 seconds. The 200-song import cap and 500-song daily quota produce explicit limit feedback. Duplicate uploads reuse the existing song.
-- **From an existing playlist**: Pick an owned, joined, or public playlist. Every song copies over immediately without fetching because each is already a resolved catalog row. This path is synchronous and needs no background progress state.
+- **From an existing playlist**: Pick an owned, joined, or public playlist. Public playlists arrive one page at a time, searched by the server, with a Load more public playlists button. Every song copies over immediately without fetching because each is already a resolved catalog row. This path is synchronous and needs no background progress state.
 
 ### Edit playlist
 
@@ -59,7 +59,7 @@ Reached from Playlist detail, owner only. Displays cover image, name, title colo
 
 Shows group-specific member identities, the admin crown, invite link, and 4-letter join code. Admin Settings holds DJ mode, a member selector for fixed DJ, and cards to win. A separate playlist picker offers Easy, Medium, Hard, and Custom on one row, with icons and a divider before Custom. Confirm saves the tier without generating songs. Start selects the prepared difficulty pool and starts the session; song identities are not previewed. Custom selects multiple accessible playlists and displays their combined song count before confirmation. Settings, playlist selection, and chat are mutually exclusive and dismiss on outside click.
 
-Only the current admin can start, change settings, remove members, or transfer admin status. Make group admin requires confirmation, refreshes permissions and the crown on success, and keeps the dialog open on failure. Removal is available only while the group is open, prevents the removed account from rejoining that group, and closes its sockets after commit. Group display names are 1 to 30 characters with no control characters. Avatar links are HTTPS Google profile images of at most 1024 characters. Everyone can copy the invite and leave with confirmation.
+Only the current admin can start, change settings, remove members, or transfer admin status. Make group admin requires confirmation, refreshes permissions and the crown on success, and keeps the dialog open with the reason on failure. Removal is available only while the group is open, prevents the removed account from rejoining that group, and closes its sockets after commit. Group display names are 1 to 30 characters with no control characters. Avatar links are HTTPS Google profile images of at most 1024 characters. Everyone can copy the invite and leave with confirmation.
 
 Next to Settings, every member sees the stored DJ mode and, in fixed mode, the fixed DJ's name. A dismissible warning (`AudioShareWarning`) appears on the lobby and game screen for a player whose browser cannot share song audio, and for listeners when the DJ's browser cannot; the messages live in `frontend/lib/audio-share-warning.ts`. Chat and voice remain group-scoped.
 
@@ -101,7 +101,7 @@ Data (on a normal session end): the main card-count ranking (winner and placemen
 
 ## Admin views
 
-The dashboard, backfill queue, song catalog, and report routes require the `ADMIN` role. Their rail entries share the admin accent color. The backfill queue is at `/admin/backfill-queue`.
+The dashboard, backfill queue, song catalog, report, and audit log routes require the `ADMIN` role and two-factor authentication. An admin without two-factor sees a prompt that links to `/settings` in place of the page. Their rail entries share the admin accent color. The backfill queue is at `/admin/backfill-queue`.
 
 ### Backfill queue (`/admin/backfill-queue`)
 
@@ -113,7 +113,7 @@ The Songs tab shows title, artists, video ID, batch, seven stage chips, actual f
 
 Each stage page shows its state and totals, response average, request interval, drain estimate, and paged jobs with lane, queued time, attempts, retry time, priority, and real errors. Filters distinguish In progress, Waiting, Retrying, Failed, and Done today. Retry all failed requires confirmation and applies only to the displayed stage. Pause and Resume operate on that stage. The pace chart collects one response-average sample per minute while open, keeping the latest 20 samples; it shows a collecting state before the first sample and never invents historical data.
 
-Embedding progress comes from the existing executor. Its retained queue has no done-today history, lane, enqueue time, or hard attempt limit; unknown figures show Unknown or Unavailable. Metadata runs have no separate embedding job. Queue data refreshes every 5 seconds. Loading, empty, retryable error, pending mutation, and failure-toast states are explicit. Successful mutations invalidate admin queries.
+Embedding progress comes from the existing executor. Its retained queue has no done-today history, lane, enqueue time, or hard attempt limit; unknown figures show Unknown or Unavailable. Metadata runs have no separate embedding job. Queue data refreshes every 5 seconds. Loading, empty, retryable error, and pending mutation states are explicit. A failed action shows a toast, or an inline error when a confirmation dialog started it. Successful mutations invalidate admin queries.
 
 ### Dashboard
 
@@ -125,11 +125,19 @@ Shows every song plus queued or failed admin seeds that have no song yet, newest
 
 Under the Proposed year filter, each row has a checkbox and the header has a select-all checkbox for the page. Accept selected and Dismiss selected ask for confirmation with the selected count, then display a toast reporting accepted/dismissed count and skipped count with skipped song IDs. Selection clears when the page, filter, or search changes.
 
-The detail drawer shows metadata, per-source findings and earliest years from the latest run, the structured review reason when available, stored values in an expandable section, and queue history. Source sections are omitted without a run. Re-run pipeline, Set year, Set status, and Delete each require confirmation. Invalid years stay in the dialog with feedback; server errors keep confirmations open. Deleting removes playlist links and unfinished work, closes the drawer, and refreshes catalog data. Songs referenced by game rows cannot be deleted. The close control receives focus, Escape closes the drawer outside a confirmation, and focus returns to the previous control.
+The detail drawer shows metadata, per-source findings and earliest years from the latest run, the structured review reason when available, stored values in an expandable section, and queue history. Source sections are omitted without a run. Re-run pipeline, Set year, Set status, and Delete each require confirmation. Invalid years stay in the dialog with feedback; server errors keep confirmations open and show the reason inside them. Deleting removes playlist links and unfinished work, closes the drawer, and refreshes catalog data. Songs referenced by game rows cannot be deleted. The close control receives focus, Escape closes the drawer outside a confirmation, and focus returns to the previous control.
+
+### Recheck songs (`/admin/songs/recheck`)
+
+Lists songs by the month they were last checked, newest first. Only the newest month starts expanded. An expanded month loads 50 songs at a time, and Load more songs appends the next page. Month headers show how many songs are selected and how many an active game uses. Select all and a month checkbox cover every matching song, loaded or not. Songs in an active game cannot be selected. Recheck asks for confirmation with the selected count.
 
 ### Report review queue
 
 Lists every reviewable card ranked by the five-tier priority order in `SYSTEM_REFERENCE.md` (converging reports first, then non-converging, then confirmed-but-unreported, then unconfirmed; `VERIFIED` cards with no report never appear). Each row exposes the signals behind its rank: report count, convergence and target year, and confirmation count, rather than a single opaque score. Admins resolve a report manually by setting the correct year and `verificationStatus`; nothing here auto-applies a suggested year.
+
+### Audit log (`/admin/audit`)
+
+Lists every admin write action, newest first, 50 per page. Each row shows the time, the admin, the action, and the target with its optional detail. A row without a target shows `None`. The log is read-only. Loading, empty, and error states are explicit.
 
 ## Retained history
 
@@ -145,8 +153,8 @@ Authenticated and user-scoped, presenting four cards:
 
 - **Profile and credentials**: displays current username and email with in-place editing via `PATCH /api/users/me`. Validation matches backend constraints (username 3 to 20 characters, valid email format) and shows inline validation errors, server errors, and a success notification. Changing email requires the current password and takes effect only after opening the verification link mailed to the new address; Google accounts cannot change email.
 - **Personal data export**: downloads a structured JSON attachment (`hittiguess-data-export-YYYY-MM-DD.json`) containing account profile, owned playlists, contributed songs, and game history via `GET /api/users/me/export`.
-- **Two-factor authentication**: shows active or disabled status. When disabled, setup displays a provisioning QR code and manual secret, accepts a 6-digit confirmation code, and provides one-time backup codes with copy and download options. When active, disabling requires the current password or an authentication code.
-- **Delete account**: danger zone card that calls `DELETE /api/users/me` only after explicit typed confirmation of the user's username. Clears active query caches and auth session cookies and redirects to `/`.
+- **Two-factor authentication**: shows active or disabled status. When disabled, setup displays a provisioning QR code and manual secret, accepts a 6-digit confirmation code, and provides one-time backup codes with copy and download options. When active, disabling requires the current password or an authentication code. A refused attempt keeps the dialog open and shows the reason inside it.
+- **Delete account**: danger zone card that calls `DELETE /api/users/me` only after explicit typed confirmation of the user's username. Clears active query caches and auth session cookies and redirects to `/`. A failed deletion keeps the dialog open and shows the reason inside it.
 
 ## Scope boundaries
 

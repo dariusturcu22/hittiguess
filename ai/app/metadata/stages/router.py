@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.auth import require_internal_api_key
 from app.metadata import service
+from app.metadata.candidates import DiscogsCandidate, MusicBrainzCandidate
 from app.metadata.schemas import MetadataResolveResponse
 from app.metadata.sources import youtube
 from app.metadata.sources.pace_state import (
@@ -128,23 +129,27 @@ def _structured_source_stage(
     return _run_stage(stage, run, request.title, ARTIST_SEPARATOR.join(request.artists))
 
 
-def _structured_source_response(result: service.SourceStageResult | JSONResponse):
+def _structured_source_response(
+    response_model: type[StructuredSourceStageResponse], result: service.SourceStageResult | JSONResponse
+):
     if isinstance(result, JSONResponse):
         return result
-    return StructuredSourceStageResponse(candidates=result.candidates, earliest_year=result.earliest_year)
+    return response_model(candidates=result.candidates, earliest_year=result.earliest_year)
 
 
-@router.post("/musicbrainz", response_model=StructuredSourceStageResponse)
+@router.post("/musicbrainz", response_model=StructuredSourceStageResponse[MusicBrainzCandidate])
 def musicbrainz_stage(request: SourceStageRequest):
     return _structured_source_response(
-        _structured_source_stage(STAGE_MUSICBRAINZ, service.MUSICBRAINZ_SOURCE, StageProvider.MUSICBRAINZ, request)
+        StructuredSourceStageResponse[MusicBrainzCandidate],
+        _structured_source_stage(STAGE_MUSICBRAINZ, service.MUSICBRAINZ_SOURCE, StageProvider.MUSICBRAINZ, request),
     )
 
 
-@router.post("/discogs", response_model=StructuredSourceStageResponse)
+@router.post("/discogs", response_model=StructuredSourceStageResponse[DiscogsCandidate])
 def discogs_stage(request: SourceStageRequest):
     return _structured_source_response(
-        _structured_source_stage(STAGE_DISCOGS, service.DISCOGS_SOURCE, StageProvider.DISCOGS, request)
+        StructuredSourceStageResponse[DiscogsCandidate],
+        _structured_source_stage(STAGE_DISCOGS, service.DISCOGS_SOURCE, StageProvider.DISCOGS, request),
     )
 
 

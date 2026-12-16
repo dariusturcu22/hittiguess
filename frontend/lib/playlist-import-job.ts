@@ -2,12 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 
+import { activePlaylistImportJobSchema, parsePayload } from "@/lib/realtime-payloads";
+
 export interface ActivePlaylistImportJob {
   importJobId: string;
   playlistId: number;
 }
 
 const ACTIVE_IMPORT_STORAGE_KEY = "hittiguess-active-playlist-import";
+const STORED_JOB_PARSE_FAILURE_MESSAGE = "Unable to read the stored playlist import job";
 export const PLAYLIST_IMPORT_STARTED_EVENT_NAME = "playlist-import-started";
 
 const activeImportListeners = new Set<() => void>();
@@ -19,8 +22,9 @@ function parseStoredJob(storedJob: string | null): ActivePlaylistImportJob | nul
     return null;
   }
   try {
-    return JSON.parse(storedJob) as ActivePlaylistImportJob;
-  } catch {
+    return parsePayload(storedJob, activePlaylistImportJobSchema);
+  } catch (storedJobError) {
+    console.warn(STORED_JOB_PARSE_FAILURE_MESSAGE, storedJobError);
     window.localStorage.removeItem(ACTIVE_IMPORT_STORAGE_KEY);
     return null;
   }

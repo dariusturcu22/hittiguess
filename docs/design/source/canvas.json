@@ -1304,6 +1304,132 @@
       "h": 900,
       "title": "Account settings, light",
       "page": "page-1"
+    },
+    {
+      "file": "RebuildLobbyDesktopDark.dc.html",
+      "x": 0,
+      "y": 46000,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: lobby orbit, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildLobbyEightPlayersDesktopDark.dc.html",
+      "x": 1640,
+      "y": 46000,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: lobby orbit, 8 players, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildLobbyTabletDark.dc.html",
+      "x": 3280,
+      "y": 46000,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: lobby orbit, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildLobbyMobileDark.dc.html",
+      "x": 4248,
+      "y": 46000,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: lobby, phone host, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildLobbyGuestMobileDark.dc.html",
+      "x": 4838,
+      "y": 46000,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: lobby, phone guest, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildTurnDesktopDark.dc.html",
+      "x": 0,
+      "y": 47224,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: turn, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildTurnLongDesktopDark.dc.html",
+      "x": 1640,
+      "y": 47224,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: turn, long timeline, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildTurnTabletDark.dc.html",
+      "x": 3280,
+      "y": 47224,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: turn, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDragDesktopDark.dc.html",
+      "x": 4248,
+      "y": 47224,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: card being dragged, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlayersPanelDesktopDark.dc.html",
+      "x": 5888,
+      "y": 47224,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: players panel open, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildRevealDesktopDark.dc.html",
+      "x": 7528,
+      "y": 47224,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: reveal toast, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildBettingDesktopDark.dc.html",
+      "x": 9168,
+      "y": 47224,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: betting, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildResultsDesktopDark.dc.html",
+      "x": 0,
+      "y": 48448,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: results, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildResultsMobileDark.dc.html",
+      "x": 1640,
+      "y": 48448,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: results, phone, dark (proposed)",
+      "page": "page-1"
     }
   ],
   "annotations": [
@@ -1401,6 +1527,14 @@
       "y": 34920,
       "w": 1400,
       "text": "Library filters, playlist add menu, lobby playlist picker, generated review, custom selection, and admin transfer. Account and legal work is deferred.",
+      "page": "page-1"
+    },
+    {
+      "id": "rebuild-note",
+      "x": 0,
+      "y": 45900,
+      "w": 1600,
+      "text": "Story 58 game screen mockups: lobby, gameplay and results. Proposed, awaiting owner approval. Dark theme only. They replace the lobby, game session and results mockups above once approved.",
       "page": "page-1"
     }
   ],

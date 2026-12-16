@@ -19,12 +19,14 @@ import org.dariusturcu.backend.repository.RefreshTokenRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.util.JwtUtil;
 import org.dariusturcu.backend.security.util.TokenHasher;
+import org.dariusturcu.backend.websocket.UserAccessRevokedEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -32,6 +34,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +44,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -48,6 +52,9 @@ import static org.mockito.Mockito.when;
 class AuthServiceTest {
 
     private static final long TOKEN_EXPIRATION_MILLIS = 3_600_000L;
+    private static final int MAX_REFRESH_TOKENS_PER_USER = 3;
+    private static final long REFRESH_REUSE_GRACE_SECONDS = 10L;
+    private static final String CLIENT_ADDRESS = "192.0.2.10";
 
     @Mock
     private UserRepository userRepository;
@@ -67,6 +74,8 @@ class AuthServiceTest {
     private TwoFactorService twoFactorService;
     @Mock
     private LoginAttemptService loginAttemptService;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
 
@@ -76,10 +85,12 @@ class AuthServiceTest {
     void setUp() {
         authService = new AuthService(userRepository, refreshTokenRepository, emailVerificationTokenRepository,
                 passwordResetTokenRepository, passwordEncoder, jwtUtil, authenticationManager,
-                emailService, twoFactorService, loginAttemptService);
+                emailService, twoFactorService, loginAttemptService, eventPublisher);
         ReflectionTestUtils.setField(authService, "emailVerificationTokenExpirationMillis", TOKEN_EXPIRATION_MILLIS);
         ReflectionTestUtils.setField(authService, "passwordResetTokenExpirationMillis", TOKEN_EXPIRATION_MILLIS);
         ReflectionTestUtils.setField(authService, "frontendUrl", "http://localhost:3000");
+        ReflectionTestUtils.setField(authService, "maxRefreshTokensPerUser", MAX_REFRESH_TOKENS_PER_USER);
+        ReflectionTestUtils.setField(authService, "refreshReuseGraceSeconds", REFRESH_REUSE_GRACE_SECONDS);
     }
 
     private User buildUser(boolean emailVerified, boolean twoFactorEnabled) {
@@ -92,6 +103,18 @@ class AuthServiceTest {
         user.setEmailVerified(emailVerified);
         user.setTwoFactorEnabled(twoFactorEnabled);
         return user;
+    }
+
+    private RefreshToken buildSessionToken() {
+        RefreshToken sessionToken = new RefreshToken();
+        sessionToken.setExpiresAt(Instant.now().plusSeconds(3_600L));
+        return sessionToken;
+    }
+
+    private RefreshToken buildSessionToken(long id) {
+        RefreshToken sessionToken = buildSessionToken();
+        sessionToken.setId(id);
+        return sessionToken;
     }
 
     @Test
@@ -132,7 +155,7 @@ class AuthServiceTest {
         when(jwtUtil.generateRefreshToken()).thenReturn("refresh-token");
         when(jwtUtil.getRefreshExpirationSeconds()).thenReturn(604800L);
 
-        authService.login(new LoginRequest("Player@Example.com", "password123", false));
+        authService.login(new LoginRequest("Player@Example.com", "password123", false), CLIENT_ADDRESS);
 
         verify(authenticationManager).authenticate(
                 new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
@@ -191,7 +214,7 @@ class AuthServiceTest {
         User user = buildUser(false, false);
         when(userRepository.findUserByEmail("player@example.com")).thenReturn(Optional.of(user));
 
-        assertThatThrownBy(() -> authService.login(new LoginRequest("player@example.com", "password123", false)))
+        assertThatThrownBy(() -> authService.login(new LoginRequest("player@example.com", "password123", false), CLIENT_ADDRESS))
                 .isInstanceOf(EmailNotVerifiedException.class);
 
         verify(jwtUtil, never()).generateToken(any(User.class));
@@ -205,7 +228,7 @@ class AuthServiceTest {
         when(jwtUtil.generateRefreshToken()).thenReturn("refresh-token");
         when(jwtUtil.getRefreshExpirationSeconds()).thenReturn(604800L);
 
-        LoginOutcome outcome = authService.login(new LoginRequest("player@example.com", "password123", false));
+        LoginOutcome outcome = authService.login(new LoginRequest("player@example.com", "password123", false), CLIENT_ADDRESS);
 
         assertThat(outcome).isInstanceOf(LoginOutcome.Completed.class);
         AuthResult result = ((LoginOutcome.Completed) outcome).authResult();
@@ -221,7 +244,7 @@ class AuthServiceTest {
         when(jwtUtil.generateRefreshToken()).thenReturn("refresh-token");
         when(jwtUtil.getRememberedRefreshExpirationSeconds()).thenReturn(2_592_000L);
 
-        LoginOutcome outcome = authService.login(new LoginRequest("player@example.com", "password123", true));
+        LoginOutcome outcome = authService.login(new LoginRequest("player@example.com", "password123", true), CLIENT_ADDRESS);
 
         assertThat(outcome).isInstanceOf(LoginOutcome.Completed.class);
         AuthResult result = ((LoginOutcome.Completed) outcome).authResult();
@@ -242,7 +265,7 @@ class AuthServiceTest {
         when(jwtUtil.generateRefreshToken()).thenReturn("refresh-token");
         when(jwtUtil.getRefreshExpirationSeconds()).thenReturn(604_800L);
 
-        LoginOutcome outcome = authService.login(new LoginRequest("player@example.com", "password123", false));
+        LoginOutcome outcome = authService.login(new LoginRequest("player@example.com", "password123", false), CLIENT_ADDRESS);
 
         assertThat(outcome).isInstanceOf(LoginOutcome.Completed.class);
         AuthResult result = ((LoginOutcome.Completed) outcome).authResult();
@@ -273,7 +296,7 @@ class AuthServiceTest {
 
         assertThat(result.rememberMe()).isTrue();
         ArgumentCaptor<RefreshToken> savedTokenCaptor = ArgumentCaptor.forClass(RefreshToken.class);
-        verify(refreshTokenRepository).save(savedTokenCaptor.capture());
+        verify(refreshTokenRepository, times(2)).save(savedTokenCaptor.capture());
         assertThat(savedTokenCaptor.getValue().isRememberMe()).isTrue();
     }
 
@@ -283,7 +306,7 @@ class AuthServiceTest {
         when(userRepository.findUserByEmail("player@example.com")).thenReturn(Optional.of(user));
         when(jwtUtil.generateTwoFactorPendingToken(user)).thenReturn("pending-token");
 
-        LoginOutcome outcome = authService.login(new LoginRequest("player@example.com", "password123", false));
+        LoginOutcome outcome = authService.login(new LoginRequest("player@example.com", "password123", false), CLIENT_ADDRESS);
 
         assertThat(outcome).isInstanceOf(LoginOutcome.TwoFactorRequired.class);
         assertThat(((LoginOutcome.TwoFactorRequired) outcome).pendingToken()).isEqualTo("pending-token");
@@ -325,7 +348,7 @@ class AuthServiceTest {
         when(userRepository.findUserByEmail("player@example.com")).thenReturn(Optional.of(user));
         doThrow(new BadCredentialsException("Invalid username or password")).when(loginAttemptService).requireNotLocked(user);
 
-        assertThatThrownBy(() -> authService.login(new LoginRequest("player@example.com", "password123", false)))
+        assertThatThrownBy(() -> authService.login(new LoginRequest("player@example.com", "password123", false), CLIENT_ADDRESS))
                 .isInstanceOf(BadCredentialsException.class)
                 .hasMessage("Invalid username or password");
 
@@ -338,10 +361,11 @@ class AuthServiceTest {
         when(userRepository.findUserByEmail("player@example.com")).thenReturn(Optional.of(user));
         when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("Bad credentials"));
 
-        assertThatThrownBy(() -> authService.login(new LoginRequest("player@example.com", "wrong-password", false)))
+        assertThatThrownBy(() -> authService.login(new LoginRequest("player@example.com", "wrong-password", false), CLIENT_ADDRESS))
                 .isInstanceOf(BadCredentialsException.class);
 
-        verify(loginAttemptService).recordFailure(1L);
+        verify(loginAttemptService).recordPasswordFailure(1L, CLIENT_ADDRESS);
+        verify(loginAttemptService, never()).recordFailure(any());
         verify(loginAttemptService, never()).resetFailures(any());
     }
 
@@ -353,7 +377,7 @@ class AuthServiceTest {
         when(jwtUtil.generateRefreshToken()).thenReturn("refresh-token");
         when(jwtUtil.getRefreshExpirationSeconds()).thenReturn(604800L);
 
-        authService.login(new LoginRequest("player@example.com", "password123", false));
+        authService.login(new LoginRequest("player@example.com", "password123", false), CLIENT_ADDRESS);
 
         verify(loginAttemptService).resetFailures(user);
     }
@@ -364,7 +388,7 @@ class AuthServiceTest {
         when(userRepository.findUserByEmail("player@example.com")).thenReturn(Optional.of(user));
         when(jwtUtil.generateTwoFactorPendingToken(user)).thenReturn("pending-token");
 
-        authService.login(new LoginRequest("player@example.com", "password123", false));
+        authService.login(new LoginRequest("player@example.com", "password123", false), CLIENT_ADDRESS);
 
         verify(loginAttemptService, never()).resetFailures(any());
     }
@@ -525,7 +549,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void refreshRotatesTheTokenSoTheOldOneDies() {
+    void refreshRotatesTheTokenAndKeepsTheOldOneOnlyForTheGraceWindow() {
         User user = buildUser(true, false);
         RefreshToken storedToken = new RefreshToken();
         storedToken.setToken(TokenHasher.hash("old-refresh-token"));
@@ -533,7 +557,7 @@ class AuthServiceTest {
         storedToken.setExpiresAt(Instant.now().plusSeconds(3_600L));
         storedToken.setRememberMe(true);
         when(refreshTokenRepository.findByToken(TokenHasher.hash("old-refresh-token")))
-                .thenReturn(Optional.of(storedToken), Optional.empty());
+                .thenReturn(Optional.of(storedToken));
         when(jwtUtil.generateToken(user)).thenReturn("new-access-token");
         when(jwtUtil.generateRefreshToken()).thenReturn("new-refresh-token");
 
@@ -541,10 +565,63 @@ class AuthServiceTest {
 
         assertThat(result.accessToken()).isEqualTo("new-access-token");
         assertThat(result.rememberMe()).isTrue();
-        verify(refreshTokenRepository).delete(storedToken);
-        assertThatThrownBy(() -> authService.refreshTokens("old-refresh-token"))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessageContaining("Invalid");
+        assertThat(storedToken.getExpiresAt())
+                .isBeforeOrEqualTo(Instant.now().plusSeconds(REFRESH_REUSE_GRACE_SECONDS));
+        verify(refreshTokenRepository).save(storedToken);
+        verify(refreshTokenRepository, never()).delete(storedToken);
+        verify(refreshTokenRepository, never()).deleteRefreshTokenByUser(any(User.class));
+    }
+
+    @Test
+    void refreshNeverExtendsATokenThatExpiresSoonerThanTheGraceWindow() {
+        User user = buildUser(true, false);
+        Instant soonerExpiry = Instant.now().plusSeconds(2L);
+        RefreshToken storedToken = new RefreshToken();
+        storedToken.setToken(TokenHasher.hash("old-refresh-token"));
+        storedToken.setUser(user);
+        storedToken.setExpiresAt(soonerExpiry);
+        when(refreshTokenRepository.findByToken(TokenHasher.hash("old-refresh-token")))
+                .thenReturn(Optional.of(storedToken));
+        when(jwtUtil.generateToken(user)).thenReturn("new-access-token");
+        when(jwtUtil.generateRefreshToken()).thenReturn("new-refresh-token");
+
+        authService.refreshTokens("old-refresh-token");
+
+        assertThat(storedToken.getExpiresAt()).isEqualTo(soonerExpiry);
+    }
+
+    @Test
+    void creatingATokenKeepsTheOtherDeviceTokensOfTheUser() {
+        User user = buildUser(true, false);
+        when(refreshTokenRepository.findByUserOrderByCreatedAtAscIdAsc(user)).thenReturn(List.of(buildSessionToken()));
+        when(jwtUtil.generateRefreshToken()).thenReturn("refresh-token");
+        when(jwtUtil.getRefreshExpirationSeconds()).thenReturn(604_800L);
+
+        authService.createAndSaveRefreshToken(user, false);
+
+        verify(refreshTokenRepository, never()).deleteRefreshTokenByUser(any(User.class));
+        verify(refreshTokenRepository, never()).deleteByIdIn(any());
+        verify(refreshTokenRepository).deleteByUserAndExpiresAtBefore(eq(user), any(Instant.class));
+        verify(refreshTokenRepository).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void creatingATokenAtTheCapRemovesTheOldestTokensFirst() {
+        User user = buildUser(true, false);
+        long oldestTokenId = 1L;
+        long middleTokenId = 2L;
+        long newestTokenId = 3L;
+        RefreshToken oldestToken = buildSessionToken(oldestTokenId);
+        RefreshToken middleToken = buildSessionToken(middleTokenId);
+        RefreshToken newestToken = buildSessionToken(newestTokenId);
+        when(refreshTokenRepository.findByUserOrderByCreatedAtAscIdAsc(user))
+                .thenReturn(List.of(oldestToken, middleToken, newestToken));
+        when(jwtUtil.generateRefreshToken()).thenReturn("refresh-token");
+        when(jwtUtil.getRefreshExpirationSeconds()).thenReturn(604_800L);
+
+        authService.createAndSaveRefreshToken(user, false);
+
+        verify(refreshTokenRepository).deleteByIdIn(List.of(oldestTokenId));
     }
 
     @Test
@@ -562,5 +639,76 @@ class AuthServiceTest {
                 .hasMessageContaining("expired");
         verify(refreshTokenRepository).delete(expiredToken);
         verify(jwtUtil, never()).generateToken(any(User.class));
+    }
+
+    @Test
+    void loginFromALockedAddressIsRefusedBeforeThePasswordIsChecked() {
+        User user = buildUser(true, false);
+        when(userRepository.findUserByEmail("player@example.com")).thenReturn(Optional.of(user));
+        doThrow(new BadCredentialsException("Invalid username or password"))
+                .when(loginAttemptService).requirePasswordNotLocked(1L, CLIENT_ADDRESS);
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("player@example.com", "password123", false), CLIENT_ADDRESS))
+                .isInstanceOf(BadCredentialsException.class);
+
+        verify(authenticationManager, never()).authenticate(any());
+    }
+
+    @Test
+    void aPasswordResetEndsIssuedAccessTokensAndOpenSockets() {
+        User user = buildUser(true, false);
+        PasswordResetToken token = new PasswordResetToken();
+        token.setUser(user);
+        token.setToken(TokenHasher.hash("raw-token"));
+        token.setExpiresAt(Instant.now().plusSeconds(60));
+        when(passwordResetTokenRepository.findByToken(TokenHasher.hash("raw-token"))).thenReturn(Optional.of(token));
+
+        authService.confirmPasswordReset("raw-token", "new-password123");
+
+        verify(userRepository).incrementTokenVersion(1L);
+        verify(eventPublisher).publishEvent(new UserAccessRevokedEvent(1L));
+    }
+
+    @Test
+    void anEmailChangeEndsIssuedAccessTokensAndOpenSockets() {
+        User user = buildUser(true, false);
+        EmailVerificationToken token = new EmailVerificationToken();
+        token.setUser(user);
+        token.setToken(TokenHasher.hash("raw-token"));
+        token.setPendingEmail("new@example.com");
+        token.setExpiresAt(Instant.now().plusSeconds(60));
+        when(emailVerificationTokenRepository.findByToken(TokenHasher.hash("raw-token"))).thenReturn(Optional.of(token));
+
+        authService.verifyEmail("raw-token");
+
+        verify(userRepository).incrementTokenVersion(1L);
+        verify(eventPublisher).publishEvent(new UserAccessRevokedEvent(1L));
+    }
+
+    @Test
+    void aLogoutEndsIssuedAccessTokensAndOpenSockets() {
+        RefreshToken storedToken = buildSessionToken();
+        storedToken.setUser(buildUser(true, false));
+        when(refreshTokenRepository.findByToken(TokenHasher.hash("device-token"))).thenReturn(Optional.of(storedToken));
+
+        authService.revokeRefreshToken("device-token");
+
+        verify(refreshTokenRepository).delete(storedToken);
+        verify(userRepository).incrementTokenVersion(1L);
+        verify(eventPublisher).publishEvent(new UserAccessRevokedEvent(1L));
+    }
+
+    @Test
+    void aSecondFactorStepStartedBeforeSessionsEndedIsRefused() {
+        User user = buildUser(true, true);
+        user.setTokenVersion(1);
+        when(jwtUtil.isTwoFactorPendingToken("pending-token")).thenReturn(true);
+        when(jwtUtil.extractUserId("pending-token")).thenReturn(1L);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> authService.verifyTwoFactor("pending-token", "123456"))
+                .isInstanceOf(BadCredentialsException.class);
+
+        verify(twoFactorService, never()).verifyLoginCode(any(), anyString());
     }
 }

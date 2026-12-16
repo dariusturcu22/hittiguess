@@ -1,31 +1,20 @@
 import re
-import time
-from functools import lru_cache
-
-import httpx
 
 from app.config import settings
-from app.metadata.sources.http_retry import get_with_backoff
+from app.metadata.candidates import ALBUM_QUERY, TRACK_QUERY, WikidataCandidate
+from app.metadata.sources.mediawiki import MediaWikiClient
 from app.metadata.sources.pace_state import STAGE_WIKIDATA, PaceWaitTooLong
-from app.metadata.sources.pacing import PersistedRequestPacer
-from app.metadata.sources.mediawiki_auth import build_authenticated_client
-from app.metadata.sources.util import METADATA_SOURCE_USER_AGENT, contains_name, normalize_name, to_artist_list
+from app.metadata.sources.util import contains_name, normalize_name, to_artist_list
 from app.observability.error_reporting import report_source_failure
 
 SOURCE_NAME = "wikidata"
 API_URL = "https://www.wikidata.org/w/api.php"
-REQUEST_TIMEOUT_SECONDS = 10.0
 DEFAULT_SEARCH_LIMIT = 20  # Common titles need a wider window to include the song entity.
 MAX_WIKIDATA_CANDIDATE_ATTEMPTS = 3
 
 PUBLICATION_DATE_PROPERTY = "P577"
 PART_OF_PROPERTY = "P361"
 PERFORMER_PROPERTY = "P175"
-
-# Wikimedia allows 10 requests/min anonymous and 200/min for authenticated accounts.
-ANONYMOUS_LIMIT_PER_MINUTE = 10
-AUTHENTICATED_LIMIT_PER_MINUTE = 200
-RATE_LIMIT_TARGET_UTILIZATION = 0.67
 
 _FALLBACK_KEYWORDS = ("song", "single")
 _EXCLUDED_KEYWORDS = ("album", "ep", "record", "track", "recording")
@@ -78,36 +67,14 @@ def find_matching_candidates(matches: list[dict], main_artists: list[str]) -> li
     return artist_matches + fallback_matches
 
 
-@lru_cache(maxsize=1)
-def _client() -> httpx.Client | None:
-    return build_authenticated_client(API_URL, settings.wikidata_bot_username, settings.wikidata_bot_password)
-
-
-def _delay_seconds() -> float:
-    limit_per_minute = AUTHENTICATED_LIMIT_PER_MINUTE if _client() is not None else ANONYMOUS_LIMIT_PER_MINUTE
-    return 60 / (limit_per_minute * RATE_LIMIT_TARGET_UTILIZATION)
-
-
-_pacer = PersistedRequestPacer(STAGE_WIKIDATA)
-
-
-def _get(params: dict) -> dict:
-    _pacer.wait(_delay_seconds())
-    request_started_at = time.monotonic()
-    response = get_with_backoff(
-        API_URL,
-        params=params,
-        headers={"User-Agent": METADATA_SOURCE_USER_AGENT},
-        timeout=REQUEST_TIMEOUT_SECONDS,
-        client=_client(),
-    )
-    _pacer.record_response_time(time.monotonic() - request_started_at)
-    return response.json()
+_wiki = MediaWikiClient(
+    API_URL, STAGE_WIKIDATA, lambda: (settings.wikidata_bot_username, settings.wikidata_bot_password)
+)
 
 
 def search_entity(title: str, limit: int = DEFAULT_SEARCH_LIMIT) -> dict:
     """Search Wikidata entity labels by title only; wbsearchentities matches labels literally."""
-    return _get(
+    return _wiki.get(
         {
             "action": "wbsearchentities",
             "search": title,
@@ -141,12 +108,12 @@ def search_song_full_text(title: str, main_artists: list[str]) -> list[dict]:
     Keeps only entities whose label matches the title after normalization.
     """
     query = f"{title} {main_artists[FIRST_MAIN_ARTIST_INDEX]}" if main_artists else title
-    hits = _get({"action": "query", "list": "search", "srsearch": query,
+    hits = _wiki.get({"action": "query", "list": "search", "srsearch": query,
                  "srlimit": FULL_TEXT_SEARCH_LIMIT, "format": "json"}).get("query", {}).get("search", [])
     entity_ids = [hit["title"] for hit in hits]
     if not entity_ids:
         return []
-    entities = _get({"action": "wbgetentities", "ids": "|".join(entity_ids), "props": "labels|descriptions",
+    entities = _wiki.get({"action": "wbgetentities", "ids": "|".join(entity_ids), "props": "labels|descriptions",
                      "languages": LABEL_LANGUAGES, "format": "json"}).get("entities", {})
     matches = []
     for entity_id in entity_ids:
@@ -160,7 +127,7 @@ def search_song_full_text(title: str, main_artists: list[str]) -> list[dict]:
 
 
 def get_entity(entity_id: str) -> dict:
-    return _get(
+    return _wiki.get(
         {
             "action": "wbgetentities",
             "ids": entity_id,
@@ -177,7 +144,7 @@ def get_sitelinks_count(entity_id: str) -> int | None:
     Fetched separately because the sitelinks payload is large.
     """
     try:
-        entity = _get({"action": "wbgetentities", "ids": entity_id, "props": "sitelinks", "format": "json"})["entities"][
+        entity = _wiki.get({"action": "wbgetentities", "ids": entity_id, "props": "sitelinks", "format": "json"})["entities"][
             entity_id
         ]
     except PaceWaitTooLong:
@@ -213,7 +180,7 @@ def get_performer_ids(entity: dict) -> list[str]:
 def get_performer_labels(performer_ids: list[str]) -> list[str]:
     if not performer_ids:
         return []
-    response = _get(
+    response = _wiki.get(
         {
             "action": "wbgetentities",
             "ids": "|".join(performer_ids),
@@ -277,17 +244,18 @@ def get_part_of(entity: dict) -> str | None:
     return first_statement["mainsnak"]["datavalue"]["value"]["id"]
 
 
-def _resolve_candidate(entity_id: str, description: str | None, query_label: str) -> tuple[dict, dict]:
+def _resolve_candidate(entity_id: str, description: str | None, query_label: str) -> tuple[WikidataCandidate, dict]:
     entity = get_entity(entity_id)["entities"][entity_id]
-    return {
-        "query": query_label,
-        "entity_id": entity_id,
-        "description": description,
-        "date": extract_publication_date(entity),
-    }, entity
+    candidate = WikidataCandidate(
+        query=query_label,
+        entity_id=entity_id,
+        description=description,
+        date=extract_publication_date(entity),
+    )
+    return candidate, entity
 
 
-def search_or_raise(title: str, main_artists: list[str]) -> list[dict]:
+def search_or_raise(title: str, main_artists: list[str]) -> list[WikidataCandidate]:
     """Look up track and P361 parent album candidates after confirming P175 performers; raises on error."""
     main_artists = to_artist_list(main_artists)
     candidate_matches = find_matching_candidates(search_song_full_text(title, main_artists), main_artists)
@@ -298,14 +266,14 @@ def search_or_raise(title: str, main_artists: list[str]) -> list[dict]:
         return []
 
     for match in candidate_matches[:MAX_WIKIDATA_CANDIDATE_ATTEMPTS]:
-        track_candidate, track_entity = _resolve_candidate(match["id"], match.get("description"), "track")
+        track_candidate, track_entity = _resolve_candidate(match["id"], match.get("description"), TRACK_QUERY)
         if not _confirm_performer(track_entity, main_artists):
             continue
 
         candidates = [track_candidate]
         album_entity_id = get_part_of(track_entity)
         if album_entity_id:
-            album_candidate, _ = _resolve_candidate(album_entity_id, None, "album")
+            album_candidate, _ = _resolve_candidate(album_entity_id, None, ALBUM_QUERY)
             candidates.append(album_candidate)
 
         return candidates
@@ -313,7 +281,7 @@ def search_or_raise(title: str, main_artists: list[str]) -> list[dict]:
     return []
 
 
-def search(title: str, main_artists: list[str]) -> list[dict]:
+def search(title: str, main_artists: list[str]) -> list[WikidataCandidate]:
     """Run search_or_raise, reporting failures and returning an empty list instead of raising."""
     try:
         return search_or_raise(title, main_artists)

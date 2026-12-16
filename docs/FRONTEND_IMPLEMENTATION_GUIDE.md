@@ -4,13 +4,65 @@
 
 Approved product requirements take precedence over older mockups. Any newly approved requirement updates the affected mockups and content specification first, which then define the layout, spacing, styling, and states to build and verify. Existing implementation alone does not establish a requirement.
 
-Approved library and lobby requirements keep library and Explore filters, playlist member popups, import inside Add song, and the separate lobby playlist picker; older layouts omitting these controls are superseded. Approved gameplay requirements keep automatic reveal after betting, full-pass rounds, joint winners, and guessing that closes at placement lock-in. Voice uses a 76px rail without collapse, with join at the top outside a call. Away-turn notifications, phase deadlines, and token-award feedback follow `FRONTEND_CONTENT.md`. App screens have desktop scope; only the landing page has mobile variants.
+Approved library and lobby requirements keep library and Explore filters, playlist member popups, import inside Add song, and the separate lobby playlist picker; older layouts omitting these controls are superseded. Explore and the import playlist picker load public playlists in pages through `hooks/use-public-playlists.ts` and show a Load more button that the mockups do not draw. Playlist detail and `/admin/songs/recheck` page their songs through `hooks/use-playlist-songs.ts` and `hooks/use-recheck-candidates.ts` and show a Load more songs button that the mockups also do not draw. Approved gameplay requirements keep automatic reveal after betting, full-pass rounds, joint winners, and guessing that closes at placement lock-in. Voice uses a 76px rail without collapse, with join at the top outside a call. Away-turn notifications, phase deadlines, and token-award feedback follow `FRONTEND_CONTENT.md`. App screens have desktop scope; only the landing page has mobile variants.
 
 Library filter states use `YourPlaylistsOwned*`, `YourPlaylistsJoined*`, and `YourPlaylistsSaved*`. The playlist add menu uses `PlaylistDetailAddMenu*`. Lobby picker, custom selection, and admin transfer use `GroupLobbyTierPicker*`, `GroupLobbyCustomPicker*`, and `GroupLobbyAdminTransfer*`. Each state has dark and light source files alongside its base screen.
 
 ## Design tokens
 
 `frontend/app/globals.css` holds the full design token set: colors (Catppuccin Mocha for dark, Latte for light), fonts (`Bungee` for display text, `Baloo 2` for the wordmark, `Space Grotesk` for body and UI), hard-offset shadow scale, and card/input radii. These values match the mockups directly. Building a page is a layout task against existing tokens, not a color-picking task. Add a new token only when a mockup requires a value that existing tokens (such as `--card` or `--background`) cannot cover across both themes, as with the headline text-shadow color.
+
+## Toasts and dialog errors
+
+One `Toaster` (`components/shadcn/sonner.tsx`) is mounted in `components/providers.tsx`. Its look follows `NotificationOptions.dc.html`: top right, a colored circular icon per type, the card colors, and the flat offset shadow. The styles are in `globals.css`. Each toast has a close button, the toaster uses the resolved theme, and the loading spinner stops for reduced motion.
+
+The top offset keeps toasts below the auth theme toggle and the reconnect banner. The side offset adds the rail width, which `globals.css` sets to 76px when the app shell (`data-app-shell`) is on the page. A toast raised from an effect passes a stable `id`, so StrictMode does not show it twice.
+
+An open `AlertDialog` hides the toaster from assistive technology and blocks its close button. An action that leaves its dialog open on failure shows the reason inside the dialog with `components/dialog-error.tsx` or an element with `role="alert"`, and raises no toast. An action that closes its dialog first reports failure with a toast. Admin mutations use `useAdminDialogFeedback` inside dialogs and `useAdminMutationFeedback` elsewhere.
+
+## Story 58 game screen mockups (proposed, awaiting owner approval)
+
+These dark theme mockups are proposals for the lobby, gameplay and results. The older mockups stay authoritative until the owner approves these. After approval, they replace the older files for the screens in this table. Light theme versions follow in one pass after the dark theme is settled. All files are in `docs/design/source` and the canvas lists them as proposed. Every other screen keeps its current design.
+
+| Screen | Phone (390x844) | Tablet (768x1024) | Desktop (1440x900) |
+| --- | --- | --- | --- |
+| Group lobby | `RebuildLobbyMobileDark.dc.html` (host), `RebuildLobbyGuestMobileDark.dc.html` (guest) | `RebuildLobbyTabletDark.dc.html` | `RebuildLobbyDesktopDark.dc.html`, `RebuildLobbyEightPlayersDesktopDark.dc.html` |
+| Turn | none | `RebuildTurnTabletDark.dc.html` | `RebuildTurnDesktopDark.dc.html`, `RebuildTurnLongDesktopDark.dc.html` (11 cards), `RebuildDragDesktopDark.dc.html` (card dragged), `RebuildPlayersPanelDesktopDark.dc.html` |
+| Betting | none | none | `RebuildBettingDesktopDark.dc.html` |
+| Reveal | none | none | `RebuildRevealDesktopDark.dc.html` |
+| Results | `RebuildResultsMobileDark.dc.html` | none | `RebuildResultsDesktopDark.dc.html` |
+
+Lobby:
+
+- Tablet and desktop: the code is in the center. Copy link, Chat, Settings and Start game are directly under it. The players orbit this block on an ellipse and drift. Reduced motion stops them.
+- The orbit never covers the center block. A player menu (make admin, remove) opens from the player's avatar.
+- Phone: no orbit. The players sit in a grid of three columns. A phone plays only the semi-remote mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. The party mode rules are open in story 59.
+
+Game screen:
+
+- The timeline is the largest element. It is always one row, oldest to newest. It has no heading and no add buttons. Cards sit 10px apart.
+- One card look serves every state: a square with the artist, a large centered year and the title. The hidden card has the same size, radius and shadow.
+- The card size fits one card more than the timeline holds, up to 264px, so the landing gap needs no resize. The minimum is 180px on desktop, 140px on tablet and 120px on a narrow window. Below the minimum, the size fits only the cards on the timeline or stays at the minimum, and the row scrolls. The size does not change during a turn. The mockups use 240px on desktop with four cards, 180px with eleven cards, and 159px on tablet.
+- A row that scrolls starts in its middle, so that a card peeks in at both edges. Round arrow buttons sit under the row ends. A swipe or the wheel also scrolls. A card dragged near an edge scrolls the row. The landing gap and the revealed card scroll into view.
+- On tablet, the free height splits evenly above the hidden card, above the timeline and below it. Sound rings surround the hidden card.
+- A dragged card makes the neighbors slide apart and shake. A thin peach line marks the landing gap.
+- Betting marks each open gap with a thin peach line. The line is the drop and click target for a token, with a 44px hit area.
+- The turn notice is a small chip beside the round title, with the timer. The reveal result is a toast with a few words.
+- The players are a stack of avatars in the bottom left. It copies the member stack of the playlist page: three avatars, a count, and a popover. The popover lists cards, artists guessed, songs guessed and tokens for each player, and marks the turn and the DJ. The data comes from `PlayerDTO` (`totalArtistsGuessed`, `totalTitlesGuessed`, `tokenCount`, `timeline`). The stack replaces the DJ and Turn pill.
+- The artist and title fields are two small pills in the bottom row.
+- At tablet width, the navigation rail collapses to a menu button on the game screen. The voice rail stays.
+
+Results:
+
+- A podium by cards, then three leaderboards: most artists guessed, most cards, and most songs guessed.
+- Phone: a compact podium and one leaderboard with a tab for songs, artists and cards.
+
+Open before the build:
+
+- A drop on the timeline does not lock the card. `GAME_DESIGN.md` has a separate lock step, and no mockup draws the Lock in control. The interactive prototype locks on drop.
+- The playlist name is not on the game screen mockups.
+- Phone mockups open the navigation from a menu button. The app shows the side rail on phones today.
+- Not drawn: the DJ view, round intro, audio check, pause, shared ranks, the settings, song picker and chat panels, and loading and error states. The presenter and phone controller views belong to story 59.
 
 ## Per-page workflow
 
@@ -21,6 +73,7 @@ For each page in the mapping tables below:
 3. Wire mockup placeholders (sample playlists, songs, usernames) to real data through the generated API hooks in `frontend/hooks/generated`.
 4. Render and screenshot every breakpoint and theme combination side by side with its mockup until all variants match. Reading code and class names alone does not catch broken CSS variables or layout regressions; only a rendered comparison verifies the result.
 5. Record the side-by-side comparison in the pull request once step 4 passes for every variant.
+6. Run the route screenshot check (`npm run e2e:routes`, see `docs/DEV_SETUP.md`). It covers every route at 390, 768 and 1440 px in both themes and fails on horizontal overflow. Remove the rebuilt screen's entries from `frontend/e2e/support/route-expected-overflows.ts`.
 
 ## Mapping: mockup files to routes
 
@@ -87,7 +140,7 @@ The rail tightens icon sizes and gaps below 860px and 700px of viewport height. 
 | Gameplay overlays and app-wide away state (not separate routes) | `TurnNotificationDark.dc.html`, `TurnNotificationLight.dc.html`, `AwayWidgetDark.dc.html`, `AwayWidgetLight.dc.html`, `TextChatOverlayDark.dc.html`, `TextChatOverlayLight.dc.html` |
 | Results/leaderboard | `ResultsDark.dc.html`, `ResultsLight.dc.html`, `ResultsTwoPlayersDark.dc.html`, `ResultsTwoPlayersLight.dc.html`, `ResultsEightPlayersDark.dc.html`, `ResultsEightPlayersLight.dc.html` |
 
-App screens are verified on desktop; only the landing page has mobile scope. Live Playwright validation of group and gameplay flows requires running the backend services from the same checkout.
+The approved app screen mockups are drawn for desktop, and only the landing page has an approved mobile mockup. Phone and tablet versions of the lobby, gameplay and results screens are proposed above. The route screenshot check covers every route at phone, tablet and desktop widths. Live Playwright validation of group and gameplay flows requires running the backend services from the same checkout.
 
 The group lobby (including its loading and error states) and every round phase of the game session fill the viewport without scrolling, occupying the `(app)` layout's single scroll container and clipping overflow. Corner elements (round title, notices, sound-enable button) anchor to the viewport edges. `computeGameplayCardSize` (`frontend/lib/gameplay-layout.ts`) computes one card size between 132 and 220 pixels from measured screen width and height, and cards, tokens, and buttons scale from it across window sizes. The timeline flows cards in non-overlapping rows and steps scroll buttons by the measured card width. Card titles and artists use `FitText` (`frontend/components/gameplay/fit-text.tsx`), which fills its parent container, wraps up to three lines, and shrinks font size only when needed so titles never truncate, with a 12 px minimum. On short laptop heights up to 700 px, the session page uses tighter vertical padding and gaps and hides the idle card labels so the guess fields stay visible without scrolling. The playlist picker modal, chat panel, voice rail member list, and timeline track keep their own internal scroll, while the results page scrolls normally.
 

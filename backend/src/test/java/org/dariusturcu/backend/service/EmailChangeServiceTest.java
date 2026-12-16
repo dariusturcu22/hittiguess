@@ -90,7 +90,7 @@ class EmailChangeServiceTest {
         verify(emailVerificationTokenRepository).save(tokenCaptor.capture());
         assertThat(tokenCaptor.getValue().getPendingEmail()).isEqualTo(NEW_EMAIL);
         assertThat(tokenCaptor.getValue().getUser()).isSameAs(user);
-        verify(emailService).sendVerificationEmail(eq(NEW_EMAIL), startsWith(FRONTEND_URL + "/verify-email?token="));
+        verify(emailService).sendVerificationEmail(eq(NEW_EMAIL), startsWith(FRONTEND_URL + "/verify-email#token="));
         assertThat(user.getEmail()).isEqualTo(CURRENT_EMAIL);
         assertThat(user.isEmailVerified()).isTrue();
         verify(userRepository, never()).save(any());

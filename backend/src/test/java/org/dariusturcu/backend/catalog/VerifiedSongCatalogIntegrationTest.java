@@ -2,8 +2,6 @@ package org.dariusturcu.backend.catalog;
 
 import org.dariusturcu.backend.controller.SongMetadataController;
 import org.dariusturcu.backend.model.ai.SongMetadataResponse;
-import org.dariusturcu.backend.model.ai.AiFastDateResponse;
-import org.dariusturcu.backend.model.ai.AiIdentifiedSong;
 import org.dariusturcu.backend.model.mapper.PlaylistMapper;
 import org.dariusturcu.backend.model.mapper.SongMapper;
 import org.dariusturcu.backend.model.playlist.Playlist;
@@ -17,12 +15,12 @@ import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.CatalogSeedingService;
+import org.dariusturcu.backend.service.ImportQuotaService;
 import org.dariusturcu.backend.service.PlaylistAccessService;
 import org.dariusturcu.backend.service.PlaylistService;
 import org.dariusturcu.backend.service.PlaylistRemovalService;
 import org.dariusturcu.backend.service.SongCatalogService;
 import org.dariusturcu.backend.service.SongMetadataService;
-import org.dariusturcu.backend.service.SongResolutionService;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -64,7 +62,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -94,8 +92,8 @@ class VerifiedSongCatalogIntegrationTest {
     @EnableAutoConfiguration(exclude = OAuth2ClientAutoConfiguration.class)
     @EntityScan("org.dariusturcu.backend.model")
     @EnableJpaRepositories(basePackageClasses = SongRepository.class)
-    @Import({SongCatalogService.class, SongMetadataService.class, SongResolutionService.class,
-            PlaylistService.class, PlaylistRemovalService.class, PlaylistAccessService.class, SongMapper.class, PlaylistMapper.class})
+    @Import({SongCatalogService.class, SongMetadataService.class, PlaylistService.class, PlaylistRemovalService.class, PlaylistAccessService.class, ImportQuotaService.class,
+            SongMapper.class, PlaylistMapper.class, org.dariusturcu.backend.service.InviteCodeGenerator.class})
     static class CatalogTestConfig {
         @Bean
         RestClient.Builder restClientBuilder() {
@@ -137,7 +135,6 @@ class VerifiedSongCatalogIntegrationTest {
 
     @Autowired private SongMetadataService songMetadataService;
     @Autowired private SongCatalogService songCatalogService;
-    @Autowired private SongResolutionService songResolutionService;
     @Autowired private PlaylistService playlistService;
     @Autowired private PlaylistRepository playlistRepository;
     @Autowired private UserRepository userRepository;
@@ -193,7 +190,8 @@ class VerifiedSongCatalogIntegrationTest {
     void verifiedLookupSavesTheCatalogSongBeforeAnyPlaylistConfirmation() throws Exception {
         expectMetadata(VerificationStatus.VERIFIED, null, PRIMARY_DURATION_SECONDS);
 
-        mockMvc.perform(get("/api/metadata/song").param("youtubeUrl", YOUTUBE_URL_PREFIX + VIDEO_ID))
+        mockMvc.perform(post("/api/metadata/song").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"youtubeUrl\":\"" + YOUTUBE_URL_PREFIX + VIDEO_ID + "\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content.verificationStatus").value("VERIFIED"));
 
         assertThat(jdbcTemplate.queryForObject("select count(*) from songs", Long.class)).isEqualTo(1L);
@@ -273,7 +271,8 @@ class VerifiedSongCatalogIntegrationTest {
         Song originalSong = songCatalogService.persist(VIDEO_ID, metadata(null, PRIMARY_DURATION_SECONDS), currentUser);
         expectMetadata(VerificationStatus.VERIFIED, originalSong.getId(), ALTERNATE_DURATION_SECONDS);
 
-        assertThat(songResolutionService.resolveAndPersist(ALTERNATE_VIDEO_ID, currentUser).orElseThrow().getId())
+        SongMetadataResponse resolved = songMetadataService.resolveByYoutubeId(ALTERNATE_VIDEO_ID).content();
+        assertThat(songCatalogService.persist(ALTERNATE_VIDEO_ID, resolved, currentUser).getId())
                 .isEqualTo(originalSong.getId());
         assertThat(jdbcTemplate.queryForObject("select count(*) from songs", Long.class)).isEqualTo(1L);
         assertThat(jdbcTemplate.queryForObject("select count(*) from alternate_youtube_ids", Long.class)).isEqualTo(1L);
@@ -284,11 +283,11 @@ class VerifiedSongCatalogIntegrationTest {
     void aLateProvisionalImportCannotOverwriteAVerifiedPreview() {
         Song originalSong = songCatalogService.persist(VIDEO_ID, metadata(null, PRIMARY_DURATION_SECONDS), currentUser);
         int provisionalYear = RELEASE_YEAR - 1;
-        AiIdentifiedSong provisionalSong = new AiIdentifiedSong("Provisional title", List.of("Different artist"),
-                List.of(), "123456", ALTERNATE_DURATION_SECONDS);
-        AiFastDateResponse provisionalDate = new AiFastDateResponse(provisionalYear, "low", "source", "lane");
+        SongMetadataResponse provisional = new SongMetadataResponse("Provisional title", List.of("Different artist"),
+                List.of(), provisionalYear, "123456", "low", "source", "reason", "UNVERIFIED", null,
+                ALTERNATE_DURATION_SECONDS, null);
 
-        assertThat(songResolutionService.persistFastTierAnswer(VIDEO_ID, provisionalSong, provisionalDate, currentUser).getId())
+        assertThat(songCatalogService.persist(VIDEO_ID, provisional, currentUser).getId())
                 .isEqualTo(originalSong.getId());
         assertThat(jdbcTemplate.queryForObject("select title from songs", String.class)).isEqualTo("Track");
         assertThat(jdbcTemplate.queryForObject("select release_year from songs", Integer.class)).isEqualTo(RELEASE_YEAR);

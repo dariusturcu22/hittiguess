@@ -25,7 +25,7 @@ export default function SongDetailPage({ params }: PageProps) {
   const backPath = `/playlists/${playlistId}`;
 
   const { data: song, isLoading } = useGetSong(playlistId, songId);
-  const { data: playlist } = useGetPlaylist(playlistId);
+  const { data: playlist } = useGetPlaylist(playlistId, { includeSongs: false });
 
   if (isLoading || !song) {
     return (

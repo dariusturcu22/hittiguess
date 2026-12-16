@@ -13,5 +13,21 @@ public record AdminUsageDTO(
         ProviderUsageDTO openAi,
         BigDecimal estimatedCostTodayUsd,
         BigDecimal estimatedCostMonthUsd,
-        LocalDate pricesVerifiedOn) {
+        LocalDate pricesVerifiedOn,
+        LlmSpendStatusDTO llmSpend) {
+
+    public AdminUsageDTO(
+            YoutubeQuotaUsageDTO youtube,
+            ProviderUsageDTO deepInfra,
+            ProviderUsageDTO openAi,
+            BigDecimal estimatedCostTodayUsd,
+            BigDecimal estimatedCostMonthUsd,
+            LocalDate pricesVerifiedOn) {
+        this(youtube, deepInfra, openAi, estimatedCostTodayUsd, estimatedCostMonthUsd, pricesVerifiedOn, null);
+    }
+
+    public AdminUsageDTO withLlmSpend(LlmSpendStatusDTO llmSpendStatus) {
+        return new AdminUsageDTO(youtube, deepInfra, openAi, estimatedCostTodayUsd,
+                estimatedCostMonthUsd, pricesVerifiedOn, llmSpendStatus);
+    }
 }

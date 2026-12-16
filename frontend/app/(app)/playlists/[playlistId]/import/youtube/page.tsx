@@ -132,7 +132,7 @@ export default function ImportYoutubePage({ params }: PageProps) {
   const { playlistId: rawId } = use(params);
   const playlistId = parseInt(rawId);
   const router = useRouter();
-  const playlistQuery = useGetPlaylist(playlistId);
+  const playlistQuery = useGetPlaylist(playlistId, { includeSongs: false });
   const expandMutation = useExpandPlaylist();
   const startImportMutation = useStartImport();
   const { reset } = useBulkImportRealtime({ subscribeToProgress: false });
