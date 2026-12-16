@@ -969,7 +969,7 @@ function GroupLobbyScreen({ params }: PageProps) {
           Could not start the game: {startSessionError}
         </p>
       ) : null}
-      <div className="mb-3 shrink-0"><PhoneRemoteNotice /></div>
+      <PhoneRemoteNotice className="mb-3 shrink-0" />
       <div className="mb-3 shrink-0"><AudioShareWarning canShareAudio={browserCanShareAudio} isDj={false} djCanShareAudio={undefined} /></div>
       <footer className="flex shrink-0 items-center gap-[14px]">
         {!isCurrentUserLoading && isCurrentUserAdmin ? (
