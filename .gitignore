@@ -23,6 +23,7 @@ ai/spikes/.mainstream_wikipedia_extraction.json
 .env.development.local
 .env.test.local
 .env.production.local
+.env.hetzner
 
 # --- Backend (Spring Boot / Java) ---
 backend/target/
