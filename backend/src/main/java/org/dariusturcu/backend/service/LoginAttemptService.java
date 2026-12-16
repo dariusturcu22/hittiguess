@@ -58,6 +58,9 @@ public class LoginAttemptService {
         Instant now = Instant.now();
         removeStaleAttempts(now);
         passwordAttempts.compute(new AddressedAccount(userId, clientAddress), (account, previous) -> {
+            if (previous != null && previous.isLockedAt(now)) {
+                return previous;
+            }
             int failures = previous == null || previous.isStaleAt(now) ? 1 : previous.failures() + 1;
             if (failures >= MAX_FAILED_ATTEMPTS) {
                 return new PasswordAttempts(0, now.plus(LOCKOUT_DURATION), now);
