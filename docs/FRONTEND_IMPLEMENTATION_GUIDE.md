@@ -20,6 +20,43 @@ The top offset keeps toasts below the auth theme toggle and the reconnect banner
 
 An open `AlertDialog` hides the toaster from assistive technology and blocks its close button. An action that leaves its dialog open on failure shows the reason inside the dialog with `components/dialog-error.tsx` or an element with `role="alert"`, and raises no toast. An action that closes its dialog first reports failure with a toast. Admin mutations use `useAdminDialogFeedback` inside dialogs and `useAdminMutationFeedback` elsewhere.
 
+## Story 58 rebuild mockups (proposed, awaiting owner approval)
+
+These dark theme mockups are proposals. The older mockups stay authoritative until the owner approves these. After approval, they replace the older files for the screens in this table. Light theme versions follow in one pass after the dark theme is settled. All files are in `docs/design/source` and the canvas lists them as proposed.
+
+| Screen | Phone (390x844) | Tablet (768x1024) | Desktop (1440x900) |
+| --- | --- | --- | --- |
+| App shell (`(app)` layout) | `RebuildShellVoiceMobileDark.dc.html` (voice sheet), `RebuildShellAccountMobileDark.dc.html` (account sheet) | none | `RebuildShellHelpDesktopDark.dc.html` (How to play panel and away bar on Explore) |
+| `/playlists` (library layout) | `RebuildLibraryMobileDark.dc.html` | none | `RebuildLibraryDesktopDark.dc.html` |
+| Group lobby | `RebuildLobbyMobileDark.dc.html` (host), `RebuildLobbyGuestMobileDark.dc.html` (guest) | none | `RebuildLobbyDesktopDark.dc.html` (host) |
+| Turn | none | `RebuildTurnTabletDark.dc.html` (card not placed yet) | `RebuildTurnDesktopDark.dc.html` (card placed) |
+| Reveal | none | `RebuildRevealTabletDark.dc.html` (wrong spot, a bet takes the card) | `RebuildRevealDesktopDark.dc.html` (correct, token earned) |
+| Results | `RebuildResultsMobileDark.dc.html` | none | `RebuildResultsDesktopDark.dc.html` |
+
+Shell:
+
+- Desktop has an 88px navigation rail with a label under each icon, one Admin entry, and How to play. The 76px voice rail stays.
+- Phones have a bottom bar with Play, Playlists, Explore, History, and Account. Voice opens from a header button as a sheet. Settings, help, theme, admin, and logout are in the account sheet.
+- The away bar docks under the page, above the phone bottom bar. It never covers content.
+
+Shared values:
+
+- Type sizes are 12, 14, 16, 20, 28, and 48px.
+- Spacing uses 4px steps. Radii are 10px, 16px, and pill. Shadows are `3px 3px 0` for controls and `6px 6px 0` for panels.
+- Each screen has one `h1` in the same position and one primary button.
+- Icons come from `lucide-react`.
+
+Game screen:
+
+- The header, status area, card slot, timeline, action, guess area, and player list have fixed places. Turn and reveal use the same heights, so nothing moves between phases.
+- One status area holds the headline, the next step, and the timer. It is the `role="status"` region. The build keeps the ticking timer out of the announced text.
+- A plus button sits in each gap for click and tap placement.
+- The timeline arrows are in the timeline heading row, so the edge of the track cannot clip them. They stay in place and are disabled when there is nothing to scroll.
+- One player list replaces the DJ and Turn pill and the token pile. It shows cards, tokens, the turn, and the DJ.
+- On the game screen at tablet width, the navigation rail collapses to a menu button. The voice rail stays.
+
+Not drawn: betting, the DJ view, round intro, audio check, pause, shared ranks, the settings, song picker, and chat panels, loading and error states, Explore on its own, playlist detail, edit, add song, and song detail.
+
 ## Per-page workflow
 
 For each page in the mapping tables below:
@@ -96,7 +133,7 @@ The rail tightens icon sizes and gaps below 860px and 700px of viewport height. 
 | Gameplay overlays and app-wide away state (not separate routes) | `TurnNotificationDark.dc.html`, `TurnNotificationLight.dc.html`, `AwayWidgetDark.dc.html`, `AwayWidgetLight.dc.html`, `TextChatOverlayDark.dc.html`, `TextChatOverlayLight.dc.html` |
 | Results/leaderboard | `ResultsDark.dc.html`, `ResultsLight.dc.html`, `ResultsTwoPlayersDark.dc.html`, `ResultsTwoPlayersLight.dc.html`, `ResultsEightPlayersDark.dc.html`, `ResultsEightPlayersLight.dc.html` |
 
-App screen mockups are drawn for desktop; only the landing page has a mobile mockup. The route screenshot check covers every route at phone, tablet and desktop widths. Live Playwright validation of group and gameplay flows requires running the backend services from the same checkout.
+The approved app screen mockups are drawn for desktop, and only the landing page has an approved mobile mockup. Phone and tablet versions of the rebuild screens are proposed above. The route screenshot check covers every route at phone, tablet and desktop widths. Live Playwright validation of group and gameplay flows requires running the backend services from the same checkout.
 
 The group lobby (including its loading and error states) and every round phase of the game session fill the viewport without scrolling, occupying the `(app)` layout's single scroll container and clipping overflow. Corner elements (round title, notices, sound-enable button) anchor to the viewport edges. `computeGameplayCardSize` (`frontend/lib/gameplay-layout.ts`) computes one card size between 132 and 220 pixels from measured screen width and height, and cards, tokens, and buttons scale from it across window sizes. The timeline flows cards in non-overlapping rows and steps scroll buttons by the measured card width. Card titles and artists use `FitText` (`frontend/components/gameplay/fit-text.tsx`), which fills its parent container, wraps up to three lines, and shrinks font size only when needed so titles never truncate, with a 12 px minimum. On short laptop heights up to 700 px, the session page uses tighter vertical padding and gaps and hides the idle card labels so the guess fields stay visible without scrolling. The playlist picker modal, chat panel, voice rail member list, and timeline track keep their own internal scroll, while the results page scrolls normally.
 
