@@ -137,3 +137,13 @@ In production, core logs one warning naming the property when a forwarded reques
 
 1. Send a request through the public hostname and check the core logs. If the warning appears, set `TRUSTED_PROXY_RANGES` to the ranges the ingress connects from and redeploy.
 2. Send a request with a forged `X-Forwarded-For` header and verify that the recorded address remains the caller's real IP.
+
+## Drain switch before a deploy
+
+`GameSessionAdmissionGuard` refuses new audio checks and game starts with HTTP 503 and the message "New games are paused while the service updates. Please try again in a few minutes." while the drain switch is on. Games that already run continue. The default is off.
+
+1. Before merging to `main`, sign in as an admin and send `PUT /api/admin/admission` with `{"draining": true}`. `GET /api/admin/admission` returns the current state and the active-game limit.
+2. Wait until no game is in progress, then merge. The new revision starts with the switch off.
+3. To cancel a drain without a deploy, send `{"draining": false}`.
+
+`GAME_ADMISSION_DRAINING=true` (property `game.admission.draining`) starts a process with the switch on. Use it for a local check of the refusal. The switch lives in memory and is per process.

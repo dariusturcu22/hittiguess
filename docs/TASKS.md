@@ -123,15 +123,18 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Fix audit security finding S-M6, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-M7, details in the local report
+- [x] Fix audit security finding S-M7, details in the local report
   - Where: `.github/workflows`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
 - [x] Fix audit security finding S-M8, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Make a deploy safe for live games (A-M6). Deploy only after the tests pass, and add a switch that refuses new games while a deploy waits
+- [x] Make a deploy safe for live games (A-M6). Deploy only after the tests pass, and add a switch that refuses new games while a deploy waits
   - Where: `.github/workflows/deploy-backend.yml`, core `service/GameSessionAdmissionGuard`.
   - Tests: a test for the refusal answer; a failing test blocks the deploy job.
+- [ ] Pin the Docker base images to digests (S-M7 follow-up). The Dockerfiles still use floating tags
+  - Where: `backend/Dockerfile`, `ai/Dockerfile`.
+  - Tests: both smoke-test scripts pass with the pinned digests.
 - [ ] Keep one refresh token per device (A-M7)
   - Where: core `service/AuthService`, the refresh token entity and a migration.
   - Tests: two devices both stay signed in; concurrent refresh succeeds; password reset still ends every session.

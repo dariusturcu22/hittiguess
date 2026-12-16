@@ -1856,3 +1856,12 @@ Why: two-factor is required for every sign-in method, export size is bounded, an
 Decision: the AI service has no per-address limit on `/metadata/resolve`, playlist expansion, and video info. Core is the only caller and limits per user. The fast-tier limit stays and counts only requests that passed the API key check. The single-song metadata lookup is `POST /api/metadata/song` with a JSON body. Each lookup, and each paid recheck queued by a manual song add, takes one from the per-user daily count of `ImportQuotaService`, up to `import-quota.daily-song-lookup-limit` (default 100). A manual add over the limit still adds the song and skips the recheck. `GET /api/playlists/{id}/members` requires membership, not read access. `server.tomcat.remoteip.internal-proxies` reads `TRUSTED_PROXY_RANGES`, and production logs one warning when a forwarded request still resolves to an internal address.
 
 Why: a per-address bucket cannot tell users apart when core is the only caller, and a request that changes data belongs on a method with CSRF protection. Lookups cost money, so they share the daily count of imports. A public playlist is readable by any signed-in user, but its member list holds account details. A proxy outside the trusted range gives all clients one rate limit bucket, and the warning shows that case without a live test.
+
+---
+
+## 2026-12-16 | Tests before deploy and a drain switch for new games (S-M7, A-M6)
+
+Decision: `deploy-backend.yml` calls `pr-checks.yml` as a reusable workflow in a `tests` job, and the `publish` and `deploy` jobs need it. Every external action is pinned to a commit, `pr-checks.yml` limits the token to `contents: read`, and `scripts/test_workflows.py` checks the test dependency, the permissions, and the pins. `GameSessionAdmissionGuard` has a drain switch. While it is on, every new audio check and game start answers 503 with a fixed message. An admin turns it on and off with `PUT /api/admin/admission`, and `game.admission.draining` (`GAME_ADMISSION_DRAINING`) sets the starting value. The deploy workflow does not set the switch.
+
+Why: a push to `main` reached production without a test run, and a restart drops sockets and in-memory game state. An environment change on a container app creates a new revision, so it cannot drain the old one. A runtime switch can. The workflow holds no admin credentials, so the owner turns the switch on before a merge. Base images still float and stay a follow-up.
+
