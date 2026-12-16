@@ -33,6 +33,7 @@ public class PipelineJobRepository {
     private static final String ID_COLUMN = "id";
     private static final long NO_FAILURES = 0;
     private static final int MILLISECONDS_PER_SECOND = 1000;
+    private static final int HISTORY_FAILURE_REASON_LENGTH = 255;
     private static final String RUN_COLUMNS = """
             id, youtube_id, batch_id, lane, status, origin, provisional_year, created_at, ready_to_save_at,
             finished_at""";
@@ -121,6 +122,10 @@ public class PipelineJobRepository {
     public void finishRun(long runId, PipelineRunStatus status, Instant now) {
         core.update("UPDATE pipeline_runs SET status = ?, finished_at = ? WHERE id = ?",
                 status.name(), timestamp(now), runId);
+    }
+
+    public void recordPatientYear(long runId, int patientYear) {
+        core.update("UPDATE pipeline_runs SET patient_year = ? WHERE id = ?", patientYear, runId);
     }
 
     public void reactivateRun(long runId) {
@@ -289,13 +294,14 @@ public class PipelineJobRepository {
     }
 
     public void cancelWaitingJobsOfRuns(List<Long> runIds, Instant now) {
-        for (Long runId : runIds) {
-            core.update("""
-                    UPDATE pipeline_jobs SET status = ?, finished_at = ?, updated_at = ?
-                    WHERE run_id = ? AND status = ?
-                    """, PipelineJobStatus.CANCELLED.name(), timestamp(now), timestamp(now), runId,
-                    PipelineJobStatus.WAITING.name());
+        if (runIds.isEmpty()) {
+            return;
         }
+        core.update("""
+                UPDATE pipeline_jobs SET status = ?, finished_at = ?, updated_at = ?
+                WHERE run_id = ANY (?) AND status = ?
+                """, PipelineJobStatus.CANCELLED.name(), timestamp(now), timestamp(now),
+                runIds.toArray(Long[]::new), PipelineJobStatus.WAITING.name());
     }
 
     public List<PipelineStage> resetFailedJobs(long runId, int maxAttempts, Instant now) {
@@ -415,6 +421,52 @@ public class PipelineJobRepository {
                 null, row.getLong("finished_in_duration_window"), row.getLong("finished_in_throughput_window")),
                 timestamp(throughputWindowStart), timestamp(durationWindowStart));
     }
+
+    /**
+     * Keeps the history of recheck runs that are about to be purged in pending_imports. A history
+     * row that an earlier release left open for the same run is closed instead of duplicated.
+     */
+    public int archiveRecheckRunsOlderThan(Instant cutoff) {
+        return core.update(ARCHIVE_RECHECK_RUNS_SQL, timestamp(cutoff));
+    }
+
+    private static final String ARCHIVE_RECHECK_RUNS_SQL = """
+            WITH expiring AS (
+                SELECT run.id, run.youtube_id, run.origin, run.provisional_year, run.patient_year,
+                    run.created_at AT TIME ZONE 'UTC' AS enqueued_at,
+                    run.finished_at AT TIME ZONE 'UTC' AS processed_at,
+                    CASE WHEN run.status = 'DONE' THEN 'DONE' ELSE 'FAILED' END AS history_status,
+                    CASE run.status
+                        WHEN 'DONE' THEN NULL
+                        WHEN 'CANCELLED' THEN 'Run cancelled'
+                        ELSE (SELECT left(failure.failure_reason, %1$d) FROM pipeline_jobs failure
+                            WHERE failure.run_id = run.id AND failure.failure_reason IS NOT NULL AND %2$s
+                            ORDER BY failure.updated_at DESC LIMIT 1)
+                    END AS failure_reason
+                FROM pipeline_runs run
+                WHERE run.origin IN ('FAST_TIER_RECHECK', 'USER_ADD_RECHECK')
+                  AND run.status IN ('DONE', 'FAILED', 'CANCELLED')
+                  AND run.finished_at IS NOT NULL
+                  AND run.finished_at < ?
+            ),
+            closed AS (
+                UPDATE pending_imports history
+                SET status = expiring.history_status, patient_year = expiring.patient_year,
+                    processed_at = expiring.processed_at, failure_reason = expiring.failure_reason
+                FROM expiring
+                WHERE history.youtube_id = expiring.youtube_id AND history.origin = expiring.origin
+                  AND history.enqueued_at >= expiring.enqueued_at AND history.enqueued_at <= expiring.processed_at
+                  AND history.status IN ('PENDING', 'PROCESSING')
+            )
+            INSERT INTO pending_imports (youtube_id, status, enqueued_at, processed_at, failure_reason, origin,
+                provisional_year, patient_year)
+            SELECT expiring.youtube_id, expiring.history_status, expiring.enqueued_at, expiring.processed_at,
+                expiring.failure_reason, expiring.origin, expiring.provisional_year, expiring.patient_year
+            FROM expiring
+            WHERE NOT EXISTS (SELECT 1 FROM pending_imports history
+                WHERE history.youtube_id = expiring.youtube_id AND history.origin = expiring.origin
+                  AND history.enqueued_at >= expiring.enqueued_at AND history.enqueued_at <= expiring.processed_at)
+            """.formatted(HISTORY_FAILURE_REASON_LENGTH, PipelineJobFailures.visibleCondition("failure"));
 
     public int deleteTerminalRunsOlderThan(Instant cutoff) {
         return core.update("""

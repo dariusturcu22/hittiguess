@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.session;
 
+import org.dariusturcu.backend.service.AdmissionGuards;
+import org.dariusturcu.backend.service.InviteCodeGenerator;
 import org.dariusturcu.backend.difficulty.AggregateBaselinePredictor;
 import org.dariusturcu.backend.difficulty.DifficultyBand;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
@@ -168,7 +170,7 @@ class ListLoadingIntegrationTest {
                                   GroupMapper groupMapper, ApplicationEventPublisher eventPublisher,
                                   PlaylistAccessService playlistAccessService) {
             return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
-                    groupMapper, eventPublisher, playlistAccessService);
+                    groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator());
         }
 
         @Bean
@@ -186,7 +188,7 @@ class ListLoadingIntegrationTest {
             return new GameSessionService(gameSessionRepository, playerRepository, roundRepository, guessRepository,
                     betRepository, groupRepository, songRepository, playlistRepository, groupService,
                     playlistAccessService, Mockito.mock(PlaylistExpansionService.class), difficultySelector,
-                    sessionMapper, resultsStore, eventPublisher, new GameSongList(), placementPreviewGate);
+                    sessionMapper, resultsStore, eventPublisher, new GameSongList(), placementPreviewGate, AdmissionGuards.unlimited(gameSessionRepository));
         }
 
         @Bean
@@ -316,7 +318,7 @@ class ListLoadingIntegrationTest {
         savedPlaylistRepository.save(savedPlaylist);
         authenticateAs(viewer);
         PlaylistService playlistService = new PlaylistService(playlistRepository, songRepository, playlistMapper,
-                null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, new InviteCodeGenerator());
 
         statistics().clear();
         PublicPlaylistPageDTO firstPage = publicPage(playlistService, 0, marker, PublicPlaylistFilter.ALL);
@@ -434,7 +436,7 @@ class ListLoadingIntegrationTest {
 
     private PlaylistService playlistReadService() {
         return new PlaylistService(playlistRepository, songRepository, playlistMapper, songMapper,
-                playlistAccessService, null, null, null, null, null, null, null, null);
+                playlistAccessService, null, null, null, null, null, null, null, null, new InviteCodeGenerator());
     }
 
     private PlaylistSongPageDTO songPage(PlaylistService playlistService, Playlist playlist, int page, String search) {

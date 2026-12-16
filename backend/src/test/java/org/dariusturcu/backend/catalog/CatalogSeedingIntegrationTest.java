@@ -17,9 +17,7 @@ import org.dariusturcu.backend.model.song.AlternateYoutubeId;
 import org.dariusturcu.backend.model.song.BulkImportRequest;
 import org.dariusturcu.backend.model.song.BulkImportResultDTO;
 import org.dariusturcu.backend.model.song.EnqueueResultDTO;
-import org.dariusturcu.backend.model.song.PendingImport;
 import org.dariusturcu.backend.model.song.PendingImportOrigin;
-import org.dariusturcu.backend.model.song.PendingImportStatus;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.model.song.YoutubeIdLookupResult;
 import org.dariusturcu.backend.model.user.Role;
@@ -34,16 +32,14 @@ import org.dariusturcu.backend.repository.PendingImportRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
-import org.dariusturcu.backend.service.BulkImportService;
 import org.dariusturcu.backend.service.CatalogSeedingService;
 import org.dariusturcu.backend.service.ImportQuotaService;
 import org.dariusturcu.backend.service.FastTierImportRunner;
 import org.dariusturcu.backend.service.PlaylistAccessService;
 import org.dariusturcu.backend.service.PlaylistExpansionService;
-import org.dariusturcu.backend.service.PlaylistImportJobService;
 import org.dariusturcu.backend.service.PlaylistImportService;
+import org.dariusturcu.backend.service.SongImportIntake;
 import org.dariusturcu.backend.service.SongMetadataService;
-import org.dariusturcu.backend.service.SongResolutionService;
 import org.dariusturcu.backend.service.SongCatalogService;
 import org.dariusturcu.backend.service.YoutubeIdLookupService;
 import org.dariusturcu.backend.pipeline.PipelineJobService;
@@ -132,12 +128,6 @@ class CatalogSeedingIntegrationTest {
         }
 
         @Bean
-        SongResolutionService songResolutionService(StubMetadataResolver stubMetadataResolver,
-                                                     SongCatalogService songCatalogService) {
-            return new SongResolutionService(stubMetadataResolver, songCatalogService);
-        }
-
-        @Bean
         PlaylistExpansionService playlistExpansionService() {
             // No test here submits a playlist link, so the AI-service RestClient this
             // service would call is never actually invoked.
@@ -146,10 +136,9 @@ class CatalogSeedingIntegrationTest {
 
         @Bean
         PlaylistImportService playlistImportService(PlaylistRepository playlistRepository,
-                                                    PlaylistMembershipRepository playlistMembershipRepository,
-                                                    SongRepository songRepository) {
+                                                    PlaylistMembershipRepository playlistMembershipRepository) {
             return new PlaylistImportService(playlistRepository,
-                    new PlaylistAccessService(playlistMembershipRepository), songRepository);
+                    new PlaylistAccessService(playlistMembershipRepository));
         }
 
         @Bean
@@ -165,51 +154,39 @@ class CatalogSeedingIntegrationTest {
         }
 
         @Bean
-        CatalogSeedingService catalogSeedingService(PendingImportRepository pendingImportRepository,
-                                                    YoutubeIdLookupService youtubeIdLookupService,
+        CatalogSeedingService catalogSeedingService(YoutubeIdLookupService youtubeIdLookupService,
                                                     PlaylistExpansionService playlistExpansionService,
                                                     SongRepository songRepository,
                                                     PipelineJobService pipelineJobService) {
-            return new CatalogSeedingService(pendingImportRepository, youtubeIdLookupService,
+            return new CatalogSeedingService(youtubeIdLookupService,
                     playlistExpansionService, songRepository, pipelineJobService);
         }
 
         @Bean
         FastTierImportRunner fastTierImportRunner(StubMetadataResolver stubMetadataResolver,
-                                                  SongResolutionService songResolutionService,
+                                                  SongCatalogService songCatalogService,
                                                   CatalogSeedingService catalogSeedingService) {
-            return new FastTierImportRunner(stubMetadataResolver, songResolutionService, catalogSeedingService,
+            return new FastTierImportRunner(stubMetadataResolver, songCatalogService, catalogSeedingService,
                     new SimpleAsyncTaskExecutor(), new SimpleAsyncTaskExecutor());
         }
 
         @Bean
-        PlaylistImportJobService playlistImportJobService(PlaylistImportJobRepository jobRepository,
-                                                          PlaylistImportJobItemRepository itemRepository,
-                                                          PlaylistRepository playlistRepository,
-                                                          SongRepository songRepository,
-                                                          UserRepository userRepository,
-                                                          PlaylistMembershipRepository playlistMembershipRepository,
-                                                          YoutubeIdLookupService youtubeIdLookupService,
-                                                          FastTierImportRunner fastTierImportRunner,
-                                                          PlaylistExpansionService playlistExpansionService,
-                                                          PlaylistImportService playlistImportService,
-                                                          ImportQuotaService importQuotaService,
-                                                          ApplicationEventPublisher applicationEventPublisher) {
-            return new PlaylistImportJobService(jobRepository, itemRepository, playlistRepository, songRepository,
+        SongImportIntake songImportIntake(PlaylistImportJobRepository jobRepository,
+                                          PlaylistImportJobItemRepository itemRepository,
+                                          PlaylistRepository playlistRepository,
+                                          SongRepository songRepository,
+                                          UserRepository userRepository,
+                                          PlaylistMembershipRepository playlistMembershipRepository,
+                                          YoutubeIdLookupService youtubeIdLookupService,
+                                          FastTierImportRunner fastTierImportRunner,
+                                          PlaylistExpansionService playlistExpansionService,
+                                          PlaylistImportService playlistImportService,
+                                          ImportQuotaService importQuotaService,
+                                          ApplicationEventPublisher applicationEventPublisher) {
+            return new SongImportIntake(jobRepository, itemRepository, playlistRepository, songRepository,
                     userRepository, new PlaylistAccessService(playlistMembershipRepository), youtubeIdLookupService,
                     fastTierImportRunner, playlistExpansionService, playlistImportService, importQuotaService,
                     applicationEventPublisher, new SimpleAsyncTaskExecutor());
-        }
-
-        @Bean
-        BulkImportService bulkImportService(YoutubeIdLookupService youtubeIdLookupService,
-                                            FastTierImportRunner fastTierImportRunner,
-                                            PlaylistExpansionService playlistExpansionService,
-                                            PlaylistImportService playlistImportService,
-                                            ImportQuotaService importQuotaService,
-                                            ApplicationEventPublisher applicationEventPublisher) {
-            return new BulkImportService(youtubeIdLookupService, fastTierImportRunner, playlistExpansionService,
-                    playlistImportService, importQuotaService, applicationEventPublisher);
         }
     }
 
@@ -274,7 +251,7 @@ class CatalogSeedingIntegrationTest {
     @Autowired
     private CatalogSeedingService catalogSeedingService;
     @Autowired
-    private BulkImportService bulkImportService;
+    private SongImportIntake songImportIntake;
     @Autowired
     private YoutubeIdLookupService youtubeIdLookupService;
     @Autowired
@@ -291,8 +268,6 @@ class CatalogSeedingIntegrationTest {
     private ImportQuotaUsageRepository importQuotaUsageRepository;
     @Autowired
     private PlaylistRepository playlistRepository;
-    @Autowired
-    private PlaylistImportJobService playlistImportJobService;
     @Autowired
     private PlaylistImportJobRepository importJobRepository;
     @Autowired
@@ -382,7 +357,7 @@ class CatalogSeedingIntegrationTest {
         assertThat(jdbcTemplate.queryForList("SELECT youtube_id FROM pipeline_runs", String.class))
                 .containsExactly("contendedID");
 
-        BulkImportResultDTO result = bulkImportService.importImmediately(
+        BulkImportResultDTO result = songImportIntake.importImmediately(
                 new BulkImportRequest(null, List.of("contendedID"), null, null));
 
         assertThat(result.resolvedYoutubeIds()).contains("contendedID");
@@ -390,18 +365,14 @@ class CatalogSeedingIntegrationTest {
     }
 
     @Test
-    void aFastTierAnswerQueuesAStageRecheckAndKeepsItsProvisionalHistory() {
-        bulkImportService.importImmediately(new BulkImportRequest(null, List.of("fastTierID1"), null, null));
+    void aFastTierAnswerQueuesAStageRecheckThatKeepsItsProvisionalYear() {
+        songImportIntake.importImmediately(new BulkImportRequest(null, List.of("fastTierID1"), null, null));
 
         assertThat(songRepository.findByYoutubeId("fastTierID1").getFirst().getReleaseYear()).isEqualTo(FAST_TIER_YEAR);
-        List<PendingImport> queued = pendingImportRepository.findByYoutubeIdOrderByEnqueuedAtAscIdAsc("fastTierID1");
-        assertThat(queued).singleElement().satisfies(recheck -> {
-            assertThat(recheck.getYoutubeId()).isEqualTo("fastTierID1");
-            assertThat(recheck.getOrigin()).isEqualTo(PendingImportOrigin.FAST_TIER_RECHECK);
-            assertThat(recheck.getStatus()).isEqualTo(PendingImportStatus.PENDING);
-            assertThat(recheck.getProvisionalYear()).isEqualTo(FAST_TIER_YEAR);
-        });
-
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT origin FROM pipeline_runs WHERE youtube_id = 'fastTierID1'", String.class))
+                .containsExactly(PendingImportOrigin.FAST_TIER_RECHECK.name());
+        assertThat(pendingImportRepository.findAll()).isEmpty();
         assertThat(jdbcTemplate.queryForList(
                 "SELECT provisional_year FROM pipeline_runs WHERE youtube_id = 'fastTierID1'", Integer.class))
                 .containsExactly(FAST_TIER_YEAR);
@@ -426,7 +397,7 @@ class CatalogSeedingIntegrationTest {
         List<String> submittedIds = new java.util.ArrayList<>(newVideoIds);
         submittedIds.add(KNOWN_IMPORT_VIDEO_ID);
 
-        String jobId = playlistImportJobService.startImport(playlistId, new StartPlaylistImportRequest(submittedIds, null));
+        String jobId = songImportIntake.startImport(playlistId, new StartPlaylistImportRequest(submittedIds, null));
         long deadline = System.currentTimeMillis() + IMPORT_WAIT_MILLISECONDS;
         while (importJobRepository.findById(jobId).orElseThrow().getStatus() == PlaylistImportJobStatus.RUNNING
                 && System.currentTimeMillis() < deadline) {
@@ -446,9 +417,9 @@ class CatalogSeedingIntegrationTest {
             assertThat(songRepository.existsByIdAndPlaylistsId(song.getId(), playlistId)).as(youtubeId).isTrue();
         }
         assertThat(songRepository.existsByIdAndPlaylistsId(knownSong.getId(), playlistId)).isTrue();
-        assertThat(pendingImportRepository.findAll())
+        assertThat(jdbcTemplate.queryForList("SELECT origin FROM pipeline_runs", String.class))
                 .hasSize(PARALLEL_IMPORT_SONG_COUNT - 1)
-                .allSatisfy(recheck -> assertThat(recheck.getOrigin()).isEqualTo(PendingImportOrigin.FAST_TIER_RECHECK));
+                .containsOnly(PendingImportOrigin.FAST_TIER_RECHECK.name());
     }
 
     @Test
@@ -466,7 +437,7 @@ class CatalogSeedingIntegrationTest {
                 .mapToObj(position -> String.format("capVideo%03d", position))
                 .toList();
 
-        assertThatThrownBy(() -> bulkImportService.importImmediately(
+        assertThatThrownBy(() -> songImportIntake.importImmediately(
                 new BulkImportRequest(null, oversizedSubmission, null, null)))
                 .isInstanceOf(PlaylistImportException.class);
         assertThat(stubMetadataResolver.resolutionOrder).isEmpty();
@@ -480,7 +451,7 @@ class CatalogSeedingIntegrationTest {
         usage.setResolutionCount(ImportQuotaService.DAILY_NEW_SONG_LIMIT - SONGS_LEFT_IN_TODAYS_QUOTA);
         importQuotaUsageRepository.save(usage);
 
-        assertThatThrownBy(() -> bulkImportService.importImmediately(
+        assertThatThrownBy(() -> songImportIntake.importImmediately(
                 new BulkImportRequest(null, List.of(NEW_VIDEO_ID, SECOND_NEW_VIDEO_ID), null, null)))
                 .isInstanceOf(RateLimitExceededException.class)
                 .hasMessageContaining("only " + SONGS_LEFT_IN_TODAYS_QUOTA + " more");
@@ -491,7 +462,7 @@ class CatalogSeedingIntegrationTest {
     void songsAlreadyInTheCatalogDontCountAgainstTheQuota() {
         persistSong(NEW_VIDEO_ID);
 
-        bulkImportService.importImmediately(new BulkImportRequest(null, List.of(NEW_VIDEO_ID, SECOND_NEW_VIDEO_ID), null, null));
+        songImportIntake.importImmediately(new BulkImportRequest(null, List.of(NEW_VIDEO_ID, SECOND_NEW_VIDEO_ID), null, null));
 
         assertThat(importQuotaUsageRepository.findResolutionCount(submittingUser.getId(), LocalDate.now(ZoneOffset.UTC)))
                 .contains(ONE_NEW_SONG);
@@ -512,7 +483,7 @@ class CatalogSeedingIntegrationTest {
         someoneElsesPlaylist.setOwner(playlistOwner);
         Long playlistId = playlistRepository.save(someoneElsesPlaylist).getId();
 
-        assertThatThrownBy(() -> bulkImportService.importImmediately(
+        assertThatThrownBy(() -> songImportIntake.importImmediately(
                 new BulkImportRequest(null, List.of(NEW_VIDEO_ID), playlistId, null)))
                 .isInstanceOf(AccessDeniedException.class);
         assertThat(stubMetadataResolver.resolutionOrder).isEmpty();

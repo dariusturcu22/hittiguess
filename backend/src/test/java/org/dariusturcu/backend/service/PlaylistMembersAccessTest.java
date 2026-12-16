@@ -54,7 +54,7 @@ class PlaylistMembersAccessTest {
                 new PlaylistAccessService(playlistMembershipRepository), playlistMembershipRepository,
                 mock(PlaylistBanRepository.class), mock(SavedPlaylistRepository.class),
                 mock(PlaylistRemovalService.class), mock(CatalogSeedingService.class),
-                mock(SongMetadataService.class), mock(SongCatalogService.class), mock(ImportQuotaService.class));
+                mock(SongMetadataService.class), mock(SongCatalogService.class), mock(ImportQuotaService.class), new InviteCodeGenerator());
 
         owner = userWithId(OWNER_ID);
         member = userWithId(MEMBER_ID);

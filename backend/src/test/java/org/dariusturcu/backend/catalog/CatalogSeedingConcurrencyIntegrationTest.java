@@ -8,7 +8,6 @@ import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.service.CatalogSeedingService;
 import org.dariusturcu.backend.service.PlaylistExpansionService;
 import org.dariusturcu.backend.service.SongMetadataService;
-import org.dariusturcu.backend.service.SongResolutionService;
 import org.dariusturcu.backend.service.SongCatalogService;
 import org.dariusturcu.backend.service.YoutubeIdLookupService;
 import org.dariusturcu.backend.pipeline.PipelineJobService;
@@ -84,12 +83,6 @@ class CatalogSeedingConcurrencyIntegrationTest {
         }
 
         @Bean
-        SongResolutionService songResolutionService(GatedMetadataResolver gatedMetadataResolver,
-                                                     SongCatalogService songCatalogService) {
-            return new SongResolutionService(gatedMetadataResolver, songCatalogService);
-        }
-
-        @Bean
         PlaylistExpansionService playlistExpansionService() {
             return new PlaylistExpansionService(null);
         }
@@ -102,12 +95,11 @@ class CatalogSeedingConcurrencyIntegrationTest {
         }
 
         @Bean
-        CatalogSeedingService catalogSeedingService(PendingImportRepository pendingImportRepository,
-                                                    YoutubeIdLookupService youtubeIdLookupService,
+        CatalogSeedingService catalogSeedingService(YoutubeIdLookupService youtubeIdLookupService,
                                                     PlaylistExpansionService playlistExpansionService,
                                                     SongRepository songRepository,
                                                     PipelineJobService pipelineJobService) {
-            return new CatalogSeedingService(pendingImportRepository, youtubeIdLookupService,
+            return new CatalogSeedingService(youtubeIdLookupService,
                     playlistExpansionService, songRepository, pipelineJobService);
         }
     }
@@ -161,7 +153,7 @@ class CatalogSeedingConcurrencyIntegrationTest {
     @Autowired
     private CatalogSeedingService catalogSeedingService;
     @Autowired
-    private SongResolutionService songResolutionService;
+    private SongCatalogService songCatalogService;
     @Autowired
     private PendingImportRepository pendingImportRepository;
     @Autowired
@@ -181,7 +173,8 @@ class CatalogSeedingConcurrencyIntegrationTest {
     void simultaneousResolutionsOfOneVideoLeaveOneSongRow() throws Exception {
         gatedMetadataResolver.arrivalBarrier = new CyclicBarrier(CONCURRENT_CALLERS);
 
-        runConcurrently(CONCURRENT_CALLERS, () -> songResolutionService.resolveAndPersist(SHARED_VIDEO_ID, null));
+        runConcurrently(CONCURRENT_CALLERS, () -> songCatalogService.persist(
+                SHARED_VIDEO_ID, gatedMetadataResolver.resolveByYoutubeId(SHARED_VIDEO_ID).content(), null));
 
         assertThat(songRepository.findByYoutubeId(SHARED_VIDEO_ID)).hasSize(1);
     }

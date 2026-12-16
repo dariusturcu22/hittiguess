@@ -8,7 +8,6 @@ import org.dariusturcu.backend.model.song.AdminCatalogSeedingRequest;
 import org.dariusturcu.backend.model.song.PendingImportOrigin;
 import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.dariusturcu.backend.model.song.YoutubeIdLookupResult;
-import org.dariusturcu.backend.repository.PendingImportRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.service.ApiUsageService;
 import org.dariusturcu.backend.service.CatalogSeedingService;
@@ -102,7 +101,7 @@ class AdminPipelineIntegrationTest {
         });
         var expansion = mock(PlaylistExpansionService.class);
         when(expansion.expandAndMerge(any(), any())).thenAnswer(invocation -> invocation.getArgument(1));
-        var seeding = new CatalogSeedingService(mock(PendingImportRepository.class), lookup,
+        var seeding = new CatalogSeedingService(lookup,
                 expansion, mock(SongRepository.class), engine);
         admin = new AdminPipelineService(repository, engine, SETTINGS, usage, seeding);
         songs = new AdminSongPipelineService(core, jobRepository, engine, admin, JsonMapper.builder().build());

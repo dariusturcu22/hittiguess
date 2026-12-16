@@ -41,6 +41,20 @@ public class AdminSongCatalogRepository {
     private static final String QUEUE_SEARCH_FILTER = "AND queue.youtube_id = ?";
     private static final String NO_FILTER = "";
 
+    private static final String PIPELINE_QUEUE_SOURCE = """
+            (SELECT run.id, run.youtube_id, run.origin, run.created_at AT TIME ZONE 'UTC' AS enqueued_at,
+                run.finished_at AS processed_at, run.provisional_year,
+                run.patient_year,
+                (SELECT failure_reason FROM pipeline_jobs failure WHERE failure.run_id = run.id
+                    AND failure.failure_reason IS NOT NULL AND """ + PipelineJobFailures.visibleCondition("failure") + """
+                    ORDER BY failure.updated_at DESC LIMIT 1) AS failure_reason,
+                CASE WHEN run.status = 'FAILED' THEN 'FAILED'
+                    WHEN run.status = 'DONE' THEN 'DONE'
+                    WHEN EXISTS (SELECT FROM pipeline_jobs job WHERE job.run_id = run.id AND job.status = 'IN_PROGRESS')
+                        THEN 'PROCESSING' ELSE 'PENDING' END AS status
+             FROM pipeline_runs run WHERE run.status <> 'CANCELLED')
+            """;
+
     private static final String CATALOG_ROWS = """
             WITH song_rows AS (
                 SELECT
@@ -80,12 +94,14 @@ public class AdminSongCatalogRepository {
                         bool_or(queue.origin IN ('FAST_TIER_RECHECK', 'USER_ADD_RECHECK')
                             AND queue.status = 'DONE') AS finished_recheck,
                         bool_or(queue.origin = 'ADMIN_SEED') AS admin_seeded
-                    FROM pending_imports queue
+                    FROM """ + PIPELINE_QUEUE_SOURCE + """
+                    queue
                     WHERE queue.youtube_id = song.youtube_id
                 ) queue_facts ON true
                 LEFT JOIN LATERAL (
                     SELECT queue.origin, queue.status
-                    FROM pending_imports queue
+                    FROM """ + PIPELINE_QUEUE_SOURCE + """
+                    queue
                     WHERE queue.youtube_id = song.youtube_id
                     ORDER BY queue.enqueued_at DESC, queue.id DESC
                     LIMIT 1
@@ -113,7 +129,8 @@ public class AdminSongCatalogRepository {
                     true AS admin_seeded,
                     min(queue.enqueued_at) OVER (PARTITION BY queue.youtube_id) AT TIME ZONE 'UTC' AS created_at,
                     NULL::VARCHAR AS added_by_username
-                FROM pending_imports queue
+                FROM """ + PIPELINE_QUEUE_SOURCE + """
+                    queue
                 WHERE queue.status IN ('PENDING', 'PROCESSING', 'FAILED')
                   AND queue.origin = 'ADMIN_SEED'
                   AND NOT EXISTS (SELECT 1 FROM songs known_song WHERE known_song.youtube_id = queue.youtube_id)
@@ -157,24 +174,6 @@ public class AdminSongCatalogRepository {
             """;
 
     private final JdbcTemplate core;
-
-    private static final String PIPELINE_QUEUE_SOURCE = """
-            (SELECT run.id, run.youtube_id, run.origin, run.created_at AT TIME ZONE 'UTC' AS enqueued_at,
-                run.finished_at AS processed_at, run.provisional_year,
-                (SELECT patient_year FROM pending_imports history
-                    WHERE history.youtube_id = run.youtube_id AND history.origin = run.origin
-                    AND history.enqueued_at >= run.created_at AT TIME ZONE 'UTC'
-                    AND history.enqueued_at <= COALESCE(run.finished_at, now()) AT TIME ZONE 'UTC'
-                    ORDER BY history.id DESC LIMIT 1) AS patient_year,
-                (SELECT failure_reason FROM pipeline_jobs failure WHERE failure.run_id = run.id
-                    AND failure.failure_reason IS NOT NULL AND """ + PipelineJobFailures.visibleCondition("failure") + """
-                    ORDER BY failure.updated_at DESC LIMIT 1) AS failure_reason,
-                CASE WHEN run.status = 'FAILED' THEN 'FAILED'
-                    WHEN run.status = 'DONE' THEN 'DONE'
-                    WHEN EXISTS (SELECT FROM pipeline_jobs job WHERE job.run_id = run.id AND job.status = 'IN_PROGRESS')
-                        THEN 'PROCESSING' ELSE 'PENDING' END AS status
-             FROM pipeline_runs run WHERE run.status <> 'CANCELLED')
-            """;
 
     public static final String RECHECKABLE_SONG = "song.youtube_id IS NOT NULL AND song.youtube_id <> ''";
     public static final String SONG_IN_ACTIVE_GAME = """
@@ -257,8 +256,8 @@ public class AdminSongCatalogRepository {
     }
 
     public List<AdminCatalogRow> findPage(String searchText, CatalogSongStatus status, boolean proposedOnly, int pageSize, long offset) {
-        return core.query(queueSource(PAGE_QUERY.formatted(songFilter(searchText), queueFilter(searchText),
-                        filterClause(status, proposedOnly))), (resultSet, rowNumber) -> toRow(resultSet),
+        return core.query(PAGE_QUERY.formatted(songFilter(searchText), queueFilter(searchText),
+                        filterClause(status, proposedOnly)), (resultSet, rowNumber) -> toRow(resultSet),
                 pageParameters(searchText, status, pageSize, offset));
     }
 
@@ -276,14 +275,14 @@ public class AdminSongCatalogRepository {
     }
 
     public long countProposed(String searchText) {
-        String sql = queueSource(COUNT_PROPOSED_QUERY.formatted(songFilter(searchText), queueFilter(searchText)));
+        String sql = COUNT_PROPOSED_QUERY.formatted(songFilter(searchText), queueFilter(searchText));
         Long count = core.queryForObject(sql, Long.class, searchParameters(searchText).toArray());
         return count == null ? 0L : count;
     }
 
     static String pageSql(String searchText, CatalogSongStatus status) {
-        return queueSource(PAGE_QUERY.formatted(songFilter(searchText), queueFilter(searchText),
-                status == null ? NO_FILTER : STATUS_FILTER));
+        return PAGE_QUERY.formatted(songFilter(searchText), queueFilter(searchText),
+                status == null ? NO_FILTER : STATUS_FILTER);
     }
 
     static Object[] pageParameters(String searchText, CatalogSongStatus status, int pageSize, long offset) {
@@ -299,7 +298,7 @@ public class AdminSongCatalogRepository {
     public Map<CatalogSongStatus, Long> countByStatus(String searchText) {
         Map<CatalogSongStatus, Long> counts = new EnumMap<>(CatalogSongStatus.class);
         Arrays.stream(CatalogSongStatus.values()).forEach(status -> counts.put(status, 0L));
-        String sql = queueSource(COUNT_QUERY.formatted(songFilter(searchText), queueFilter(searchText)));
+        String sql = COUNT_QUERY.formatted(songFilter(searchText), queueFilter(searchText));
         core.query(sql, resultSet -> {
             counts.put(CatalogSongStatus.valueOf(resultSet.getString("catalog_status")),
                     resultSet.getLong("row_count"));
@@ -318,10 +317,6 @@ public class AdminSongCatalogRepository {
     }
 
     public record QueueCounts(long waiting, long inProgress) {
-    }
-
-    private static String queueSource(String sql) {
-        return sql.replace("pending_imports queue", PIPELINE_QUEUE_SOURCE + " queue");
     }
 
     public List<org.dariusturcu.backend.model.song.PendingImport> pipelineHistory(String youtubeId) {

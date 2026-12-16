@@ -22,6 +22,8 @@ class PipelineRetentionIntegrationTest {
 
     private static final int RETENTION_DAYS = 30;
     private static final int STALE_RUN_AGE_DAYS = 40;
+    private static final int PROVISIONAL_YEAR = 1990;
+    private static final int RESOLVED_YEAR = 1987;
     private static final int RECENT_RUN_AGE_DAYS = 5;
     private static final int DEFAULT_MAX_ATTEMPTS = 3;
 
@@ -55,6 +57,7 @@ class PipelineRetentionIntegrationTest {
         jdbcTemplate.update("DELETE FROM pipeline_jobs");
         jdbcTemplate.update("DELETE FROM pipeline_runs");
         jdbcTemplate.update("DELETE FROM import_batches");
+        jdbcTemplate.update("DELETE FROM pending_imports");
         jdbcTemplate.update("DELETE FROM playlists");
         jdbcTemplate.update("DELETE FROM users");
     }
@@ -186,6 +189,46 @@ class PipelineRetentionIntegrationTest {
         Integer recentCompletedCount = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM playlist_import_jobs WHERE id = 'recent-done-job'", Integer.class);
         assertThat(recentCompletedCount).isEqualTo(1);
+    }
+
+    @Test
+    void purgedRecheckRunsStayInTheImportHistoryAndAdminSeedsDoNot() {
+        Instant staleFinishTime = Instant.now().minus(STALE_RUN_AGE_DAYS, ChronoUnit.DAYS);
+        insertRecheckRun("videoDone", "DONE", staleFinishTime, RESOLVED_YEAR);
+        long failedRunId = insertRecheckRun("videoFailed", "FAILED", staleFinishTime, null);
+        insertJob(failedRunId, "MUSICBRAINZ", "FAILED", staleFinishTime);
+        jdbcTemplate.update("UPDATE pipeline_jobs SET failure_reason = 'Source gone' WHERE run_id = ?", failedRunId);
+        insertRecheckRun("videoCancelled", "CANCELLED", staleFinishTime, null);
+        insertRecheckRun("videoLeftOpen", "DONE", staleFinishTime, RESOLVED_YEAR);
+        jdbcTemplate.update("""
+                INSERT INTO pending_imports (youtube_id, status, origin, enqueued_at, provisional_year)
+                SELECT youtube_id, 'PENDING', origin, created_at AT TIME ZONE 'UTC', provisional_year
+                FROM pipeline_runs WHERE youtube_id = 'videoLeftOpen'
+                """);
+        insertRun("videoSeed", "DONE", staleFinishTime);
+
+        retentionService.purgeTerminalPipelineRunsAndJobs();
+
+        assertThat(jdbcTemplate.queryForList("""
+                SELECT concat_ws('|', youtube_id, status, origin, provisional_year, patient_year, failure_reason)
+                FROM pending_imports ORDER BY youtube_id
+                """, String.class))
+                .containsExactly(
+                        "videoCancelled|FAILED|FAST_TIER_RECHECK|1990|Run cancelled",
+                        "videoDone|DONE|FAST_TIER_RECHECK|1990|1987",
+                        "videoFailed|FAILED|FAST_TIER_RECHECK|1990|Source gone",
+                        "videoLeftOpen|DONE|FAST_TIER_RECHECK|1990|1987");
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM pipeline_runs", Integer.class)).isZero();
+    }
+
+    private long insertRecheckRun(String youtubeId, String status, Instant finishedAt, Integer patientYear) {
+        return jdbcTemplate.queryForObject("""
+                INSERT INTO pipeline_runs (youtube_id, lane, status, origin, provisional_year, patient_year,
+                    created_at, finished_at)
+                VALUES (?, 'USER_IMPORT', ?, 'FAST_TIER_RECHECK', ?, ?, ?, ?)
+                RETURNING id
+                """, Long.class, youtubeId, status, PROVISIONAL_YEAR, patientYear,
+                Timestamp.from(finishedAt.minus(1, ChronoUnit.DAYS)), Timestamp.from(finishedAt));
     }
 
     private void insertPlaylistImportJob(String jobId, long playlistId, String status, Instant createdAt, Instant completedAt) {

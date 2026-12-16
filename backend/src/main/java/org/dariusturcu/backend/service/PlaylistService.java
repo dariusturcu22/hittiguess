@@ -5,6 +5,7 @@ import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.exception.ResourceType;
 import org.dariusturcu.backend.model.mapper.PlaylistMapper;
 import org.dariusturcu.backend.model.mapper.SongMapper;
+import org.dariusturcu.backend.model.playlist.JoinPlaylistRequest;
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.playlist.PlaylistBan;
 import org.dariusturcu.backend.model.playlist.PlaylistDetailDTO;
@@ -12,6 +13,7 @@ import org.dariusturcu.backend.model.playlist.PlaylistInvitePreviewDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMemberDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMembership;
 import org.dariusturcu.backend.model.playlist.PlaylistSongPageDTO;
+import org.dariusturcu.backend.model.playlist.PlaylistSummaryDTO;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistFilter;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistPageDTO;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistSummaryDTO;
@@ -38,23 +40,24 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 @Service
 @Transactional
-
 public class PlaylistService {
 
     private static final String MAIN_ARTIST_MATCH_SEPARATOR = " & ";
     private static final int MAXIMUM_PAGE_SIZE = 100;
+    private static final String NEW_PLAYLIST_NAME = "New playlist";
+    private static final String NEW_PLAYLIST_COLOR = "cba6f7";
 
     private final PlaylistRepository playlistRepository;
     private final SongRepository songRepository;
@@ -69,8 +72,8 @@ public class PlaylistService {
     private final SongMetadataService songMetadataService;
     private final SongCatalogService songCatalogService;
     private final ImportQuotaService importQuotaService;
+    private final InviteCodeGenerator inviteCodeGenerator;
 
-    @Autowired
     public PlaylistService(
             PlaylistRepository playlistRepository,
             SongRepository songRepository,
@@ -84,7 +87,8 @@ public class PlaylistService {
             CatalogSeedingService catalogSeedingService,
             SongMetadataService songMetadataService,
             SongCatalogService songCatalogService,
-            ImportQuotaService importQuotaService) {
+            ImportQuotaService importQuotaService,
+            InviteCodeGenerator inviteCodeGenerator) {
         this.playlistRepository = playlistRepository;
         this.songRepository = songRepository;
         this.playlistMapper = playlistMapper;
@@ -98,6 +102,7 @@ public class PlaylistService {
         this.songMetadataService = songMetadataService;
         this.songCatalogService = songCatalogService;
         this.importQuotaService = importQuotaService;
+        this.inviteCodeGenerator = inviteCodeGenerator;
     }
 
     // Only unverified or manual songs can be edited directly; higher trust tiers require a report.
@@ -150,6 +155,121 @@ public class PlaylistService {
         if (playlist.getOwner().getId().equals(targetUserId)) {
             throw new ConflictException("The playlist owner can't " + action);
         }
+    }
+
+    public PlaylistDetailDTO createPlaylist() {
+        User user = SecurityUtils.getCurrentUser();
+
+        Playlist playlist = new Playlist();
+        playlist.setName(NEW_PLAYLIST_NAME);
+        playlist.setColor(NEW_PLAYLIST_COLOR);
+        playlist.setInviteCode(inviteCodeGenerator.playlistInviteCode(playlistRepository::existsByInviteCode));
+        playlist.setOwner(user);
+
+        PlaylistMembership ownerMembership = new PlaylistMembership();
+        ownerMembership.setUser(user);
+        ownerMembership.setCanRead(true);
+        ownerMembership.setCanWrite(true);
+        ownerMembership.setCanDelete(true);
+        ownerMembership.setDisplayName(user.getUsername());
+        ownerMembership.setAvatarUrl(user.getImageUrl());
+        ownerMembership.setJoinedAt(Instant.now());
+        playlist.addMembership(ownerMembership);
+
+        Playlist savedPlaylist = playlistRepository.save(playlist);
+
+        return playlistMapper.toDetailDTO(savedPlaylist);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PlaylistSummaryDTO> getUserPlaylists() {
+        return getPlaylistSummaries(SecurityUtils.getCurrentUser().getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<PlaylistSummaryDTO> getPlaylistSummaries(Long userId) {
+        List<Playlist> playlists = playlistMembershipRepository.findByUserId(userId).stream()
+                .map(PlaylistMembership::getPlaylist)
+                .toList();
+        return playlistMapper.toSummaryDTOs(playlists, userId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PublicPlaylistSummaryDTO> getSavedPlaylists() {
+        User user = SecurityUtils.getCurrentUser();
+        List<Playlist> playlists = savedPlaylistRepository.findByUserId(user.getId()).stream()
+                .map(SavedPlaylist::getPlaylist)
+                .toList();
+        return playlistMapper.toPublicSummaryDTOs(playlists);
+    }
+
+    public PlaylistSummaryDTO joinPlaylist(String playlistInviteCode, JoinPlaylistRequest request) {
+        User user = SecurityUtils.getCurrentUser();
+
+        Playlist playlist = findPlaylistByInviteCode(playlistInviteCode);
+
+        if (playlistBanRepository.existsByPlaylistIdAndUserId(playlist.getId(), user.getId())) {
+            throw new AccessDeniedException("You have been banned from this playlist");
+        }
+
+        if (playlistMembershipRepository.existsByPlaylistIdAndUserId(playlist.getId(), user.getId())) {
+            throw new ConflictException("User is already a member of this playlist");
+        }
+
+        boolean hasCustomDisplayName = request != null && request.displayName() != null && !request.displayName().isBlank();
+        boolean hasCustomAvatarUrl = request != null && request.avatarUrl() != null && !request.avatarUrl().isBlank();
+
+        PlaylistMembership membership = new PlaylistMembership();
+        membership.setUser(user);
+        membership.setCanRead(true);
+        membership.setCanWrite(true);
+        membership.setCanDelete(false);
+        membership.setDisplayName(hasCustomDisplayName ? request.displayName() : user.getUsername());
+        membership.setAvatarUrl(hasCustomAvatarUrl ? request.avatarUrl() : user.getImageUrl());
+        membership.setJoinedAt(Instant.now());
+        playlist.addMembership(membership);
+
+        playlistRepository.save(playlist);
+
+        return playlistMapper.toSummaryDTO(playlist, user.getId());
+    }
+
+    public void leavePlaylist(Long playlistId) {
+        User currentUser = SecurityUtils.getCurrentUser();
+        Playlist playlist = findPlaylist(playlistId);
+        departFromPlaylist(playlist, currentUser, findMembership(playlistId, currentUser.getId()));
+    }
+
+    /** Account deletion: the user leaves every playlist under the same rules as leaving one. */
+    public void departFromAllPlaylists(User departingUser) {
+        for (PlaylistMembership membership : playlistMembershipRepository.findByUserId(departingUser.getId())) {
+            departFromPlaylist(membership.getPlaylist(), departingUser, membership);
+        }
+    }
+
+    // The last member takes the playlist with them; a departing owner passes it to the earliest member.
+    private void departFromPlaylist(Playlist playlist, User departingUser, PlaylistMembership membership) {
+        List<PlaylistMembership> remainingMembers = playlist.getMemberships().stream()
+                .filter(candidate -> candidate != membership)
+                .toList();
+
+        if (remainingMembers.isEmpty()) {
+            playlistRemovalService.deleteWithDependents(playlist);
+            return;
+        }
+
+        if (playlist.isOwnedBy(departingUser)) {
+            PlaylistMembership nextOwnerMembership = remainingMembers.stream()
+                    .min(Comparator.comparing(PlaylistMembership::getJoinedAt))
+                    .orElseThrow();
+            playlist.setOwner(nextOwnerMembership.getUser());
+        }
+
+        playlist.removeMembership(membership);
+        playlistRepository.save(playlist);
+        // Explicit delete avoids Hibernate nulling the non-null user_id before deleting the row
+        // when the User entity is deleted in the same transaction.
+        playlistMembershipRepository.delete(membership);
     }
 
     @Transactional(readOnly = true)
@@ -269,7 +389,7 @@ public class PlaylistService {
     }
 
     private void applyConfirmedMetadata(Song song, CreateSongRequest request) {
-        if (!Boolean.TRUE.equals(request.metadataConfirmed()) || songMetadataService == null) {
+        if (!Boolean.TRUE.equals(request.metadataConfirmed()) ) {
             return;
         }
 

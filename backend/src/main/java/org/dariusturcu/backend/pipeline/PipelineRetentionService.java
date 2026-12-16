@@ -33,6 +33,7 @@ public class PipelineRetentionService {
     @Transactional
     public int purgeTerminalPipelineRunsAndJobs() {
         Instant cutoff = Instant.now().minus(pipelineRetentionDays, ChronoUnit.DAYS);
+        pipelineJobRepository.archiveRecheckRunsOlderThan(cutoff);
         int purgedRuns = pipelineJobRepository.deleteTerminalRunsOlderThan(cutoff);
         int purgedJobs = pipelineJobRepository.deleteTerminalJobsOlderThan(cutoff);
         int purgedPlaylistImports = pipelineJobRepository.deleteTerminalPlaylistImportJobsOlderThan(cutoff);

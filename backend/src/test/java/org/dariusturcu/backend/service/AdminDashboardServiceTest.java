@@ -28,7 +28,8 @@ class AdminDashboardServiceTest {
     private final AdminSongCatalogRepository catalogRepository = mock(AdminSongCatalogRepository.class);
     private final ApiUsageService apiUsageService = mock(ApiUsageService.class);
     private final AdminDashboardService service =
-            new AdminDashboardService(adminSongCatalogService, catalogRepository, apiUsageService);
+            new AdminDashboardService(adminSongCatalogService, catalogRepository, apiUsageService,
+                    mock(org.dariusturcu.backend.pipeline.AdminPipelineService.class));
 
     @Test
     void theDashboardCombinesCatalogCountsQueueTotalsAndTheUsageView() {

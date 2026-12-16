@@ -23,7 +23,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class SongResolutionServiceTest {
+class SongCatalogPersistenceTest {
 
     @Test
     void persistsOfficialDurationAndClearsUnavailableRecheckData() {
@@ -34,11 +34,8 @@ class SongResolutionServiceTest {
         existing.setYoutubeId(YOUTUBE_ID);
         when(songRepository.findByYoutubeId(YOUTUBE_ID)).thenReturn(List.of(existing));
         when(songRepository.save(org.mockito.ArgumentMatchers.any(Song.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(songMetadataService.resolveByYoutubeId(YOUTUBE_ID)).thenReturn(
-                new AiResponse(metadata, "model", 0L, null, "SUCCESS", null, null));
-        assertThat(service().resolveAndPersist(YOUTUBE_ID, null).orElseThrow().getDurationSeconds()).isEqualTo(officialDurationSeconds);
-        when(songMetadataService.resolveByYoutubeId(YOUTUBE_ID)).thenReturn(successResponse("VERIFIED"));
-        assertThat(service().resolveAndPersist(YOUTUBE_ID, null).orElseThrow().getDurationSeconds()).isNull();
+        assertThat(catalog().persist(YOUTUBE_ID, metadata, null).getDurationSeconds()).isEqualTo(officialDurationSeconds);
+        assertThat(catalog().persist(YOUTUBE_ID, successResponse("VERIFIED").content(), null).getDurationSeconds()).isNull();
     }
 
     private static final String YOUTUBE_ID = "dQw4w9WgXcQ";
@@ -46,17 +43,13 @@ class SongResolutionServiceTest {
     private static final Integer RESOLVED_SITELINKS_COUNT = 24;
 
     @Mock
-    private SongMetadataService songMetadataService;
-    @Mock
     private SongRepository songRepository;
 
     @Mock
     private org.dariusturcu.backend.repository.AlternateYoutubeIdRepository alternateYoutubeIdRepository;
 
-    private SongResolutionService songResolutionService;
-
-    private SongResolutionService service() {
-        return new SongResolutionService(songMetadataService, new SongCatalogService(songRepository, alternateYoutubeIdRepository));
+    private SongCatalogService catalog() {
+        return new SongCatalogService(songRepository, alternateYoutubeIdRepository);
     }
 
     private AiResponse successResponse(String verificationStatus) {
@@ -69,13 +62,11 @@ class SongResolutionServiceTest {
 
     @Test
     void persistsTheAiVerificationStatusOntoTheNewSong() {
-        songResolutionService = service();
-        when(songMetadataService.resolveByYoutubeId(YOUTUBE_ID)).thenReturn(successResponse("VERIFIED"));
         when(songRepository.findByYoutubeId(YOUTUBE_ID)).thenReturn(List.of());
         when(songRepository.save(org.mockito.ArgumentMatchers.any(Song.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        Optional<Song> resolvedSong = songResolutionService.resolveAndPersist(YOUTUBE_ID, null);
+        Optional<Song> resolvedSong = Optional.of(catalog().persist(YOUTUBE_ID, successResponse("VERIFIED").content(), null));
 
         assertThat(resolvedSong).isPresent();
         assertThat(resolvedSong.get().getVerificationStatus()).isEqualTo(VerificationStatus.VERIFIED);
@@ -83,13 +74,11 @@ class SongResolutionServiceTest {
 
     @Test
     void persistsTheWikidataSitelinksCountOntoTheNewSong() {
-        songResolutionService = service();
-        when(songMetadataService.resolveByYoutubeId(YOUTUBE_ID)).thenReturn(successResponse("VERIFIED"));
         when(songRepository.findByYoutubeId(YOUTUBE_ID)).thenReturn(List.of());
         when(songRepository.save(org.mockito.ArgumentMatchers.any(Song.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        Optional<Song> resolvedSong = songResolutionService.resolveAndPersist(YOUTUBE_ID, null);
+        Optional<Song> resolvedSong = Optional.of(catalog().persist(YOUTUBE_ID, successResponse("VERIFIED").content(), null));
 
         assertThat(resolvedSong).isPresent();
         assertThat(resolvedSong.get().getWikidataSitelinksCount()).isEqualTo(RESOLVED_SITELINKS_COUNT);
@@ -97,17 +86,15 @@ class SongResolutionServiceTest {
 
     @Test
     void reprocessingAnAlreadyKnownYoutubeIdUpdatesTheExistingSongInsteadOfInsertingADuplicate() {
-        songResolutionService = service();
         Song existingSong = new Song();
         existingSong.setId(EXISTING_SONG_ID);
         existingSong.setYoutubeId(YOUTUBE_ID);
         existingSong.setVerificationStatus(VerificationStatus.MANUAL_ENTRY);
 
-        when(songMetadataService.resolveByYoutubeId(YOUTUBE_ID)).thenReturn(successResponse("VERIFIED"));
         when(songRepository.findByYoutubeId(YOUTUBE_ID)).thenReturn(List.of(existingSong));
         when(songRepository.save(existingSong)).thenReturn(existingSong);
 
-        Optional<Song> resolvedSong = songResolutionService.resolveAndPersist(YOUTUBE_ID, null);
+        Optional<Song> resolvedSong = Optional.of(catalog().persist(YOUTUBE_ID, successResponse("VERIFIED").content(), null));
 
         ArgumentCaptor<Song> savedSongCaptor = ArgumentCaptor.forClass(Song.class);
         verify(songRepository).save(savedSongCaptor.capture());
@@ -118,18 +105,16 @@ class SongResolutionServiceTest {
 
     @Test
     void persistsFeaturedArtistsAsFeaturedRowsBehindTheMainArtist() {
-        songResolutionService = service();
         SongMetadataResponse content = new SongMetadataResponse(
                 "Titanium", List.of("David Guetta"), List.of("Sia"), 2011, "abcdef",
                 "high", "musicbrainz+discogs+wikidata-lock", "All three sources agree", "VERIFIED",
                 RESOLVED_SITELINKS_COUNT, null, null);
         AiResponse response = new AiResponse(content, "fixture-model", 100L, LocalDateTime.now(), "SUCCESS", null, null);
-        when(songMetadataService.resolveByYoutubeId(YOUTUBE_ID)).thenReturn(response);
         when(songRepository.findByYoutubeId(YOUTUBE_ID)).thenReturn(List.of());
         when(songRepository.save(org.mockito.ArgumentMatchers.any(Song.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        Optional<Song> resolvedSong = songResolutionService.resolveAndPersist(YOUTUBE_ID, null);
+        Optional<Song> resolvedSong = Optional.of(catalog().persist(YOUTUBE_ID, response.content(), null));
 
         assertThat(resolvedSong).isPresent();
         assertThat(resolvedSong.get().getArtists()).hasSize(2);
@@ -141,18 +126,16 @@ class SongResolutionServiceTest {
 
     @Test
     void persistsEveryMainArtistAsItsOwnMainRowInOrder() {
-        songResolutionService = service();
         SongMetadataResponse content = new SongMetadataResponse(
                 "Cold Heart", List.of("Elton John", "Dua Lipa"), List.of("Pnau"), 2021, "abcdef",
                 "high", "musicbrainz+discogs+wikidata-lock", "All three sources agree", "VERIFIED",
                 RESOLVED_SITELINKS_COUNT, null, null);
         AiResponse response = new AiResponse(content, "fixture-model", 100L, LocalDateTime.now(), "SUCCESS", null, null);
-        when(songMetadataService.resolveByYoutubeId(YOUTUBE_ID)).thenReturn(response);
         when(songRepository.findByYoutubeId(YOUTUBE_ID)).thenReturn(List.of());
         when(songRepository.save(org.mockito.ArgumentMatchers.any(Song.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        Optional<Song> resolvedSong = songResolutionService.resolveAndPersist(YOUTUBE_ID, null);
+        Optional<Song> resolvedSong = Optional.of(catalog().persist(YOUTUBE_ID, response.content(), null));
 
         assertThat(resolvedSong).isPresent();
         assertThat(resolvedSong.get().getArtists()).hasSize(3);
@@ -169,15 +152,13 @@ class SongResolutionServiceTest {
 
     @Test
     void attributesANewSongToTheGivenUser() {
-        songResolutionService = service();
         User addedBy = new User();
         addedBy.setId(9L);
-        when(songMetadataService.resolveByYoutubeId(YOUTUBE_ID)).thenReturn(successResponse("VERIFIED"));
         when(songRepository.findByYoutubeId(YOUTUBE_ID)).thenReturn(List.of());
         when(songRepository.save(org.mockito.ArgumentMatchers.any(Song.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        Optional<Song> resolvedSong = songResolutionService.resolveAndPersist(YOUTUBE_ID, addedBy);
+        Optional<Song> resolvedSong = Optional.of(catalog().persist(YOUTUBE_ID, successResponse("VERIFIED").content(), addedBy));
 
         assertThat(resolvedSong).isPresent();
         assertThat(resolvedSong.get().getAddedBy()).isEqualTo(addedBy);
@@ -185,7 +166,6 @@ class SongResolutionServiceTest {
 
     @Test
     void reprocessingAnAlreadyAttributedSongDoesNotReassignItToTheReprocessingUser() {
-        songResolutionService = service();
         User originalAdder = new User();
         originalAdder.setId(1L);
         User reprocessingUser = new User();
@@ -195,25 +175,12 @@ class SongResolutionServiceTest {
         existingSong.setYoutubeId(YOUTUBE_ID);
         existingSong.setAddedBy(originalAdder);
 
-        when(songMetadataService.resolveByYoutubeId(YOUTUBE_ID)).thenReturn(successResponse("VERIFIED"));
         when(songRepository.findByYoutubeId(YOUTUBE_ID)).thenReturn(List.of(existingSong));
         when(songRepository.save(existingSong)).thenReturn(existingSong);
 
-        Optional<Song> resolvedSong = songResolutionService.resolveAndPersist(YOUTUBE_ID, reprocessingUser);
+        Optional<Song> resolvedSong = Optional.of(catalog().persist(YOUTUBE_ID, successResponse("VERIFIED").content(), reprocessingUser));
 
         assertThat(resolvedSong).isPresent();
         assertThat(resolvedSong.get().getAddedBy()).isEqualTo(originalAdder);
-    }
-
-    @Test
-    void aNonSuccessResponseResolvesToEmptyWithoutTouchingTheRepository() {
-        songResolutionService = service();
-        AiResponse errorResponse = new AiResponse(null, null, 10L, LocalDateTime.now(), "ERROR", null, null);
-        when(songMetadataService.resolveByYoutubeId(YOUTUBE_ID)).thenReturn(errorResponse);
-
-        Optional<Song> resolvedSong = songResolutionService.resolveAndPersist(YOUTUBE_ID, null);
-
-        assertThat(resolvedSong).isEmpty();
-        verify(songRepository, never()).save(org.mockito.ArgumentMatchers.any());
     }
 }
