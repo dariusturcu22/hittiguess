@@ -13,6 +13,7 @@ import type { SessionActionError } from "@/lib/game-actions";
 import type { PlacementPreviewMessage, PlacementPreviewPhase } from "@/lib/placement-preview";
 import { AWAITING_PLACEMENT_STATUS, isRoundRevealed } from "@/lib/gameplay-round";
 import { refetchOnce, writeSnapshot } from "@/lib/query-snapshot";
+import { guessResultSchema, parsePayload, sessionActionErrorSchema, sessionEndedEventSchema, sessionRoundEventSchema } from "@/lib/realtime-payloads";
 import { createRealtimeTransport, type ConnectionState, type RealtimeTransport } from "@/lib/realtime-transport";
 import { watchRoundDeadline } from "@/lib/round-deadline-fallback";
 import { recordServerTime } from "@/lib/server-clock";
@@ -66,7 +67,7 @@ export interface SessionEnded {
   groupId?: number;
 }
 
-interface SessionEndedEvent {
+export interface SessionEndedEvent {
   payload?: { groupId?: number } | null;
 }
 
@@ -166,7 +167,7 @@ export function useGameSessionRealtime(
     transport.subscribe(`${SESSION_ROUND_TOPIC}/${sessionId}/round`, (message) => {
       let roundEvent: SessionRoundEvent | undefined;
       try {
-        roundEvent = JSON.parse(message.body) as SessionRoundEvent;
+        roundEvent = parsePayload(message.body, sessionRoundEventSchema);
         recordServerTime(roundEvent.payload?.serverTime);
         onRoundEventReference.current?.(roundEvent);
       } catch (parseError) {
@@ -179,14 +180,14 @@ export function useGameSessionRealtime(
     });
     transport.subscribe(`${SESSION_USER_QUEUE}/${sessionId}/guess-result`, (message) => {
       try {
-        onGuessResultReference.current?.(JSON.parse(message.body) as GuessResult);
+        onGuessResultReference.current?.(parsePayload(message.body, guessResultSchema));
       } catch (parseError) {
         console.warn(GUESS_RESULT_PARSE_FAILURE_MESSAGE, parseError);
       }
     });
     transport.subscribe(`${SESSION_USER_QUEUE}/${sessionId}${ACTION_ERROR_QUEUE_SEGMENT}`, (message) => {
       try {
-        onActionErrorReference.current?.(JSON.parse(message.body) as SessionActionError);
+        onActionErrorReference.current?.(parsePayload(message.body, sessionActionErrorSchema));
       } catch (parseError) {
         console.warn(ACTION_ERROR_PARSE_FAILURE_MESSAGE, parseError);
       }
@@ -194,7 +195,7 @@ export function useGameSessionRealtime(
     transport.subscribe(`${SESSION_ROUND_TOPIC}/${sessionId}/ended`, (message) => {
       let endedGroupId: number | undefined;
       try {
-        endedGroupId = (JSON.parse(message.body) as SessionEndedEvent).payload?.groupId ?? undefined;
+        endedGroupId = parsePayload(message.body, sessionEndedEventSchema).payload?.groupId ?? undefined;
       } catch (parseError) {
         console.warn(SESSION_ENDED_PARSE_FAILURE_MESSAGE, parseError);
       }

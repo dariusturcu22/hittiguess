@@ -27,6 +27,9 @@ public class FreeTierUsageCheckService {
     static final String SENTRY_STATS_PERIOD = "30d";
     static final String GRAFANA_ACTIVE_SERIES_QUERY = "sum(grafanacloud_instance_active_series)";
 
+    private static final int FIRST_SAMPLE_INDEX = 0;
+    private static final int SAMPLE_READING_INDEX = 1;
+
     private final RestClient restClient;
 
     private final String sentryApiToken;
@@ -97,7 +100,7 @@ public class FreeTierUsageCheckService {
             long acceptedErrors = sumAcceptedOutcomes(stats);
             reportUsage("Sentry errors", acceptedErrors, sentryMonthlyErrorQuota);
         } catch (RuntimeException failure) {
-            log.warn("Sentry usage check failed: {}", failure.getMessage());
+            log.warn("Sentry usage check failed", failure);
         }
     }
 
@@ -115,7 +118,7 @@ public class FreeTierUsageCheckService {
             long activeSeries = readActiveSeries(result);
             reportUsage("Grafana active series", activeSeries, grafanaMonthlyActiveSeriesQuota);
         } catch (RuntimeException failure) {
-            log.warn("Grafana usage check failed: {}", failure.getMessage());
+            log.warn("Grafana usage check failed", failure);
         }
     }
 
@@ -147,11 +150,14 @@ public class FreeTierUsageCheckService {
         return acceptedTotal;
     }
 
+    // A query vector holds samples whose value is a pair of timestamp and reading.
     static long readActiveSeries(JsonNode result) {
-        try {
-            return result.path("data").path("result").get(0).path("value").get(1).asLong();
-        } catch (RuntimeException failure) {
+        JsonNode reading = result.path("data").path("result").path(FIRST_SAMPLE_INDEX)
+                .path("value").path(SAMPLE_READING_INDEX);
+        if (reading.isMissingNode()) {
+            log.warn("Grafana usage response holds no sample");
             return 0;
         }
+        return reading.asLong();
     }
 }

@@ -1,3 +1,4 @@
+import { iceCandidateSchema, meshSignalSchema, parsePayload, sessionDescriptionSchema } from "@/lib/realtime-payloads";
 import { createRealtimeTransport, type RealtimeTransport } from "@/lib/realtime-transport";
 
 export const PEER_CONNECT_TIMEOUT_MILLISECONDS = 8_000;
@@ -9,6 +10,7 @@ const SEND_AND_RECEIVE = "sendrecv";
 const CONNECTED_STATE = "connected";
 const FAILED_STATE = "failed";
 const CLOSED_STATE = "closed";
+const SIGNAL_FAILURE_MESSAGE = "Unable to apply a voice or song signal";
 
 export interface MeshSignal {
   type: string;
@@ -156,16 +158,30 @@ export function createPeerAudioMesh(adapter: PeerAudioMeshAdapter, initialRelayS
     return !isDisposed && peers.get(targetUserId) === peer;
   }
 
+  // A candidate that arrives before the remote description waits for it.
+  async function applyCandidate(senderUserId: number, candidate: RTCIceCandidateInit) {
+    const existingPeer = peers.get(senderUserId);
+    if (existingPeer?.remoteDescription) {
+      await existingPeer.addIceCandidate(candidate).catch(() => {});
+    } else {
+      pendingCandidates.set(senderUserId, [...(pendingCandidates.get(senderUserId) ?? []), candidate]);
+    }
+  }
+
   async function handleSignal(signal: MeshSignal) {
     await relayReady;
     if (isDisposed) return;
-    const payload = JSON.parse(signal.payload) as RTCSessionDescriptionInit | RTCIceCandidateInit;
     const senderUserId = signal.senderUserId;
+    if (signal.type === CANDIDATE_SIGNAL) {
+      await applyCandidate(senderUserId, parsePayload(signal.payload, iceCandidateSchema));
+      return;
+    }
+    const description = parsePayload(signal.payload, sessionDescriptionSchema);
     if (signal.type === OFFER_SIGNAL) {
       // Replace any existing peer when a fresh offer arrives, as the remote side restarted.
       if (peers.has(senderUserId)) closePeer(senderUserId);
       const peer = createPeer(senderUserId, false);
-      await peer.setRemoteDescription(payload as RTCSessionDescriptionInit);
+      await peer.setRemoteDescription(description);
       if (!isPeerCurrent(senderUserId, peer)) return;
       peer.getTransceivers().forEach((transceiver) => { transceiver.direction = SEND_AND_RECEIVE; });
       attachOutgoingTrack(peer);
@@ -179,30 +195,22 @@ export function createPeerAudioMesh(adapter: PeerAudioMeshAdapter, initialRelayS
     }
     const existingPeer = peers.get(senderUserId);
     if (signal.type === ANSWER_SIGNAL && existingPeer) {
-      await existingPeer.setRemoteDescription(payload as RTCSessionDescriptionInit);
+      await existingPeer.setRemoteDescription(description);
       if (!isPeerCurrent(senderUserId, existingPeer)) return;
       await flushPendingCandidates(senderUserId, existingPeer);
-      return;
-    }
-    if (signal.type === CANDIDATE_SIGNAL) {
-      if (existingPeer?.remoteDescription) {
-        await existingPeer.addIceCandidate(payload as RTCIceCandidateInit).catch(() => {});
-      } else {
-        pendingCandidates.set(senderUserId, [...(pendingCandidates.get(senderUserId) ?? []), payload as RTCIceCandidateInit]);
-      }
     }
   }
 
   transport.onStateChange(() => adapter.onSignalConnectionChange(transport.getConnectionState() === CONNECTED_STATE));
   transport.subscribe(adapter.signalQueueDestination, (message) => {
-    let signal: Partial<MeshSignal>;
+    let signal: MeshSignal;
     try {
-      signal = JSON.parse(message.body) as Partial<MeshSignal>;
-    } catch {
+      signal = parsePayload(message.body, meshSignalSchema);
+    } catch (parseError) {
+      console.warn(SIGNAL_FAILURE_MESSAGE, parseError);
       return;
     }
-    if (!signal.type || !signal.senderUserId || !signal.payload) return;
-    void handleSignal(signal as MeshSignal).catch(() => {});
+    void handleSignal(signal).catch((signalError: unknown) => console.warn(SIGNAL_FAILURE_MESSAGE, signalError));
   });
 
   function closeAllPeers() {

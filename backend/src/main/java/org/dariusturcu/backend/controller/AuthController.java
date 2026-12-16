@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.dariusturcu.backend.model.auth.AuthResponse;
 import org.dariusturcu.backend.model.auth.AuthResult;
 import org.dariusturcu.backend.model.auth.LoginOutcome;
@@ -35,6 +36,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+@Slf4j
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/auth")
@@ -183,7 +185,8 @@ public class AuthController {
                 .ifPresent(token -> {
                     try {
                         authService.revokeRefreshToken(token);
-                    } catch (Exception _) {
+                    } catch (RuntimeException revocationFailure) {
+                        log.warn("Refresh token revocation failed during logout", revocationFailure);
                     }
                 });
 

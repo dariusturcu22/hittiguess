@@ -6,6 +6,7 @@ import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
+import org.dariusturcu.backend.util.CardGenerator;
 import org.dariusturcu.backend.util.PaperSize;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -15,6 +16,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.server.ResponseStatusException;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -233,6 +235,30 @@ class ExportServiceTest {
         }
 
         byte[] laterExport = exportWithUser(limitedService, quickPlaylist,
+                (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4));
+        assertThat(laterExport).isNotEmpty();
+    }
+
+    @Test
+    void aFailedRenderClosesTheDocumentKeepsTheCauseAndFreesThePermit() {
+        Playlist playlist = playlistWithSongs(songWithTitle("One"));
+        Mockito.when(playlistRepository.findById(PLAYLIST_ID)).thenReturn(Optional.of(playlist));
+        ExportService limitedService = new ExportService(playlistRepository, playlistAccessService, transactionManager, 1);
+        IllegalStateException renderFailure = new IllegalStateException("render failed");
+
+        try (MockedConstruction<PDDocument> documents = Mockito.mockConstruction(PDDocument.class);
+             MockedStatic<CardGenerator> cards = Mockito.mockStatic(CardGenerator.class)) {
+            cards.when(() -> CardGenerator.generateInfoPage(any(), any())).thenThrow(renderFailure);
+
+            assertThatThrownBy(() -> exportWithUser(limitedService, playlist,
+                    (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4)))
+                    .isSameAs(renderFailure);
+
+            assertThat(documents.constructed()).singleElement()
+                    .satisfies(document -> verify(document).close());
+        }
+
+        byte[] laterExport = exportWithUser(limitedService, playlist,
                 (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4));
         assertThat(laterExport).isNotEmpty();
     }

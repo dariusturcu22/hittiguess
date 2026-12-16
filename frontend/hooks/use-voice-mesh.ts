@@ -6,6 +6,7 @@ import type { NoiseGateWorkletNode, RnnoiseWorkletNode } from "@sapphi-red/web-n
 import { useGetVoiceTurnCredentials } from "@/hooks/generated/group-management/group-management";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { createPeerAudioMesh, toRtcIceServers, type PeerAudioMesh } from "@/lib/peer-audio-mesh";
+import { parsePayload, voiceEventSchema } from "@/lib/realtime-payloads";
 import { MAX_NOISE_GATE_SENSITIVITY, useAudioDevices } from "@/hooks/use-audio-devices";
 import { observeMicrophoneSpeaking, parseVoiceStatus, sendVoiceStatus, VOICE_STATUS_CHANNEL, type VoiceStatus } from "@/lib/voice-status";
 
@@ -13,6 +14,7 @@ const VOICE_TOPIC_PREFIX = "/topic/groups";
 const VOICE_SIGNAL_PREFIX = "/app/groups";
 const VOICE_SIGNAL_QUEUE_PREFIX = "/user/queue/groups";
 const VOICE_PRESENCE_CHANGED_EVENT = "VOICE_PRESENCE_CHANGED";
+const VOICE_EVENT_PARSE_FAILURE_MESSAGE = "Unable to parse voice event";
 const PERCENT = 100;
 const NOT_ALLOWED_ERROR_NAME = "NotAllowedError";
 const NOT_FOUND_ERROR_NAME = "NotFoundError";
@@ -354,10 +356,11 @@ export function useVoiceMesh(groupId: number, currentUserId: number | undefined,
     }, relayServersReference.current);
     meshReference.current = mesh;
     mesh.transport.subscribe(`${VOICE_TOPIC_PREFIX}/${groupId}/voice`, (message) => {
-      let event: { type?: string };
+      let event: { type: string };
       try {
-        event = JSON.parse(message.body) as { type?: string };
-      } catch {
+        event = parsePayload(message.body, voiceEventSchema);
+      } catch (parseError) {
+        console.warn(VOICE_EVENT_PARSE_FAILURE_MESSAGE, parseError);
         return;
       }
       if (event.type === VOICE_PRESENCE_CHANGED_EVENT) onPresenceChangeReference.current?.();

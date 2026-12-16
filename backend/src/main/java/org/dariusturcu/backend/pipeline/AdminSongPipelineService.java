@@ -16,6 +16,7 @@ import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -25,13 +26,16 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
 @Service
 public class AdminSongPipelineService {
     public record Findings(List<SourceFindingDTO> sources, String reviewReason) { }
+    record CatalogSongRow(String youtubeId, Integer releaseYear, String verificationStatus) { }
+    private static final String SELECT_CATALOG_SONG = "SELECT youtube_id, release_year, verification_status FROM songs WHERE id = ?";
+    private static final RowMapper<CatalogSongRow> CATALOG_SONG_ROW = (result, rowNumber) -> new CatalogSongRow(
+            result.getString("youtube_id"), result.getObject("release_year", Integer.class), result.getString("verification_status"));
     static final int MINIMUM_YEAR = 1000;
     static final int MAXIMUM_PROPOSAL_BATCH_SIZE = ProposalBatchRequest.MAX_SONG_IDS;
     private static final String SONG_LOCK_PREFIX = "song-youtube-id:";
@@ -47,7 +51,7 @@ public class AdminSongPipelineService {
     }
 
     public Findings findings(long songId) {
-        String youtubeId = song(songId).get("youtube_id").toString();
+        String youtubeId = song(songId).youtubeId();
         List<Long> runIds = core.queryForList("SELECT id FROM pipeline_runs WHERE youtube_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
                 Long.class, youtubeId);
         if (runIds.isEmpty()) { return new Findings(null, null); }
@@ -73,7 +77,11 @@ public class AdminSongPipelineService {
 
     @Transactional
     public PipelineRunDTO rerun(long songId) {
-        return pipeline.runNow(song(songId).get("youtube_id").toString(), PendingImportOrigin.ADMIN_RECHECK);
+        String youtubeId = song(songId).youtubeId();
+        if (youtubeId == null) {
+            throw new ConflictException("The song has no video to check");
+        }
+        return pipeline.runNow(youtubeId, PendingImportOrigin.ADMIN_RECHECK);
     }
 
     @Transactional
@@ -84,12 +92,11 @@ public class AdminSongPipelineService {
         if (request.releaseYear() != null && (request.releaseYear() < MINIMUM_YEAR || request.releaseYear() > Year.now().getValue())) {
             throw new IllegalArgumentException("Release year must be between " + MINIMUM_YEAR + " and the current year");
         }
-        Map<String, Object> existing = song(songId);
-        lockSong(existing.get("youtube_id").toString());
-        existing = core.queryForMap("SELECT * FROM songs WHERE id = ? FOR UPDATE", songId);
-        int year = request.releaseYear() == null ? ((Number) existing.get("release_year")).intValue() : request.releaseYear();
-        String status = request.verificationStatus() == null ? existing.get("verification_status").toString() : request.verificationStatus().name();
-        if (VerificationStatus.VERIFIED.name().equals(status) && year < MINIMUM_YEAR) {
+        lockSong(song(songId).youtubeId());
+        CatalogSongRow existing = lockedSong(songId);
+        Integer year = request.releaseYear() == null ? existing.releaseYear() : request.releaseYear();
+        String status = request.verificationStatus() == null ? existing.verificationStatus() : request.verificationStatus().name();
+        if (VerificationStatus.VERIFIED.name().equals(status) && (year == null || year < MINIMUM_YEAR)) {
             throw new IllegalArgumentException("A verified song needs a release year");
         }
         core.update("UPDATE songs SET release_year = ?, verification_status = ?, proposed_release_year = NULL, proposed_at = NULL WHERE id = ?", year, status, songId);
@@ -99,9 +106,11 @@ public class AdminSongPipelineService {
 
     @Transactional
     public PipelineControlResultDTO delete(long songId) {
-        String youtubeId = song(songId).get("youtube_id").toString();
+        String youtubeId = song(songId).youtubeId();
         List<String> videoIds = new ArrayList<>(core.queryForList("SELECT youtube_id FROM alternate_youtube_ids WHERE song_id = ?", String.class, songId));
-        videoIds.add(youtubeId);
+        if (youtubeId != null) {
+            videoIds.add(youtubeId);
+        }
         videoIds.stream().sorted().forEach(jobs::lockVideo);
         videoIds.stream().flatMap(video -> core.queryForList(
                         "SELECT id FROM pipeline_runs WHERE youtube_id = ? AND status IN ('ACTIVE', 'FAILED')", Long.class, video).stream())
@@ -130,8 +139,8 @@ public class AdminSongPipelineService {
         if (keepId == dropId) {
             throw new IllegalArgumentException("A song cannot be merged into itself");
         }
-        String keepYoutubeId = (String) song(keepId).get("youtube_id");
-        String dropYoutubeId = (String) song(dropId).get("youtube_id");
+        String keepYoutubeId = song(keepId).youtubeId();
+        String dropYoutubeId = song(dropId).youtubeId();
 
         List<String> dropVideoIds = new ArrayList<>(core.queryForList("SELECT youtube_id FROM alternate_youtube_ids WHERE song_id = ?", String.class, dropId));
         if (dropYoutubeId != null) {
@@ -192,9 +201,17 @@ public class AdminSongPipelineService {
         return new PipelineControlResultDTO(1);
     }
 
-    private Map<String, Object> song(long songId) {
-        return core.queryForList("SELECT id, youtube_id, release_year, verification_status FROM songs WHERE id = ?", songId)
-                .stream().findFirst().orElseThrow(() -> new ResourceNotFoundException(ResourceType.SONG, songId));
+    private CatalogSongRow song(long songId) {
+        return catalogSong(SELECT_CATALOG_SONG, songId);
+    }
+
+    private CatalogSongRow lockedSong(long songId) {
+        return catalogSong(SELECT_CATALOG_SONG + " FOR UPDATE", songId);
+    }
+
+    private CatalogSongRow catalogSong(String query, long songId) {
+        return core.query(query, CATALOG_SONG_ROW, songId).stream().findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.SONG, songId));
     }
 
     @Transactional
@@ -238,9 +255,9 @@ public class AdminSongPipelineService {
         List<String> youtubeIds = core.queryForList("SELECT youtube_id FROM songs WHERE id = ?", String.class, songId);
         if (youtubeIds.isEmpty()) { return false; }
         if (youtubeIds.getFirst() != null) { lockSong(youtubeIds.getFirst()); }
-        List<Map<String, Object>> locked = core.queryForList(
-                "SELECT proposed_release_year FROM songs WHERE id = ? FOR UPDATE", songId);
-        if (locked.isEmpty() || locked.getFirst().get("proposed_release_year") == null) { return false; }
+        List<Integer> proposedYears = core.queryForList(
+                "SELECT proposed_release_year FROM songs WHERE id = ? FOR UPDATE", Integer.class, songId);
+        if (proposedYears.stream().noneMatch(Objects::nonNull)) { return false; }
         if (!accept) {
             core.update("UPDATE songs SET proposed_release_year = NULL, proposed_at = NULL WHERE id = ?", songId);
             return true;
@@ -302,6 +319,7 @@ public class AdminSongPipelineService {
     }
 
     private void lockSong(String youtubeId) {
+        if (youtubeId == null) { return; }
         core.queryForObject("SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(?))) AS acquired", Integer.class, SONG_LOCK_PREFIX + youtubeId);
     }
 }
