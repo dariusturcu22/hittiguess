@@ -34,9 +34,9 @@ These dark theme mockups are proposals for the lobby, gameplay and results. The 
 
 Lobby:
 
-- Desktop: the code and its controls form one centered column, sized by importance. "Enter code to join" is 13px, spaced out and muted. The code is the largest element, Bungee at 104px. Copy link, Chat and Settings are 34px outline buttons with 13px text, in a row no wider than the code. Start game is the only filled accent button, 200x48 with 16px text. The visible gaps in the column are about 26px.
-- Desktop: the page title is small and muted. The playlist chip and Leave lobby are small outline buttons in the corners. Avatars are 72px with 13px names.
-- Desktop: the players sit on an ellipse around the center, 460px by 300px in radius. The ellipse is not drawn. The seats are spaced by distance along the ellipse, and the whole group turns together once in 150 seconds. No avatar bobs, rotates or moves on its own. Reduced motion stops the turn.
+- Desktop: the code and its controls form one centered column, sized by importance. "Enter code to join" is 13px, spaced out and muted. The code is the largest element, Bungee at 104px. Copy link, Chat and Settings are 34px outline buttons with 13px text, in a row no wider than the code. Start game is a filled accent button, 200x48 with 16px text. The visible gaps are about 20px under the label, 32px under the code and 36px above Start game.
+- Desktop: the page title is small and muted. The playlist button is in the top right with "Choose your playlist" under it. Leave lobby is a red outline button in the bottom right, and every leave and hang-up button is red. Avatars are 88px with 15px names.
+- Desktop: the players sit on an ellipse around the center, 460px by 300px in radius. The ellipse is not drawn. The seats are spaced by distance along the ellipse, and the whole group turns together once in 300 seconds. No avatar bobs, rotates or moves on its own. Reduced motion stops the turn. Eight players never overlap each other or the fixed controls.
 - Tablet: the code is in the center with Copy link, Chat, Settings and Start game directly under it. The players orbit this block on an ellipse and drift. Reduced motion stops them.
 - The orbit never covers the center block. A player menu (make admin, remove) opens from the player's avatar.
 - Phone: no orbit. The players sit in a grid of three columns. A phone plays only the semi-remote mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. The party mode rules are open in story 59.
@@ -52,19 +52,22 @@ Game screen, all widths:
 - The reveal result is a toast with a few words.
 - The players are a stack of avatars in the bottom left. It copies the member stack of the playlist page: three avatars, a count, and a popover. The popover lists cards, artists guessed, songs guessed and tokens for each player, and marks the turn and the DJ. The data comes from `PlayerDTO` (`totalArtistsGuessed`, `totalTitlesGuessed`, `tokenCount`, `timeline`). The stack replaces the DJ and Turn pill.
 
-Desktop game screen (the turn, drag and dropped mockups and the prototype):
+Desktop game screen (the turn, long timeline, drag and dropped mockups and the prototype):
 
-- The card follows the physical Hitster card. It is a flat colored square with a corner radius of 5% of its side, no border, a soft shadow and much empty space. The artist is Space Grotesk 500 at 8.5% of the side, centered 17% from the top. The year is Space Grotesk 700 at 27%, centered in the card. The title is Space Grotesk 500 italic at 8%, centered 83% from the top. The font has no italic face, so the browser slants it. Long names wrap, and a name over 20 characters uses a smaller size. Every card uses these rules.
-- The timeline cards are 240px, 14px apart, centered on the screen in both directions. Four cards and the opening fifth slot fit at 1440px.
+- The card keeps the established style: a flat colored square with a 22px radius, a 5px border in the page color, a hard offset shadow, an uppercase bold artist in Space Grotesk, the year in Bungee and the title in Space Grotesk 500. The sizes follow the hierarchy of a Hitster card. The year is 21% of the side and stays at the exact center. The artist and title are 7% of the side.
+- The artist and the title each have a fixed box, above and below the year, 88% of the card wide and 29% high. The text is centered in its box. It starts at the default size and shrinks until all of it fits, with no clipping and no ellipsis. Six artists and a title of more than 80 characters fit whole. The long timeline mockup and the 11 card view of the prototype show both.
+- The timeline is centered on the screen in both directions. The cards are 260px at 1440x900 and scale with the screen up to 340px, with 12px between them.
+- A 110px fade to the page color always covers both sides of the play area, so cards never appear to slide under the rails. A row that does not fit between the fades scrolls, with round arrow buttons on the fades, level with the middle of the row. At 1440px four cards fit. The opening fifth slot does not, so the two end cards pass under the fades while a card is dragged or placed.
 - The hidden card waits above the timeline at 112px. It grows to full size while dragged and does not move the timeline.
-- The turn notice is accent text with the timer, centered at the top, with no pill. The round label is small and muted in the top left. Sound and leave are 36px outline buttons in the top right.
-- The placed card sits 12px higher than the other cards, with a thin peach ring and a slow float. Lock in is 120x40, under the placed card. It is the only filled accent button on the screen.
-- The artist and title fields are 180x36, centered at the bottom, with muted send arrows. The player avatars are 32px. Chat and tokens are 36px.
+- The artist and title fields are 220x44, centered under the timeline, with peach send arrows. Lock in is 180x48, centered under the fields. Its space is always reserved, so nothing moves when it appears.
+- The placed card sits 14px higher than the other cards, with a peach border, a small tilt and a wobble.
+- The round title is in Bungee in the top left. The turn notice is a peach bordered chip with the timer, centered at the top. Sound and leave are 48px in the top right, and leave is red.
+- The player stack is in the bottom left, with 44px avatars. Chat and tokens are in the bottom right at the same height.
 
-Tablet and phone game screens, and the long timeline, players panel, betting and reveal mockups, which still use the earlier card:
+Tablet and phone game screens, and the players panel, betting and reveal mockups, which still use the earlier sizes:
 
 - Cards sit 10px apart. One card look serves every state: a square with the artist, a large centered year and the title. The hidden card has the same size, radius and shadow.
-- The card size fits one card more than the timeline holds, up to 264px, so the landing gap needs no resize. The minimum is 180px on desktop, 140px on tablet and 120px on a narrow window. Below the minimum, the size fits only the cards on the timeline or stays at the minimum. The size does not change during a turn. These mockups use 240px on desktop with four cards, 180px with eleven cards, and 159px on tablet.
+- The card size fits one card more than the timeline holds, up to 264px, so the landing gap needs no resize. The minimum is 180px on desktop, 140px on tablet and 120px on a narrow window. Below the minimum, the size fits only the cards on the timeline or stays at the minimum. The size does not change during a turn. These mockups use 240px on desktop with four cards and 159px on tablet.
 - On tablet, the free height splits evenly above the hidden card, above the timeline and below it. Sound rings surround the hidden card.
 - The placed card sits higher than the other cards, has a peach border and wobbles. Lock in appears under the row while a card is placed.
 - The turn notice is a small chip beside the round title, with the timer. The artist and title fields are two small pills in the bottom row.
