@@ -6,6 +6,7 @@ import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.security.AdminAccessGuard;
 import org.dariusturcu.backend.security.UserPrincipal;
+import org.dariusturcu.backend.service.AdminAuditService;
 import org.dariusturcu.backend.service.GameSessionAdmissionGuard;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -30,8 +31,10 @@ class AdminAdmissionControllerTest {
     private final GameSessionAdmissionGuard admissionGuard =
             new GameSessionAdmissionGuard(mock(GameSessionRepository.class), MAXIMUM_ACTIVE_GAMES, false);
 
+    private final AdminAuditService auditService = mock(AdminAuditService.class);
+
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new AdminAdmissionController(admissionGuard, new AdminAccessGuard()))
+            .standaloneSetup(new AdminAdmissionController(admissionGuard, new AdminAccessGuard(), auditService))
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 
@@ -44,6 +47,7 @@ class AdminAdmissionControllerTest {
         User user = new User();
         user.setUsername("admission-test-" + role.name().toLowerCase());
         user.setRole(role);
+        user.setTwoFactorEnabled(true);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null, null));
     }

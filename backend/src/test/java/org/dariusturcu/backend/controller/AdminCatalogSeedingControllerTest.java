@@ -7,6 +7,7 @@ import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.security.AdminAccessGuard;
 import org.dariusturcu.backend.security.UserPrincipal;
+import org.dariusturcu.backend.service.AdminAuditService;
 import org.dariusturcu.backend.service.CatalogSeedingService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -32,14 +33,16 @@ class AdminCatalogSeedingControllerTest {
     private static final long BATCH_ID = 17;
     private static final String ENQUEUE_BODY = "{\"youtubeIds\":[\"" + VIDEO_ID + "\"]}";
     private final CatalogSeedingService seeding = mock(CatalogSeedingService.class);
+    private final AdminAuditService auditService = mock(AdminAuditService.class);
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(
-            new AdminCatalogSeedingController(seeding, new AdminAccessGuard()))
+            new AdminCatalogSeedingController(seeding, new AdminAccessGuard(), auditService))
             .setControllerAdvice(new GlobalExceptionHandler()).build();
 
     private void authenticate(Role role) {
         User user = new User();
         user.setUsername("seeding-test");
         user.setRole(role);
+        user.setTwoFactorEnabled(true);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null, null));
     }

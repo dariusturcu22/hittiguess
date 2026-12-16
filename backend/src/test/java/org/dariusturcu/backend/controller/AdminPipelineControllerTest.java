@@ -47,8 +47,11 @@ class AdminPipelineControllerTest {
             new PipelineSettings(PipelineSettings.DEFAULT_YOUTUBE_RESERVE_UNITS), mock(ApiUsageService.class), seeding);
     private final AdminSongPipelineService songs = spy(new AdminSongPipelineService(mock(org.springframework.jdbc.core.JdbcTemplate.class),
             mock(PipelineJobRepository.class), engine, pipeline, JsonMapper.builder().build()));
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new AdminPipelineController(pipeline, new AdminAccessGuard()),
-                    new AdminSongPipelineController(songs, new AdminAccessGuard()))
+    private final org.dariusturcu.backend.service.AdminAuditService auditService =
+            mock(org.dariusturcu.backend.service.AdminAuditService.class);
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(
+                    new AdminPipelineController(pipeline, new AdminAccessGuard(), auditService),
+                    new AdminSongPipelineController(songs, new AdminAccessGuard(), auditService))
             .setControllerAdvice(new AdminPipelineValidationAdvice(), new GlobalExceptionHandler()).build();
 
     record Endpoint(HttpMethod method, String path, String body) { }
@@ -77,6 +80,7 @@ class AdminPipelineControllerTest {
 
     private void authenticate(Role role) {
         User user = new User(); user.setUsername("pipeline-test"); user.setRole(role);
+        user.setTwoFactorEnabled(true);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null, null));
     }

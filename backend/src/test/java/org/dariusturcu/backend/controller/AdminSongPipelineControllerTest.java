@@ -38,8 +38,10 @@ class AdminSongPipelineControllerTest {
     private static final String PROPOSAL_BATCH_BODY = "{\"songIds\": [1, 2]}";
 
     private final AdminSongPipelineService songs = mock(AdminSongPipelineService.class);
+    private final org.dariusturcu.backend.service.AdminAuditService auditService =
+            mock(org.dariusturcu.backend.service.AdminAuditService.class);
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new AdminSongPipelineController(songs, new AdminAccessGuard()))
+            .standaloneSetup(new AdminSongPipelineController(songs, new AdminAccessGuard(), auditService))
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 
@@ -53,6 +55,7 @@ class AdminSongPipelineControllerTest {
         user.setId(1L);
         user.setUsername("caller");
         user.setRole(role);
+        user.setTwoFactorEnabled(true);
         UserPrincipal principal = new UserPrincipal(user);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
@@ -110,6 +113,45 @@ class AdminSongPipelineControllerTest {
                 .andExpect(jsonPath("$.affected").value(5));
 
         verify(songs).recheck(new RecheckSongsRequest(List.of(1L, 2L, 3L), null, null, null));
+        verify(auditService).record(org.dariusturcu.backend.model.admin.AdminAuditAction.SONG_RECHECK);
+    }
+
+    @Test
+    void deleteSongWritesAnAuditEntryForAdmin() throws Exception {
+        authenticate(Role.ADMIN);
+        when(songs.delete(SONG_ID)).thenReturn(new PipelineControlResultDTO(1));
+
+        mockMvc.perform(delete("/api/admin/songs/{id}", SONG_ID))
+                .andExpect(status().isOk());
+
+        verify(songs).delete(SONG_ID);
+        verify(auditService).record(org.dariusturcu.backend.model.admin.AdminAuditAction.SONG_DELETE,
+                "SONG", String.valueOf(SONG_ID));
+    }
+
+    @Test
+    void mergeSongsWritesAnAuditEntryForAdmin() throws Exception {
+        authenticate(Role.ADMIN);
+        long keepId = 7L;
+        long dropId = 9L;
+        when(songs.merge(keepId, dropId)).thenReturn(new PipelineControlResultDTO(1));
+
+        mockMvc.perform(post("/api/admin/songs/{keepId}/merge/{dropId}", keepId, dropId))
+                .andExpect(status().isOk());
+
+        verify(songs).merge(keepId, dropId);
+        verify(auditService).record(org.dariusturcu.backend.model.admin.AdminAuditAction.SONG_MERGE,
+                "SONG", String.valueOf(keepId), "merged " + dropId + " into " + keepId);
+    }
+
+    @Test
+    void anActionByANonAdminWritesNoAuditEntry() throws Exception {
+        authenticate(Role.USER);
+
+        mockMvc.perform(delete("/api/admin/songs/{id}", SONG_ID))
+                .andExpect(status().isForbidden());
+
+        org.mockito.Mockito.verifyNoInteractions(auditService);
     }
 
     @Test

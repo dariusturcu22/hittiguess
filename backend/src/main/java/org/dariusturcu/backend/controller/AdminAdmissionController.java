@@ -4,9 +4,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.model.admin.AdminAuditAction;
 import org.dariusturcu.backend.model.admin.AdmissionDrainRequest;
 import org.dariusturcu.backend.model.admin.AdmissionStatusDTO;
 import org.dariusturcu.backend.security.AdminAccessGuard;
+import org.dariusturcu.backend.service.AdminAuditService;
 import org.dariusturcu.backend.service.GameSessionAdmissionGuard;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +25,7 @@ public class AdminAdmissionController {
 
     private final GameSessionAdmissionGuard admissionGuard;
     private final AdminAccessGuard adminAccessGuard;
+    private final AdminAuditService auditService;
 
     @Operation(summary = "Game admission state, admin only: whether new games are refused and the active-game limit")
     @GetMapping
@@ -36,6 +39,8 @@ public class AdminAdmissionController {
     @PutMapping
     public ResponseEntity<AdmissionStatusDTO> setDraining(@Valid @RequestBody AdmissionDrainRequest request) {
         adminAccessGuard.requireAdmin();
+        auditService.record(AdminAuditAction.ADMISSION_SET, "ADMISSION", null,
+                request.draining() ? "draining on" : "draining off");
         admissionGuard.setDraining(request.draining());
         return ResponseEntity.ok(currentStatus());
     }

@@ -93,9 +93,15 @@ class SongReportEndpointIntegrationTest {
         }
 
         @Bean
+        org.dariusturcu.backend.service.AdminAuditService adminAuditService() {
+            return org.mockito.Mockito.mock(org.dariusturcu.backend.service.AdminAuditService.class);
+        }
+
+        @Bean
         AdminSongReportController adminSongReportController(SongReportService songReportService,
-                                                           AdminAccessGuard adminAccessGuard) {
-            return new AdminSongReportController(songReportService, adminAccessGuard);
+                                                           AdminAccessGuard adminAccessGuard,
+                                                           org.dariusturcu.backend.service.AdminAuditService adminAuditService) {
+            return new AdminSongReportController(songReportService, adminAccessGuard, adminAuditService);
         }
 
         @Bean
@@ -276,6 +282,7 @@ class SongReportEndpointIntegrationTest {
         User user = new User();
         user.setUsername(username);
         user.setRole(role);
+        user.setTwoFactorEnabled(role == Role.ADMIN);
         return userRepository.save(user);
     }
 
