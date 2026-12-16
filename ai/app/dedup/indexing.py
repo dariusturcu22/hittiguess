@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pgvector import Vector
 from pydantic import BaseModel
 
-from app.dedup.database import get_connection
+from app.dedup.database import core_db_client
 from app.dedup.embedding_client import generate_embedding
 from app.dedup.normalize import normalize_artist_and_title
 from app.dedup.repository import VERIFICATION_STATUS_VERIFIED
@@ -32,8 +32,7 @@ class IndexingResult(BaseModel):
 
 
 def claim_job() -> IndexingJob | None:
-    connection = get_connection()
-    try:
+    with core_db_client.connection() as connection:
         rows = connection.run("""
             WITH candidate AS (
                 SELECT song_id FROM song_embedding_queue
@@ -53,18 +52,15 @@ def claim_job() -> IndexingJob | None:
             FROM claimed JOIN songs ON songs.id = claimed.song_id
             WHERE songs.verification_status = :verified_status
         """, lease_seconds=LEASE_SECONDS, verified_status=VERIFICATION_STATUS_VERIFIED)
-        if not rows:
-            return None
-        (claimed_row,) = rows
-        song_id, generation, attempts, title, main_artists = claimed_row
-        return IndexingJob(song_id, generation, attempts, title, main_artists)
-    finally:
-        connection.close()
+    if not rows:
+        return None
+    (claimed_row,) = rows
+    song_id, generation, attempts, title, main_artists = claimed_row
+    return IndexingJob(song_id, generation, attempts, title, main_artists)
 
 
 def complete_job(job: IndexingJob, embedding: list[float]) -> bool:
-    connection = get_connection()
-    try:
+    with core_db_client.connection() as connection:
         # Song-first locking matches metadata updates and their queue triggers.
         connection.run("BEGIN")
         songs = connection.run("SELECT id FROM songs WHERE id = :song_id FOR UPDATE", song_id=job.song_id)
@@ -82,24 +78,16 @@ def complete_job(job: IndexingJob, embedding: list[float]) -> bool:
             """, song_id=job.song_id, embedding=Vector(embedding), verified_status=VERIFICATION_STATUS_VERIFIED)
         connection.run("COMMIT")
         return bool(rows)
-    except Exception:
-        connection.run("ROLLBACK")
-        raise
-    finally:
-        connection.close()
 
 
 def retry_job(job: IndexingJob) -> None:
     retry_seconds = min(RETRY_MAX_SECONDS, RETRY_BASE_SECONDS * 2 ** min(job.attempts, RETRY_MAX_EXPONENT))
-    connection = get_connection()
-    try:
+    with core_db_client.connection() as connection:
         connection.run("""
             UPDATE song_embedding_queue
             SET available_at = now() + :retry_seconds * interval '1 second'
             WHERE song_id = :song_id AND generation = :generation AND attempts = :attempts
         """, song_id=job.song_id, generation=job.generation, attempts=job.attempts, retry_seconds=retry_seconds)
-    finally:
-        connection.close()
 
 
 def index_next_song() -> IndexingResult:

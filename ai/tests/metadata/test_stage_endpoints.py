@@ -11,10 +11,12 @@ from app.config import settings
 from app.dedup.schemas import VerifiedSongMatch
 from app.main import app
 from app.metadata import service
+from app.metadata.candidates import DiscogsCandidate, MusicBrainzCandidate, WikidataCandidate
 from app.metadata.schemas import SubmissionPreCheckResult
 from app.metadata.sources import discogs, musicbrainz, pace_state, wikidata, wikipedia, youtube
 from app.metadata.sources.pace_state import STAGE_MUSICBRAINZ, PaceWaitTooLong, ReservedSlot
 from app.metadata.stages.router import MAXIMUM_STAGE_PACE_WAIT_SECONDS
+from app.metadata.stages.schemas import ReconcileStageRequest
 from app.observability.logging_config import JsonLineFormatter
 
 VIDEO_ID = "abcdefghijk"
@@ -350,10 +352,12 @@ def test_keyless_source_failures_carry_the_keyless_hint(client, mocker, path, so
 
 def test_a_structured_source_stage_returns_candidates_and_the_earliest_year(client, mocker):
     candidates = [
-        {"query": "track", "title": "Test Song", "date": "2001-03-01"},
-        {"query": "album", "title": "Test Album", "date": f"{LOCKED_YEAR}-11-01"},
+        {"query": "track", "title": "Test Song", "artist": "Test Artist", "date": "2001-03-01", "type": "Single", "score": 100},
+        {"query": "album", "title": "Test Album", "artist": "Test Artist", "date": f"{LOCKED_YEAR}-11-01", "type": "Album", "score": 98},
     ]
-    search_mock = mocker.patch.object(musicbrainz, "search_or_raise", return_value=candidates)
+    search_mock = mocker.patch.object(
+        musicbrainz, "search_or_raise", return_value=[MusicBrainzCandidate(**candidate) for candidate in candidates]
+    )
 
     response = client.post("/stages/musicbrainz", json=SOURCE_BODY, headers=_headers())
 
@@ -374,9 +378,25 @@ def test_a_structured_source_with_no_candidates_reports_a_null_earliest_year(cli
     assert body["earliestYear"] is None
 
 
+def test_the_discogs_stage_leaves_out_the_kind_of_a_loose_release(client, mocker):
+    candidates = [
+        {"query": "track", "title": "Test Song", "year": LOCKED_YEAR, "kind": "single"},
+        {"query": "track", "title": "Test Artist - Test Song", "year": LOCKED_YEAR},
+    ]
+    mocker.patch.object(
+        discogs, "search_or_raise", return_value=[DiscogsCandidate(**candidate) for candidate in candidates]
+    )
+
+    body = client.post("/stages/discogs", json=SOURCE_BODY, headers=_headers()).json()
+
+    assert body == {"candidates": candidates, "earliestYear": LOCKED_YEAR}
+
+
 def test_the_wikidata_stage_reports_the_track_sitelinks(client, mocker):
     candidates = [{"query": "track", "entity_id": "Q5", "description": "song", "date": f"+{LOCKED_YEAR}-00-00T00:00:00Z"}]
-    mocker.patch.object(wikidata, "search_or_raise", return_value=candidates)
+    mocker.patch.object(
+        wikidata, "search_or_raise", return_value=[WikidataCandidate(**candidate) for candidate in candidates]
+    )
     sitelinks_mock = mocker.patch.object(wikidata, "get_sitelinks_count", return_value=SITELINKS_COUNT)
 
     body = client.post("/stages/wikidata", json=SOURCE_BODY, headers=_headers()).json()
@@ -469,10 +489,12 @@ def test_reconcile_provider_failures_propagate_for_stages_but_remain_best_effort
     assert error["provider"] == provider
     assert error["providerHint"] == "API_KEY_PROVIDER"
     assert error["upstreamStatus"] == HTTP_UNAUTHORIZED
+    reconcile_request = ReconcileStageRequest.model_validate(body)
     result = service.run_reconciliation_stage(
-        body["title"], body["artists"], body["featuredArtists"], body["color"],
-        body["musicbrainzCandidates"], body["discogsCandidates"], body["wikidataCandidates"],
-        body["wikipediaCandidates"], body["sitelinksCount"],
+        reconcile_request.title, reconcile_request.artists, reconcile_request.featured_artists,
+        reconcile_request.color, reconcile_request.musicbrainz_candidates, reconcile_request.discogs_candidates,
+        reconcile_request.wikidata_candidates, reconcile_request.wikipedia_candidates,
+        reconcile_request.sitelinks_count,
     )
     assert result is not None
 
@@ -558,9 +580,9 @@ def test_a_retry_after_is_never_below_one_second(client, mocker):
 
 
 def test_an_over_cap_wait_inside_the_sitelinks_lookup_still_returns_429(client, mocker):
-    candidates = [{"query": "track", "entity_id": "Q5", "description": "song", "date": None}]
+    candidates = [WikidataCandidate(query="track", entity_id="Q5", description="song", date=None)]
     mocker.patch.object(wikidata, "search_or_raise", return_value=candidates)
-    mocker.patch.object(wikidata, "_get", side_effect=PaceWaitTooLong(OVER_CAP_WAIT_SECONDS, "WIKIDATA"))
+    mocker.patch.object(wikidata._wiki, "get", side_effect=PaceWaitTooLong(OVER_CAP_WAIT_SECONDS, "WIKIDATA"))
 
     response = client.post("/stages/wikidata", json=SOURCE_BODY, headers=_headers())
 

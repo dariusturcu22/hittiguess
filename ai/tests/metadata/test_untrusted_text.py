@@ -2,6 +2,7 @@ import re
 
 import pytest
 
+from app.metadata.candidates import DiscogsCandidate, WikipediaEntry
 from app.metadata.content_safety_prompts import build_precheck_prompt
 from app.metadata.prompts import build_four_sources_prompt, build_wikipedia_extraction_prompt
 from app.metadata.schemas import DEFAULT_SONG_COLOR, SubmissionPreCheckResult
@@ -31,7 +32,7 @@ def test_precheck_keeps_title_channel_and_description_inside_the_markers():
 
 
 def test_wikipedia_prompt_keeps_song_and_article_text_inside_the_markers():
-    entries = [{"query": "track", "page_title": "sample-page", "extract": "sample-extract"}]
+    entries = [WikipediaEntry(query="track", page_title="sample-page", extract="sample-extract")]
 
     prompt = build_wikipedia_extraction_prompt("sample-title", "sample-artist", entries)
 
@@ -41,7 +42,7 @@ def test_wikipedia_prompt_keeps_song_and_article_text_inside_the_markers():
 
 
 def test_reconciliation_prompt_keeps_song_and_source_text_inside_the_markers():
-    candidates = [{"query": "track", "title": "sample-candidate", "year": 1999}]
+    candidates = [DiscogsCandidate(query="track", title="sample-candidate", year=1999)]
 
     prompt = build_four_sources_prompt("sample-title", "sample-artist", [], candidates, [], 1999, "high")
 

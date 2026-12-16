@@ -8,6 +8,7 @@ from app.auth import INTERNAL_API_KEY_HEADER
 from app.config import settings
 from app.dedup.schemas import VerifiedSongMatch
 from app.main import app
+from app.metadata.candidates import DiscogsCandidate, MusicBrainzCandidate, WikidataCandidate, WikipediaEntry
 from app.metadata import service
 from app.metadata.schemas import LlmExtractionResult, MetadataResolveResponse, SubmissionPreCheckResult
 from app.metadata.sources import discogs, musicbrainz, wikidata, wikipedia, youtube
@@ -58,18 +59,20 @@ def _precheck(**overrides):
 
 
 def _musicbrainz_candidate(year):
-    return {"query": "track", "title": "Test Song", "artist": "Test Artist", "date": f"{year}-05-01", "type": "Single", "score": 100}
+    return MusicBrainzCandidate(
+        query="track", title="Test Song", artist="Test Artist", date=f"{year}-05-01", type="Single", score=100
+    )
 
 
 def _discogs_candidate(year):
-    return {"query": "track", "title": "Test Song", "year": year}
+    return DiscogsCandidate(query="track", title="Test Song", year=year)
 
 
 def _wikidata_candidate(year):
-    return {"query": "track", "entity_id": "Q1", "description": "song", "date": f"+{year}-00-00T00:00:00Z"}
+    return WikidataCandidate(query="track", entity_id="Q1", description="song", date=f"+{year}-00-00T00:00:00Z")
 
 
-WIKIPEDIA_ENTRIES = [{"query": "track", "page_title": "Test Song (song)", "extract": "Test Song is a 1999 single."}]
+WIKIPEDIA_ENTRIES = [WikipediaEntry(query="track", page_title="Test Song (song)", extract="Test Song is a 1999 single.")]
 
 
 def _extraction(year):

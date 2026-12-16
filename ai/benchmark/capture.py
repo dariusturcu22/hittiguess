@@ -51,11 +51,11 @@ def answer(source: str, title: str, artists: list[str]) -> object:
         entries = service.run_wikipedia_stage(title, artists)
         extraction = _run_wikipedia_extraction(title, " & ".join(artists), entries)
         return {
-            "pages": [entry.get("page_title") for entry in entries],
+            "pages": [entry.page_title for entry in entries],
             "year": extraction.release_year if extraction else None,
             "confidence": extraction.confidence if extraction else None,
         }
-    return service.run_structured_source_stage(source, title, artists).candidates
+    return [candidate.model_dump() for candidate in service.run_structured_source_stage(source, title, artists).candidates]
 
 
 def main() -> None:

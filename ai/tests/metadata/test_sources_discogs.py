@@ -10,6 +10,10 @@ from app.metadata.sources import discogs
 DISCOGS_FIXTURES = Path(__file__).parent / "fixtures" / "discogs"
 
 
+def _as_dicts(candidates):
+    return [candidate.model_dump() for candidate in candidates]
+
+
 def _release(title, year=None, master_id=None, artist=None, format_list=None):
     release = {"title": title}
     if year is not None:
@@ -37,7 +41,7 @@ def test_master_year_returns_none_when_absent():
 
 def test_masterless_release_years_returns_title_year_pairs():
     releases = [_release("Test Song", year="1998")]
-    assert discogs.masterless_release_years(releases) == [{"title": "Test Song", "year": 1998}]
+    assert _as_dicts(discogs.masterless_release_years(releases)) == [{"query": "track", "title": "Test Song", "year": 1998}]
 
 
 def test_masterless_release_years_excludes_releases_with_a_master():
@@ -87,11 +91,11 @@ def test_search_combines_track_and_album_candidates(mocker):
 
     candidates = discogs.search("Test Song", ["Test Artist"], album="Test Album")
 
-    track_candidates = [candidate for candidate in candidates if candidate["query"] == "track"]
-    album_candidates = [candidate for candidate in candidates if candidate["query"] == "album"]
-    assert {"query": "track", "title": "Test Song (Remix)", "year": 2015, "kind": "single"} in track_candidates
-    assert not any(candidate.get("title") == "Test Song (Bootleg)" for candidate in track_candidates)
-    assert album_candidates == [{"query": "album", "title": "Test Album", "year": 2003, "kind": "album"}]
+    track_candidates = [candidate for candidate in candidates if candidate.query == "track"]
+    album_candidates = [candidate for candidate in candidates if candidate.query == "album"]
+    assert {"query": "track", "title": "Test Song (Remix)", "year": 2015, "kind": "single"} in _as_dicts(track_candidates)
+    assert not any(candidate.title == "Test Song (Bootleg)" for candidate in track_candidates)
+    assert _as_dicts(album_candidates) == [{"query": "album", "title": "Test Album", "year": 2003, "kind": "album"}]
 
 
 @respx.mock
@@ -106,7 +110,7 @@ def test_search_keeps_masterless_candidates_only_when_no_master_exists(mocker):
 
     candidates = discogs.search("Niche Song", ["Test Artist"])
 
-    assert candidates == [{"query": "track", "title": "Test Artist - Niche Song", "year": 2005}]
+    assert _as_dicts(candidates) == [{"query": "track", "title": "Test Artist - Niche Song", "year": 2005}]
 
 
 @respx.mock
@@ -116,7 +120,7 @@ def test_search_skips_album_query_when_no_album_given(mocker):
 
     candidates = discogs.search("Test Song", ["Test Artist"])
 
-    assert all(candidate["query"] == "track" for candidate in candidates)
+    assert all(candidate.query == "track" for candidate in candidates)
 
 
 @respx.mock
@@ -162,8 +166,8 @@ def test_discogs_cheap_thrills_sia_drops_unrelated_artist_and_old_year(mocker):
 
     candidates = discogs.search("Cheap Thrills", ["Sia"])
     assert len(candidates) == 1
-    assert candidates[0]["year"] == 2016
-    assert not any(candidate["year"] == 1968 for candidate in candidates)
+    assert candidates[0].year == 2016
+    assert not any(candidate.year == 1968 for candidate in candidates)
 
 
 @respx.mock
@@ -186,8 +190,8 @@ def test_discogs_con_calma_drops_various_and_discards_masterless_candidates(mock
 
     candidates = discogs.search("Con Calma", ["Daddy Yankee", "Snow"])
     assert len(candidates) == 1
-    assert candidates[0]["year"] == 2019
-    assert not any("various" in str(candidate.get("title", "")).lower() for candidate in candidates)
+    assert candidates[0].year == 2019
+    assert not any("various" in str(candidate.title).lower() for candidate in candidates)
 
 
 def _rate_limit_headers(limit: int, remaining: int) -> dict[str, str]:
@@ -285,5 +289,5 @@ def test_an_album_takes_the_year_of_the_edition_that_contains_the_track(mocker):
 
     candidates = discogs.search("Beautiful Liar", ["Beyonce"])
 
-    assert candidates == [{"query": "track", "title": "B'Day", "year": 2007, "kind": "album"}]
+    assert _as_dicts(candidates) == [{"query": "track", "title": "B'Day", "year": 2007, "kind": "album"}]
     assert not master_route.called

@@ -1,12 +1,22 @@
 """Request and response schemas for the per-stage metadata pipeline endpoints."""
 
 from enum import StrEnum
-from typing import Any
+from typing import Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
+from app.metadata.candidates import (
+    DiscogsCandidate,
+    MusicBrainzCandidate,
+    SourceCandidate,
+    WikidataCandidate,
+    WikipediaEntry,
+)
 from app.metadata.schemas import MetadataResolveResponse, RejectionReason
+
+
+CandidateType = TypeVar("CandidateType", bound=SourceCandidate)
 
 
 class StageModel(BaseModel):
@@ -53,17 +63,17 @@ class SourceStageRequest(StageModel):
     youtube_id: str | None = None
 
 
-class StructuredSourceStageResponse(StageModel):
-    candidates: list[dict[str, Any]]
+class StructuredSourceStageResponse(StageModel, Generic[CandidateType]):
+    candidates: list[CandidateType]
     earliest_year: int | None
 
 
-class WikidataStageResponse(StructuredSourceStageResponse):
+class WikidataStageResponse(StructuredSourceStageResponse[WikidataCandidate]):
     sitelinks_count: int | None = None
 
 
 class WikipediaStageResponse(StageModel):
-    candidates: list[dict[str, Any]]
+    candidates: list[WikipediaEntry]
     earliest_year: int | None = None
 
 
@@ -73,10 +83,10 @@ class ReconcileStageRequest(StageModel):
     featured_artists: list[str] = []
     color: str
     video: VideoFacts
-    musicbrainz_candidates: list[dict[str, Any]] = []
-    discogs_candidates: list[dict[str, Any]] = []
-    wikidata_candidates: list[dict[str, Any]] = []
-    wikipedia_candidates: list[dict[str, Any]] = []
+    musicbrainz_candidates: list[MusicBrainzCandidate] = []
+    discogs_candidates: list[DiscogsCandidate] = []
+    wikidata_candidates: list[WikidataCandidate] = []
+    wikipedia_candidates: list[WikipediaEntry] = []
     sitelinks_count: int | None = None
     youtube_id: str | None = None
 

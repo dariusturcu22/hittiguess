@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+from app.dedup.database import PING_SQL, CoreDbClient
 from app.metadata.sources import pace_state, pacing
 from app.metadata.sources.pace_state import (
     CURRENT_WAIT_SQL,
@@ -43,6 +44,8 @@ class FakeConnection:
         self.closed = False
 
     def run(self, sql, **parameters):
+        if sql == PING_SQL:
+            return []
         self.statements.append((sql, parameters))
         if self.error is not None:
             raise self.error
@@ -68,11 +71,14 @@ class FakeClock:
 def _store(connection, clock=None):
     connections_opened: list[FakeConnection] = []
 
-    def connect():
+    def connect(timeout_seconds):
+        assert timeout_seconds == pace_state.DATABASE_TIMEOUT_SECONDS
         connections_opened.append(connection)
         return connection
 
-    store = PaceStateStore(connect=connect, clock=clock or FakeClock(), response_time_writer=SynchronousExecutor())
+    store_clock = clock or FakeClock()
+    client = CoreDbClient(connect=connect, clock=store_clock)
+    store = PaceStateStore(client=client, clock=store_clock, response_time_writer=SynchronousExecutor())
     return store, connections_opened
 
 

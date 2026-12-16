@@ -1,61 +1,26 @@
-import time
-from functools import lru_cache
-
-import httpx
-
 from app.config import settings
-from app.metadata.sources.http_retry import get_with_backoff
+from app.metadata.candidates import WikipediaEntry
+from app.metadata.sources.mediawiki import MediaWikiClient
 from app.metadata.sources.pace_state import STAGE_WIKIPEDIA
-from app.metadata.sources.pacing import PersistedRequestPacer
-from app.metadata.sources.mediawiki_auth import build_authenticated_client
-from app.metadata.sources.util import METADATA_SOURCE_USER_AGENT
 from app.observability.error_reporting import report_source_failure
 
 SOURCE_NAME = "wikipedia"
 API_URL = "https://en.wikipedia.org/w/api.php"
-REQUEST_TIMEOUT_SECONDS = 10.0
 SEARCH_RESULT_LIMIT = 5
 EXTRACT_CHARACTER_LIMIT = 4000  # Cap prompt size for long lead sections.
-
-# Bot passwords are issued per wiki; Wikidata credentials do not authenticate on Wikipedia.
-ANONYMOUS_LIMIT_PER_MINUTE = 10
-AUTHENTICATED_LIMIT_PER_MINUTE = 200
-RATE_LIMIT_TARGET_UTILIZATION = 0.67
 
 _SONG_DISAMBIGUATOR_KEYWORDS = ("song", "single")
 _ALBUM_DISAMBIGUATOR_KEYWORDS = ("album", "ep")
 
 
-@lru_cache(maxsize=1)
-def _client() -> httpx.Client | None:
-    return build_authenticated_client(API_URL, settings.wikipedia_bot_username, settings.wikipedia_bot_password)
-
-
-def _delay_seconds() -> float:
-    limit_per_minute = AUTHENTICATED_LIMIT_PER_MINUTE if _client() is not None else ANONYMOUS_LIMIT_PER_MINUTE
-    return 60 / (limit_per_minute * RATE_LIMIT_TARGET_UTILIZATION)
-
-
-_pacer = PersistedRequestPacer(STAGE_WIKIPEDIA)
-
-
-def _get(params: dict) -> dict:
-    _pacer.wait(_delay_seconds())
-    request_started_at = time.monotonic()
-    response = get_with_backoff(
-        API_URL,
-        params=params,
-        headers={"User-Agent": METADATA_SOURCE_USER_AGENT},
-        timeout=REQUEST_TIMEOUT_SECONDS,
-        client=_client(),
-    )
-    _pacer.record_response_time(time.monotonic() - request_started_at)
-    return response.json()
+_wiki = MediaWikiClient(
+    API_URL, STAGE_WIKIPEDIA, lambda: (settings.wikipedia_bot_username, settings.wikipedia_bot_password)
+)
 
 
 def search_page(title: str, artist: str) -> dict:
     """Search Wikipedia with title and artist to disambiguate matching pages."""
-    return _get(
+    return _wiki.get(
         {
             "action": "query",
             "list": "search",
@@ -99,7 +64,7 @@ def select_best_page(search_results: list[dict], title: str, artist: str, query_
 
 def get_lead_extract(page_title: str) -> str | None:
     """Fetch the plain-text lead section for a Wikipedia page, capped at EXTRACT_CHARACTER_LIMIT."""
-    data = _get(
+    data = _wiki.get(
         {
             "action": "query",
             "prop": "extracts",
@@ -117,7 +82,7 @@ def get_lead_extract(page_title: str) -> str | None:
     return None
 
 
-def _find_and_extract(query_title: str, artist: str, query_label: str) -> dict | None:
+def _find_and_extract(query_title: str, artist: str, query_label: str) -> WikipediaEntry | None:
     search_results = search_page(query_title, artist).get("query", {}).get("search", [])
     selected = select_best_page(search_results, query_title, artist, query_type=query_label)
     if selected is None:
@@ -125,10 +90,10 @@ def _find_and_extract(query_title: str, artist: str, query_label: str) -> dict |
     extract = get_lead_extract(selected["title"])
     if extract is None:
         return None
-    return {"query": query_label, "page_title": selected["title"], "extract": extract}
+    return WikipediaEntry(query=query_label, page_title=selected["title"], extract=extract)
 
 
-def search_or_raise(title: str, artist: str, album: str | None = None) -> list[dict]:
+def search_or_raise(title: str, artist: str, album: str | None = None) -> list[WikipediaEntry]:
     """Fetch lead-section prose for the track and optional parent album; raises on request error."""
     entries = []
 
@@ -144,7 +109,7 @@ def search_or_raise(title: str, artist: str, album: str | None = None) -> list[d
     return entries
 
 
-def search(title: str, artist: str, album: str | None = None) -> list[dict]:
+def search(title: str, artist: str, album: str | None = None) -> list[WikipediaEntry]:
     """Run search_or_raise, reporting failures and returning an empty list instead of raising."""
     try:
         return search_or_raise(title, artist, album)

@@ -46,6 +46,9 @@ CREATE_SCHEMA_STATEMENTS = (
         song_id BIGINT NOT NULL REFERENCES songs (id)
     )
     """,
+    # The indexes core's V8 and V61 migrations create, which the duplicate search relies on.
+    "CREATE INDEX songs_embedding_hnsw_idx ON songs USING hnsw (embedding vector_cosine_ops)",
+    "CREATE INDEX song_artists_song_id_idx ON song_artists (song_id)",
 )
 
 

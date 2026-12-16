@@ -1,17 +1,13 @@
 """Shared external-source pacing and cooldown state stored in the stage_pace table."""
 
 import logging
-import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import Executor, ThreadPoolExecutor
 from datetime import datetime
 from typing import NamedTuple
 
-import pg8000.native
-
-from app.config import settings
-from app.dedup.database import _parse_database_url
+from app.dedup.database import UNAVAILABLE_RETRY_SECONDS, CoreDbClient, CoreDbUnavailable, core_db_client
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +18,6 @@ STAGE_WIKIDATA = "WIKIDATA"
 STAGE_WIKIPEDIA = "WIKIPEDIA"
 
 DATABASE_TIMEOUT_SECONDS = 2.0
-UNAVAILABLE_RETRY_SECONDS = 30.0
 # Weight of the newest sample in the response-time moving average.
 RESPONSE_TIME_SMOOTHING_WEIGHT = 0.2
 MILLISECONDS_PER_SECOND = 1000
@@ -93,28 +88,22 @@ class ReservedSlot(NamedTuple):
     wait_seconds: float
 
 
-def _connect() -> pg8000.native.Connection:
-    return pg8000.native.Connection(**_parse_database_url(settings.database_url), timeout=DATABASE_TIMEOUT_SECONDS)
-
-
 def _milliseconds(seconds: float) -> int:
     return round(seconds * MILLISECONDS_PER_SECOND)
 
 
 class PaceStateStore:
-    """Reads and writes stage_pace rows over one reused connection. Slot reservation
+    """Reads and writes stage_pace rows over the shared connection pool. Slot reservation
     is a single UPDATE, so concurrent callers in any process each get their own slot."""
 
     def __init__(
         self,
-        connect: Callable[[], object] = _connect,
+        client: CoreDbClient = core_db_client,
         clock: Callable[[], float] = time.monotonic,
         response_time_writer: Executor | None = None,
     ) -> None:
-        self._connect = connect
+        self._client = client
         self._clock = clock
-        self._lock = threading.Lock()
-        self._connection = None
         self._unavailable_until: float | None = None
         self._response_time_writer = response_time_writer or ThreadPoolExecutor(
             max_workers=RESPONSE_TIME_WRITER_THREADS, thread_name_prefix="stage-pace"
@@ -161,32 +150,22 @@ class PaceStateStore:
     def _mark_unavailable(self) -> None:
         self._unavailable_until = self._clock() + UNAVAILABLE_RETRY_SECONDS
 
-    def _close_connection(self) -> None:
-        connection, self._connection = self._connection, None
-        if connection is None:
-            return
-        try:
-            connection.close()
-        except Exception:
-            pass
-
     def _run(self, sql: str, **parameters) -> list:
-        with self._lock:
-            if self._unavailable_until is not None and self._clock() < self._unavailable_until:
-                raise PaceStoreUnavailable()
-            try:
-                if self._connection is None:
-                    self._connection = self._connect()
-                return self._connection.run(sql, **parameters)
-            except Exception as database_error:
-                self._close_connection()
-                self._mark_unavailable()
-                logger.warning(
-                    "Stage pace state is unavailable, pacing in memory for %s seconds: %s",
-                    UNAVAILABLE_RETRY_SECONDS,
-                    type(database_error).__name__,
-                )
-                raise PaceStoreUnavailable() from database_error
+        if self._unavailable_until is not None and self._clock() < self._unavailable_until:
+            raise PaceStoreUnavailable()
+        try:
+            with self._client.connection(DATABASE_TIMEOUT_SECONDS) as connection:
+                return connection.run(sql, **parameters)
+        except CoreDbUnavailable as database_unavailable:
+            raise PaceStoreUnavailable() from database_unavailable
+        except Exception as database_error:
+            self._mark_unavailable()
+            logger.warning(
+                "Stage pace state is unavailable, pacing in memory for %s seconds: %s",
+                UNAVAILABLE_RETRY_SECONDS,
+                type(database_error).__name__,
+            )
+            raise PaceStoreUnavailable() from database_error
 
 
 # Every pacer in the process shares this store; None paces everything in memory.

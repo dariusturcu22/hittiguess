@@ -3,6 +3,7 @@ from email.utils import format_datetime
 
 import httpx
 import pytest
+import respx
 
 from app.metadata.sources import http_retry
 from app.metadata.sources.http_retry import MAX_RETRY_AFTER_SECONDS, get_with_backoff, parse_retry_after_seconds
@@ -63,7 +64,7 @@ def test_parse_caps_huge_values():
 def test_http_date_retry_after_backs_off_instead_of_raising(mocker, sleep):
     throttled = _response(429, {"Retry-After": _http_date_in_future()})
     success = _response(200)
-    mocker.patch.object(http_retry.httpx, "get", side_effect=[throttled, success])
+    mocker.patch.object(http_retry.shared_http_client(), "get", side_effect=[throttled, success])
 
     result = get_with_backoff(URL, timeout=1, base_delay_seconds=BASE_DELAY_SECONDS)
 
@@ -74,7 +75,7 @@ def test_http_date_retry_after_backs_off_instead_of_raising(mocker, sleep):
 
 def test_unparseable_retry_after_falls_back_to_backoff(mocker, sleep):
     throttled = _response(503, {"Retry-After": "later"})
-    mocker.patch.object(http_retry.httpx, "get", side_effect=[throttled, _response(200)])
+    mocker.patch.object(http_retry.shared_http_client(), "get", side_effect=[throttled, _response(200)])
 
     get_with_backoff(URL, timeout=1, base_delay_seconds=BASE_DELAY_SECONDS)
 
@@ -83,7 +84,7 @@ def test_unparseable_retry_after_falls_back_to_backoff(mocker, sleep):
 
 def test_huge_retry_after_is_capped(mocker, sleep):
     throttled = _response(429, {"Retry-After": str(HUGE_RETRY_AFTER_SECONDS)})
-    mocker.patch.object(http_retry.httpx, "get", side_effect=[throttled, _response(200)])
+    mocker.patch.object(http_retry.shared_http_client(), "get", side_effect=[throttled, _response(200)])
 
     get_with_backoff(URL, timeout=1, base_delay_seconds=BASE_DELAY_SECONDS)
 
@@ -92,7 +93,7 @@ def test_huge_retry_after_is_capped(mocker, sleep):
 
 def test_no_sleep_after_the_final_attempt(mocker, sleep):
     max_retries = 3
-    mocker.patch.object(http_retry.httpx, "get", side_effect=[_response(429)] * max_retries)
+    mocker.patch.object(http_retry.shared_http_client(), "get", side_effect=[_response(429)] * max_retries)
 
     with pytest.raises(httpx.HTTPStatusError):
         get_with_backoff(URL, timeout=1, max_retries=max_retries, base_delay_seconds=BASE_DELAY_SECONDS)
@@ -102,7 +103,7 @@ def test_no_sleep_after_the_final_attempt(mocker, sleep):
 
 def test_no_sleep_after_the_final_transport_error(mocker, sleep):
     max_retries = 2
-    mocker.patch.object(http_retry.httpx, "get", side_effect=httpx.ConnectError("down"))
+    mocker.patch.object(http_retry.shared_http_client(), "get", side_effect=httpx.ConnectError("down"))
 
     with pytest.raises(httpx.ConnectError):
         get_with_backoff(URL, timeout=1, max_retries=max_retries, base_delay_seconds=BASE_DELAY_SECONDS)
@@ -111,7 +112,7 @@ def test_no_sleep_after_the_final_transport_error(mocker, sleep):
 
 
 def test_final_http_error_wins_over_earlier_transport_error(mocker, sleep):
-    mocker.patch.object(http_retry.httpx, "get", side_effect=[httpx.ConnectError("down"), _response(429)])
+    mocker.patch.object(http_retry.shared_http_client(), "get", side_effect=[httpx.ConnectError("down"), _response(429)])
 
     with pytest.raises(httpx.HTTPStatusError) as raised:
         get_with_backoff(URL, timeout=1, max_retries=2, base_delay_seconds=BASE_DELAY_SECONDS)
@@ -121,7 +122,7 @@ def test_final_http_error_wins_over_earlier_transport_error(mocker, sleep):
 
 def test_final_transport_error_wins_over_earlier_http_error(mocker, sleep):
     final_error = httpx.ReadTimeout("slow")
-    mocker.patch.object(http_retry.httpx, "get", side_effect=[_response(429), final_error])
+    mocker.patch.object(http_retry.shared_http_client(), "get", side_effect=[_response(429), final_error])
 
     with pytest.raises(httpx.ReadTimeout) as raised:
         get_with_backoff(URL, timeout=1, max_retries=2, base_delay_seconds=BASE_DELAY_SECONDS)
@@ -131,8 +132,21 @@ def test_final_transport_error_wins_over_earlier_http_error(mocker, sleep):
 
 def test_on_retry_called_for_each_failure(mocker, sleep):
     on_retry = mocker.Mock()
-    mocker.patch.object(http_retry.httpx, "get", side_effect=[_response(429), _response(200)])
+    mocker.patch.object(http_retry.shared_http_client(), "get", side_effect=[_response(429), _response(200)])
 
     get_with_backoff(URL, timeout=1, base_delay_seconds=BASE_DELAY_SECONDS, on_retry=on_retry)
 
     on_retry.assert_called_once()
+
+
+@respx.mock
+def test_calls_without_their_own_client_share_one_that_keeps_no_cookies():
+    route = respx.get(URL).mock(return_value=httpx.Response(200, headers={"Set-Cookie": "session=abc; Path=/"}))
+    shared_client = http_retry.shared_http_client()
+
+    get_with_backoff(URL, timeout=1)
+    get_with_backoff(URL, timeout=1)
+
+    assert http_retry.shared_http_client() is shared_client
+    assert not shared_client.cookies
+    assert "cookie" not in route.calls.last.request.headers
