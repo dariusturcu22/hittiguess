@@ -112,6 +112,22 @@ npm run e2e
 
 The suite targets `http://localhost:3000` by default and logs in with the seeded test accounts above.
 
+### Route screenshot check
+
+This check needs only the frontend server. It answers every API request with fixtures, so the backend and the databases can stay off. Run `npm run dev` in one terminal, then run this from `frontend/`:
+
+```
+npm run e2e:routes
+```
+
+It opens every route at 390, 768 and 1440 px in the light and dark themes. A case fails when the document or a horizontal scroll container is wider than its box, or when text, an image or a control is cut off. Screenshots go to `frontend/test-results/`, which git ignores. The next Playwright run clears that folder.
+
+- `e2e/support/route-catalog.ts` lists the routes. A test fails when a `page.tsx` under `frontend/app` has no entry.
+- `e2e/support/route-api-mock.ts` holds the fixtures. A case fails when a screen calls an API path that has none.
+- `e2e/support/route-expected-overflows.ts` lists the route, width and theme cases that still overflow. A listed case that stops overflowing fails the run, so remove its entry in the same pull request.
+
+The fixtures point at `NEXT_PUBLIC_API_URL` from the shell, or `http://localhost:8080`. If `.env.local` uses another API address, set the same value in the shell. CI does not run Playwright.
+
 ## Local-network playtest
 
 To let other devices on the same network play against your machine:
