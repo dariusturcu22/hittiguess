@@ -8,4 +8,6 @@
 export interface RecheckSongsRequest {
   songIds?: number[];
   all?: boolean;
+  months?: string[];
+  excludedSongIds?: number[];
 }

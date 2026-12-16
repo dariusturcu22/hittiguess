@@ -228,7 +228,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const { data: playlist, isLoading: isPlaylistLoading } = useGetPlaylist(playlistId);
+  const { data: playlist, isLoading: isPlaylistLoading } = useGetPlaylist(playlistId, { includeSongs: false });
   const { data: members } = useGetMembers(playlistId);
   const updatePlaylist = useUpdatePlaylist();
   const publishMutation = usePublishPlaylist();
@@ -388,7 +388,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
             <div className="group relative w-[120px] h-[120px] sm:w-[158px] sm:h-[158px] shrink-0">
               <PlaylistCoverMosaic
                 key={coverVersion}
-                previewYoutubeIds={(playlist?.songs ?? []).map((song) => song.youtubeId)}
+                previewYoutubeIds={playlist?.previewYoutubeIds ?? []}
                 customCoverUrl={customCoverUrl}
                 className="w-full h-full"
               />

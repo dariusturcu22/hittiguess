@@ -75,6 +75,7 @@ import { countImportItems } from "@/lib/playlist-import-job";
 import { formatPlaylistCreation, formatSongDuration } from "@/lib/playlist-metadata";
 import { PhantomEmptyState } from "@/components/phantom-empty-state";
 import { pluralize } from "@/lib/pluralize";
+import { usePlaylistSongs } from "@/hooks/use-playlist-songs";
 
 const ACTIVE_IMPORT_REFRESH_MILLISECONDS = 5_000;
 const GROUP_LOCKED_STATUS = "LOCKED";
@@ -130,9 +131,8 @@ export default function PlaylistContent({
   const queryClient = useQueryClient();
   const router = useRouter();
 
-  const { data: playlist, isLoading } = useGetPlaylist(playlistId);
+  const { data: playlist, isLoading } = useGetPlaylist(playlistId, { includeSongs: false });
   const activeMembershipQuery = useGetActiveMembership({ query: { retry: false } });
-  const songs = React.useMemo(() => playlist?.songs ?? [], [playlist?.songs]);
   const activeImportQuery = useActiveImport(playlistId, {
     query: { retry: false, refetchInterval: ACTIVE_IMPORT_REFRESH_MILLISECONDS },
   });
@@ -168,6 +168,8 @@ export default function PlaylistContent({
   const isCurrentGroupInGame = currentGroup?.status === GROUP_LOCKED_STATUS;
 
   const [searchQuery, setSearchQuery] = React.useState("");
+  const songsQuery = usePlaylistSongs(playlistId, searchQuery);
+  const songs = songsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const [linkCopied, setLinkCopied] = React.useState(false);
   const [codeCopied, setCodeCopied] = React.useState(false);
   const [isExportOpen, setIsExportOpen] = React.useState(false);
@@ -182,7 +184,7 @@ export default function PlaylistContent({
       : "Single file (auto duplex)";
 
   function openExportDialog() {
-    if (songs.length === 0) {
+    if ((playlist?.songCount ?? 0) === 0) {
       toast.error("Can't export an empty playlist");
       return;
     }
@@ -287,27 +289,16 @@ export default function PlaylistContent({
     );
   }
 
-  const needsReviewCount = songs.filter(needsUserAttention).length;
-
-  const visibleSongs = songs.filter((song) => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return true;
-    return (
-      song.title.toLowerCase().includes(query) ||
-      song.artists.some((artist) =>
-        artist.name?.toLowerCase().includes(query),
-      )
-    );
-  });
-
   const owner = playlist.members.find((member) => member.owner);
+  const hasSongs = playlist.songCount > 0;
+  const needsReviewCount = playlist.needsReviewCount ?? 0;
 
   return (
     <div className="flex min-h-full flex-col p-3 sm:p-6 md:p-11">
       <div className="mb-5 sm:mb-9 flex flex-col gap-3 sm:gap-7 md:flex-row md:items-start md:justify-between">
         <div className="flex flex-col gap-3 sm:gap-7 md:flex-row">
           <PlaylistCoverMosaic
-            previewYoutubeIds={(playlist.songs ?? []).map((song) => song.youtubeId)}
+            previewYoutubeIds={playlist.previewYoutubeIds ?? []}
             className="w-[120px] sm:w-[180px] shrink-0"
           />
 
@@ -405,7 +396,7 @@ export default function PlaylistContent({
                   <AlertDialogHeader>
                     <AlertDialogTitle>Export cards</AlertDialogTitle>
                     <AlertDialogDescription>
-                      {pluralize(songs.length, "song")} · {exportContentLabel} · {exportPaperSize}
+                      {pluralize(playlist.songCount, "song")} · {exportContentLabel} · {exportPaperSize}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <div className="flex flex-wrap items-center gap-4">
@@ -577,7 +568,7 @@ export default function PlaylistContent({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="font-display text-base">Songs</div>
         <div className="flex flex-wrap items-center gap-2.5">
-          {songs.length > 0 ? (
+          {hasSongs ? (
             <div className="relative w-full sm:w-auto">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -621,9 +612,7 @@ export default function PlaylistContent({
             </div>
           </div>
           <Link
-            href={`/playlists/${playlistId}/songs/${
-              songs.find(needsUserAttention)?.id ?? ""
-            }`}
+            href={`/playlists/${playlistId}/songs/${playlist.firstNeedsReviewSongId ?? ""}`}
             className="flex shrink-0 items-center gap-1 font-semibold text-[12px] text-warning whitespace-nowrap"
           >
             Review now
@@ -650,28 +639,53 @@ export default function PlaylistContent({
 
       <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border-[3px] border-border-strong bg-card shadow-lg">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-          {visibleSongs.length === 0 && songs.length === 0 && (
+          {!hasSongs ? (
             <div className="flex flex-1 items-center justify-center p-8">
               <PhantomEmptyState
                 title="No songs yet"
                 message="Add songs to start building this playlist."
               />
             </div>
-          )}
-          {visibleSongs.length === 0 && songs.length > 0 && (
+          ) : songsQuery.isPending ? (
+            <p role="status" className="p-8 text-center text-sm text-muted-foreground">
+              Loading songs...
+            </p>
+          ) : songsQuery.isError && !songsQuery.data ? (
+            <div role="alert" className="flex flex-col items-center gap-3 p-8 text-center">
+              <p className="text-sm text-muted-foreground">Couldn&apos;t load the songs.</p>
+              <Button size="sm" variant="outline" onClick={() => void songsQuery.refetch()}>
+                Try again
+              </Button>
+            </div>
+          ) : songs.length === 0 ? (
             <p className="p-8 text-center text-sm text-muted-foreground">
               No songs match your search.
             </p>
+          ) : (
+            <>
+              {songs.map((song, index) => (
+                <SongRow
+                  key={song.id}
+                  song={song}
+                  index={index + 1}
+                  playlistId={playlistId}
+                  onDelete={handleDeleteSong}
+                />
+              ))}
+              {songsQuery.hasNextPage ? (
+                <div className="flex justify-center border-t-2 border-background p-3">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={songsQuery.isFetchingNextPage}
+                    onClick={() => void songsQuery.fetchNextPage()}
+                  >
+                    {songsQuery.isFetchingNextPage ? "Loading..." : "Load more songs"}
+                  </Button>
+                </div>
+              ) : null}
+            </>
           )}
-          {visibleSongs.map((song, index) => (
-            <SongRow
-              key={song.id}
-              song={song}
-              index={index + 1}
-              playlistId={playlistId}
-              onDelete={handleDeleteSong}
-            />
-          ))}
         </div>
       </div>
     </div>

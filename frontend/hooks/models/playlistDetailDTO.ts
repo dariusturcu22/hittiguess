@@ -15,6 +15,9 @@ export interface PlaylistDetailDTO {
   inviteCode?: string;
   songCount: number;
   songs?: SongDTO[];
+  previewYoutubeIds: string[];
+  needsReviewCount: number;
+  firstNeedsReviewSongId?: number;
   ownerId: number;
   members: PlaylistMemberDTO[];
   isPublic?: boolean;
