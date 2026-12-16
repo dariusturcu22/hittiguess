@@ -1,0 +1,126 @@
+"use client";
+
+import React from "react";
+
+import { useAuditLog } from "@/hooks/generated/admin-audit-log/admin-audit-log";
+import type { AdminAuditLogDTO } from "@/hooks/models/adminAuditLogDTO";
+import { Skeleton } from "@/components/shadcn/skeleton";
+
+import {
+  presentAuditAction,
+  presentAuditTarget,
+  presentAuditTime,
+} from "./audit-log-presentation";
+
+const PAGE_SIZE = 50;
+
+function AuditRow({ entry }: { entry: AdminAuditLogDTO }) {
+  const target = presentAuditTarget(entry.targetType, entry.targetId);
+  return (
+    <tr className="border-b border-secondary last:border-b-0">
+      <td className="px-4 py-3 align-top text-[13px] text-card-foreground whitespace-nowrap tabular-nums">
+        {presentAuditTime(entry.createdAt)}
+      </td>
+      <td className="px-4 py-3 align-top text-[13px] font-semibold text-card-foreground">
+        {entry.actorUsername}
+      </td>
+      <td className="px-4 py-3 align-top text-[13px] text-card-foreground">
+        {presentAuditAction(entry.action)}
+      </td>
+      <td className="px-4 py-3 align-top text-[13px] text-muted-foreground break-words">
+        {target || "\u2014"}
+        {entry.detail ? <span className="block text-xs">{entry.detail}</span> : null}
+      </td>
+    </tr>
+  );
+}
+
+export default function AuditLogPage() {
+  const [page, setPage] = React.useState(0);
+  const { data, isLoading, isError } = useAuditLog({ page, size: PAGE_SIZE });
+
+  const items = data?.items ?? [];
+  const totalPages = data?.totalPages ?? 0;
+  const totalElements = data?.totalElements ?? 0;
+
+  return (
+    <div className="@container relative flex h-full min-w-0 flex-1 flex-col box-border overflow-y-auto overflow-x-hidden scrollbar-thin-visible bg-dotted px-14 pt-11 pb-10 max-xl:px-4 sm:max-xl:px-8 short:pt-8 short:pb-7">
+      <div className="flex flex-wrap items-center gap-[10px] mb-1">
+        <h1 className="font-display text-2xl text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)] sm:text-3xl">
+          Admin audit log
+        </h1>
+        <span className="inline-flex items-center gap-[5px] bg-destructive/15 text-destructive font-display text-[10px] px-[11px] py-[5px] rounded-full">
+          ADMIN
+        </span>
+      </div>
+      <p className="text-[13px] text-muted-foreground mb-6">
+        Every admin write action, newest first. The log is append-only.
+      </p>
+
+      {isLoading ? (
+        <div className="flex flex-col gap-3" data-testid="audit-log-skeleton">
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+        </div>
+      ) : isError ? (
+        <div className="text-destructive">Failed to load the audit log.</div>
+      ) : items.length === 0 ? (
+        <div className="text-muted-foreground">
+          No admin actions are recorded yet.
+        </div>
+      ) : (
+        <div className="bg-card border-[3px] border-border-strong rounded-xl shadow-lg box-border overflow-x-auto">
+          <table className="w-full border-collapse text-left">
+            <caption className="sr-only">Recorded admin write actions, newest first</caption>
+            <thead>
+              <tr className="border-b-2 border-background">
+                <th scope="col" className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.5px] text-muted-foreground">
+                  Time
+                </th>
+                <th scope="col" className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.5px] text-muted-foreground">
+                  Admin
+                </th>
+                <th scope="col" className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.5px] text-muted-foreground">
+                  Action
+                </th>
+                <th scope="col" className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.5px] text-muted-foreground">
+                  Target
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((entry) => (
+                <AuditRow key={entry.id} entry={entry} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {totalPages > 1 ? (
+        <div className="mt-6 flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setPage((current) => Math.max(0, current - 1))}
+            disabled={page <= 0}
+            className="font-sans font-semibold text-[13px] text-muted-foreground border-2 border-secondary rounded-full px-5 py-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            Previous
+          </button>
+          <span className="text-[13px] text-muted-foreground tabular-nums">
+            Page {page + 1} of {totalPages} &middot; {totalElements} total
+          </span>
+          <button
+            type="button"
+            onClick={() => setPage((current) => Math.min(totalPages - 1, current + 1))}
+            disabled={page >= totalPages - 1}
+            className="font-sans font-semibold text-[13px] text-muted-foreground border-2 border-secondary rounded-full px-5 py-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            Next
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

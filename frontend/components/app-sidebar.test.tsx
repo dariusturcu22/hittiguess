@@ -282,6 +282,7 @@ describe("AppSidebar admin group", () => {
     expect(screen.queryByLabelText("Admin: Backfill queue")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Admin: Song catalog")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Admin: Reports")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Admin: Audit log")).not.toBeInTheDocument();
   });
 
   it("hides the admin group while the account is unknown", () => {
@@ -299,6 +300,7 @@ describe("AppSidebar admin group", () => {
     expect(screen.getByLabelText("Admin: Backfill queue")).toHaveAttribute("href", "/admin/backfill-queue");
     expect(screen.getByLabelText("Admin: Song catalog")).toHaveAttribute("href", "/admin/songs");
     expect(screen.getByLabelText("Admin: Reports")).toHaveAttribute("href", "/admin/reports");
+    expect(screen.getByLabelText("Admin: Audit log")).toHaveAttribute("href", "/admin/audit");
     expect(screen.getByTitle("Admin: Reports")).toBeInTheDocument();
   });
 
@@ -340,6 +342,7 @@ describe("AppSidebar admin group", () => {
       "Admin: Backfill queue",
       "Admin: Song catalog",
       "Admin: Reports",
+      "Admin: Audit log",
     ]);
   });
 
