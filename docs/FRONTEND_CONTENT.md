@@ -101,7 +101,7 @@ Data (on a normal session end): the main card-count ranking (winner and placemen
 
 ## Admin views
 
-The dashboard, backfill queue, song catalog, and report routes require the `ADMIN` role. Their rail entries share the admin accent color. The backfill queue is at `/admin/backfill-queue`.
+The dashboard, backfill queue, song catalog, report, and audit log routes require the `ADMIN` role and two-factor authentication. An admin without two-factor sees a prompt that links to `/settings` in place of the page. Their rail entries share the admin accent color. The backfill queue is at `/admin/backfill-queue`.
 
 ### Backfill queue (`/admin/backfill-queue`)
 
@@ -134,6 +134,10 @@ Lists songs by the month they were last checked, newest first. Only the newest m
 ### Report review queue
 
 Lists every reviewable card ranked by the five-tier priority order in `SYSTEM_REFERENCE.md` (converging reports first, then non-converging, then confirmed-but-unreported, then unconfirmed; `VERIFIED` cards with no report never appear). Each row exposes the signals behind its rank: report count, convergence and target year, and confirmation count, rather than a single opaque score. Admins resolve a report manually by setting the correct year and `verificationStatus`; nothing here auto-applies a suggested year.
+
+### Audit log (`/admin/audit`)
+
+Lists every admin write action, newest first, 50 per page. Each row shows the time, the admin, the action, and the target with its optional detail. A row without a target shows `None`. The log is read-only. Loading, empty, and error states are explicit.
 
 ## Retained history
 

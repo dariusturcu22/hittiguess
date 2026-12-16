@@ -31,8 +31,9 @@ public class AdminCatalogSeedingController {
     @PostMapping("/enqueue")
     public ResponseEntity<EnqueueResultDTO> enqueue(@Valid @RequestBody AdminCatalogSeedingRequest request) {
         adminAccessGuard.requireAdmin();
+        EnqueueResultDTO result = catalogSeedingService.enqueue(request);
         auditService.record(AdminAuditAction.CATALOG_SEEDING_ENQUEUE);
-        return ResponseEntity.ok(catalogSeedingService.enqueue(request));
+        return ResponseEntity.ok(result);
     }
 
 }

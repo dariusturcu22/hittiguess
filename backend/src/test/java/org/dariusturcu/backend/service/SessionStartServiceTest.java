@@ -136,34 +136,34 @@ class SessionStartServiceTest {
             assertThat(player.getTotalArtistsGuessed()).isZero();
             assertThat(player.getTotalTitlesGuessed()).isZero();
         });
-        assertThat(session.getPlayers().get(0).getUser().getId()).isEqualTo(ADMIN_USER_ID);
-        assertThat(session.getPlayers().get(0).getAudioStatus()).isEqualTo(AudioCheckStatus.OK);
-        assertThat(session.getPlayers().get(0).getAudioCaptureId()).isEqualTo("capture-admin");
-        assertThat(session.getPlayers().get(1).getAudioStatus()).isNull();
+        assertThat(session.getPlayers().getFirst().getUser().getId()).isEqualTo(ADMIN_USER_ID);
+        assertThat(session.getPlayers().getFirst().getAudioStatus()).isEqualTo(AudioCheckStatus.OK);
+        assertThat(session.getPlayers().getFirst().getAudioCaptureId()).isEqualTo("capture-admin");
+        assertThat(session.getPlayers().getLast().getAudioStatus()).isNull();
         assertThat(session.getSongQueue()).hasSize(2);
         assertThat(group.getStagedSongIds()).isEmpty();
         verify(groupRepository).save(group);
-        verify(gameSessionRoundEngine).createRound(eq(session), eq(session.getPlayers().get(0)),
-                eq(session.getPlayers().get(1)));
+        verify(gameSessionRoundEngine).createRound(eq(session), eq(session.getPlayers().getFirst()),
+                eq(session.getPlayers().getLast()));
     }
 
     @Test
     void aFixedDjGroupExcludesTheDjFromTheFirstActiveTurn() {
         Group group = group(DjMode.FIXED, List.of(101L, 102L, 103L, 104L));
-        group.setFixedDjMemberId(group.getMembers().get(1).getId());
+        group.setFixedDjMemberId(group.getMembers().getLast().getId());
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
         GameSession session = service.startSession(GROUP_ID);
 
-        Player fixedDj = session.getPlayers().get(1);
+        Player fixedDj = session.getPlayers().getLast();
         assertThat(session.getFixedDjPlayerId()).isEqualTo(fixedDj.getId());
-        verify(gameSessionRoundEngine).createRound(eq(session), eq(session.getPlayers().get(0)), eq(fixedDj));
+        verify(gameSessionRoundEngine).createRound(eq(session), eq(session.getPlayers().getFirst()), eq(fixedDj));
     }
 
     @Test
     void aStartRefusesFewerThanTwoConnectedMembersOrTooSmallAPool() {
         Group lonelyGroup = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L));
-        lonelyGroup.getMembers().get(1).setConnected(false);
+        lonelyGroup.getMembers().getLast().setConnected(false);
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(lonelyGroup));
 
         assertThatThrownBy(() -> service.startSession(GROUP_ID)).isInstanceOf(ConflictException.class);
@@ -182,7 +182,7 @@ class SessionStartServiceTest {
         songs(201L, 202L, 203L, 204L).forEach(playlist::addSong);
         group.getPlaylists().add(playlist);
         group.setStatus(GroupStatus.OPEN);
-        authenticateAs(group.getMembers().get(0).getUser());
+        authenticateAs(group.getMembers().getFirst().getUser());
         when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
         GroupDetailDTO detail = mock(GroupDetailDTO.class);
         when(groupSessionStateService.beginAudioCheck(GROUP_ID)).thenReturn(detail);
@@ -197,7 +197,7 @@ class SessionStartServiceTest {
     @Test
     void beginAudioCheckRefusesANonAdmin() {
         Group group = group(DjMode.ROTATING, List.of());
-        authenticateAs(group.getMembers().get(1).getUser());
+        authenticateAs(group.getMembers().getLast().getUser());
         when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
 
         assertThatThrownBy(() -> service.beginAudioCheck(GROUP_ID))
@@ -208,14 +208,14 @@ class SessionStartServiceTest {
     @Test
     void aDifficultySetPreviewReportsOnlySongIdentityAndNeedsATierAndEnoughSongs() {
         Group group = group(DjMode.ROTATING, List.of());
-        authenticateAs(group.getMembers().get(0).getUser());
+        authenticateAs(group.getMembers().getFirst().getUser());
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
         assertThatThrownBy(() -> service.generateDifficultySet(GROUP_ID,
                 new GenerateDifficultySetRequest(null, 2)))
                 .isInstanceOf(ResponseStatusException.class);
 
-        Song song = songs(301L).get(0);
+        Song song = songs(301L).getFirst();
         SongArtist artist = new SongArtist();
         artist.setName("Main Artist");
         artist.setDisplayOrder(0);
@@ -241,7 +241,7 @@ class SessionStartServiceTest {
     void startSessionWithSongsValidatesTheRequestStagesTheIdsAndStartsTheAudioCheck() {
         Group group = group(DjMode.ROTATING, List.of());
         group.setDifficultyTier(DifficultyTier.HARD);
-        authenticateAs(group.getMembers().get(0).getUser());
+        authenticateAs(group.getMembers().getFirst().getUser());
         when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
         songs(301L, 302L, 303L, 304L);
         GroupDetailDTO detail = mock(GroupDetailDTO.class);
@@ -257,6 +257,75 @@ class SessionStartServiceTest {
         assertThat(result).isSameAs(detail);
         assertThat(group.getDifficultyTier()).isNull();
         assertThat(group.getStagedSongIds()).containsExactly(301L, 302L, 303L, 304L);
+        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
+    }
+
+    @Test
+    void startCustomSessionValidatesInputLoadsPlaylistAndClearsTier() {
+        Group group = group(DjMode.ROTATING, List.of());
+        group.setDifficultyTier(DifficultyTier.EASY);
+        User adminUser = group.getMembers().getFirst().getUser();
+        authenticateAs(adminUser);
+        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
+
+        assertThatThrownBy(() -> service.startCustomSession(GROUP_ID,
+                new org.dariusturcu.backend.model.session.StartCustomSessionRequest(null, "  ")))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.startCustomSession(GROUP_ID,
+                new org.dariusturcu.backend.model.session.StartCustomSessionRequest(77L, "https://youtube.com/playlist?list=PL1")))
+                .isInstanceOf(ResponseStatusException.class);
+
+        Playlist playlist = new Playlist();
+        playlist.setId(77L);
+        songs(401L, 402L, 403L, 404L).forEach(playlist::addSong);
+        when(playlistRepository.findById(77L)).thenReturn(Optional.of(playlist));
+        GroupDetailDTO detail = mock(GroupDetailDTO.class);
+        when(groupSessionStateService.beginAudioCheck(GROUP_ID)).thenReturn(detail);
+
+        GroupDetailDTO result = service.startCustomSession(GROUP_ID,
+                new org.dariusturcu.backend.model.session.StartCustomSessionRequest(77L, null));
+
+        assertThat(result).isSameAs(detail);
+        assertThat(group.getDifficultyTier()).isNull();
+        assertThat(group.getStagedSongIds()).containsExactly(401L, 402L, 403L, 404L);
+        verify(playlistAccessService).requireRead(playlist, adminUser);
+        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
+    }
+
+    @Test
+    void startCustomSessionExpandsPlaylistLinkMatchesCatalogAndRejectsEmptyMatches() {
+        Group group = group(DjMode.ROTATING, List.of());
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
+
+        String unmatchedLink = "https://youtube.com/playlist?list=UNMATCHED";
+        when(playlistExpansionService.expandPlaylist(unmatchedLink)).thenReturn(List.of("vid-none"));
+        when(songRepository.findByYoutubeId("vid-none")).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.startCustomSession(GROUP_ID,
+                new org.dariusturcu.backend.model.session.StartCustomSessionRequest(null, unmatchedLink)))
+                .isInstanceOf(ConflictException.class);
+
+        String matchedLink = "https://youtube.com/playlist?list=MATCHED";
+        Song firstCatalogSong = songs(501L).getFirst();
+        Song secondCatalogSong = songs(502L).getFirst();
+        Song thirdCatalogSong = songs(503L).getFirst();
+        Song fourthCatalogSong = songs(504L).getFirst();
+        when(playlistExpansionService.expandPlaylist(matchedLink))
+                .thenReturn(List.of("vid-1", "vid-2", "vid-3", "vid-4", "vid-missing"));
+        when(songRepository.findByYoutubeId("vid-1")).thenReturn(List.of(firstCatalogSong));
+        when(songRepository.findByYoutubeId("vid-2")).thenReturn(List.of(secondCatalogSong));
+        when(songRepository.findByYoutubeId("vid-3")).thenReturn(List.of(thirdCatalogSong));
+        when(songRepository.findByYoutubeId("vid-4")).thenReturn(List.of(fourthCatalogSong));
+        when(songRepository.findByYoutubeId("vid-missing")).thenReturn(List.of());
+        GroupDetailDTO detail = mock(GroupDetailDTO.class);
+        when(groupSessionStateService.beginAudioCheck(GROUP_ID)).thenReturn(detail);
+
+        GroupDetailDTO result = service.startCustomSession(GROUP_ID,
+                new org.dariusturcu.backend.model.session.StartCustomSessionRequest(null, matchedLink));
+
+        assertThat(result).isSameAs(detail);
+        assertThat(group.getStagedSongIds()).containsExactly(501L, 502L, 503L, 504L);
         verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
     }
 
