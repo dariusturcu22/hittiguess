@@ -217,7 +217,7 @@ public class GroupController {
     @GetMapping("/{groupId}/voice/turn-credentials")
     public ResponseEntity<TurnCredentialsResponse> getVoiceTurnCredentials(
             @PathVariable Long groupId) {
-        groupService.getGroup(groupId);
+        groupService.requireCurrentUserMembership(groupId);
         return ResponseEntity.ok(turnCredentialsService.issueCredentials());
     }
 }

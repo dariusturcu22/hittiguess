@@ -18,7 +18,8 @@ import org.dariusturcu.backend.util.QRGenerator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.awt.image.BufferedImage;
@@ -30,7 +31,6 @@ import java.util.List;
 import java.util.concurrent.Semaphore;
 
 @Service
-@Transactional(readOnly = true)
 public class ExportService {
     private static final int MAX_SONGS_PER_EXPORT = 500;
     private static final String EXPORT_BUSY_MESSAGE = "Too many exports are running, try again shortly";
@@ -38,14 +38,18 @@ public class ExportService {
     private final PlaylistRepository playlistRepository;
     private final PlaylistAccessService playlistAccessService;
     private final Semaphore renderPermits;
+    private final TransactionTemplate readTransaction;
 
     public ExportService(
             PlaylistRepository playlistRepository,
             PlaylistAccessService playlistAccessService,
+            PlatformTransactionManager transactionManager,
             @Value("${export.max-concurrent-renders}") int maxConcurrentRenders) {
         this.playlistRepository = playlistRepository;
         this.playlistAccessService = playlistAccessService;
         this.renderPermits = new Semaphore(maxConcurrentRenders);
+        this.readTransaction = new TransactionTemplate(transactionManager);
+        this.readTransaction.setReadOnly(true);
     }
 
     private enum PageContent {
@@ -107,13 +111,15 @@ public class ExportService {
         return renderPdf(playlistId, paperSize, PageContent.DUPLEX);
     }
 
+    // Songs load only after a render permit is held, and no transaction stays open while rendering.
     private byte[] renderPdf(Long playlistId, PaperSize paperSize, PageContent pageContent) {
-        List<Song> songs = getValidatedSongs(playlistId);
+        readTransaction.executeWithoutResult(status -> requireExportable(playlistId));
         if (!renderPermits.tryAcquire()) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, EXPORT_BUSY_MESSAGE);
         }
         try {
-            return buildPdf(songs, paperSize, pageContent);
+            List<Song> songs = readTransaction.execute(status -> playlistRepository.findSongsWithArtists(playlistId));
+            return buildPdf(new ArrayList<>(songs), paperSize, pageContent);
         } catch (Exception exception) {
             throw new RuntimeException("Failed to generate PDF: " + exception.getMessage());
         } finally {
@@ -121,21 +127,19 @@ public class ExportService {
         }
     }
 
-    private List<Song> getValidatedSongs(Long playlistId) {
+    private void requireExportable(Long playlistId) {
         Playlist playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.PLAYLIST, playlistId));
 
         playlistAccessService.requireRead(playlist, SecurityUtils.getCurrentUser());
 
-        List<Song> songs = playlist.getSongs();
-
-        if (songs.isEmpty()) {
+        long songCount = playlistRepository.countSongs(playlistId);
+        if (songCount == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Playlist has no songs to generate PDF for");
         }
-        if (songs.size() > MAX_SONGS_PER_EXPORT) {
+        if (songCount > MAX_SONGS_PER_EXPORT) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Playlist has more than " + MAX_SONGS_PER_EXPORT + " songs, too many to export at once");
         }
-        return songs;
     }
 }

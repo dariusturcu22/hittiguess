@@ -6,6 +6,8 @@ import org.dariusturcu.backend.model.playlist.ImportFromPlaylistResultDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistDetailDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistInvitePreviewDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMemberDTO;
+import org.dariusturcu.backend.model.playlist.PublicPlaylistFilter;
+import org.dariusturcu.backend.model.playlist.PublicPlaylistPageDTO;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistSummaryDTO;
 import org.dariusturcu.backend.model.playlist.UpdateMembershipGrantsRequest;
 import org.dariusturcu.backend.model.playlist.UpdatePlaylistRequest;
@@ -32,11 +34,14 @@ public class PlaylistController {
     private final PlaylistService playlistService;
     private final PlaylistImportService playlistImportService;
 
-    @Operation(summary = "Browse every playlist published publicly")
+    @Operation(summary = "Browse playlists published publicly, paged, with a name or owner search")
     @GetMapping("/public")
-    public ResponseEntity<List<PublicPlaylistSummaryDTO>> getPublicPlaylists() {
-        List<PublicPlaylistSummaryDTO> publicPlaylists = playlistService.getPublicPlaylists();
-        return ResponseEntity.ok(publicPlaylists);
+    public ResponseEntity<PublicPlaylistPageDTO> getPublicPlaylists(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "24") int size,
+            @RequestParam(defaultValue = "") String search,
+            @RequestParam(defaultValue = "ALL") PublicPlaylistFilter filter) {
+        return ResponseEntity.ok(playlistService.getPublicPlaylists(page, size, search, filter));
     }
 
     @Operation(summary = "Preview a playlist by invite code, no membership or authentication required")

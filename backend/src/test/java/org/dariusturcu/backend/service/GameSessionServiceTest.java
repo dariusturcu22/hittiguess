@@ -151,6 +151,7 @@ class GameSessionServiceTest {
     private GameSessionService gameSessionService;
     private final Map<Long, Song> songsById = new HashMap<>();
     private long nextGeneratedPlayerId = FIRST_GENERATED_PLAYER_ID;
+    private GameSession queueOwner;
 
     @BeforeEach
     void setUp() {
@@ -177,7 +178,12 @@ class GameSessionServiceTest {
         lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
             GameSession savedSession = invocation.getArgument(0);
             assignMissingPlayerIds(savedSession);
+            queueOwner = savedSession;
             return savedSession;
+        });
+        lenient().when(gameSessionRepository.findQueuedSongId(any(), anyInt())).thenAnswer(invocation -> {
+            int queuePosition = invocation.getArgument(1);
+            return queueOwner.getSongQueue().stream().skip(queuePosition).findFirst();
         });
         lenient().when(playerRepository.save(any(Player.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(roundRepository.save(any(Round.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -269,6 +275,7 @@ class GameSessionServiceTest {
         song(900, "Filler Song One", 2000);
         song(901, "Filler Song Two", 2001);
         song(902, "Filler Song Three", 2002);
+        queueOwner = session;
         lenient().when(gameSessionRepository.findById(1L)).thenReturn(Optional.of(session));
         lenient().when(roundRepository.findBySessionOrderByRoundNumberAsc(session)).thenReturn(new ArrayList<>());
         return session;
@@ -1172,6 +1179,7 @@ class GameSessionServiceTest {
                     player.setId(nextPlayerId++);
                 }
             }
+            queueOwner = saved;
             return saved;
         });
         lenient().when(roundRepository.save(any(Round.class))).thenAnswer(invocation -> {
@@ -1334,6 +1342,58 @@ class GameSessionServiceTest {
         gameSessionService.advanceRoundEffect(scoredRound.getId());
 
         assertThat(savedRoundNumbers()).doesNotContain(3);
+    }
+
+    @Test
+    void advancingDrawsTheNextQueuedSongAndKeepsEveryQueueRow() {
+        GameSession session = session(DjMode.ROTATING, 10);
+        session.setNextQueuePosition(1);
+        Player playerA = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        Player playerB = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        Round round = round(session, 10L, 1, playerA, playerB, song(200, "Round Song", 2000));
+        round.setStatus(RoundStatus.SCORED);
+
+        gameSessionService.advanceRoundEffect(round.getId());
+
+        ArgumentCaptor<Round> nextRound = ArgumentCaptor.forClass(Round.class);
+        verify(roundRepository).save(nextRound.capture());
+        assertThat(nextRound.getValue().getSong().getId()).isEqualTo(901L);
+        assertThat(session.getNextQueuePosition()).isEqualTo(2);
+        assertThat(session.getSongQueue()).containsExactly(900L, 901L, 902L);
+    }
+
+    @Test
+    void aSessionWithoutAQueuePositionKeepsConsumingItsQueueFromTheFront() {
+        GameSession session = session(DjMode.ROTATING, 10);
+        session.setNextQueuePosition(null);
+        Player playerA = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        Player playerB = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        Round round = round(session, 10L, 1, playerA, playerB, song(200, "Round Song", 2000));
+        round.setStatus(RoundStatus.SCORED);
+
+        gameSessionService.advanceRoundEffect(round.getId());
+
+        ArgumentCaptor<Round> nextRound = ArgumentCaptor.forClass(Round.class);
+        verify(roundRepository).save(nextRound.capture());
+        assertThat(nextRound.getValue().getSong().getId()).isEqualTo(900L);
+        assertThat(session.getNextQueuePosition()).isNull();
+        assertThat(session.getSongQueue()).containsExactly(901L, 902L);
+    }
+
+    @Test
+    void advancingPastTheLastQueuePositionCompletesTheSession() {
+        GameSession session = session(DjMode.ROTATING, 10);
+        session.setNextQueuePosition(session.getSongQueue().size());
+        Player playerA = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        Player playerB = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        anchorCard(playerA, song(100, "Anchor A", 1990));
+        anchorCard(playerB, song(101, "Anchor B", 1990));
+        Round round = round(session, 10L, 1, playerA, playerB, song(200, "Round Song", 2000));
+        round.setStatus(RoundStatus.SCORED);
+
+        gameSessionService.advanceRoundEffect(round.getId());
+
+        assertThat(session.getStatus()).isEqualTo(SessionStatus.COMPLETED);
     }
 
     @Test
@@ -2004,6 +2064,10 @@ class GameSessionServiceTest {
         return duplicate;
     }
 
+    private List<Long> remainingQueue(GameSession session) {
+        return session.getSongQueue().subList(session.getNextQueuePosition(), session.getSongQueue().size());
+    }
+
     private Set<Long> playedSongIds(GameSession session) {
         Set<Long> playedIds = new HashSet<>();
         session.getPlayers().forEach(player ->
@@ -2186,7 +2250,7 @@ class GameSessionServiceTest {
 
         assertThat(session.getPlayers()).hasSize(2);
         assertThat(session.getPlayers().get(0).getTimeline()).hasSize(1);
-        assertThat(session.getSongQueue()).hasSize(STARTABLE_POOL_SIZE - 3);
+        assertThat(remainingQueue(session)).hasSize(STARTABLE_POOL_SIZE - 3);
         assertThat(session.getCurrentRoundNumber()).isEqualTo(1);
         assertThat(session.getCurrentGameRoundNumber()).isEqualTo(1);
         assertThat(session.getPlayers()).allSatisfy(player -> assertThat(player.getTokenCount()).isEqualTo(2));
@@ -2273,7 +2337,7 @@ class GameSessionServiceTest {
 
         GameSession session = gameSessionService.startSession(GROUP_ID);
 
-        assertThat(session.getSongQueue()).hasSize(STARTABLE_POOL_SIZE - 3);
+        assertThat(remainingQueue(session)).hasSize(STARTABLE_POOL_SIZE - 3);
         assertThat(playedSongIds(session)).doesNotContain(DUPLICATE_CATALOG_SONG_ID);
     }
 
@@ -2288,7 +2352,7 @@ class GameSessionServiceTest {
 
         GameSession session = gameSessionService.startSession(GROUP_ID);
 
-        assertThat(session.getSongQueue()).hasSize(PREPARED_POOL_SIZE - 3);
+        assertThat(remainingQueue(session)).hasSize(PREPARED_POOL_SIZE - 3);
         assertThat(playedSongIds(session)).doesNotContain(DUPLICATE_CATALOG_SONG_ID);
     }
 

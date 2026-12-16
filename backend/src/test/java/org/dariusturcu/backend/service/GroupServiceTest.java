@@ -93,7 +93,7 @@ class GroupServiceTest {
         otherUser.setImageUrl("other-avatar.png");
         otherUser.setRole(Role.USER);
 
-        groupMapper = new GroupMapper(new PlaylistMapper(null));
+        groupMapper = new GroupMapper(new PlaylistMapper(null, null));
         groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService);
 
         lenient().when(groupRepository.save(any(Group.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -676,6 +676,26 @@ class GroupServiceTest {
         when(groupRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> groupService.getGroup(99L))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void requireCurrentUserMembershipAcceptsAMemberWithoutLoadingTheGroup() {
+        when(groupRepository.existsById(10L)).thenReturn(true);
+        when(memberRepository.existsByGroupIdAndUserId(10L, adminUser.getId())).thenReturn(true);
+
+        groupService.requireCurrentUserMembership(10L);
+
+        verify(groupRepository, never()).findById(10L);
+    }
+
+    @Test
+    void requireCurrentUserMembershipRejectsANonMemberAndAMissingGroup() {
+        when(groupRepository.existsById(10L)).thenReturn(true);
+
+        assertThatThrownBy(() -> groupService.requireCurrentUserMembership(10L))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> groupService.requireCurrentUserMembership(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 

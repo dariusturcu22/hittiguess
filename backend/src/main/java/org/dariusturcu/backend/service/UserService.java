@@ -134,11 +134,10 @@ public class UserService {
     }
 
     private List<PlaylistSummaryDTO> getPlaylistSummaries(Long userId) {
-        return playlistMembershipRepository.findByUserId(userId).stream()
+        List<Playlist> playlists = playlistMembershipRepository.findByUserId(userId).stream()
                 .map(PlaylistMembership::getPlaylist)
-                .peek(playlist -> playlist.getSongs().size())
-                .map(playlist -> playlistMapper.toSummaryDTO(playlist, userId))
                 .toList();
+        return playlistMapper.toSummaryDTOs(playlists, userId);
     }
 
     @Transactional(readOnly = true)
@@ -298,10 +297,10 @@ public class UserService {
     @Transactional(readOnly = true)
     public List<PublicPlaylistSummaryDTO> getSavedPlaylists() {
         User user = SecurityUtils.getCurrentUser();
-        return savedPlaylistRepository.findByUserId(user.getId()).stream()
+        List<Playlist> playlists = savedPlaylistRepository.findByUserId(user.getId()).stream()
                 .map(SavedPlaylist::getPlaylist)
-                .map(playlistMapper::toPublicSummaryDTO)
                 .toList();
+        return playlistMapper.toPublicSummaryDTOs(playlists);
     }
 
     public PlaylistSummaryDTO joinPlaylist(String playlistInviteCode, JoinPlaylistRequest request) {

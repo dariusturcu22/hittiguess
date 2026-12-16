@@ -77,8 +77,8 @@ class UserAccountDeletionIntegrationTest {
         }
 
         @Bean
-        PlaylistMapper playlistMapper(SongMapper songMapper) {
-            return new PlaylistMapper(songMapper);
+        PlaylistMapper playlistMapper(SongMapper songMapper, PlaylistRepository playlistRepository) {
+            return new PlaylistMapper(songMapper, playlistRepository);
         }
 
         @Bean

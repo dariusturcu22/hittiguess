@@ -11,6 +11,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.server.ResponseStatusException;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -44,9 +45,11 @@ class ExportServiceTest {
     private PlaylistRepository playlistRepository;
     @Mock
     private PlaylistAccessService playlistAccessService;
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     private ExportService service() {
-        return new ExportService(playlistRepository, playlistAccessService, RENDER_PERMITS);
+        return new ExportService(playlistRepository, playlistAccessService, transactionManager, RENDER_PERMITS);
     }
 
     private static Song songWithTitle(String title) {
@@ -63,6 +66,8 @@ class ExportServiceTest {
         for (Song song : songs) {
             playlist.getSongs().add(song);
         }
+        Mockito.lenient().when(playlistRepository.countSongs(PLAYLIST_ID)).thenReturn((long) songs.length);
+        Mockito.lenient().when(playlistRepository.findSongsWithArtists(PLAYLIST_ID)).thenReturn(playlist.getSongs());
         return playlist;
     }
 
@@ -141,6 +146,19 @@ class ExportServiceTest {
     }
 
     @Test
+    void aPlaylistOverTheExportLimitIsRejectedWithoutLoadingItsSongs() {
+        Playlist playlist = playlistWithSongs(songWithTitle("One"));
+        Mockito.when(playlistRepository.findById(PLAYLIST_ID)).thenReturn(Optional.of(playlist));
+        Mockito.when(playlistRepository.countSongs(PLAYLIST_ID)).thenReturn(501L);
+
+        assertThatThrownBy(() -> exportWithUser(service(), playlist,
+                (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4)))
+                .hasMessageContaining("too many to export");
+
+        verify(playlistRepository, Mockito.never()).findSongsWithArtists(PLAYLIST_ID);
+    }
+
+    @Test
     void missingPlaylistRaisesNotFound() {
         Mockito.when(playlistRepository.findById(PLAYLIST_ID)).thenReturn(Optional.empty());
 
@@ -189,7 +207,10 @@ class ExportServiceTest {
         Playlist quickPlaylist = playlistWithSongs(songWithTitle("Quick"));
         Mockito.when(playlistRepository.findById(PLAYLIST_ID))
                 .thenReturn(Optional.of(blockingPlaylist), Optional.of(quickPlaylist), Optional.of(quickPlaylist));
-        ExportService limitedService = new ExportService(playlistRepository, playlistAccessService, 1);
+        ExportService limitedService = new ExportService(playlistRepository, playlistAccessService, transactionManager, 1);
+        Mockito.when(playlistRepository.countSongs(PLAYLIST_ID)).thenReturn(1L);
+        Mockito.when(playlistRepository.findSongsWithArtists(PLAYLIST_ID))
+                .thenReturn(blockingPlaylist.getSongs(), quickPlaylist.getSongs());
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
         try {
@@ -202,6 +223,8 @@ class ExportServiceTest {
                     .isInstanceOfSatisfying(ResponseStatusException.class,
                             exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
 
+            // The refused export loads no songs.
+            verify(playlistRepository).findSongsWithArtists(PLAYLIST_ID);
             releaseRender.countDown();
             assertThat(runningExport.get(AWAIT_SECONDS, TimeUnit.SECONDS)).isNotEmpty();
         } finally {
