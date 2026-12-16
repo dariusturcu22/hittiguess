@@ -1,16 +1,26 @@
+import os
 import re
 import unittest
 from pathlib import Path
 
 import yaml
 
-WORKFLOW_DIRECTORY = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW_DIRECTORY = REPOSITORY_ROOT / ".github" / "workflows"
 DEPLOY_WORKFLOW_NAME = "deploy-backend.yml"
 CHECKS_WORKFLOW_NAME = "pr-checks.yml"
 TESTS_JOB_NAME = "tests"
 PINNED_ACTION_PATTERN = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 LOCAL_ACTION_PREFIX = "./"
 REQUIRED_PERMISSION_LEVEL = "read"
+DOCKERFILE_NAME_MARKER = "Dockerfile"
+UNSCANNED_DIRECTORY_NAMES = {".git", ".next", ".venv", "node_modules", "target"}
+FROM_LINE_PATTERN = re.compile(
+    r"^\s*FROM\s+(?:--\S+\s+)*(?P<image>\S+)(?:\s+AS\s+(?P<stage>\S+))?",
+    re.IGNORECASE | re.MULTILINE,
+)
+PINNED_IMAGE_PATTERN = re.compile(r"^[^@]+:[\w.-]+@sha256:[0-9a-f]{64}$")
+EMPTY_BASE_IMAGE = "scratch"
 
 
 def load_workflow(workflow_name: str) -> dict:
@@ -48,6 +58,26 @@ def action_references(workflow: dict) -> list[str]:
             if "uses" in step:
                 references.append(step["uses"])
     return references
+
+
+def dockerfile_paths() -> list[Path]:
+    paths = []
+    for directory, subdirectory_names, file_names in os.walk(REPOSITORY_ROOT):
+        subdirectory_names[:] = [name for name in subdirectory_names if name not in UNSCANNED_DIRECTORY_NAMES]
+        paths.extend(Path(directory) / name for name in file_names if DOCKERFILE_NAME_MARKER in name)
+    return paths
+
+
+def external_images(dockerfile_text: str) -> list[str]:
+    images = []
+    stage_names: set[str] = set()
+    for from_line in FROM_LINE_PATTERN.finditer(dockerfile_text):
+        image = from_line.group("image")
+        if image != EMPTY_BASE_IMAGE and image.lower() not in stage_names:
+            images.append(image)
+        if from_line.group("stage"):
+            stage_names.add(from_line.group("stage").lower())
+    return images
 
 
 class DeployWorkflowTest(unittest.TestCase):
@@ -94,6 +124,17 @@ class WorkflowHardeningTest(unittest.TestCase):
                     continue
                 with self.subTest(workflow=workflow_path.name, action=reference):
                     self.assertRegex(reference, PINNED_ACTION_PATTERN)
+
+
+class DockerImagePinningTest(unittest.TestCase):
+
+    def test_every_external_base_image_is_pinned_to_a_digest(self) -> None:
+        dockerfiles = dockerfile_paths()
+        self.assertTrue(dockerfiles)
+        for dockerfile in dockerfiles:
+            for image in external_images(dockerfile.read_text(encoding="utf-8")):
+                with self.subTest(dockerfile=str(dockerfile.relative_to(REPOSITORY_ROOT)), image=image):
+                    self.assertRegex(image, PINNED_IMAGE_PATTERN)
 
 
 if __name__ == "__main__":
