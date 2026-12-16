@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.util;
 
+import lombok.extern.slf4j.Slf4j;
 import org.dariusturcu.backend.model.song.Song;
 import org.springframework.stereotype.Component;
 
@@ -9,6 +10,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Component
 public class CardGenerator {
     public static final int CARD_SIZE = 800;
@@ -117,9 +119,13 @@ public class CardGenerator {
     }
 
     private static Color decodeColorSafe(String hex) {
+        if (hex == null) {
+            return Color.WHITE;
+        }
         try {
             return Color.decode("#" + hex);
-        } catch (Exception e) {
+        } catch (NumberFormatException invalidColor) {
+            log.warn("Card color is not a hex value, using white", invalidColor);
             return Color.WHITE;
         }
     }

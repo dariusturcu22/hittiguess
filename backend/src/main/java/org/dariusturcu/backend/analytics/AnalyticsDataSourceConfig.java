@@ -1,6 +1,5 @@
 package org.dariusturcu.backend.analytics;
 
-import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
@@ -11,11 +10,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.sql.DataSource;
 
-// Separate datasource and Flyway migration setup for the append-heavy analytics database.
+// Separate datasource and schema migration for the append-heavy analytics database.
 @Configuration
 public class AnalyticsDataSourceConfig {
-
-    private static final String ANALYTICS_MIGRATION_LOCATION = "classpath:db/analytics-migration";
 
     @Bean(defaultCandidate = false)
     @ConfigurationProperties("analytics.datasource")
@@ -30,18 +27,17 @@ public class AnalyticsDataSourceConfig {
         return analyticsDataSourceProperties.initializeDataSourceBuilder().build();
     }
 
-    @Bean(defaultCandidate = false)
-    public Flyway analyticsFlyway(@Qualifier("analyticsDataSource") DataSource analyticsDataSource) {
-        Flyway flyway = Flyway.configure()
-                .dataSource(analyticsDataSource)
-                .locations(ANALYTICS_MIGRATION_LOCATION)
-                .load();
-        flyway.migrate();
-        return flyway;
+    @Bean
+    public AnalyticsSchemaMigrator analyticsSchemaMigrator(
+            @Qualifier("analyticsDataSource") DataSource analyticsDataSource
+    ) {
+        AnalyticsSchemaMigrator migrator = new AnalyticsSchemaMigrator(analyticsDataSource);
+        migrator.migrateAtStartup();
+        return migrator;
     }
 
     @Bean
-    @DependsOn("analyticsFlyway")
+    @DependsOn("analyticsSchemaMigrator")
     public JdbcTemplate analyticsJdbcTemplate(@Qualifier("analyticsDataSource") DataSource analyticsDataSource) {
         return new JdbcTemplate(analyticsDataSource);
     }

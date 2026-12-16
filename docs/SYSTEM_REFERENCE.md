@@ -211,6 +211,7 @@ Client transport rules:
 - `createRealtimeTransport` in `frontend/lib/realtime-transport.ts` is the only code that creates a STOMP client. A transport restores its registered subscriptions on every connect, then runs its connect listeners, then its resync listeners.
 - The first connection attempt of a transport sends no refresh. Every later attempt runs `refreshLoginOnce` in `beforeConnect` and waits for it. `refreshLoginOnce` in `frontend/lib/axios-instance.ts` sends one `POST /auth/refresh` for all callers that ask at the same time, including the request interceptor. A failed refresh never stops the reconnect. A refresh that the server rejects with 401 or 403 also runs the resync listeners, so the request layer sends the player to the login page.
 - Reconnect delays start at 3 seconds, double on each failed attempt, and stop at 30 seconds. A successful connect resets the delay.
+- `frontend/lib/realtime-payloads.ts` holds a zod schema for every STOMP message, mesh signal, and stored import state the web app parses. A schema checks the fields the app reads, accepts `null` for absent values, and keeps all other fields. The app logs a warning and ignores a message that fails.
 - Resync listeners run on every connect and whenever the page becomes visible. `useGroupRealtime` refetches the group, the active membership, and the chat history. `useGameSessionRealtime` refetches session and guess state, and the link-out under the rule above. `useVoiceMesh` re-reads the voice members.
 - `watchRoundDeadline` (`frontend/lib/round-deadline-fallback.ts`) refetches the session when the stored phase deadline plus 3 seconds passes and no snapshot replaced the cached session. It retries every 5 seconds, up to 5 times for one phase, and waits while the game is paused.
 - `useGameSessionRealtime` keeps the last placement preview with the round id it belongs to. A preview sent before the socket opened goes out again on connect when the cached round is still the same. Its action publishers (`previewPlacement`, `placeCard`, `submitGuess`, `placeBet`, `skipBetting`) are memoized with `useCallback` so they keep identity across renders.
@@ -347,6 +348,8 @@ These tables are read through JDBC and described in Game history and difficulty 
 - `SongDifficulty`: prepared core scores in `song_difficulty`. Background calculation uses durable analytics aggregates. The compatibility preview route still supports the temporary round selector, while lobby Start reads prepared scores.
 
 ### Analytics store
+
+Core starts when this database is unreachable. `AnalyticsSchemaMigrator` migrates the schema at startup if it can connect. If not, it retries every `analytics.migration.retry-interval` (default 1 minute) until one migration succeeds. A migration that fails on a reachable database at startup stops core. While the database is down, event writes, research delivery and difficulty refresh fail without stopping core, and research observations wait in the core queue. Account deletion and personal data export fail until the database returns, because both need its records.
 
 A separate database from the transactional core database, not JPA-mapped, with its own Flyway history under `db/analytics-migration` and its own `DataSource`/`JdbcTemplate` in `AnalyticsDataSourceConfig` (`org.dariusturcu.backend.analytics`). `analytics_events` stores usage events:
 

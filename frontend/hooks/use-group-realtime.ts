@@ -10,6 +10,7 @@ import type { ChatMessageDTO } from "@/hooks/models/chatMessageDTO";
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { UserDetailDTO } from "@/hooks/models/userDetailDTO";
 import { refetchOnce, writeSnapshot } from "@/lib/query-snapshot";
+import { chatMessageSchema, groupSnapshotEventSchema, parsePayload } from "@/lib/realtime-payloads";
 import { createRealtimeTransport, type ConnectionState, type RealtimeTransport } from "@/lib/realtime-transport";
 
 const GROUP_TOPIC_PREFIX = "/topic/groups";
@@ -23,7 +24,7 @@ const WARNING_PARSE_FAILURE = "Unable to parse group event";
 
 export type { ConnectionState };
 
-interface GroupSnapshotEvent {
+export interface GroupSnapshotEvent {
   type?: string;
   group?: GroupDetailDTO;
 }
@@ -87,10 +88,10 @@ function applyChatMessage(queryClient: QueryClient, groupId: number, message: Ch
 function handleTopicMessage(queryClient: QueryClient, groupId: number, topic: string, body: string) {
   try {
     if (topic === CHAT_TOPIC) {
-      applyChatMessage(queryClient, groupId, JSON.parse(body) as ChatMessageDTO);
+      applyChatMessage(queryClient, groupId, parsePayload(body, chatMessageSchema));
       return;
     }
-    const { group } = JSON.parse(body) as GroupSnapshotEvent;
+    const { group } = parsePayload(body, groupSnapshotEventSchema);
     if (group) applyGroupSnapshot(queryClient, groupId, group);
     else refetchGroupState(queryClient, groupId);
   } catch (parseError) {

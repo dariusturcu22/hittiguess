@@ -150,13 +150,32 @@ describe("useGroupRealtime", () => {
     expect(invalidateQueries).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["chat", "not json"],
+    ["chat", JSON.stringify({ id: 2 })],
+    ["membership", "not json"],
+    ["membership", JSON.stringify([])],
+    ["membership", JSON.stringify({ group: { id: TEST_GROUP_ID, members: "everyone" } })],
+  ])("warns and keeps the cache on a malformed %s payload %s", (topic, body) => {
+    const queryClient = createQueryClientWithMember();
+    queryClient.setQueryData(["chat-history", TEST_GROUP_ID], []);
+    renderHook(() => useGroupRealtime(TEST_GROUP_ID), { wrapper: createTestWrapper(queryClient) });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    topicHandlers.get(`/topic/groups/${TEST_GROUP_ID}/${topic}`)?.({ body });
+
+    expect(warn).toHaveBeenCalledOnce();
+    expect(queryClient.getQueryData(["chat-history", TEST_GROUP_ID])).toEqual([]);
+    expect(queryClient.getQueryData(["group", TEST_GROUP_ID])).toBeUndefined();
+  });
+
   it("keeps the chat history at the server page size", () => {
     const queryClient = createQueryClientWithMember();
     const fullHistory = Array.from({ length: CHAT_HISTORY_LIMIT }, (_, index) => ({ id: CHAT_HISTORY_LIMIT - index }));
     queryClient.setQueryData(["chat-history", TEST_GROUP_ID], fullHistory);
     renderHook(() => useGroupRealtime(TEST_GROUP_ID), { wrapper: createTestWrapper(queryClient) });
 
-    sendEvent("chat", { id: CHAT_HISTORY_LIMIT + 1 });
+    sendEvent("chat", { id: CHAT_HISTORY_LIMIT + 1, content: "newest" });
 
     const history = queryClient.getQueryData<{ id: number }[]>(["chat-history", TEST_GROUP_ID]) ?? [];
     const [newestMessage] = history;

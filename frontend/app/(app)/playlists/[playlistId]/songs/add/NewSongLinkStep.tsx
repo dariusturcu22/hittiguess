@@ -39,6 +39,35 @@ function extractYoutubeId(input: string): string | null {
   }
 }
 
+// Mounted only while a fetch runs, so every fetch starts at the first stage.
+function FetchStageProgress() {
+  const [fetchStageIndex, setFetchStageIndex] = useState(0);
+
+  useEffect(() => {
+    const stageTimer = window.setInterval(() => {
+      setFetchStageIndex((currentIndex) => (currentIndex + 1) % FETCH_STAGES.length);
+    }, FETCH_STAGE_ROTATE_MILLISECONDS);
+    return () => window.clearInterval(stageTimer);
+  }, []);
+
+  return (
+    <div className="mb-4.5 w-full rounded-2xl border-2 border-border bg-card p-5" aria-live="polite">
+      <div className="flex items-center gap-3 text-[13px] font-semibold text-card-foreground">
+        <Loader2 className="size-4 animate-spin text-primary" />
+        {FETCH_STAGES[fetchStageIndex]}...
+      </div>
+      <div className="mt-3 flex gap-1.5" aria-hidden="true">
+        {FETCH_STAGES.map((stage, stageIndex) => (
+          <span
+            key={stage}
+            className={`h-2 flex-1 rounded-full ${stageIndex <= fetchStageIndex ? "bg-primary" : "bg-secondary"}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 interface NewSongLinkStepProps {
   onFetch: (youtubeId: string) => void;
   isFetching: boolean;
@@ -54,24 +83,6 @@ export function NewSongLinkStep({
 }: NewSongLinkStepProps) {
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
-  const [fetchStageIndex, setFetchStageIndex] = useState(0);
-  const [wasFetching, setWasFetching] = useState(isFetching);
-  if (wasFetching !== isFetching) {
-    setWasFetching(isFetching);
-    if (isFetching) {
-      setFetchStageIndex(0);
-    }
-  }
-
-  useEffect(() => {
-    if (!isFetching) {
-      return;
-    }
-    const stageTimer = window.setInterval(() => {
-      setFetchStageIndex((currentIndex) => (currentIndex + 1) % FETCH_STAGES.length);
-    }, FETCH_STAGE_ROTATE_MILLISECONDS);
-    return () => window.clearInterval(stageTimer);
-  }, [isFetching]);
 
   const handleFetch = () => {
     const id = extractYoutubeId(input);
@@ -138,22 +149,7 @@ export function NewSongLinkStep({
         {isFetching ? "Fetching..." : "Fetch details"}
       </Button>
 
-      {isFetching ? (
-        <div className="mb-4.5 w-full rounded-2xl border-2 border-border bg-card p-5" aria-live="polite">
-          <div className="flex items-center gap-3 text-[13px] font-semibold text-card-foreground">
-            <Loader2 className="size-4 animate-spin text-primary" />
-            {FETCH_STAGES[fetchStageIndex]}...
-          </div>
-          <div className="mt-3 flex gap-1.5" aria-hidden="true">
-            {FETCH_STAGES.map((stage, stageIndex) => (
-              <span
-                key={stage}
-                className={`h-2 flex-1 rounded-full ${stageIndex <= fetchStageIndex ? "bg-primary" : "bg-secondary"}`}
-              />
-            ))}
-          </div>
-        </div>
-      ) : null}
+      {isFetching ? <FetchStageProgress /> : null}
 
       <button
         type="button"

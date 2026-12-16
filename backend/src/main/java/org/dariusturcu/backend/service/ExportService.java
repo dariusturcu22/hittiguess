@@ -25,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,6 +34,7 @@ import java.util.concurrent.Semaphore;
 @Service
 public class ExportService {
     private static final int MAX_SONGS_PER_EXPORT = 500;
+    private static final String PDF_FAILURE_MESSAGE = "Failed to generate PDF";
     private static final String EXPORT_BUSY_MESSAGE = "Too many exports are running, try again shortly";
 
     private final PlaylistRepository playlistRepository;
@@ -57,32 +59,30 @@ public class ExportService {
     }
 
     private byte[] buildPdf(List<Song> songs, PaperSize paperSize, PageContent pageContent) throws IOException {
-        PDDocument document = new PDDocument();
-
         List<List<Song>> chunks = new ArrayList<>();
         int pageSize = paperSize.cardsPerPage(CardGenerator.CARD_SIZE);
-        for (int i = 0; i < songs.size(); i += pageSize) {
-            chunks.add(songs.subList(i, Math.min(i + pageSize, songs.size())));
+        for (int startIndex = 0; startIndex < songs.size(); startIndex += pageSize) {
+            chunks.add(songs.subList(startIndex, Math.min(startIndex + pageSize, songs.size())));
         }
 
         if (pageContent == PageContent.QR) Collections.reverse(chunks);
 
-        for (List<Song> chunk : chunks) {
-            switch (pageContent) {
-                case QR -> addImagePage(document, QRGenerator.generateQRPage(chunk, paperSize));
-                case DUPLEX -> {
-                    addImagePage(document, CardGenerator.generateInfoPage(chunk, paperSize));
-                    addImagePage(document, QRGenerator.generateQRPage(chunk, paperSize));
+        try (PDDocument document = new PDDocument()) {
+            for (List<Song> chunk : chunks) {
+                switch (pageContent) {
+                    case QR -> addImagePage(document, QRGenerator.generateQRPage(chunk, paperSize));
+                    case DUPLEX -> {
+                        addImagePage(document, CardGenerator.generateInfoPage(chunk, paperSize));
+                        addImagePage(document, QRGenerator.generateQRPage(chunk, paperSize));
+                    }
+                    case INFO -> addImagePage(document, CardGenerator.generateInfoPage(chunk, paperSize));
                 }
-                case INFO -> addImagePage(document, CardGenerator.generateInfoPage(chunk, paperSize));
             }
+
+            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+            document.save(outputStream);
+            return outputStream.toByteArray();
         }
-
-        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-        document.save(outputStream);
-        document.close();
-
-        return outputStream.toByteArray();
     }
 
     private void addImagePage(PDDocument document, BufferedImage image) throws IOException {
@@ -94,9 +94,9 @@ public class ExportService {
 
         PDImageXObject pdImage = LosslessFactory.createFromImage(document, image);
 
-        PDPageContentStream contentStream = new PDPageContentStream(document, page);
-        contentStream.drawImage(pdImage, 0, 0, page.getMediaBox().getWidth(), page.getMediaBox().getHeight());
-        contentStream.close();
+        try (PDPageContentStream contentStream = new PDPageContentStream(document, page)) {
+            contentStream.drawImage(pdImage, 0, 0, page.getMediaBox().getWidth(), page.getMediaBox().getHeight());
+        }
     }
 
     public byte[] generateInfoPdf(Long playlistId, PaperSize paperSize) {
@@ -120,8 +120,8 @@ public class ExportService {
         try {
             List<Song> songs = readTransaction.execute(status -> playlistRepository.findSongsWithArtists(playlistId));
             return buildPdf(new ArrayList<>(songs), paperSize, pageContent);
-        } catch (Exception exception) {
-            throw new RuntimeException("Failed to generate PDF: " + exception.getMessage());
+        } catch (IOException renderFailure) {
+            throw new UncheckedIOException(PDF_FAILURE_MESSAGE, renderFailure);
         } finally {
             renderPermits.release();
         }
