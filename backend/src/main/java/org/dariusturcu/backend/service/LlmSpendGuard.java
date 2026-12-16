@@ -37,7 +37,9 @@ public class LlmSpendGuard {
 
     /** True when either ceiling is reached, so the paid LLM stage should hold. */
     public boolean isLlmSpendPaused() {
-        return status().paused();
+        boolean noCeilingConfigured = dailyCostLimitUsd.compareTo(NO_LIMIT) == 0
+                && monthlyCostLimitUsd.compareTo(NO_LIMIT) == 0;
+        return !noCeilingConfigured && status().paused();
     }
 
     public LlmSpendStatusDTO status() {

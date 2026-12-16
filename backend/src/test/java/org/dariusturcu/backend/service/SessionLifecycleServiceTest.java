@@ -151,7 +151,7 @@ class SessionLifecycleServiceTest {
     }
 
     @Test
-    void tooFewActivePlayersEndsTheSessionAndAwardsACompletedGameWhenSomeoneWon() {
+    void tooFewActivePlayersAbandonsTheSessionWhenNobodyHasWon() {
         firstPlayer.setTimeline(List.of());
         secondPlayer.setStatus(PlayerStatus.LEFT);
         session.setStatus(SessionStatus.IN_PROGRESS);

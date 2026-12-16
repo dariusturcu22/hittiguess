@@ -58,64 +58,72 @@ public class AdminPipelineController {
     @Operation(summary = "Pause a stage after its current job finishes")
     public PipelineControlResultDTO pauseStage(@PathVariable String stage) {
         access.requireAdmin();
+        PipelineControlResultDTO result = pipeline.pause(stage, true);
         auditService.record(AdminAuditAction.QUEUE_PAUSE, STAGE_TARGET_TYPE, stage);
-        return pipeline.pause(stage, true);
+        return result;
     }
 
     @PostMapping("/queues/{stage}/resume")
     @Operation(summary = "Resume a paused stage")
     public PipelineControlResultDTO resumeStage(@PathVariable String stage) {
         access.requireAdmin();
+        PipelineControlResultDTO result = pipeline.pause(stage, false);
         auditService.record(AdminAuditAction.QUEUE_RESUME, STAGE_TARGET_TYPE, stage);
-        return pipeline.pause(stage, false);
+        return result;
     }
 
     @PostMapping("/pipeline/pause")
     @Operation(summary = "Pause all stage queues")
     public PipelineControlResultDTO pausePipeline() {
         access.requireAdmin();
+        PipelineControlResultDTO result = pipeline.pauseAll(true);
         auditService.record(AdminAuditAction.PIPELINE_PAUSE);
-        return pipeline.pauseAll(true);
+        return result;
     }
 
     @PostMapping("/pipeline/resume")
     @Operation(summary = "Resume all stage queues")
     public PipelineControlResultDTO resumePipeline() {
         access.requireAdmin();
+        PipelineControlResultDTO result = pipeline.pauseAll(false);
         auditService.record(AdminAuditAction.PIPELINE_RESUME);
-        return pipeline.pauseAll(false);
+        return result;
     }
 
     @PostMapping("/runs/{id}/retry")
     @Operation(summary = "Retry a failed pipeline run with fresh attempts")
     public PipelineControlResultDTO retryRun(@PathVariable long id) {
         access.requireAdmin();
+        PipelineControlResultDTO result = pipeline.retry(id);
         auditService.record(AdminAuditAction.RUN_RETRY, RUN_TARGET_TYPE, String.valueOf(id));
-        return pipeline.retry(id);
+        return result;
     }
 
     @PostMapping("/runs/{id}/discard")
     @Operation(summary = "Discard an active or failed pipeline run")
     public PipelineControlResultDTO discardRun(@PathVariable long id) {
         access.requireAdmin();
+        PipelineControlResultDTO result = pipeline.discard(id);
         auditService.record(AdminAuditAction.RUN_DISCARD, RUN_TARGET_TYPE, String.valueOf(id));
-        return pipeline.discard(id);
+        return result;
     }
 
     @PostMapping("/runs/{id}/bump")
     @Operation(summary = "Raise a run above other waiting work in its lane")
     public PipelineControlResultDTO bumpRun(@PathVariable long id) {
         access.requireAdmin();
+        PipelineControlResultDTO result = pipeline.bump(id);
         auditService.record(AdminAuditAction.RUN_BUMP, RUN_TARGET_TYPE, String.valueOf(id));
-        return pipeline.bump(id);
+        return result;
     }
 
     @PostMapping("/queues/retry-failed")
     @Operation(summary = "Retry all failed runs that have no other active run for the same video")
     public PipelineControlResultDTO retryFailedRuns(@RequestParam(required = false) String stage) {
         access.requireAdmin();
+        PipelineControlResultDTO result = pipeline.retryAll(stage);
         auditService.record(AdminAuditAction.QUEUE_RETRY_FAILED, STAGE_TARGET_TYPE, stage);
-        return pipeline.retryAll(stage);
+        return result;
     }
 
     @GetMapping("/batches")
@@ -126,24 +134,27 @@ public class AdminPipelineController {
     @Operation(summary = "Cancel a batch and discard late results from jobs already running")
     public PipelineControlResultDTO cancelBatch(@PathVariable long id) {
         access.requireAdmin();
+        PipelineControlResultDTO result = pipeline.cancel(id);
         auditService.record(AdminAuditAction.BATCH_CANCEL, BATCH_TARGET_TYPE, String.valueOf(id));
-        return pipeline.cancel(id);
+        return result;
     }
 
     @PostMapping("/pipeline/enqueue")
     @Operation(summary = "Add a playlist or video IDs to a batch and report skipped known or queued videos")
     public EnqueueResultDTO enqueuePipeline(@jakarta.validation.Valid @RequestBody AdminCatalogSeedingRequest request) {
         access.requireAdmin();
+        EnqueueResultDTO result = pipeline.enqueue(request);
         auditService.record(AdminAuditAction.PIPELINE_ENQUEUE);
-        return pipeline.enqueue(request);
+        return result;
     }
 
     @PostMapping("/pipeline/run-now")
     @Operation(summary = "Queue one video at the highest backfill priority")
     public PipelineRunDTO runPipelineNow(@jakarta.validation.Valid @RequestBody RunNowRequest request) {
         access.requireAdmin();
+        PipelineRunDTO result = pipeline.runNow(request.youtubeId());
         auditService.record(AdminAuditAction.PIPELINE_RUN_NOW);
-        return pipeline.runNow(request.youtubeId());
+        return result;
     }
 
     private static <EnumType extends Enum<EnumType>> EnumType parse(Class<EnumType> type, String value) {

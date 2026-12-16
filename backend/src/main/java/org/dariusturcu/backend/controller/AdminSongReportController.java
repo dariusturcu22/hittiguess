@@ -43,8 +43,8 @@ public class AdminSongReportController {
     @PostMapping("/{songId}/resolve")
     public ResponseEntity<Void> resolve(@PathVariable Long songId, @Valid @RequestBody ResolveReportRequest request) {
         adminAccessGuard.requireAdmin();
-        auditService.record(AdminAuditAction.SONG_REPORT_RESOLVE, SONG_TARGET_TYPE, String.valueOf(songId));
         songReportService.resolveReport(songId, request);
+        auditService.record(AdminAuditAction.SONG_REPORT_RESOLVE, SONG_TARGET_TYPE, String.valueOf(songId));
         return ResponseEntity.noContent().build();
     }
 
@@ -52,8 +52,8 @@ public class AdminSongReportController {
     @PostMapping("/{songId}/dismiss")
     public ResponseEntity<Void> dismiss(@PathVariable Long songId) {
         adminAccessGuard.requireAdmin();
-        auditService.record(AdminAuditAction.SONG_REPORT_DISMISS, SONG_TARGET_TYPE, String.valueOf(songId));
         songReportService.dismissReports(songId);
+        auditService.record(AdminAuditAction.SONG_REPORT_DISMISS, SONG_TARGET_TYPE, String.valueOf(songId));
         return ResponseEntity.noContent().build();
     }
 }
