@@ -4,6 +4,7 @@ import time
 import httpx
 
 from app.config import settings
+from app.metadata.candidates import ALBUM_QUERY, TRACK_QUERY, DiscogsCandidate
 from app.metadata.sources.http_retry import get_with_backoff
 from app.metadata.sources.pace_state import STAGE_DISCOGS
 from app.metadata.sources.pacing import PersistedRequestPacer
@@ -159,8 +160,8 @@ def master_year(master: dict) -> int | None:
 
 
 def masterless_release_years(
-    releases: list[dict], max_releases: int = MAX_RELEASES_TO_SCAN_FOR_MASTERS
-) -> list[dict]:
+    releases: list[dict], query_label: str = TRACK_QUERY, max_releases: int = MAX_RELEASES_TO_SCAN_FOR_MASTERS
+) -> list[DiscogsCandidate]:
     """Collect fallback release years for results that have no master_id."""
     candidates = []
     for release in releases[:max_releases]:
@@ -170,13 +171,13 @@ def masterless_release_years(
             year = int(release["year"])
         except (TypeError, ValueError):
             continue
-        candidates.append({"title": release.get("title"), "year": year})
+        candidates.append(DiscogsCandidate(query=query_label, title=release.get("title"), year=year))
     return candidates
 
 
 def _query_candidates(
     title: str, main_artists: list[str], query_label: str
-) -> tuple[list[dict], list[dict]]:
+) -> tuple[list[DiscogsCandidate], list[DiscogsCandidate]]:
     """Group search results by master; use master year for singles and earliest release year for albums."""
     raw_releases = search_release(title, main_artists, query_label).get("results", [])
     releases = [release for release in raw_releases if _is_valid_release(release, main_artists)]
@@ -193,30 +194,26 @@ def _query_candidates(
         release_years = [year for year in map(_release_year, master_releases) if year is not None]
         year = min(release_years) if release_years else None
         kind = "album"
-        if query_label == "track" and _names_the_song(release_name, title):
+        if query_label == TRACK_QUERY and _names_the_song(release_name, title):
             kind = "single"
             if single_master_fetches < MAX_SINGLE_MASTER_FETCHES:
                 single_master_fetches += 1
                 year = master_year(get_master(master_id)) or year
         if year is not None:
-            master_candidates.append({"query": query_label, "title": release_name, "year": year, "kind": kind})
+            master_candidates.append(DiscogsCandidate(query=query_label, title=release_name, year=year, kind=kind))
 
-    masterless_candidates = [
-        {"query": query_label, "title": candidate["title"], "year": candidate["year"]}
-        for candidate in masterless_release_years(releases)
-    ]
-    return master_candidates, masterless_candidates
+    return master_candidates, masterless_release_years(releases, query_label)
 
 
 def search_or_raise(
     title: str, main_artists: list[str], album: str | None = None
-) -> list[dict]:
+) -> list[DiscogsCandidate]:
     """Query Discogs for track and optional album candidates, falling back to masterless releases."""
     main_artists = to_artist_list(main_artists)
-    track_masters, track_masterless = _query_candidates(title, main_artists, "track")
+    track_masters, track_masterless = _query_candidates(title, main_artists, TRACK_QUERY)
     album_masters, album_masterless = [], []
     if album:
-        album_masters, album_masterless = _query_candidates(album, main_artists, "album")
+        album_masters, album_masterless = _query_candidates(album, main_artists, ALBUM_QUERY)
 
     all_masters = track_masters + album_masters
     if all_masters:
@@ -227,7 +224,7 @@ def search_or_raise(
 
 def search(
     title: str, main_artists: list[str], album: str | None = None
-) -> list[dict]:
+) -> list[DiscogsCandidate]:
     """Run search_or_raise, reporting failures and returning an empty list instead of raising."""
     try:
         return search_or_raise(title, main_artists, album)

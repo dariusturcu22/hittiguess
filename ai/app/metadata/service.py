@@ -8,6 +8,13 @@ from app.dedup.normalize import normalize_artist_and_title
 from app.dedup.repository import find_best_verified_match
 from app.dedup.schemas import VerifiedSongMatch
 from app.metadata import content_safety
+from app.metadata.candidates import (
+    DiscogsCandidate,
+    MusicBrainzCandidate,
+    SourceCandidate,
+    WikidataCandidate,
+    WikipediaEntry,
+)
 from app.metadata.content_safety_prompts import build_precheck_prompt
 from app.metadata.llm import extract_structured
 from app.metadata.schemas import MetadataResolveResponse, SongMetadataResult, SubmissionPreCheckResult, VideoInfoItem
@@ -73,7 +80,7 @@ def _run_precheck(youtube_data: dict[str, object]) -> SubmissionPreCheckResult:
 class SourceStageResult:
     """Candidate list, earliest year, and optional Wikidata sitelinks count for one source."""
 
-    candidates: list[dict]
+    candidates: list[SourceCandidate]
     earliest_year: int | None
     sitelinks_count: int | None = None
 
@@ -91,8 +98,8 @@ def _fetch_source(source_search, title: str, artist_query: str | list[str]) -> o
         return EMPTY_SOURCE_RESULT
 
 
-def _track_sitelinks_count(wikidata_candidates: list[dict]) -> int | None:
-    track_entity_id = wikidata_candidates[0].get("entity_id") if wikidata_candidates else None
+def _track_sitelinks_count(wikidata_candidates: list[WikidataCandidate]) -> int | None:
+    track_entity_id = wikidata_candidates[0].entity_id if wikidata_candidates else None
     return wikidata.get_sitelinks_count(track_entity_id) if track_entity_id else None
 
 
@@ -113,7 +120,9 @@ def run_structured_source_stage(
     )
 
 
-def run_wikipedia_stage(title: str, main_artists: list[str], *, raise_on_failure: bool = False) -> list[dict]:
+def run_wikipedia_stage(
+    title: str, main_artists: list[str], *, raise_on_failure: bool = False
+) -> list[WikipediaEntry]:
     """Fetch Wikipedia lead-section entries when structured sources do not lock."""
     source_query_title, main_artist_names = _source_query(title, main_artists)
     display_artists = " & ".join(main_artist_names)
@@ -182,10 +191,10 @@ def run_reconciliation_stage(
     main_artists: list[str],
     featured_artists: list[str],
     color: str,
-    musicbrainz_candidates: list[dict],
-    discogs_candidates: list[dict],
-    wikidata_candidates: list[dict],
-    wikipedia_entries: list[dict],
+    musicbrainz_candidates: list[MusicBrainzCandidate],
+    discogs_candidates: list[DiscogsCandidate],
+    wikidata_candidates: list[WikidataCandidate],
+    wikipedia_entries: list[WikipediaEntry],
     sitelinks_count: int | None,
     *,
     raise_on_failure: bool = False,
@@ -273,7 +282,7 @@ def _run_verification_pipeline(
     discogs_result = structured_results[DISCOGS_SOURCE]
     wikidata_result = structured_results[WIKIDATA_SOURCE]
 
-    wikipedia_entries: list[dict] = []
+    wikipedia_entries: list[WikipediaEntry] = []
     if not structured_sources_agree(
         musicbrainz_result.earliest_year, discogs_result.earliest_year, wikidata_result.earliest_year
     ):

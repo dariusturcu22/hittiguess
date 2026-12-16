@@ -2,9 +2,19 @@
 
 import logging
 from collections import Counter
+from collections.abc import Sequence
 from enum import StrEnum
 
 from app.config import settings
+from app.metadata.candidates import (
+    ALBUM_QUERY,
+    TRACK_QUERY,
+    DiscogsCandidate,
+    MusicBrainzCandidate,
+    SourceCandidate,
+    WikidataCandidate,
+    WikipediaEntry,
+)
 from app.metadata.llm import extract_structured, synthesize_with_model
 from app.metadata.prompts import build_four_sources_prompt, build_wikipedia_extraction_prompt
 from app.metadata.schemas import LlmExtractionResult
@@ -27,16 +37,9 @@ class VerificationStatus(StrEnum):
     MANUAL_ENTRY = "MANUAL_ENTRY"
 
 
-def _extract_earliest_year(candidates: list[dict]) -> int | None:
+def _extract_earliest_year(candidates: Sequence[SourceCandidate]) -> int | None:
     """Return the earliest valid year across a source's candidates."""
-    resolved_years = []
-    for candidate in candidates:
-        if "year" in candidate and candidate["year"] is not None:
-            resolved_years.append(int(candidate["year"]))
-        elif "date" in candidate and candidate["date"]:
-            year_digits = str(candidate["date"]).lstrip("+-")[:4]
-            if year_digits.isdigit():
-                resolved_years.append(int(year_digits))
+    resolved_years = [candidate.release_year for candidate in candidates if candidate.release_year is not None]
     return min(resolved_years) if resolved_years else None
 
 
@@ -55,18 +58,16 @@ def _all_three_agree(
 
 
 MINIMUM_SUPPORTING_SOURCES = 2
-TRACK_QUERY = "track"
-ALBUM_QUERY = "album"
 
 
-def _earliest_year_for_query(candidates: list[dict], query: str) -> int | None:
-    return _extract_earliest_year([candidate for candidate in candidates if candidate.get("query") == query])
+def _earliest_year_for_query(candidates: Sequence[SourceCandidate], query: str) -> int | None:
+    return _extract_earliest_year([candidate for candidate in candidates if candidate.query == query])
 
 
 def _earliest_supported_year(
     musicbrainz_year: int | None,
     discogs_year: int | None,
-    wikidata_candidates: list[dict],
+    wikidata_candidates: list[WikidataCandidate],
     wikipedia_year: int | None,
 ) -> int | None:
     """Return the earliest year reported by at least two sources.
@@ -84,10 +85,10 @@ def _earliest_supported_year(
 def evaluate_lock(
     title: str,
     artist: str,
-    musicbrainz_candidates: list[dict],
-    discogs_candidates: list[dict],
-    wikidata_candidates: list[dict],
-    wikipedia_entries: list[dict],
+    musicbrainz_candidates: list[MusicBrainzCandidate],
+    discogs_candidates: list[DiscogsCandidate],
+    wikidata_candidates: list[WikidataCandidate],
+    wikipedia_entries: list[WikipediaEntry],
     *,
     raise_on_failure: bool = False,
 ) -> tuple[int | None, str, VerificationRoute]:
@@ -146,7 +147,7 @@ def route_to_verification_status(route: VerificationRoute) -> VerificationStatus
 def _run_wikipedia_extraction(
     title: str,
     artist: str,
-    wikipedia_entries: list[dict],
+    wikipedia_entries: list[WikipediaEntry],
     *,
     raise_on_failure: bool = False,
 ) -> LlmExtractionResult | None:
@@ -164,9 +165,9 @@ def _run_wikipedia_extraction(
 def _run_four_source_reconciliation(
     title: str,
     artist: str,
-    musicbrainz_candidates: list[dict],
-    discogs_candidates: list[dict],
-    wikidata_candidates: list[dict],
+    musicbrainz_candidates: list[MusicBrainzCandidate],
+    discogs_candidates: list[DiscogsCandidate],
+    wikidata_candidates: list[WikidataCandidate],
     wikipedia_year: int | None,
     wikipedia_confidence: str | None,
     *,

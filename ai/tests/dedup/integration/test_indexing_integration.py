@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from app.dedup import indexing
-from app.dedup.database import get_connection
+from app.dedup.database import core_db_client
 from app.dedup.repository import find_best_verified_match
 from app.metadata import service
 
@@ -15,11 +15,8 @@ CLAIM_WORKERS = 2
 
 
 def execute(query, **parameters):
-    connection = get_connection()
-    try:
+    with core_db_client.connection() as connection:
         return connection.run(query, **parameters)
-    finally:
-        connection.close()
 
 
 def song(status=VERIFIED):

@@ -16,6 +16,12 @@ CHAT_COMPLETION_TOKENS = 64
 EMBEDDING_PROMPT_TOKENS = 9
 
 
+def _lend(mocker, connection):
+    pool = mocker.patch.object(recorder, "core_db_client")
+    pool.connection.return_value.__enter__.return_value = connection
+    pool.connection.return_value.__exit__.return_value = False
+
+
 class InlineUsageWriter:
     def submit(self, function, *arguments):
         function(*arguments)
@@ -104,9 +110,9 @@ def test_embedding_tokens_fall_back_to_total_tokens():
     assert recorder.embedding_tokens(response) == EMBEDDING_PROMPT_TOKENS
 
 
-def test_persist_usage_upserts_one_row_and_closes_the_connection(mocker):
+def test_persist_usage_upserts_one_row(mocker):
     connection = MagicMock()
-    mocker.patch.object(recorder, "get_connection", return_value=connection)
+    _lend(mocker, connection)
     increment = recorder.UsageIncrement(
         usage_date=USAGE_DAY,
         provider=recorder.PROVIDER_DEEPINFRA,
@@ -127,7 +133,6 @@ def test_persist_usage_upserts_one_row_and_closes_the_connection(mocker):
         input_tokens=CHAT_PROMPT_TOKENS,
         output_tokens=CHAT_COMPLETION_TOKENS,
     )
-    connection.close.assert_called_once()
 
 
 def test_upsert_adds_to_the_existing_row_for_the_same_day_provider_and_operation():
@@ -174,8 +179,8 @@ def test_record_chat_completion_and_embeddings_write_their_tokens(mocker, monkey
 def test_a_failing_database_write_never_raises_or_logs_secrets(mocker, monkeypatch, caplog):
     monkeypatch.setattr(recorder, "_usage_writer", InlineUsageWriter())
     mocker.patch.object(
-        recorder,
-        "get_connection",
+        recorder.core_db_client,
+        "connection",
         side_effect=ConnectionError(f"postgresql://core:{LEAKED_SECRET}@db.example.test/core?key={LEAKED_API_KEY}"),
     )
 
@@ -187,15 +192,15 @@ def test_a_failing_database_write_never_raises_or_logs_secrets(mocker, monkeypat
     assert LEAKED_API_KEY not in caplog.text
 
 
-def test_a_failing_statement_still_closes_the_connection_and_never_raises(mocker, monkeypatch):
+def test_a_failing_statement_never_raises(mocker, monkeypatch):
     monkeypatch.setattr(recorder, "_usage_writer", InlineUsageWriter())
     connection = MagicMock()
     connection.run.side_effect = RuntimeError(LEAKED_SECRET)
-    mocker.patch.object(recorder, "get_connection", return_value=connection)
+    _lend(mocker, connection)
 
     recorder.record_embeddings(_sample_embedding_response({"prompt_tokens": EMBEDDING_PROMPT_TOKENS, "total_tokens": EMBEDDING_PROMPT_TOKENS}))
 
-    connection.close.assert_called_once()
+    connection.run.assert_called_once()
 
 
 def test_a_writer_that_cannot_schedule_never_raises(monkeypatch, caplog):

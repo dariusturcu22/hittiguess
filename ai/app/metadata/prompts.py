@@ -1,5 +1,13 @@
 """Prompt builders for Wikipedia year extraction and four-source reconciliation."""
 
+from app.metadata.candidates import (
+    ALBUM_QUERY,
+    TRACK_QUERY,
+    DiscogsCandidate,
+    MusicBrainzCandidate,
+    WikidataCandidate,
+    WikipediaEntry,
+)
 from app.metadata.untrusted_text import UNTRUSTED_TEXT_RULE, wrap_untrusted
 
 _SHARED_TASK_INSTRUCTIONS = (
@@ -22,10 +30,10 @@ _NO_SOURCE_AUTHORITY_BIAS_RULE = (
 )
 
 
-def _format_musicbrainz_section(candidates: list[dict]) -> str:
+def _format_musicbrainz_section(candidates: list[MusicBrainzCandidate]) -> str:
     lines = ["=== MUSICBRAINZ DATA ==="]
-    track_candidates = [candidate for candidate in candidates if candidate.get("query") == "track"]
-    album_candidates = [candidate for candidate in candidates if candidate.get("query") == "album"]
+    track_candidates = [candidate for candidate in candidates if candidate.query == TRACK_QUERY]
+    album_candidates = [candidate for candidate in candidates if candidate.query == ALBUM_QUERY]
     if not candidates:
         lines.append("(no candidates returned)")
     for label, group in (("Track query", track_candidates), ("Album query", album_candidates)):
@@ -34,16 +42,16 @@ def _format_musicbrainz_section(candidates: list[dict]) -> str:
         lines.append(f"{label}:")
         for candidate in group:
             lines.append(
-                f"  - \"{candidate['title']}\" by {candidate['artist']} - "
-                f"date: {candidate['date']} - type: {candidate['type']} - score: {candidate['score']}/100"
+                f"  - \"{candidate.title}\" by {candidate.artist} - "
+                f"date: {candidate.date} - type: {candidate.type} - score: {candidate.score}/100"
             )
     return "\n".join(lines)
 
 
-def _format_discogs_section(candidates: list[dict]) -> str:
+def _format_discogs_section(candidates: list[DiscogsCandidate]) -> str:
     lines = ["=== DISCOGS DATA ==="]
-    track_candidates = [candidate for candidate in candidates if candidate.get("query") == "track"]
-    album_candidates = [candidate for candidate in candidates if candidate.get("query") == "album"]
+    track_candidates = [candidate for candidate in candidates if candidate.query == TRACK_QUERY]
+    album_candidates = [candidate for candidate in candidates if candidate.query == ALBUM_QUERY]
     if not candidates:
         lines.append("(no candidates returned)")
     for label, group in (("Track query", track_candidates), ("Album query", album_candidates)):
@@ -51,17 +59,17 @@ def _format_discogs_section(candidates: list[dict]) -> str:
             continue
         lines.append(f"{label}:")
         for candidate in group:
-            lines.append(f"  - master \"{candidate['title']}\" - year: {candidate['year']}")
+            lines.append(f"  - master \"{candidate.title}\" - year: {candidate.year}")
     return "\n".join(lines)
 
 
-def _format_wikidata_section(candidates: list[dict]) -> str:
+def _format_wikidata_section(candidates: list[WikidataCandidate]) -> str:
     lines = ["=== WIKIDATA DATA ==="]
     if not candidates:
         lines.append("(no candidates returned)")
     for candidate in candidates:
         lines.append(
-            f"  - [{candidate.get('query')}] {candidate.get('description')} - publication date: {candidate.get('date')}"
+            f"  - [{candidate.query}] {candidate.description} - publication date: {candidate.date}"
         )
     return "\n".join(lines)
 
@@ -73,13 +81,13 @@ def _format_wikipedia_extraction_section(extracted_year: int | None, confidence:
     return f"=== WIKIPEDIA (extracted year) ===\n  - {extracted_year} (extraction confidence: {confidence})"
 
 
-def build_wikipedia_extraction_prompt(title: str, artist: str, entries: list[dict]) -> str:
+def build_wikipedia_extraction_prompt(title: str, artist: str, entries: list[WikipediaEntry]) -> str:
     """Build the prompt that extracts a release year from Wikipedia lead-section entries."""
     if not entries:
         sections = "=== WIKIPEDIA ===\n(no article extract available)"
     else:
         sections = "\n\n".join(
-            f"=== WIKIPEDIA ({entry['query']} article: {entry['page_title']!r}) ===\n{entry['extract']}"
+            f"=== WIKIPEDIA ({entry.query} article: {entry.page_title!r}) ===\n{entry.extract}"
             for entry in entries
         )
     return (
@@ -118,9 +126,9 @@ def build_wikipedia_extraction_prompt(title: str, artist: str, entries: list[dic
 def build_four_sources_prompt(
     title: str,
     artist: str,
-    musicbrainz_candidates: list[dict],
-    discogs_candidates: list[dict],
-    wikidata_candidates: list[dict],
+    musicbrainz_candidates: list[MusicBrainzCandidate],
+    discogs_candidates: list[DiscogsCandidate],
+    wikidata_candidates: list[WikidataCandidate],
     wikipedia_extracted_year: int | None,
     wikipedia_extraction_confidence: str | None,
 ) -> str:

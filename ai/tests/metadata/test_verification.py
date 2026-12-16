@@ -7,6 +7,13 @@ import httpx
 import pytest
 import respx
 
+from app.metadata.candidates import (
+    DatedCandidate,
+    DiscogsCandidate,
+    MusicBrainzCandidate,
+    WikidataCandidate,
+    WikipediaEntry,
+)
 from app.metadata.sources import discogs, musicbrainz, wikidata
 from app.metadata.verification import (
     VerificationRoute,
@@ -18,16 +25,16 @@ from app.metadata.verification import (
 )
 
 
-def _mb_candidate(year: int) -> dict:
-    return {"query": "track", "title": "Test", "artist": "Artist", "date": str(year), "type": "Single", "score": 100}
+def _mb_candidate(year: int) -> MusicBrainzCandidate:
+    return MusicBrainzCandidate(query="track", title="Test", artist="Artist", date=str(year), type="Single", score=100)
 
 
-def _discogs_candidate(year: int) -> dict:
-    return {"query": "track", "title": "Test", "year": year}
+def _discogs_candidate(year: int) -> DiscogsCandidate:
+    return DiscogsCandidate(query="track", title="Test", year=year)
 
 
-def _wikidata_candidate(year: int) -> dict:
-    return {"query": "track", "description": "single by Artist", "date": f"{year}-01-01"}
+def _wikidata_candidate(year: int) -> WikidataCandidate:
+    return WikidataCandidate(query="track", description="single by Artist", date=f"{year}-01-01")
 
 
 class TestExtractEarliestYear:
@@ -39,16 +46,16 @@ class TestExtractEarliestYear:
         assert _extract_earliest_year([_discogs_candidate(1995)]) == 1995
 
     def test_handles_a_date_field_with_full_iso_string(self):
-        assert _extract_earliest_year([{"date": "2003-07-15"}]) == 2003
+        assert _extract_earliest_year([DatedCandidate(date="2003-07-15")]) == 2003
 
     def test_handles_wikidata_zero_padded_unknown_month(self):
-        assert _extract_earliest_year([{"date": "1999-00-00"}]) == 1999
+        assert _extract_earliest_year([DatedCandidate(date="1999-00-00")]) == 1999
 
     def test_returns_none_for_an_empty_list(self):
         assert _extract_earliest_year([]) is None
 
     def test_returns_none_when_all_candidates_have_no_year(self):
-        assert _extract_earliest_year([{"title": "Test"}]) is None
+        assert _extract_earliest_year([DiscogsCandidate(title="Test")]) is None
 
 
 class TestAllThreeAgree:
@@ -106,7 +113,7 @@ class TestEvaluateLock:
             [_mb_candidate(1998)],
             [_discogs_candidate(1999)],
             [_wikidata_candidate(1998)],
-            [{"query": "track", "page_title": "Test Song", "extract": "Released in 1998."}],
+            [WikipediaEntry(query="track", page_title="Test Song", extract="Released in 1998.")],
         )
 
         assert route == VerificationRoute.LOCKED_WITH_WIKIPEDIA
@@ -326,9 +333,9 @@ class TestEarliestSupportedYear:
     def _wikidata(track_year=None, album_year=None):
         candidates = []
         if track_year:
-            candidates.append({"query": "track", "date": f"+{track_year}-01-01T00:00:00Z"})
+            candidates.append(WikidataCandidate(query="track", date=f"+{track_year}-01-01T00:00:00Z"))
         if album_year:
-            candidates.append({"query": "album", "date": f"+{album_year}-01-01T00:00:00Z"})
+            candidates.append(WikidataCandidate(query="album", date=f"+{album_year}-01-01T00:00:00Z"))
         return candidates
 
     def test_a_single_source_earlier_year_does_not_count(self):
@@ -410,7 +417,7 @@ def test_golden_lock_evaluation_for_catalog_songs(mocker, song_fixture):
         musicbrainz_candidates,
         discogs_candidates,
         wikidata_candidates,
-        [{"extract": f"{song_fixture['title']} was released in {song_fixture['expected_year']}."}],
+        [WikipediaEntry(extract=f"{song_fixture['title']} was released in {song_fixture['expected_year']}.")],
     )
 
     assert release_year == song_fixture["expected_year"]

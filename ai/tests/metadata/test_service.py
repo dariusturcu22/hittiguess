@@ -3,6 +3,7 @@ import time
 import pytest
 
 from app.dedup.schemas import VerifiedSongMatch
+from app.metadata.candidates import MusicBrainzCandidate, WikidataCandidate
 from app.metadata import service
 from app.metadata.content_safety import ContentSafetyOutcome
 from app.metadata.schemas import RejectionReason, SubmissionPreCheckResult
@@ -190,7 +191,13 @@ def _delayed_search(delay_seconds):
 
 
 def _candidate_for_year(release_year):
-    return {"query": "track", "title": "Test Song", "artist": "Test Artist", "date": release_year, "type": "Single", "score": 100}
+    return MusicBrainzCandidate(
+        query="track", title="Test Song", artist="Test Artist", date=str(release_year), type="Single", score=100
+    )
+
+
+def _wikidata_candidate_for_year(release_year):
+    return WikidataCandidate(query="track", date=str(release_year))
 
 
 def test_structured_sources_are_fetched_concurrently_not_sequentially(mocker):
@@ -258,7 +265,7 @@ def test_wikipedia_is_not_fetched_when_the_structured_sources_all_agree(mocker):
     agreeing_candidates = [_candidate_for_year(MATCHING_RELEASE_YEAR)]
     mocker.patch.object(service.musicbrainz, "search", return_value=agreeing_candidates)
     mocker.patch.object(service.discogs, "search", return_value=agreeing_candidates)
-    mocker.patch.object(service.wikidata, "search", return_value=agreeing_candidates)
+    mocker.patch.object(service.wikidata, "search", return_value=[_wikidata_candidate_for_year(MATCHING_RELEASE_YEAR)])
     wikipedia_mock = mocker.patch.object(service.wikipedia, "search", return_value=[])
     mocker.patch("app.metadata.service.evaluate_lock", return_value=_locked_verification_result())
 
@@ -364,7 +371,9 @@ def test_verification_pipeline_reports_the_track_entity_sitelinks_count(mocker):
     mocker.patch.object(
         service.wikidata,
         "search",
-        return_value=[{"query": "track", "entity_id": "Q1", "description": "1999 song by Test Artist", "date": 1999}],
+        return_value=[
+            WikidataCandidate(query="track", entity_id="Q1", description="1999 song by Test Artist", date="1999")
+        ],
     )
     mocker.patch.object(service.wikipedia, "search", return_value=[])
     mocker.patch("app.metadata.service.evaluate_lock", return_value=_locked_verification_result())

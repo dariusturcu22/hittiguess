@@ -11,14 +11,20 @@ def _mock_connection(*, rows, columns):
     return connection
 
 
+def _lend(mocker, connection):
+    pool = mocker.patch.object(repository, "core_db_client")
+    pool.connection.return_value.__enter__.return_value = connection
+    pool.connection.return_value.__exit__.return_value = False
+    return pool
+
+
 def test_find_best_verified_match_returns_none_when_no_row_matches(mocker):
     connection = _mock_connection(rows=[], columns=[])
-    mocker.patch.object(repository, "get_connection", return_value=connection)
+    _lend(mocker, connection)
 
     result = repository.find_best_verified_match([0.1, 0.2, 0.3])
 
     assert result is None
-    connection.close.assert_called_once()
 
 
 def test_find_best_verified_match_builds_a_match_from_the_returned_row(mocker):
@@ -36,7 +42,7 @@ def test_find_best_verified_match_builds_a_match_from_the_returned_row(mocker):
     columns = [{"name": field_name} for field_name in field_names]
     row = tuple(getattr(expected_match, field_name) for field_name in field_names)
     connection = _mock_connection(rows=[row], columns=columns)
-    mocker.patch.object(repository, "get_connection", return_value=connection)
+    _lend(mocker, connection)
 
     result = repository.find_best_verified_match([0.1, 0.2, 0.3])
 
@@ -45,21 +51,20 @@ def test_find_best_verified_match_builds_a_match_from_the_returned_row(mocker):
 
 def test_find_best_verified_match_only_considers_verified_songs(mocker):
     connection = _mock_connection(rows=[], columns=[])
-    mocker.patch.object(repository, "get_connection", return_value=connection)
+    _lend(mocker, connection)
 
     repository.find_best_verified_match([0.1, 0.2, 0.3])
 
-    query_params = connection.run.call_args.kwargs
+    (query_params,) = [call.kwargs for call in connection.run.call_args_list if call.kwargs]
     assert query_params["verified_status"] == repository.VERIFICATION_STATUS_VERIFIED
 
 
 def test_store_verified_song_embedding_scopes_the_update_to_verified_songs(mocker):
     connection = _mock_connection(rows=[], columns=[])
-    mocker.patch.object(repository, "get_connection", return_value=connection)
+    _lend(mocker, connection)
 
     repository.store_verified_song_embedding(song_id=7, embedding=[0.1, 0.2, 0.3])
 
     query_params = connection.run.call_args.kwargs
     assert query_params["song_id"] == 7
     assert query_params["verified_status"] == repository.VERIFICATION_STATUS_VERIFIED
-    connection.close.assert_called_once()

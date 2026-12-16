@@ -2,6 +2,8 @@ import math
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from functools import lru_cache
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Callable
 
 import httpx
@@ -11,6 +13,13 @@ DEFAULT_BASE_DELAY_SECONDS = 5.0
 BACKOFF_MULTIPLIER = 2
 RETRYABLE_HTTP_STATUS_CODES = (429, 503)
 MAX_RETRY_AFTER_SECONDS = 60.0
+
+
+@lru_cache(maxsize=1)
+def shared_http_client() -> httpx.Client:
+    """The one client for unauthenticated source requests, so each source's connection is reused.
+    It stores no cookies, which keeps requests independent of each other."""
+    return httpx.Client(cookies=CookieJar(DefaultCookiePolicy(allowed_domains=())))
 
 
 def parse_retry_after_seconds(retry_after_header: str | None) -> float | None:
@@ -44,7 +53,7 @@ def get_with_backoff(
     on_retry: Callable[[], None] | None = None,
 ) -> httpx.Response:
     """Perform a GET with exponential backoff and Retry-After handling on 429/503 or transport errors."""
-    requester = client.get if client is not None else httpx.get
+    requester = (client if client is not None else shared_http_client()).get
     last_failure: httpx.TransportError | httpx.Response | None = None
 
     for attempt_number in range(max_retries):
