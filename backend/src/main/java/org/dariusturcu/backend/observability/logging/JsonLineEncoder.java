@@ -34,7 +34,7 @@ public class JsonLineEncoder extends EncoderBase<ILoggingEvent> {
         appendField(json, "level", event.getLevel().toString(), false);
         appendField(json, "logger", event.getLoggerName(), false);
         appendField(json, "thread", event.getThreadName(), false);
-        appendField(json, "message", event.getFormattedMessage(), false);
+        appendField(json, "message", LogRedactor.redact(event.getFormattedMessage()), false);
 
         String requestId = CorrelationIdContext.getCurrentRequestId();
         if (requestId != null) {
@@ -49,13 +49,13 @@ public class JsonLineEncoder extends EncoderBase<ILoggingEvent> {
 
         for (Map.Entry<String, String> mdcEntry : event.getMDCPropertyMap().entrySet()) {
             if (!CorrelationIdContext.MDC_KEY.equals(mdcEntry.getKey())) {
-                appendField(json, mdcEntry.getKey(), mdcEntry.getValue(), false);
+                appendField(json, mdcEntry.getKey(), LogRedactor.redact(mdcEntry.getValue()), false);
             }
         }
 
         IThrowableProxy throwableProxy = event.getThrowableProxy();
         if (throwableProxy != null) {
-            appendField(json, "exception", ThrowableProxyUtil.asString(throwableProxy), false);
+            appendField(json, "exception", LogRedactor.redact(ThrowableProxyUtil.asString(throwableProxy)), false);
         }
 
         json.append('}').append(System.lineSeparator());
