@@ -342,7 +342,7 @@ Azure Container Apps hosts core and AI in one EU environment. Vercel hosts the f
 - [x] Deployment smoke test script `scripts/smoke-test-production.sh` that checks the health endpoints, the HTTPS API, a WSS STOMP connect, and the protected-route `session_hint` redirect; run it against production and record the result. Its core-reaches-AI check no longer tests AI reachability, see the deferred audit task below
 - [ ] Owner: production two-device acceptance of login, import, a full game, reconnect, voice, DJ audio, and results; do it after the audio check merges
 - [x] Plan the move to one Hetzner server: write the deployment (compose file, reverse proxy with TLS, secrets) into `docs/ARCHITECTURE.md` and `scripts`, rehearse it in isolation, and prepare DNS cutover and rollback. Owner: the Hetzner account and the cutover date
-- [ ] Owner: decide whether production deployments require GitHub environment reviewers
+- [x] Owner: decide whether production deployments require GitHub environment reviewers
 
 ## Story 8: Production databases
 
@@ -352,7 +352,7 @@ Both Neon projects are provisioned. Core owns schema migrations; AI connects onl
 - [x] Verify intended TLS URLs and service boundaries, including deployed AI access to core and no browser credentials or AI access to analytics
 - [x] Measure the first request after Neon's idle suspend and change pool settings only if the wake time breaks a request
 - [ ] Owner: configure Neon storage and compute notifications. Then document the backup export (point-in-time restore window, a scheduled logical dump) in `docs/DEV_SETUP.md` and rehearse restoring both databases into an isolated project; this is the restore test the Release 3 sign-off refers to
-- [ ] Owner: decide whether the songs in the development database enter production; if yes, an agent performs only an approved catalog-only import
+- [x] Owner: decide whether the songs in the development database enter production; if yes, an agent performs only an approved catalog-only import. Decided: no, production starts with a fresh catalog
 
 ## Release 1: Legal and compliance
 
@@ -462,7 +462,7 @@ Story 7 holds the cost alerts and the cost-control test; the load test, admissio
   - Where: core `service/RegistrationGate`, `controller/AuthController`, a new `controller/AdminRegistrationController` with `model/admin/RegistrationStatusDTO` and `RegistrationWaitlistRequest`, `model/admin/AdminAuditAction`; `docs/ARCHITECTURE.md`, `docs/DEV_SETUP.md`.
   - Tests: a `RegistrationGate` unit test; an `AuthController` test that registration is refused with the waitlist message and no account is created while the switch is on, and works while off; an admin toggle MockMvc test (admin vs non-admin, and one audit row); a config-default test; a frontend test that the register page shows the waitlist message.
 - [ ] Incident runbook `docs/RUNBOOK.md`: restart a service, roll back a deploy, pause the pipeline, rotate each secret, restore a database, disable registration, and where each dashboard lives. Depends on: the tasks above and the rollback task in Release 6.
-- [ ] Owner: decide whether a public status page is wanted; if yes, an agent wires it to the uptime checks
+- [x] Owner: decide whether a public status page is wanted; if yes, an agent wires it to the uptime checks. Decided: no public status page
 
 ## Release 5: Product polish
 
@@ -480,10 +480,11 @@ Story 7 holds the cost alerts and the cost-control test; the load test, admissio
 
 ## Release 6: Launch
 
-- [ ] Owner: confirm the launch date, the public domain redirects (apex and www), and that the production environment is the one being announced
+- [x] Owner: confirm the public domain redirect (`https://www.hittiguess.com` redirects to `https://hittiguess.com`)
+- [ ] Owner: confirm the launch date and that the production environment is the one being announced
 - [ ] Catalog readiness: a launch needs enough verified songs for new groups. Set the target per tier (for example 300 songs each at Easy, Medium and Hard) with the Owner, import and verify until the counts are met, accept the proposed years, and check that the Explore page has at least a handful of good public playlists. Owner: curate the starter playlists. Depends on: the Catalog accuracy section.
 - [ ] Landing page copy and structure: hero, how it works in three steps, screenshots, a short FAQ (free, ads, accounts, supported browsers, where the music plays), and calls to action to register, matching the design board. Mobile layout is already in scope for this page. Needs copy in `FRONTEND_CONTENT.md` first. Depends on: the onboarding and mobile tasks.
-- [ ] Privacy-friendly analytics: Owner decides the tool (a cookieless hosted service or a self-hosted one) and the account; an agent then adds the script with the CSP updated in `frontend/next.config.ts`, records only page views and sign-up and game-start events, honours Do Not Track, and updates the privacy policy and credits. No consent banner may be needed. Depends on: the cookie audit in Release 1.
+- [x] Privacy-friendly analytics: no external analytics script or third-party account is added at launch (owner decision 2026-12-16). Internal first-party analytics stays in scope.
 - [ ] Marketing assets in a `docs/launch` folder or the owner's own storage: screenshots at 1440x900 in both themes (lobby, round, reveal, results), a 30 to 60 second demo video script and shot list, and the logo kit from `logo-export/`. Owner: record and edit the video. Depends on: the desktop and mobile landing visual pass, which is done.
 - [ ] LinkedIn post and launch copy: draft the post, a short announcement for other channels, and a one-paragraph project description in `docs/launch/announcement.md`, in the plain style of the repo. Owner: edit and publish. Depends on: the marketing assets task.
 - [ ] Pre-launch checklist `docs/launch/checklist.md`: one line for every task in Releases 1 to 5 with its proof (page URL, test name, or console screenshot), the production smoke test (health, HTTPS API, WSS, login, import, full two-device game with voice and DJ audio, results), a mobile check of the landing page, and a final read-through of the legal pages. Depends on: all other tasks above.

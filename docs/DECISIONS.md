@@ -2077,3 +2077,19 @@ Why: the Flutter app embeds a YouTube player, and native apps run after launch.
 Decision: the public launch markets and offers the semi-remote in-room mode only. The existing remote mode with screen-share YouTube song audio remains available only to accounts on a server-side allowlist for friends and family, as a private part of the same service on the same domain. The server refuses a remote-mode start for accounts outside the allowlist, the lobby shows only in-room mode to other accounts, and remote mode is not promoted. The public terms of service cover the public features only and leave remote mode out. The privacy policy describes the private mode and its audio relay honestly. The owner accepts the residual YouTube Terms of Service and music licensing risk for this closed, non-promoted group.
 
 Why: capturing and relaying YouTube playback audio to other players is not permitted for a public product. A closed allowlist keeps remote play for friends and family without offering it publicly.
+
+---
+
+## 2026-12-16 | Launch site and deployment choices
+
+Decision: the public launch has no public status page. Alerts email the owner and the existing uptime checks stay private. Production deployments do not require GitHub environment reviewers; a merge to `main` after CI checks deploys. External analytics is skipped at launch and no third-party analytics account or script is added. Internal first-party analytics stays in scope. The canonical public address is `https://hittiguess.com`, and `https://www.hittiguess.com` redirects to it.
+
+Why: at this scale the owner reads alert emails directly, a second deployment gate adds friction without a team, and internal analytics covers product use without a third-party service.
+
+---
+
+## 2026-12-16 | Production starts with a fresh song catalog
+
+Decision: the songs in the development database do not enter production. Production starts with its own verified catalog, and no catalog import from development is performed.
+
+Why: the development database stays out of production and the production catalog contains only songs verified for launch.
