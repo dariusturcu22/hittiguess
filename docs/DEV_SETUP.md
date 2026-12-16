@@ -82,6 +82,41 @@ Scoring recorded answers needs no network access. Pass `--misses <rule>` to list
 
 Run `python scripts/archive_completed_tasks.py` before opening a pull request that changes `docs/TASKS.md`. It moves every fully checked section of `docs/TASKS.md` into `docs/ARCHIVE.md` and removes the matching `docs/PROJECT_STATE.md` row for stories marked `Implemented`. With `--check`, it reports what would move and exits with status 1 when changes are needed. This script is the only automated check on `TASKS.md`.
 
+## Dependency and code scanning
+
+`.github/workflows/security-checks.yml` scans dependencies and code. These commands give the same answers locally, except CodeQL, which runs only on GitHub.
+
+Frontend, from `frontend/`:
+
+```
+npm audit --package-lock-only --omit=dev --audit-level=high
+```
+
+AI service, from `ai/`:
+
+```
+uv export --locked --no-emit-project --format requirements-txt --output-file /tmp/requirements.txt
+uvx pip-audit@2.10.1 --requirement /tmp/requirements.txt --require-hashes --disable-pip
+```
+
+Core, from the repository root, with Docker running. The container gets a copy of `pom.xml` only, so no local file with secrets is mounted:
+
+```
+mkdir -p /tmp/osv/backend && cp backend/pom.xml /tmp/osv/backend/
+docker run --rm -v /tmp/osv:/github/workspace -w /github/workspace ghcr.io/google/osv-scanner-action:v2.7.1 "$(printf -- '--lockfile=backend/pom.xml\n--all-packages\n--format=json\n--output-file=osv-results.json')"
+python3 scripts/check_osv_report.py /tmp/osv/osv-results.json --minimum-packages 150
+```
+
+`check_osv_report.py` fails on a high, critical or unrated finding, and when fewer packages than the minimum were resolved. Its tests run with the workflow tests: `uv run --no-project --with pyyaml python -m unittest scripts.test_workflows scripts.test_check_osv_report`.
+
+State on 2026-12-16: the production dependencies of all three services have no known findings. The frontend development tools have these findings, all in the `shadcn` 3 package, which is not part of the built app's code. The fix needs the major upgrade to `shadcn` 4, whose stylesheet `app/globals.css` imports, so the upgrade needs a visual check.
+
+| Advisory | Package | Severity |
+| --- | --- | --- |
+| GHSA-mrhx-c7xc-m3w5 | `zod` below 4.6.6 | high |
+| GHSA-g3hv-75wg-m249 | `minimatch` | moderate |
+| GHSA-c859-jr93-m5j4 | `minimatch` | moderate |
+
 ## Local stage pipeline
 
 Admin backfill and patient rechecks run through persisted stage queues. Stage concurrency settings, polling intervals, and `PIPELINE_YOUTUBE_RESERVE_UNITS` control the pipeline; `PIPELINE_STAGES_ENABLED` is ignored. The admin queue page is `/admin/backfill-queue`.
@@ -93,6 +128,8 @@ Core jobs that query the database wait for in-process signals and check the data
 ## Tuning the STOMP inbound pool and the AI client timeouts
 
 `websocket.inbound.pool-size` (`WEBSOCKET_INBOUND_POOL_SIZE`, default 16) and `websocket.inbound.queue-capacity` (`WEBSOCKET_INBOUND_QUEUE_CAPACITY`, default 500) size the executor behind the STOMP inbound channel. When both are full, the receiving thread runs the action itself. `ai.service.connect-timeout` (`AI_SERVICE_CONNECT_TIMEOUT`, default `5s`) and `ai.service.read-timeout` (`AI_SERVICE_READ_TIMEOUT`, default `120s`) limit calls from core to the AI service. Durations use Spring Boot syntax such as `5s` or `2m`. Compare pool sizes with `scripts/loadtest` (see its README) by passing `-e WEBSOCKET_INBOUND_POOL_SIZE=<n>` to the core container.
+
+`websocket.transport.message-size-limit-bytes` (default 16384), `websocket.transport.send-buffer-size-limit-bytes` (default 1048576) and `websocket.transport.send-time-limit` (default `15s`) bound the STOMP transport. Spring accepts a single WebSocket frame of at least 16 KiB, so a higher message limit also needs a higher frame limit in the server.
 
 ## Daily limit for paid song lookups
 

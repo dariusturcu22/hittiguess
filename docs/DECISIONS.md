@@ -1937,3 +1937,11 @@ Why: `NotificationOptions.dc.html` places toasts at the top right. Bottom right 
 Decision: `AnalyticsSchemaMigrator` replaces the eager analytics Flyway bean. It skips the migration when the database is unreachable and retries on a schedule. A migration that fails on a reachable database at startup still stops core. The web app checks every STOMP message, mesh signal, and stored import state with a zod schema in `lib/realtime-payloads.ts`, and ignores a message that fails.
 
 Why: analytics holds no product data, so its outage must not block a start or a deploy. A broken migration is a code defect and stays visible. A type cast let a malformed message reach the query cache and the peer connections.
+
+---
+
+## 2026-12-16 | STOMP transport limits and dependency scans apart from the deploy checks
+
+Decision: one inbound STOMP message holds at most 16 KiB, a socket buffers at most 1 MiB of outbound data, and one send takes at most 15 seconds. `security-checks.yml` holds `npm audit`, OSV-Scanner, `pip-audit` and CodeQL, apart from `pr-checks.yml`. OSV-Scanner reads `backend/pom.xml`, and `scripts/check_osv_report.py` fails the job on high, critical or unrated findings. The fix for two moderate advisories raises the OpenTelemetry instrumentation BOM to 2.33.0 and sets `org.json` to 20260719.
+
+Why: the largest real inbound message is a WebRTC offer of about 1.5 KiB, and the largest session snapshot is about 274 KiB. The deploy workflow reuses `pr-checks.yml`, so an advisory published overnight would block a deploy. GitHub dependency review reads only the changes of a pull request, and Maven transitive dependencies need a submission step with write access to the repository. OSV-Scanner reads the whole tree with read access and no account. It has no severity threshold, which is why a script decides.
