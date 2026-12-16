@@ -41,8 +41,14 @@ const FRAGMENT_PREFIX_LENGTH = "#".length;
 
 const ACCOUNT_EXISTS_ERROR_CODE = "account_exists";
 const ACCOUNT_EXISTS_MESSAGE = "An account with this email already exists. Log in with your password instead.";
+const REGISTRATION_PAUSED_ERROR_CODE = "registration_paused";
+const REGISTRATION_PAUSED_MESSAGE = "New sign-ups are paused during high demand. Please check back soon.";
 const GOOGLE_SIGN_IN_FAILED_MESSAGE = "Google sign-in failed. Try again or use email and password.";
 const OAUTH_ERROR_TOAST_ID = "oauth-sign-in-error";
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  [ACCOUNT_EXISTS_ERROR_CODE]: ACCOUNT_EXISTS_MESSAGE,
+  [REGISTRATION_PAUSED_ERROR_CODE]: REGISTRATION_PAUSED_MESSAGE,
+};
 
 function OAuthErrorToast() {
   const searchParams = useSearchParams();
@@ -50,7 +56,7 @@ function OAuthErrorToast() {
   useEffect(() => {
     const error = searchParams.get("error");
     if (error) {
-      const message = error === ACCOUNT_EXISTS_ERROR_CODE ? ACCOUNT_EXISTS_MESSAGE : GOOGLE_SIGN_IN_FAILED_MESSAGE;
+      const message = OAUTH_ERROR_MESSAGES[error] ?? GOOGLE_SIGN_IN_FAILED_MESSAGE;
       toast.error(message, { id: OAUTH_ERROR_TOAST_ID });
     }
   }, [searchParams]);
