@@ -18,7 +18,7 @@ import {
   responseTime,
   duration,
   dateTime,
-  useAdminMutationFeedback,
+  useAdminDialogFeedback,
   SmallButton,
   PageHeader,
   UpdatedAgo,
@@ -113,7 +113,7 @@ export function StageQueuePage({ stage }: { stage: string }) {
   const queue = overview.data?.stages?.find(
     (item) => item.stage === definition.id,
   );
-  const feedback = useAdminMutationFeedback();
+  const feedback = useAdminDialogFeedback();
   const retry = useRetryFailedRuns({ mutation: feedback });
   return (
     <div className={pageClass}>

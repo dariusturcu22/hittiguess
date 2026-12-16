@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/shadcn/button";
+import { DialogError } from "@/components/dialog-error";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -79,7 +80,28 @@ export function dateTime(value?: string) {
 export function stageLabel(stage?: string) {
   return STAGES.find((item) => item.id === stage)?.label ?? stage ?? "Unknown";
 }
-export function useAdminMutationFeedback() {
+// A rejected form value whose message is safe to show as it is.
+export class AdminInputError extends Error {}
+
+export function adminErrorMessage(error: unknown): string {
+  if (error instanceof AdminInputError) return error.message;
+  const response =
+    error && typeof error === "object" && "response" in error
+      ? error.response
+      : null;
+  const data =
+    response && typeof response === "object" && "data" in response
+      ? response.data
+      : null;
+  return data &&
+    typeof data === "object" &&
+    "message" in data &&
+    typeof data.message === "string"
+    ? data.message
+    : "The change failed. Try again.";
+}
+// For mutations confirmed in a dialog, which shows the failure itself.
+export function useAdminDialogFeedback() {
   const cache = useQueryClient();
   return {
     async onSuccess() {
@@ -88,23 +110,14 @@ export function useAdminMutationFeedback() {
       });
       toast.success("Saved");
     },
+  };
+}
+export function useAdminMutationFeedback() {
+  const feedback = useAdminDialogFeedback();
+  return {
+    ...feedback,
     onError(error: unknown) {
-      const response =
-        error && typeof error === "object" && "response" in error
-          ? error.response
-          : null;
-      const data =
-        response && typeof response === "object" && "data" in response
-          ? response.data
-          : null;
-      const message =
-        data &&
-        typeof data === "object" &&
-        "message" in data &&
-        typeof data.message === "string"
-          ? data.message
-          : "The change failed. Try again.";
-      toast.error(message);
+      toast.error(adminErrorMessage(error));
     },
   };
 }
@@ -238,6 +251,12 @@ export function ConfirmAction({
   compact?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  function changeOpen(nextOpen: boolean) {
+    if (!nextOpen && pending) return;
+    setErrorMessage(null);
+    setOpen(nextOpen);
+  }
   return (
     <>
       <SmallButton
@@ -245,24 +264,26 @@ export function ConfirmAction({
         primary={primary}
         className={primary ? "flex-1" : compact ? "px-2 py-1.5 text-[9px]" : ""}
         disabled={pending}
-        onClick={() => setOpen(true)}
+        onClick={() => changeOpen(true)}
       >
         {label}
       </SmallButton>
-      <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialog open={open} onOpenChange={changeOpen}>
         <AlertDialogContent>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
           {children}
+          <DialogError message={errorMessage} />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               disabled={pending}
               onClick={(event) => {
                 event.preventDefault();
+                setErrorMessage(null);
                 void onConfirm()
                   .then(() => setOpen(false))
-                  .catch(() => {});
+                  .catch((error: unknown) => setErrorMessage(adminErrorMessage(error)));
               }}
             >
               {pending ? "Saving…" : "Confirm"}
@@ -283,9 +304,10 @@ export function RunActions({
   retrying?: boolean;
 }) {
   const feedback = useAdminMutationFeedback();
+  const dialogFeedback = useAdminDialogFeedback();
   const bump = useBumpRun({ mutation: feedback });
   const retry = useRetryRun({ mutation: feedback });
-  const discard = useDiscardRun({ mutation: feedback });
+  const discard = useDiscardRun({ mutation: dialogFeedback });
   const pending = bump.isPending || retry.isPending || discard.isPending;
   if (id == null || (status !== "ACTIVE" && status !== "FAILED")) return null;
   return (

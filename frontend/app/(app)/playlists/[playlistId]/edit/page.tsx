@@ -579,7 +579,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
                     Deletes this playlist permanently. Can&apos;t be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
-                {deleteError ? <p className="text-sm text-destructive">{deleteError}</p> : null}
+                {deleteError ? <p role="alert" className="text-sm text-destructive">{deleteError}</p> : null}
                 <AlertDialogFooter>
                   <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
                   <AlertDialogAction
