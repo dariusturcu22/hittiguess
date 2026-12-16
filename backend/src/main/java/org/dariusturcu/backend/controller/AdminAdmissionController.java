@@ -39,9 +39,9 @@ public class AdminAdmissionController {
     @PutMapping
     public ResponseEntity<AdmissionStatusDTO> setDraining(@Valid @RequestBody AdmissionDrainRequest request) {
         adminAccessGuard.requireAdmin();
+        admissionGuard.setDraining(request.draining());
         auditService.record(AdminAuditAction.ADMISSION_SET, "ADMISSION", null,
                 request.draining() ? "draining on" : "draining off");
-        admissionGuard.setDraining(request.draining());
         return ResponseEntity.ok(currentStatus());
     }
 

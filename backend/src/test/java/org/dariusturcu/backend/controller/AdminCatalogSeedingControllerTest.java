@@ -1,6 +1,7 @@
 package org.dariusturcu.backend.controller;
 
 import org.dariusturcu.backend.exception.GlobalExceptionHandler;
+import org.dariusturcu.backend.model.admin.AdminAuditAction;
 import org.dariusturcu.backend.model.song.AdminCatalogSeedingRequest;
 import org.dariusturcu.backend.model.song.EnqueueResultDTO;
 import org.dariusturcu.backend.model.user.Role;
@@ -21,6 +22,7 @@ import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -62,6 +64,19 @@ class AdminCatalogSeedingControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content(ENQUEUE_BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.batchId").value(BATCH_ID));
+        verify(auditService).record(AdminAuditAction.CATALOG_SEEDING_ENQUEUE);
+    }
+
+    @Test
+    void failedEnqueueWritesNoAuditEntry() throws Exception {
+        authenticate(Role.ADMIN);
+        when(seeding.enqueue(any(AdminCatalogSeedingRequest.class)))
+                .thenThrow(new IllegalArgumentException("Invalid playlist"));
+
+        mvc.perform(post("/api/admin/catalog-seeding/enqueue")
+                        .contentType(MediaType.APPLICATION_JSON).content(ENQUEUE_BODY))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(auditService);
     }
 
     @Test
@@ -71,7 +86,7 @@ class AdminCatalogSeedingControllerTest {
         mvc.perform(post("/api/admin/catalog-seeding/enqueue")
                         .contentType(MediaType.APPLICATION_JSON).content(ENQUEUE_BODY))
                 .andExpect(status().isForbidden());
-        verifyNoInteractions(seeding);
+        verifyNoInteractions(seeding, auditService);
     }
 
     @Test
