@@ -123,7 +123,8 @@ class PersonalDataExportIntegrationTest {
                 SongCatalogService songCatalogService) {
             return new PlaylistService(playlistRepository, songRepository, playlistMapper, songMapper,
                     playlistAccessService, playlistMembershipRepository, playlistBanRepository, savedPlaylistRepository,
-                    playlistRemovalService, catalogSeedingService, null, songCatalogService);
+                    playlistRemovalService, catalogSeedingService, null, songCatalogService,
+                    ImportQuotaServiceTestDoubles.allowingEveryLookup());
         }
 
         @Bean

@@ -90,6 +90,10 @@ Core jobs that query the database wait for in-process signals and check the data
 
 `websocket.inbound.pool-size` (`WEBSOCKET_INBOUND_POOL_SIZE`, default 16) and `websocket.inbound.queue-capacity` (`WEBSOCKET_INBOUND_QUEUE_CAPACITY`, default 500) size the executor behind the STOMP inbound channel. When both are full, the receiving thread runs the action itself. `ai.service.connect-timeout` (`AI_SERVICE_CONNECT_TIMEOUT`, default `5s`) and `ai.service.read-timeout` (`AI_SERVICE_READ_TIMEOUT`, default `120s`) limit calls from core to the AI service. Durations use Spring Boot syntax such as `5s` or `2m`. Compare pool sizes with `scripts/loadtest` (see its README) by passing `-e WEBSOCKET_INBOUND_POOL_SIZE=<n>` to the core container.
 
+## Daily limit for paid song lookups
+
+`import-quota.daily-song-lookup-limit` (`IMPORT_QUOTA_DAILY_SONG_LOOKUP_LIMIT`, default 100) caps the single-song metadata lookups and the paid rechecks queued by manual song adds for each user per UTC day. The count is shared with imports, which keep their own limit of 500 new songs a day. Set it to 0 to refuse every lookup.
+
 ## Management port
 
 Core serves Actuator, including `/actuator/prometheus`, on `management.server.port` (`MANAGEMENT_SERVER_PORT`, default 8081), which is internal and requires no login. Public port 8080 serves only health and probe endpoints. Startup fails if both ports are equal.
@@ -127,9 +131,9 @@ Browsers allow the microphone, tab-audio capture, and Clipboard API only on a se
 
 ## Client address behind Azure Container Apps
 
-`RateLimitingFilter` keys on `request.getRemoteAddr()`. In production, `server.forward-headers-strategy=native` configures Tomcat's `RemoteIpValve` to read `X-Forwarded-For` from default trusted proxies (loopback and private ranges). This assumes Azure Container Apps ingress connects from a private address, which remains open to verify in `TASKS.md`.
+`RateLimitingFilter` keys on `request.getRemoteAddr()`. In production, `server.forward-headers-strategy=native` configures Tomcat's `RemoteIpValve` to read `X-Forwarded-For` from proxies listed in `server.tomcat.remoteip.internal-proxies`. The property reads `TRUSTED_PROXY_RANGES`, a comma-separated list of CIDR ranges. The default is the Spring Boot default (loopback, link-local, and private ranges, and the carrier-grade NAT range). A peer outside the list cannot set the client address, so every client behind that peer would share one rate limit bucket.
 
-After deploying, confirm both directions:
+In production, core logs one warning naming the property when a forwarded request still resolves to an internal address. After deploying, confirm both directions:
 
-1. Send a request through the public hostname and verify that `getRemoteAddr()` in core logs shows the caller's public IP, not an internal ingress IP. If every caller shares one internal address, add the ingress range to `server.tomcat.remoteip.internal-proxies`.
+1. Send a request through the public hostname and check the core logs. If the warning appears, set `TRUSTED_PROXY_RANGES` to the ranges the ingress connects from and redeploy.
 2. Send a request with a forged `X-Forwarded-For` header and verify that the recorded address remains the caller's real IP.

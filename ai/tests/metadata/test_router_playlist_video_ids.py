@@ -1,6 +1,5 @@
 from unittest.mock import patch
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app.auth import INTERNAL_API_KEY_HEADER
@@ -8,18 +7,10 @@ from app.config import settings
 from app.main import app
 from app.metadata.service import InvalidPlaylistLinkError
 from app.metadata.sources.youtube import PlaylistFetchError
-from app.rate_limit import metadata_resolve_rate_limiter
 
 PLAYLIST_VIDEO_IDS_ENDPOINT = "/metadata/playlist-video-ids"
 INVALID_INTERNAL_API_KEY = "invalid-internal-key"
 UNAUTHORIZED_STATUS_CODE = 401
-
-
-@pytest.fixture(autouse=True)
-def reset_rate_limiter_between_tests():
-    metadata_resolve_rate_limiter.reset()
-    yield
-    metadata_resolve_rate_limiter.reset()
 
 
 def _post_playlist_video_ids(client: TestClient, playlist_url_or_id: str):

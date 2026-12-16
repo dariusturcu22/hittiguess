@@ -116,7 +116,8 @@ class PlaylistImportIntegrationTest {
             return new PlaylistService(playlistRepository, songRepository, playlistMapper, songMapper,
                     playlistAccessService, playlistMembershipRepository, playlistBanRepository,
                     savedPlaylistRepository, playlistRemovalService, Mockito.mock(CatalogSeedingService.class),
-                    Mockito.mock(SongMetadataService.class), songCatalogService);
+                    Mockito.mock(SongMetadataService.class), songCatalogService,
+                    Mockito.mock(ImportQuotaService.class));
         }
 
         @Bean

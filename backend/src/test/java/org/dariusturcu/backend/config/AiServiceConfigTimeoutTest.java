@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.dariusturcu.backend.exception.PlaylistImportException;
 import org.dariusturcu.backend.model.ai.AiResponse;
 import org.dariusturcu.backend.observability.CorrelationIdPropagatingInterceptor;
+import org.dariusturcu.backend.service.ImportQuotaService;
 import org.dariusturcu.backend.service.PlaylistExpansionService;
 import org.dariusturcu.backend.service.SongCatalogService;
 import org.dariusturcu.backend.service.SongMetadataService;
@@ -91,7 +92,7 @@ class AiServiceConfigTimeoutTest {
 
     @Test
     void metadataResolutionReportsAControlledErrorWhenTheAiServiceHangs() {
-        SongMetadataService songMetadataService = new SongMetadataService(aiServiceRestClient, mock(SongCatalogService.class));
+        SongMetadataService songMetadataService = new SongMetadataService(aiServiceRestClient, mock(SongCatalogService.class), mock(ImportQuotaService.class));
 
         AiResponse response = songMetadataService.resolveByYoutubeId(YOUTUBE_ID);
 
@@ -101,7 +102,7 @@ class AiServiceConfigTimeoutTest {
 
     @Test
     void fastTierCallsReturnNoResultWhenTheAiServiceHangs() {
-        SongMetadataService songMetadataService = new SongMetadataService(aiServiceRestClient, mock(SongCatalogService.class));
+        SongMetadataService songMetadataService = new SongMetadataService(aiServiceRestClient, mock(SongCatalogService.class), mock(ImportQuotaService.class));
 
         assertThat(songMetadataService.identifyByYoutubeId(YOUTUBE_ID)).isEmpty();
     }

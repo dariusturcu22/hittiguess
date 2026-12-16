@@ -117,7 +117,7 @@ class CatalogSeedingConcurrencyIntegrationTest {
         volatile CyclicBarrier arrivalBarrier;
 
         GatedMetadataResolver() {
-            super(null, null);
+            super(null, null, null);
         }
 
         @Override

@@ -5,23 +5,18 @@
  * OpenAPI spec version: v0
  */
 import {
-  useQuery
+  useMutation
 } from '@tanstack/react-query';
 import type {
-  DataTag,
-  DefinedInitialDataOptions,
-  DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
-  QueryFunction,
-  QueryKey,
-  UndefinedInitialDataOptions,
-  UseQueryOptions,
-  UseQueryResult
+  UseMutationOptions,
+  UseMutationResult
 } from '@tanstack/react-query';
 
 import type {
   AiResponse,
-  GetSongMetadataParams
+  SongMetadataLookupRequest
 } from '../../models';
 
 import { customInstance } from '../../../lib/axios-instance';
@@ -31,33 +26,19 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 
-const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
-  const result = { queryKey } as T & { queryKey: K };
-  for (const key of Object.keys(query)) {
-    // The explicit queryKey always wins, matching the previous
-    // `{ ...query, queryKey }` spread where it was set last.
-    if (key === 'queryKey') continue;
-    Object.defineProperty(result, key, {
-      enumerable: true,
-      configurable: true,
-      get: () => (query as Record<string, unknown>)[key],
-    });
-  }
-  return result;
-};
-
 /**
  * @summary Fetch song metadata from a YouTube URL
  */
-export const getSongMetadata = (
-    params: GetSongMetadataParams,
+export const lookUpSongMetadata = (
+    songMetadataLookupRequest: SongMetadataLookupRequest,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
 
       return customInstance<AiResponse>(
-      {url: `/api/metadata/song`, method: 'GET',
-        params, signal
+      {url: `/api/metadata/song`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: songMetadataLookupRequest, signal
     },
       options);
     }
@@ -65,77 +46,50 @@ export const getSongMetadata = (
 
 
 
-export const getGetSongMetadataQueryKey = (params?: GetSongMetadataParams,) => {
-    return [
-    `/api/metadata/song`, ...(params ? [params] : [])
-    ] as const;
-    }
+export const getLookUpSongMetadataMutationKey = () => ['lookUpSongMetadata'] as const;
 
+export const getLookUpSongMetadataMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookUpSongMetadata>>, TError,LookUpSongMetadataMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof lookUpSongMetadata>>, TError,LookUpSongMetadataMutationVariables, TContext> => {
 
-export const getGetSongMetadataQueryOptions = <TData = Awaited<ReturnType<typeof getSongMetadata>>, TError = unknown>(params: GetSongMetadataParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSongMetadata>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetSongMetadataQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSongMetadata>>> = ({ signal }) => getSongMetadata(params, requestOptions, signal);
+const mutationKey = getLookUpSongMetadataMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
 
 
 
 
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof lookUpSongMetadata>>, LookUpSongMetadataMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSongMetadata>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetSongMetadataQueryResult = NonNullable<Awaited<ReturnType<typeof getSongMetadata>>>
-export type GetSongMetadataQueryError = unknown
+          return  lookUpSongMetadata(data,requestOptions)
+        }
 
 
-export function useGetSongMetadata<TData = Awaited<ReturnType<typeof getSongMetadata>>, TError = unknown>(
- params: GetSongMetadataParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSongMetadata>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getSongMetadata>>,
-          TError,
-          Awaited<ReturnType<typeof getSongMetadata>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetSongMetadata<TData = Awaited<ReturnType<typeof getSongMetadata>>, TError = unknown>(
- params: GetSongMetadataParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSongMetadata>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getSongMetadata>>,
-          TError,
-          Awaited<ReturnType<typeof getSongMetadata>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetSongMetadata<TData = Awaited<ReturnType<typeof getSongMetadata>>, TError = unknown>(
- params: GetSongMetadataParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSongMetadata>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LookUpSongMetadataMutationResult = NonNullable<Awaited<ReturnType<typeof lookUpSongMetadata>>>
+    export type LookUpSongMetadataMutationBody = SongMetadataLookupRequest
+    export type LookUpSongMetadataMutationError = unknown
+    export type LookUpSongMetadataMutationVariables = {data: SongMetadataLookupRequest}
+
+    /**
  * @summary Fetch song metadata from a YouTube URL
  */
-
-export function useGetSongMetadata<TData = Awaited<ReturnType<typeof getSongMetadata>>, TError = unknown>(
- params: GetSongMetadataParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSongMetadata>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetSongMetadataQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
+export const useLookUpSongMetadata = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookUpSongMetadata>>, TError,LookUpSongMetadataMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof lookUpSongMetadata>>,
+        TError,
+        LookUpSongMetadataMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLookUpSongMetadataMutationOptions(options), queryClient);
+    }

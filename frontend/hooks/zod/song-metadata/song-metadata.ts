@@ -10,9 +10,9 @@ import * as zod from 'zod';
 /**
  * @summary Fetch song metadata from a YouTube URL
  */
-export const GetSongMetadataQueryParams = zod.object({
-  "youtubeUrl": zod.string()
+export const LookUpSongMetadataBody = zod.object({
+  "youtubeUrl": zod.string().optional()
 })
 
-export const GetSongMetadataResponse = zod.unknown()
+export const LookUpSongMetadataResponse = zod.unknown()
 
