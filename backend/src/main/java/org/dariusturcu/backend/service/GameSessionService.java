@@ -186,7 +186,7 @@ public class GameSessionService {
                 groupRepository, songRepository, playlistRepository, groupService, playlistAccessService,
                 playlistExpansionService, difficultySelector, sessionMapper, resultsStore,
                 eventPublisher, gameSongList, placementPreviewGate,
-                new GameSessionAdmissionGuard(gameSessionRepository, 50));
+                new GameSessionAdmissionGuard(gameSessionRepository, 50, false));
     }
     private final RateLimiterRegistry placementPreviewRateLimiter =
             new RateLimiterRegistry(MAXIMUM_PLACEMENT_PREVIEWS_PER_SECOND, PLACEMENT_PREVIEW_WINDOW);
