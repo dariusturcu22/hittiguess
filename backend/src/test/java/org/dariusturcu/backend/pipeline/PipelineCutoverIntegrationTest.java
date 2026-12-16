@@ -28,6 +28,9 @@ import tools.jackson.databind.ObjectMapper;
 
 import javax.sql.DataSource;
 import java.time.Duration;
+import java.time.ZoneOffset;
+import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -297,10 +300,12 @@ class PipelineCutoverIntegrationTest {
     void patientYearIsRecordedWhenTheRunAndSongCommitTogether() {
         int provisionalYear = DIFFERENT_YEAR;
         engine.startRun(VIDEO_ID, PipelineLane.USER_IMPORT, PendingImportOrigin.FAST_TIER_RECHECK, null, provisionalYear);
+        // The queue row and the run are matched by time, so both use the application clock.
+        LocalDateTime enqueuedAt = LocalDateTime.ofInstant(Instant.now(), ZoneOffset.UTC);
         core.update("""
                 INSERT INTO pending_imports (youtube_id, status, origin, enqueued_at, provisional_year)
-                VALUES (?, 'PENDING', 'FAST_TIER_RECHECK', now() AT TIME ZONE 'UTC', ?)
-                """, VIDEO_ID, provisionalYear);
+                VALUES (?, 'PENDING', 'FAST_TIER_RECHECK', ?, ?)
+                """, VIDEO_ID, enqueuedAt, provisionalYear);
         worker.work(PipelineStage.YOUTUBE_METADATA);
         sources();
         assertThat(core.queryForObject("SELECT patient_year FROM pending_imports", Integer.class)).isEqualTo(YEAR);
