@@ -12,6 +12,10 @@ Credentials:
 
 Seeding is idempotent per account and updates a role only if it differs. The seeder stays off unless `dev.seed-test-accounts` is true, and it never runs when `APP_ENV` is `prod`. In Production, a startup check fails the app if any `TEST`-role row or any `ADMIN` account with a `.local` address exists. The container image sets `APP_ENV_REQUIRED=true`, so starting a container without `APP_ENV` fails instead of defaulting to `dev`. Local `mvnw` runs default to `dev`.
 
+## Two-factor secret key
+
+`TOTP_ENCRYPTION_KEY` is optional. It encrypts the stored two-factor secrets and needs at least 32 characters. When it is unset, the key comes from `JWT_SECRET`, so a new `JWT_SECRET` then makes existing authenticator secrets unreadable. Set the key once and keep it. On the next start, the core service moves the stored secrets to the new key while `JWT_SECRET` is unchanged.
+
 ## Running on macOS
 
 Install JDK 25, Node, `uv` with Python 3.13 (the version of the AI image and of CI), and a Docker runtime (Docker Desktop or OrbStack). `make dev` and `make backend` select JDK 25 with `/usr/libexec/java_home`, which searches `/Library/Java/JavaVirtualMachines` and `~/Library/Java/JavaVirtualMachines`. Homebrew `openjdk@25` is keg-only and needs a symlink in one of those directories:

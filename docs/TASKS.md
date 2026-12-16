@@ -149,18 +149,21 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [ ] Page the remaining long lists: the songs of a playlist detail, and the admin recheck candidates.
   - Where: core `controller/PlaylistController`, `repository/AdminSongCatalogRepository`, the playlist detail page, `admin/songs/recheck`.
   - Tests: pagination tests for both endpoints, and frontend tests for search, sort, and select all across pages.
-- [ ] Fix audit security finding S-L1, S-L2, S-L3 and S-L6, details in the local report
+- [x] Fix audit security finding S-L1, S-L2, S-L3 and S-L6, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-L4, details in the local report
-  - Where: `frontend/`; `.handoff/audit/security.md` (local).
+- [x] Fix audit security finding S-L4, details in the local report
+  - Where: `frontend/`, core `service/AuthService` and `service/EmailChangeService`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-L5, details in the local report
+- [x] Fix audit security finding S-L5, details in the local report
   - Where: `ai/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Fix audit security finding S-L7 and S-L8, details in the local report
+- [x] Fix audit security finding S-L7 and S-L8, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
+- [ ] Owner: approve the new refresh cookie path `/auth` for `docs/legal/privacy-policy.md`, which still names `/api/auth/refresh`
+- [ ] Owner: set `TOTP_ENCRYPTION_KEY` in production and keep `JWT_SECRET` unchanged until the next start has moved the stored secrets (see `docs/DEV_SETUP.md`)
+- [ ] Owner: decide whether password sign-in also needs a high failure limit across all addresses (S-L3)
 - [ ] Pool AI database connections and order the duplicate search by distance before the joins (A-L1, A-L2). Share one pooled `CoreDbClient` (and outage backoff) across `dedup`, `usage`, and `pace_state.py`, share one pooled `httpx.Client` in `http_retry.py`, share `MediaWikiClient` between `wikidata.py` and `wikipedia.py`, and replace untyped candidate dicts in `ai/app/metadata/` with Pydantic models
   - Where: `ai/app/dedup`, `ai/app/usage/recorder.py`, `ai/app/metadata/sources`, `ai/app/metadata/verification.py`, `ai/app/metadata/service.py`.
   - Tests: pytest for the pool, backoff, typed candidates, and unchanged search results, with an `EXPLAIN` that shows the vector index.
