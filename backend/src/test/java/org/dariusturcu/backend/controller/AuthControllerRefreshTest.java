@@ -38,7 +38,8 @@ class AuthControllerRefreshTest {
     private final CookieUtil cookieUtil = mock(CookieUtil.class);
 
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new AuthController(authService, mock(TwoFactorService.class), cookieUtil, mock(JwtUtil.class)))
+            .standaloneSetup(new AuthController(authService, mock(TwoFactorService.class),
+                    new org.dariusturcu.backend.service.RegistrationGate(false), cookieUtil, mock(JwtUtil.class)))
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 
