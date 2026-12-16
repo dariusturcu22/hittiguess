@@ -2,7 +2,7 @@
 
 Last updated: 2026-10-30
 
-Status: draft, not yet published as a page. The release tasks in `docs/TASKS.md` (Release 1) finish and publish it after the project owner decides the controller, contact address, minimum age, and governing law.
+Status: draft, not yet published as a page. The release tasks in `docs/TASKS.md` (Release 1) rewrite and publish it using the owner decisions recorded in `docs/DECISIONS.md` (2026-12-16): Darius Turcu as individual controller, `contact@hittiguess.com`, minimum age 16, Romanian law, and no lawyer review for now.
 
 These terms cover use of hittiguess, a multiplayer music guessing game. Using the app means agreeing to them.
 

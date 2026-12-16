@@ -8,16 +8,16 @@ The core game, pre-game audio check, catalog pipeline with admin console, voice 
 
 ## Release milestone
 
-The next milestone is the public launch, when the owner announces `hittiguess` publicly (such as a LinkedIn post and other marketing). Launch readiness is reached when every task in [TASKS.md](TASKS.md) through Release 6 is ticked or waived by the owner in [DECISIONS.md](DECISIONS.md). The owner decisions that unblock the most work cover legal basics (data controller, contact mailbox, minimum age), semi-remote mode rules, and whether remote DJ audio from YouTube playback complies with YouTube's terms.
+The next milestone is the public launch, when the owner announces `hittiguess` publicly (such as a LinkedIn post and other marketing). Launch readiness is reached when every task in [TASKS.md](TASKS.md) through Release 6 is ticked or waived by the owner in [DECISIONS.md](DECISIONS.md). Owner decisions recorded 2026-12-16 set the legal basics, the semi-remote mode rules, the disconnect and leave rule, the moderation policy, and the remote mode allowlist gate. The public launch offers in-room mode; remote mode stays limited to a closed allowlist and is not promoted.
 
 ## Order
 
 1. Audit fixes: serious bugs, security, uptime, and cost.
 2. UI rebuild (story 58): shared design system first, then the screens on desktop and phone.
-3. Semi-remote play mode (story 59), starting with its rules.
+3. Semi-remote play mode (story 59).
 4. Catalog accuracy (story 55): production recheck and acceptance of proposed years, merging the known duplicate songs, and uniqueness constraints.
 5. Production operations (stories 7, 8): cost alerts and shutdown, Neon backups and restore, and the owner's two-window and TURN checks.
-6. Release 1 to 6 (story 56): legal pages and compliance, site basics, security audit (input validation, secrets, scanning, remaining security headers and WebSocket items, moderation, admin hardening, ZAP scan), reliability and operations, product polish, and launch tasks. These sections run in order; the legal rewrite waits on owner decisions, and launch tasks come last.
+6. Release 1 to 6 (story 56): legal pages and compliance, site basics, security audit (input validation, secrets, scanning, remaining security headers and WebSocket items, moderation, admin hardening, ZAP scan), reliability and operations, product polish, and launch tasks. These sections run in order; the legal rewrites use the owner decisions recorded 2026-12-16, and launch tasks come last.
 
 Items under "Deferred from the Nov 2026 audit" in [TASKS.md](TASKS.md) run alongside Release 3 and Release 4.
 

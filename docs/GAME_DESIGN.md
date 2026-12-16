@@ -65,7 +65,7 @@ Reaching the win-condition card count does not end the game mid-round. The curre
 
 A disconnected player (closed tab or dropped network) stays in the session with their timeline, tokens, and turn order unchanged. Reopening the app prompts them to rejoin their active session.
 
-If the active player is disconnected when their turn starts, or disconnects mid-turn, they have 90 seconds to reconnect. After 90 seconds, their turn skips automatically and they are marked `Left`, the same status an explicit leave produces. A player marked `Left` stays visible with a distinct marker and drops out of future turns and DJ rotation, while cards already on their timeline still count toward final results.
+If the active player is disconnected when their turn starts, or disconnects mid-turn, they have 90 seconds to reconnect. After 90 seconds, their turn skips automatically and they remain in the session with their status unchanged. An explicit leave marks the player `Left`. A placement locked before an explicit leave still resolves and scores normally. A player marked `Left` stays visible with a distinct marker and drops out of future turns and DJ rotation, while cards already on their timeline still count toward final results.
 
 After a backend restart, active sessions retain their cards, tokens, and turn state. Players start disconnected until their sockets return, and timed transitions resume from stored deadlines. A transition that fails is retried until it succeeds, so a game never stalls on a failed timer. Ten minutes with no connected players abandons the session. A player who reconnects before then clears that countdown, and a later drop of everyone starts a fresh 10 minutes.
 
@@ -126,6 +126,20 @@ Each required player shares their entire screen with system audio once. The test
 If a required share stops mid-game (clicking Stop sharing, closing the shared screen, reloading the page, or a required DJ disconnecting past a 10-second grace period), the game pauses for everyone with `"<name> stopped sharing, waiting for them to share again"`. That player receives the share prompt and audio test inline, and the game resumes once the test passes, restarting the current phase timer. Placement and betting pause while stopped.
 
 Rotating mode requires every remaining share-capable player; fixed mode requires only its DJ. If a player leaves, they drop from the requirement and any pause waiting on them resumes. If a fixed DJ leaves, the role passes for the rest of the game to a remaining share-capable player not taking the current turn (preferring one who already passed; otherwise the game pauses until their share passes). If nobody remaining can share, the DJ role rotates as before and the game continues without shared audio.
+
+## Semi-remote play mode (one room)
+
+At the public launch the app offers room mode to every group. The online remote mode stays available only to allowlisted accounts and is not promoted.
+
+The group admin chooses room mode in the lobby settings. Room mode has no audio check, audio pause, or screen sharing. The rest of the app, including playlists, chat, and voice, works as before.
+
+- The active player moves their card on their own phone with arrow buttons and taps Lock in. The TV never moves cards.
+- The TV shows every player's timeline, the active player, the turn timer, and the reveal. It never shows the song title, artist, release year, or placement result before the reveal.
+- A separate paired DJ device opens each song on the real YouTube page or app and plays it out loud for the room. No player holds a DJ role in room mode, so every member takes turns, guesses, and bets.
+- The active player enters title and artist guesses on their phone. Other players place bets from their phones during the 15-second betting window. Tokens, scoring, and the win condition are the same as online play.
+- The host screen shows a short pairing code. The TV and DJ device enter it and receive a token limited to the session. These devices are not members and need no account.
+- Room mode holds 2 to 8 players, the group limit.
+- A disconnected active player keeps their cards and turn order. After 90 seconds their turn skips without marking them `Left`, and they can rejoin their next turn. An explicit leave marks them `Left`, but a placement locked before leaving still scores. The TV and DJ device reconnect with their session token. If the DJ device is offline, the active player's phone also shows the YouTube link.
 
 ## Ads
 

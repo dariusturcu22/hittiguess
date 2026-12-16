@@ -132,7 +132,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [ ] Keep one refresh token per device (A-M7)
   - Where: core `service/AuthService`, the refresh token entity and a migration.
   - Tests: two devices both stay signed in; concurrent refresh succeeds; password reset still ends every session.
-- [ ] Owner: decide what happens to an active player who disconnects or leaves (A-M5), including `leavePlayer` overwriting a locked placement
+- [x] Owner: decide what happens to an active player who disconnects or leaves (A-M5), including `leavePlayer` overwriting a locked placement
 - [ ] Apply that rule so a locked phone does not remove a player for the rest of the game (A-M5)
   - Where: core `service/GameSessionService.turnTimeoutEffect` and `leavePlayer`, `docs/GAME_DESIGN.md`.
   - Depends on: the Owner rule above.
@@ -230,7 +230,7 @@ Keep the logo, colors, fonts and flat offset shadow. Rebuild the layout, the sha
 
 One room: a TV shows the timeline, phones are controllers with arrow buttons, and a separate device plays the music on YouTube (`DECISIONS.md`, 2026-12-14).
 
-- [ ] Owner: agree the rules of the semi-remote mode with an agent, then record them in `DECISIONS.md` and `GAME_DESIGN.md` and set story 59 to Ready. Open points: who moves the card, whether the DJ device belongs to a player, guesses and bets on phones, pairing, player limits, disconnects, and whether the unused game start routes stay (A-M10)
+- [x] Owner: agree the rules of the semi-remote mode with an agent, then record them in `DECISIONS.md` and `GAME_DESIGN.md` and set story 59 to Ready. Open points: who moves the card, whether the DJ device belongs to a player, guesses and bets on phones, pairing, player limits, disconnects, and whether the unused game start routes stay (A-M10)
 - [ ] Split `GameSessionService` into session start, round engine, presence and audio pause (behind a `PlayMode` policy), and guessing, remove `@Lazy self`, `GameSessionStartListener`, and pass-through `cancelAudioCheck`, and drop the test-only constructors (A-M9). No behavior change
   - Where: core `service/GameSessionService`, `GameSessionStartListener`, `GroupService`.
   - Depends on: the round timer task (A-H3).
@@ -249,6 +249,10 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
   - Where: core models, `service/AudioCheckRules`, `SessionAudioRules`, a migration, the lobby settings.
   - Depends on: the Owner rules task and the service split.
   - Tests: start and play a room game with no share; the remote mode tests stay unchanged.
+- [ ] Gate remote mode behind a server-side account allowlist for the public launch. Only allowlisted accounts can select or start remote mode; the lobby offers in-room mode to other accounts
+  - Where: core play mode policy and session start, frontend lobby settings.
+  - Depends on: the play mode task.
+  - Tests: a non-allowlisted account sees no remote option and the server refuses its remote start; an allowlisted account can start remote mode.
 - [ ] Pair presenter and DJ devices with a short code and a token limited to one session. They are not members, and the DJ player becomes optional
   - Where: core `security`, `websocket`, `rounds.dj_player_id` migration.
   - Depends on: the play mode task.
@@ -340,17 +344,17 @@ Both Neon projects are provisioned. Core owns schema migrations; AI connects onl
 
 ## Release 1: Legal and compliance
 
-Story 56 covers the six Release sections for public launch readiness. The app is already open to anyone (closed-beta gate removed; see `DECISIONS.md`), so these items gate public marketing rather than access. Drafts in `docs/legal` describe the app as of 2026-10-31 and remain drafts until the Owner decisions below are made. None of this is legal advice; Owner items require a person to decide or sign off.
+Story 56 covers the six Release sections for public launch readiness. The app is already open to anyone (closed-beta gate removed; see `DECISIONS.md`), so these items gate public marketing rather than access. Drafts in `docs/legal` describe the app as of 2026-10-31 and remain drafts until the rewrite tasks replace them using the owner decisions recorded 2026-12-16. None of this is legal advice; Owner items require a person to decide or sign off.
 
-- [ ] Owner: decide the legal basics the other tasks in this section depend on and record them in `DECISIONS.md`: the person or entity named as data controller, a contact mailbox on the project's own domain (the drafts use a personal address), the minimum age (13 or 16, 16 being the EU default), the governing law, and whether a lawyer reviews the final texts
+- [x] Owner: decide the legal basics the other tasks in this section depend on and record them in `DECISIONS.md`: the person or entity named as data controller, a contact mailbox on the project's own domain (the drafts use a personal address), the minimum age (13 or 16, 16 being the EU default), the governing law, and whether a lawyer reviews the final texts
 - [ ] Rewrite `docs/legal/privacy-policy.md` to match what the app does today, as plain statements of fact.
   - Where: `docs/legal/privacy-policy.md`; facts come from the entities in `backend/src/main/java/org/dariusturcu/backend/model`, `analytics`, `history`, `research`, and the auth and email config.
-  - Must cover: account data (username, email, password hash, Google identifier, two-factor secret and backup codes), per-group display names and avatars, playlists and songs, group chat messages, voice (peer to peer, not recorded or stored by the server, relayed by Cloudflare TURN only when a direct link fails), game history and statistics, internal analytics events, IP addresses used for rate limiting and server logs, and error reports.
+  - Must cover: account data (username, email, password hash, Google identifier, two-factor secret and backup codes), per-group display names and avatars, playlists and songs, group chat messages, voice (peer to peer, not recorded or stored by the server, relayed by Cloudflare TURN only when a direct link fails), remote-mode song audio (captured from the DJ's device and relayed peer to peer to session players, never recorded or stored by the server), game history and statistics, internal analytics events, IP addresses used for rate limiting and server logs, and error reports.
   - Must list the processors and what each receives: Vercel (frontend hosting), Microsoft Azure Container Apps (backend hosting), Neon (databases), Cloudflare (TURN relay), Resend (transactional email), Sentry and Grafana Cloud (error reports, traces, metrics, logs), Google (sign-in and the YouTube API), DeepInfra and OpenAI (song metadata only, never account data), and YouTube (playback on its own site; link to the Google Privacy Policy as the YouTube API Services terms require).
   - Done when: it states retention for every data category (see the retention task below), international transfers, the rights to access, correct, export and delete with the real routes, the age rule, and the cookie facts; the Supabase statement is gone.
   - Depends on: the Owner decision task above.
-- [ ] Rewrite `docs/legal/terms-of-service.md`: acceptable use including chat and voice conduct, the licence users grant for names, playlists and avatars they publish, the copyright and takedown route (see the copyright task), suspension and termination, age, governing law, the YouTube Terms of Service reference, and a clear statement that song data comes from third parties and years can be wrong. Depends on: the Owner decision task above.
-- [ ] Owner: have the final privacy policy and terms reviewed if a lawyer is wanted, then tell the agent the texts are approved
+- [ ] Rewrite `docs/legal/terms-of-service.md`: acceptable use including chat and voice conduct, the licence users grant for names, playlists and avatars they publish, the copyright and takedown route (see the copyright task), suspension and termination, age, governing law, the YouTube Terms of Service reference, the allowlisted remote mode limit, and a clear statement that song data comes from third parties and years can be wrong. Depends on: the Owner decision task above.
+- [ ] Owner: approve the final privacy policy and terms (no lawyer review is planned for now)
 - [ ] Publish the policies as pages: `/privacy`, `/terms`, and a `/legal` index, rendered from the markdown in `docs/legal` (read at build time, so the repo files stay the single source), reachable without login.
   - Where: `frontend/app/(marketing)`, `PUBLIC_ROUTES` in `frontend/proxy.ts`, the landing footer in `frontend/app/(marketing)/(landing)/page.tsx` (its Legal links are plain text today), the user menu.
   - Done when: both pages render in both themes, show the last-updated date, are linked from the landing footer, the register page, and the user menu, and have tests for rendering and for being public.
@@ -366,7 +370,7 @@ Story 56 covers the six Release sections for public launch readiness. The app is
 - [ ] Copyright and takedown route: add a section to the terms and a `/copyright` page (or a section of `/terms`) with the contact address, what a notice must contain, and what happens next; give admins a fast way to remove a reported playlist, avatar, or song and keep a record of the takedown. Depends on: the Owner decision task (contact address).
 - [x] YouTube API Services compliance review against the current Developer Policies and Terms of Service: the privacy policy links to the Google Privacy Policy and names YouTube API Services; the terms bind users to the YouTube Terms of Service; no embedded player (already true); stored YouTube API data respects the refresh and retention limits (durations use a 29-day cycle; check titles, channel names and thumbnails stored by the pipeline); display and branding rules are followed; the daily quota is enough for launch traffic.
   - Done when: a checklist of each policy item with the code that satisfies it is added to `docs/ARCHITECTURE.md`, and gaps are fixed.
-- [ ] Owner: decide whether capturing YouTube playback audio through screen share and relaying it to the other players is acceptable under the YouTube Terms of Service and music licensing for a public product, and record the decision in `DECISIONS.md`. If it is not, the remote DJ flow needs a different design before launch.
+- [x] Owner: decide whether capturing YouTube playback audio through screen share and relaying it to the other players is acceptable under the YouTube Terms of Service and music licensing for a public product, and record the decision in `DECISIONS.md`. If it is not, the remote DJ flow needs a different design before launch.
 - [x] Credits and licences: add a `/credits` page, linked from the footer, that attributes every data source and states its licence and required notice: MusicBrainz (core data CC0, supplementary data CC BY-NC-SA), Discogs (API terms and attribution), Wikidata (CC0), Wikipedia (CC BY-SA, with a link to the article used), YouTube, and the open-source fonts and libraries shipped to the browser. Verify each against its current terms and fix `DECISIONS.md` if a licence changed. Depends on: the footer task in Release 2.
 
 ## Release 2: Site basics
@@ -448,10 +452,9 @@ Story 7 holds the cost alerts and the cost-control test; the load test, admissio
 
 Native apps are an option instead of Flutter (`DECISIONS.md`, 2026-12-14).
 
-- [ ] Owner: decide the platforms and toolkit for native apps, and confirm that the Flutter app in `mobile/` is removed (A-L4)
+- [ ] Owner: after launch, decide the platforms and toolkit for native apps. The Flutter app in `mobile/` is approved for removal (A-L4)
 - [ ] Remove the Flutter app, which embeds a YouTube player (A-L4)
   - Where: `mobile/`, `AGENTS.md` stack list, `docs`.
-  - Depends on: the Owner decision above.
   - Tests: CI passes with no reference to the folder.
 - [ ] Give native clients token responses and refresh by body or header, and skip CSRF only for requests that authenticate by header alone
   - Where: core `controller/AuthController`, `config/SecurityConfig`.

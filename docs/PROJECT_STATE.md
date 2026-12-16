@@ -16,7 +16,7 @@
 | 56 | Public release readiness: legal pages and compliance, site basics, security audit, operations, product polish, launch | Ready; owner decisions listed in Release 1 |
 | 57 | Gameplay acceptance: real-browser two-window test and TURN check (the gameplay fixes are built) | Ready |
 | 58 | UI rebuild: shared design system, app shell, every screen on desktop and phone | Needs Definition until the owner approves the mockups; the screenshot check and mockup tasks can start |
-| 59 | Semi-remote play mode: presenter, phone controllers, DJ device | Needs Definition |
+| 59 | Semi-remote play mode: presenter, phone controllers, DJ device, pairing, remote mode allowlist gate | Ready |
 | 60 | Native mobile apps | Deferred until after the public launch |
 
 The live system includes the main game (rotating and fixed DJ modes), song audio sharing on Chromium for Windows, ChromeOS, and recent macOS, the pre-game audio check, the catalog and import pipeline with its admin console and whole-catalog recheck, participant history and statistics, prepared global difficulty, voice and text chat, account settings with two-factor authentication, data export and deletion, retention sweepers, public about and credits pages with SEO metadata, and production hosting on Azure, Neon, and Vercel. The closed-beta gate ended on 2026-10-16, so anyone can register and play.
