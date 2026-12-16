@@ -11,6 +11,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Stage slots lease within the shared concurrency limit and run bounded bursts. */
 @Component
@@ -29,6 +30,7 @@ public class PipelineStageWorker {
     private final StageConcurrency concurrency;
     private final int burstLimit;
     private final String owner = UUID.randomUUID().toString();
+    private final AtomicBoolean spendHoldActive = new AtomicBoolean();
 
     public PipelineStageWorker(PipelineJobService engine, StagePayloads payloads, AiStageClient client,
             PipelineCompletionService completion, ApiUsageService usage, LlmSpendGuard llmSpendGuard,
@@ -58,10 +60,6 @@ public class PipelineStageWorker {
 
     /** Checks for due work before leasing a burst. */
     public int work(PipelineStage stage) {
-        if (stage == PipelineStage.LLM_RECONCILIATION && llmSpendGuard.isLlmSpendPaused()) {
-            LOGGER.warn("Pipeline stage {} held: an LLM cost ceiling is reached", stage);
-            return 0;
-        }
         try {
             if (!engine.hasDueWork(stage)) {
                 return 0;
@@ -79,6 +77,9 @@ public class PipelineStageWorker {
         while (processed < burstLimit) {
             Optional<PipelineJob> leased;
             try {
+                if (isHeldBySpendCeiling(stage)) {
+                    return processed;
+                }
                 boolean allowBackfill = stage != PipelineStage.YOUTUBE_METADATA
                         || usage.youtubeUnitsRemaining() >= settings.youtubeReserveUnits();
                 leased = engine.leaseWithinLimit(stage, owner, allowBackfill, concurrency.limit(stage));
@@ -94,6 +95,19 @@ public class PipelineStageWorker {
             execute(leased.get());
         }
         return processed;
+    }
+
+    // Slots poll a held stage repeatedly, so the hold is logged only when it starts.
+    private boolean isHeldBySpendCeiling(PipelineStage stage) {
+        if (stage != PipelineStage.LLM_RECONCILIATION) {
+            return false;
+        }
+        boolean held = llmSpendGuard.isLlmSpendPaused();
+        boolean wasHeld = spendHoldActive.getAndSet(held);
+        if (held && !wasHeld) {
+            LOGGER.warn("Pipeline stage {} held: an LLM cost ceiling is reached", stage);
+        }
+        return held;
     }
 
     private void execute(PipelineJob job) {

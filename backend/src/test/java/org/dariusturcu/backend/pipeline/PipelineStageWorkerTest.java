@@ -18,6 +18,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -85,9 +86,30 @@ class PipelineStageWorkerTest {
     void aReachedLlmCostCeilingHoldsTheReconciliationStage() {
         when(llmSpendGuard.isLlmSpendPaused()).thenReturn(true);
 
+        when(engine.hasDueWork(PipelineStage.LLM_RECONCILIATION)).thenReturn(true);
+
         assertThat(worker.work(PipelineStage.LLM_RECONCILIATION)).isZero();
         verify(llmSpendGuard).isLlmSpendPaused();
+        verify(engine, never()).leaseWithinLimit(any(), anyString(), anyBoolean(), anyInt());
+        verifyNoInteractions(client, payloads, completion);
+    }
+
+    @Test
+    void aReachedLlmCostCeilingStopsADirectDrainBeforeItLeases() {
+        when(llmSpendGuard.isLlmSpendPaused()).thenReturn(true);
+
+        assertThat(worker.drain(PipelineStage.LLM_RECONCILIATION, () -> { })).isZero();
         verifyNoInteractions(engine, client, payloads, completion);
+    }
+
+    @Test
+    void aCeilingReachedDuringABurstStopsTheNextLease() {
+        when(llmSpendGuard.isLlmSpendPaused()).thenReturn(false, true);
+        when(engine.leaseWithinLimit(any(), anyString(), anyBoolean(), anyInt())).thenReturn(Optional.of(job(1)));
+        when(engine.findRun(RUN_ID)).thenReturn(Optional.empty());
+
+        assertThat(worker.drain(PipelineStage.LLM_RECONCILIATION, () -> { })).isEqualTo(1);
+        verify(engine).leaseWithinLimit(any(), anyString(), anyBoolean(), anyInt());
     }
 
     @Test
