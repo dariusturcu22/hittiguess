@@ -2,9 +2,7 @@ package org.dariusturcu.backend.service;
 
 import org.dariusturcu.backend.model.song.AdminCatalogSeedingRequest;
 import org.dariusturcu.backend.model.song.EnqueueResultDTO;
-import org.dariusturcu.backend.model.song.PendingImport;
 import org.dariusturcu.backend.model.song.YoutubeIdLookupResult;
-import org.dariusturcu.backend.repository.PendingImportRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,8 +38,6 @@ class CatalogSeedingServiceTest {
     private static final String WATCH_URL_VIDEO_ID = "dQw4w9WgXcQ";
 
     @Mock
-    private PendingImportRepository pendingImportRepository;
-    @Mock
     private YoutubeIdLookupService youtubeIdLookupService;
     @Mock
     private PlaylistExpansionService playlistExpansionService;
@@ -54,7 +50,7 @@ class CatalogSeedingServiceTest {
 
     @BeforeEach
     void setUp() {
-        catalogSeedingService = new CatalogSeedingService(pendingImportRepository, youtubeIdLookupService,
+        catalogSeedingService = new CatalogSeedingService(youtubeIdLookupService,
                 playlistExpansionService, songRepository, pipeline);
         org.mockito.Mockito.lenient().when(pipeline.createBatch(org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
@@ -122,15 +118,13 @@ class CatalogSeedingServiceTest {
 
         assertThat(result.enqueuedYoutubeIds()).containsExactly(EXTRA_VIDEO_ID);
         assertThat(result.skippedAlreadyQueuedYoutubeIds()).containsExactly(PLAIN_VIDEO_ID);
-        org.mockito.Mockito.verifyNoInteractions(pendingImportRepository);
     }
 
     @Test
-    void rechecksCarryTheirProvisionalYearInTheUserLaneAndKeepHistory() {
+    void rechecksCarryTheirProvisionalYearInTheUserLane() {
         catalogSeedingService.enqueuePatientRecheck(PLAIN_VIDEO_ID, PendingImportOrigin.FAST_TIER_RECHECK, PROVISIONAL_YEAR);
         org.mockito.Mockito.verify(pipeline).startRun(PLAIN_VIDEO_ID, PipelineLane.USER_IMPORT,
                 PendingImportOrigin.FAST_TIER_RECHECK, null, PROVISIONAL_YEAR);
-        org.mockito.Mockito.verify(pendingImportRepository).save(org.mockito.ArgumentMatchers.any(PendingImport.class));
     }
 
 }

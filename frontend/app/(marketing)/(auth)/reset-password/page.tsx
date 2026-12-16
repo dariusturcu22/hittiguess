@@ -1,7 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 import Link from "next/link";
 
 import { Button } from "@/components/shadcn/button";
@@ -13,18 +12,10 @@ import { LogoIcon } from "@/components/logo";
 import { AuthPageBackground } from "@/components/auth-page-background";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useConfirmPasswordReset } from "@/hooks/generated/authentication-management/authentication-management";
+import { useLinkToken } from "@/hooks/use-link-token";
 
 export default function ResetPasswordPage() {
-  return (
-    <Suspense fallback={null}>
-      <ResetPasswordForm />
-    </Suspense>
-  );
-}
-
-function ResetPasswordForm() {
-  const searchParams = useSearchParams();
-  const token = searchParams.get("token") ?? "";
+  const token = useLinkToken() ?? "";
   const [newPassword, setNewPassword] = useState("");
   const [confirmedPassword, setConfirmedPassword] = useState("");
   const [done, setDone] = useState(false);

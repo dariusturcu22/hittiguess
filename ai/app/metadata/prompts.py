@@ -1,5 +1,15 @@
 """Prompt builders for Wikipedia year extraction and four-source reconciliation."""
 
+from app.metadata.candidates import (
+    ALBUM_QUERY,
+    TRACK_QUERY,
+    DiscogsCandidate,
+    MusicBrainzCandidate,
+    WikidataCandidate,
+    WikipediaEntry,
+)
+from app.metadata.untrusted_text import UNTRUSTED_TEXT_RULE, wrap_untrusted
+
 _SHARED_TASK_INSTRUCTIONS = (
     "The response fields are enforced by a JSON schema, do not describe the JSON shape yourself."
 )
@@ -20,10 +30,10 @@ _NO_SOURCE_AUTHORITY_BIAS_RULE = (
 )
 
 
-def _format_musicbrainz_section(candidates: list[dict]) -> str:
+def _format_musicbrainz_section(candidates: list[MusicBrainzCandidate]) -> str:
     lines = ["=== MUSICBRAINZ DATA ==="]
-    track_candidates = [candidate for candidate in candidates if candidate.get("query") == "track"]
-    album_candidates = [candidate for candidate in candidates if candidate.get("query") == "album"]
+    track_candidates = [candidate for candidate in candidates if candidate.query == TRACK_QUERY]
+    album_candidates = [candidate for candidate in candidates if candidate.query == ALBUM_QUERY]
     if not candidates:
         lines.append("(no candidates returned)")
     for label, group in (("Track query", track_candidates), ("Album query", album_candidates)):
@@ -32,16 +42,16 @@ def _format_musicbrainz_section(candidates: list[dict]) -> str:
         lines.append(f"{label}:")
         for candidate in group:
             lines.append(
-                f"  - \"{candidate['title']}\" by {candidate['artist']} - "
-                f"date: {candidate['date']} - type: {candidate['type']} - score: {candidate['score']}/100"
+                f"  - \"{candidate.title}\" by {candidate.artist} - "
+                f"date: {candidate.date} - type: {candidate.type} - score: {candidate.score}/100"
             )
     return "\n".join(lines)
 
 
-def _format_discogs_section(candidates: list[dict]) -> str:
+def _format_discogs_section(candidates: list[DiscogsCandidate]) -> str:
     lines = ["=== DISCOGS DATA ==="]
-    track_candidates = [candidate for candidate in candidates if candidate.get("query") == "track"]
-    album_candidates = [candidate for candidate in candidates if candidate.get("query") == "album"]
+    track_candidates = [candidate for candidate in candidates if candidate.query == TRACK_QUERY]
+    album_candidates = [candidate for candidate in candidates if candidate.query == ALBUM_QUERY]
     if not candidates:
         lines.append("(no candidates returned)")
     for label, group in (("Track query", track_candidates), ("Album query", album_candidates)):
@@ -49,17 +59,17 @@ def _format_discogs_section(candidates: list[dict]) -> str:
             continue
         lines.append(f"{label}:")
         for candidate in group:
-            lines.append(f"  - master \"{candidate['title']}\" - year: {candidate['year']}")
+            lines.append(f"  - master \"{candidate.title}\" - year: {candidate.year}")
     return "\n".join(lines)
 
 
-def _format_wikidata_section(candidates: list[dict]) -> str:
+def _format_wikidata_section(candidates: list[WikidataCandidate]) -> str:
     lines = ["=== WIKIDATA DATA ==="]
     if not candidates:
         lines.append("(no candidates returned)")
     for candidate in candidates:
         lines.append(
-            f"  - [{candidate.get('query')}] {candidate.get('description')} - publication date: {candidate.get('date')}"
+            f"  - [{candidate.query}] {candidate.description} - publication date: {candidate.date}"
         )
     return "\n".join(lines)
 
@@ -71,30 +81,31 @@ def _format_wikipedia_extraction_section(extracted_year: int | None, confidence:
     return f"=== WIKIPEDIA (extracted year) ===\n  - {extracted_year} (extraction confidence: {confidence})"
 
 
-def build_wikipedia_extraction_prompt(title: str, artist: str, entries: list[dict]) -> str:
+def build_wikipedia_extraction_prompt(title: str, artist: str, entries: list[WikipediaEntry]) -> str:
     """Build the prompt that extracts a release year from Wikipedia lead-section entries."""
     if not entries:
         sections = "=== WIKIPEDIA ===\n(no article extract available)"
     else:
         sections = "\n\n".join(
-            f"=== WIKIPEDIA ({entry['query']} article: {entry['page_title']!r}) ===\n{entry['extract']}"
+            f"=== WIKIPEDIA ({entry.query} article: {entry.page_title!r}) ===\n{entry.extract}"
             for entry in entries
         )
     return (
         "You are a music metadata analyst. Extract the ORIGINAL release year for THIS SPECIFIC "
-        f"ARTIST'S version of this song ({artist}) from the Wikipedia article text below. Answer "
+        "ARTIST'S version of the song named below from the Wikipedia article text. Answer "
         "ONLY based on what this text states, even if you believe you know the answer from other "
         "knowledge, your training knowledge is not a source for this task, the point is to test "
         "whether the text itself states it.\n\n"
-        f"Title: {title}\nArtist: {artist}\n\n"
-        f"{sections}\n\n"
+        f"{UNTRUSTED_TEXT_RULE}\n\n"
+        f"{wrap_untrusted(f'Title: {title}{chr(10)}Artist: {artist}')}\n\n"
+        f"{wrap_untrusted(sections)}\n\n"
         "RULES:\n"
         "- release_year is the original release of THIS ARTIST'S version, never a reissue, remaster, "
         "chart-peak date, award date, or a different artist's earlier version of the same song\n"
         "- articles often cover a song's full history in one place: an earlier original by a "
         "different artist, a later cover that made it famous, live versions, remixes. If the text "
         "mentions more than one date for more than one artist, use the date that belongs to the "
-        f"artist given above ({artist}), not the earliest date mentioned in the text, an earlier "
+        "artist given above, not the earliest date mentioned in the text, an earlier "
         "date for a DIFFERENT artist's version is not this answer\n"
         "- the answer is the earliest date this song itself was out: its single or EP, or the first "
         "album edition that contains it. When the song was on an album before it was released as "
@@ -115,20 +126,27 @@ def build_wikipedia_extraction_prompt(title: str, artist: str, entries: list[dic
 def build_four_sources_prompt(
     title: str,
     artist: str,
-    musicbrainz_candidates: list[dict],
-    discogs_candidates: list[dict],
-    wikidata_candidates: list[dict],
+    musicbrainz_candidates: list[MusicBrainzCandidate],
+    discogs_candidates: list[DiscogsCandidate],
+    wikidata_candidates: list[WikidataCandidate],
     wikipedia_extracted_year: int | None,
     wikipedia_extraction_confidence: str | None,
 ) -> str:
+    song_section = f"Title: {title}\nArtist: {artist}"
+    source_sections = "\n\n".join(
+        [
+            _format_musicbrainz_section(musicbrainz_candidates),
+            _format_discogs_section(discogs_candidates),
+            _format_wikidata_section(wikidata_candidates),
+            _format_wikipedia_extraction_section(wikipedia_extracted_year, wikipedia_extraction_confidence),
+        ]
+    )
     return (
         "You are a music metadata analyst. Determine the correct ORIGINAL release year for this "
         "song using every source below.\n\n"
-        f"Title: {title}\nArtist: {artist}\n\n"
-        f"{_format_musicbrainz_section(musicbrainz_candidates)}\n\n"
-        f"{_format_discogs_section(discogs_candidates)}\n\n"
-        f"{_format_wikidata_section(wikidata_candidates)}\n\n"
-        f"{_format_wikipedia_extraction_section(wikipedia_extracted_year, wikipedia_extraction_confidence)}\n\n"
+        f"{UNTRUSTED_TEXT_RULE}\n\n"
+        f"{wrap_untrusted(song_section)}\n\n"
+        f"{wrap_untrusted(source_sections)}\n\n"
         "RULES:\n"
         "- release_year is the earliest date this artist's song itself was out: its single or EP, or "
         "the first album edition that contains it, never a reissue, remaster, or compilation's date. "

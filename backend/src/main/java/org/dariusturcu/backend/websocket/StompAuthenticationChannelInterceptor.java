@@ -2,6 +2,8 @@ package org.dariusturcu.backend.websocket;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.security.CustomUserDetailsService;
+import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.security.util.JwtUtil;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -12,8 +14,6 @@ import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -28,7 +28,7 @@ public class StompAuthenticationChannelInterceptor implements ChannelInterceptor
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtUtil jwtUtil;
-    private final UserDetailsService userDetailsService;
+    private final CustomUserDetailsService userDetailsService;
 
     @Override
     public Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel) {
@@ -48,8 +48,7 @@ public class StompAuthenticationChannelInterceptor implements ChannelInterceptor
         }
 
         try {
-            String email = jwtUtil.extractEmail(token);
-            UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+            UserPrincipal userDetails = userDetailsService.loadUserById(jwtUtil.extractUserId(token));
             if (!jwtUtil.validateToken(token, userDetails)) {
                 throw new MessagingException("Invalid or expired authentication token");
             }

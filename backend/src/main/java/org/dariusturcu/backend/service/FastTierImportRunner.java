@@ -4,8 +4,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.dariusturcu.backend.model.ai.AiFastDateResponse;
 import org.dariusturcu.backend.model.ai.AiIdentifiedSong;
 import org.dariusturcu.backend.model.ai.AiIdentifyResponse;
+import org.dariusturcu.backend.model.ai.AiResponse;
+import org.dariusturcu.backend.model.ai.SongMetadataResponse;
 import org.dariusturcu.backend.model.song.PendingImportOrigin;
 import org.dariusturcu.backend.model.song.Song;
+import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.dariusturcu.backend.model.user.User;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
@@ -26,11 +29,15 @@ public class FastTierImportRunner {
 
     private static final String SUCCESS_STATUS = "SUCCESS";
     private static final int FULL_PIPELINE_FALLBACK_CONCURRENCY = 1;
+    private static final String FAST_TIER_REASONING =
+            "Provisional fast-tier answer from one source, queued for the patient pipeline to recheck.";
 
     public interface Listener {
-        void identifying(String youtubeId);
+        default void identifying(String youtubeId) {
+        }
 
-        void dating(String youtubeId);
+        default void dating(String youtubeId) {
+        }
 
         void resolved(String youtubeId, Song song);
 
@@ -38,7 +45,7 @@ public class FastTierImportRunner {
     }
 
     private final SongMetadataService songMetadataService;
-    private final SongResolutionService songResolutionService;
+    private final SongCatalogService songCatalogService;
     private final CatalogSeedingService catalogSeedingService;
     private final TaskExecutor identifyExecutor;
     private final TaskExecutor datingExecutor;
@@ -47,12 +54,12 @@ public class FastTierImportRunner {
 
     public FastTierImportRunner(
             SongMetadataService songMetadataService,
-            SongResolutionService songResolutionService,
+            SongCatalogService songCatalogService,
             CatalogSeedingService catalogSeedingService,
             @Qualifier("fastTierIdentifyExecutor") TaskExecutor identifyExecutor,
             @Qualifier("fastTierDatingExecutor") TaskExecutor datingExecutor) {
         this.songMetadataService = songMetadataService;
-        this.songResolutionService = songResolutionService;
+        this.songCatalogService = songCatalogService;
         this.catalogSeedingService = catalogSeedingService;
         this.identifyExecutor = identifyExecutor;
         this.datingExecutor = datingExecutor;
@@ -89,7 +96,8 @@ public class FastTierImportRunner {
             }
             AiIdentifyResponse identified = identifyResponse.get();
             if (identified.duplicate() != null) {
-                listener.resolved(youtubeId, songResolutionService.persistDuplicateAnswer(youtubeId, identified.duplicate(), addedBy));
+                listener.resolved(youtubeId, songCatalogService.persist(
+                        youtubeId, SongMetadataService.toSongMetadataResponse(identified.duplicate()), addedBy));
                 return;
             }
             if (identified.identified() == null) {
@@ -113,10 +121,32 @@ public class FastTierImportRunner {
     private Optional<Song> resolveThroughFullPipeline(String youtubeId, User addedBy) {
         fullPipelineFallbackPermit.acquireUninterruptibly();
         try {
-            return songResolutionService.resolveAndPersist(youtubeId, addedBy);
+            AiResponse aiResponse = songMetadataService.resolveByYoutubeId(youtubeId);
+            if (!SUCCESS_STATUS.equals(aiResponse.status()) || aiResponse.content() == null) {
+                return Optional.empty();
+            }
+            return Optional.of(songCatalogService.persist(youtubeId, aiResponse.content(), addedBy));
         } finally {
             fullPipelineFallbackPermit.release();
         }
+    }
+
+    // Saves the identified title, artists and color with the provisional year, left UNVERIFIED
+    // until the patient recheck runs.
+    private Song persistFastTierAnswer(String youtubeId, AiIdentifiedSong identified, AiFastDateResponse fastDate, User addedBy) {
+        SongMetadataResponse metadata = new SongMetadataResponse(
+                identified.title(),
+                identified.mainArtists(),
+                identified.featuredArtists(),
+                fastDate.releaseYear(),
+                identified.color(),
+                fastDate.confidence(),
+                fastDate.source(),
+                FAST_TIER_REASONING,
+                VerificationStatus.UNVERIFIED.name(),
+                null,
+                identified.durationSeconds(), null);
+        return songCatalogService.persist(youtubeId, metadata, addedBy);
     }
 
     private void date(String youtubeId, AiIdentifiedSong identified, User addedBy, Listener listener,
@@ -124,7 +154,7 @@ public class FastTierImportRunner {
         try {
             Optional<AiFastDateResponse> fastDate = songMetadataService.dateFast(identified.title(), identified.mainArtists());
             if (fastDate.isPresent() && fastDate.get().releaseYear() != null) {
-                Song song = songResolutionService.persistFastTierAnswer(youtubeId, identified, fastDate.get(), addedBy);
+                Song song = persistFastTierAnswer(youtubeId, identified, fastDate.get(), addedBy);
                 catalogSeedingService.enqueuePatientRecheck(youtubeId, PendingImportOrigin.FAST_TIER_RECHECK, song.getReleaseYear());
                 listener.resolved(youtubeId, song);
                 return;

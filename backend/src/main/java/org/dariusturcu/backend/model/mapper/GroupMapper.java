@@ -13,6 +13,7 @@ import org.dariusturcu.backend.service.AudioCheckRules;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 @Component
@@ -69,9 +70,10 @@ public class GroupMapper {
                 group.getDjMode(),
                 group.getFixedDjMemberId(),
                 group.getWinConditionCardCount(),
-                group.getPlaylists().stream()
-                        .map(playlist -> playlistMapper.toSummaryDTO(playlist, userIds.get()))
-                        .toList(),
+                // The viewer id is resolved only when a playlist needs it.
+                group.getPlaylists().isEmpty()
+                        ? List.of()
+                        : playlistMapper.toSummaryDTOs(group.getPlaylists(), userIds.get()),
                 group.getMembers().stream()
                         .map(this::toMemberDTO)
                         .toList(),

@@ -1,34 +1,32 @@
 package org.dariusturcu.backend.websocket;
 
+import org.dariusturcu.backend.model.user.Role;
+import org.dariusturcu.backend.model.user.User;
+import org.dariusturcu.backend.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.messaging.simp.user.SimpSession;
-import org.springframework.messaging.simp.user.SimpUser;
-import org.springframework.messaging.simp.user.SimpUserRegistry;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.WebSocketSession;
 
-import java.util.Set;
+import java.security.Principal;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserSocketCloserTest {
 
-    private static final String REMOVED_USER = "removed-user";
-    private static final String OPEN_SOCKET_ID = "open-socket";
-    private static final String CLOSED_SOCKET_ID = "closed-socket";
+    private static final Long REVOKED_USER_ID = 5L;
+    private static final Long OTHER_USER_ID = 6L;
 
-    @Mock
-    private SimpUserRegistry simpUserRegistry;
     @Mock
     private WebSocketHandler innerHandler;
 
@@ -37,47 +35,38 @@ class UserSocketCloserTest {
 
     @BeforeEach
     void setUp() {
-        userSocketCloser = new UserSocketCloser(simpUserRegistry);
+        userSocketCloser = new UserSocketCloser();
         decoratedHandler = userSocketCloser.decorate(innerHandler);
     }
 
-    private WebSocketSession socketWithId(String socketId) {
+    private Principal principalOf(Long userId) {
+        User user = new User();
+        user.setId(userId);
+        user.setRole(Role.USER);
+        return new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null, null);
+    }
+
+    private WebSocketSession openSocket(String socketId, Long userId) throws Exception {
         WebSocketSession socket = mock(WebSocketSession.class);
-        when(socket.getId()).thenReturn(socketId);
+        lenient().when(socket.getId()).thenReturn(socketId);
+        lenient().when(socket.getPrincipal()).thenReturn(principalOf(userId));
+        decoratedHandler.afterConnectionEstablished(socket);
         return socket;
     }
 
-    private SimpSession stompSessionWithId(String sessionId) {
-        SimpSession stompSession = mock(SimpSession.class);
-        when(stompSession.getId()).thenReturn(sessionId);
-        return stompSession;
-    }
-
     @Test
-    void closesEveryStillOpenSocketOfTheUser() throws Exception {
-        WebSocketSession openSocket = socketWithId(OPEN_SOCKET_ID);
-        WebSocketSession closedSocket = socketWithId(CLOSED_SOCKET_ID);
-        decoratedHandler.afterConnectionEstablished(openSocket);
-        decoratedHandler.afterConnectionEstablished(closedSocket);
+    void closesEveryStillOpenSocketOfTheUserAndNoOtherSocket() throws Exception {
+        WebSocketSession firstSocket = openSocket("first-socket", REVOKED_USER_ID);
+        WebSocketSession secondSocket = openSocket("second-socket", REVOKED_USER_ID);
+        WebSocketSession closedSocket = openSocket("closed-socket", REVOKED_USER_ID);
+        WebSocketSession otherSocket = openSocket("other-socket", OTHER_USER_ID);
         decoratedHandler.afterConnectionClosed(closedSocket, CloseStatus.NORMAL);
-        SimpUser removedUser = mock(SimpUser.class);
-        SimpSession openStompSession = stompSessionWithId(OPEN_SOCKET_ID);
-        SimpSession closedStompSession = stompSessionWithId(CLOSED_SOCKET_ID);
-        when(removedUser.getSessions()).thenReturn(Set.of(openStompSession, closedStompSession));
-        when(simpUserRegistry.getUser(REMOVED_USER)).thenReturn(removedUser);
 
-        userSocketCloser.closeSocketsOf(REMOVED_USER);
+        userSocketCloser.closeSocketsOfUser(REVOKED_USER_ID);
 
-        verify(openSocket).close(CloseStatus.POLICY_VIOLATION);
+        verify(firstSocket).close(CloseStatus.POLICY_VIOLATION);
+        verify(secondSocket).close(CloseStatus.POLICY_VIOLATION);
         verify(closedSocket, never()).close(any());
-    }
-
-    @Test
-    void aUserWithNoConnectionIsANoOp() {
-        when(simpUserRegistry.getUser(REMOVED_USER)).thenReturn(null);
-
-        userSocketCloser.closeSocketsOf(REMOVED_USER);
-
-        verify(simpUserRegistry).getUser(REMOVED_USER);
+        verify(otherSocket, never()).close(any());
     }
 }

@@ -2,6 +2,7 @@ package org.dariusturcu.backend.websocket;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.ratelimit.RateLimiterRegistry;
 import org.dariusturcu.backend.repository.MemberRepository;
 import org.dariusturcu.backend.repository.PlayerRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
@@ -16,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
 import java.security.Principal;
+import java.time.Duration;
 import java.util.Optional;
 
 // Authorizes STOMP SUBSCRIBE frames by group or session membership and allows /user queues.
@@ -26,9 +28,14 @@ public class StompSubscriptionAuthorizationInterceptor implements ChannelInterce
 
     private static final String USER_DESTINATION_PREFIX = "/user/";
     private static final String APPLICATION_DESTINATION_PREFIX = "/app/";
+    static final int MAXIMUM_SUBSCRIPTIONS_PER_WINDOW = 60;
+    private static final Duration SUBSCRIPTION_RATE_LIMIT_WINDOW = Duration.ofSeconds(10);
 
     private final MemberRepository memberRepository;
     private final PlayerRepository playerRepository;
+    // A topic subscription reads membership and can lock the group or session row to mark a reconnect.
+    private final RateLimiterRegistry subscriptionRateLimiter =
+            new RateLimiterRegistry(MAXIMUM_SUBSCRIPTIONS_PER_WINDOW, SUBSCRIPTION_RATE_LIMIT_WINDOW);
 
     @Override
     public Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel) {
@@ -61,6 +68,9 @@ public class StompSubscriptionAuthorizationInterceptor implements ChannelInterce
         }
         if (destination.startsWith(USER_DESTINATION_PREFIX)) {
             return true;
+        }
+        if (!subscriptionRateLimiter.tryConsume(String.valueOf(userId.get()))) {
+            return false;
         }
         Optional<Long> groupId = GroupDestinations.groupIdFromTopic(destination);
         if (groupId.isPresent()) {

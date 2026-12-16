@@ -63,9 +63,9 @@ def test_search_returns_track_and_album_entries(mocker):
     entries = wikipedia.search("Test Song", "Test Artist", album="Test Album")
 
     assert len(entries) == 2
-    assert entries[0] == {"query": "track", "page_title": "Test Song (song)", "extract": "Test Song (song) was released in 1999."}
-    assert entries[1]["query"] == "album"
-    assert entries[1]["page_title"] == "Test Album (album)"
+    assert entries[0].model_dump() == {"query": "track", "page_title": "Test Song (song)", "extract": "Test Song (song) was released in 1999."}
+    assert entries[1].query == "album"
+    assert entries[1].page_title == "Test Album (album)"
 
 
 @respx.mock
@@ -75,7 +75,7 @@ def test_search_skips_album_query_when_no_album_given(mocker):
 
     entries = wikipedia.search("Test Song", "Test Artist")
 
-    assert all(entry["query"] == "track" for entry in entries)
+    assert all(entry.query == "track" for entry in entries)
 
 
 @respx.mock

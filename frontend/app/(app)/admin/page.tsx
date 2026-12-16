@@ -20,6 +20,7 @@ import {
   formatCount,
   formatResetCountdown,
   formatTokenCount,
+  llmSpendBannerMessage,
   quotaProgressPercent,
 } from "./dashboard-presentation";
 
@@ -176,6 +177,19 @@ export default function AdminDashboardPage() {
         <>
           {dashboard?.pipeline?.stages && (
             <RejectedKeyBanners stages={dashboard.pipeline.stages} />
+          )}
+          {usage?.llmSpend?.paused && (
+            <div
+              role="alert"
+              className="mb-[18px] flex shrink-0 flex-wrap items-center gap-3 rounded-[14px] border-2 border-destructive/30 bg-destructive/15 px-4 py-2.5 text-[13px]"
+            >
+              <span aria-hidden="true" className="text-lg text-destructive">
+                ⚠
+              </span>
+              <p className="min-w-0 flex-1">
+                {llmSpendBannerMessage(usage.llmSpend)}
+              </p>
+            </div>
           )}
           <div className={`mb-[18px] shrink-0 ${STAT_TILE_GRID_CLASSES}`}>
             <StatTile

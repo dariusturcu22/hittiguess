@@ -162,9 +162,9 @@ def test_hey_mama_keeps_the_album_listen_as_its_earliest_candidate(mocker):
         "Hey Mama", ["David Guetta", "Nicki Minaj", "Bebe Rexha", "Afrojack"]
     )
 
-    album_candidate = next(candidate for candidate in candidates if candidate["query"] == "album")
-    assert album_candidate["title"] == "Listen"
-    assert album_candidate["date"] == "2014"
+    album_candidate = next(candidate for candidate in candidates if candidate.query == "album")
+    assert album_candidate.title == "Listen"
+    assert album_candidate.date == "2014"
 
 
 @respx.mock
@@ -174,10 +174,10 @@ def test_timber_uses_the_original_single_instead_of_the_top_scored_remix(mocker)
 
     candidates = musicbrainz.search("Timber", ["Pitbull", "Kesha"])
 
-    track_candidate = next(candidate for candidate in candidates if candidate["query"] == "track")
-    assert track_candidate["title"] == "Timber"
-    assert track_candidate["date"] == "2013-10-07"
-    assert all(candidate["query"] == "track" for candidate in candidates)
+    track_candidate = next(candidate for candidate in candidates if candidate.query == "track")
+    assert track_candidate.title == "Timber"
+    assert track_candidate.date == "2013-10-07"
+    assert all(candidate.query == "track" for candidate in candidates)
 
 
 @respx.mock
@@ -187,7 +187,7 @@ def test_desire_does_not_use_the_low_scored_1951_release_group(mocker):
 
     candidates = musicbrainz.search("Desire", ["Morris"])
 
-    assert all(candidate["date"] != "1951-04" for candidate in candidates)
+    assert all(candidate.date != "1951-04" for candidate in candidates)
 
 
 @respx.mock
@@ -197,7 +197,7 @@ def test_try_does_not_use_the_different_song_on_the_2003_album(mocker):
 
     candidates = musicbrainz.search("Try", ["P!nk"])
 
-    assert all(candidate["title"] != "Try This" for candidate in candidates)
+    assert all(candidate.title != "Try This" for candidate in candidates)
 
 
 @respx.mock
@@ -261,7 +261,7 @@ def test_track_candidates_use_only_the_top_score_among_artist_matches(mocker):
 
     candidates = musicbrainz._track_candidates("Test Song", ["Test Artist"])
 
-    assert [candidate["date"] for candidate in candidates] == ["2020-01-01"]
+    assert [candidate.date for candidate in candidates] == ["2020-01-01"]
 
 
 def test_track_candidates_keep_every_group_at_the_top_score(mocker):
@@ -278,7 +278,7 @@ def test_track_candidates_keep_every_group_at_the_top_score(mocker):
 
     candidates = musicbrainz._track_candidates("Test Song", ["Test Artist"])
 
-    assert [candidate["date"] for candidate in candidates] == ["2000-01-01", "2001-01-01"]
+    assert [candidate.date for candidate in candidates] == ["2000-01-01", "2001-01-01"]
 
 
 def test_track_candidates_skip_a_top_scored_remix(mocker):
@@ -301,7 +301,7 @@ def test_track_candidates_skip_a_top_scored_remix(mocker):
 
     candidates = musicbrainz._track_candidates("Test Song", ["Test Artist"])
 
-    assert [candidate["date"] for candidate in candidates] == ["2000-01-01"]
+    assert [candidate.date for candidate in candidates] == ["2000-01-01"]
 
 
 def test_album_candidates_use_the_release_date_not_the_group_first_release_date(mocker):
@@ -324,7 +324,7 @@ def test_album_candidates_use_the_release_date_not_the_group_first_release_date(
 
     candidates = musicbrainz._album_candidates("Test Song", ["Test Artist"])
 
-    assert [candidate["date"] for candidate in candidates] == ["2011-09-27"]
+    assert [candidate.date for candidate in candidates] == ["2011-09-27"]
 
 
 def test_album_candidates_use_the_earliest_release_date_for_one_group(mocker):
@@ -345,7 +345,7 @@ def test_album_candidates_use_the_earliest_release_date_for_one_group(mocker):
 
     candidates = musicbrainz._album_candidates("Test Song", ["Test Artist"])
 
-    assert [candidate["date"] for candidate in candidates] == ["2011-09-27"]
+    assert [candidate.date for candidate in candidates] == ["2011-09-27"]
 
 
 def test_album_candidates_skip_recordings_below_the_score_floor(mocker):
@@ -486,7 +486,7 @@ def test_album_candidates_keep_at_most_five_release_groups(mocker):
 
     candidates = musicbrainz._album_candidates("Test Song", ["Test Artist"])
 
-    assert [candidate["date"] for candidate in candidates] == [
+    assert [candidate.date for candidate in candidates] == [
         "2000-01-01",
         "2001-01-01",
         "2002-01-01",
@@ -587,4 +587,4 @@ def test_a_romanized_title_finds_the_recording_stored_under_its_original_script(
 
     candidates = musicbrainz.search("Kyouran Hey Kids!!", ["THE ORAL CIGARETTES"])
 
-    assert [candidate["date"] for candidate in candidates] == ["2015-10-02"]
+    assert [candidate.date for candidate in candidates] == ["2015-10-02"]

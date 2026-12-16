@@ -71,6 +71,8 @@ class GroupServiceTest {
     private ApplicationEventPublisher eventPublisher;
     @Mock
     private PlaylistAccessService playlistAccessService;
+    @Mock
+    private SessionStartService sessionStartService;
 
     private GroupMapper groupMapper;
 
@@ -93,8 +95,12 @@ class GroupServiceTest {
         otherUser.setImageUrl("other-avatar.png");
         otherUser.setRole(Role.USER);
 
-        groupMapper = new GroupMapper(new PlaylistMapper(null));
-        groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService);
+        groupMapper = new GroupMapper(new PlaylistMapper(null, null));
+        GroupSessionStateService groupSessionStateService = new GroupSessionStateService(
+                groupRepository, groupMapper, eventPublisher, AdmissionGuards.unlimited(gameSessionRepository));
+        groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
+                groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository),
+                new InviteCodeGenerator(), groupSessionStateService, sessionStartService);
 
         lenient().when(groupRepository.save(any(Group.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(memberRepository.save(any(Member.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -353,7 +359,7 @@ class GroupServiceTest {
                 .isInstanceOfSatisfying(GroupBroadcastEvent.class,
                         event -> assertThat(event.type()).isEqualTo(GroupEventType.MEMBER_REMOVED));
         assertThat(events.getAllValues().getLast())
-                .isEqualTo(new GroupMemberRemovedEvent(10L, otherUser.getUsername()));
+                .isEqualTo(new GroupMemberRemovedEvent(10L, otherUser.getId()));
     }
 
     @Test
@@ -676,6 +682,26 @@ class GroupServiceTest {
         when(groupRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> groupService.getGroup(99L))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void requireCurrentUserMembershipAcceptsAMemberWithoutLoadingTheGroup() {
+        when(groupRepository.existsById(10L)).thenReturn(true);
+        when(memberRepository.existsByGroupIdAndUserId(10L, adminUser.getId())).thenReturn(true);
+
+        groupService.requireCurrentUserMembership(10L);
+
+        verify(groupRepository, never()).findById(10L);
+    }
+
+    @Test
+    void requireCurrentUserMembershipRejectsANonMemberAndAMissingGroup() {
+        when(groupRepository.existsById(10L)).thenReturn(true);
+
+        assertThatThrownBy(() -> groupService.requireCurrentUserMembership(10L))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> groupService.requireCurrentUserMembership(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 

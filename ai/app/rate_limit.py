@@ -5,7 +5,6 @@ from collections import defaultdict, deque
 from fastapi import HTTPException, Request, status
 
 REQUEST_WINDOW_SECONDS = 60.0
-METADATA_RESOLVE_MAX_REQUESTS_PER_WINDOW = 30
 # Sized for concurrent playlist imports; per-source pacers enforce external API limits.
 FAST_TIER_MAX_REQUESTS_PER_WINDOW = 1200
 UNKNOWN_CLIENT_ADDRESS_KEY = "unknown"
@@ -40,11 +39,6 @@ class SlidingWindowRateLimiter:
             self._request_timestamps_by_key.clear()
 
 
-metadata_resolve_rate_limiter = SlidingWindowRateLimiter(
-    METADATA_RESOLVE_MAX_REQUESTS_PER_WINDOW, REQUEST_WINDOW_SECONDS
-)
-
-
 fast_tier_rate_limiter = SlidingWindowRateLimiter(FAST_TIER_MAX_REQUESTS_PER_WINDOW, REQUEST_WINDOW_SECONDS)
 
 
@@ -54,10 +48,4 @@ def _client_address(request: Request) -> str:
 
 def enforce_fast_tier_rate_limit(request: Request) -> None:
     if not fast_tier_rate_limiter.allow(_client_address(request)):
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Rate limit exceeded")
-
-
-def enforce_metadata_resolve_rate_limit(request: Request) -> None:
-    client_address = request.client.host if request.client else UNKNOWN_CLIENT_ADDRESS_KEY
-    if not metadata_resolve_rate_limiter.allow(client_address):
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Rate limit exceeded")

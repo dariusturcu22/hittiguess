@@ -69,8 +69,10 @@ authenticated_metrics_status="$(status_of -H "$INTERNAL_API_KEY_HEADER: $INTERNA
 
 [ "$(docker exec "$APP_CONTAINER" id -u)" != "0" ] || fail "the container runs as root"
 
-docker exec "$APP_CONTAINER" python -c \
-  "from app.dedup.database import get_connection; connection = get_connection(); print(connection.run('select 1')); connection.close()" \
-  >/dev/null || fail "the service could not open its database connection"
+docker exec "$APP_CONTAINER" python -c '
+from app.dedup.database import core_db_client
+with core_db_client.connection() as connection:
+    connection.run("select 1")
+' >/dev/null || fail "the service could not open its database connection"
 
 echo "OK: AI image started, answered /health, protected /metrics, and connected to its database"

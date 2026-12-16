@@ -871,7 +871,7 @@ Why: explicit refusals drive UI state while internal errors and access tokens mu
 
 ## 2026-09 | Batch 8 uses response headers and transactional locks for low-risk hardening
 
-Decision: the frontend sends a CSP allowing the API origin, WebSocket origin, YouTube thumbnails, Google avatars, self-hosted fonts, media blobs, Next inline scripts, and `unsafe-eval` in dev only. Production disables Springdoc. The AI service rejects empty internal keys at startup, compares keys in constant time, and hides docs and metrics. CSV exports prefix formula characters with an apostrophe. Group joins lock the group row pessimistically via dedicated finders before checking capacity, leaving read-only invite previews unlocked.
+Decision: the frontend sends a CSP allowing the API origin, WebSocket origin, YouTube thumbnails, Google avatars, self-hosted fonts, media blobs, Next inline scripts, and `unsafe-eval` in dev only. Production disables Springdoc. The `'unsafe-inline'` part of `script-src` is superseded by the 2026-12-16 per-request nonce entry below. The AI service rejects empty internal keys at startup, compares keys in constant time, and hides docs and metrics. CSV exports prefix formula characters with an apostrophe. Group joins lock the group row pessimistically via dedicated finders before checking capacity, leaving read-only invite previews unlocked.
 
 Why: CSP matches runtime dependencies, pessimistic row locks serialize concurrent capacity checks, and the AI service has no public docs.
 
@@ -1676,6 +1676,8 @@ Decision: `DeadlineDispatcher` replaces `GameSessionScheduler` and the three cop
 
 Why: a transition that threw once was never run again, so the game stayed in countdown, betting, or reveal until the core restarted. Three copies of the timer logic had to agree on every deadline. Reading deadlines from the database makes a retry, a restart, and a resume the same code path. A shared pool let a slow sweep delay a game transition.
 
+Note, 2026-12-16: the turn timeout now also covers an active player already disconnected at turn start; see the 2026-12-16 disconnect timeout entry.
+
 ---
 
 ## 2026-12-15 | One realtime transport refreshes the login before each reconnect (A-H4, F10, F11, F19)
@@ -1827,6 +1829,193 @@ Why: the earlier unmeasured `2026-10-31` numbers (archived in `ARCHIVE.md`) came
 
 ---
 
+## 2026-12-15 | Batch fetch size and join table indexes for session and playlist reads (A-H6)
+
+Decision: core sets `spring.jpa.properties.hibernate.default_batch_fetch_size=100`. Migration `V61__index_song_artists_and_song_playlists_lookups.sql` adds `song_artists_song_id_idx` on `song_artists(song_id)` and `song_playlists_playlist_id_idx` on `song_playlists(playlist_id)` with `CREATE INDEX IF NOT EXISTS`. The existing `@BatchSize(20)` annotations on session and playlist collections stay. `SessionPlaylistReadQueryCountIntegrationTest` limits a late session read to 15 statements and a 500 song playlist read to 12.
+
+Why: `Song.artists` loaded one statement per song, so a late session read ran 85 statements and a 500 song playlist read ran 503. With the batch size, the same reads run 10 and 8. The primary key of `song_playlists` starts with `song_id`, so lookups by playlist had no usable index.
+
+---
+
+## 2026-12-15 | STOMP inbound executor sizing and AI client timeouts (A-H7, A-M4)
+
+Decision: `WebSocketConfig` sets the `clientInboundChannel` executor to a fixed pool of `websocket.inbound.pool-size` threads (default 16) with a queue of `websocket.inbound.queue-capacity` messages (default 500) and `CallerRunsPolicy`. Idle threads stop after 60 seconds. The outbound channel keeps the default. `AiServiceConfig` gives `aiServiceRestClient` a connect timeout of `ai.service.connect-timeout` (default `5s`) and a read timeout of `ai.service.read-timeout` (default `120s`). `AiServiceConfigTimeoutTest` pins that a hung stub ends in a handled failure for metadata resolution, fast-tier calls, and playlist expansion.
+
+Why: the default inbound pool is twice the CPU count, so 2 threads on the 1 vCPU core, and every game action, drag preview, chat message, and signal queued behind them. A full queue under caller-runs slows the sending socket and never drops a game action or closes the connection, which a rejection exception would do. The 120-second read timeout matches the indexing client and covers the slowest call, the metadata resolve with its 90-second provider limit. At 50 concurrent games the larger pool cut card placement p95 from 2312.7 ms to 10.4 ms and song signaling p95 from 2688.1 ms to 77.2 ms (see `scripts/loadtest/README.md`). Database waits remain the limit with the 10 connection pool.
+
+---
+
+## 2026-12-16 | Two-factor on every sign-in method, bounded PDF export, and failure counting on 2FA confirm and disable (S-M1, S-M2, S-M3)
+
+Decision: the Google sign-in success handler issues no session for an account with two-factor on. It redirects to `{frontend.url}/login` with a short-lived pending token in the URL fragment and keeps a safe `returnTo` query. The login page reads the fragment, removes it from the address bar, and shows the existing code step, which completes through `/auth/2fa/verify`. `ExportService` holds a semaphore of `export.max-concurrent-renders` permits (default 2) and returns 429 without waiting when none is free. `RateLimitingFilter` adds a shared per-user bucket of 10 requests per minute for the playlist export routes and a shared per-user bucket of 5 requests per minute for `/auth/2fa/confirm` and `/auth/2fa/disable`. Both 2FA routes now count a wrong attempt with `LoginAttemptService`, refuse a locked account with 429, and clear the count on success. `disable` skips the code check when the password already matches.
+
+Why: two-factor is required for every sign-in method, export size is bounded, and the two 2FA routes share the failure limit of sign-in. Each page render holds a full-size bitmap, so concurrent renders stay capped. A backup-code check costs several password-hash checks, so the lockout and the small buckets bound that work. The fragment keeps the pending token out of server logs and referrer headers. Lockout limit and duration stay the shared values of 5 failures and 15 minutes. The concurrency and bucket sizes are conservative defaults the owner can tune.
+
+---
+
+## 2026-12-16 | AI service limit, lookup quota, member list access, and client address check (S-M4, S-M5, S-M6, S-M8)
+
+Decision: the AI service has no per-address limit on `/metadata/resolve`, playlist expansion, and video info. Core is the only caller and limits per user. The fast-tier limit stays and counts only requests that passed the API key check. The single-song metadata lookup is `POST /api/metadata/song` with a JSON body. Each lookup, and each paid recheck queued by a manual song add, takes one from the per-user daily count of `ImportQuotaService`, up to `import-quota.daily-song-lookup-limit` (default 100). A manual add over the limit still adds the song and skips the recheck. `GET /api/playlists/{id}/members` requires membership, not read access. `server.tomcat.remoteip.internal-proxies` reads `TRUSTED_PROXY_RANGES`, and production logs one warning when a forwarded request still resolves to an internal address.
+
+Why: a per-address bucket cannot tell users apart when core is the only caller, and a request that changes data belongs on a method with CSRF protection. Lookups cost money, so they share the daily count of imports. A public playlist is readable by any signed-in user, but its member list holds account details. A proxy outside the trusted range gives all clients one rate limit bucket, and the warning shows that case without a live test.
+
+---
+
+## 2026-12-16 | Tests before deploy and a drain switch for new games (S-M7, A-M6)
+
+Decision: `deploy-backend.yml` calls `pr-checks.yml` as a reusable workflow in a `tests` job, and the `publish` and `deploy` jobs need it. Every external action is pinned to a commit, `pr-checks.yml` limits the token to `contents: read`, and `scripts/test_workflows.py` checks the test dependency, the permissions, and the pins. `GameSessionAdmissionGuard` has a drain switch. While it is on, every new audio check and game start answers 503 with a fixed message. An admin turns it on and off with `PUT /api/admin/admission`, and `game.admission.draining` (`GAME_ADMISSION_DRAINING`) sets the starting value. The deploy workflow does not set the switch.
+
+Why: a push to `main` reached production without a test run, and a restart drops sockets and in-memory game state. An environment change on a container app creates a new revision, so it cannot drain the old one. A runtime switch can. The workflow holds no admin credentials, so the owner turns the switch on before a merge. Base images still float and stay a follow-up.
+
+
+---
+
+## 2026-12-16 | One refresh token per device (A-M7)
+
+Decision: `refresh_tokens` holds one row per device or browser. Migration `V62` drops the unique constraint on `user_id`, indexes that column, and adds `created_at`. A login adds a row, a refresh rotates only the row it uses, and logout deletes only that row. A rotated token keeps working for `jwt.refresh-reuse-grace-seconds` (default 10) and then returns 401. Each user keeps at most `jwt.max-refresh-tokens-per-user` rows (default 10), oldest removed first. A password reset, a confirmed email change, and account deletion still delete every row of the user.
+
+Why: a single row per user meant a login on one device ended the session on another. Two requests from one device can carry the same token at nearly the same time, and a short window lets both succeed with no stored raw token and no lock. Inside that window the old token can issue one more session, which the cap bounds.
+
+---
+
+## 2026-12-16 | Fixed song queue rows, counted playlist lists, and paged public playlists (A-M8)
+
+Decision: the session song queue is written once and read by `game_sessions.next_queue_position` (`V63`, nullable, no backfill). A session with a null index keeps consuming its queue from the front. Playlist lists read song counts and cover previews with two queries, and a song removal deletes one join row. `GET /api/playlists/public` returns one page and applies the search and the saved filter in the database. Hibernate batches JDBC writes. PDF export counts songs before loading them, loads them only with a render permit, and renders outside a transaction. The voice credential endpoint checks membership without loading the group.
+
+Why: each of these read or rewrote a whole list to use a small part of it. A null index leaves running games on the behaviour of the release that started them, so the migration needs no data change. A release without the column cannot play a game that carries an index without repeating songs, so a deploy or rollback relies on the drain switch. A page of results cannot be searched or filtered in the browser, so both move to the server.
+
+---
+
+## 2026-12-16 | Session revocation, per-address password lockout, and stored secret handling (S-L1 to S-L8)
+
+Decision: access tokens use the user id as subject and carry `users.token_version` (`V64`). Logout, a password reset, and a confirmed email change raise the version and close the user's sockets after commit, and account deletion closes them too. The refresh cookie path is `/auth`. Production cookies are `SameSite=Lax`, which replaces `SameSite=None`. Password failures lock an account and client address pair, held in memory, and two-factor failures still lock the account. Game actions and topic subscriptions have per-user limits. Email links carry their token in the URL fragment, and browser error reports redact token values. LLM prompts delimit all third-party text, and the display color must be six hex digits. Two-factor secrets are encrypted at rest with `TOTP_ENCRYPTION_KEY`, or a key derived from `jwt.secret`, which replaces the plain column.
+
+Why: a signed-out or reset account must stop working at once, and the refresh cookie must reach the logout route. The site and the API are same-site. A password lockout applies to the client that failed, so sign-in from other addresses stays available. A fragment is not sent to any server. The derived key needs no new secret to deploy. A release without the encryption cannot read the encrypted secrets, so a rollback affects sign-in for accounts with two-factor on.
+
+---
+
+## 2026-12-16 | Session read indexes and pinned base images (A-H6 and S-M7 follow-ups)
+
+Decision: migration `V65` indexes `players(session_id)`, `player_cards(player_id)`, and `rounds(session_id)`. Every external `FROM` line in the Dockerfiles carries the tag and the multi-architecture index digest, Dependabot updates them weekly, and `scripts/test_workflows.py` rejects an unpinned base image. Compose images keep their tags.
+
+Why: session reads query all three tables, and no primary key or unique constraint covered those columns. A floating tag can change the image between two builds of one commit. The index digest keeps both amd64 and arm64 builds working.
+
+---
+
+## 2026-12-16 | Paged playlist songs and recheck candidates (A-M8 follow-up)
+
+Decision: `GET /api/playlists/{playlistId}/songs` returns one page and searches title and artist in the database. The playlist detail takes `includeSongs=false`, which the web app sends, and then carries the song count, cover previews, and review facts without the songs. The default keeps the full list for other callers. The recheck page reads month totals first and each month's songs page by page. A selection is sent as whole months, single song IDs, and excluded song IDs, and the server resolves it.
+
+Why: both screens loaded every row to show the first few. A filter covers rows the browser never loaded and stays under the request size limits, which a list of IDs for the whole catalog does not.
+
+---
+
+## 2026-12-16 | Pooled AI service clients and an indexed duplicate search (A-L1, A-L2)
+
+Decision: the AI service shares one pool of `pg8000` connections with one outage backoff (`CoreDbClient`), one `httpx` client for source requests, and one `MediaWikiClient` class for both wikis. Only a failed connection attempt starts the backoff. The duplicate search picks the nearest verified song by the distance operator before it reads artists, with `hnsw.iterative_scan` on for its transaction. Source candidates are Pydantic models with unchanged wire field names.
+
+Why: each database operation opened a new TLS connection. The old query grouped every row before it ordered them, so it never used the vector index. The pool stays on `pg8000` because a driver change rewrites every statement and changes how `sslmode=require` checks the certificate. Production runs pgvector 0.8.6, where a filtered HNSW scan stops early without the iterative scan.
+
+---
+
+## 2026-12-16 | One song import intake, one presence listener, and recheck history on pipeline runs
+
+Decision: `SongImportIntake` replaces the two import services, and playlist linking is an insert that skips existing rows. `PlaylistService` owns playlist membership, `GroupService` owns the group handoff on account deletion, and `UserService` keeps the account. One `PresenceRegistry` and one listener serve group and game presence. Migration `V66` adds `pipeline_runs.patient_year` and backfills it. Rechecks no longer write `pending_imports` while they run. Retention copies finished recheck runs into `pending_imports` before it purges them.
+
+Why: two import paths repeated the admission rules and one of them needed a lock to link songs. The two writes per recheck could disagree, and the history query matched them by time. The archive step keeps the history that the 30 day purge would delete. `V66` only adds a column, so the previous release runs on the new schema. No column or table becomes unused, because `pending_imports` stays as the history archive.
+
+---
+
+## 2026-12-16 | Toasts at the top right, and dialog errors stay inside the dialog
+
+Decision: toasts show at the top right, below the theme toggle and the reconnect banner and inside the app rails. An action that leaves an `AlertDialog` open on failure shows the reason in the dialog and raises no toast.
+
+Why: `NotificationOptions.dc.html` places toasts at the top right. Bottom right covered the voice rail, the page footers and the active game card. A modal dialog hides the toaster from assistive technology and blocks its close button.
+
+---
+
+## 2026-12-16 | An unreachable analytics database does not stop core, and realtime payloads are validated (A-L3)
+
+Decision: `AnalyticsSchemaMigrator` replaces the eager analytics Flyway bean. It skips the migration when the database is unreachable and retries on a schedule. A migration that fails on a reachable database at startup still stops core. The web app checks every STOMP message, mesh signal, and stored import state with a zod schema in `lib/realtime-payloads.ts`, and ignores a message that fails.
+
+Why: analytics holds no product data, so its outage must not block a start or a deploy. A broken migration is a code defect and stays visible. A type cast let a malformed message reach the query cache and the peer connections.
+
+---
+
+## 2026-12-16 | Only the game screens get a new design, and they look like a game
+
+Decision: new mockups cover the lobby, gameplay and results. The library, playlists, Explore, history, admin and app shell keep their current design. The lobby on tablet and desktop keeps the players orbiting the join code. A phone shows a grid and offers only the semi-remote mode. Results keep the podium and separate leaderboards. Gameplay shows the timeline as large as the screen allows, with little text. A timeline is always one row, oldest to newest. Cards keep a minimum size and the row scrolls.
+
+Why: the owner rejected gameplay mockups that replaced the game design with a static website layout.
+
+---
+
+## 2026-12-16 | STOMP transport limits and dependency scans apart from the deploy checks
+
+Decision: one inbound STOMP message holds at most 16 KiB, a socket buffers at most 1 MiB of outbound data, and one send takes at most 15 seconds. `security-checks.yml` holds `npm audit`, OSV-Scanner, `pip-audit` and CodeQL, apart from `pr-checks.yml`. OSV-Scanner reads `backend/pom.xml`, and `scripts/check_osv_report.py` fails the job on high, critical or unrated findings. The fix for two moderate advisories raises the OpenTelemetry instrumentation BOM to 2.33.0 and sets `org.json` to 20260719.
+
+Why: the largest real inbound message is a WebRTC offer of about 1.5 KiB, and the largest session snapshot is about 274 KiB. The deploy workflow reuses `pr-checks.yml`, so an advisory published overnight would block a deploy. GitHub dependency review reads only the changes of a pull request, and Maven transitive dependencies need a submission step with write access to the repository. OSV-Scanner reads the whole tree with read access and no account. It has no severity threshold, which is why a script decides.
+
+---
+
+## 2026-12-16 | Disconnect timeout skips the turn and leave keeps a locked placement (A-M5)
+
+Decision: when the active player is disconnected at turn start or mid-turn, the turn skips after 90 seconds and the player stays in the session, not marked `Left`. An explicit leave marks the player `Left`. A placement locked before an explicit leave still resolves and scores normally; leave does not clear a locked placement. A connected player who lets the 3-minute deadline pass skips the turn without leaving, as before.
+
+Why: a sleeping phone must not remove a player for the rest of the game, and a placement already locked in is part of the current round.
+
+---
+
+## 2026-12-16 | Focused session services behind a play-mode policy (A-M9)
+
+Decision: `GameSessionService` becomes a thin facade over `SessionStartService`, `GameSessionRoundEngine`, `SessionLifecycleService`, `SessionPresenceService`, `SessionAudioPauseService`, `SessionGuessService`, `GameSessionQueryService`, and `PlacementPreviewService`. `GameSessionStore` holds the shared lock, lookup, and broadcast helpers. `PlayModePolicy` decides required audio shares and audio pauses, and `RemotePlayModePolicy` keeps the `SessionAudioRules` behavior. `GroupService` starts sessions through `SessionStartService` and delegates group audio-check state to `GroupSessionStateService`. `GameSessionStartListener`, the `@Lazy` self reference, and `GameSessionService.cancelAudioCheck` are removed. No schema or behavior change.
+
+Why: the single service held every session transition and needed a listener and a lazy self reference to close a dependency cycle. Focused services separate start, rounds, lifecycle, presence, audio pause, and guessing so room play can supply another play-mode policy and each module has direct unit tests.
+
+---
+
+## 2026-12-16 | Production secrets inventory and Hetzner env ignore rule
+
+Decision: `.gitignore` ignores `scripts/hetzner/.env.hetzner` beside the other `.env` files. The production secrets inventory in `DEV_SETUP.md` records each Azure Container Apps secret, its provider source, and the owner as the only rotator. The repository tracks only `.env.example` files with local defaults and placeholders. GitHub secret scanning and push protection stay enabled.
+
+Why: the Hetzner deploy script reads a local `.env.hetzner` file that the root `.env` pattern did not match. The full-history scan found no leaked secrets, and the inventory gives each secret a single owner and rotation path.
+
+---
+
+## 2026-12-16 | Per-request script nonce replaces unsafe-inline, and the API sends its own headers
+
+Decision: the frontend `script-src` drops `'unsafe-inline'`. The proxy (`frontend/proxy.ts`) generates a fresh nonce per request, builds the CSP with `'nonce-<value>' 'strict-dynamic' 'wasm-unsafe-eval'`, sets the policy on the response, and passes the nonce to the render through the `x-nonce` request header. `frontend/app/layout.tsx` reads the nonce, hands it to `next-themes`, and sets `dynamic = "force-dynamic"` so every page server-renders per request and carries a matching nonce. The CSP builder and static-header builder move to `frontend/lib/security-headers.ts`; `next.config.ts` keeps only the static headers. The API (`SecurityConfig`) now sends a strict `Content-Security-Policy` (`default-src 'none'`), `Referrer-Policy: no-referrer`, a `Permissions-Policy`, nosniff, `X-Frame-Options: DENY`, no-store `Cache-Control`, and HSTS over HTTPS, skipping the strict CSP on Springdoc paths. `style-src` keeps `'unsafe-inline'` because the UI still ships inline styles.
+
+Why: `'unsafe-inline'` in `script-src` lets any injected inline script run, which defeats the CSP against cross-site scripting. A nonce with `'strict-dynamic'` admits only the scripts the server marks, so the per-request nonce and forced dynamic rendering are the cost of removing it. The API served no security headers of its own, so a direct API response carried none; the strict `default-src 'none'` policy fits a JSON API that never renders HTML. Springdoc needs inline assets, so its paths skip the strict CSP and stay outside production anyway.
+
+---
+
+## 2026-12-16 | Admin routes require two-factor and record every write action
+
+Decision: `AdminAccessGuard.requireAdmin()`, the single chokepoint every admin controller calls, now refuses an admin account that has not enabled two-factor. The refusal is a dedicated 403 (`AdminTwoFactorRequiredException`), and the account keeps access to the `/auth/2fa/*` setup routes so it can enrol. Every admin write action records one append-only row in `admin_audit_log` (migration V67) through `AdminAuditService`: the actor id and username, an action code, the target type and id, an optional detail, and the time. The actor username is stored beside the id so a later account deletion, which nulls the id, still shows who acted. A read-only `GET /api/admin/audit` endpoint and a new `/admin/audit` page show the log newest first. Account suspension is not logged yet, because the feature arrives with the moderation task. Admin pages stay out of the search index through the existing `robots` metadata and `robots.ts` rules, and the admin nav rail already renders only for an admin.
+
+Why: an admin account is the highest-value target, so a second factor on every admin route raises the cost of a stolen session, and the grace flow avoids locking out an admin who has not yet enrolled. An append-only audit log makes every pipeline control, catalog correction, deletion, and merge attributable to a named admin at a known time, which a launch-grade admin surface needs. Enforcement and logging both live at the guard and the controllers, the two points every admin action already passes through, so no action can skip either.
+
+---
+
+## 2026-12-16 | LLM spend ceiling pauses only the paid reconciliation stage
+
+Decision: `LlmSpendGuard` compares the recorded DeepInfra and OpenAI cost against configurable daily and monthly USD ceilings (`usage.llm.daily-cost-limit-usd`, `usage.llm.monthly-cost-limit-usd`; `0` or unset means no limit, a negative value fails startup). When either ceiling is reached, `PipelineStageWorker` holds the `LLM_RECONCILIATION` stage and leaves the free metadata stages running, so a run stalls at reconciliation and resumes when the next UTC day or month opens or an admin raises the ceiling. The reached ceiling shows on the admin dashboard through `AdminUsageDTO.llmSpend`. The guard reads the same cost estimate the admin usage view already computes, so there is one source of truth.
+
+Song embedding calls run in a separate queue and stay outside the ceiling.
+
+Why: the reconciliation stage is the only paid LLM call in the stage pipeline, so pausing just that stage stops spend without freezing the free metadata work or touching gameplay. Reusing the existing cost estimate avoids a second accounting path. The in-app ceiling is a fast, deploy-free brake; the owner still sets hard monthly caps in the provider consoles as a backstop.
+
+---
+
+## 2026-12-16 | A registration waitlist switch absorbs a signup spike
+
+Decision: `RegistrationGate` is an in-memory waitlist switch (default `registration.waitlist-enabled`, default off) that mirrors the game admission drain switch. While it is on, `POST /auth/register` answers 503 with a waitlist message and creates no account, a first-time Google sign-in is refused with the same message, existing accounts keep logging in, and an admin turns it on or off without a deploy through `GET`/`PUT /api/admin/registration`, recorded in the admin audit log as `REGISTRATION_WAITLIST_SET`. The register page shows the server's 503 message rather than the generic duplicate-account message. The switch resets to its default on restart. The existing per-address rate limits on registration and verification mail, the HikariCP pool against the Neon plan, and single-replica core remain the first line against a burst.
+
+Why: a public launch can draw a registration spike that outruns the Resend send rate or the database connection pool faster than a deploy can react. An in-memory switch lets an admin stop new sign-ups in one call and reopen them the same way, without a code change or a restart, while the rate limits and the pool continue to shape ordinary load. Reusing the admission-switch shape keeps one operating pattern for both pauses.
+
+---
+
 ## 2026-12-16 | Legal basics for the public launch
 
 Decision: the data controller is Darius Turcu as an individual. The contact email is `contact@hittiguess.com`; no home address or phone is published. The minimum age is 16. The governing law is Romania. No lawyer review is planned for now; the owner approves the final legal texts. The Release 1 tasks rewrite and publish the privacy policy and terms from these facts.
@@ -1840,14 +2029,6 @@ Why: the policy must name the controller and a contact route. A domain mailbox k
 Decision: room mode is a per-group play mode in the lobby. It has no audio check, audio pause, or screen sharing. The active player moves the card with arrow buttons on their own phone and taps Lock in; the presenter device never moves cards. The presenter on the TV shows timelines, the active player, the timer, and the reveal, and never hidden title, artist, year, or placement result before reveal. The DJ device is a separate paired screen, not a member; room mode has no DJ player role, so every member takes turns, guesses, and bets. The active player types the title and artist guesses on their phone. Other players bet from their phones during the 15-second window. Tokens, scoring, and win condition stay the same. The host screen shows a short pairing code; presenter and DJ devices enter it and receive a session-scoped token without an account. Room mode supports 2 to 8 players. The unused game start and presence routes (`session/generate`, `session/start-with-songs`, `session/start-custom`, `disconnect`, `reconnect`) are removed. Disconnects follow the A-M5 rule; if the DJ device is offline, the active player's phone also shows the YouTube link. Story 59 is Ready.
 
 Why: one shared screen shows the timeline while phones act as private controllers and the music plays from a separate paired device. Arrow buttons avoid the phone back gesture.
-
----
-
-## 2026-12-16 | Disconnect timeout skips the turn and leave keeps a locked placement (A-M5)
-
-Decision: when the active player is disconnected at turn start or mid-turn, the turn skips after 90 seconds and the player stays in the session, not marked `Left`. An explicit leave marks the player `Left`. A placement locked before an explicit leave still resolves and scores normally; leave does not clear a locked placement. A connected player who lets the 3-minute deadline pass skips the turn without leaving, as before.
-
-Why: a sleeping phone must not remove a player for the rest of the game, and a placement already locked in is part of the current round.
 
 ---
 

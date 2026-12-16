@@ -12,6 +12,7 @@ import org.dariusturcu.backend.model.user.UserDetailDTO;
 import org.dariusturcu.backend.model.user.UserSummaryDTO;
 import org.dariusturcu.backend.service.EmailChangeService;
 import org.dariusturcu.backend.service.PersonalDataExportService;
+import org.dariusturcu.backend.service.PlaylistService;
 import org.dariusturcu.backend.service.UserService;
 
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,7 @@ import java.util.List;
 
 public class UserController {
     private final UserService userService;
+    private final PlaylistService playlistService;
     private final PersonalDataExportService personalDataExportService;
     private final EmailChangeService emailChangeService;
 
@@ -76,21 +78,21 @@ public class UserController {
     @Operation(summary = "Create new playlist for current user")
     @PostMapping("/me/playlists")
     public ResponseEntity<PlaylistDetailDTO> createPlaylist() {
-        PlaylistDetailDTO newPlaylist = userService.createPlaylist();
+        PlaylistDetailDTO newPlaylist = playlistService.createPlaylist();
         return ResponseEntity.status(HttpStatus.CREATED).body(newPlaylist);
     }
 
     @Operation(summary = "Get all playlists of current user")
     @GetMapping("/me/playlists")
     public ResponseEntity<List<PlaylistSummaryDTO>> getUserPlaylists() {
-        List<PlaylistSummaryDTO> userPlaylists = userService.getUserPlaylists();
+        List<PlaylistSummaryDTO> userPlaylists = playlistService.getUserPlaylists();
         return ResponseEntity.ok(userPlaylists);
     }
 
     @Operation(summary = "Get the current user's saved public playlists")
     @GetMapping("/me/saved-playlists")
     public ResponseEntity<List<PublicPlaylistSummaryDTO>> getSavedPlaylists() {
-        List<PublicPlaylistSummaryDTO> savedPlaylists = userService.getSavedPlaylists();
+        List<PublicPlaylistSummaryDTO> savedPlaylists = playlistService.getSavedPlaylists();
         return ResponseEntity.ok(savedPlaylists);
     }
 
@@ -99,7 +101,7 @@ public class UserController {
     public ResponseEntity<PlaylistSummaryDTO> joinPlaylist(
             @PathVariable String playlistInviteCode,
             @Valid @RequestBody(required = false) JoinPlaylistRequest request) {
-        PlaylistSummaryDTO joinedPlaylist = userService.joinPlaylist(playlistInviteCode, request);
+        PlaylistSummaryDTO joinedPlaylist = playlistService.joinPlaylist(playlistInviteCode, request);
         return ResponseEntity.ok(joinedPlaylist);
     }
 
@@ -107,7 +109,7 @@ public class UserController {
     @DeleteMapping("/me/playlists/{playlistId}")
     public ResponseEntity<Void> leavePlaylist(
             @PathVariable Long playlistId) {
-        userService.leavePlaylist(playlistId);
+        playlistService.leavePlaylist(playlistId);
         return ResponseEntity.noContent().build();
     }
 }

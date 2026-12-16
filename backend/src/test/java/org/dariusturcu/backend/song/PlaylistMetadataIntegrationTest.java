@@ -82,7 +82,7 @@ class PlaylistMetadataIntegrationTest {
         entityManager.clear();
         reloaded = playlistRepository.findById(playlistId).orElseThrow();
         assertThat(reloaded.getCreatedAt()).isEqualTo(createdAt);
-        var payload = new ObjectMapper().valueToTree(new PlaylistMapper(new SongMapper()).toDetailDTO(reloaded));
+        var payload = new ObjectMapper().valueToTree(new PlaylistMapper(new SongMapper(), playlistRepository).toDetailDTO(reloaded));
         assertThat(payload.get("createdAt").asString()).isNotBlank();
         var firstSong = payload.get("songs").iterator().next();
         assertThat(firstSong.get("durationSeconds").asInt()).isEqualTo(OFFICIAL_DURATION_SECONDS);

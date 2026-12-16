@@ -27,6 +27,12 @@ public interface GameSessionRepository extends JpaRepository<GameSession, Long> 
             """)
     List<ZeroConnectedSession> findZeroConnectedSessions(@Param("status") SessionStatus status);
 
+    @Query("""
+            select queuedSongId from GameSession session join session.songQueue queuedSongId
+            where session.id = :sessionId and index(queuedSongId) = :queuePosition
+            """)
+    Optional<Long> findQueuedSongId(@Param("sessionId") Long sessionId, @Param("queuePosition") int queuePosition);
+
     // Takes the session's row lock without loading the entity, so state read after it in the
     // same transaction is what the previous lock holder committed.
     @Query(value = "SELECT id FROM game_sessions WHERE id = :sessionId FOR UPDATE", nativeQuery = true)

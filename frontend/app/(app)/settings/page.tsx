@@ -214,9 +214,7 @@ export default function AccountSettingsPage() {
         router.push("/");
       },
       onError: (error) => {
-        const message = extractErrorMessage(error, "Failed to delete account. Please try again.");
-        setDeleteErrorMessage(message);
-        toast.error(message);
+        setDeleteErrorMessage(extractErrorMessage(error, "Failed to delete account. Please try again."));
       },
     });
   }
@@ -333,9 +331,7 @@ export default function AccountSettingsPage() {
           toast.success("Two-factor authentication disabled.");
         },
         onError: (error) => {
-          const message = extractErrorMessage(error, "Failed to disable two-factor authentication.");
-          setDisableErrorMessage(message);
-          toast.error(message);
+          setDisableErrorMessage(extractErrorMessage(error, "Failed to disable two-factor authentication."));
         },
       },
     );
@@ -630,7 +626,10 @@ export default function AccountSettingsPage() {
           </div>
         )}
 
-        <AlertDialog open={isDisableDialogOpen} onOpenChange={setIsDisableDialogOpen}>
+        <AlertDialog
+          open={isDisableDialogOpen}
+          onOpenChange={(isOpen) => { if (isOpen || !disable2faMutation.isPending) setIsDisableDialogOpen(isOpen); }}
+        >
           <AlertDialogContent className="max-w-[480px] rounded-[18px] border-[3px] border-border-strong bg-card p-6 shadow-xl">
             <AlertDialogHeader>
               <AlertDialogTitle className="font-display text-lg text-foreground">
@@ -748,7 +747,10 @@ export default function AccountSettingsPage() {
         </button>
       </section>
 
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+      <AlertDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={(isOpen) => { if (isOpen || !deleteUserMutation.isPending) setIsDeleteDialogOpen(isOpen); }}
+      >
         <AlertDialogContent className="max-w-[480px] rounded-[18px] border-[3px] border-border-strong bg-card p-6 shadow-xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-display text-lg text-destructive">

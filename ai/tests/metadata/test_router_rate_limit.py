@@ -1,17 +1,21 @@
-from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app.auth import INTERNAL_API_KEY_HEADER
 from app.config import settings
 from app.main import app
 from app.metadata.schemas import MetadataResolveResponse, SongMetadataResult
-from app.rate_limit import METADATA_RESOLVE_MAX_REQUESTS_PER_WINDOW, metadata_resolve_rate_limiter
+from app.rate_limit import REQUEST_WINDOW_SECONDS, SlidingWindowRateLimiter
 
-CONCURRENT_RESOLVE_REQUESTS = METADATA_RESOLVE_MAX_REQUESTS_PER_WINDOW * 2
+AUTHENTICATED_REQUESTS_IN_ONE_WINDOW = 100
+UNAUTHENTICATED_REQUESTS = 40
+SMALL_FAST_TIER_LIMIT = 3
+INVALID_INTERNAL_API_KEY = "invalid-internal-key"
+SUCCESS_STATUS_CODE = 200
+UNAUTHORIZED_STATUS_CODE = 401
 TOO_MANY_REQUESTS_STATUS_CODE = 429
+FAST_TIER_BODY = {"title": "Test Song", "main_artists": ["Test Artist"]}
 
 
 def _fake_resolve_response():
@@ -30,46 +34,47 @@ def _fake_resolve_response():
     )
 
 
-@pytest.fixture(autouse=True)
-def reset_rate_limiter_between_tests():
-    metadata_resolve_rate_limiter.reset()
-    yield
-    metadata_resolve_rate_limiter.reset()
-
-
-def _post_resolve(client: TestClient) -> int:
+def _post_resolve(client: TestClient, api_key: str) -> int:
     response = client.post(
         "/metadata/resolve",
         json={"youtube_url": "https://youtube.com/watch?v=test"},
-        headers={INTERNAL_API_KEY_HEADER: settings.internal_service_api_key},
+        headers={INTERNAL_API_KEY_HEADER: api_key},
     )
     return response.status_code
 
 
-def test_requests_up_to_the_limit_succeed():
+def test_the_internal_caller_is_not_limited_per_address_on_resolve():
     with patch("app.metadata.router.resolve_metadata", return_value=_fake_resolve_response()):
         with TestClient(app) as client:
-            for _ in range(METADATA_RESOLVE_MAX_REQUESTS_PER_WINDOW):
-                assert _post_resolve(client) == 200
+            statuses = [
+                _post_resolve(client, settings.internal_service_api_key)
+                for _ in range(AUTHENTICATED_REQUESTS_IN_ONE_WINDOW)
+            ]
+
+    assert set(statuses) == {SUCCESS_STATUS_CODE}
 
 
-def test_the_request_over_the_limit_is_rejected_independent_of_the_internal_api_key():
-    with patch("app.metadata.router.resolve_metadata", return_value=_fake_resolve_response()):
-        with TestClient(app) as client:
-            for _ in range(METADATA_RESOLVE_MAX_REQUESTS_PER_WINDOW):
-                _post_resolve(client)
+def test_requests_with_a_wrong_key_are_rejected_without_a_rate_limit_status():
+    with TestClient(app) as client:
+        statuses = [_post_resolve(client, INVALID_INTERNAL_API_KEY) for _ in range(UNAUTHENTICATED_REQUESTS)]
 
-            assert _post_resolve(client) == TOO_MANY_REQUESTS_STATUS_CODE
+    assert set(statuses) == {UNAUTHORIZED_STATUS_CODE}
 
 
-def test_the_rate_limit_holds_under_real_concurrent_traffic():
-    with patch("app.metadata.router.resolve_metadata", return_value=_fake_resolve_response()):
-        with TestClient(app) as client:
-            with ThreadPoolExecutor(max_workers=CONCURRENT_RESOLVE_REQUESTS) as executor:
-                statuses = list(executor.map(lambda _: _post_resolve(client), range(CONCURRENT_RESOLVE_REQUESTS)))
+def test_requests_with_a_wrong_key_do_not_use_up_the_fast_tier_limit():
+    small_limiter = SlidingWindowRateLimiter(SMALL_FAST_TIER_LIMIT, REQUEST_WINDOW_SECONDS)
+    fast_date_result = {"release_year": 1999, "confidence": "low", "source": "fast-tier-musicbrainz", "lane": "musicbrainz"}
+    with (
+        patch("app.rate_limit.fast_tier_rate_limiter", small_limiter),
+        patch("app.metadata.fast_tier_router.date_fast", return_value=fast_date_result),
+        TestClient(app) as client,
+    ):
+        for _ in range(UNAUTHENTICATED_REQUESTS):
+            client.post(
+                "/metadata/date-fast", json=FAST_TIER_BODY, headers={INTERNAL_API_KEY_HEADER: INVALID_INTERNAL_API_KEY}
+            )
+        status_code = client.post(
+            "/metadata/date-fast", json=FAST_TIER_BODY, headers={INTERNAL_API_KEY_HEADER: settings.internal_service_api_key}
+        ).status_code
 
-    successful_count = statuses.count(200)
-    rate_limited_count = statuses.count(TOO_MANY_REQUESTS_STATUS_CODE)
-
-    assert successful_count == METADATA_RESOLVE_MAX_REQUESTS_PER_WINDOW
-    assert rate_limited_count == CONCURRENT_RESOLVE_REQUESTS - METADATA_RESOLVE_MAX_REQUESTS_PER_WINDOW
+    assert status_code == SUCCESS_STATUS_CODE

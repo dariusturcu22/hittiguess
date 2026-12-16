@@ -54,7 +54,9 @@ export const RerunSongPipelineResponse = zod.unknown()
  */
 export const RecheckSongsBody = zod.object({
   "songIds": zod.array(zod.int()).optional(),
-  "all": zod.boolean().optional()
+  "all": zod.boolean().optional(),
+  "months": zod.array(zod.string()).optional(),
+  "excludedSongIds": zod.array(zod.int()).optional()
 })
 
 export const RecheckSongsResponse = zod.unknown()

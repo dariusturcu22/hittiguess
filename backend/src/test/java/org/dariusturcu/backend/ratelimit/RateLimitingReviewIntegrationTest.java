@@ -63,6 +63,8 @@ class RateLimitingReviewIntegrationTest {
     private static final int SONG_AND_IMPORT_LIMIT_THRESHOLD = 10;
     private static final int REPORT_LIMIT_THRESHOLD = 5;
     private static final int AVATAR_LIMIT_THRESHOLD = 5;
+    private static final int TWO_FACTOR_MANAGEMENT_LIMIT_THRESHOLD = 5;
+    private static final int PLAYLIST_EXPORT_LIMIT_THRESHOLD = 10;
     private static final int MANAGEMENT_PORT = 8081;
 
     @RestController
@@ -91,7 +93,7 @@ class RateLimitingReviewIntegrationTest {
             return "ok";
         }
 
-        @GetMapping("/api/metadata/song")
+        @PostMapping("/api/metadata/song")
         String metadataLookupEndpoint() {
             return "ok";
         }
@@ -128,7 +130,7 @@ class RateLimitingReviewIntegrationTest {
             return new JwtAuthenticationFilter(
                     mock(org.dariusturcu.backend.security.util.JwtUtil.class),
                     new CookieUtil(),
-                    mock(UserDetailsService.class));
+                    mock(org.dariusturcu.backend.security.CustomUserDetailsService.class));
         }
 
         @Bean
@@ -412,21 +414,85 @@ class RateLimitingReviewIntegrationTest {
     }
 
     @Test
-    void metadataLookupGetReturns429AfterThresholdAndRecover() throws Exception {
-        String clientAddress = "198.51.100.25";
+    void twoFactorConfirmAndDisableShareOneSmallBucketPerClient() throws Exception {
+        String clientAddress = "198.51.100.40";
+        String csrfToken = freshCsrfToken();
 
-        for (int requestIndex = 0; requestIndex < SONG_AND_IMPORT_LIMIT_THRESHOLD; requestIndex++) {
-            mockMvc.perform(get("/api/metadata/song").with(fromAddress(clientAddress)))
+        for (int requestIndex = 0; requestIndex < TWO_FACTOR_MANAGEMENT_LIMIT_THRESHOLD; requestIndex++) {
+            String endpointPath = requestIndex % 2 == 0 ? "/auth/2fa/disable" : "/auth/2fa/confirm";
+            mockMvc.perform(post(endpointPath)
+                            .with(fromAddress(clientAddress))
+                            .cookie(new Cookie(CSRF_COOKIE_NAME, csrfToken))
+                            .header(CSRF_HEADER_NAME, csrfToken)
+                            .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isUnauthorized());
         }
 
-        mockMvc.perform(get("/api/metadata/song").with(fromAddress(clientAddress)))
+        mockMvc.perform(post("/auth/2fa/confirm")
+                        .with(fromAddress(clientAddress))
+                        .cookie(new Cookie(CSRF_COOKIE_NAME, csrfToken))
+                        .header(CSRF_HEADER_NAME, csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isTooManyRequests());
 
         RateLimitTestSupport.reset(rateLimitingFilter);
 
-        mockMvc.perform(get("/api/metadata/song").with(fromAddress(clientAddress)))
+        mockMvc.perform(post("/auth/2fa/disable")
+                        .with(fromAddress(clientAddress))
+                        .cookie(new Cookie(CSRF_COOKIE_NAME, csrfToken))
+                        .header(CSRF_HEADER_NAME, csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void everyPlaylistExportOutputSharesOneBucketPerClient() throws Exception {
+        String clientAddress = "198.51.100.41";
+        List<String> exportPaths = List.of(
+                "/api/playlists/42/export/info",
+                "/api/playlists/42/export/qr",
+                "/api/playlists/42/export/duplex");
+
+        for (int requestIndex = 0; requestIndex < PLAYLIST_EXPORT_LIMIT_THRESHOLD; requestIndex++) {
+            mockMvc.perform(get(exportPaths.get(requestIndex % exportPaths.size())).with(fromAddress(clientAddress)))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(get("/api/playlists/43/export/qr").with(fromAddress(clientAddress)))
+                .andExpect(status().isTooManyRequests());
+
+        RateLimitTestSupport.reset(rateLimitingFilter);
+
+        mockMvc.perform(get("/api/playlists/42/export/info").with(fromAddress(clientAddress)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void metadataLookupPostReturns429AfterThresholdAndRecover() throws Exception {
+        String clientAddress = "198.51.100.25";
+        String csrfToken = freshCsrfToken();
+
+        for (int requestIndex = 0; requestIndex < SONG_AND_IMPORT_LIMIT_THRESHOLD; requestIndex++) {
+            mockMvc.perform(metadataLookup(clientAddress, csrfToken))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(metadataLookup(clientAddress, csrfToken))
+                .andExpect(status().isTooManyRequests());
+
+        RateLimitTestSupport.reset(rateLimitingFilter);
+
+        mockMvc.perform(metadataLookup(clientAddress, csrfToken))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder metadataLookup(
+            String clientAddress, String csrfToken) {
+        return post("/api/metadata/song")
+                .with(fromAddress(clientAddress))
+                .cookie(new Cookie(CSRF_COOKIE_NAME, csrfToken))
+                .header(CSRF_HEADER_NAME, csrfToken)
+                .contentType(MediaType.APPLICATION_JSON);
     }
 
     @Test

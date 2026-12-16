@@ -72,10 +72,10 @@ public class GameDeadlineReader {
                 placementEndsAt));
         Instant disconnectedAt = round.activePlayerDisconnectedAt();
         Instant turnStartedAt = placementEndsAt.minus(RoundTiming.PLACEMENT_WINDOW);
-        boolean disconnectedDuringTurn = disconnectedAt != null && !disconnectedAt.isBefore(turnStartedAt);
-        if (disconnectedDuringTurn && round.activePlayerStatus() != PlayerStatus.LEFT) {
+        if (disconnectedAt != null && round.activePlayerStatus() != PlayerStatus.LEFT) {
+            Instant turnTimeoutStartsAt = disconnectedAt.isBefore(turnStartedAt) ? turnStartedAt : disconnectedAt;
             pending.add(new PendingTransition(TransitionKind.TURN_TIMEOUT, round.activePlayerId(), disconnectedAt,
-                    disconnectedAt.plus(RoundTiming.ACTIVE_PLAYER_TURN_TIMEOUT)));
+                    turnTimeoutStartsAt.plus(RoundTiming.ACTIVE_PLAYER_TURN_TIMEOUT)));
         }
     }
 

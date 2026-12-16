@@ -3,6 +3,7 @@ package org.dariusturcu.backend.repository;
 import org.dariusturcu.backend.model.song.CatalogSongStatus;
 import org.dariusturcu.backend.model.song.PendingImportOrigin;
 import org.dariusturcu.backend.model.song.RecheckCandidateDTO;
+import org.dariusturcu.backend.model.song.RecheckMonthDTO;
 import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.dariusturcu.backend.pipeline.PipelineJobFailures;
@@ -39,6 +40,20 @@ public class AdminSongCatalogRepository {
             """;
     private static final String QUEUE_SEARCH_FILTER = "AND queue.youtube_id = ?";
     private static final String NO_FILTER = "";
+
+    private static final String PIPELINE_QUEUE_SOURCE = """
+            (SELECT run.id, run.youtube_id, run.origin, run.created_at AT TIME ZONE 'UTC' AS enqueued_at,
+                run.finished_at AS processed_at, run.provisional_year,
+                run.patient_year,
+                (SELECT failure_reason FROM pipeline_jobs failure WHERE failure.run_id = run.id
+                    AND failure.failure_reason IS NOT NULL AND """ + PipelineJobFailures.visibleCondition("failure") + """
+                    ORDER BY failure.updated_at DESC LIMIT 1) AS failure_reason,
+                CASE WHEN run.status = 'FAILED' THEN 'FAILED'
+                    WHEN run.status = 'DONE' THEN 'DONE'
+                    WHEN EXISTS (SELECT FROM pipeline_jobs job WHERE job.run_id = run.id AND job.status = 'IN_PROGRESS')
+                        THEN 'PROCESSING' ELSE 'PENDING' END AS status
+             FROM pipeline_runs run WHERE run.status <> 'CANCELLED')
+            """;
 
     private static final String CATALOG_ROWS = """
             WITH song_rows AS (
@@ -79,12 +94,14 @@ public class AdminSongCatalogRepository {
                         bool_or(queue.origin IN ('FAST_TIER_RECHECK', 'USER_ADD_RECHECK')
                             AND queue.status = 'DONE') AS finished_recheck,
                         bool_or(queue.origin = 'ADMIN_SEED') AS admin_seeded
-                    FROM pending_imports queue
+                    FROM """ + PIPELINE_QUEUE_SOURCE + """
+                    queue
                     WHERE queue.youtube_id = song.youtube_id
                 ) queue_facts ON true
                 LEFT JOIN LATERAL (
                     SELECT queue.origin, queue.status
-                    FROM pending_imports queue
+                    FROM """ + PIPELINE_QUEUE_SOURCE + """
+                    queue
                     WHERE queue.youtube_id = song.youtube_id
                     ORDER BY queue.enqueued_at DESC, queue.id DESC
                     LIMIT 1
@@ -112,7 +129,8 @@ public class AdminSongCatalogRepository {
                     true AS admin_seeded,
                     min(queue.enqueued_at) OVER (PARTITION BY queue.youtube_id) AT TIME ZONE 'UTC' AS created_at,
                     NULL::VARCHAR AS added_by_username
-                FROM pending_imports queue
+                FROM """ + PIPELINE_QUEUE_SOURCE + """
+                    queue
                 WHERE queue.status IN ('PENDING', 'PROCESSING', 'FAILED')
                   AND queue.origin = 'ADMIN_SEED'
                   AND NOT EXISTS (SELECT 1 FROM songs known_song WHERE known_song.youtube_id = queue.youtube_id)
@@ -157,40 +175,57 @@ public class AdminSongCatalogRepository {
 
     private final JdbcTemplate core;
 
-    private static final String PIPELINE_QUEUE_SOURCE = """
-            (SELECT run.id, run.youtube_id, run.origin, run.created_at AT TIME ZONE 'UTC' AS enqueued_at,
-                run.finished_at AS processed_at, run.provisional_year,
-                (SELECT patient_year FROM pending_imports history
-                    WHERE history.youtube_id = run.youtube_id AND history.origin = run.origin
-                    AND history.enqueued_at >= run.created_at AT TIME ZONE 'UTC'
-                    AND history.enqueued_at <= COALESCE(run.finished_at, now()) AT TIME ZONE 'UTC'
-                    ORDER BY history.id DESC LIMIT 1) AS patient_year,
-                (SELECT failure_reason FROM pipeline_jobs failure WHERE failure.run_id = run.id
-                    AND failure.failure_reason IS NOT NULL AND """ + PipelineJobFailures.visibleCondition("failure") + """
-                    ORDER BY failure.updated_at DESC LIMIT 1) AS failure_reason,
-                CASE WHEN run.status = 'FAILED' THEN 'FAILED'
-                    WHEN run.status = 'DONE' THEN 'DONE'
-                    WHEN EXISTS (SELECT FROM pipeline_jobs job WHERE job.run_id = run.id AND job.status = 'IN_PROGRESS')
-                        THEN 'PROCESSING' ELSE 'PENDING' END AS status
-             FROM pipeline_runs run WHERE run.status <> 'CANCELLED')
-            """;
+    public static final String RECHECKABLE_SONG = "song.youtube_id IS NOT NULL AND song.youtube_id <> ''";
+    public static final String SONG_IN_ACTIVE_GAME = """
+            (EXISTS (SELECT FROM rounds WHERE rounds.song_id = song.id)
+                OR EXISTS (SELECT FROM player_cards WHERE player_cards.song_id = song.id)
+                OR EXISTS (SELECT FROM game_session_song_queue queue WHERE queue.song_id = song.id))""";
+    private static final String LAST_CHECKED_AT = """
+            COALESCE((SELECT max(run.finished_at) FROM pipeline_runs run
+                WHERE run.youtube_id = song.youtube_id AND run.status = 'DONE'), song.created_at)""";
+    private static final String UNKNOWN_MONTH = "unknown";
+    /** The UTC month a song was last checked in, as yyyy-MM. */
+    public static final String RECHECK_MONTH =
+            "COALESCE(to_char((" + LAST_CHECKED_AT + ") AT TIME ZONE 'UTC', 'YYYY-MM'), '" + UNKNOWN_MONTH + "')";
+
+    private static final String RECHECK_MONTHS_QUERY = """
+            SELECT candidate.month, count(*) AS song_count,
+                count(*) FILTER (WHERE candidate.in_active_game) AS locked_count
+            FROM (SELECT %s AS month, %s AS in_active_game FROM songs song WHERE %s) candidate
+            GROUP BY candidate.month
+            ORDER BY NULLIF(candidate.month, '%s') DESC NULLS LAST
+            """.formatted(RECHECK_MONTH, SONG_IN_ACTIVE_GAME, RECHECKABLE_SONG, UNKNOWN_MONTH);
 
     private static final String RECHECK_CANDIDATES_QUERY = """
             SELECT song.id, song.title, NULLIF(song.release_year, 0) AS release_year, song.verification_status,
-                (EXISTS (SELECT FROM rounds WHERE rounds.song_id = song.id)
-                    OR EXISTS (SELECT FROM player_cards WHERE player_cards.song_id = song.id)
-                    OR EXISTS (SELECT FROM game_session_song_queue queue WHERE queue.song_id = song.id)) AS in_active_game,
-                COALESCE((SELECT max(run.finished_at) FROM pipeline_runs run
-                    WHERE run.youtube_id = song.youtube_id AND run.status = 'DONE'), song.created_at) AS last_checked_at,
+                %s AS in_active_game,
+                %s AS last_checked_at,
                 ARRAY(SELECT artist.name FROM song_artists artist
                     WHERE artist.song_id = song.id ORDER BY artist.display_order) AS artist_names
             FROM songs song
-            WHERE song.youtube_id IS NOT NULL AND song.youtube_id <> ''
+            WHERE %s AND %s = ?
             ORDER BY last_checked_at DESC NULLS LAST, song.id DESC
-            """;
+            LIMIT ? OFFSET ?
+            """.formatted(SONG_IN_ACTIVE_GAME, LAST_CHECKED_AT, RECHECKABLE_SONG, RECHECK_MONTH);
 
-    /** Every song with a YouTube ID, newest last check first, for choosing songs to recheck. */
-    public List<RecheckCandidateDTO> findRecheckCandidates() {
+    private static final String COUNT_RECHECK_CANDIDATES_QUERY =
+            "SELECT count(*) FROM songs song WHERE %s AND %s = ?".formatted(RECHECKABLE_SONG, RECHECK_MONTH);
+
+    /** Months that hold songs to recheck, newest first, the undated songs last. */
+    public List<RecheckMonthDTO> findRecheckMonths() {
+        return core.query(RECHECK_MONTHS_QUERY, (resultSet, rowNumber) -> new RecheckMonthDTO(
+                resultSet.getString("month"),
+                resultSet.getLong("song_count"),
+                resultSet.getLong("locked_count")));
+    }
+
+    public long countRecheckCandidates(String month) {
+        Long count = core.queryForObject(COUNT_RECHECK_CANDIDATES_QUERY, Long.class, month);
+        return count == null ? 0L : count;
+    }
+
+    /** One page of a month's songs with a YouTube ID, newest last check first. */
+    public List<RecheckCandidateDTO> findRecheckCandidates(String month, int pageSize, long offset) {
         return core.query(RECHECK_CANDIDATES_QUERY, (resultSet, rowNumber) -> {
             OffsetDateTime lastCheckedAt = resultSet.getObject("last_checked_at", OffsetDateTime.class);
             return new RecheckCandidateDTO(
@@ -201,7 +236,7 @@ public class AdminSongCatalogRepository {
                     VerificationStatus.valueOf(resultSet.getString("verification_status")),
                     resultSet.getBoolean("in_active_game"),
                     lastCheckedAt == null ? null : lastCheckedAt.toInstant());
-        });
+        }, month, pageSize, offset);
     }
 
     public AdminSongCatalogRepository(@Qualifier("coreJdbcTemplate") JdbcTemplate core) {
@@ -221,8 +256,8 @@ public class AdminSongCatalogRepository {
     }
 
     public List<AdminCatalogRow> findPage(String searchText, CatalogSongStatus status, boolean proposedOnly, int pageSize, long offset) {
-        return core.query(queueSource(PAGE_QUERY.formatted(songFilter(searchText), queueFilter(searchText),
-                        filterClause(status, proposedOnly))), (resultSet, rowNumber) -> toRow(resultSet),
+        return core.query(PAGE_QUERY.formatted(songFilter(searchText), queueFilter(searchText),
+                        filterClause(status, proposedOnly)), (resultSet, rowNumber) -> toRow(resultSet),
                 pageParameters(searchText, status, pageSize, offset));
     }
 
@@ -240,14 +275,14 @@ public class AdminSongCatalogRepository {
     }
 
     public long countProposed(String searchText) {
-        String sql = queueSource(COUNT_PROPOSED_QUERY.formatted(songFilter(searchText), queueFilter(searchText)));
+        String sql = COUNT_PROPOSED_QUERY.formatted(songFilter(searchText), queueFilter(searchText));
         Long count = core.queryForObject(sql, Long.class, searchParameters(searchText).toArray());
         return count == null ? 0L : count;
     }
 
     static String pageSql(String searchText, CatalogSongStatus status) {
-        return queueSource(PAGE_QUERY.formatted(songFilter(searchText), queueFilter(searchText),
-                status == null ? NO_FILTER : STATUS_FILTER));
+        return PAGE_QUERY.formatted(songFilter(searchText), queueFilter(searchText),
+                status == null ? NO_FILTER : STATUS_FILTER);
     }
 
     static Object[] pageParameters(String searchText, CatalogSongStatus status, int pageSize, long offset) {
@@ -263,7 +298,7 @@ public class AdminSongCatalogRepository {
     public Map<CatalogSongStatus, Long> countByStatus(String searchText) {
         Map<CatalogSongStatus, Long> counts = new EnumMap<>(CatalogSongStatus.class);
         Arrays.stream(CatalogSongStatus.values()).forEach(status -> counts.put(status, 0L));
-        String sql = queueSource(COUNT_QUERY.formatted(songFilter(searchText), queueFilter(searchText)));
+        String sql = COUNT_QUERY.formatted(songFilter(searchText), queueFilter(searchText));
         core.query(sql, resultSet -> {
             counts.put(CatalogSongStatus.valueOf(resultSet.getString("catalog_status")),
                     resultSet.getLong("row_count"));
@@ -282,10 +317,6 @@ public class AdminSongCatalogRepository {
     }
 
     public record QueueCounts(long waiting, long inProgress) {
-    }
-
-    private static String queueSource(String sql) {
-        return sql.replace("pending_imports queue", PIPELINE_QUEUE_SOURCE + " queue");
     }
 
     public List<org.dariusturcu.backend.model.song.PendingImport> pipelineHistory(String youtubeId) {

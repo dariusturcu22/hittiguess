@@ -20,7 +20,6 @@ import org.dariusturcu.backend.repository.EmailVerificationTokenRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.MemberRepository;
 import org.dariusturcu.backend.repository.PasswordResetTokenRepository;
-import org.dariusturcu.backend.repository.PendingImportRepository;
 import org.dariusturcu.backend.repository.PlaylistBanRepository;
 import org.dariusturcu.backend.repository.PlaylistMembershipRepository;
 import org.dariusturcu.backend.repository.PlaylistRepository;
@@ -61,6 +60,7 @@ class UserAccountDeletionIntegrationTest {
     private static final int DEFAULT_RELEASE_YEAR = 2000;
     private static final String YOUTUBE_VIDEO_ID = "dQw4w9WgXcQ";
     private static final String HEX_COLOR = "abcdef";
+    private static final long SECONDS_BETWEEN_JOINS = 60;
 
     @org.springframework.context.annotation.Import({
             org.dariusturcu.backend.history.HistoryDataSourceConfig.class,
@@ -77,8 +77,8 @@ class UserAccountDeletionIntegrationTest {
         }
 
         @Bean
-        PlaylistMapper playlistMapper(SongMapper songMapper) {
-            return new PlaylistMapper(songMapper);
+        PlaylistMapper playlistMapper(SongMapper songMapper, PlaylistRepository playlistRepository) {
+            return new PlaylistMapper(songMapper, playlistRepository);
         }
 
         @Bean
@@ -92,10 +92,8 @@ class UserAccountDeletionIntegrationTest {
         }
 
         @Bean
-        CatalogSeedingService catalogSeedingService(PendingImportRepository pendingImportRepository) {
-            return new CatalogSeedingService(
-                    pendingImportRepository,
-                    null,
+        CatalogSeedingService catalogSeedingService() {
+            return new CatalogSeedingService(null,
                     null,
                     null,
                     org.mockito.Mockito.mock(org.dariusturcu.backend.pipeline.PipelineJobService.class));
@@ -131,33 +129,40 @@ class UserAccountDeletionIntegrationTest {
                 SongCatalogService songCatalogService) {
             return new PlaylistService(playlistRepository, songRepository, playlistMapper, songMapper,
                     playlistAccessService, playlistMembershipRepository, playlistBanRepository, savedPlaylistRepository,
-                    playlistRemovalService, catalogSeedingService, null, songCatalogService);
+                    playlistRemovalService, catalogSeedingService, null, songCatalogService,
+                    ImportQuotaServiceTestDoubles.allowingEveryLookup(), new InviteCodeGenerator());
+        }
+
+        @Bean
+        GroupService groupService(
+                GroupRepository groupRepository,
+                MemberRepository memberRepository,
+                org.dariusturcu.backend.repository.GameSessionRepository gameSessionRepository,
+                PlaylistRepository playlistRepository,
+                PlaylistAccessService playlistAccessService,
+                org.springframework.context.ApplicationEventPublisher eventPublisher) {
+            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
+                    org.mockito.Mockito.mock(org.dariusturcu.backend.model.mapper.GroupMapper.class), eventPublisher,
+                    playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator(), org.mockito.Mockito.mock(org.dariusturcu.backend.service.GroupSessionStateService.class), org.mockito.Mockito.mock(org.dariusturcu.backend.service.SessionStartService.class));
         }
 
         @Bean
         UserService userService(
                 UserRepository userRepository,
-                PlaylistRepository playlistRepository,
                 UserMapper userMapper,
-                PlaylistMapper playlistMapper,
-                PlaylistMembershipRepository playlistMembershipRepository,
-                PlaylistBanRepository playlistBanRepository,
-                PlaylistRemovalService playlistRemovalService,
+                PlaylistService playlistService,
+                GroupService groupService,
                 org.dariusturcu.backend.repository.PlayerRepository playerRepository,
                 SongRepository songRepository,
                 SavedPlaylistRepository savedPlaylistRepository,
-                MemberRepository memberRepository,
-                GroupRepository groupRepository,
                 ChatMessageRepository chatMessageRepository,
                 TwoFactorBackupCodeRepository twoFactorBackupCodeRepository,
                 RefreshTokenRepository refreshTokenRepository,
                 PasswordResetTokenRepository passwordResetTokenRepository,
                 EmailVerificationTokenRepository emailVerificationTokenRepository,
                 org.springframework.context.ApplicationEventPublisher eventPublisher) {
-            return new UserService(userRepository, playlistRepository, userMapper, playlistMapper,
-                    playlistMembershipRepository, playlistBanRepository, playlistRemovalService, playerRepository,
-                    songRepository, savedPlaylistRepository,
-                    memberRepository, groupRepository, chatMessageRepository, twoFactorBackupCodeRepository,
+            return new UserService(userRepository, userMapper, playlistService, groupService, playerRepository,
+                    songRepository, savedPlaylistRepository, chatMessageRepository, twoFactorBackupCodeRepository,
                     refreshTokenRepository, passwordResetTokenRepository, emailVerificationTokenRepository,
                     eventPublisher);
         }
@@ -235,7 +240,7 @@ class UserAccountDeletionIntegrationTest {
         User deletingUser = persistUser("deleting-user-" + UUID.randomUUID());
         actAs(deletingUser);
 
-        PlaylistDetailDTO solePlaylist = userService.createPlaylist();
+        PlaylistDetailDTO solePlaylist = playlistService.createPlaylist();
         SongDTO submittedSong = playlistService.createSong(solePlaylist.id(), anySongRequest("Attributed Title"));
 
         userService.deleteUser();
@@ -252,11 +257,11 @@ class UserAccountDeletionIntegrationTest {
         User remainingMember = persistUser("remaining-member-" + UUID.randomUUID());
 
         actAs(owner);
-        PlaylistDetailDTO sharedPlaylist = userService.createPlaylist();
+        PlaylistDetailDTO sharedPlaylist = playlistService.createPlaylist();
         String inviteCode = playlistRepository.findById(sharedPlaylist.id()).orElseThrow().getInviteCode();
 
         actAs(remainingMember);
-        userService.joinPlaylist(inviteCode, null);
+        playlistService.joinPlaylist(inviteCode, null);
 
         actAs(owner);
         userService.deleteUser();
@@ -276,7 +281,7 @@ class UserAccountDeletionIntegrationTest {
         User playlistOwner = persistUser("ban-owner-" + UUID.randomUUID());
         User bannedUser = persistUser("banned-user-" + UUID.randomUUID());
         actAs(playlistOwner);
-        PlaylistDetailDTO ownedPlaylist = userService.createPlaylist();
+        PlaylistDetailDTO ownedPlaylist = playlistService.createPlaylist();
         core.update("INSERT INTO playlist_bans(playlist_id, user_id) VALUES (?, ?)",
                 ownedPlaylist.id(), bannedUser.getId());
 
@@ -294,7 +299,7 @@ class UserAccountDeletionIntegrationTest {
         User savingUser = persistUser("saving-user-" + UUID.randomUUID());
         User bannedUser = persistUser("banned-from-sole-" + UUID.randomUUID());
         actAs(deletingUser);
-        PlaylistDetailDTO solePlaylist = userService.createPlaylist();
+        PlaylistDetailDTO solePlaylist = playlistService.createPlaylist();
         Playlist playlist = playlistRepository.findById(solePlaylist.id()).orElseThrow();
         playlist.setPublic(true);
         playlistRepository.save(playlist);
@@ -357,14 +362,14 @@ class UserAccountDeletionIntegrationTest {
 
         User playlistOwner = persistUser("playlist-owner-" + UUID.randomUUID());
         actAs(playlistOwner);
-        PlaylistDetailDTO publicPlaylist = userService.createPlaylist();
+        PlaylistDetailDTO publicPlaylist = playlistService.createPlaylist();
         Playlist playlist = playlistRepository.findById(publicPlaylist.id()).orElseThrow();
         playlist.setPublic(true);
         playlistRepository.save(playlist);
         actAs(deletingUser);
         playlistService.savePlaylist(playlist.getId());
 
-        PlaylistDetailDTO solePlaylist = userService.createPlaylist();
+        PlaylistDetailDTO solePlaylist = playlistService.createPlaylist();
         SongDTO submittedSong = playlistService.createSong(solePlaylist.id(), anySongRequest("Personal Song"));
 
         Group group = new Group();
@@ -411,5 +416,75 @@ class UserAccountDeletionIntegrationTest {
         assertThat(songRepository.findById(submittedSong.id()))
                 .hasValueSatisfying(song -> assertThat(song.getAddedBy()).isNull());
         assertThat(history.export(deletingUser.getId())).isEmpty();
+    }
+
+    @Test
+    void deletingAGroupAdminHandsTheGroupToTheEarliestJoinedMember() {
+        User admin = persistUser("group-admin-" + UUID.randomUUID());
+        User earlierMember = persistUser("earlier-member-" + UUID.randomUUID());
+        User laterMember = persistUser("later-member-" + UUID.randomUUID());
+        Instant createdAt = Instant.now();
+        Group group = persistGroup("HAND");
+        persistMember(group, admin, true, createdAt);
+        persistMember(group, laterMember, false, createdAt.plusSeconds(SECONDS_BETWEEN_JOINS * 2));
+        persistMember(group, earlierMember, false, createdAt.plusSeconds(SECONDS_BETWEEN_JOINS));
+
+        actAs(admin);
+        userService.deleteUser();
+
+        assertThat(memberRepository.findByUser(admin)).isEmpty();
+        assertThat(memberRepository.findByUser(earlierMember)).hasValueSatisfying(member -> assertThat(member.isAdmin()).isTrue());
+        assertThat(memberRepository.findByUser(laterMember)).hasValueSatisfying(member -> assertThat(member.isAdmin()).isFalse());
+        assertThat(groupRepository.existsById(group.getId())).isTrue();
+    }
+
+    @Test
+    void deletingAPlainGroupMemberLeavesTheAdminInCharge() {
+        User admin = persistUser("staying-admin-" + UUID.randomUUID());
+        User leavingMember = persistUser("leaving-member-" + UUID.randomUUID());
+        Group group = persistGroup("STAY");
+        persistMember(group, admin, true, Instant.now());
+        persistMember(group, leavingMember, false, Instant.now());
+
+        actAs(leavingMember);
+        userService.deleteUser();
+
+        assertThat(memberRepository.findByUser(leavingMember)).isEmpty();
+        assertThat(memberRepository.findByUser(admin)).hasValueSatisfying(member -> assertThat(member.isAdmin()).isTrue());
+    }
+
+    @Test
+    void deletingTheOnlyGroupMemberRemovesTheGroup() {
+        User onlyMember = persistUser("only-member-" + UUID.randomUUID());
+        Group group = persistGroup("SOLO");
+        persistMember(group, onlyMember, true, Instant.now());
+
+        actAs(onlyMember);
+        userService.deleteUser();
+
+        assertThat(groupRepository.existsById(group.getId())).isFalse();
+    }
+
+    private Group persistGroup(String joinCode) {
+        Group group = new Group();
+        group.setInviteCode(UUID.randomUUID().toString());
+        group.setJoinCode(joinCode);
+        group.setStatus(GroupStatus.OPEN);
+        group.setDjMode(org.dariusturcu.backend.model.group.DjMode.ROTATING);
+        group.setWinConditionCardCount(10);
+        group.setCreatedAt(Instant.now());
+        return groupRepository.save(group);
+    }
+
+    private void persistMember(Group group, User user, boolean admin, Instant joinedAt) {
+        Member member = new Member();
+        member.setGroup(group);
+        member.setUser(user);
+        member.setDisplayName(user.getUsername());
+        member.setJoinedAt(joinedAt);
+        member.setAdmin(admin);
+        member.setConnected(true);
+        member.setInVoice(false);
+        memberRepository.save(member);
     }
 }

@@ -7,7 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.dariusturcu.backend.model.song.AdminCatalogPageDTO;
 import org.dariusturcu.backend.model.song.AdminSongDetailDTO;
 import org.dariusturcu.backend.model.song.CatalogSongStatus;
-import org.dariusturcu.backend.model.song.RecheckCandidateDTO;
+import org.dariusturcu.backend.model.song.RecheckCandidatePageDTO;
+import org.dariusturcu.backend.model.song.RecheckMonthDTO;
 import org.dariusturcu.backend.security.AdminAccessGuard;
 import org.dariusturcu.backend.service.AdminSongCatalogService;
 import java.util.List;
@@ -47,13 +48,27 @@ public class AdminSongCatalogController {
         return ResponseEntity.ok(adminSongCatalogService.search(query, status, proposedYear, page, size));
     }
 
-    @Operation(summary = "Every song with a YouTube ID for choosing songs to recheck, admin only: title, artists, "
-            + "year, verification status, whether an active game uses it, and when it last finished the pipeline "
-            + "(or was added), newest first")
-    @GetMapping("/recheck-candidates")
-    public ResponseEntity<List<RecheckCandidateDTO>> recheckCandidates() {
+    @Operation(summary = "Months that hold songs to recheck, admin only: song count and count of songs an active "
+            + "game uses, newest month first")
+    @GetMapping("/recheck-candidates/months")
+    public ResponseEntity<List<RecheckMonthDTO>> recheckCandidateMonths() {
         adminAccessGuard.requireAdmin();
-        return ResponseEntity.ok(adminSongCatalogService.recheckCandidates());
+        return ResponseEntity.ok(adminSongCatalogService.recheckMonths());
+    }
+
+    @Operation(summary = "One page of a month's songs with a YouTube ID for choosing songs to recheck, admin only: "
+            + "title, artists, year, verification status, whether an active game uses it, and when it last finished "
+            + "the pipeline (or was added), newest first; 400 for a negative page or a size outside 1 to 100")
+    @GetMapping("/recheck-candidates")
+    public ResponseEntity<RecheckCandidatePageDTO> recheckCandidates(
+            @Parameter(description = "Month as yyyy-MM, or unknown")
+            @RequestParam String month,
+            @Parameter(description = "0-based page number, default 0")
+            @RequestParam(required = false) Integer page,
+            @Parameter(description = "Rows per page, default 50, maximum 100")
+            @RequestParam(required = false) Integer size) {
+        adminAccessGuard.requireAdmin();
+        return ResponseEntity.ok(adminSongCatalogService.recheckCandidates(month, page, size));
     }
 
     @Operation(summary = "Read-only song detail, admin only: catalog fields, stored verification status, "

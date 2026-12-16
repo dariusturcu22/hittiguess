@@ -10,7 +10,7 @@ Core persistence records `durationFetchedAt`. `SongDurationRefreshService` check
 
 YouTube `videos.list` costs 1 quota unit per batch. Refreshing `N` distinct videos every 29 days averages about `N / (50 × 29)` units per day when expiry dates spread evenly, plus partial batches and retries. One million videos cost about 690 units per day, while a large import creates a matching expiry spike. Refresh shares quota with other video lookups. The sweep stops on upstream failures including quota exhaustion, and it does not reserve a daily allowance for new song imports. A refresh budget or higher quota is needed if catalog growth approaches the shared limit.
 
-Every rate-limited request rejected by the core service returns 429 with `ErrorResponse` (`status`, `message`, `timestamp`), never Spring's default `ProblemDetail`. `RateLimitingFilter` keys on the authenticated user when present and on the client address otherwise (using the `/64` prefix for IPv6). It matches decoded, normalized paths with 1-minute buckets: login 10, registration 5, resend-verification 3, password-reset request 3, password-reset confirm 10, verify-email 10, `/auth/2fa/verify` 10, song additions and imports 10, song reports and confirmations 5, avatar upload 5, and all other requests 60. Full rate limits including STOMP appear in [ARCHITECTURE.md](ARCHITECTURE.md) under Security and limits.
+Every rate-limited request rejected by the core service returns 429 with `ErrorResponse` (`status`, `message`, `timestamp`), never Spring's default `ProblemDetail`. `RateLimitingFilter` keys on the authenticated user when present and on the client address otherwise (using the `/64` prefix for IPv6). It matches decoded, normalized paths with 1-minute buckets: login 10, registration 5, resend-verification 3, password-reset request 3, password-reset confirm 10, verify-email 10, `/auth/2fa/verify` 10, `/auth/2fa/confirm` and `/auth/2fa/disable` 5 in one shared bucket per user, song additions and imports 10, song reports and confirmations 5, avatar upload 5, playlist PDF exports 10 in one shared bucket per user, and all other requests 60. Full rate limits including STOMP (game actions and topic subscriptions among them) appear in [ARCHITECTURE.md](ARCHITECTURE.md) under Security and limits.
 
 Request limits: `RequestBodySizeLimitFilter` runs before security and rejects any body over 1 MB (or undeclared length exceeding 1 MB) with 413 and an `ErrorResponse`. Multipart uploads cap under `spring.servlet.multipart` at 512 KB per file and 1 MB per request, also returning 413. Constrained request records use `@Valid`, returning 400 with a field-to-message map on failure. Text field limits: emails 255, passwords 128, tokens 512, codes 32, links 2000, song title and artist 255, playlist name 255, report message and sources 2000. All ID and link lists have maximum sizes. STOMP payloads bypass `@Valid`, so `ChatService` and `GameSessionService` enforce chat length and the 255-character guess limit. Core (`YoutubeLinkParser`) and AI (`app/metadata/sources/util.py`) accept video and playlist links only over `http` or `https` on `youtube.com`, `www.youtube.com`, `m.youtube.com`, `music.youtube.com`, or `youtu.be`, and reject internal or private addresses.
 
@@ -19,22 +19,23 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | Method | Path | Controller |
 |---|---|---|
 | POST | `/auth/register` | `AuthController`, rate-limited |
-| POST | `/auth/login` | `AuthController`, rate-limited; returns a pending token instead of session tokens when `twoFactorEnabled` is true |
-| POST | `/auth/refresh` | `AuthController` |
-| POST | `/auth/logout` | `AuthController` |
-| POST | `/auth/verify-email` | `AuthController` |
+| POST | `/auth/login` | `AuthController`, rate-limited; returns a pending token instead of session tokens when `twoFactorEnabled` is true; repeated wrong passwords lock sign-in for that account and client address |
+| POST | `/auth/refresh` | `AuthController`, rotates only the refresh token it receives; the old token works for a short grace window and then returns 401 |
+| POST | `/auth/logout` | `AuthController`, deletes only the refresh token of this device, raises the token version, and closes the user's open sockets; other devices renew their access token |
+| POST | `/auth/verify-email` | `AuthController`; the emailed link carries the token as `#token=` |
 | POST | `/auth/resend-verification` | `AuthController`, rate-limited |
 | POST | `/auth/password-reset/request` | `AuthController`, always 200 |
-| POST | `/auth/password-reset/confirm` | `AuthController` |
+| POST | `/auth/password-reset/confirm` | `AuthController`; the emailed link carries the token as `#token=` |
 | POST | `/auth/2fa/setup` | `AuthController`, authenticated |
-| POST | `/auth/2fa/confirm` | `AuthController`, authenticated |
-| POST | `/auth/2fa/disable` | `AuthController`, authenticated, requires current password or valid code |
+| POST | `/auth/2fa/confirm` | `AuthController`, authenticated, rate-limited; a wrong code counts as a failed attempt and a locked account returns 429 |
+| POST | `/auth/2fa/disable` | `AuthController`, authenticated, rate-limited, requires current password or valid code; a wrong attempt counts as a failed attempt and a locked account returns 429 |
 | POST | `/auth/2fa/verify` | `AuthController`, rate-limited, completes two-factor login |
 | GET | `/api/enums/countries` | `EnumController` |
-| GET | `/api/playlists/{playlistId}/export/info` | `ExportController`, `paperSize` query param (`A4`, `LETTER`, `LEGAL`, `A3`, `A5`, `TABLOID`; default `A4`) |
+| GET | `/api/playlists/{playlistId}/export/info` | `ExportController`, rate-limited, at most `export.max-concurrent-renders` renders at once and 429 when all are busy, `paperSize` query param (`A4`, `LETTER`, `LEGAL`, `A3`, `A5`, `TABLOID`; default `A4`). A playlist with no songs or more than 500 returns 400 from a count, before any song loads |
 | GET | `/api/playlists/{playlistId}/export/qr` | `ExportController`, same `paperSize` query param |
 | GET | `/api/playlists/invites/{inviteCode}/preview` | `PlaylistController`, public, previews a playlist by invite code |
-| GET | `/api/playlists/{playlistId}` | `PlaylistController`, requires `canRead` |
+| GET | `/api/playlists/{playlistId}` | `PlaylistController`, requires `canRead`. Returns `PlaylistDetailDTO`, which carries `songCount`, `previewYoutubeIds` (first 4 songs), `needsReviewCount`, and `firstNeedsReviewSongId`. `includeSongs` (default `true`) set to `false` leaves `songs` null |
+| GET | `/api/playlists/{playlistId}/songs` | `PlaylistController`, requires `canRead`, one page of the playlist's songs ordered by song id. Query params: `page` (default 0), `size` (default 50, at most 100), `search` (case-insensitive substring of the title or an artist name). Returns `PlaylistSongPageDTO` (`items`, `page`, `size`, `totalElements`, `hasMore`) |
 | PATCH | `/api/playlists/{playlistId}` | `PlaylistController`, owner only |
 | DELETE | `/api/playlists/{playlistId}` | `PlaylistController`, owner only, deletes the playlist |
 | POST | `/api/playlists/{playlistId}/imports` | `PlaylistController`, body `{sourcePlaylistId}`, copies another playlist's songs and skips duplicates; returns `{importedCount, skippedCount}`, song-and-import rate limit |
@@ -42,17 +43,17 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/playlists/{playlistId}/songs` | `PlaylistController`, requires write access to the destination playlist |
 | PATCH | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires write access to every playlist containing the shared song |
 | DELETE | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires `canDelete` |
-| GET | `/api/playlists/{playlistId}/members` | `PlaylistController`, requires `canRead` |
+| GET | `/api/playlists/{playlistId}/members` | `PlaylistController`, owner or member only; a signed-in non-member gets 403 even on a public playlist |
 | PATCH | `/api/playlists/{playlistId}/members/{userId}` | `PlaylistController`, owner only, updates member grants |
 | DELETE | `/api/playlists/{playlistId}/members/{userId}` | `PlaylistController`, owner only, kicks a member |
 | POST | `/api/playlists/{playlistId}/members/{userId}/ban` | `PlaylistController`, owner only, bans a member |
 | POST | `/api/playlists/{playlistId}/members/{userId}/promote` | `PlaylistController`, owner only, transfers ownership while previous owner stays a member |
 | POST | `/api/playlists/{playlistId}/publish` | `PlaylistController`, owner only, sets `isPublic` true |
 | POST | `/api/playlists/{playlistId}/unpublish` | `PlaylistController`, owner only, sets `isPublic` false |
-| GET | `/api/playlists/public` | `PlaylistController`, authenticated, returns all playlists with `isPublic` true |
+| GET | `/api/playlists/public` | `PlaylistController`, authenticated, one page of public playlists the caller neither owns nor joined, ordered by id. Query params: `page` (default 0), `size` (default 24, at most 100), `search` (case-insensitive match on the playlist name and owner username), `filter` (`ALL`, `SAVED`, `NOT_SAVED`; default `ALL`). Returns `PublicPlaylistPageDTO` (`items`, `page`, `size`, `totalElements`, `hasMore`) |
 | POST | `/api/playlists/{playlistId}/save` | `PlaylistController`, authenticated, bookmarks a public playlist without creating membership; rejects non-public, own, or already-saved playlists |
 | DELETE | `/api/playlists/{playlistId}/save` | `PlaylistController`, authenticated, removes a saved playlist bookmark |
-| GET | `/api/metadata/song` | `SongMetadataController`, one in-flight request per user plus song-and-import rate limit (10 per minute) |
+| POST | `/api/metadata/song` | `SongMetadataController`, body `{youtubeUrl}` (required, at most 2000 characters), CSRF token required, one in-flight request per user, song-and-import rate limit (10 per minute), and a daily lookup limit per user (`import-quota.daily-song-lookup-limit`, default 100, UTC day, shared count with imports); over the limit returns 429 |
 | GET | `/api/songs/search` | `SongController`, authenticated, required `query` (max 200 chars), searches by artist/title keyword (min 2 chars, literal `%` and `_`) or YouTube link/ID; returns at most 50 songs |
 | GET | `/api/songs/recommended` | `SongController`, authenticated, newest verified catalog songs, paged by `page` (default 0) and `size` (default 20, max 50) |
 | GET | `/api/users/me` | `UserController` |
@@ -92,7 +93,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/groups/{groupId}/voice/join` | `GroupController`, sets `isInVoice` and broadcasts on voice topic |
 | POST | `/api/groups/{groupId}/voice/leave` | `GroupController`, clears `isInVoice` and broadcasts voice presence |
 | POST | `/api/groups/{groupId}/audio-capability` | `GroupController`, records browser audio-capture support (`canShareAudio`) on member and `Player.canDj`; during audio check, unsupported browsers report `CANNOT_SHARE` and broadcast `AUDIO_CHECK_UPDATED` |
-| GET | `/api/groups/{groupId}/voice/turn-credentials` | `GroupController`, member only, returns `RTCPeerConnection` ICE servers (always STUN, plus Cloudflare TURN when configured) |
+| GET | `/api/groups/{groupId}/voice/turn-credentials` | `GroupController`, member only (checked with existence queries, without loading the group), returns `RTCPeerConnection` ICE servers (always STUN, plus Cloudflare TURN when configured) |
 | GET | `/api/sessions/groups/{groupId}/active` | Group member, returns active session if present |
 | GET | `/api/groups/invites/{inviteCode}/preview` | Invite preview with group-specific member names and avatars |
 | POST | `/api/groups/{groupId}/members/{memberId}/remove` | Admin only while open; blocks rejoin and closes removed member sockets |
@@ -100,7 +101,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/playlists/{playlistId}/export/duplex` | Requires read access; alternating info and QR pages for duplex printing |
 | GET | `/api/sessions/{sessionId}` | `GameSessionController` |
 | GET | `/api/sessions/{sessionId}/link-out` | `GameSessionController`, current round YouTube watch URL for the round's DJ only, refused after reveal |
-| POST | `/api/sessions/{sessionId}/leave` | `GameSessionController`, removes calling player from the active session and their group membership in one transaction; leaving DJ hands role to next eligible player, leaving active player forfeits turn, fewer than 2 remaining players ends session; publishes `PLAYER_LEFT` on round topic |
+| POST | `/api/sessions/{sessionId}/leave` | `GameSessionController`, removes calling player from the active session and their group membership in one transaction; leaving DJ hands role to next eligible player, leaving active player forfeits an unlocked placement or leaves a locked placement to resolve normally, fewer than 2 remaining players ends the session; publishes `PLAYER_LEFT` on round topic |
 | POST | `/api/sessions/{sessionId}/audio-status` | `GameSessionController`, player only while `IN_PROGRESS`; body `AudioCheckStatusRequest` (`status` and optional `captureId` up to 128 chars), ignores `NOT_SHARED` when another capture owns the share, pauses session if a required sharer is not `OK` and resumes when clear, publishing `SESSION_PAUSED`, `SESSION_RESUMED`, or `AUDIO_STATUS_CHANGED`; returns 204 |
 | GET | `/api/sessions/{sessionId}/guess-state` | `GameSessionController`, caller's artist/title guess state for current turn: credited artists, guessed artists, closed flags, and `tokenEarned` |
 | GET | `/api/sessions/groups/{groupId}/results` | `GameSessionController`, downloadable results export for completed session |
@@ -108,10 +109,15 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/users/me/history/{summaryId}` | Original participant only, including after group expiry; outsiders get 404 |
 | GET | `/api/users/me/statistics` | Core history totals; interrupted games count separately and never as wins |
 | POST | `/api/admin/catalog-seeding/enqueue` | `AdminCatalogSeedingController`, admin only (`AdminAccessGuard`), body `AdminCatalogSeedingRequest` (`playlistLink`, `youtubeIds`, both nullable), expands playlist via AI and merges IDs/links before enqueueing new videos |
+| GET | `/api/admin/admission` | `AdminAdmissionController`, admin only (`AdminAccessGuard`), returns `AdmissionStatusDTO`: `draining` and `maxActiveGames` |
+| PUT | `/api/admin/admission` | `AdminAdmissionController`, admin only, body `AdmissionDrainRequest` (`draining`, required). Turns the in-memory drain switch on or off and returns `AdmissionStatusDTO`. While on, `start-session`, `session/start-with-songs`, `session/start-custom`, and `audio-check/start` answer 503 with `{status: 503, message: "New games are paused while the service updates. Please try again in a few minutes."}`; the capacity limit answers 503 with its own message |
+| GET | `/api/admin/registration` | `AdminRegistrationController`, admin only (`AdminAccessGuard`), returns `RegistrationStatusDTO`: `waitlistEnabled` |
+| PUT | `/api/admin/registration` | `AdminRegistrationController`, admin only, body `RegistrationWaitlistRequest` (`waitlistEnabled`, required). Turns the in-memory waitlist on or off and records `REGISTRATION_WAITLIST_SET`. While on, `POST /auth/register` answers 503 with the waitlist message and a first-time Google sign-in redirects with `error=registration_paused` |
 | GET | `/api/admin/usage` | `AdminUsageController`, admin only (`AdminAccessGuard`), returns `AdminUsageDTO`: `youtube` (`unitsUsedToday`, `dailyLimit`, `unitsRemaining`, `quotaDay`, `resetsAt` next midnight Pacific), `deepInfra` and `openAi` (`today` and `month` with `calls`, `inputTokens`, `outputTokens`, `estimatedCostUsd`), `estimatedCostTodayUsd`, `estimatedCostMonthUsd`, `pricesVerifiedOn`; default daily limit 10,000 via `usage.youtube.daily-quota-units` |
 | GET | `/api/admin/dashboard` | `AdminDashboardController`, admin only (`AdminAccessGuard`), returns `AdminDashboardDTO`: `songs` (`verified`, `needsReview`, `inQueue`, `processing`, `error`, `total`), `queue` (`waiting` metadata + embedding queue, `inProgress` active metadata jobs), `usage` (`AdminUsageDTO`), and `pipeline` (`QueueOverviewDTO`) |
 | GET | `/api/admin/songs` | `AdminSongCatalogController`, admin only (`AdminAccessGuard`), returns `AdminCatalogPageDTO` (`items`, `page`, `size`, `totalElements`, `totalPages`, `counts`). Combines songs and uncreated admin-seeded backlog items, newest `createdAt` first (nulls last). Supports `query` (trimmed, min 3 chars or 400; escapes LIKE wildcards on title/artist or matches exact YouTube ID), `status` (`CatalogSongStatus`), `proposedYear` (Boolean), `page` (>= 0 or 400), and `size` (1 to 25, default 25, 400 outside range). Item `AdminCatalogSongDTO`: `id` (`song:<id>` or `import:<id>`), `songId`, `youtubeId`, `title`, `artists`, `releaseYear`, `proposedReleaseYear`, `status`, `pipeline`, `createdAt`, `addedBy`, `addedByKind` |
-| GET | `/api/admin/songs/recheck-candidates` | `AdminSongCatalogController`, admin only (`AdminAccessGuard`), returns songs with YouTube IDs for recheck selection: title, artists, year, verification status, active-game flag, and last pipeline finish (or add) timestamp, newest first |
+| GET | `/api/admin/songs/recheck-candidates/months` | `AdminSongCatalogController`, admin only (`AdminAccessGuard`), returns one `{month, songCount, lockedCount}` per UTC month (`yyyy-MM`, or `unknown`) that holds songs with YouTube IDs, newest first and `unknown` last. A song's month is that of its last finished pipeline run, or of its creation. `lockedCount` counts songs an active game uses |
+| GET | `/api/admin/songs/recheck-candidates` | `AdminSongCatalogController`, admin only, one page of a month's songs: title, artists, year, verification status, active-game flag, and last pipeline finish (or add) timestamp, newest first. Query params: `month` (required), `page` (default 0), `size` (default 50, at most 100). Returns `RecheckCandidatePageDTO` (`items`, `page`, `size`, `totalElements`, `hasMore`) |
 | GET | `/api/admin/songs/{songId}` | `AdminSongCatalogController`, admin only, returns `AdminSongDetailDTO`: catalog row fields, `verificationStatus`, `proposedReleaseYear`, `proposedAt`, `confidence`, `wikidataSitelinksCount`, `openReportCount`, `queueHistory` oldest first (plus retained backlog rows without a matching run: `origin`, `status`, `enqueuedAt`, `processedAt`, `provisionalYear`, `patientYear`, `failureReason`), `sourceFindings`, and `reviewReason`; 404 if missing |
 | POST | `/api/bulk-import` | `BulkImportController`, authenticated, synchronous resolution of `BulkImportRequest` (`playlistLink`, `videoIdsOrLinks`), expands playlist via AI, runs fast tier, and queues patient rechecks in user lane |
 | POST | `/api/bulk-import/expand` | `BulkImportController`, authenticated, body `{playlistLink}`, expands playlist link or ID into video IDs via AI; song-and-import rate limit |
@@ -121,6 +127,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/admin/song-reports/queue` | `AdminSongReportController`, admin only (`AdminAccessGuard`), review queue ordered by the 5-tier priority |
 | POST | `/api/admin/song-reports/{songId}/resolve` | `AdminSongReportController`, admin only, body `ResolveReportRequest` (`correctedYear` nullable, `verificationStatus` required: `VERIFIED`, `NEEDS_REVIEW`, or `MANUAL_ENTRY`); upholds open reports and applies year and status unconditionally, overriding `VERIFIED` locks |
 | POST | `/api/admin/song-reports/{songId}/dismiss` | `AdminSongReportController`, admin only, dismisses open reports without modifying the song |
+| GET | `/api/admin/audit` | `AdminAuditController`, admin only (`AdminAccessGuard`), returns `AdminAuditLogPageDTO` (`items`, `page`, `size`, `totalElements`, `totalPages`) of recorded admin write actions newest first. Query params: `page` (>= 0 or 400), `size` (1 to 100, default 50, 400 outside range). Item `AdminAuditLogDTO`: `id`, `actorUserId` (nullable), `actorUsername`, `action` (`AdminAuditAction`), `targetType`, `targetId`, `detail`, `createdAt` |
 | GET | `/actuator/health` | `PublicHealthController` on port 8080 (liveness constant 200 without a database query; readiness and `/health` check DB only, a reachable result cached until the next idle boundary, 30 minutes by default, and an unreachable result cached 5 seconds) and Actuator on internal port 8081, unauthenticated |
 | GET | `/actuator/prometheus` | Actuator on internal port 8081 only (401 on port 8080), unauthenticated for internal scrapers (Alloy) |
 
@@ -128,15 +135,15 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 
 Resolved metadata returns ordered `main_artists` and `featured_artists`, verification status, confidence, year, color, nullable sitelinks, and the submitted upload's nullable duration. A verified duplicate sets `canonical_song_id`; a new result leaves it null. Core exposes `canonicalSongId` to link alternate YouTube IDs without creating another `Song`. Duplicate responses carry the submitted upload's duration and must not overwrite the reused song's primary duration.
 
-`GET /api/metadata/song` saves new `VERIFIED` results to the shared catalog before returning, without creating playlist membership. Successful previews stay reusable for 10 minutes in a per-user/per-video memory cache; unverified previews require explicit submission. Playlist confirmation resolves primary and alternate IDs to the existing `Song` before creating a row and reuses only the cached preview, never an AI lookup inside the add-song transaction. Admin imports use the same verification rules as user submissions.
+`POST /api/metadata/song` saves new `VERIFIED` results to the shared catalog before returning, without creating playlist membership. Successful previews stay reusable for 10 minutes in a per-user/per-video memory cache; unverified previews require explicit submission. Playlist confirmation resolves primary and alternate IDs to the existing `Song` before creating a row and reuses only the cached preview, never an AI lookup inside the add-song transaction. Admin imports use the same verification rules as user submissions.
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/metadata/resolve` | Internal only (`X-Internal-Api-Key`), called by core `SongMetadataService`. Rate-limited at 30 req/min per client address, checked before the API key check |
-| POST | `/metadata/identify` | Internal only (`X-Internal-Api-Key`), fast-tier rate limit (1200 req/min per client address). First pass for one video: YouTube fetch, non-music hard filter, verified-duplicate check, and combined precheck LLM call with content safety. Returns title, artists, and color, a verified duplicate's full answer, or a rejection |
+| POST | `/metadata/resolve` | Internal only (`X-Internal-Api-Key`), called by core `SongMetadataService`. No per-address limit, because every call comes from core, which limits per user |
+| POST | `/metadata/identify` | Internal only (`X-Internal-Api-Key`), fast-tier rate limit (1200 req/min per client address, counted only after the API key check). First pass for one video: YouTube fetch, non-music hard filter, verified-duplicate check, and combined precheck LLM call with content safety. Returns title, artists, and color, a verified duplicate's full answer, or a rejection |
 | POST | `/metadata/date-fast` | Internal only (`X-Internal-Api-Key`), fast-tier rate limit. Body `{title, main_artists}`; resolves a provisional year via MusicBrainz or Wikipedia + LLM extraction, whichever frees up first, falling back to the other lane if empty |
-| POST | `/metadata/playlist-video-ids` | Internal only (`X-Internal-Api-Key`), 30 req/min rate limit, called by core `PlaylistExpansionService`. Body `{playlist_url_or_id}`, crawls YouTube `playlistItems.list` across `nextPageToken`, returns `{video_ids}`. Invalid link/ID returns 400; first-page upstream failure returns 502 |
-| POST | `/metadata/video-info` | Internal only (`X-Internal-Api-Key`), 30 req/min rate limit. Body `{video_ids}`; returns `{videos}` with YouTube title and channel title per ID |
+| POST | `/metadata/playlist-video-ids` | Internal only (`X-Internal-Api-Key`), called by core `PlaylistExpansionService`. Body `{playlist_url_or_id}`, crawls YouTube `playlistItems.list` across `nextPageToken`, returns `{video_ids}`. Invalid link/ID returns 400; first-page upstream failure returns 502 |
+| POST | `/metadata/video-info` | Internal only (`X-Internal-Api-Key`). Body `{video_ids}`; returns `{videos}` with YouTube title and channel title per ID |
 | POST | `/metadata/video-durations` | Internal only (`X-Internal-Api-Key`), fast-tier rate limit. Body `{video_ids}` (1 to 50 IDs); returns `{durations}` mapping ID to seconds or null; 502 on YouTube failure. Called by core `SongDurationRefreshService` |
 | GET | `/health` | Unauthenticated |
 | GET | `/metrics` | Prometheus scrape format via `prometheus-fastapi-instrumentator`, gated by `X-Internal-Api-Key` |
@@ -174,9 +181,11 @@ Both services accept and echo `X-Request-Id` on every request. Core's `Correlati
 
 ### Bulk import progress and STOMP destinations
 
-`POST /api/bulk-import` reports live per-song progress over a per-user STOMP destination. `BulkImportService` publishes `BulkImportProgressEvent` (`username`, `youtubeId`, `outcome`: `ALREADY_KNOWN`, `RESOLVED`, or `UNRESOLVED`) for each video as the loop runs. `BulkImportProgressListener` sends each event to `/user/queue/bulk-import-progress` via `SimpMessagingTemplate#convertAndSendToUser`. `WebSocketConfig` registers `/queue` alongside `/topic` as a broker prefix for per-user routing. Admin enqueue returns its batch synchronously; backfill queue pages poll persisted stages, runs, batches, and usage instead.
+`POST /api/bulk-import` reports live per-song progress over a per-user STOMP destination. `SongImportIntake` publishes `BulkImportProgressEvent` (`username`, `youtubeId`, `outcome`: `ALREADY_KNOWN`, `RESOLVED`, or `UNRESOLVED`) for each video as the loop runs. `BulkImportProgressListener` sends each event to `/user/queue/bulk-import-progress` via `SimpMessagingTemplate#convertAndSendToUser`. `WebSocketConfig` registers `/queue` alongside `/topic` as a broker prefix for per-user routing. Admin enqueue returns its batch synchronously; backfill queue pages poll persisted stages, runs, batches, and usage instead.
 
-`GameActionController` handles STOMP client-to-server destinations for in-session actions. Group chat sends to `/app/groups/{groupId}/chat`. Voice signaling sends to `/app/groups/{groupId}/voice/signal`, relaying WebRTC offers, answers, and ICE candidates to `/topic/groups/{groupId}/voice`. `StompSubscriptionAuthorizationInterceptor` accepts client `SEND` frames only on `/app` and refuses `SEND` frames to `/topic`, `/queue`, or `/user`.
+`clientInboundChannel` runs on a fixed pool (`websocket.inbound.pool-size`, default 16) with a bounded queue (`websocket.inbound.queue-capacity`, default 500) and the `CallerRunsPolicy` rejection policy, so a full queue slows the sending socket and drops no action. `GameActionController` handles STOMP client-to-server destinations for in-session actions. Group chat sends to `/app/groups/{groupId}/chat`. Voice signaling sends to `/app/groups/{groupId}/voice/signal`, relaying WebRTC offers, answers, and ICE candidates to the target member's `/user/queue/groups/{groupId}/voice-signal`. `StompSubscriptionAuthorizationInterceptor` accepts client `SEND` frames only on `/app` and refuses `SEND` frames to `/topic`, `/queue`, or `/user`.
+
+The `/ws` handshake answers 401 without a valid login and 403 for an origin outside `frontend.allowed-origins`. A `SUBSCRIBE` to a group or session of which the caller is no member gets a STOMP `ERROR` frame and the socket closes. An application message for such a group or session changes nothing; game actions answer on the action error queue. One inbound STOMP message holds at most 16384 bytes. A larger message gets an `ERROR` frame or a protocol close. Outbound snapshots can reach about 280 KB, so clients must accept large messages.
 
 | Destination | Controller | Notes |
 |---|---|---|
@@ -189,7 +198,7 @@ Both services accept and echo `X-Request-Id` on every request. Core's `Correlati
 
 The song signal relay isolates DJ song peer connections from the group voice mesh by targeting a single session player after validating both sender and target.
 
-Group presence counts sockets per member. A subscription to `/topic/groups/{groupId}/membership` registers that STOMP session in `GroupPresenceRegistry`. `GroupSessionEventListener` marks the member away only when the last socket of that member closes, and `GroupService` rewrites `Member.connected` while holding the group row lock. A write that keeps the stored value publishes no `MEMBER_CONNECTION_CHANGED` event.
+Group and game presence count sockets per user. `PresenceEventListener` registers a STOMP session in `PresenceRegistry` when it subscribes to `/topic/groups/{groupId}/membership`, or when a player of the game session subscribes to its round topic. The two scopes are counted apart. The user is marked away only when the last socket of that scope closes. `GroupService` and `GameSessionService` check the open sockets again while holding the group or session row lock, and `GroupService` rewrites `Member.connected` under that lock. A write that keeps the stored value publishes no `MEMBER_CONNECTION_CHANGED` event.
 
 Realtime events carry full snapshots, and clients write them into the TanStack Query cache without a request. REST serves the first load and the refetch after a connect or reconnect.
 
@@ -207,6 +216,7 @@ Client transport rules:
 - `createRealtimeTransport` in `frontend/lib/realtime-transport.ts` is the only code that creates a STOMP client. A transport restores its registered subscriptions on every connect, then runs its connect listeners, then its resync listeners.
 - The first connection attempt of a transport sends no refresh. Every later attempt runs `refreshLoginOnce` in `beforeConnect` and waits for it. `refreshLoginOnce` in `frontend/lib/axios-instance.ts` sends one `POST /auth/refresh` for all callers that ask at the same time, including the request interceptor. A failed refresh never stops the reconnect. A refresh that the server rejects with 401 or 403 also runs the resync listeners, so the request layer sends the player to the login page.
 - Reconnect delays start at 3 seconds, double on each failed attempt, and stop at 30 seconds. A successful connect resets the delay.
+- `frontend/lib/realtime-payloads.ts` holds a zod schema for every STOMP message, mesh signal, and stored import state the web app parses. A schema checks the fields the app reads, accepts `null` for absent values, and keeps all other fields. The app logs a warning and ignores a message that fails.
 - Resync listeners run on every connect and whenever the page becomes visible. `useGroupRealtime` refetches the group, the active membership, and the chat history. `useGameSessionRealtime` refetches session and guess state, and the link-out under the rule above. `useVoiceMesh` re-reads the voice members.
 - `watchRoundDeadline` (`frontend/lib/round-deadline-fallback.ts`) refetches the session when the stored phase deadline plus 3 seconds passes and no snapshot replaced the cached session. It retries every 5 seconds, up to 5 times for one phase, and waits while the game is paused.
 - `useGameSessionRealtime` keeps the last placement preview with the round id it belongs to. A preview sent before the socket opened goes out again on connect when the cached round is still the same. Its action publishers (`previewPlacement`, `placeCard`, `submitGuess`, `placeBet`, `skipBetting`) are memoized with `useCallback` so they keep identity across renders.
@@ -233,8 +243,9 @@ User
   │     imageUrl, which stores an OAuth provider picture URL)
   ├── authProvider, authProviderId
   ├── emailVerified (default false; true on Google OAuth2 signup)
-  ├── totpSecret (nullable, plain column, never returned in DTOs)
+  ├── totpSecret (nullable, encrypted, never returned in DTOs)
   ├── twoFactorEnabled (default false)
+  ├── tokenVersion (default 0; raised to end every access token of the user)
   └── role (USER, TEST, ADMIN)
 
 EmailVerificationToken
@@ -304,9 +315,11 @@ SongArtist
 
 RefreshToken
   ├── id, token (unique, hashed)
-  ├── user: User  (@OneToOne)
+  ├── user: User  (@ManyToOne; one row per device or browser, at most
+  │     jwt.max-refresh-tokens-per-user rows, oldest removed first)
   ├── rememberMe (default false, controls cookie expiry length)
-  └── expiresAt
+  ├── createdAt (set on persist, orders the rows for the cap)
+  └── expiresAt (shortened to the reuse grace window when the token is rotated)
 ```
 
 `Group` also stores `joinCode` (unique 4-letter code) and nullable `fixedDjMemberId` (when `djMode` is `FIXED`, unset falls back to earliest-joined member; settings updates store it only when `djMode` is `FIXED`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the rest of `Group`.
@@ -328,8 +341,10 @@ Schema changes run through Flyway migrations in `backend/src/main/resources/db/m
 - `group_staged_songs` for staged song IDs ordered by position during `AUDIO_CHECK`.
 - `Playlist.description` and temporary `PlaylistImportJobItem` video-info fields (`videoTitle`, `channelTitle`).
 - Case-insensitive unique constraints on user email and username, plus a pending email change token column.
+- `game_session_song_queue`, written once at session start, and `game_sessions.next_queue_position`, the index of the next unplayed row (`V63`). A null index marks a session stored without it, whose queue holds only unplayed songs and is consumed from the front.
 - `members.audio_check_status` (not null, default `NOT_SHARED`), nullable `players.audio_status`, and nullable `game_sessions.paused_at`.
 - Accepted two-factor time steps and login failures, betting skips, placement deadlines, session results, import quota usage, removed group users, full-pass round numbers, and pending-import origins with provisional and patient years.
+- `admin_audit_log` (`V67`), one append-only row per admin write action: `actor_user_id` (null on account deletion), `actor_username`, `action`, `target_type`, `target_id`, `detail`, `created_at`, indexed by `created_at` descending.
 - Foreign key cascades for user tokens, user deletions, and playlist ban deletions.
 
 ### Prepared difficulty and retained history
@@ -339,6 +354,8 @@ These tables are read through JDBC and described in Game history and difficulty 
 - `SongDifficulty`: prepared core scores in `song_difficulty`. Background calculation uses durable analytics aggregates. The compatibility preview route still supports the temporary round selector, while lobby Start reads prepared scores.
 
 ### Analytics store
+
+Core starts when this database is unreachable. `AnalyticsSchemaMigrator` migrates the schema at startup if it can connect. If not, it retries every `analytics.migration.retry-interval` (default 1 minute) until one migration succeeds. A migration that fails on a reachable database at startup stops core. While the database is down, event writes, research delivery and difficulty refresh fail without stopping core, and research observations wait in the core queue. Account deletion and personal data export fail until the database returns, because both need its records.
 
 A separate database from the transactional core database, not JPA-mapped, with its own Flyway history under `db/analytics-migration` and its own `DataSource`/`JdbcTemplate` in `AnalyticsDataSourceConfig` (`org.dariusturcu.backend.analytics`). `analytics_events` stores usage events:
 
@@ -409,7 +426,7 @@ During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerId
 - Required sharers are remaining players who can DJ in rotating mode, or the fixed DJ in fixed mode. Any required sharer with a non-null status other than `OK` pauses the session.
 - `AudioCheckStatusRequest.captureId` records which browser capture owns a share. When an owner is recorded, the server ignores `NOT_SHARED` reports without a matching `captureId`, ignores non-owning `FAILED` reports while `OK`, and ignores delayed `TESTING` reports for an already-`OK` capture. On the frontend, tabs report `NOT_SHARED` only after holding and losing capture, send a `keepalive` `NOT_SHARED` request on `pagehide`, and retry retryable failures (such as HTTP 429) on `OK` reports with backoff until the server leaves `TESTING`.
 - While `pausedAt` is set, the deadline dispatcher reads no round transitions, placing, betting, and skipping return 409, and restart recovery leaves round deadlines unchanged. On resume, the active phase receives a full deadline from the resume timestamp. A disconnected active player's `disconnectedAt` moves to the resume timestamp, which restarts the 90-second turn timeout.
-- The `DeadlineDispatcher` reads every round deadline from the database (`placementEndsAt`, `lockedInAt` plus 4 seconds, `bettingWindowEndsAt`, `scoredAt` plus 6 seconds, `disconnectedAt` plus 90 seconds for the active player, `disconnectedAt` plus 10 seconds for a required sharer, `zeroConnectedSince` plus 10 minutes). It reruns a transition that failed after `game.deadlines.retry-interval-millis` (default 2000) until it commits. A turn timeout applies only when the active player disconnected after the turn started.
+- The `DeadlineDispatcher` reads every round deadline from the database (`placementEndsAt`, `lockedInAt` plus 4 seconds, `bettingWindowEndsAt`, `scoredAt` plus 6 seconds, `disconnectedAt` plus 90 seconds for a mid-turn active-player disconnect, turn start plus 90 seconds for an active player already disconnected, `disconnectedAt` plus 10 seconds for a required sharer, `zeroConnectedSince` plus 10 minutes). It reruns a transition that failed after `game.deadlines.retry-interval-millis` (default 2000) until it commits. A skipped turn timeout discards the placement and leaves the player status unchanged. An explicit leave keeps a locked placement so the round resolves and scores normally.
 - Each transition exits without effect if the stored stamp it was read with changed: `lockedInAt`, `bettingWindowEndsAt`, `scoredAt`, the player's `disconnectedAt`, or `zeroConnectedSince` for auto-abandon. A drop followed by a reconnect and a later drop therefore cannot end the session before 10 minutes pass since the last drop.
 - Every state-changing request, socket event, or dispatcher transition acquires the `game_sessions` row lock (`GameSessionRepository.lockById`) so transitions run sequentially and each round reveals and scores once.
 - When a required DJ's socket disconnects, the server waits a 10-second reload grace period before setting their status to `NOT_SHARED` and pausing; reconnecting within the grace period cancels the pause.
@@ -417,9 +434,11 @@ During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerId
 - When a fixed DJ leaves, `fixedDjPlayerId` passes to a remaining eligible player who is not the active player, preferring an `OK` share; a replacement without `OK` gets `NOT_SHARED` and pauses the session.
 - `GameSession` rows are deleted when the session ends or is abandoned, while compact participant-only history survives both outcomes. The latest normal completion also stays available as the group results export.
 
+`GameSessionService` exposes the session operations to controllers and the deadline dispatcher and delegates each call to a focused service. `GameSessionStore` holds the shared row locking and event publication, `PlayModePolicy` controls required audio shares and pause rules, and `GroupSessionStateService` owns the group-side audio-check start and session-ended transitions. `GroupService` starts sessions through `SessionStartService`.
+
 ### Retained import history
 
-`pending_imports` retains historical admin seeds and user patient rechecks, including origins, timestamps, provisional years, patient years, and failures. New admin work and user rechecks create pipeline runs instead. Stage completion records patient-year history for rechecks.
+`pending_imports` retains import history, including origins, timestamps, provisional years, patient years, and failures. Admin work and user rechecks create pipeline runs and write no row here. Stage completion records the saved year of a recheck in `pipeline_runs.patient_year`. Before retention purges finished recheck runs, it copies them here; a cancelled run is stored as `FAILED` with the reason `Run cancelled`.
 
 ### Admin song catalog row
 
@@ -431,6 +450,10 @@ During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerId
 - Added by: `USER` with username when the song has an account; `ADMIN_SEED` with null username when an admin seed run exists for the YouTube ID; `LEGACY` when no pipeline run, `pending_imports` row, or account exists; `UNKNOWN` when queue evidence exists without naming an adder. `ADMIN_RECHECK` runs never count as added-by evidence, so rerun legacy songs keep `LEGACY`. Runs without a song are always `ADMIN_SEED`.
 
 The core database enables `pg_trgm` with trigram GIN indexes `songs_title_trgm_idx` and `song_artists_name_trgm_idx` for substring search, plus `songs_youtube_id_idx`, `pending_imports_youtube_id_idx`, and `songs_created_at_idx`.
+
+The join lookups behind playlist and session reads use `song_artists_song_id_idx` on `song_artists(song_id)` and `song_playlists_playlist_id_idx` on `song_playlists(playlist_id)`. `song_playlists` already has its primary key on `(song_id, playlist_id)`, which serves lookups by song. Hibernate runs with `hibernate.default_batch_fetch_size=100`, so lazy collections and proxies load up to 100 ids per statement. A late session read (5 players, 75 timeline cards) runs about 10 statements and a 500 song playlist read about 8; `SessionPlaylistReadQueryCountIntegrationTest` pins both.
+
+Lists of playlists (own, saved, public, group, and invite preview) read song counts with one grouped count query and cover previews (the first 4 songs by id) with one window query, so they load no songs. Removing a song from a playlist deletes its one `song_playlists` row. Hibernate batches writes with `hibernate.jdbc.batch_size=50`, `order_inserts`, and `order_updates`; inserts of `IDENTITY` entities stay unbatched. One turn from placement to the next round runs the same number of statements for a 20 song pool and a 500 song pool. `ListLoadingIntegrationTest` pins these.
 
 ## Game history and difficulty data
 
@@ -460,7 +483,7 @@ Transport turns and full-pass rounds are separate: `RoundDTO.turnNumber` increme
 
 Core owns `song_embedding_queue`: `song_id` (primary key and cascading foreign key), `generation` (monotonic metadata revision), `attempts`, and `available_at` (next attempt or lease expiry). Database triggers queue verified song inserts, verification upgrades, and artist/title edits, strip embeddings and queued work from non-verified songs, and backfill verified songs missing embeddings.
 
-Internal `POST /catalog/index-next` requires `X-Internal-Api-Key` and returns `{indexed, retry_scheduled}`. A dedicated core scheduler wakes when songs change in core, runs again every 10 seconds while work remains, and otherwise checks the queue once per idle interval (`scheduling.idle-interval-seconds`, default 1800). It skips calling AI when the queue is empty and plans a wake at the earliest retry time of a queued row. AI claims one job atomically with a 5-minute lease, builds a 1536-dimensional embedding from normalized main artists and title, and writes it only if generation and attempt still match. Metadata edits and reclaimed leases reject stale writes. Core's internal client uses a 10-second connect timeout and 2-minute read timeout; OpenAI embedding calls use a 60-second timeout with no immediate SDK retries. Failed jobs retry with exponential backoff starting at 2 minutes and capped at 6 hours. Queue recovery survives restarts without changing catalog metadata or playlist membership.
+Internal `POST /catalog/index-next` requires `X-Internal-Api-Key` and returns `{indexed, retry_scheduled}`. A dedicated core scheduler wakes when songs change in core, runs again every 10 seconds while work remains, and otherwise checks the queue once per idle interval (`scheduling.idle-interval-seconds`, default 1800). It skips calling AI when the queue is empty and plans a wake at the earliest retry time of a queued row. AI claims one job atomically with a 5-minute lease, builds a 1536-dimensional embedding from normalized main artists and title, and writes it only if generation and attempt still match. Metadata edits and reclaimed leases reject stale writes. Core's internal indexing client uses a 10-second connect timeout and 2-minute read timeout (the shared `aiServiceRestClient` for resolve, identify, dating, playlist expansion, video info, durations, and the health check uses `ai.service.connect-timeout`, default 5 seconds, and `ai.service.read-timeout`, default 120 seconds, and every caller turns a timeout into its normal failure result: an `ERROR` metadata response, an empty fast-tier result, a `PlaylistImportException`, or a skipped refresh); OpenAI embedding calls use a 60-second timeout with no immediate SDK retries. Failed jobs retry with exponential backoff starting at 2 minutes and capped at 6 hours. Queue recovery survives restarts without changing catalog metadata or playlist membership.
 
 ## External API usage
 
@@ -477,7 +500,7 @@ Core also owns `stage_pace`: `stage` (primary key), `next_slot_at`, nullable `co
 Slot reservation runs one atomic `UPDATE` returning the reserved timestamp and wait. Capped reservations update only when the next slot fits within the cap; rejected reservations read the wait without advancing the slot. Holds push both `next_slot_at` and `cooldown_until` forward. YouTube has no added spacing interval while still honoring persisted cooldowns; other sources keep their existing rate policies. Database failures or missing rows log a warning and fall back to in-memory pacing, retrying the database after 30 seconds. Measured successful responses update `avg_response_ms` asynchronously using an exponential moving average with weight 0.2.
 
 - `import_batches`: `id`, `kind` (`ADMIN_PLAYLIST`, `ADMIN_IDS`, `USER_IMPORT`), `label`, `source_link`, `created_by` (nullable user, nullified on account deletion), `created_at`, `cancelled_at`.
-- `pipeline_runs`: one YouTube ID's stage run. `id`, `youtube_id`, `batch_id`, `lane` (`USER_IMPORT`, `BACKFILL`), `status` (`ACTIVE`, `DONE`, `FAILED`, `CANCELLED`), `origin` (`PendingImportOrigin`: `ADMIN_SEED`, `ADMIN_RECHECK`, `FAST_TIER_RECHECK`, `USER_ADD_RECHECK`), `provisional_year`, `created_at`, `ready_to_save_at`, `finished_at`. Partial unique index `pipeline_runs_one_active_per_video` enforces one `ACTIVE` run per YouTube ID, and `startRun` takes a transaction advisory lock on the ID so concurrent starts return the active run.
+- `pipeline_runs`: one YouTube ID's stage run. `id`, `youtube_id`, `batch_id`, `lane` (`USER_IMPORT`, `BACKFILL`), `status` (`ACTIVE`, `DONE`, `FAILED`, `CANCELLED`), `origin` (`PendingImportOrigin`: `ADMIN_SEED`, `ADMIN_RECHECK`, `FAST_TIER_RECHECK`, `USER_ADD_RECHECK`), `provisional_year`, `patient_year` (saved year of a finished recheck), `created_at`, `ready_to_save_at`, `finished_at`. Partial unique index `pipeline_runs_one_active_per_video` enforces one `ACTIVE` run per YouTube ID, and `startRun` takes a transaction advisory lock on the ID so concurrent starts return the active run.
 - `pipeline_jobs`: one stage of one run. `id`, `run_id`, `stage`, `lane` (copied from run), `status` (`WAITING`, `IN_PROGRESS`, `DONE`, `FAILED`, `SKIPPED`, `CANCELLED`), `attempts`, `max_attempts`, `priority` (higher first), `next_attempt_at`, `lease_owner`, `lease_expires_at`, `result` (JSON), `failure_kind` (`TRANSIENT`, `PERMANENT`), `failure_stage`, `failure_reason`, `created_at`, `started_at`, `finished_at`, `updated_at`, unique on (`run_id`, `stage`). Partial indexes `pipeline_jobs_waiting_lease_order` and `pipeline_jobs_in_progress_lease_expiry` serve lease selection and reclaim.
 - `stage_controls`: one seeded row per stage holding `paused`, `paused_reason`, and `paused_at`.
 
@@ -521,9 +544,9 @@ The three source jobs spawn together in parallel, and branching waits until all 
 
 Only YouTube backfill leases check remaining daily quota via `ApiUsageService`. `pipeline.youtube.reserve-units` (`PIPELINE_YOUTUBE_RESERVE_UNITS`, default 1,500) blocks backfill leases when remaining units drop below the reserve while still allowing user-lane YouTube jobs and non-YouTube stages. User rechecks carry their provisional year and promote any active backfill run to the user lane. Admin enqueue records a playlist or ID batch and reports skipped known songs and already-active runs.
 
-`PipelineCompletionService` finishes the final needed stage, builds metadata (locally for a 3-source lock), calls `SongCatalogService.persist`, records patient-year history, and marks the run `DONE` in one transaction. Save failures roll everything back for retry. Verified duplicates complete at the YouTube stage; rejected prechecks fail the run without creating source jobs. Database triggers queue verified embeddings after the song transaction commits.
+`PipelineCompletionService` finishes the final needed stage, builds metadata (locally for a 3-source lock), calls `SongCatalogService.persist`, records the patient year on a recheck run, and marks the run `DONE` in one transaction. Save failures roll everything back for retry. Verified duplicates complete at the YouTube stage; rejected prechecks fail the run without creating source jobs. Database triggers queue verified embeddings after the song transaction commits.
 
-Catalog list, counts, detail status, pipeline labels, and live queue history read runs and jobs. When no run is active, a latest failed run shows `ERROR`. Dashboard waiting totals sum metadata jobs and `song_embedding_queue` rows; embedding has no separate engine in-progress count. Retained `pending_imports` rows provide historical detail, patient years, and `LEGACY` vs `UNKNOWN` attribution, never live catalog or dashboard queue counts.
+Catalog list, counts, detail status, pipeline labels, and live queue history read runs and jobs. When no run is active, a latest failed run shows `ERROR`. Dashboard waiting totals sum metadata jobs and `song_embedding_queue` rows; embedding has no separate engine in-progress count. Retained `pending_imports` rows provide the history of purged and older runs, their patient years, and `LEGACY` vs `UNKNOWN` attribution, never live catalog or dashboard queue counts.
 
 ## Admin queue and control API
 
@@ -546,7 +569,7 @@ Every endpoint below invokes `AdminAccessGuard` and returns 403 for non-admins. 
 | `POST /api/admin/batches/{id}/cancel` | No body | `{affected}`, cancels active runs; late results are discarded |
 | `POST /api/admin/pipeline/enqueue` | `{playlistLink?, youtubeIds?}`, at least one required | `EnqueueResultDTO`: `enqueuedYoutubeIds`, `skippedAlreadyKnownYoutubeIds`, `skippedAlreadyQueuedYoutubeIds`, `batchId` |
 | `POST /api/admin/pipeline/run-now` | `{youtubeId}`, video ID or link | `PipelineRunDTO`; reprocesses existing songs, or reuses and bumps an active run |
-| `POST /api/admin/songs/recheck` | `{songIds?: number[], all?: boolean}`, `all: true` or non-empty `songIds` | `PipelineControlResultDTO` (`{affected}`); queues one `ADMIN_RECHECK` backfill run per song with a YouTube ID in separate transactions, skipping active-game songs and reusing existing active runs |
+| `POST /api/admin/songs/recheck` | `{songIds?: number[], months?: string[], excludedSongIds?: number[], all?: boolean}`, `all: true` or non-empty `songIds` or `months`. Selects the songs of `months` plus `songIds`, minus `excludedSongIds`. At most 1,000 `songIds`, 1,000 `excludedSongIds`, and 1,200 `months` | `PipelineControlResultDTO` (`{affected}`); queues one `ADMIN_RECHECK` backfill run per song with a YouTube ID in separate transactions, skipping active-game songs and reusing existing active runs |
 | `POST /api/admin/songs/proposals/accept` | `{songIds: number[]}`, non-empty, max 500 | `{affected, skippedSongIds}`; sets `releaseYear` to `proposedReleaseYear` and clears proposals in one transaction; skips and lists unknown, proposal-less, or active-game songs |
 | `POST /api/admin/songs/proposals/dismiss` | `{songIds: number[]}`, non-empty, max 500 | `{affected, skippedSongIds}`; clears `proposedReleaseYear` and `proposedAt` without altering `releaseYear`; skips and lists unknown or proposal-less songs |
 | `DELETE /api/admin/songs/{id}/proposal` | No body | `PipelineControlResultDTO` (`{affected}`); clears `proposedReleaseYear` and `proposedAt` |

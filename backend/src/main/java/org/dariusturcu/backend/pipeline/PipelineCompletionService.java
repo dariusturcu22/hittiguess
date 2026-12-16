@@ -2,6 +2,7 @@ package org.dariusturcu.backend.pipeline;
 
 import org.dariusturcu.backend.model.ai.SongMetadataResponse;
 import org.dariusturcu.backend.repository.SongRepository;
+import org.dariusturcu.backend.service.CatalogSongRules;
 import org.dariusturcu.backend.service.GameSongList;
 import org.dariusturcu.backend.service.SongCatalogService;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -51,11 +52,9 @@ public class PipelineCompletionService {
         Integer playingSongYear = releaseYearOfSongInActiveGame(run.youtubeId());
         int savedYear = playingSongYear != null ? playingSongYear
                 : catalog.persist(run.youtubeId(), withSameSongMatch(run.youtubeId(), finalMetadata), null).getReleaseYear();
-        core.update("""
-                UPDATE pending_imports SET status = 'DONE', patient_year = ?, processed_at = now() AT TIME ZONE 'UTC',
-                    failure_reason = NULL
-                WHERE youtube_id = ? AND origin = ? AND status IN ('PENDING', 'PROCESSING')
-                """, savedYear, run.youtubeId(), run.origin().name());
+        if (CatalogSongRules.isRecheck(run.origin())) {
+            repository.recordPatientYear(run.id(), savedYear);
+        }
         repository.finishRun(run.id(), PipelineRunStatus.DONE, Instant.now());
     }
 

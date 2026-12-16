@@ -2,6 +2,7 @@ package org.dariusturcu.backend.websocket;
 
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
+import org.dariusturcu.backend.security.CustomUserDetailsService;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.security.util.JwtUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,7 +18,6 @@ import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -32,9 +32,10 @@ import static org.mockito.Mockito.when;
 class StompAuthenticationChannelInterceptorTest {
 
     private static final String USER_EMAIL = "handshake-user@example.test";
+    private static final Long USER_ID = 1L;
 
     @Mock
-    private UserDetailsService userDetailsService;
+    private CustomUserDetailsService userDetailsService;
     @Mock
     private MessageChannel channel;
 
@@ -54,7 +55,7 @@ class StompAuthenticationChannelInterceptorTest {
 
     private User userWithEmail(String email) {
         User user = new User();
-        user.setId(1L);
+        user.setId(USER_ID);
         user.setUsername("handshake-user");
         user.setEmail(email);
         user.setRole(Role.USER);
@@ -81,7 +82,7 @@ class StompAuthenticationChannelInterceptorTest {
     void aValidTokenAuthenticatesAndSetsTheConnectedUser() {
         User user = userWithEmail(USER_EMAIL);
         UserPrincipal principal = new UserPrincipal(user);
-        when(userDetailsService.loadUserByUsername(USER_EMAIL)).thenReturn(principal);
+        when(userDetailsService.loadUserById(USER_ID)).thenReturn(principal);
         String token = jwtUtil.generateToken(user);
 
         Message<?> result = interceptor.preSend(connectMessageWithAuthorization("Bearer " + token), channel);
@@ -94,7 +95,7 @@ class StompAuthenticationChannelInterceptorTest {
     void anAccessTokenCapturedFromTheHandshakeCookieAuthenticatesTheConnectedUser() {
         User user = userWithEmail(USER_EMAIL);
         UserPrincipal principal = new UserPrincipal(user);
-        when(userDetailsService.loadUserByUsername(USER_EMAIL)).thenReturn(principal);
+        when(userDetailsService.loadUserById(USER_ID)).thenReturn(principal);
         String token = jwtUtil.generateToken(user);
 
         Message<?> result = interceptor.preSend(connectMessageWithCookieToken(token), channel);
@@ -142,7 +143,7 @@ class StompAuthenticationChannelInterceptorTest {
     void aTokenWhoseUserCannotBeFoundIsRejected() {
         User user = userWithEmail(USER_EMAIL);
         String token = jwtUtil.generateToken(user);
-        when(userDetailsService.loadUserByUsername(eq(USER_EMAIL)))
+        when(userDetailsService.loadUserById(eq(USER_ID)))
                 .thenThrow(new UsernameNotFoundException("User not found"));
 
         assertThatThrownBy(() -> interceptor.preSend(connectMessageWithAuthorization("Bearer " + token), channel))
@@ -150,22 +151,31 @@ class StompAuthenticationChannelInterceptorTest {
     }
 
     @Test
-    void aTokenThatFailsValidationAgainstTheLoadedUserIsRejected() {
-        User tokenSubject = userWithEmail(USER_EMAIL);
-        String token = jwtUtil.generateToken(tokenSubject);
-        // Simulates the account having changed underneath the token between issuance and
-        // use: the email loaded back no longer matches what the token was signed for.
-        User differentAccountState = userWithEmail("changed-since-issuance@example.test");
-        when(userDetailsService.loadUserByUsername(USER_EMAIL)).thenReturn(new UserPrincipal(differentAccountState));
+    void aTokenIssuedBeforeTheTokenVersionWasRaisedIsRejected() {
+        String token = jwtUtil.generateToken(userWithEmail(USER_EMAIL));
+        User currentAccountState = userWithEmail(USER_EMAIL);
+        currentAccountState.setTokenVersion(1);
+        when(userDetailsService.loadUserById(USER_ID)).thenReturn(new UserPrincipal(currentAccountState));
 
         assertThatThrownBy(() -> interceptor.preSend(connectMessageWithAuthorization("Bearer " + token), channel))
                 .isInstanceOf(MessagingException.class);
     }
 
     @Test
+    void aTokenKeepsWorkingAfterTheAccountChangesItsEmail() {
+        String token = jwtUtil.generateToken(userWithEmail(USER_EMAIL));
+        when(userDetailsService.loadUserById(USER_ID))
+                .thenReturn(new UserPrincipal(userWithEmail("changed-since-issuance@example.test")));
+
+        Message<?> result = interceptor.preSend(connectMessageWithAuthorization("Bearer " + token), channel);
+
+        assertThat(StompHeaderAccessor.wrap(result).getUser()).isNotNull();
+    }
+
+    @Test
     void aTwoFactorPendingTokenIsRejected() {
         User user = userWithEmail(USER_EMAIL);
-        when(userDetailsService.loadUserByUsername(USER_EMAIL)).thenReturn(new UserPrincipal(user));
+        when(userDetailsService.loadUserById(USER_ID)).thenReturn(new UserPrincipal(user));
         String pendingToken = jwtUtil.generateTwoFactorPendingToken(user);
 
         assertThatThrownBy(() -> interceptor.preSend(connectMessageWithAuthorization("Bearer " + pendingToken), channel))
@@ -175,7 +185,7 @@ class StompAuthenticationChannelInterceptorTest {
     @Test
     void aTwoFactorPendingTokenFromTheHandshakeCookieIsRejected() {
         User user = userWithEmail(USER_EMAIL);
-        when(userDetailsService.loadUserByUsername(USER_EMAIL)).thenReturn(new UserPrincipal(user));
+        when(userDetailsService.loadUserById(USER_ID)).thenReturn(new UserPrincipal(user));
         String pendingToken = jwtUtil.generateTwoFactorPendingToken(user);
 
         assertThatThrownBy(() -> interceptor.preSend(connectMessageWithCookieToken(pendingToken), channel))

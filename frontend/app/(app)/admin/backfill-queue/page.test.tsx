@@ -284,8 +284,16 @@ describe("backfill pages", () => {
     render(<RunActions id={RUN_ID} status="FAILED" />);
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    await waitFor(() => expect(state.error).toHaveBeenCalled());
-    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The change failed. Try again.",
+    );
+    expect(screen.getByRole("alertdialog")).toContainElement(
+      screen.getByRole("alert"),
+    );
+    expect(state.error).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
   it("shows stage details and scopes retry-all to the stage", async () => {
     render(<StageQueuePage stage="musicbrainz" />);
@@ -415,9 +423,10 @@ describe("song detail controls", () => {
       target: { value: "999" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    await waitFor(() =>
-      expect(state.error).toHaveBeenCalledWith("Enter a valid release year."),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Enter a valid release year.",
     );
+    expect(state.error).not.toHaveBeenCalled();
     expect(state.calls).not.toHaveBeenCalled();
   });
 });

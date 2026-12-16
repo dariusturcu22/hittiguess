@@ -6,7 +6,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.dariusturcu.backend.model.playlist.PlaylistImportJobDTO;
 import org.dariusturcu.backend.model.playlist.StartPlaylistImportRequest;
-import org.dariusturcu.backend.service.PlaylistImportJobService;
+import org.dariusturcu.backend.service.SongImportIntake;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,21 +24,21 @@ import java.util.Map;
 @Tag(name = "Playlist import jobs", description = "Runs YouTube imports into a playlist in the background while the user keeps browsing")
 public class PlaylistImportJobController {
 
-    private final PlaylistImportJobService playlistImportJobService;
+    private final SongImportIntake songImportIntake;
 
     @Operation(summary = "Start a background import into a playlist, returning the job id immediately")
     @PostMapping("/{playlistId}/import-jobs")
     public ResponseEntity<Map<String, String>> startImport(
             @PathVariable Long playlistId,
             @Valid @RequestBody StartPlaylistImportRequest request) {
-        String jobId = playlistImportJobService.startImport(playlistId, request);
+        String jobId = songImportIntake.startImport(playlistId, request);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("importJobId", jobId));
     }
 
     @Operation(summary = "Read the playlist's running import with per-video progress, if any")
     @GetMapping("/{playlistId}/import-jobs/active")
     public ResponseEntity<PlaylistImportJobDTO> activeImport(@PathVariable Long playlistId) {
-        return playlistImportJobService.findActiveImport(playlistId)
+        return songImportIntake.findActiveImport(playlistId)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
@@ -46,6 +46,6 @@ public class PlaylistImportJobController {
     @Operation(summary = "Read one import job of the playlist, running or finished, with per-video results")
     @GetMapping("/{playlistId}/import-jobs/{importJobId}")
     public ResponseEntity<PlaylistImportJobDTO> importJob(@PathVariable Long playlistId, @PathVariable String importJobId) {
-        return ResponseEntity.ok(playlistImportJobService.findImport(playlistId, importJobId));
+        return ResponseEntity.ok(songImportIntake.findImport(playlistId, importJobId));
     }
 }

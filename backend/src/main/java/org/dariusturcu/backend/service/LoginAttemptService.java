@@ -12,11 +12,15 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
-// Locks an account for a cool-down after too many consecutive failed password or
-// two-factor attempts, on top of the per-IP request limit, so a guess spread across many
-// addresses still runs out. A failure is written in its own transaction: the login that
-// records one always fails right after, and must not roll the count back with it.
+// Cool-down after too many consecutive failures, on top of the per-IP request limit.
+// Password failures are counted per account and client address, and are held in memory.
+// Two-factor failures are counted per account, because they need the password or a session
+// first. An account failure is written in its own transaction: the request that records one
+// always fails right after, and must not roll the count back with it.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -27,15 +31,72 @@ public class LoginAttemptService {
     private static final String INVALID_CREDENTIALS_MESSAGE = "Invalid username or password";
 
     private final UserRepository userRepository;
+    private final Map<AddressedAccount, PasswordAttempts> passwordAttempts = new ConcurrentHashMap<>();
+    private final AtomicReference<Instant> lastSweep = new AtomicReference<>(Instant.now());
+
+    private record AddressedAccount(Long userId, String clientAddress) {
+    }
+
+    private record PasswordAttempts(int failures, Instant lockedUntil, Instant lastFailureAt) {
+        private boolean isLockedAt(Instant moment) {
+            return lockedUntil != null && lockedUntil.isAfter(moment);
+        }
+
+        private boolean isStaleAt(Instant moment) {
+            return !lastFailureAt.plus(LOCKOUT_DURATION).isAfter(moment);
+        }
+    }
+
+    public void requirePasswordNotLocked(Long userId, String clientAddress) {
+        PasswordAttempts attempts = passwordAttempts.get(new AddressedAccount(userId, clientAddress));
+        if (attempts != null && attempts.isLockedAt(Instant.now())) {
+            refuseLockedSignIn();
+        }
+    }
+
+    public void recordPasswordFailure(Long userId, String clientAddress) {
+        Instant now = Instant.now();
+        removeStaleAttempts(now);
+        passwordAttempts.compute(new AddressedAccount(userId, clientAddress), (account, previous) -> {
+            if (previous != null && previous.isLockedAt(now)) {
+                return previous;
+            }
+            int failures = previous == null || previous.isStaleAt(now) ? 1 : previous.failures() + 1;
+            if (failures >= MAX_FAILED_ATTEMPTS) {
+                return new PasswordAttempts(0, now.plus(LOCKOUT_DURATION), now);
+            }
+            return new PasswordAttempts(failures, null, now);
+        });
+    }
+
+    public void resetPasswordFailures(Long userId, String clientAddress) {
+        passwordAttempts.remove(new AddressedAccount(userId, clientAddress));
+    }
+
+    private void removeStaleAttempts(Instant now) {
+        Instant previousSweep = lastSweep.get();
+        if (previousSweep.plus(LOCKOUT_DURATION).isAfter(now) || !lastSweep.compareAndSet(previousSweep, now)) {
+            return;
+        }
+        passwordAttempts.values().removeIf(attempts -> attempts.isStaleAt(now));
+    }
 
     // A locked account answers exactly like wrong credentials, so the response never
     // reveals that an address has an account or that someone is hammering it.
     public void requireNotLocked(User user) {
-        Instant lockedUntil = user.getLoginLockedUntil();
-        if (lockedUntil != null && lockedUntil.isAfter(Instant.now())) {
-            log.warn("Sign-in refused because the account is locked after repeated failures");
-            throw new BadCredentialsException(INVALID_CREDENTIALS_MESSAGE);
+        if (isLocked(user)) {
+            refuseLockedSignIn();
         }
+    }
+
+    private void refuseLockedSignIn() {
+        log.warn("Sign-in refused because of repeated failures");
+        throw new BadCredentialsException(INVALID_CREDENTIALS_MESSAGE);
+    }
+
+    public boolean isLocked(User user) {
+        Instant lockedUntil = user.getLoginLockedUntil();
+        return lockedUntil != null && lockedUntil.isAfter(Instant.now());
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)

@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.session;
 
+import org.dariusturcu.backend.service.AdmissionGuards;
+import org.dariusturcu.backend.service.InviteCodeGenerator;
 import org.dariusturcu.backend.websocket.GroupEventType;
 import org.dariusturcu.backend.websocket.GroupBroadcastEvent;
 import org.dariusturcu.backend.websocket.SessionEventType;
@@ -49,7 +51,6 @@ import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.service.PlacementPreviewGate;
 import org.dariusturcu.backend.service.GameSongList;
-import org.dariusturcu.backend.service.GameSessionStartListener;
 import org.dariusturcu.backend.service.GroupService;
 import org.dariusturcu.backend.service.PlaylistAccessService;
 import org.dariusturcu.backend.service.PlaylistExpansionService;
@@ -74,6 +75,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.web.client.RestClient;
@@ -116,7 +118,7 @@ class GameSessionLifecycleIntegrationTest {
     private static final long RETRY_INTERVAL_MILLIS = 2_000L;
     private static final long IDLE_INTERVAL_SECONDS = 1_800L;
 
-    @org.springframework.context.annotation.Import({org.dariusturcu.backend.history.HistoryDataSourceConfig.class, org.dariusturcu.backend.history.GameHistoryService.class})
+    @org.springframework.context.annotation.Import({org.dariusturcu.backend.history.HistoryDataSourceConfig.class, org.dariusturcu.backend.history.GameHistoryService.class, SessionFlowTestConfig.class})
     @Configuration
     @EnableAutoConfiguration(exclude = OAuth2ClientAutoConfiguration.class)
     @EntityScan("org.dariusturcu.backend.model")
@@ -128,8 +130,8 @@ class GameSessionLifecycleIntegrationTest {
         }
 
         @Bean
-        PlaylistMapper playlistMapper() {
-            return new PlaylistMapper(null);
+        PlaylistMapper playlistMapper(PlaylistRepository playlistRepository) {
+            return new PlaylistMapper(null, playlistRepository);
         }
 
         @Bean
@@ -152,12 +154,6 @@ class GameSessionLifecycleIntegrationTest {
             return new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build());
         }
 
-        @Bean
-        GroupService groupService(GroupRepository groupRepository, MemberRepository memberRepository, GameSessionRepository gameSessionRepository,
-                                   PlaylistRepository playlistRepository, GroupMapper groupMapper,
-                                   ApplicationEventPublisher eventPublisher, PlaylistAccessService playlistAccessService) {
-            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService);
-        }
 
         @Bean
         DifficultyTunedSongSelector difficultySelector(SongRepository songRepository, RoundRepository roundRepository) {
@@ -185,31 +181,8 @@ class GameSessionLifecycleIntegrationTest {
                     RETRY_INTERVAL_MILLIS, IDLE_INTERVAL_SECONDS);
         }
 
-        @Bean
-        GameSessionService gameSessionService(
-                GameSessionRepository gameSessionRepository, PlayerRepository playerRepository,
-                RoundRepository roundRepository, GuessRepository guessRepository, BetRepository betRepository,
-                GroupRepository groupRepository, SongRepository songRepository, PlaylistRepository playlistRepository,
-                GroupService groupService, PlaylistAccessService playlistAccessService,
-                PlaylistExpansionService playlistExpansionService, DifficultyTunedSongSelector difficultySelector,
-                SessionMapper sessionMapper, SessionResultsStore resultsStore,
-                ApplicationEventPublisher eventPublisher,
-                PlacementPreviewGate placementPreviewGate) {
-            return new GameSessionService(gameSessionRepository, playerRepository, roundRepository, guessRepository,
-                    betRepository, groupRepository, songRepository, playlistRepository, groupService,
-                    playlistAccessService, playlistExpansionService, difficultySelector, sessionMapper,
-                    resultsStore, eventPublisher, new GameSongList(), placementPreviewGate);
-        }
 
-        @Bean
-        PlacementPreviewGate placementPreviewGate() {
-            return new PlacementPreviewGate();
-        }
 
-        @Bean
-        GameSessionStartListener gameSessionStartListener(GameSessionService gameSessionService) {
-            return new GameSessionStartListener(gameSessionService);
-        }
     }
 
     @Container
@@ -445,10 +418,11 @@ class GameSessionLifecycleIntegrationTest {
     }
 
     @Test
-    void aDisconnectedActivePlayerIsAutoSkippedAndMarkedLeftAndAReconnectDoesNotRestoreThem() {
+    void aDisconnectedActivePlayerIsAutoSkippedAndStaysInTheGame() {
         // Uses three players so two remain after timeout and the session advances instead of ending.
         GameSession session = startRotatingSession("disconnect-timeout", 3);
-        Player activePlayer = firstRound(session).getActivePlayer();
+        Round round = firstRound(session);
+        Player activePlayer = round.getActivePlayer();
         Long sessionId = session.getId();
         Long activeUserId = activePlayer.getUser().getId();
 
@@ -456,12 +430,45 @@ class GameSessionLifecycleIntegrationTest {
         gameSessionService.turnTimeoutEffect(activePlayer.getId());
 
         Player afterTimeout = playerRepository.findById(activePlayer.getId()).orElseThrow();
-        assertThat(afterTimeout.getStatus()).isEqualTo(PlayerStatus.LEFT);
+        assertThat(afterTimeout.getStatus()).isEqualTo(PlayerStatus.ACTIVE);
+        Round afterTimeoutRound = roundRepository.findById(round.getId()).orElseThrow();
+        assertThat(afterTimeoutRound.getStatus()).isEqualTo(RoundStatus.SCORED);
+        assertThat(afterTimeoutRound.getPlacementCorrect()).isFalse();
 
         gameSessionService.reconnectPlayer(sessionId, activeUserId);
         Player afterReconnect = playerRepository.findById(activePlayer.getId()).orElseThrow();
         assertThat(afterReconnect.isConnected()).isTrue();
-        assertThat(afterReconnect.getStatus()).isEqualTo(PlayerStatus.LEFT);
+        assertThat(afterReconnect.getStatus()).isEqualTo(PlayerStatus.ACTIVE);
+    }
+
+    @Test
+    void aPlayerWhoLeavesAfterLockingAPlacementStillScores() {
+        GameSession session = startRotatingSession("leave-after-lock", 3);
+        Round round = firstRound(session);
+        Player activePlayer = round.getActivePlayer();
+        Long sessionId = session.getId();
+        int initialCardCount = activePlayer.getTimeline().size();
+        int correctPosition = (int) activePlayer.getTimeline().stream()
+                .filter(card -> card.getReleaseYear() < round.getSong().getReleaseYear())
+                .count();
+        gameSessionService.lockInPlacement(sessionId, activePlayer.getUser().getId(),
+                new PlaceCardRequest(correctPosition));
+
+        gameSessionService.leavePlayer(sessionId, activePlayer.getUser().getId());
+
+        Round lockedRound = roundRepository.findById(round.getId()).orElseThrow();
+        assertThat(lockedRound.getStatus()).isEqualTo(RoundStatus.COUNTDOWN);
+        assertThat(lockedRound.getPlacedPosition()).isEqualTo(correctPosition);
+        assertThat(lockedRound.getPlacementCorrect()).isTrue();
+
+        dispatchStoredDeadlinesWithin(ROUND_STEPS_HORIZON);
+
+        Round scoredRound = roundRepository.findById(round.getId()).orElseThrow();
+        assertThat(scoredRound.getStatus()).isEqualTo(RoundStatus.SCORED);
+        assertThat(scoredRound.getPlacementCorrect()).isTrue();
+        Player afterScoring = playerRepository.findById(activePlayer.getId()).orElseThrow();
+        assertThat(afterScoring.getStatus()).isEqualTo(PlayerStatus.LEFT);
+        assertThat(afterScoring.getTimeline()).hasSize(initialCardCount + 1);
     }
 
     @Test

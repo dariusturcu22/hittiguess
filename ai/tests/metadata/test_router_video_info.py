@@ -1,24 +1,15 @@
 from unittest.mock import patch
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app.auth import INTERNAL_API_KEY_HEADER
 from app.config import settings
 from app.main import app
 from app.metadata.schemas import VideoInfoItem
-from app.rate_limit import metadata_resolve_rate_limiter
 
 VIDEO_INFO_ENDPOINT = "/metadata/video-info"
 INVALID_INTERNAL_API_KEY = "invalid-internal-key"
 UNAUTHORIZED_STATUS_CODE = 401
-
-
-@pytest.fixture(autouse=True)
-def reset_rate_limiter_between_tests():
-    metadata_resolve_rate_limiter.reset()
-    yield
-    metadata_resolve_rate_limiter.reset()
 
 
 def _post_video_info(client: TestClient, video_ids: list[str]):

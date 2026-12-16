@@ -10,19 +10,13 @@ vi.mock("next/link", () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
-let verifySearchParams = new URLSearchParams("token=verify-token");
-
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => verifySearchParams,
-}));
-
 vi.mock("@/hooks/generated/authentication-management/authentication-management", () => ({
   useVerifyEmail: () => ({ mutate: verifyMutate, isPending: false }),
 }));
 
 describe("VerifyEmailPage", () => {
   beforeEach(() => {
-    verifySearchParams = new URLSearchParams("token=verify-token");
+    window.history.replaceState(null, "", "/verify-email#token=verify-token");
     verifyMutate.mockReset();
     verifyMutate.mockImplementation((_args, options) => options?.onSuccess?.());
   });
@@ -30,19 +24,32 @@ describe("VerifyEmailPage", () => {
   it("verifies the link token and points at login", async () => {
     render(<VerifyEmailPage />);
 
+    await waitFor(() => expect(screen.getByText("Email verified")).toBeVisible());
     expect(verifyMutate).toHaveBeenCalledWith(
       { data: { token: "verify-token" } },
       expect.anything(),
     );
-    await waitFor(() => expect(screen.getByText("Email verified")).toBeVisible());
+    expect(window.location.href).not.toContain("verify-token");
   });
 
-  it("shows the link expired heading, not Verifying, when the link has no token", () => {
-    verifySearchParams = new URLSearchParams();
+  it("still accepts a link that carries the token in the query", async () => {
+    window.history.replaceState(null, "", "/verify-email?token=query-token");
 
     render(<VerifyEmailPage />);
 
-    expect(screen.getByRole("heading", { name: "Link expired" })).toBeVisible();
+    await waitFor(() => expect(verifyMutate).toHaveBeenCalledWith(
+      { data: { token: "query-token" } },
+      expect.anything(),
+    ));
+    expect(window.location.search).toBe("");
+  });
+
+  it("shows the link expired heading, not Verifying, when the link has no token", async () => {
+    window.history.replaceState(null, "", "/verify-email");
+
+    render(<VerifyEmailPage />);
+
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Link expired" })).toBeVisible());
     expect(screen.queryByText("Verifying...")).toBeNull();
     expect(verifyMutate).not.toHaveBeenCalled();
   });

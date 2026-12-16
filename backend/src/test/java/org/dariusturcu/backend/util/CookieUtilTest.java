@@ -11,7 +11,7 @@ class CookieUtilTest {
 
     private static final String SHARED_PARENT_DOMAIN = "hittiguess.com";
     private static final long ONE_HOUR_SECONDS = 3600;
-    private static final String REFRESH_COOKIE_PATH = "/auth/refresh";
+    private static final String REFRESH_COOKIE_PATH = "/auth";
 
     private CookieUtil cookieUtil;
 
@@ -51,6 +51,28 @@ class CookieUtilTest {
     }
 
     @Test
+    void everyProductionAuthCookieIsSameSiteLax() {
+        assertThat(cookieUtil.createAccessTokenCookie("token", ONE_HOUR_SECONDS).getSameSite()).isEqualTo("Lax");
+        assertThat(cookieUtil.createRefreshTokenCookie("token", ONE_HOUR_SECONDS).getSameSite()).isEqualTo("Lax");
+        assertThat(cookieUtil.createSessionHintCookie(ONE_HOUR_SECONDS).getSameSite()).isEqualTo("Lax");
+    }
+
+    @Test
+    void theRefreshCookieReachesTheLogoutRoute() {
+        ResponseCookie refreshCookie = cookieUtil.createRefreshTokenCookie("token", ONE_HOUR_SECONDS);
+
+        assertThat("/auth/logout").startsWith(refreshCookie.getPath() + "/");
+    }
+
+    @Test
+    void theRefreshCookieOfAnEarlierReleaseIsDeletedOnItsOwnPath() {
+        ResponseCookie deletion = cookieUtil.deleteLegacyRefreshTokenCookie();
+
+        assertThat(deletion.getPath()).isEqualTo("/auth/refresh");
+        assertThat(deletion.getMaxAge().isZero()).isTrue();
+    }
+
+    @Test
     void theDomainDoesNotChangeTheOtherCookieAttributes() {
         ReflectionTestUtils.setField(cookieUtil, "cookieDomain", SHARED_PARENT_DOMAIN);
 
@@ -58,7 +80,7 @@ class CookieUtilTest {
 
         assertThat(refreshCookie.isHttpOnly()).isTrue();
         assertThat(refreshCookie.isSecure()).isTrue();
-        assertThat(refreshCookie.getSameSite()).isEqualTo("None");
+        assertThat(refreshCookie.getSameSite()).isEqualTo("Lax");
         assertThat(refreshCookie.getPath()).isEqualTo(REFRESH_COOKIE_PATH);
     }
 }

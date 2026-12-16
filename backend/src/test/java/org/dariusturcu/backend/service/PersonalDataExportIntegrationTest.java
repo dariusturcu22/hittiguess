@@ -18,7 +18,6 @@ import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.ChatMessageRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.MemberRepository;
-import org.dariusturcu.backend.repository.PendingImportRepository;
 import org.dariusturcu.backend.repository.PlaylistBanRepository;
 import org.dariusturcu.backend.repository.PlaylistMembershipRepository;
 import org.dariusturcu.backend.repository.PlaylistRepository;
@@ -69,8 +68,8 @@ class PersonalDataExportIntegrationTest {
         }
 
         @Bean
-        PlaylistMapper playlistMapper(SongMapper songMapper) {
-            return new PlaylistMapper(songMapper);
+        PlaylistMapper playlistMapper(SongMapper songMapper, PlaylistRepository playlistRepository) {
+            return new PlaylistMapper(songMapper, playlistRepository);
         }
 
         @Bean
@@ -84,10 +83,8 @@ class PersonalDataExportIntegrationTest {
         }
 
         @Bean
-        CatalogSeedingService catalogSeedingService(PendingImportRepository pendingImportRepository) {
-            return new CatalogSeedingService(
-                    pendingImportRepository,
-                    null,
+        CatalogSeedingService catalogSeedingService() {
+            return new CatalogSeedingService(null,
                     null,
                     null,
                     org.mockito.Mockito.mock(org.dariusturcu.backend.pipeline.PipelineJobService.class));
@@ -123,31 +120,8 @@ class PersonalDataExportIntegrationTest {
                 SongCatalogService songCatalogService) {
             return new PlaylistService(playlistRepository, songRepository, playlistMapper, songMapper,
                     playlistAccessService, playlistMembershipRepository, playlistBanRepository, savedPlaylistRepository,
-                    playlistRemovalService, catalogSeedingService, null, songCatalogService);
-        }
-
-        @Bean
-        UserService userService(
-                UserRepository userRepository,
-                PlaylistRepository playlistRepository,
-                UserMapper userMapper,
-                PlaylistMapper playlistMapper,
-                PlaylistMembershipRepository playlistMembershipRepository,
-                PlaylistBanRepository playlistBanRepository,
-                PlaylistRemovalService playlistRemovalService,
-                SongRepository songRepository,
-                SavedPlaylistRepository savedPlaylistRepository) {
-            return new UserService(
-                    userRepository,
-                    playlistRepository,
-                    userMapper,
-                    playlistMapper,
-                    playlistMembershipRepository,
-                    playlistBanRepository,
-                    playlistRemovalService,
-                    songRepository,
-                    savedPlaylistRepository,
-                    org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
+                    playlistRemovalService, catalogSeedingService, null, songCatalogService,
+                    ImportQuotaServiceTestDoubles.allowingEveryLookup(), new InviteCodeGenerator());
         }
 
         @Bean
@@ -192,8 +166,6 @@ class PersonalDataExportIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
-    @Autowired
-    private UserService userService;
     @Autowired
     private PlaylistService playlistService;
     @Autowired
@@ -246,7 +218,7 @@ class PersonalDataExportIntegrationTest {
 
         actAs(exportingUser);
 
-        PlaylistDetailDTO ownedPlaylist = userService.createPlaylist();
+        PlaylistDetailDTO ownedPlaylist = playlistService.createPlaylist();
         SongDTO submittedSong = playlistService.createSong(ownedPlaylist.id(), anySongRequest("Exported Title"));
 
         Group group = new Group();

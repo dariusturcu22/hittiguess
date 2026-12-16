@@ -12,6 +12,7 @@ import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.CustomUserDetailsService;
 import org.dariusturcu.backend.security.JwtAuthenticationFilter;
 import org.dariusturcu.backend.security.util.JwtUtil;
+import org.dariusturcu.backend.security.util.TotpSecretCipher;
 import org.dariusturcu.backend.service.AuthService;
 import org.dariusturcu.backend.service.EmailService;
 import org.dariusturcu.backend.service.LoginAttemptService;
@@ -29,6 +30,7 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -71,6 +73,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class AuthHardeningFlowIntegrationTest {
 
+    private static final String SECOND_CLIENT_ADDRESS = "198.51.100.20";
     private static final Pattern TOKEN_QUERY_PARAM_PATTERN = Pattern.compile("token=([^&\\s\"<]+)");
     private static final long TOTP_PERIOD_SECONDS = 30;
     private static final int FAILED_ATTEMPTS_BEFORE_LOCKOUT = 5;
@@ -92,8 +95,10 @@ class AuthHardeningFlowIntegrationTest {
         @Bean
         TwoFactorService twoFactorService(UserRepository userRepository,
                                            TwoFactorBackupCodeRepository backupCodeRepository,
-                                           PasswordEncoder passwordEncoder) {
-            return new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder);
+                                           PasswordEncoder passwordEncoder,
+                                           LoginAttemptService loginAttemptService) {
+            return new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder, loginAttemptService,
+                    new TotpSecretCipher("", "integration-test-jwt-secret-integration-test-jwt-secret"));
         }
 
         @Bean
@@ -108,16 +113,22 @@ class AuthHardeningFlowIntegrationTest {
                                  PasswordEncoder passwordEncoder, JwtUtil jwtUtil,
                                  AuthenticationManager authenticationManager,
                                  EmailService emailService, TwoFactorService twoFactorService,
-                                 LoginAttemptService loginAttemptService) {
+                                 LoginAttemptService loginAttemptService, ApplicationEventPublisher eventPublisher) {
             return new AuthService(userRepository, refreshTokenRepository, emailVerificationTokenRepository,
                     passwordResetTokenRepository, passwordEncoder, jwtUtil, authenticationManager,
-                    emailService, twoFactorService, loginAttemptService);
+                    emailService, twoFactorService, loginAttemptService, eventPublisher);
+        }
+
+        @Bean
+        org.dariusturcu.backend.service.RegistrationGate registrationGate() {
+            return new org.dariusturcu.backend.service.RegistrationGate(false);
         }
 
         @Bean
         AuthController authController(AuthService authService, TwoFactorService twoFactorService,
+                                       org.dariusturcu.backend.service.RegistrationGate registrationGate,
                                        CookieUtil cookieUtil, JwtUtil jwtUtil) {
-            return new AuthController(authService, twoFactorService, cookieUtil, jwtUtil);
+            return new AuthController(authService, twoFactorService, registrationGate, cookieUtil, jwtUtil);
         }
 
         @Bean
@@ -440,6 +451,28 @@ class AuthHardeningFlowIntegrationTest {
     }
 
     @Test
+    void failuresFromOneAddressLeaveSignInFromAnotherAddressOpen() throws Exception {
+        registerVerifyAndLogIn("address-lockout");
+        String email = lastRegisteredEmail;
+
+        for (int attempt = 0; attempt < FAILED_ATTEMPTS_BEFORE_LOCKOUT; attempt++) {
+            mockMvc.perform(post("/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(loginRequestBody(email, "wrong-password")))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(post("/auth/login")
+                        .with(request -> {
+                            request.setRemoteAddr(SECOND_CLIENT_ADDRESS);
+                            return request;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginRequestBody(email, "password123")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void repeatedWrongTwoFactorCodesLockTheAccount() throws Exception {
         Cookie accessTokenCookie = registerVerifyAndLogIn("code-lockout");
         String secret = enableTwoFactor(accessTokenCookie);
@@ -456,5 +489,54 @@ class AuthHardeningFlowIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(verifyRequestBody(pendingToken, nextStepCode(secret))))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void repeatedWrongDisableAttemptsLockFurtherAttemptsEvenWithTheRightPassword() throws Exception {
+        Cookie accessTokenCookie = registerVerifyAndLogIn("disable-lockout");
+        enableTwoFactor(accessTokenCookie);
+
+        for (int attempt = 0; attempt < FAILED_ATTEMPTS_BEFORE_LOCKOUT; attempt++) {
+            mockMvc.perform(post("/auth/2fa/disable")
+                            .cookie(accessTokenCookie)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(disableRequestBody("wrong-password", WRONG_TWO_FACTOR_CODE)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        mockMvc.perform(post("/auth/2fa/disable")
+                        .cookie(accessTokenCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(disableRequestBody("password123", null)))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void repeatedWrongConfirmAttemptsLockFurtherAttemptsEvenWithTheRightCode() throws Exception {
+        Cookie accessTokenCookie = registerVerifyAndLogIn("confirm-lockout");
+        MvcResult setupResult = mockMvc.perform(post("/auth/2fa/setup").cookie(accessTokenCookie))
+                .andExpect(status().isOk())
+                .andReturn();
+        String secret = JsonPath.read(setupResult.getResponse().getContentAsString(), "$.secret");
+
+        for (int attempt = 0; attempt < FAILED_ATTEMPTS_BEFORE_LOCKOUT; attempt++) {
+            mockMvc.perform(post("/auth/2fa/confirm")
+                            .cookie(accessTokenCookie)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"code\":\"%s\"}".formatted(WRONG_TWO_FACTOR_CODE)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        mockMvc.perform(post("/auth/2fa/confirm")
+                        .cookie(accessTokenCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"%s\"}".formatted(currentStepCode(secret))))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    private String disableRequestBody(String currentPassword, String code) {
+        String passwordField = currentPassword == null ? "null" : "\"%s\"".formatted(currentPassword);
+        String codeField = code == null ? "null" : "\"%s\"".formatted(code);
+        return "{\"currentPassword\":%s,\"code\":%s}".formatted(passwordField, codeField);
     }
 }

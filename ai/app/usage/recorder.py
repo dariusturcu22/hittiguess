@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
-from app.dedup.database import get_connection
+from app.dedup.database import core_db_client
 
 logger = logging.getLogger(__name__)
 
@@ -88,8 +88,7 @@ def embedding_tokens(response: object) -> int:
 
 
 def persist_usage(increment: UsageIncrement) -> None:
-    connection = get_connection()
-    try:
+    with core_db_client.connection() as connection:
         connection.run(
             UPSERT_USAGE_SQL,
             usage_date=increment.usage_date,
@@ -100,8 +99,6 @@ def persist_usage(increment: UsageIncrement) -> None:
             input_tokens=increment.input_tokens,
             output_tokens=increment.output_tokens,
         )
-    finally:
-        connection.close()
 
 
 def _log_unrecorded_usage(provider: str, operation: str, recording_error: Exception) -> None:

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -136,8 +136,14 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Make Sam group admin" }));
     fireEvent.click(await screen.findByRole("button", { name: "Transfer admin" }));
-    await waitFor(() => expect(toastMocks.error).toHaveBeenCalledWith("Only the group admin can do that"));
+    const dialog = within(screen.getByRole("alertdialog"));
+    expect(dialog.getByRole("alert")).toHaveTextContent("Only the group admin can do that");
+    expect(toastMocks.error).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Transfer admin" })).toBeVisible();
+
+    fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make Sam group admin" }));
+    expect(within(screen.getByRole("alertdialog")).queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("hides transfer controls from non-admin members", async () => {

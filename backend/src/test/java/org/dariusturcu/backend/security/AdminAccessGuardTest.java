@@ -1,6 +1,7 @@
 package org.dariusturcu.backend.security;
 
 import org.dariusturcu.backend.exception.AdminAccessRequiredException;
+import org.dariusturcu.backend.exception.AdminTwoFactorRequiredException;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.junit.jupiter.api.AfterEach;
@@ -30,9 +31,18 @@ class AdminAccessGuardTest {
     }
 
     @Test
-    void requireAdminPassesForAnAdminUser() {
-        authenticateAs(userWithRole(Role.ADMIN));
+    void requireAdminPassesForAnAdminUserWithTwoFactor() {
+        User admin = userWithRole(Role.ADMIN);
+        admin.setTwoFactorEnabled(true);
+        authenticateAs(admin);
         assertThatCode(adminAccessGuard::requireAdmin).doesNotThrowAnyException();
+    }
+
+    @Test
+    void requireAdminRejectsAnAdminUserWithoutTwoFactor() {
+        authenticateAs(userWithRole(Role.ADMIN));
+        assertThatThrownBy(adminAccessGuard::requireAdmin)
+                .isInstanceOf(AdminTwoFactorRequiredException.class);
     }
 
     @Test

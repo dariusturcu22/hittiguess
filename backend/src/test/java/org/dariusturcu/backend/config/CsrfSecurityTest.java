@@ -72,6 +72,7 @@ class CsrfSecurityTest {
 
         @PostMapping({
                 "/api/probe",
+                "/api/metadata/song",
                 "/api/playlists",
                 "/api/groups",
                 "/api/admin/users/1/role"
@@ -128,7 +129,7 @@ class CsrfSecurityTest {
             return new JwtAuthenticationFilter(
                     mock(org.dariusturcu.backend.security.util.JwtUtil.class),
                     new CookieUtil(),
-                    mock(UserDetailsService.class));
+                    mock(org.dariusturcu.backend.security.CustomUserDetailsService.class));
         }
 
         @Bean
@@ -223,6 +224,12 @@ class CsrfSecurityTest {
     void publicGetNeedsNoCsrfToken() throws Exception {
         mockMvc.perform(get("/api/enums/probe"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void theMetadataLookupWithoutTokenIsRejectedAsCsrf() throws Exception {
+        mockMvc.perform(post("/api/metadata/song"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

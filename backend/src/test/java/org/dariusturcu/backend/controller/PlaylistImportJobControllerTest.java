@@ -5,7 +5,7 @@ import org.dariusturcu.backend.model.playlist.PlaylistImportJobItemDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistImportJobItemStatus;
 import org.dariusturcu.backend.model.playlist.PlaylistImportJobStatus;
 import org.dariusturcu.backend.model.playlist.StartPlaylistImportRequest;
-import org.dariusturcu.backend.service.PlaylistImportJobService;
+import org.dariusturcu.backend.service.SongImportIntake;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -26,15 +26,15 @@ import static org.mockito.Mockito.when;
 class PlaylistImportJobControllerTest {
 
     @Mock
-    private PlaylistImportJobService playlistImportJobService;
+    private SongImportIntake songImportIntake;
 
     private PlaylistImportJobController controller() {
-        return new PlaylistImportJobController(playlistImportJobService);
+        return new PlaylistImportJobController(songImportIntake);
     }
 
     @Test
     void startImportReturnsAcceptedWithTheJobId() {
-        when(playlistImportJobService.startImport(eq(7L), any(StartPlaylistImportRequest.class)))
+        when(songImportIntake.startImport(eq(7L), any(StartPlaylistImportRequest.class)))
                 .thenReturn("job-1");
 
         ResponseEntity<Map<String, String>> response = controller().startImport(
@@ -50,7 +50,7 @@ class PlaylistImportJobControllerTest {
                 "job-1", 7L, PlaylistImportJobStatus.RUNNING, null, null,
                 List.of(new PlaylistImportJobItemDTO(
                         "video-1", PlaylistImportJobItemStatus.PENDING, null, null, null, null, null, null, null)));
-        when(playlistImportJobService.findActiveImport(7L)).thenReturn(Optional.of(job));
+        when(songImportIntake.findActiveImport(7L)).thenReturn(Optional.of(job));
 
         ResponseEntity<PlaylistImportJobDTO> response = controller().activeImport(7L);
 
@@ -60,7 +60,7 @@ class PlaylistImportJobControllerTest {
 
     @Test
     void activeImportReturnsNoContentWithoutARunningJob() {
-        when(playlistImportJobService.findActiveImport(7L)).thenReturn(Optional.empty());
+        when(songImportIntake.findActiveImport(7L)).thenReturn(Optional.empty());
 
         ResponseEntity<PlaylistImportJobDTO> response = controller().activeImport(7L);
 

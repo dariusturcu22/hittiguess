@@ -4,6 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { LlmSpendStatusDTO } from './llmSpendStatusDTO';
 import type { ProviderUsageDTO } from './providerUsageDTO';
 import type { YoutubeQuotaUsageDTO } from './youtubeQuotaUsageDTO';
 
@@ -14,4 +15,5 @@ export interface AdminUsageDTO {
   estimatedCostTodayUsd?: number;
   estimatedCostMonthUsd?: number;
   pricesVerifiedOn?: string;
+  llmSpend?: LlmSpendStatusDTO;
 }

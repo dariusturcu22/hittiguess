@@ -9,7 +9,7 @@ import {
 } from "@/hooks/generated/admin-song-pipeline/admin-song-pipeline";
 import type { ProposalBatchResultDTO } from "@/hooks/models/proposalBatchResultDTO";
 
-import { ConfirmAction, useAdminMutationFeedback } from "../backfill-queue/pipeline-ui";
+import { ConfirmAction } from "../backfill-queue/pipeline-ui";
 import { isAdminQueryKey } from "../live-admin-data";
 
 export function proposalBatchSummary(
@@ -39,7 +39,6 @@ export function ProposalBulkActions({
   onDone: () => void;
 }) {
   const queryClient = useQueryClient();
-  const { onError } = useAdminMutationFeedback();
   const count = selectedSongIds.length;
 
   async function refreshAndReport(verb: "Accepted" | "Dismissed", result: ProposalBatchResultDTO) {
@@ -52,10 +51,10 @@ export function ProposalBulkActions({
   }
 
   const accept = useAcceptProposals({
-    mutation: { onSuccess: (result) => refreshAndReport("Accepted", result), onError },
+    mutation: { onSuccess: (result) => refreshAndReport("Accepted", result) },
   });
   const dismiss = useDismissProposals({
-    mutation: { onSuccess: (result) => refreshAndReport("Dismissed", result), onError },
+    mutation: { onSuccess: (result) => refreshAndReport("Dismissed", result) },
   });
   const pending = accept.isPending || dismiss.isPending;
   const idleWithoutSelection = pending || count === 0;

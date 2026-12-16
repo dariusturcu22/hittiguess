@@ -4,7 +4,7 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// Per-session STOMP destinations; subscribing to the round topic registers presence in SessionPresenceRegistry.
+// Per-session STOMP destinations; subscribing to the round topic registers presence in PresenceRegistry.
 public final class SessionDestinations {
 
     private static final String SESSION_TOPIC_PREFIX = "/topic/sessions/";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -10,7 +10,7 @@ import {
   getGetPlaylistQueryKey,
   useCreateSong,
 } from "@/hooks/generated/playlist-management/playlist-management";
-import { getSongMetadata } from "@/hooks/generated/song-metadata/song-metadata";
+import { lookUpSongMetadata } from "@/hooks/generated/song-metadata/song-metadata";
 import { CreateSongRequest, CreateSongRequestCountry } from "@/hooks/models";
 import { SongSearchStep } from "./SongSearchStep";
 import { NewSongLinkStep } from "./NewSongLinkStep";
@@ -32,15 +32,6 @@ function formatArtistCredit(mainArtists?: string[], featuredArtists?: string[]):
   return featured ? `${main} (feat. ${featured})` : main;
 }
 
-const REVIEW_PREVIEW_DETAILS: PendingSongDetails = {
-  title: "Dreams",
-  artist: "Fleetwood Mac",
-  releaseYear: "1977",
-  color: "#89b4fa",
-  country: CreateSongRequestCountry.NONE,
-  isHighConfidence: false,
-};
-
 interface AddSongFormProps {
   playlistId: number;
   backPath: string;
@@ -48,21 +39,15 @@ interface AddSongFormProps {
 
 export function AddSongForm({ playlistId, backPath }: AddSongFormProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const previewState = searchParams.get("preview");
 
-  const [mode, setMode] = useState<Mode>(
-    previewState === "link" ? "new-link" : previewState === "review" ? "new-review" : "search",
-  );
+  const [mode, setMode] = useState<Mode>("search");
   const { queue, toggleQueued, clearQueue } = useAddSongQueue(playlistId);
   const [isSubmittingQueue, setIsSubmittingQueue] = useState(false);
 
   const [pendingYoutubeId, setPendingYoutubeId] = useState("");
   const [pendingDetails, setPendingDetails] =
-    useState<PendingSongDetails | null>(
-      previewState === "review" ? REVIEW_PREVIEW_DETAILS : null,
-    );
+    useState<PendingSongDetails | null>(null);
   const [isFetchingMetadata, setIsFetchingMetadata] = useState(false);
   const [metadataFetchError, setMetadataFetchError] = useState("");
 
@@ -119,7 +104,7 @@ export function AddSongForm({ playlistId, backPath }: AddSongFormProps) {
     setMetadataFetchError("");
 
     try {
-      const response = await getSongMetadata({
+      const response = await lookUpSongMetadata({
         youtubeUrl: `youtube.com/watch?v=${youtubeId}`,
       });
 
