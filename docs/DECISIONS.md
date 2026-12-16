@@ -2094,6 +2094,12 @@ Decision: the songs in the development database do not enter production. Product
 
 Why: the development database stays out of production and the production catalog contains only songs verified for launch.
 
+## 2026-12-17 | Core accepts up to 100 preferred languages per request
+
+Decision: the core Tomcat connector accepts up to 100 entries in `Accept-Language`, set in `TomcatConnectorConfig`.
+
+Why: Tomcat fails the whole request with a 500 above its default of 10, and some browsers list more languages than that.
+
 ## 2026-12-16 | A drop places the card and Lock in locks it
 
 Decision: the game screen mockups keep a Lock in button. A drop only places the card. The player can drag it or move it with the keyboard until Lock in is pressed. A placed card looks movable and a locked card does not.
