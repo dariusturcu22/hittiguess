@@ -1,6 +1,8 @@
 package org.dariusturcu.backend.observability.logging;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -62,6 +64,60 @@ class LogRedactorTest {
 
         assertThat(redacted).doesNotContain("2001:0db8:85a3:0000:0000:8a2e:0370:7334");
         assertThat(redacted).contains(LogRedactor.REDACTED);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "fe80::1",
+            "::1",
+            "2001:db8::",
+            "::ffff:192.0.2.1",
+            "2001:db8:85a3::8a2e:370:7334",
+            "fe80::1%eth0"
+    })
+    void masksACompressedOrMappedIpv6AddressWhole(String address) {
+        String redacted = LogRedactor.redact("peer " + address + " connected");
+
+        assertThat(redacted).isEqualTo("peer " + LogRedactor.REDACTED + " connected");
+    }
+
+    @Test
+    void masksAnIpv6AddressBesideOtherPunctuation() {
+        String redacted = LogRedactor.redact("[2001:db8::1]:8080 client=2001:db8::2: refused from 2001:db8::3.");
+
+        assertThat(redacted).isEqualTo("[" + LogRedactor.REDACTED + "]:8080 client="
+                + LogRedactor.REDACTED + ": refused from " + LogRedactor.REDACTED + ".");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "scheduled at 17:15:10 UTC",
+            "started 2026-12-16T17:15:10.123Z",
+            "called ArrayList::add on the list",
+            "ratio 16:9:1 kept",
+            "value :: is empty"
+    })
+    void keepsTimesAndOtherColonSeparatedText(String message) {
+        assertThat(LogRedactor.redact(message)).isEqualTo(message);
+    }
+
+    @Test
+    void masksAUuidTokenInALinkFragmentOrQuery() {
+        String resetToken = "a1b2c3d4-e5f6-7890-ab12-cd34ef567890";
+
+        String redacted = LogRedactor.redact("open https://example.test/reset-password#token=" + resetToken
+                + " or /verify-email?token=" + resetToken + "&lang=en");
+
+        assertThat(redacted).doesNotContain(resetToken);
+        assertThat(redacted).isEqualTo("open https://example.test/reset-password#token=" + LogRedactor.REDACTED
+                + " or /verify-email?token=" + LogRedactor.REDACTED + "&lang=en");
+    }
+
+    @Test
+    void keepsABareUuidSuchAsARequestId() {
+        String message = "request a1b2c3d4-e5f6-7890-ab12-cd34ef567890 finished";
+
+        assertThat(LogRedactor.redact(message)).isEqualTo(message);
     }
 
     @Test

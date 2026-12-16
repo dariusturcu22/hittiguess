@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AdminLayout from "./layout";
 
-let currentUserResponse: { data?: { role?: string }; isLoading: boolean } = { isLoading: false };
+let currentUserResponse: { data?: { role?: string; twoFactorEnabled?: boolean }; isLoading: boolean } = { isLoading: false };
 
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
   useGetCurrentUser: () => currentUserResponse,
@@ -44,8 +44,17 @@ describe("AdminLayout", () => {
     expect(screen.getByRole("heading", { name: "Admins only" })).toBeInTheDocument();
   });
 
+  it("asks an admin without two-factor to turn it on", () => {
+    currentUserResponse = { data: { role: "ADMIN", twoFactorEnabled: false }, isLoading: false };
+    renderLayout();
+
+    expect(screen.getByRole("heading", { name: "Turn on two-factor" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Set it up in settings" })).toHaveAttribute("href", "/settings");
+    expect(screen.queryByText("Admin page content")).not.toBeInTheDocument();
+  });
+
   it("renders the page for an admin account", () => {
-    currentUserResponse = { data: { role: "ADMIN" }, isLoading: false };
+    currentUserResponse = { data: { role: "ADMIN", twoFactorEnabled: true }, isLoading: false };
     renderLayout();
 
     expect(screen.getByText("Admin page content")).toBeInTheDocument();

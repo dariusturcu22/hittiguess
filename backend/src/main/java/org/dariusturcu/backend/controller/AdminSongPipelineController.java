@@ -34,64 +34,72 @@ public class AdminSongPipelineController {
     @Operation(summary = "Queue low-priority recheck runs for songs, skipping those in active games")
     public PipelineControlResultDTO recheckSongs(@Valid @RequestBody RecheckSongsRequest request) {
         access.requireAdmin();
+        PipelineControlResultDTO result = songs.recheck(request);
         auditService.record(AdminAuditAction.SONG_RECHECK);
-        return songs.recheck(request);
+        return result;
     }
 
     @PostMapping("/{id}/rerun")
     @Operation(summary = "Run the pipeline again for a catalog song")
     public PipelineRunDTO rerunSongPipeline(@PathVariable long id) {
         access.requireAdmin();
+        PipelineRunDTO result = songs.rerun(id);
         auditService.record(AdminAuditAction.SONG_RERUN, SONG_TARGET_TYPE, String.valueOf(id));
-        return songs.rerun(id);
+        return result;
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Set the release year or verification status of a catalog song")
     public PipelineControlResultDTO updateCatalogSong(@PathVariable long id, @Valid @RequestBody UpdateCatalogSongRequest request) {
         access.requireAdmin();
+        PipelineControlResultDTO result = songs.update(id, request);
         auditService.record(AdminAuditAction.SONG_UPDATE, SONG_TARGET_TYPE, String.valueOf(id));
-        return songs.update(id, request);
+        return result;
     }
 
     @PostMapping("/proposals/accept")
     @Operation(summary = "Accept the proposed release years of several songs, skipping songs without a proposal or in active games")
     public ProposalBatchResultDTO acceptProposals(@Valid @RequestBody ProposalBatchRequest request) {
         access.requireAdmin();
+        ProposalBatchResultDTO result = songs.acceptProposals(request);
         auditService.record(AdminAuditAction.PROPOSALS_ACCEPT);
-        return songs.acceptProposals(request);
+        return result;
     }
 
     @PostMapping("/proposals/dismiss")
     @Operation(summary = "Dismiss the proposed release years of several songs without changing their years")
     public ProposalBatchResultDTO dismissProposals(@Valid @RequestBody ProposalBatchRequest request) {
         access.requireAdmin();
+        ProposalBatchResultDTO result = songs.dismissProposals(request);
         auditService.record(AdminAuditAction.PROPOSALS_DISMISS);
-        return songs.dismissProposals(request);
+        return result;
     }
 
     @DeleteMapping("/{id}/proposal")
     @Operation(summary = "Dismiss the proposed release year for a catalog song")
     public PipelineControlResultDTO dismissProposal(@PathVariable long id) {
         access.requireAdmin();
+        PipelineControlResultDTO result = songs.dismissProposal(id);
         auditService.record(AdminAuditAction.SONG_PROPOSAL_DELETE, SONG_TARGET_TYPE, String.valueOf(id));
-        return songs.dismissProposal(id);
+        return result;
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a catalog song and its links, refused while an active game uses it")
     public PipelineControlResultDTO deleteCatalogSong(@PathVariable long id) {
         access.requireAdmin();
+        PipelineControlResultDTO result = songs.delete(id);
         auditService.record(AdminAuditAction.SONG_DELETE, SONG_TARGET_TYPE, String.valueOf(id));
-        return songs.delete(id);
+        return result;
     }
 
     @PostMapping("/{keepId}/merge/{dropId}")
     @Operation(summary = "Merge a duplicate catalog song into another song")
     public PipelineControlResultDTO mergeSongs(@PathVariable long keepId, @PathVariable long dropId) {
         access.requireAdmin();
+        PipelineControlResultDTO result = songs.merge(keepId, dropId);
         auditService.record(AdminAuditAction.SONG_MERGE, SONG_TARGET_TYPE, String.valueOf(keepId),
                 "merged " + dropId + " into " + keepId);
-        return songs.merge(keepId, dropId);
+        return result;
     }
 }

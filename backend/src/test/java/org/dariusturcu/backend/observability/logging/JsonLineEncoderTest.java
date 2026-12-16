@@ -77,8 +77,8 @@ class JsonLineEncoderTest {
 
     @Test
     void masksAPasswordResetTokenInTheMessage() {
-        String resetToken = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJyZXNldCJ9.c2lnbmF0dXJlLXZhbHVl";
-        String line = encode("Password reset requested with token " + resetToken);
+        String resetToken = "a1b2c3d4-e5f6-7890-ab12-cd34ef567890";
+        String line = encode("Password reset link /reset-password#token=" + resetToken);
 
         assertThat(line).doesNotContain(resetToken);
         assertThat(line).contains(LogRedactor.REDACTED);

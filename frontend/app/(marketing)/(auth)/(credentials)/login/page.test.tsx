@@ -178,6 +178,22 @@ describe("LoginPage", () => {
     });
   });
 
+  it("preserves returnTo when Google 2FA handoff triggers before returnTo resolves", async () => {
+    window.history.replaceState(null, "", "/login#twoFactorPendingToken=fragment-pending-token");
+    const renderResult = render(<LoginPage />);
+
+    expect(await screen.findByRole("heading", { name: "Two-factor authentication" })).toBeVisible();
+
+    loginSearchParams = new URLSearchParams("returnTo=/playlists/join/code123");
+    renderResult.rerender(<LoginPage />);
+
+    fireEvent.change(screen.getByLabelText("Authentication or backup code"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify and log in" }));
+    act(() => verifyTwoFactorCallbacks.onSuccess?.({ id: 1, username: "alex" }));
+
+    expect(loginPush).toHaveBeenCalledWith("/playlists/join/code123");
+  });
+
   it("returns to credentials form when clicking Back to login", async () => {
     render(<LoginPage />);
     act(() => loginMutationCallbacks.onSuccess?.({ twoFactorRequired: true, pendingToken: "pending-jwt-token" }));
