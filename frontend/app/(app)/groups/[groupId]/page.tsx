@@ -40,6 +40,7 @@ import { writeSnapshot } from "@/lib/query-snapshot";
 import { playlistColorHex, playlistTitleColor } from "@/lib/playlist-colors";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
 import { AudioShareWarning, useBrowserCanShareAudio } from "@/components/audio-share-warning";
+import { PhoneRemoteNotice } from "@/components/phone-remote-notice";
 import { GameStage } from "@/components/gameplay/game-stage";
 import { AudioCheckRoute } from "@/components/audio-check/audio-check-route";
 import { AUDIO_CHECK_GROUP_STATUS } from "@/lib/audio-check";
@@ -968,6 +969,7 @@ function GroupLobbyScreen({ params }: PageProps) {
           Could not start the game: {startSessionError}
         </p>
       ) : null}
+      <div className="mb-3 shrink-0"><PhoneRemoteNotice /></div>
       <div className="mb-3 shrink-0"><AudioShareWarning canShareAudio={browserCanShareAudio} isDj={false} djCanShareAudio={undefined} /></div>
       <footer className="flex shrink-0 items-center gap-[14px]">
         {!isCurrentUserLoading && isCurrentUserAdmin ? (
