@@ -1061,15 +1061,29 @@ public class GameSessionService {
     }
 
     private Long popNextSongId(GameSession session) {
-        List<Long> songQueue = session.getSongQueue();
-        if (songQueue.isEmpty()) {
+        Integer queuePosition = session.getNextQueuePosition();
+        Optional<Long> nextSongId = peekNextSongId(session);
+        if (nextSongId.isEmpty()) {
             throw new ConflictException("No songs left in the group's playlists to continue the session");
         }
-        return songQueue.remove(0);
+        if (queuePosition == null) {
+            session.getSongQueue().removeFirst();
+        } else {
+            session.setNextQueuePosition(queuePosition + 1);
+        }
+        return nextSongId.get();
+    }
+
+    private Optional<Long> peekNextSongId(GameSession session) {
+        Integer queuePosition = session.getNextQueuePosition();
+        if (queuePosition == null) {
+            return session.getSongQueue().stream().findFirst();
+        }
+        return gameSessionRepository.findQueuedSongId(session.getId(), queuePosition);
     }
 
     private void advanceRound(GameSession session, Round finishedRound) {
-        if (session.getSongQueue().isEmpty()) {
+        if (peekNextSongId(session).isEmpty()) {
             completeSession(session.getId());
             return;
         }

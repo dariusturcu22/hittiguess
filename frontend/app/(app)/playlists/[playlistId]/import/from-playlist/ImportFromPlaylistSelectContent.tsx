@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ListMusic, LoaderCircle, Search } from "lucide-react";
 
 import { useGetUserPlaylists } from "@/hooks/generated/user-management/user-management";
-import { useGetPublicPlaylists } from "@/hooks/generated/playlist-management/playlist-management";
+import { usePublicPlaylists } from "@/hooks/use-public-playlists";
 import { playlistTitleColor } from "@/lib/playlist-colors";
 import { pluralize } from "@/lib/pluralize";
 
@@ -26,41 +26,44 @@ export function ImportFromPlaylistSelectContent({
   const router = useRouter();
 
   const { data: ownPlaylists, isLoading: isLoadingOwn, isError: hasOwnError, refetch: refetchOwn } = useGetUserPlaylists();
-  const { data: publicPlaylists, isLoading: isLoadingPublic, isError: hasPublicError, refetch: refetchPublic } = useGetPublicPlaylists();
-
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedId, setSelectedId] = React.useState<number | null>(null);
+  const {
+    data: publicPages,
+    isLoading: isLoadingPublic,
+    isError: hasPublicError,
+    refetch: refetchPublic,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = usePublicPlaylists(searchTerm);
 
-  const candidates: SourceCandidate[] = [
-    ...(ownPlaylists ?? [])
-      .filter((playlist) => playlist.id !== destinationPlaylistId)
-      .map((playlist) => ({
-        id: playlist.id,
-        name: playlist.name,
-        songCount: playlist.songCount,
-        color: playlistTitleColor(playlist.color),
-        provenance: playlist.ownedByCurrentUser ? "owned by you" : "joined",
-      })),
-    ...(publicPlaylists ?? []).map((playlist) => ({
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+  // Own playlists arrive whole and filter here; public ones are searched by the server.
+  const ownCandidates: SourceCandidate[] = (ownPlaylists ?? [])
+    .filter((playlist) => playlist.id !== destinationPlaylistId)
+    .map((playlist) => ({
+      id: playlist.id,
+      name: playlist.name,
+      songCount: playlist.songCount,
+      color: playlistTitleColor(playlist.color),
+      provenance: playlist.ownedByCurrentUser ? "owned by you" : "joined",
+    }))
+    .filter((candidate) =>
+      `${candidate.name} ${candidate.provenance}`.toLowerCase().includes(normalizedSearch),
+    );
+  const publicCandidates: SourceCandidate[] = (publicPages?.pages ?? [])
+    .flatMap((page) => page.items)
+    .map((playlist) => ({
       id: playlist.id,
       name: playlist.name,
       songCount: playlist.songCount,
       color: playlistTitleColor(playlist.color),
       provenance: `public, by ${playlist.owner?.username ?? "unknown"}`,
-    })),
-  ];
-
-  const normalizedSearch = searchTerm.trim().toLowerCase();
+    }));
+  const visibleCandidates = [...ownCandidates, ...publicCandidates];
   const isLoading = isLoadingOwn || isLoadingPublic;
-  const hasError = hasOwnError || hasPublicError;
-  const visibleCandidates = candidates.filter((candidate) => {
-    if (normalizedSearch.length === 0) {
-      return true;
-    }
-    return `${candidate.name} ${candidate.provenance}`
-      .toLowerCase()
-      .includes(normalizedSearch);
-  });
+  const hasError = hasOwnError || (hasPublicError && !publicPages);
 
   function handleContinue() {
     if (selectedId == null) {
@@ -169,6 +172,16 @@ export function ImportFromPlaylistSelectContent({
                 );
               })
             )}
+            {!isLoading && !hasError && hasNextPage ? (
+              <button
+                type="button"
+                onClick={() => void fetchNextPage()}
+                disabled={isFetchingNextPage}
+                className="w-full py-3 font-display text-[11px] text-primary cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isFetchingNextPage ? "Loading..." : "Load more public playlists"}
+              </button>
+            ) : null}
           </div>
         </div>
 

@@ -49,6 +49,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class GroupService {
 
+    private static final String NOT_A_MEMBER_MESSAGE = "You are not a member of this group";
     private static final Duration PRE_SESSION_WINDOW = Duration.ofMinutes(30);
     private static final Duration BETWEEN_SESSION_WINDOW = Duration.ofMinutes(30);
     private static final Duration VOICE_DISCONNECT_GRACE = Duration.ofMinutes(2);
@@ -235,6 +236,17 @@ public class GroupService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Invite code {" + inviteCode + "} not found"));
         return groupMapper.toInvitePreviewDTO(group);
+    }
+
+    // Checks membership with two existence queries, for callers that need no group data.
+    @Transactional(readOnly = true)
+    public void requireCurrentUserMembership(Long groupId) {
+        if (!groupRepository.existsById(groupId)) {
+            throw new ResourceNotFoundException(ResourceType.GROUP, groupId);
+        }
+        if (!memberRepository.existsByGroupIdAndUserId(groupId, SecurityUtils.getCurrentUserId())) {
+            throw new AccessDeniedException(NOT_A_MEMBER_MESSAGE);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -692,7 +704,7 @@ public class GroupService {
         return group.getMembers().stream()
                 .filter(member -> member.getUser().getId().equals(userId))
                 .findFirst()
-                .orElseThrow(() -> new AccessDeniedException("You are not a member of this group"));
+                .orElseThrow(() -> new AccessDeniedException(NOT_A_MEMBER_MESSAGE));
     }
 
     private Member requireAdmin(Group group, User user) {

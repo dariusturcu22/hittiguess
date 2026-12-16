@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import ExplorePlaylistsPage from "./page";
 
 const saveMutate = vi.fn();
+const fetchPublicPlaylists = vi.hoisted(() => vi.fn());
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 let capturedSaveMutationConfig: { onSuccess?: () => void; onError?: () => void } | undefined;
 
@@ -60,7 +61,8 @@ vi.mock("@/components/playlist-cover-mosaic", () => ({
 }));
 
 vi.mock("@/hooks/generated/playlist-management/playlist-management", () => ({
-  useGetPublicPlaylists: () => ({ data: publicPlaylists, isLoading: false, isError: false }),
+  getPublicPlaylists: fetchPublicPlaylists,
+  getGetPublicPlaylistsQueryKey: (params?: object) => ["public-playlists", ...(params ? [params] : [])],
   useSavePlaylist: (config: { mutation?: { onSuccess?: () => void; onError?: () => void } }) => {
     capturedSaveMutationConfig = config?.mutation;
     return { mutate: saveMutate, isPending: false, isSuccess: false };
@@ -81,7 +83,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
 });
 
 function renderPage() {
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <ExplorePlaylistsPage />
@@ -91,6 +93,16 @@ function renderPage() {
 
 describe("ExplorePlaylistsPage filters", () => {
   beforeEach(() => {
+    fetchPublicPlaylists.mockReset();
+    fetchPublicPlaylists.mockImplementation(async ({ filter }: { filter: string }) => {
+      const savedIds = savedPlaylists.map((playlist) => playlist.id);
+      const items = publicPlaylists.filter((playlist) => {
+        if (filter === "SAVED") return savedIds.includes(playlist.id);
+        if (filter === "NOT_SAVED") return !savedIds.includes(playlist.id);
+        return true;
+      });
+      return { items, page: 0, size: 24, totalElements: items.length, hasMore: false };
+    });
     saveMutate.mockReset();
     toastMocks.success.mockReset();
     toastMocks.error.mockReset();
@@ -98,36 +110,80 @@ describe("ExplorePlaylistsPage filters", () => {
   });
 
   function clickTab(name: string) {
-    const matches = screen.getAllByRole("button", { name });
-    fireEvent.click(matches[0]);
+    const [tabButton] = screen.getAllByRole("button", { name });
+    fireEvent.click(tabButton);
   }
 
-  it("partitions saved and unsaved playlists across tabs", () => {
+  it("asks the server for the saved and unsaved tabs", async () => {
     renderPage();
 
-    expect(screen.getByText("Saved mix")).toBeVisible();
+    expect(await screen.findByText("Saved mix")).toBeVisible();
     expect(screen.getByText("Fresh mix")).toBeVisible();
 
     clickTab("Saved");
 
+    await waitFor(() => expect(screen.queryByText("Fresh mix")).toBeNull());
     expect(screen.getByText("Saved mix")).toBeVisible();
-    expect(screen.queryByText("Fresh mix")).toBeNull();
 
     clickTab("Not saved");
 
-    expect(screen.getByText("Fresh mix")).toBeVisible();
-    expect(screen.queryByText("Saved mix")).toBeNull();
+    expect(await screen.findByText("Fresh mix")).toBeVisible();
+    await waitFor(() => expect(screen.queryByText("Saved mix")).toBeNull());
   });
 
-  it("shows an already saved playlist as saved and disabled", () => {
+  it("appends the next page on request", async () => {
+    const [savedMix, freshMix] = publicPlaylists;
+    fetchPublicPlaylists.mockImplementation(async ({ page }: { page: number }) => ({
+      items: page === 0 ? [savedMix] : [freshMix],
+      page,
+      size: 1,
+      totalElements: 2,
+      hasMore: page === 0,
+    }));
     renderPage();
+    expect(await screen.findByText("Saved mix")).toBeVisible();
+    expect(screen.queryByText("Fresh mix")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+
+    expect(await screen.findByText("Fresh mix")).toBeVisible();
+    expect(screen.getByText("Saved mix")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    expect(fetchPublicPlaylists).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, size: 24 }),
+      undefined,
+      expect.anything(),
+    );
+  });
+
+  it("sends the search term to the server", async () => {
+    renderPage();
+    await screen.findByText("Saved mix");
+
+    fireEvent.change(screen.getByPlaceholderText("Search public playlists..."), {
+      target: { value: "  fresh " },
+    });
+
+    await waitFor(() =>
+      expect(fetchPublicPlaylists).toHaveBeenLastCalledWith(
+        expect.objectContaining({ search: "fresh", page: 0 }),
+        undefined,
+        expect.anything(),
+      ),
+    );
+  });
+
+  it("shows an already saved playlist as saved and disabled", async () => {
+    renderPage();
+    await screen.findByText("Saved mix");
 
     const savedButtons = screen.getAllByRole("button", { name: "Saved" });
     expect(savedButtons.some((button) => button.hasAttribute("disabled"))).toBe(true);
   });
 
-  it("links each card to its playlist detail", () => {
+  it("links each card to its playlist detail", async () => {
     renderPage();
+    await screen.findByText("Saved mix");
 
     expect(screen.getByRole("link", { name: "Open Saved mix" })).toHaveAttribute(
       "href",
@@ -135,8 +191,9 @@ describe("ExplorePlaylistsPage filters", () => {
     );
   });
 
-  it("saves an unsaved playlist", () => {
+  it("saves an unsaved playlist", async () => {
     renderPage();
+    await screen.findByText("Fresh mix");
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -145,6 +202,7 @@ describe("ExplorePlaylistsPage filters", () => {
 
   it("toasts on a successful save", async () => {
     renderPage();
+    await screen.findByText("Fresh mix");
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     capturedSaveMutationConfig?.onSuccess?.();
@@ -154,6 +212,7 @@ describe("ExplorePlaylistsPage filters", () => {
 
   it("toasts an error when saving fails", async () => {
     renderPage();
+    await screen.findByText("Fresh mix");
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     capturedSaveMutationConfig?.onError?.();

@@ -62,7 +62,7 @@ async function fixture(page: Page) {
     else if (path === "/api/users/me/saved-playlists") body = [];
     else if (path === "/api/groups/active") { status = 204; body = undefined; }
     else if (path === `/api/groups/${GROUP_ID}` || path.endsWith("/settings")) body = group;
-    else if (path === "/api/playlists/public") body = PUBLIC_PLAYLISTS;
+    else if (path === "/api/playlists/public") body = { items: PUBLIC_PLAYLISTS, page: 0, size: 24, totalElements: PUBLIC_PLAYLISTS.length, hasMore: false };
     else if (path === `/api/playlists/${PLAYLIST_ID}`) body = { ...PRIMARY_PLAYLIST, ownerId: OWNER_USER_ID, inviteCode: "MIDNIGHT", createdAt: "2026-10-09T10:00:00Z", members: PLAYLIST_MEMBERS, songs: SONGS };
     else if (path === `/api/playlists/${PLAYLIST_ID}/members`) body = PLAYLIST_MEMBERS;
     else if (path === "/api/songs/recommended") body = { songs: SONGS, page: 0, size: 20, hasMore: false };

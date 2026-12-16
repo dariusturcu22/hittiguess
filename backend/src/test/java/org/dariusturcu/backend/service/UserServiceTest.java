@@ -108,7 +108,7 @@ class UserServiceTest {
         savedPlaylist.setPlaylist(playlist);
         PublicPlaylistSummaryDTO summary = new PublicPlaylistSummaryDTO(PLAYLIST_ID, "Playlist", "abcdef", 0, null, List.of());
         when(savedPlaylistRepository.findByUserId(USER_ID)).thenReturn(List.of(savedPlaylist));
-        when(playlistMapper.toPublicSummaryDTO(playlist)).thenReturn(summary);
+        when(playlistMapper.toPublicSummaryDTOs(List.of(playlist))).thenReturn(List.of(summary));
 
         List<PublicPlaylistSummaryDTO> result = userService.getSavedPlaylists();
 

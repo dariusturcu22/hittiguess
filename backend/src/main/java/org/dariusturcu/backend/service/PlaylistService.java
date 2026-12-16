@@ -11,6 +11,8 @@ import org.dariusturcu.backend.model.playlist.PlaylistDetailDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistInvitePreviewDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMemberDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistMembership;
+import org.dariusturcu.backend.model.playlist.PublicPlaylistFilter;
+import org.dariusturcu.backend.model.playlist.PublicPlaylistPageDTO;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistSummaryDTO;
 import org.dariusturcu.backend.model.playlist.SavedPlaylist;
 import org.dariusturcu.backend.model.playlist.UpdateMembershipGrantsRequest;
@@ -31,10 +33,14 @@ import org.dariusturcu.backend.repository.SavedPlaylistRepository;
 
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
@@ -47,6 +53,7 @@ import java.util.Set;
 public class PlaylistService {
 
     private static final String MAIN_ARTIST_MATCH_SEPARATOR = " & ";
+    private static final int MAXIMUM_PUBLIC_PLAYLIST_PAGE_SIZE = 100;
 
     private final PlaylistRepository playlistRepository;
     private final SongRepository songRepository;
@@ -300,9 +307,9 @@ public class PlaylistService {
 
         checkSongBelongsToPlaylist(song, playlistId);
 
-        // Unlinks the song from this playlist without deleting the shared Song row.
-        playlist.removeSong(song);
-        playlistRepository.save(playlist);
+        // Unlinks one join row without deleting the shared Song row. Removing through the
+        // collection would rewrite every join row of the playlist.
+        playlistRepository.unlinkSong(playlistId, songId);
     }
 
     @Transactional(readOnly = true)
@@ -404,19 +411,25 @@ public class PlaylistService {
     }
 
     @Transactional(readOnly = true)
-    public List<PublicPlaylistSummaryDTO> getPublicPlaylists() {
-        User currentUser = SecurityUtils.getCurrentUser();
-        return playlistRepository.findByIsPublicTrue().stream()
-                .filter(playlist -> !playlist.isOwnedBy(currentUser) && !isMember(playlist, currentUser))
-                .map(playlistMapper::toPublicSummaryDTO)
-                .toList();
-    }
-
-    private boolean isMember(Playlist playlist, User user) {
-        if (user == null || user.getId() == null || playlist.getId() == null) {
-            return false;
+    public PublicPlaylistPageDTO getPublicPlaylists(int page, int size, String search, PublicPlaylistFilter filter) {
+        if (page < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Playlist page must not be negative");
         }
-        return playlistMembershipRepository.existsByPlaylistIdAndUserId(playlist.getId(), user.getId());
+        if (size < 1 || size > MAXIMUM_PUBLIC_PLAYLIST_PAGE_SIZE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Playlist page size must be between 1 and " + MAXIMUM_PUBLIC_PLAYLIST_PAGE_SIZE);
+        }
+        User currentUser = SecurityUtils.getCurrentUser();
+        String searchPattern = "%" + SongService.escapeLikeWildcards(search.trim()) + "%";
+        Page<Playlist> playlists = playlistRepository.findDiscoverablePlaylists(
+                currentUser.getId(), searchPattern, filter.includesSaved(), filter.includesUnsaved(),
+                PageRequest.of(page, size));
+        return new PublicPlaylistPageDTO(
+                playlistMapper.toPublicSummaryDTOs(playlists.getContent()),
+                page,
+                size,
+                playlists.getTotalElements(),
+                playlists.hasNext());
     }
 
     public PublicPlaylistSummaryDTO savePlaylist(Long playlistId) {

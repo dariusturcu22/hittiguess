@@ -1873,3 +1873,11 @@ Why: a push to `main` reached production without a test run, and a restart drops
 Decision: `refresh_tokens` holds one row per device or browser. Migration `V62` drops the unique constraint on `user_id`, indexes that column, and adds `created_at`. A login adds a row, a refresh rotates only the row it uses, and logout deletes only that row. A rotated token keeps working for `jwt.refresh-reuse-grace-seconds` (default 10) and then returns 401. Each user keeps at most `jwt.max-refresh-tokens-per-user` rows (default 10), oldest removed first. A password reset, a confirmed email change, and account deletion still delete every row of the user.
 
 Why: a single row per user meant a login on one device ended the session on another. Two requests from one device can carry the same token at nearly the same time, and a short window lets both succeed with no stored raw token and no lock. Inside that window the old token can issue one more session, which the cap bounds.
+
+---
+
+## 2026-12-16 | Fixed song queue rows, counted playlist lists, and paged public playlists (A-M8)
+
+Decision: the session song queue is written once and read by `game_sessions.next_queue_position` (`V63`, nullable, no backfill). A session with a null index keeps consuming its queue from the front. Playlist lists read song counts and cover previews with two queries, and a song removal deletes one join row. `GET /api/playlists/public` returns one page and applies the search and the saved filter in the database. Hibernate batches JDBC writes. PDF export counts songs before loading them, loads them only with a render permit, and renders outside a transaction. The voice credential endpoint checks membership without loading the group.
+
+Why: each of these read or rewrote a whole list to use a small part of it. A null index leaves running games on the behaviour of the release that started them, so the migration needs no data change. A release without the column cannot play a game that carries an index without repeating songs, so a deploy or rollback relies on the drain switch. A page of results cannot be searched or filtered in the browser, so both move to the server.

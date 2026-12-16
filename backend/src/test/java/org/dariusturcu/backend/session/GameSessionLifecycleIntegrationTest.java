@@ -128,8 +128,8 @@ class GameSessionLifecycleIntegrationTest {
         }
 
         @Bean
-        PlaylistMapper playlistMapper() {
-            return new PlaylistMapper(null);
+        PlaylistMapper playlistMapper(PlaylistRepository playlistRepository) {
+            return new PlaylistMapper(null, playlistRepository);
         }
 
         @Bean

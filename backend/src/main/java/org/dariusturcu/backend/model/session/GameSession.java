@@ -58,11 +58,17 @@ public class GameSession {
     // Round timers ignore callbacks while set and restart with fresh deadlines when cleared.
     private Instant pausedAt;
 
+    // Written once at session start. Rounds advance nextQueuePosition and leave the rows as they are.
     @ElementCollection
     @CollectionTable(name = "game_session_song_queue", joinColumns = @JoinColumn(name = "session_id"))
     @OrderColumn(name = "queue_position")
     @Column(name = "song_id")
     private List<Long> songQueue = new ArrayList<>();
+
+    // Null marks a session whose queue holds only unplayed songs and is consumed from the front,
+    // as stored by releases without this column.
+    @Column(name = "next_queue_position")
+    private Integer nextQueuePosition = 0;
 
     @OneToMany(mappedBy = "session", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 20)

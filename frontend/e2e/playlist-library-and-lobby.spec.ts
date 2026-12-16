@@ -41,7 +41,7 @@ async function fixture(page: Page, theme: string) {
     else if (path === "/api/groups/active") body = group;
     else if (path === `/api/groups/${GROUP_ID}` || path.endsWith("/settings")) body = group;
     else if (path.endsWith("/session/generate")) body = [{ id: 31, title: "Sample track", artists: ["Sample artist"], releaseYear: 1999 }];
-    else if (path === "/api/playlists/public") body = [{ ...OWNED_PLAYLIST, owner: { id: OWNER_USER_ID, username: "Alex" } }, SAVED_PLAYLIST];
+    else if (path === "/api/playlists/public") body = { items: [{ ...OWNED_PLAYLIST, owner: { id: OWNER_USER_ID, username: "Alex" } }, SAVED_PLAYLIST], page: 0, size: 24, totalElements: 2, hasMore: false };
     else if (path === `/api/playlists/${PLAYLIST_ID}`) body = { ...OWNED_PLAYLIST, ownerId: OWNER_USER_ID, inviteCode: "MIDNIGHT", createdAt: "2026-10-09T10:00:00Z", members: [{ userId: OWNER_USER_ID, username: "Alex", displayName: "Alex", owner: true }, { userId: MEMBER_USER_ID, username: "Sam", displayName: "Sam", owner: false }], songs: [
       { id: 31, title: "Sample track", artists: [{ name: "Sample artist", role: "MAIN" }], releaseYear: 1999, youtubeId: "video-one", verificationStatus: "VERIFIED", durationSeconds: 210 },
       { id: 32, title: "Legacy track", artists: [{ name: "Another artist", role: "MAIN" }], releaseYear: 2001, youtubeId: "video-two", verificationStatus: "UNVERIFIED" },

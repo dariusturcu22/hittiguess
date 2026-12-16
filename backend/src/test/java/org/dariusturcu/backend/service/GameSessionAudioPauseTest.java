@@ -57,6 +57,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -107,6 +108,7 @@ class GameSessionAudioPauseTest {
 
     private SessionMapper sessionMapper;
     private GameSessionService gameSessionService;
+    private GameSession queueOwner;
 
     @BeforeEach
     void setUp() {
@@ -118,7 +120,14 @@ class GameSessionAudioPauseTest {
                 new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build()),
                 eventPublisher, new GameSongList(new Random(1L)), new PlacementPreviewGate());
         ReflectionTestUtils.setField(gameSessionService, "self", gameSessionService);
-        lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
+            queueOwner = invocation.getArgument(0);
+            return queueOwner;
+        });
+        lenient().when(gameSessionRepository.findQueuedSongId(any(), anyInt())).thenAnswer(invocation -> {
+            int queuePosition = invocation.getArgument(1);
+            return queueOwner.getSongQueue().stream().skip(queuePosition).findFirst();
+        });
         lenient().when(playerRepository.save(any(Player.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(roundRepository.save(any(Round.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(betRepository.findPlayerIdsByRoundId(anyLong())).thenReturn(Set.of());
@@ -141,6 +150,7 @@ class GameSessionAudioPauseTest {
         session.setCreatedAt(Instant.now());
         session.setSongQueue(new ArrayList<>(List.of(FIRST_SONG_ID + 1)));
         lenient().when(gameSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(session));
+        queueOwner = session;
         lenient().when(roundRepository.findBySessionOrderByRoundNumberAsc(session)).thenReturn(new ArrayList<>());
         return session;
     }
@@ -568,6 +578,7 @@ class GameSessionAudioPauseTest {
         when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
             GameSession saved = invocation.getArgument(0);
             saved.setId(SESSION_ID);
+            queueOwner = saved;
             long nextPlayerId = 1L;
             for (Player player : saved.getPlayers()) {
                 if (player.getId() == null) {
