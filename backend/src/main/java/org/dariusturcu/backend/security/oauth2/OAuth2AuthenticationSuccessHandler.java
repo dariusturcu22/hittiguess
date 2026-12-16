@@ -83,6 +83,10 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         );
         response.addHeader(
                 HttpHeaders.SET_COOKIE,
+                cookieUtil.deleteLegacyRefreshTokenCookie().toString()
+        );
+        response.addHeader(
+                HttpHeaders.SET_COOKIE,
                 cookieUtil.createSessionHintCookie(
                         jwtUtil.getRefreshExpirationSeconds()
                 ).toString()

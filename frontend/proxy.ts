@@ -38,7 +38,7 @@ export default function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // refresh_token itself is scoped to /auth/refresh on the backend, so this
+  // refresh_token itself is scoped to /auth on the backend, so this
   // route-matching middleware never sees it directly; session_hint mirrors
   // its lifetime at Path=/ purely as a signal the middleware can read. The
   // actual API calls still authenticate off access_token/refresh_token.

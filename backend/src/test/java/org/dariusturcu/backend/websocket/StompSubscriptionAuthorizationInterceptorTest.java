@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -189,5 +190,20 @@ class StompSubscriptionAuthorizationInterceptorTest {
 
         assertThat(interceptor.preSend(connect, channel)).isSameAs(connect);
         assertThat(interceptor.preSend(disconnect, channel)).isSameAs(disconnect);
+    }
+
+    @Test
+    void aBurstOfSubscriptionsIsRefusedPastTheLimitBeforeMembershipIsRead() {
+        when(playerRepository.existsBySessionIdAndUserId(SESSION_ID, USER_ID)).thenReturn(true);
+        Message<byte[]> message = subscribeFrame(SessionDestinations.roundTopic(SESSION_ID));
+        int allowedSubscriptions = StompSubscriptionAuthorizationInterceptor.MAXIMUM_SUBSCRIPTIONS_PER_WINDOW;
+
+        for (int subscription = 0; subscription < allowedSubscriptions; subscription++) {
+            interceptor.preSend(message, channel);
+        }
+
+        assertThatThrownBy(() -> interceptor.preSend(message, channel))
+                .isInstanceOf(MessagingException.class);
+        verify(playerRepository, times(allowedSubscriptions)).existsBySessionIdAndUserId(SESSION_ID, USER_ID);
     }
 }

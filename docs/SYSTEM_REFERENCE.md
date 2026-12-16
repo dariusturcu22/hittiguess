@@ -10,7 +10,7 @@ Core persistence records `durationFetchedAt`. `SongDurationRefreshService` check
 
 YouTube `videos.list` costs 1 quota unit per batch. Refreshing `N` distinct videos every 29 days averages about `N / (50 × 29)` units per day when expiry dates spread evenly, plus partial batches and retries. One million videos cost about 690 units per day, while a large import creates a matching expiry spike. Refresh shares quota with other video lookups. The sweep stops on upstream failures including quota exhaustion, and it does not reserve a daily allowance for new song imports. A refresh budget or higher quota is needed if catalog growth approaches the shared limit.
 
-Every rate-limited request rejected by the core service returns 429 with `ErrorResponse` (`status`, `message`, `timestamp`), never Spring's default `ProblemDetail`. `RateLimitingFilter` keys on the authenticated user when present and on the client address otherwise (using the `/64` prefix for IPv6). It matches decoded, normalized paths with 1-minute buckets: login 10, registration 5, resend-verification 3, password-reset request 3, password-reset confirm 10, verify-email 10, `/auth/2fa/verify` 10, `/auth/2fa/confirm` and `/auth/2fa/disable` 5 in one shared bucket per user, song additions and imports 10, song reports and confirmations 5, avatar upload 5, playlist PDF exports 10 in one shared bucket per user, and all other requests 60. Full rate limits including STOMP appear in [ARCHITECTURE.md](ARCHITECTURE.md) under Security and limits.
+Every rate-limited request rejected by the core service returns 429 with `ErrorResponse` (`status`, `message`, `timestamp`), never Spring's default `ProblemDetail`. `RateLimitingFilter` keys on the authenticated user when present and on the client address otherwise (using the `/64` prefix for IPv6). It matches decoded, normalized paths with 1-minute buckets: login 10, registration 5, resend-verification 3, password-reset request 3, password-reset confirm 10, verify-email 10, `/auth/2fa/verify` 10, `/auth/2fa/confirm` and `/auth/2fa/disable` 5 in one shared bucket per user, song additions and imports 10, song reports and confirmations 5, avatar upload 5, playlist PDF exports 10 in one shared bucket per user, and all other requests 60. Full rate limits including STOMP (game actions and topic subscriptions among them) appear in [ARCHITECTURE.md](ARCHITECTURE.md) under Security and limits.
 
 Request limits: `RequestBodySizeLimitFilter` runs before security and rejects any body over 1 MB (or undeclared length exceeding 1 MB) with 413 and an `ErrorResponse`. Multipart uploads cap under `spring.servlet.multipart` at 512 KB per file and 1 MB per request, also returning 413. Constrained request records use `@Valid`, returning 400 with a field-to-message map on failure. Text field limits: emails 255, passwords 128, tokens 512, codes 32, links 2000, song title and artist 255, playlist name 255, report message and sources 2000. All ID and link lists have maximum sizes. STOMP payloads bypass `@Valid`, so `ChatService` and `GameSessionService` enforce chat length and the 255-character guess limit. Core (`YoutubeLinkParser`) and AI (`app/metadata/sources/util.py`) accept video and playlist links only over `http` or `https` on `youtube.com`, `www.youtube.com`, `m.youtube.com`, `music.youtube.com`, or `youtu.be`, and reject internal or private addresses.
 
@@ -19,13 +19,13 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | Method | Path | Controller |
 |---|---|---|
 | POST | `/auth/register` | `AuthController`, rate-limited |
-| POST | `/auth/login` | `AuthController`, rate-limited; returns a pending token instead of session tokens when `twoFactorEnabled` is true |
+| POST | `/auth/login` | `AuthController`, rate-limited; returns a pending token instead of session tokens when `twoFactorEnabled` is true; repeated wrong passwords lock sign-in for that account and client address |
 | POST | `/auth/refresh` | `AuthController`, rotates only the refresh token it receives; the old token works for a short grace window and then returns 401 |
-| POST | `/auth/logout` | `AuthController`, ends only the session of this device |
-| POST | `/auth/verify-email` | `AuthController` |
+| POST | `/auth/logout` | `AuthController`, deletes only the refresh token of this device, raises the token version, and closes the user's open sockets; other devices renew their access token |
+| POST | `/auth/verify-email` | `AuthController`; the emailed link carries the token as `#token=` |
 | POST | `/auth/resend-verification` | `AuthController`, rate-limited |
 | POST | `/auth/password-reset/request` | `AuthController`, always 200 |
-| POST | `/auth/password-reset/confirm` | `AuthController` |
+| POST | `/auth/password-reset/confirm` | `AuthController`; the emailed link carries the token as `#token=` |
 | POST | `/auth/2fa/setup` | `AuthController`, authenticated |
 | POST | `/auth/2fa/confirm` | `AuthController`, authenticated, rate-limited; a wrong code counts as a failed attempt and a locked account returns 429 |
 | POST | `/auth/2fa/disable` | `AuthController`, authenticated, rate-limited, requires current password or valid code; a wrong attempt counts as a failed attempt and a locked account returns 429 |
@@ -235,8 +235,9 @@ User
   │     imageUrl, which stores an OAuth provider picture URL)
   ├── authProvider, authProviderId
   ├── emailVerified (default false; true on Google OAuth2 signup)
-  ├── totpSecret (nullable, plain column, never returned in DTOs)
+  ├── totpSecret (nullable, encrypted, never returned in DTOs)
   ├── twoFactorEnabled (default false)
+  ├── tokenVersion (default 0; raised to end every access token of the user)
   └── role (USER, TEST, ADMIN)
 
 EmailVerificationToken

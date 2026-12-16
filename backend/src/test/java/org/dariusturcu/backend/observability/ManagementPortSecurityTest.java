@@ -62,7 +62,7 @@ class ManagementPortSecurityTest {
             return new JwtAuthenticationFilter(
                     mock(org.dariusturcu.backend.security.util.JwtUtil.class),
                     new CookieUtil(),
-                    mock(UserDetailsService.class));
+                    mock(org.dariusturcu.backend.security.CustomUserDetailsService.class));
         }
 
         @Bean

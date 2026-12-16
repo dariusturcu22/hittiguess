@@ -1,10 +1,8 @@
 package org.dariusturcu.backend.websocket;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.messaging.simp.user.SimpSession;
-import org.springframework.messaging.simp.user.SimpUser;
-import org.springframework.messaging.simp.user.SimpUserRegistry;
+import org.dariusturcu.backend.security.UserPrincipal;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketHandler;
@@ -22,12 +20,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class UserSocketCloser implements WebSocketHandlerDecoratorFactory {
 
     private final Map<String, WebSocketSession> openSocketsById = new ConcurrentHashMap<>();
-    private final SimpUserRegistry simpUserRegistry;
-
-    public UserSocketCloser(@Lazy SimpUserRegistry simpUserRegistry) {
-        this.simpUserRegistry = simpUserRegistry;
-    }
-
     @Override
     public WebSocketHandler decorate(WebSocketHandler handler) {
         return new WebSocketHandlerDecorator(handler) {
@@ -45,21 +37,23 @@ public class UserSocketCloser implements WebSocketHandlerDecoratorFactory {
         };
     }
 
-    public void closeSocketsOf(String principalName) {
-        SimpUser user = simpUserRegistry.getUser(principalName);
-        if (user == null) {
-            return;
-        }
-        for (SimpSession stompSession : user.getSessions()) {
-            WebSocketSession socket = openSocketsById.get(stompSession.getId());
-            if (socket == null) {
-                continue;
-            }
-            try {
-                socket.close(CloseStatus.POLICY_VIOLATION);
-            } catch (IOException closeFailure) {
-                log.warn("Could not close socket {} of a user whose access was revoked", socket.getId(), closeFailure);
-            }
+    public void closeSocketsOfUser(Long userId) {
+        openSocketsById.values().stream()
+                .filter(socket -> belongsTo(socket, userId))
+                .forEach(this::close);
+    }
+
+    private boolean belongsTo(WebSocketSession socket, Long userId) {
+        return socket.getPrincipal() instanceof Authentication authentication
+                && authentication.getPrincipal() instanceof UserPrincipal userPrincipal
+                && userPrincipal.getUser().getId().equals(userId);
+    }
+
+    private void close(WebSocketSession socket) {
+        try {
+            socket.close(CloseStatus.POLICY_VIOLATION);
+        } catch (IOException closeFailure) {
+            log.warn("Could not close socket {} of a user whose access was revoked", socket.getId(), closeFailure);
         }
     }
 }

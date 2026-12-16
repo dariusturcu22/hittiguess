@@ -17,6 +17,7 @@ import org.dariusturcu.backend.model.auth.TwoFactorSetupResponse;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.TwoFactorBackupCodeRepository;
 import org.dariusturcu.backend.repository.UserRepository;
+import org.dariusturcu.backend.security.util.TotpSecretCipher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,7 @@ public class TwoFactorService {
     private final TwoFactorBackupCodeRepository backupCodeRepository;
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptService loginAttemptService;
+    private final TotpSecretCipher totpSecretCipher;
 
     private final SecretGenerator secretGenerator = new DefaultSecretGenerator();
     private final CodeGenerator codeGenerator = new DefaultCodeGenerator();
@@ -60,7 +62,7 @@ public class TwoFactorService {
             throw new ConflictException("Two-factor authentication is already on. Turn it off before setting it up again.");
         }
         String secret = secretGenerator.generate();
-        user.setTotpSecret(secret);
+        user.setTotpSecret(totpSecretCipher.encrypt(secret));
         user.setTotpLastUsedStep(null);
         userRepository.save(user);
         return new TwoFactorSetupResponse(secret, buildProvisioningUri(user, secret));
@@ -119,7 +121,10 @@ public class TwoFactorService {
 
     // Rejects codes from the last used time step or earlier to prevent replay.
     private boolean verifyAndRecordTotpCode(User user, String code) {
-        OptionalLong matchedStep = matchingTotpStep(user.getTotpSecret(), code);
+        if (user.getTotpSecret() == null) {
+            return false;
+        }
+        OptionalLong matchedStep = matchingTotpStep(totpSecretCipher.decrypt(user.getTotpSecret()), code);
         if (matchedStep.isEmpty()) {
             return false;
         }

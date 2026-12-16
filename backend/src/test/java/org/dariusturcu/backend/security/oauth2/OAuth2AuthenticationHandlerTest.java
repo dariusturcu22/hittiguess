@@ -111,8 +111,11 @@ class OAuth2AuthenticationHandlerTest {
 
         assertThat(response.getRedirectedUrl()).isEqualTo(REDIRECT_URI);
         Collection<String> setCookieHeaders = response.getHeaders("Set-Cookie");
-        assertThat(setCookieHeaders).hasSize(3);
-        assertThat(String.join(";", setCookieHeaders)).contains("refresh_token=refresh-token");
+        // Access, refresh, session hint, and the deletion of the earlier refresh cookie path.
+        assertThat(setCookieHeaders).hasSize(4);
+        assertThat(setCookieHeaders)
+                .anyMatch(header -> header.startsWith("refresh_token=refresh-token") && header.contains("Path=/auth;"))
+                .anyMatch(header -> header.startsWith("refresh_token=;") && header.contains("Path=/auth/refresh;"));
     }
 
     @Test

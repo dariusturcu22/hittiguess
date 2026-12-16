@@ -1,5 +1,7 @@
 """Prompt builders for Wikipedia year extraction and four-source reconciliation."""
 
+from app.metadata.untrusted_text import UNTRUSTED_TEXT_RULE, wrap_untrusted
+
 _SHARED_TASK_INSTRUCTIONS = (
     "The response fields are enforced by a JSON schema, do not describe the JSON shape yourself."
 )
@@ -82,19 +84,20 @@ def build_wikipedia_extraction_prompt(title: str, artist: str, entries: list[dic
         )
     return (
         "You are a music metadata analyst. Extract the ORIGINAL release year for THIS SPECIFIC "
-        f"ARTIST'S version of this song ({artist}) from the Wikipedia article text below. Answer "
+        "ARTIST'S version of the song named below from the Wikipedia article text. Answer "
         "ONLY based on what this text states, even if you believe you know the answer from other "
         "knowledge, your training knowledge is not a source for this task, the point is to test "
         "whether the text itself states it.\n\n"
-        f"Title: {title}\nArtist: {artist}\n\n"
-        f"{sections}\n\n"
+        f"{UNTRUSTED_TEXT_RULE}\n\n"
+        f"{wrap_untrusted(f'Title: {title}{chr(10)}Artist: {artist}')}\n\n"
+        f"{wrap_untrusted(sections)}\n\n"
         "RULES:\n"
         "- release_year is the original release of THIS ARTIST'S version, never a reissue, remaster, "
         "chart-peak date, award date, or a different artist's earlier version of the same song\n"
         "- articles often cover a song's full history in one place: an earlier original by a "
         "different artist, a later cover that made it famous, live versions, remixes. If the text "
         "mentions more than one date for more than one artist, use the date that belongs to the "
-        f"artist given above ({artist}), not the earliest date mentioned in the text, an earlier "
+        "artist given above, not the earliest date mentioned in the text, an earlier "
         "date for a DIFFERENT artist's version is not this answer\n"
         "- the answer is the earliest date this song itself was out: its single or EP, or the first "
         "album edition that contains it. When the song was on an album before it was released as "
@@ -121,14 +124,21 @@ def build_four_sources_prompt(
     wikipedia_extracted_year: int | None,
     wikipedia_extraction_confidence: str | None,
 ) -> str:
+    song_section = f"Title: {title}\nArtist: {artist}"
+    source_sections = "\n\n".join(
+        [
+            _format_musicbrainz_section(musicbrainz_candidates),
+            _format_discogs_section(discogs_candidates),
+            _format_wikidata_section(wikidata_candidates),
+            _format_wikipedia_extraction_section(wikipedia_extracted_year, wikipedia_extraction_confidence),
+        ]
+    )
     return (
         "You are a music metadata analyst. Determine the correct ORIGINAL release year for this "
         "song using every source below.\n\n"
-        f"Title: {title}\nArtist: {artist}\n\n"
-        f"{_format_musicbrainz_section(musicbrainz_candidates)}\n\n"
-        f"{_format_discogs_section(discogs_candidates)}\n\n"
-        f"{_format_wikidata_section(wikidata_candidates)}\n\n"
-        f"{_format_wikipedia_extraction_section(wikipedia_extracted_year, wikipedia_extraction_confidence)}\n\n"
+        f"{UNTRUSTED_TEXT_RULE}\n\n"
+        f"{wrap_untrusted(song_section)}\n\n"
+        f"{wrap_untrusted(source_sections)}\n\n"
         "RULES:\n"
         "- release_year is the earliest date this artist's song itself was out: its single or EP, or "
         "the first album edition that contains it, never a reissue, remaster, or compilation's date. "

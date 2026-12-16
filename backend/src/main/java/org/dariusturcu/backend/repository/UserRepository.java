@@ -5,6 +5,7 @@ import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -29,4 +30,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findUserByAuthProviderAndAuthProviderId(AuthProvider authProvider, String authProviderId);
 
     List<User> findByEmailVerifiedFalseAndCreatedAtBefore(Instant cutoff);
+
+    List<User> findByTotpSecretIsNotNull();
+
+    @Modifying
+    @Query("update User user set user.tokenVersion = user.tokenVersion + 1 where user.id = :userId")
+    void incrementTokenVersion(@Param("userId") Long userId);
 }

@@ -255,6 +255,7 @@ class UserServiceTest {
         verify(userRepository).delete(currentUser);
         verify(playlistRepository, never()).delete(any());
         verify(playlistRepository, never()).save(any());
+        verify(eventPublisher).publishEvent(new org.dariusturcu.backend.websocket.UserAccessRevokedEvent(USER_ID));
     }
 
     @Test

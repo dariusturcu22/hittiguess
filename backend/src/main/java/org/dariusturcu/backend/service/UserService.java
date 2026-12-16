@@ -40,6 +40,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.Optional;
 
 import org.dariusturcu.backend.security.util.SecurityUtils;
+import org.dariusturcu.backend.websocket.UserAccessRevokedEvent;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
@@ -243,6 +244,7 @@ public class UserService {
 
         eventPublisher.publishEvent(new org.dariusturcu.backend.history.AccountHistoryDeleted(user.getId()));
         userRepository.delete(user);
+        eventPublisher.publishEvent(new UserAccessRevokedEvent(user.getId()));
     }
 
     public PlaylistDetailDTO createPlaylist() {

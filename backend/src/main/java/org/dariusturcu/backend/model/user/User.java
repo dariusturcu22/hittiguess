@@ -40,8 +40,8 @@ public class User {
     private boolean emailVerified = false;
 
     // Holds the pending secret from /auth/2fa/setup before twoFactorEnabled flips true on
-    // /auth/2fa/confirm, and the confirmed secret afterward. Never returned by any DTO. See
-    // DECISIONS.md for why this is a plain column rather than encrypted at rest.
+    // /auth/2fa/confirm, and the confirmed secret afterward. Stored encrypted by
+    // TotpSecretCipher and never returned by any DTO.
     private String totpSecret;
 
     @Column(nullable = false)
@@ -55,6 +55,11 @@ public class User {
     private int failedLoginAttempts = 0;
 
     private Instant loginLockedUntil;
+
+    // Raised to end every access token of the account. Written only by
+    // UserRepository.incrementTokenVersion, so saving a stale entity cannot lower it.
+    @Column(nullable = false, updatable = false)
+    private int tokenVersion = 0;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();

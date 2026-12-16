@@ -353,7 +353,7 @@ class GroupServiceTest {
                 .isInstanceOfSatisfying(GroupBroadcastEvent.class,
                         event -> assertThat(event.type()).isEqualTo(GroupEventType.MEMBER_REMOVED));
         assertThat(events.getAllValues().getLast())
-                .isEqualTo(new GroupMemberRemovedEvent(10L, otherUser.getUsername()));
+                .isEqualTo(new GroupMemberRemovedEvent(10L, otherUser.getId()));
     }
 
     @Test

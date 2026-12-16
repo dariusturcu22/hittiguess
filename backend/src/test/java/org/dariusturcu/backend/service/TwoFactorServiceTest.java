@@ -7,6 +7,7 @@ import org.dariusturcu.backend.model.TwoFactorBackupCode;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.TwoFactorBackupCodeRepository;
 import org.dariusturcu.backend.repository.UserRepository;
+import org.dariusturcu.backend.security.util.TotpSecretCipher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,12 +46,16 @@ class TwoFactorServiceTest {
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
 
+    private final TotpSecretCipher totpSecretCipher =
+            new TotpSecretCipher("", "two-factor-test-signing-secret-of-sufficient-length");
+
     private TwoFactorService twoFactorService;
     private User user;
 
     @BeforeEach
     void setUp() {
-        twoFactorService = new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder, loginAttemptService);
+        twoFactorService = new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder, loginAttemptService,
+                totpSecretCipher);
         user = new User();
         user.setId(1L);
         user.setEmail("player@example.com");
@@ -61,7 +66,8 @@ class TwoFactorServiceTest {
     void setupStoresAPendingSecretWithoutEnablingTwoFactor() {
         var response = twoFactorService.setup(user);
 
-        assertThat(user.getTotpSecret()).isEqualTo(response.secret());
+        assertThat(user.getTotpSecret()).doesNotContain(response.secret());
+        assertThat(totpSecretCipher.decrypt(user.getTotpSecret())).isEqualTo(response.secret());
         assertThat(user.isTwoFactorEnabled()).isFalse();
         assertThat(response.provisioningUri()).startsWith("otpauth://totp/");
         verify(userRepository).save(user);
@@ -87,7 +93,7 @@ class TwoFactorServiceTest {
     @Test
     void confirmWithTheRightCodeEnablesTwoFactorAndReturnsTenBackupCodes() throws Exception {
         twoFactorService.setup(user);
-        String validCode = new DefaultCodeGenerator().generate(user.getTotpSecret(),
+        String validCode = new DefaultCodeGenerator().generate(totpSecretCipher.decrypt(user.getTotpSecret()),
                 new SystemTimeProvider().getTime() / 30);
 
         List<String> backupCodes = twoFactorService.confirm(user, validCode);
@@ -209,7 +215,7 @@ class TwoFactorServiceTest {
     @Test
     void confirmWhileLockedIsRefusedWithoutCheckingTheCode() throws Exception {
         twoFactorService.setup(user);
-        String validCode = codeForStepOffset(user.getTotpSecret(), CURRENT_STEP);
+        String validCode = codeForStepOffset(totpSecretCipher.decrypt(user.getTotpSecret()), CURRENT_STEP);
         when(loginAttemptService.isLocked(user)).thenReturn(true);
 
         assertThatThrownBy(() -> twoFactorService.confirm(user, validCode))
@@ -257,8 +263,8 @@ class TwoFactorServiceTest {
     @Test
     void aLoginCodeIsAcceptedOnceAndRefusedWhenReplayed() throws Exception {
         twoFactorService.setup(user);
-        twoFactorService.confirm(user, codeForStepOffset(user.getTotpSecret(), CURRENT_STEP));
-        String nextCode = codeForStepOffset(user.getTotpSecret(), NEXT_STEP);
+        twoFactorService.confirm(user, codeForStepOffset(totpSecretCipher.decrypt(user.getTotpSecret()), CURRENT_STEP));
+        String nextCode = codeForStepOffset(totpSecretCipher.decrypt(user.getTotpSecret()), NEXT_STEP);
 
         assertThat(twoFactorService.verifyLoginCode(user, nextCode)).isTrue();
         assertThat(twoFactorService.verifyLoginCode(user, nextCode)).isFalse();
@@ -267,7 +273,7 @@ class TwoFactorServiceTest {
     @Test
     void theCodeUsedToConfirmSetupCannotBeReusedToLogIn() throws Exception {
         twoFactorService.setup(user);
-        String confirmationCode = codeForStepOffset(user.getTotpSecret(), CURRENT_STEP);
+        String confirmationCode = codeForStepOffset(totpSecretCipher.decrypt(user.getTotpSecret()), CURRENT_STEP);
         twoFactorService.confirm(user, confirmationCode);
 
         assertThat(twoFactorService.verifyLoginCode(user, confirmationCode)).isFalse();
@@ -276,9 +282,9 @@ class TwoFactorServiceTest {
     @Test
     void aCodeFromAnEarlierStepThanTheLastUsedOneIsRefused() throws Exception {
         twoFactorService.setup(user);
-        twoFactorService.confirm(user, codeForStepOffset(user.getTotpSecret(), NEXT_STEP));
+        twoFactorService.confirm(user, codeForStepOffset(totpSecretCipher.decrypt(user.getTotpSecret()), NEXT_STEP));
 
-        assertThat(twoFactorService.verifyLoginCode(user, codeForStepOffset(user.getTotpSecret(), CURRENT_STEP))).isFalse();
+        assertThat(twoFactorService.verifyLoginCode(user, codeForStepOffset(totpSecretCipher.decrypt(user.getTotpSecret()), CURRENT_STEP))).isFalse();
     }
 
     @Test

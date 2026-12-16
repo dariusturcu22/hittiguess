@@ -7,6 +7,7 @@ import org.dariusturcu.backend.model.session.PlaceBetRequest;
 import org.dariusturcu.backend.model.session.PlaceCardRequest;
 import org.dariusturcu.backend.model.session.PlacementPreviewRequest;
 import org.dariusturcu.backend.model.session.TitleArtistGuessRequest;
+import org.dariusturcu.backend.ratelimit.RateLimiterRegistry;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.websocket.SessionDestinations;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Controller;
 import tools.jackson.databind.ObjectMapper;
 
 import java.security.Principal;
+import java.time.Duration;
 
 // The client-to-server action channel for a game session, the STOMP counterpart to
 // GroupController's REST actions. Mirrors SessionDestinations' /app/sessions/{sessionId}/
@@ -37,10 +39,16 @@ public class GameActionController {
     private static final String BET_ACTION = "bet";
     private static final String SKIP_BETTING_ACTION = "skip-betting";
     private static final String UNEXPECTED_ACTION_ERROR_MESSAGE = "That action did not go through. Try again.";
+    static final String TOO_MANY_ACTIONS_MESSAGE = "Too many actions. Wait a few seconds and try again.";
+    static final int MAXIMUM_ACTIONS_PER_WINDOW = 20;
+    private static final Duration ACTION_RATE_LIMIT_WINDOW = Duration.ofSeconds(10);
 
     private final GameSessionService gameSessionService;
     private final SimpMessagingTemplate messagingTemplate;
     private final ObjectMapper objectMapper;
+    // One bucket per player across place, guess, bet and skip, checked before the session row is locked.
+    private final RateLimiterRegistry actionRateLimiter =
+            new RateLimiterRegistry(MAXIMUM_ACTIONS_PER_WINDOW, ACTION_RATE_LIMIT_WINDOW);
 
     @MessageMapping("/sessions/{sessionId}/preview")
     public void previewPlacement(@DestinationVariable Long sessionId, @Payload PlacementPreviewRequest request, Principal principal) {
@@ -77,6 +85,10 @@ public class GameActionController {
 
     // Refusals reach only the player who sent the action, so the client can show the reason and clear its pending state.
     private void runPlayerAction(Long sessionId, Principal principal, String action, Runnable actionBody) {
+        if (!actionRateLimiter.tryConsume(String.valueOf(resolveUserId(principal)))) {
+            sendActionError(sessionId, principal, action, TOO_MANY_ACTIONS_MESSAGE);
+            return;
+        }
         try {
             actionBody.run();
         } catch (ConflictException | IllegalArgumentException | ResourceNotFoundException | AccessDeniedException exception) {
