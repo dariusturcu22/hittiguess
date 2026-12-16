@@ -2013,3 +2013,67 @@ Why: the reconciliation stage is the only paid LLM call in the stage pipeline, s
 Decision: `RegistrationGate` is an in-memory waitlist switch (default `registration.waitlist-enabled`, default off) that mirrors the game admission drain switch. While it is on, `POST /auth/register` answers 503 with a waitlist message and creates no account, a first-time Google sign-in is refused with the same message, existing accounts keep logging in, and an admin turns it on or off without a deploy through `GET`/`PUT /api/admin/registration`, recorded in the admin audit log as `REGISTRATION_WAITLIST_SET`. The register page shows the server's 503 message rather than the generic duplicate-account message. The switch resets to its default on restart. The existing per-address rate limits on registration and verification mail, the HikariCP pool against the Neon plan, and single-replica core remain the first line against a burst.
 
 Why: a public launch can draw a registration spike that outruns the Resend send rate or the database connection pool faster than a deploy can react. An in-memory switch lets an admin stop new sign-ups in one call and reopen them the same way, without a code change or a restart, while the rate limits and the pool continue to shape ordinary load. Reusing the admission-switch shape keeps one operating pattern for both pauses.
+
+---
+
+## 2026-12-16 | Legal basics for the public launch
+
+Decision: the data controller is Darius Turcu as an individual. The contact email is `contact@hittiguess.com`; no home address or phone is published. The minimum age is 16. The governing law is Romania. No lawyer review is planned for now; the owner approves the final legal texts. The Release 1 tasks rewrite and publish the privacy policy and terms from these facts.
+
+Why: the policy must name the controller and a contact route. A domain mailbox keeps the owner's personal mailbox private. Age 16 is the EU default.
+
+---
+
+## 2026-12-16 | Semi-remote mode rules
+
+Decision: room mode is a per-group play mode in the lobby. It has no audio check, audio pause, or screen sharing. The active player moves the card with arrow buttons on their own phone and taps Lock in; the presenter device never moves cards. The presenter on the TV shows timelines, the active player, the timer, and the reveal, and never hidden title, artist, year, or placement result before reveal. The DJ device is a separate paired screen, not a member; room mode has no DJ player role, so every member takes turns, guesses, and bets. The active player types the title and artist guesses on their phone. Other players bet from their phones during the 15-second window. Tokens, scoring, and win condition stay the same. The host screen shows a short pairing code; presenter and DJ devices enter it and receive a session-scoped token without an account. Room mode supports 2 to 8 players. The unused game start and presence routes (`session/generate`, `session/start-with-songs`, `session/start-custom`, `disconnect`, `reconnect`) are removed. Disconnects follow the A-M5 rule; if the DJ device is offline, the active player's phone also shows the YouTube link. Story 59 is Ready.
+
+Why: one shared screen shows the timeline while phones act as private controllers and the music plays from a separate paired device. Arrow buttons avoid the phone back gesture.
+
+---
+
+## 2026-12-16 | Moderation of user content
+
+Decision: users can report chat messages, public playlists, users, avatars, group and playlist names, and display names. An admin queue lists reports. Admins can hide a public playlist, delete a reported chat message, suspend an account, and mute a player's chat. Reports are reviewed and offending content is hidden or removed within 7 days of the report. There is no proactive scanning. The contact route is the legal contact route in `docs/legal`.
+
+Why: abuse in names, avatars, playlists, and chat needs a response path before public launch. A 7-day response time is workable for a one-person project.
+
+---
+
+## 2026-12-16 | Admin two-factor and audit log
+
+Decision: admin accounts require two-factor authentication. Admin actions (pipeline controls, merges, year changes, deletions, suspensions) are recorded in an audit log with an admin view. Admin routes are not indexed or linked for normal users.
+
+Why: admin actions can change the catalog and user accounts, so they need a stronger sign-in and a reviewable record.
+
+---
+
+## 2026-12-16 | Secrets handling
+
+Decision: enable GitHub secret scanning and push protection. `.env` files stay untracked and `.env.example` holds placeholders. The production secret list with storage location and who can rotate each secret is documented in `docs/DEV_SETUP.md`. A key is rotated only when a secret scan finds it.
+
+Why: the history scan found no leaks, and a named secret inventory keeps rotation possible.
+
+---
+
+## 2026-12-16 | Alert notifications go to the owner's account email
+
+Decision: alert rules and the uptime monitor send notifications to the email address on the existing Grafana Cloud and Sentry accounts. The rules cover 5xx rate, p95 latency, core and AI container restarts, database connection failures, a stalled pipeline stage, YouTube quota near the daily limit, LLM spend, and external uptime checks for the site, API health, and a WebSocket connect.
+
+Why: the monitoring accounts exist and email is the notification route the owner reads.
+
+---
+
+## 2026-12-16 | Native apps: remove the Flutter app; choose platforms after launch
+
+Decision: the Flutter app in `mobile/` is removed. The native platforms and toolkit are chosen after the public launch.
+
+Why: the Flutter app embeds a YouTube player, and native apps run after launch.
+
+---
+
+## 2026-12-16 | Public launch offers in-room mode; remote mode is a closed allowlist feature
+
+Decision: the public launch markets and offers the semi-remote in-room mode only. The existing remote mode with screen-share YouTube song audio remains available only to accounts on a server-side allowlist for friends and family, as a private part of the same service on the same domain. The server refuses a remote-mode start for accounts outside the allowlist, the lobby shows only in-room mode to other accounts, and remote mode is not promoted. The public terms of service cover the public features only and leave remote mode out. The privacy policy describes the private mode and its audio relay honestly. The owner accepts the residual YouTube Terms of Service and music licensing risk for this closed, non-promoted group.
+
+Why: capturing and relaying YouTube playback audio to other players is not permitted for a public product. A closed allowlist keeps remote play for friends and family without offering it publicly.

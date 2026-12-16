@@ -2,7 +2,7 @@
 
 Last updated: 2026-10-31
 
-Status: draft, not yet published as a page. The release tasks in `docs/TASKS.md` (Release 1) finish and publish it after the project owner decides the controller, contact address, and minimum age.
+Status: draft, not yet published as a page. The release tasks in `docs/TASKS.md` (Release 1) rewrite and publish it using the owner decisions recorded in `docs/DECISIONS.md` (2026-12-16): Darius Turcu as individual controller, `contact@hittiguess.com`, minimum age 16, and Romanian law.
 
 This policy describes what hittiguess collects, why, and what a user can do about it. It covers the app as it exists today, not features that haven't shipped yet.
 
