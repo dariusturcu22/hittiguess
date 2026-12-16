@@ -1203,10 +1203,16 @@ public class GameSessionService {
 
         Round currentRound = getCurrentRound(session);
         boolean isUnscoredRound = currentRound != null && currentRound.getStatus() != RoundStatus.SCORED;
+        boolean isActivePlayerLeavingUnlockedTurn = isUnscoredRound
+                && currentRound.getStatus() == RoundStatus.AWAITING_PLACEMENT
+                && currentRound.getActivePlayer().getId().equals(player.getId());
+        boolean isActivePlayerLeavingLockedTurn = isUnscoredRound
+                && currentRound.getStatus() != RoundStatus.AWAITING_PLACEMENT
+                && currentRound.getActivePlayer().getId().equals(player.getId());
         if (session.getDjMode() == DjMode.FIXED && player.getId().equals(session.getFixedDjPlayerId())) {
             handOverFixedDjRole(session, isUnscoredRound ? currentRound.getActivePlayer() : null, player);
         }
-        if (isUnscoredRound && currentRound.getActivePlayer().getId().equals(player.getId())) {
+        if (isActivePlayerLeavingUnlockedTurn) {
             currentRound.setPlacementCorrect(false);
             currentRound.setPlacedPosition(null);
             roundRepository.save(currentRound);
@@ -1217,7 +1223,7 @@ public class GameSessionService {
         if (isUnscoredRound && currentRound.getDjPlayer().getId().equals(player.getId())) {
             handOverDjRole(session, currentRound, player);
         }
-        if (endSessionWhenTooFewPlayersRemain(session)) {
+        if (!isActivePlayerLeavingLockedTurn && endSessionWhenTooFewPlayersRemain(session)) {
             return;
         }
         reevaluateAudioPause(session);
@@ -1421,9 +1427,6 @@ public class GameSessionService {
                 || !currentRound.getActivePlayer().getId().equals(playerId)) {
             return;
         }
-
-        player.setStatus(PlayerStatus.LEFT);
-        playerRepository.save(player);
 
         currentRound.setPlacementCorrect(false);
         currentRound.setPlacedPosition(null);
