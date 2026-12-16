@@ -89,10 +89,19 @@ class GroupLifecycleIntegrationTest {
         }
 
         @Bean
+        org.dariusturcu.backend.service.GroupSessionStateService groupSessionStateService(
+                GroupRepository groupRepository, GroupMapper groupMapper,
+                ApplicationEventPublisher eventPublisher, GameSessionRepository gameSessionRepository) {
+            return new org.dariusturcu.backend.service.GroupSessionStateService(
+                    groupRepository, groupMapper, eventPublisher, AdmissionGuards.unlimited(gameSessionRepository));
+        }
+
+        @Bean
         GroupService groupService(GroupRepository groupRepository, MemberRepository memberRepository, GameSessionRepository gameSessionRepository,
                                    PlaylistRepository playlistRepository, GroupMapper groupMapper,
-                                   ApplicationEventPublisher eventPublisher, PlaylistAccessService playlistAccessService) {
-            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator(), org.mockito.Mockito.mock(org.dariusturcu.backend.service.GroupSessionStateService.class), org.mockito.Mockito.mock(org.dariusturcu.backend.service.SessionStartService.class));
+                                   ApplicationEventPublisher eventPublisher, PlaylistAccessService playlistAccessService,
+                                   org.dariusturcu.backend.service.GroupSessionStateService groupSessionStateService) {
+            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator(), groupSessionStateService, org.mockito.Mockito.mock(org.dariusturcu.backend.service.SessionStartService.class));
         }
     }
 

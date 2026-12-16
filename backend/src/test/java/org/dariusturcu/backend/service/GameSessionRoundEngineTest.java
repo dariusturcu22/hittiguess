@@ -209,7 +209,7 @@ class GameSessionRoundEngineTest {
         assertThat(round.getScoredAt()).isNotNull();
         assertThat(round.getTimelineCardCount()).isEqualTo(1);
         assertThat(activePlayer.getTimeline()).hasSize(2);
-        assertThat(activePlayer.getTimeline().get(1).getReleaseYear()).isEqualTo(SONG_YEAR);
+        assertThat(activePlayer.getTimeline().getLast().getReleaseYear()).isEqualTo(SONG_YEAR);
         verify(gameSessionStore).publishRoundEvent(SessionEventType.ROUND_SCORED, session, round);
         verify(eventPublisher).publishEvent(any(ScoredTurn.class));
         verify(sessionLifecycleService).endSessionWhenTooFewPlayersRemain(session);
@@ -234,7 +234,7 @@ class GameSessionRoundEngineTest {
         assertThat(earliestCorrectBet.isWon()).isTrue();
         assertThat(laterCorrectBet.isWon()).isFalse();
         assertThat(bettor.getTimeline()).hasSize(2);
-        assertThat(bettor.getTimeline().get(0).getReleaseYear()).isEqualTo(1985);
+        assertThat(bettor.getTimeline().getFirst().getReleaseYear()).isEqualTo(1985);
         assertThat(activePlayer.getTimeline()).hasSize(1);
         assertThat(round.getValidInsertionSlotCount()).isEqualTo(1);
         verify(playerRepository).save(bettor);
@@ -255,6 +255,149 @@ class GameSessionRoundEngineTest {
         assertThat(round.getStatus()).isEqualTo(RoundStatus.AWAITING_PLACEMENT);
 
         engine.turnTimeoutEffect(ACTIVE_PLAYER_ID, disconnectedAt);
+
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
+        assertThat(round.getPlacementCorrect()).isFalse();
+        assertThat(round.getPlacedPosition()).isNull();
+    }
+
+    @Test
+    void startBettingWindowEffectOpensBettingOrRevealsWhenNoTokensRemain() {
+        Instant lockedAt = Instant.now().minusSeconds(5);
+        Round round = awaitingRound();
+        round.setStatus(RoundStatus.COUNTDOWN);
+        round.setLockedInAt(lockedAt);
+        Player bettor = player(session, BETTOR_PLAYER_ID, 16L, 2, 1995);
+        bettor.setTokenCount(1);
+        when(roundRepository.findById(ROUND_ID)).thenReturn(Optional.of(round));
+
+        engine.startBettingWindowEffect(ROUND_ID, lockedAt.minusSeconds(1));
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.COUNTDOWN);
+
+        engine.startBettingWindowEffect(ROUND_ID, lockedAt);
+
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.BETTING);
+        assertThat(round.getBettingWindowEndsAt()).isNotNull();
+        verify(gameSessionStore).publishRoundEvent(SessionEventType.BETTING_OPENED, session, round);
+
+        bettor.setTokenCount(0);
+        round.setStatus(RoundStatus.COUNTDOWN);
+        when(gameSessionStore.getRound(ROUND_ID)).thenReturn(round);
+
+        engine.startBettingWindowEffect(ROUND_ID);
+
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
+        verify(gameSessionStore).publishRoundEvent(SessionEventType.REVEAL_TRIGGERED, session, round);
+    }
+
+    @Test
+    void placeBetValidatesEligibilityDeductsTokenAndClosesWhenNoBettorsRemain() {
+        long bettorUserId = 16L;
+        Player bettor = player(session, BETTOR_PLAYER_ID, bettorUserId, 2, 1995);
+        bettor.setTokenCount(1);
+        Round round = awaitingRound();
+        round.setStatus(RoundStatus.BETTING);
+        round.setPlacedPosition(1);
+        when(gameSessionStore.lockAndGetSession(SESSION_ID)).thenReturn(session);
+        when(gameSessionStore.findPlayerByUserId(session, bettorUserId)).thenReturn(bettor);
+        when(gameSessionStore.findPlayerByUserId(session, ACTIVE_USER_ID)).thenReturn(activePlayer);
+        when(gameSessionStore.requireCurrentRound(session)).thenReturn(round);
+        when(roundRepository.findById(ROUND_ID)).thenReturn(Optional.of(round));
+        when(gameSessionStore.getRound(ROUND_ID)).thenReturn(round);
+        when(betRepository.findPlayerIdsByRoundId(ROUND_ID))
+                .thenReturn(java.util.Set.of())
+                .thenReturn(java.util.Set.of())
+                .thenReturn(java.util.Set.of())
+                .thenReturn(java.util.Set.of(BETTOR_PLAYER_ID));
+
+        assertThatThrownBy(() -> engine.placeBet(SESSION_ID, ACTIVE_USER_ID, 0))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> engine.placeBet(SESSION_ID, bettorUserId, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(engine.placeBet(SESSION_ID, bettorUserId, 0)).isTrue();
+        verify(playerRepository).deductToken(BETTOR_PLAYER_ID);
+        verify(gameSessionStore).publishRoundEvent(SessionEventType.BET_PLACED, session, round);
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
+    }
+
+    @Test
+    void skipBettingRecordsVotesAndClosesOnceEveryTokenHolderSkipped() {
+        long firstBettorUserId = 16L;
+        long secondBettorUserId = 17L;
+        Player firstBettor = player(session, BETTOR_PLAYER_ID, firstBettorUserId, 2, 1995);
+        Player secondBettor = player(session, BETTOR_PLAYER_ID + 1, secondBettorUserId, 3, 1996);
+        firstBettor.setTokenCount(1);
+        secondBettor.setTokenCount(1);
+        Round round = awaitingRound();
+        round.setStatus(RoundStatus.BETTING);
+        when(gameSessionStore.lockAndGetSession(SESSION_ID)).thenReturn(session);
+        when(gameSessionStore.findPlayerByUserId(session, firstBettorUserId)).thenReturn(firstBettor);
+        when(gameSessionStore.findPlayerByUserId(session, secondBettorUserId)).thenReturn(secondBettor);
+        when(gameSessionStore.requireCurrentRound(session)).thenReturn(round);
+        when(roundRepository.findById(ROUND_ID)).thenReturn(Optional.of(round));
+        when(gameSessionStore.getRound(ROUND_ID)).thenReturn(round);
+
+        engine.skipBetting(SESSION_ID, firstBettorUserId);
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.BETTING);
+        verify(gameSessionStore).publishRoundEvent(SessionEventType.BETTING_SKIP_VOTED, session, round);
+
+        engine.skipBetting(SESSION_ID, secondBettorUserId);
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
+        verify(gameSessionStore).publishRoundEvent(SessionEventType.REVEAL_TRIGGERED, session, round);
+    }
+
+    @Test
+    void revealEffectChecksScheduledDeadlineAndAdvancesIntoScoring() {
+        Instant windowEndsAt = Instant.now().minusSeconds(1);
+        Round round = awaitingRound();
+        round.setStatus(RoundStatus.BETTING);
+        round.setBettingWindowEndsAt(windowEndsAt);
+        when(roundRepository.findById(ROUND_ID)).thenReturn(Optional.of(round));
+        when(gameSessionStore.getRound(ROUND_ID)).thenReturn(round);
+
+        engine.revealEffect(ROUND_ID, windowEndsAt.plusSeconds(1));
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.BETTING);
+
+        engine.revealEffect(ROUND_ID, windowEndsAt);
+        assertThat(round.getRevealedAt()).isNotNull();
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
+    }
+
+    @Test
+    void advanceRoundEffectRespectsScoredDeadlineAndCreatesTheNextTurn() {
+        Instant scoredAt = Instant.now().minusSeconds(2);
+        Round round = awaitingRound();
+        round.setStatus(RoundStatus.SCORED);
+        round.setScoredAt(scoredAt);
+        session.setCurrentRoundNumber(1);
+        when(roundRepository.findById(ROUND_ID)).thenReturn(Optional.of(round));
+        when(roundRepository.findTopBySessionOrderByRoundNumberDesc(session)).thenReturn(Optional.of(round));
+        when(roundRepository.findBySessionOrderByRoundNumberAsc(session)).thenReturn(List.of(round));
+        session.setNextQueuePosition(0);
+        when(gameSessionRepository.findQueuedSongId(SESSION_ID, 0)).thenReturn(Optional.of(SONG_ID + 10));
+        when(songRepository.findById(SONG_ID + 10)).thenReturn(Optional.of(song(SONG_ID + 10, 2005)));
+
+        engine.advanceRoundEffect(ROUND_ID, scoredAt.plusSeconds(1));
+        verify(songRepository, never()).findById(SONG_ID + 10);
+
+        engine.advanceRoundEffect(ROUND_ID, scoredAt);
+        assertThat(session.getCurrentRoundNumber()).isEqualTo(2);
+        verify(gameSessionStore).publishRoundEvent(org.mockito.ArgumentMatchers.eq(SessionEventType.NEXT_ROUND),
+                org.mockito.ArgumentMatchers.eq(session), any(Round.class));
+    }
+
+    @Test
+    void placementTimeoutEffectOnlyScoresExpiredAwaitingRounds() {
+        Round round = awaitingRound();
+        when(roundRepository.findById(ROUND_ID)).thenReturn(Optional.of(round));
+        when(gameSessionStore.getRound(ROUND_ID)).thenReturn(round);
+
+        engine.placementTimeoutEffect(ROUND_ID);
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.AWAITING_PLACEMENT);
+
+        round.setPlacementEndsAt(GameSessionTime.now().minusSeconds(1));
+        engine.placementTimeoutEffect(ROUND_ID);
 
         assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
         assertThat(round.getPlacementCorrect()).isFalse();
