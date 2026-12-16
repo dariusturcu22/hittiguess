@@ -44,7 +44,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
@@ -96,6 +95,8 @@ class GameSessionAudioPauseTest {
     @Mock
     private GroupService groupService;
     @Mock
+    private GroupSessionStateService groupSessionStateService;
+    @Mock
     private PlaylistAccessService playlistAccessService;
     @Mock
     private PlaylistExpansionService playlistExpansionService;
@@ -113,13 +114,37 @@ class GameSessionAudioPauseTest {
     @BeforeEach
     void setUp() {
         sessionMapper = new SessionMapper(betRepository);
+        PlacementPreviewGate placementPreviewGate = new PlacementPreviewGate();
+        SessionResultsStore resultsStore = new SessionResultsStore(
+                storedSessionResultsRepository, JsonMapper.builder().build());
+        GameSessionStore gameSessionStore = new GameSessionStore(
+                gameSessionRepository, playerRepository, roundRepository, eventPublisher, sessionMapper,
+                placementPreviewGate);
+        SessionLifecycleService sessionLifecycleService = new SessionLifecycleService(
+                gameSessionStore, gameSessionRepository, playerRepository, roundRepository, resultsStore,
+                eventPublisher, groupSessionStateService);
+        SessionAudioPauseService sessionAudioPauseService = new SessionAudioPauseService(
+                gameSessionStore, gameSessionRepository, roundRepository, playerRepository, new RemotePlayModePolicy());
+        GameSessionRoundEngine gameSessionRoundEngine = new GameSessionRoundEngine(
+                gameSessionRepository, playerRepository, roundRepository, betRepository, songRepository,
+                gameSessionStore, sessionAudioPauseService, sessionLifecycleService, eventPublisher);
+        SessionGuessService sessionGuessService = new SessionGuessService(
+                gameSessionStore, guessRepository, playerRepository, eventPublisher);
+        GameSessionQueryService gameSessionQueryService = new GameSessionQueryService(
+                gameSessionStore, gameSessionRepository, sessionMapper);
+        PlacementPreviewService placementPreviewService = new PlacementPreviewService(
+                gameSessionQueryService, placementPreviewGate, eventPublisher);
+        SessionPresenceService sessionPresenceService = new SessionPresenceService(
+                gameSessionStore, gameSessionRepository, playerRepository, roundRepository,
+                gameSessionRoundEngine, sessionLifecycleService, sessionAudioPauseService, groupService);
+        SessionStartService sessionStartService = new SessionStartService(
+                gameSessionRepository, groupRepository, songRepository, playlistRepository,
+                playlistAccessService, playlistExpansionService, difficultySelector,
+                new GameSongList(new Random(1L)), gameSessionRoundEngine, groupSessionStateService,
+                AdmissionGuards.unlimited(gameSessionRepository));
         gameSessionService = new GameSessionService(
-                gameSessionRepository, playerRepository, roundRepository, guessRepository, betRepository,
-                groupRepository, songRepository, playlistRepository, groupService, playlistAccessService,
-                playlistExpansionService, difficultySelector, sessionMapper,
-                new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build()),
-                eventPublisher, new GameSongList(new Random(1L)), new PlacementPreviewGate(), AdmissionGuards.unlimited(gameSessionRepository));
-        ReflectionTestUtils.setField(gameSessionService, "self", gameSessionService);
+                sessionStartService, gameSessionRoundEngine, sessionPresenceService, sessionAudioPauseService,
+                sessionGuessService, gameSessionQueryService, placementPreviewService, sessionLifecycleService);
         lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
             queueOwner = invocation.getArgument(0);
             return queueOwner;
@@ -608,7 +633,7 @@ class GameSessionAudioPauseTest {
         when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
 
         assertThatThrownBy(() -> gameSessionService.beginAudioCheck(GROUP_ID)).isInstanceOf(ConflictException.class);
-        verify(groupService, never()).beginAudioCheck(GROUP_ID);
+        verify(groupSessionStateService, never()).beginAudioCheck(GROUP_ID);
 
         org.dariusturcu.backend.model.playlist.Playlist playlist = new org.dariusturcu.backend.model.playlist.Playlist();
         for (long songId = FIRST_SONG_ID; songId < FIRST_SONG_ID + STARTABLE_SONG_COUNT; songId++) {
@@ -618,15 +643,9 @@ class GameSessionAudioPauseTest {
 
         gameSessionService.beginAudioCheck(GROUP_ID);
 
-        verify(groupService).beginAudioCheck(GROUP_ID);
+        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
     }
 
-    @Test
-    void cancellingTheCheckDropsAStagedSongList() {
-        gameSessionService.cancelAudioCheck(GROUP_ID);
-
-        verify(groupService).cancelAudioCheck(GROUP_ID);
-    }
 
     private Member member(Group group, long userId, AudioCheckStatus status) {
         User user = new User();

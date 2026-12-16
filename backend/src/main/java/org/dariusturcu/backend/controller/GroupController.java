@@ -119,7 +119,7 @@ public class GroupController {
     @PostMapping("/{groupId}/audio-check/cancel")
     public ResponseEntity<GroupDetailDTO> cancelAudioCheck(
             @PathVariable Long groupId) {
-        return ResponseEntity.ok(gameSessionService.cancelAudioCheck(groupId));
+        return ResponseEntity.ok(groupService.cancelAudioCheck(groupId));
     }
 
     @Operation(summary = "Generate a difficulty-tuned song set for review, admin only, starts nothing")

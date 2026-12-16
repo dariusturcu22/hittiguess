@@ -430,6 +430,8 @@ During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerId
 - When a fixed DJ leaves, `fixedDjPlayerId` passes to a remaining eligible player who is not the active player, preferring an `OK` share; a replacement without `OK` gets `NOT_SHARED` and pauses the session.
 - `GameSession` rows are deleted when the session ends or is abandoned, while compact participant-only history survives both outcomes. The latest normal completion also stays available as the group results export.
 
+`GameSessionService` exposes the session operations to controllers and the deadline dispatcher and delegates each call to a focused service. `GameSessionStore` holds the shared row locking and event publication, `PlayModePolicy` controls required audio shares and pause rules, and `GroupSessionStateService` owns the group-side audio-check start and session-ended transitions. `GroupService` starts sessions through `SessionStartService`.
+
 ### Retained import history
 
 `pending_imports` retains import history, including origins, timestamps, provisional years, patient years, and failures. Admin work and user rechecks create pipeline runs and write no row here. Stage completion records the saved year of a recheck in `pipeline_runs.patient_year`. Before retention purges finished recheck runs, it copies them here; a cancelled run is stored as `FAILED` with the reason `Run cancelled`.

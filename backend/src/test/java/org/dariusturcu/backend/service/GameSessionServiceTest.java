@@ -117,6 +117,8 @@ class GameSessionServiceTest {
     @Mock
     private GroupService groupService;
     @Mock
+    private GroupSessionStateService groupSessionStateService;
+    @Mock
     private DifficultyTunedSongSelector difficultySelector;
     @Mock
     private PlaylistRepository playlistRepository;
@@ -148,6 +150,7 @@ class GameSessionServiceTest {
     // Built in setUp after Mockito injects betRepository into SessionMapper.
     private SessionMapper sessionMapper;
     private PlacementPreviewGate placementPreviewGate;
+    private PlacementPreviewService placementPreviewService;
     private GameSessionService gameSessionService;
     private final Map<Long, Song> songsById = new HashMap<>();
     private long nextGeneratedPlayerId = FIRST_GENERATED_PLAYER_ID;
@@ -158,14 +161,34 @@ class GameSessionServiceTest {
         sessionMapper = new SessionMapper(betRepository);
         placementPreviewGate = new PlacementPreviewGate();
         resultsStore = new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build());
+        GameSessionStore gameSessionStore = new GameSessionStore(
+                gameSessionRepository, playerRepository, roundRepository, eventPublisher, sessionMapper,
+                placementPreviewGate);
+        SessionLifecycleService sessionLifecycleService = new SessionLifecycleService(
+                gameSessionStore, gameSessionRepository, playerRepository, roundRepository, resultsStore,
+                eventPublisher, groupSessionStateService);
+        SessionAudioPauseService sessionAudioPauseService = new SessionAudioPauseService(
+                gameSessionStore, gameSessionRepository, roundRepository, playerRepository, new RemotePlayModePolicy());
+        GameSessionRoundEngine gameSessionRoundEngine = new GameSessionRoundEngine(
+                gameSessionRepository, playerRepository, roundRepository, betRepository, songRepository,
+                gameSessionStore, sessionAudioPauseService, sessionLifecycleService, eventPublisher);
+        SessionGuessService sessionGuessService = new SessionGuessService(
+                gameSessionStore, guessRepository, playerRepository, eventPublisher);
+        GameSessionQueryService gameSessionQueryService = new GameSessionQueryService(
+                gameSessionStore, gameSessionRepository, sessionMapper);
+        placementPreviewService = new PlacementPreviewService(
+                gameSessionQueryService, placementPreviewGate, eventPublisher);
+        SessionPresenceService sessionPresenceService = new SessionPresenceService(
+                gameSessionStore, gameSessionRepository, playerRepository, roundRepository,
+                gameSessionRoundEngine, sessionLifecycleService, sessionAudioPauseService, groupService);
+        SessionStartService sessionStartService = new SessionStartService(
+                gameSessionRepository, groupRepository, songRepository, playlistRepository,
+                playlistAccessService, playlistExpansionService, difficultySelector,
+                new GameSongList(new Random(SHUFFLE_SEED)), gameSessionRoundEngine, groupSessionStateService,
+                AdmissionGuards.unlimited(gameSessionRepository));
         gameSessionService = new GameSessionService(
-                gameSessionRepository, playerRepository, roundRepository, guessRepository, betRepository,
-                groupRepository, songRepository, playlistRepository, groupService, playlistAccessService,
-                playlistExpansionService, difficultySelector, sessionMapper, resultsStore,
-                eventPublisher, new GameSongList(new Random(SHUFFLE_SEED)),
-                placementPreviewGate, AdmissionGuards.unlimited(gameSessionRepository));
-        // Wires self-reference directly without Spring proxy for unit testing.
-        ReflectionTestUtils.setField(gameSessionService, "self", gameSessionService);
+                sessionStartService, gameSessionRoundEngine, sessionPresenceService, sessionAudioPauseService,
+                sessionGuessService, gameSessionQueryService, placementPreviewService, sessionLifecycleService);
 
         lenient().doAnswer(invocation -> {
             Object event = invocation.getArgument(0);
@@ -332,7 +355,7 @@ class GameSessionServiceTest {
         assertThat(active.getTimeline()).hasSize(2);
         assertThat(bettor.getTimeline()).hasSize(1);
         assertThat(bettor.getTokenCount()).isZero();
-        verify(groupService, never()).recordGameSessionEnded(anyLong());
+        verify(groupSessionStateService, never()).recordGameSessionEnded(anyLong());
     }
 
     @Test
@@ -355,7 +378,7 @@ class GameSessionServiceTest {
         assertThat(active.getTimeline()).hasSize(1);
         assertThat(bettor.getTimeline()).hasSize(2);
         assertThat(bettor.getTimeline().get(1).getReleaseYear()).isEqualTo(2000);
-        verify(groupService, never()).recordGameSessionEnded(anyLong());
+        verify(groupSessionStateService, never()).recordGameSessionEnded(anyLong());
     }
 
     @Test
@@ -396,7 +419,7 @@ class GameSessionServiceTest {
 
         assertThat(active.getTimeline()).hasSize(1);
         assertThat(dj.getTimeline()).hasSize(1);
-        verify(groupService, never()).recordGameSessionEnded(anyLong());
+        verify(groupSessionStateService, never()).recordGameSessionEnded(anyLong());
     }
 
     @Test
@@ -1221,7 +1244,7 @@ class GameSessionServiceTest {
         GameSession startedSession = gameSessionService.startSession(GROUP_ID);
         Player activePlayer = startedSession.getPlayers().getFirst();
         org.mockito.Mockito.clearInvocations(gameSessionRepository, roundRepository, eventPublisher);
-        ReflectionTestUtils.setField(gameSessionService, "placementPreviewRateLimiter",
+        ReflectionTestUtils.setField(placementPreviewService, "placementPreviewRateLimiter",
                 new org.dariusturcu.backend.ratelimit.RateLimiterRegistry(100, java.time.Duration.ofSeconds(1)));
 
         for (int frameIndex = 0; frameIndex < 50; frameIndex++) {
@@ -1443,7 +1466,7 @@ class GameSessionServiceTest {
         SessionResultsStore.PlayedResults playedResults = resultsStore.get(session.getGroupId()).orElseThrow();
         assertThat(playedResults.results().cardCountRanking().getFirst().playerId()).isEqualTo(playerA.getId());
         assertThat(playedResults.playerUserIds()).containsExactlyInAnyOrder(playerA.getUser().getId(), playerB.getUser().getId());
-        verify(groupService).recordGameSessionEnded(session.getGroupId());
+        verify(groupSessionStateService).recordGameSessionEnded(session.getGroupId());
     }
 
     private Round scoredTurnAfter(GameSession session, List<Player> activePlayersSoFar, Player dj) {
@@ -1529,7 +1552,7 @@ class GameSessionServiceTest {
 
         assertThat(session.getStatus()).isEqualTo(SessionStatus.IN_PROGRESS);
         assertThat(savedRounds().getLast().getActivePlayer()).isEqualTo(playerB);
-        verify(groupService, never()).recordGameSessionEnded(anyLong());
+        verify(groupSessionStateService, never()).recordGameSessionEnded(anyLong());
     }
 
     @Test
@@ -1551,7 +1574,7 @@ class GameSessionServiceTest {
         gameSessionService.advanceRoundEffect(finishedTurn.getId());
 
         assertThat(session.getStatus()).isEqualTo(SessionStatus.COMPLETED);
-        verify(groupService).recordGameSessionEnded(session.getGroupId());
+        verify(groupSessionStateService).recordGameSessionEnded(session.getGroupId());
         SessionResultsDTO results = resultsStore.get(session.getGroupId()).orElseThrow().results();
         assertThat(results.cardCountRanking()).extracting(PlayerResultDTO::rank).containsExactly(1, 1, 3);
         assertThat(results.mostTitlesGuessed()).extracting(LeaderboardEntryDTO::rank).containsExactly(1, 1, 3);
@@ -2161,7 +2184,7 @@ class GameSessionServiceTest {
 
         gameSessionService.startSessionWithSongs(GROUP_ID, new StartSessionWithSongsRequest(songIds));
 
-        verify(groupService).beginAudioCheck(GROUP_ID);
+        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
         assertThat(group.getStagedSongIds()).containsExactlyElementsOf(songIds);
     }
 
@@ -2204,7 +2227,7 @@ class GameSessionServiceTest {
         Group group = groupWithTwoConnectedMembers();
         when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
         List<Long> songIds = catalogPool(STARTABLE_POOL_SIZE);
-        doThrow(new ConflictException("Group already locked")).when(groupService).beginAudioCheck(GROUP_ID);
+        doThrow(new ConflictException("Group already locked")).when(groupSessionStateService).beginAudioCheck(GROUP_ID);
 
         assertThatThrownBy(() -> gameSessionService.startSessionWithSongs(
                         GROUP_ID, new StartSessionWithSongsRequest(songIds)))
@@ -2296,7 +2319,7 @@ class GameSessionServiceTest {
         gameSessionService.startCustomSession(GROUP_ID, new StartCustomSessionRequest(CUSTOM_PLAYLIST_ID, null));
 
         verify(playlistAccessService).requireRead(eq(playlist), any(User.class));
-        verify(groupService).beginAudioCheck(GROUP_ID);
+        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
         assertThat(group.getStagedSongIds()).containsExactlyElementsOf(songIds);
     }
 
@@ -2338,7 +2361,7 @@ class GameSessionServiceTest {
 
         gameSessionService.startCustomSession(GROUP_ID, new StartCustomSessionRequest(null, PASTED_PLAYLIST_LINK));
 
-        verify(groupService).beginAudioCheck(GROUP_ID);
+        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
         assertThat(group.getStagedSongIds()).containsExactlyElementsOf(songIds);
     }
 

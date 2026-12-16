@@ -52,7 +52,6 @@ import org.dariusturcu.backend.repository.StoredSessionResultsRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.GameSessionService;
-import org.dariusturcu.backend.service.GameSessionStartListener;
 import org.dariusturcu.backend.service.GameSongList;
 import org.dariusturcu.backend.service.GroupService;
 import org.dariusturcu.backend.service.PlacementPreviewGate;
@@ -79,6 +78,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -125,6 +125,7 @@ class ListLoadingIntegrationTest {
     private static final String LEADING_ARTIST_NAME = "Leading artist";
 
     @Configuration
+    @Import(SessionFlowTestConfig.class)
     @EnableAutoConfiguration(exclude = OAuth2ClientAutoConfiguration.class)
     @EntityScan("org.dariusturcu.backend.model")
     @EnableJpaRepositories(basePackageClasses = GroupRepository.class)
@@ -159,41 +160,20 @@ class ListLoadingIntegrationTest {
             return new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build());
         }
 
+
+
+
         @Bean
-        PlacementPreviewGate placementPreviewGate() {
-            return new PlacementPreviewGate();
+        PlaylistExpansionService playlistExpansionService() {
+            return Mockito.mock(PlaylistExpansionService.class);
         }
 
         @Bean
-        GroupService groupService(GroupRepository groupRepository, MemberRepository memberRepository,
-                                  GameSessionRepository gameSessionRepository, PlaylistRepository playlistRepository,
-                                  GroupMapper groupMapper, ApplicationEventPublisher eventPublisher,
-                                  PlaylistAccessService playlistAccessService) {
-            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
-                    groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator());
-        }
-
-        @Bean
-        GameSessionService gameSessionService(
-                GameSessionRepository gameSessionRepository, PlayerRepository playerRepository,
-                RoundRepository roundRepository, GuessRepository guessRepository, BetRepository betRepository,
-                GroupRepository groupRepository, SongRepository songRepository, PlaylistRepository playlistRepository,
-                GroupService groupService, PlaylistAccessService playlistAccessService,
-                SessionMapper sessionMapper, SessionResultsStore resultsStore,
-                ApplicationEventPublisher eventPublisher, PlacementPreviewGate placementPreviewGate) {
-            DifficultyTunedSongSelector difficultySelector = new DifficultyTunedSongSelector(
+        DifficultyTunedSongSelector difficultySelector(SongRepository songRepository, RoundRepository roundRepository) {
+            return new DifficultyTunedSongSelector(
                     Mockito.mock(PreparedDifficultyService.class), songRepository, roundRepository,
                     new SongDifficultyScorer(), new DifficultyBand(), new GroupDifficultyStrategy(),
                     new AggregateBaselinePredictor());
-            return new GameSessionService(gameSessionRepository, playerRepository, roundRepository, guessRepository,
-                    betRepository, groupRepository, songRepository, playlistRepository, groupService,
-                    playlistAccessService, Mockito.mock(PlaylistExpansionService.class), difficultySelector,
-                    sessionMapper, resultsStore, eventPublisher, new GameSongList(), placementPreviewGate, AdmissionGuards.unlimited(gameSessionRepository));
-        }
-
-        @Bean
-        GameSessionStartListener gameSessionStartListener(GameSessionService gameSessionService) {
-            return new GameSessionStartListener(gameSessionService);
         }
     }
 

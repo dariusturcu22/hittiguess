@@ -143,7 +143,7 @@ class UserAccountDeletionIntegrationTest {
                 org.springframework.context.ApplicationEventPublisher eventPublisher) {
             return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
                     org.mockito.Mockito.mock(org.dariusturcu.backend.model.mapper.GroupMapper.class), eventPublisher,
-                    playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator());
+                    playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator(), org.mockito.Mockito.mock(org.dariusturcu.backend.service.GroupSessionStateService.class), org.mockito.Mockito.mock(org.dariusturcu.backend.service.SessionStartService.class));
         }
 
         @Bean

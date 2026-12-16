@@ -53,8 +53,10 @@ class GroupServiceAdmissionTest {
                 groupMapper,
                 eventPublisher,
                 playlistAccessService,
-                admissionGuard
-        , new InviteCodeGenerator());
+                admissionGuard,
+                new InviteCodeGenerator(),
+                new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard),
+                org.mockito.Mockito.mock(SessionStartService.class));
     }
 
     @Test
@@ -100,8 +102,10 @@ class GroupServiceAdmissionTest {
                 groupMapper,
                 eventPublisher,
                 playlistAccessService,
-                drainingGuard
-        , new InviteCodeGenerator());
+                drainingGuard,
+                new InviteCodeGenerator(),
+                new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, drainingGuard),
+                org.mockito.Mockito.mock(SessionStartService.class));
 
         for (Runnable start : java.util.List.<Runnable>of(
                 () -> drainingGroupService.beginAudioCheck(TEST_GROUP_ID),
