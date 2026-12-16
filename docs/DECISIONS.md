@@ -1905,3 +1905,11 @@ Why: session reads query all three tables, and no primary key or unique constrai
 Decision: `GET /api/playlists/{playlistId}/songs` returns one page and searches title and artist in the database. The playlist detail takes `includeSongs=false`, which the web app sends, and then carries the song count, cover previews, and review facts without the songs. The default keeps the full list for other callers. The recheck page reads month totals first and each month's songs page by page. A selection is sent as whole months, single song IDs, and excluded song IDs, and the server resolves it.
 
 Why: both screens loaded every row to show the first few. A filter covers rows the browser never loaded and stays under the request size limits, which a list of IDs for the whole catalog does not.
+
+---
+
+## 2026-12-16 | Pooled AI service clients and an indexed duplicate search (A-L1, A-L2)
+
+Decision: the AI service shares one pool of `pg8000` connections with one outage backoff (`CoreDbClient`), one `httpx` client for source requests, and one `MediaWikiClient` class for both wikis. Only a failed connection attempt starts the backoff. The duplicate search picks the nearest verified song by the distance operator before it reads artists, with `hnsw.iterative_scan` on for its transaction. Source candidates are Pydantic models with unchanged wire field names.
+
+Why: each database operation opened a new TLS connection. The old query grouped every row before it ordered them, so it never used the vector index. The pool stays on `pg8000` because a driver change rewrites every statement and changes how `sslmode=require` checks the certificate. Production runs pgvector 0.8.6, where a filtered HNSW scan stops early without the iterative scan.
