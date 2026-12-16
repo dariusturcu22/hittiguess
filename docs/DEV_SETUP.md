@@ -186,6 +186,50 @@ Browsers allow the microphone, tab-audio capture, and Clipboard API only on a se
 3. Run `node scripts/lan-https-proxy.mjs <address>` from the repository root alongside the backend and dev server. The first run uses the JDK's `keytool` to create a self-signed certificate in `.lan-https/` (gitignored), and regenerates it when the address changes.
 4. Everyone opens `https://<address>:3443` and accepts the certificate warning once. API calls and WebSockets share that origin, so no second warning appears. Allow Node.js through the firewall on port 3443.
 
+## Production secrets
+
+State on 2026-12-16. `gitleaks git --redact .` scanned all 1569 commits in the git history and found no leaked secrets. Only the example files are tracked: `backend/.env.example`, `ai/.env.example`, `frontend/.env.example`, and `scripts/hetzner/.env.hetzner.example`. They hold local defaults and placeholder text only. Local `.env` files are ignored by `.gitignore`: `backend/.env`, `ai/.env`, `frontend/.env.local`, and `scripts/hetzner/.env.hetzner`.
+
+GitHub secret scanning and push protection are enabled on the public repository. Dependabot security updates are a separate item in `TASKS.md`.
+
+Production stores backend secrets as Azure Container Apps secrets in resource group `hittiguess-rg`. Core uses app `hittiguess-core`; AI uses app `hittiguess-ai`. Each app reads its secrets through `secretref:` environment variables. The owner (`dariusturcu22`) holds the provider accounts and the Azure subscription. Only the owner can rotate each secret below.
+
+### Core app secrets
+
+| Secret | Purpose | Stored in | Who can rotate and where |
+| --- | --- | --- | --- |
+| `db-url`, `db-username`, `db-password` | Neon transactional database URL, role, and password for core | `hittiguess-core` Container Apps secrets with the same names | Owner resets the role password in the Neon console, updates these three secrets and the AI app's `database-url`, then restarts both apps. |
+| `analytics-db-url`, `analytics-db-username`, `analytics-db-password` | Neon analytics database URL, role, and password for core | `hittiguess-core` Container Apps secrets with the same names | Owner resets the password in the Neon console, updates these three secrets, then restarts core. |
+| `jwt-secret` | Signs access tokens and derives the two-factor encryption key when `TOTP_ENCRYPTION_KEY` is empty | `hittiguess-core` Container Apps secret `jwt-secret` | Owner generates a new value, sets it with `az containerapp secret set`, then restarts core. Rotation signs out every session and makes stored two-factor secrets unreadable unless `TOTP_ENCRYPTION_KEY` is set first. |
+| `internal-service-api-key` | Shared header secret for core to AI calls | Container Apps secret `internal-service-api-key` on both `hittiguess-core` and `hittiguess-ai` | Owner sets the same new value on both apps, then restarts both. |
+| `oauth2-client-id`, `oauth2-client-secret` | Google OAuth2 sign-in client ID and secret | `hittiguess-core` Container Apps secrets with the same names | Owner rotates the client secret in the Google Cloud console, updates `oauth2-client-secret`, then restarts core. |
+| `resend-api-key` | Resend API key for transactional email | `hittiguess-core` Container Apps secret `resend-api-key` | Owner creates a new key in the Resend dashboard, updates the secret, then restarts core. |
+| `sentry-dsn` | Sentry error reporting DSN for core | `hittiguess-core` Container Apps secret `sentry-dsn` | Owner rotates the client key in the core Sentry project, updates the secret, then restarts core. |
+| `otel-exporter-otlp-headers` | Grafana Cloud OTLP authorization header for core logs and traces | `hittiguess-core` Container Apps secret `otel-exporter-otlp-headers` | Owner rotates the Grafana Cloud token, updates the secret with `scripts/azure/set-observability-secrets.ps1` or `az containerapp secret set`, then restarts core. |
+| `voice-turn-cloudflare-key-id`, `voice-turn-cloudflare-api-token` | Cloudflare Realtime TURN key ID and API token for the voice relay fallback | `hittiguess-core` Container Apps secrets with the same names | Owner rotates the TURN key and token in the Cloudflare dashboard, updates both secrets, then restarts core. |
+
+### AI app secrets
+
+| Secret | Purpose | Stored in | Who can rotate and where |
+| --- | --- | --- | --- |
+| `database-url` | Neon transactional database URL with password for AI | `hittiguess-ai` Container Apps secret `database-url` | Owner resets the Neon role password in the Neon console, updates this secret and the core app's `db-url`, `db-username`, and `db-password`, then restarts both apps. |
+| `openai-api-key` | OpenAI API key for metadata extraction | `hittiguess-ai` Container Apps secret `openai-api-key` | Owner rotates the key in the OpenAI dashboard, updates the secret, then restarts AI. |
+| `deepinfra-api-key` | DeepInfra API key for the extraction model | `hittiguess-ai` Container Apps secret `deepinfra-api-key` | Owner rotates the key in the DeepInfra dashboard, updates the secret, then restarts AI. |
+| `youtube-api-key` | YouTube Data API key sent in the `X-Goog-Api-Key` header | `hittiguess-ai` Container Apps secret `youtube-api-key` | Owner rotates the key in the Google Cloud console, updates the secret, then restarts AI. |
+| `discogs-consumer-key`, `discogs-consumer-secret` | Discogs API credentials | `hittiguess-ai` Container Apps secrets with the same names | Owner rotates the key and secret in the Discogs account settings, updates both secrets, then restarts AI. |
+| `wikidata-bot-username`, `wikidata-bot-password` | Wikidata bot login | `hittiguess-ai` Container Apps secrets with the same names | Owner resets the bot password in Wikimedia Special:BotPasswords, updates both secrets, then restarts AI. |
+| `wikipedia-bot-username`, `wikipedia-bot-password` | Wikipedia bot login | `hittiguess-ai` Container Apps secrets with the same names | Owner resets the bot password in Wikimedia Special:BotPasswords, updates both secrets, then restarts AI. |
+| `sentry-dsn` | Sentry error reporting DSN for AI | `hittiguess-ai` Container Apps secret `sentry-dsn` | Owner rotates the client key in the AI Sentry project, updates the secret, then restarts AI. |
+| `otel-exporter-otlp-headers` | Grafana Cloud OTLP authorization header for AI logs and traces | `hittiguess-ai` Container Apps secret `otel-exporter-otlp-headers` | Owner rotates the Grafana Cloud token, updates the secret with `scripts/azure/set-observability-secrets.ps1` or `az containerapp secret set`, then restarts AI. |
+
+`TOTP_ENCRYPTION_KEY` is not set in production yet. The owner task in `TASKS.md` covers setting it. When set, it belongs in a `hittiguess-core` Container Apps secret and the matching environment variable. Set it once and keep it.
+
+The planned Hetzner deployment reads the same secret values from `scripts/hetzner/.env.hetzner` on the server. Only the owner edits that file. The file is ignored by git. Only `scripts/hetzner/.env.hetzner.example` is tracked, and it holds placeholder values.
+
+The Vercel frontend project stores public build-time settings: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SENTRY_DSN`, and `NEXT_PUBLIC_SENTRY_ENVIRONMENT`. Next.js embeds these in browser bundles, so they are not secrets. The frontend holds no server-side secrets. Only the owner edits these values in the Vercel dashboard.
+
+GitHub Actions stores no repository secrets. The deploy workflow signs in to Azure with OIDC through the repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID`. The owner manages those variables and the federated identity in Microsoft Entra ID.
+
 ## Client address behind Azure Container Apps
 
 `RateLimitingFilter` keys on `request.getRemoteAddr()`. In production, `server.forward-headers-strategy=native` configures Tomcat's `RemoteIpValve` to read `X-Forwarded-For` from proxies listed in `server.tomcat.remoteip.internal-proxies`. The property reads `TRUSTED_PROXY_RANGES`, a comma-separated list of CIDR ranges. The default is the Spring Boot default (loopback, link-local, and private ranges, and the carrier-grade NAT range). A peer outside the list cannot set the client address, so every client behind that peer would share one rate limit bucket.

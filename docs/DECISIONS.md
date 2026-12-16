@@ -1971,3 +1971,11 @@ Why: a sleeping phone must not remove a player for the rest of the game, and a p
 Decision: `GameSessionService` becomes a thin facade over `SessionStartService`, `GameSessionRoundEngine`, `SessionLifecycleService`, `SessionPresenceService`, `SessionAudioPauseService`, `SessionGuessService`, `GameSessionQueryService`, and `PlacementPreviewService`. `GameSessionStore` holds the shared lock, lookup, and broadcast helpers. `PlayModePolicy` decides required audio shares and audio pauses, and `RemotePlayModePolicy` keeps the `SessionAudioRules` behavior. `GroupService` starts sessions through `SessionStartService` and delegates group audio-check state to `GroupSessionStateService`. `GameSessionStartListener`, the `@Lazy` self reference, and `GameSessionService.cancelAudioCheck` are removed. No schema or behavior change.
 
 Why: the single service held every session transition and needed a listener and a lazy self reference to close a dependency cycle. Focused services separate start, rounds, lifecycle, presence, audio pause, and guessing so room play can supply another play-mode policy and each module has direct unit tests.
+
+---
+
+## 2026-12-16 | Production secrets inventory and Hetzner env ignore rule
+
+Decision: `.gitignore` ignores `scripts/hetzner/.env.hetzner` beside the other `.env` files. The production secrets inventory in `DEV_SETUP.md` records each Azure Container Apps secret, its provider source, and the owner as the only rotator. The repository tracks only `.env.example` files with local defaults and placeholders. GitHub secret scanning and push protection stay enabled.
+
+Why: the Hetzner deploy script reads a local `.env.hetzner` file that the root `.env` pattern did not match. The full-history scan found no leaked secrets, and the inventory gives each secret a single owner and rotation path.
