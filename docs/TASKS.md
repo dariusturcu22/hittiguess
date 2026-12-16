@@ -98,11 +98,11 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [ ] Add indexes for session reads (A-H6 follow-up). `player_cards(player_id)`, `rounds(session_id)` and `players(session_id)` have no index, and session reads query all three
   - Where: core `backend/src/main/resources/db/migration`.
   - Tests: the index existence check in `SessionPlaylistReadQueryCountIntegrationTest` covers the new indexes.
-- [ ] Size the STOMP inbound executor explicitly, with a bounded queue (A-H7)
+- [x] Size the STOMP inbound executor explicitly, with a bounded queue (A-H7)
   - Where: core `websocket/WebSocketConfig`.
   - Depends on: the load test repair.
   - Tests: a configuration test, and load test numbers before and after.
-- [ ] Add connect and read timeouts to the core to AI client (A-M4)
+- [x] Add connect and read timeouts to the core to AI client (A-M4)
   - Where: core `config/AiServiceConfig`.
   - Tests: a slow stub server produces a handled error.
 - [ ] Fix audit security finding S-M4 (same as A-M1), details in the local report

@@ -21,7 +21,7 @@
 
 ### Core service (Spring Boot)
 
-The core service handles authentication, playlist and song CRUD, game sessions, round logic, WebSocket/STOMP real-time sync, voice signaling, and text chat. It owns the `Song` table and all database migrations. It calls the AI microservice internally when a song needs metadata processing.
+The core service handles authentication, playlist and song CRUD, game sessions, round logic, WebSocket/STOMP real-time sync, voice signaling, and text chat. It owns the `Song` table and all database migrations. It calls the AI microservice internally when a song needs metadata processing. The shared AI client (`aiServiceRestClient`) has a 5-second connect timeout and a 120-second read timeout (`ai.service.connect-timeout`, `ai.service.read-timeout`), so a hung AI service ends the call with a handled error instead of holding a request, import, or timer thread.
 
 ### AI microservice (FastAPI)
 
@@ -185,6 +185,8 @@ GameSession
 If all players disconnect and none reconnect within 10 minutes of the last drop, the session ends as abandoned with no results export. A single player's disconnect never ends the session while others remain connected.
 
 Group and game session state sync over WebSocket/STOMP. Group and session creation and joining use REST; real-time state updates use WebSocket.
+
+The STOMP inbound channel (`clientInboundChannel`) runs on an explicit executor: a fixed pool of `websocket.inbound.pool-size` threads (default 16) and a bounded queue of `websocket.inbound.queue-capacity` messages (default 500). Game actions wait on the database, so the pool is larger than the CPU count of the 1 vCPU core container. When the pool and the queue are full, the rejection policy is `CallerRunsPolicy`: the thread that received the frame runs the action itself. That slows only the sending socket, never drops an action, and keeps the memory use of waiting messages bounded. The outbound channel keeps the Spring default.
 
 Events carry full snapshots: group events carry the whole `GroupDetailDTO`, and session events carry the whole `GameSessionDTO` next to the changed `RoundDTO`. The frontend writes each snapshot into its query cache and sends no request per event. REST serves the first load and the refetch after a socket connects or reconnects. The frontend keeps one shared group socket per group. This keeps a game start with many players below the general limit of 60 requests a minute for each user, because the request count for each player no longer grows with the number of players.
 
