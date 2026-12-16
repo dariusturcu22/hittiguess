@@ -125,6 +125,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/admin/song-reports/queue` | `AdminSongReportController`, admin only (`AdminAccessGuard`), review queue ordered by the 5-tier priority |
 | POST | `/api/admin/song-reports/{songId}/resolve` | `AdminSongReportController`, admin only, body `ResolveReportRequest` (`correctedYear` nullable, `verificationStatus` required: `VERIFIED`, `NEEDS_REVIEW`, or `MANUAL_ENTRY`); upholds open reports and applies year and status unconditionally, overriding `VERIFIED` locks |
 | POST | `/api/admin/song-reports/{songId}/dismiss` | `AdminSongReportController`, admin only, dismisses open reports without modifying the song |
+| GET | `/api/admin/audit` | `AdminAuditController`, admin only (`AdminAccessGuard`), returns `AdminAuditLogPageDTO` (`items`, `page`, `size`, `totalElements`, `totalPages`) of recorded admin write actions newest first. Query params: `page` (>= 0 or 400), `size` (1 to 100, default 50, 400 outside range). Item `AdminAuditLogDTO`: `id`, `actorUserId` (nullable), `actorUsername`, `action` (`AdminAuditAction`), `targetType`, `targetId`, `detail`, `createdAt` |
 | GET | `/actuator/health` | `PublicHealthController` on port 8080 (liveness constant 200 without a database query; readiness and `/health` check DB only, a reachable result cached until the next idle boundary, 30 minutes by default, and an unreachable result cached 5 seconds) and Actuator on internal port 8081, unauthenticated |
 | GET | `/actuator/prometheus` | Actuator on internal port 8081 only (401 on port 8080), unauthenticated for internal scrapers (Alloy) |
 
@@ -341,6 +342,7 @@ Schema changes run through Flyway migrations in `backend/src/main/resources/db/m
 - `game_session_song_queue`, written once at session start, and `game_sessions.next_queue_position`, the index of the next unplayed row (`V63`). A null index marks a session stored without it, whose queue holds only unplayed songs and is consumed from the front.
 - `members.audio_check_status` (not null, default `NOT_SHARED`), nullable `players.audio_status`, and nullable `game_sessions.paused_at`.
 - Accepted two-factor time steps and login failures, betting skips, placement deadlines, session results, import quota usage, removed group users, full-pass round numbers, and pending-import origins with provisional and patient years.
+- `admin_audit_log` (`V67`), one append-only row per admin write action: `actor_user_id` (null on account deletion), `actor_username`, `action`, `target_type`, `target_id`, `detail`, `created_at`, indexed by `created_at` descending.
 - Foreign key cascades for user tokens, user deletions, and playlist ban deletions.
 
 ### Prepared difficulty and retained history
