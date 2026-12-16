@@ -31,7 +31,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/auth/2fa/disable` | `AuthController`, authenticated, rate-limited, requires current password or valid code; a wrong attempt counts as a failed attempt and a locked account returns 429 |
 | POST | `/auth/2fa/verify` | `AuthController`, rate-limited, completes two-factor login |
 | GET | `/api/enums/countries` | `EnumController` |
-| GET | `/api/playlists/{playlistId}/export/info` | `ExportController`, rate-limited, at most `export.max-concurrent-renders` renders at once and 429 when all are busy, `paperSize` query param (`A4`, `LETTER`, `LEGAL`, `A3`, `A5`, `TABLOID`; default `A4`) |
+| GET | `/api/playlists/{playlistId}/export/info` | `ExportController`, rate-limited, at most `export.max-concurrent-renders` renders at once and 429 when all are busy, `paperSize` query param (`A4`, `LETTER`, `LEGAL`, `A3`, `A5`, `TABLOID`; default `A4`). A playlist with no songs or more than 500 returns 400 from a count, before any song loads |
 | GET | `/api/playlists/{playlistId}/export/qr` | `ExportController`, same `paperSize` query param |
 | GET | `/api/playlists/invites/{inviteCode}/preview` | `PlaylistController`, public, previews a playlist by invite code |
 | GET | `/api/playlists/{playlistId}` | `PlaylistController`, requires `canRead` |
@@ -49,7 +49,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/playlists/{playlistId}/members/{userId}/promote` | `PlaylistController`, owner only, transfers ownership while previous owner stays a member |
 | POST | `/api/playlists/{playlistId}/publish` | `PlaylistController`, owner only, sets `isPublic` true |
 | POST | `/api/playlists/{playlistId}/unpublish` | `PlaylistController`, owner only, sets `isPublic` false |
-| GET | `/api/playlists/public` | `PlaylistController`, authenticated, returns all playlists with `isPublic` true |
+| GET | `/api/playlists/public` | `PlaylistController`, authenticated, one page of public playlists the caller neither owns nor joined, ordered by id. Query params: `page` (default 0), `size` (default 24, at most 100), `search` (case-insensitive match on the playlist name and owner username), `filter` (`ALL`, `SAVED`, `NOT_SAVED`; default `ALL`). Returns `PublicPlaylistPageDTO` (`items`, `page`, `size`, `totalElements`, `hasMore`) |
 | POST | `/api/playlists/{playlistId}/save` | `PlaylistController`, authenticated, bookmarks a public playlist without creating membership; rejects non-public, own, or already-saved playlists |
 | DELETE | `/api/playlists/{playlistId}/save` | `PlaylistController`, authenticated, removes a saved playlist bookmark |
 | POST | `/api/metadata/song` | `SongMetadataController`, body `{youtubeUrl}` (required, at most 2000 characters), CSRF token required, one in-flight request per user, song-and-import rate limit (10 per minute), and a daily lookup limit per user (`import-quota.daily-song-lookup-limit`, default 100, UTC day, shared count with imports); over the limit returns 429 |
@@ -92,7 +92,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/groups/{groupId}/voice/join` | `GroupController`, sets `isInVoice` and broadcasts on voice topic |
 | POST | `/api/groups/{groupId}/voice/leave` | `GroupController`, clears `isInVoice` and broadcasts voice presence |
 | POST | `/api/groups/{groupId}/audio-capability` | `GroupController`, records browser audio-capture support (`canShareAudio`) on member and `Player.canDj`; during audio check, unsupported browsers report `CANNOT_SHARE` and broadcast `AUDIO_CHECK_UPDATED` |
-| GET | `/api/groups/{groupId}/voice/turn-credentials` | `GroupController`, member only, returns `RTCPeerConnection` ICE servers (always STUN, plus Cloudflare TURN when configured) |
+| GET | `/api/groups/{groupId}/voice/turn-credentials` | `GroupController`, member only (checked with existence queries, without loading the group), returns `RTCPeerConnection` ICE servers (always STUN, plus Cloudflare TURN when configured) |
 | GET | `/api/sessions/groups/{groupId}/active` | Group member, returns active session if present |
 | GET | `/api/groups/invites/{inviteCode}/preview` | Invite preview with group-specific member names and avatars |
 | POST | `/api/groups/{groupId}/members/{memberId}/remove` | Admin only while open; blocks rejoin and closes removed member sockets |
@@ -332,6 +332,7 @@ Schema changes run through Flyway migrations in `backend/src/main/resources/db/m
 - `group_staged_songs` for staged song IDs ordered by position during `AUDIO_CHECK`.
 - `Playlist.description` and temporary `PlaylistImportJobItem` video-info fields (`videoTitle`, `channelTitle`).
 - Case-insensitive unique constraints on user email and username, plus a pending email change token column.
+- `game_session_song_queue`, written once at session start, and `game_sessions.next_queue_position`, the index of the next unplayed row (`V63`). A null index marks a session stored without it, whose queue holds only unplayed songs and is consumed from the front.
 - `members.audio_check_status` (not null, default `NOT_SHARED`), nullable `players.audio_status`, and nullable `game_sessions.paused_at`.
 - Accepted two-factor time steps and login failures, betting skips, placement deadlines, session results, import quota usage, removed group users, full-pass round numbers, and pending-import origins with provisional and patient years.
 - Foreign key cascades for user tokens, user deletions, and playlist ban deletions.
@@ -437,6 +438,8 @@ During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerId
 The core database enables `pg_trgm` with trigram GIN indexes `songs_title_trgm_idx` and `song_artists_name_trgm_idx` for substring search, plus `songs_youtube_id_idx`, `pending_imports_youtube_id_idx`, and `songs_created_at_idx`.
 
 The join lookups behind playlist and session reads use `song_artists_song_id_idx` on `song_artists(song_id)` and `song_playlists_playlist_id_idx` on `song_playlists(playlist_id)`. `song_playlists` already has its primary key on `(song_id, playlist_id)`, which serves lookups by song. Hibernate runs with `hibernate.default_batch_fetch_size=100`, so lazy collections and proxies load up to 100 ids per statement. A late session read (5 players, 75 timeline cards) runs about 10 statements and a 500 song playlist read about 8; `SessionPlaylistReadQueryCountIntegrationTest` pins both.
+
+Lists of playlists (own, saved, public, group, and invite preview) read song counts with one grouped count query and cover previews (the first 4 songs by id) with one window query, so they load no songs. Removing a song from a playlist deletes its one `song_playlists` row. Hibernate batches writes with `hibernate.jdbc.batch_size=50`, `order_inserts`, and `order_updates`; inserts of `IDENTITY` entities stay unbatched. One turn from placement to the next round runs the same number of statements for a 20 song pool and a 500 song pool. `ListLoadingIntegrationTest` pins these.
 
 ## Game history and difficulty data
 

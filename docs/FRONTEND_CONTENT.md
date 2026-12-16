@@ -40,14 +40,14 @@ Authenticated. Previews the playlist before joining, including cover, name, song
 
 ### Explore public playlists
 
-Authenticated. Public playlist cards show their owner and song count and open playlist detail. All, Saved, and Not saved filters combine with name search. Save adds a public playlist to the library without granting membership. Loading, error, empty-catalog, empty-filter, and no-search-results states stay distinct. The desktop grid uses four columns.
+Authenticated. Public playlist cards show their owner and song count and open playlist detail. All, Saved, and Not saved filters combine with a search on playlist name and owner. The server applies both and returns one page at a time; Load more appends the next page. Save adds a public playlist to the library without granting membership. Loading, error, empty-catalog, empty-filter, and no-search-results states stay distinct. The desktop grid uses four columns.
 
 ### Import playlist
 
 Reached from Playlist detail's Add song menu, with two sources:
 
 - **From YouTube**: Paste a playlist link to start the background import. Rows start with raw video titles and channel names, then show `identifying`, `dating`, `resolved`, `already-known`, or `unresolved`. Identification runs concurrently; fast-tier years are provisional and patient processing rechecks them. Songs join the playlist as each resolves. Leaving the page does not cancel the job; the sidebar progress icon and toast reopen it. Polling runs no faster than every 5 seconds. The 200-song import cap and 500-song daily quota produce explicit limit feedback. Duplicate uploads reuse the existing song.
-- **From an existing playlist**: Pick an owned, joined, or public playlist. Every song copies over immediately without fetching because each is already a resolved catalog row. This path is synchronous and needs no background progress state.
+- **From an existing playlist**: Pick an owned, joined, or public playlist. Public playlists arrive one page at a time, searched by the server, with a Load more public playlists button. Every song copies over immediately without fetching because each is already a resolved catalog row. This path is synchronous and needs no background progress state.
 
 ### Edit playlist
 

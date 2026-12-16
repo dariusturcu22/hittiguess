@@ -104,7 +104,8 @@ Spring `@Scheduled` sweepers enforce retention:
 
 `DeadlineDispatcher` (see Game deadlines) extends the same base but starts after startup recovery, and its retry interval is the active interval. Signals fire in process after the transaction commits:
 
-- Core sets `hibernate.default_batch_fetch_size=100`, so session snapshots and playlist reads load songs and artists in batches instead of one statement per song. Indexes on `song_artists(song_id)` and `song_playlists(playlist_id)` serve those batch loads.
+- Core sets `hibernate.default_batch_fetch_size=100`, so session snapshots and playlist reads load songs and artists in batches instead of one statement per song. Indexes on `song_artists(song_id)` and `song_playlists(playlist_id)` serve those batch loads. JDBC statement batching is on. Playlist lists take song counts and cover previews from two queries, and the public playlist list is paged.
+- The session song queue is written once at game start. Each turn reads one row and advances `next_queue_position`. A release without that column consumes the queue from the front, so a game started by one release must not be played by the other. The drain switch covers this during a deploy.
 - Song and song artist writes through JPA wake the embedding job, because database triggers queue the embedding work. Admin song edits and the embedding stage resume also wake it, through `StageWakeUps`. After an empty pass the job also plans a wake at the earliest retry time of a queued row.
 - Queueing a research event wakes the delivery within its active interval.
 - Group and member writes wake both group sweeps within their active intervals.
@@ -179,7 +180,7 @@ GameSession
   │     ├── placedPosition, placementCorrect (reveal only), timelineCardCount, validInsertionSlotCount
   │     ├── phase deadlines, guesses[], bets[], betting skip voters
   │     └── guesses[] → Guess (playerId, guessedTitle, guessedArtist, titleCorrect, artistCorrect)
-  └── songQueue[]
+  └── songQueue[] (fixed rows, read at nextQueuePosition)
 ```
 
 If all players disconnect and none reconnect within 10 minutes of the last drop, the session ends as abandoned with no results export. A single player's disconnect never ends the session while others remain connected.
@@ -244,7 +245,7 @@ Core runs the stage pipeline on a persisted job engine (`import_batches`, `pipel
 - Two-factor on every sign-in method: a Google sign-in for an account with two-factor on issues no session. The handler redirects to the login page with a short-lived pending token in the URL fragment, and the code step completes the sign-in through `/auth/2fa/verify`.
 - Sessions: each device or browser keeps its own refresh token row, so a new login leaves the other sessions signed in. A refresh rotates only the row it uses, and logout deletes only that row. The rotated token stays valid for `jwt.refresh-reuse-grace-seconds` (default 10) so concurrent refreshes from one device succeed, and is refused after that. A user keeps at most `jwt.max-refresh-tokens-per-user` rows (default 10), and the oldest goes first. Rows inside the grace window do not count toward the cap, and expired rows are removed on the next token issue. A password reset, a confirmed email change, and account deletion end every session of the user.
 - Failed-attempt lockout: `LoginAttemptService` counts wrong passwords, wrong sign-in codes, and wrong codes or passwords on 2FA confirm and disable. After 5 failures the account locks for 15 minutes. A locked account returns 429 on confirm and disable.
-- PDF export bound: `ExportService` allows `export.max-concurrent-renders` (default 2) renders at once, because each page is a full-size bitmap in memory. A request over the limit returns 429 without waiting.
+- PDF export bound: `ExportService` allows `export.max-concurrent-renders` (default 2) renders at once, because each page is a full-size bitmap in memory. A request over the limit returns 429 without waiting. Songs load only after a permit is held, and no database transaction stays open during rendering.
 - Request size and input: `RequestBodySizeLimitFilter` rejects bodies over 1 MB with 413, multipart uploads cap at 1 MB per request, constrained request records use validation, catalog search escapes LIKE wildcards and caps at 50 songs, and YouTube link parsing accepts only YouTube hosts over `http` or `https`. See [SYSTEM_REFERENCE.md](SYSTEM_REFERENCE.md) for field limits.
 - Client address: `server.forward-headers-strategy=native` makes Tomcat read `X-Forwarded-For` only from trusted proxies. `server.tomcat.remoteip.internal-proxies` lists them and takes the `TRUSTED_PROXY_RANGES` environment variable (comma-separated CIDR ranges, default the private and loopback ranges). In production, `ClientAddressDiagnostics` logs one warning when a forwarded request still resolves to an internal address, which means the ingress range is missing from the list. See [DEV_SETUP.md](DEV_SETUP.md) for the check after a deploy.
 - Paid lookup quota: `ImportQuotaService` keeps one per-user count per UTC day. Imports draw from 500 new songs a day. A single-song metadata lookup and the paid recheck queued by a manual song add each draw one, up to `import-quota.daily-song-lookup-limit` (default 100). A manual add past the limit still adds the song and skips the recheck.

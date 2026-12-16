@@ -143,9 +143,12 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
   - Where: core `service/GameSessionService.turnTimeoutEffect` and `leavePlayer`, `docs/GAME_DESIGN.md`.
   - Depends on: the Owner rule above.
   - Tests: return after the timeout, and leaving after a locked placement.
-- [ ] Stop loading and rewriting whole lists (A-M8). Use count queries, paginate public playlists and long lists, keep the session song queue as fixed rows with an index, turn on JDBC batching, and make the export and TURN endpoints lighter
+- [x] Stop loading and rewriting whole lists (A-M8). Use count queries, paginate public playlists and long lists, keep the session song queue as fixed rows with an index, turn on JDBC batching, and make the export and TURN endpoints lighter
   - Where: core `model/session/GameSession`, `model/mapper/PlaylistMapper`, `service/PlaylistService`, the Explore page.
   - Tests: pagination tests, and a query count test for one turn with a 500 song pool.
+- [ ] Page the remaining long lists: the songs of a playlist detail, and the admin recheck candidates.
+  - Where: core `controller/PlaylistController`, `repository/AdminSongCatalogRepository`, the playlist detail page, `admin/songs/recheck`.
+  - Tests: pagination tests for both endpoints, and frontend tests for search, sort, and select all across pages.
 - [ ] Fix audit security finding S-L1, S-L2, S-L3 and S-L6, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
@@ -163,7 +166,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
   - Tests: pytest for the pool, backoff, typed candidates, and unchanged search results, with an `EXPLAIN` that shows the vector index.
 - [ ] Consolidate backend song import intake, user/playlist ownership, and lightweight membership checks:
   - Unify `BulkImportService` and `PlaylistImportJobService` into one `SongImportIntake` module with idempotent `INSERT ... ON CONFLICT DO NOTHING` playlist linking (removing `playlistLinkLock` and `SongResolutionService`), and batch `PipelineJobRepository.cancelWaitingJobsOfRuns`.
-  - Move playlist lifecycle methods from `UserService` to `PlaylistService`, delegate account-deletion group cleanup to `GroupService`, extract `InviteCodeGenerator`, drop nullable test constructors and hardcoded `50` admission limits, and use `requireCurrentUserMembership` in `GroupController.getVoiceTurnCredentials`.
+  - Move playlist lifecycle methods from `UserService` to `PlaylistService`, delegate account-deletion group cleanup to `GroupService`, extract `InviteCodeGenerator`, drop nullable test constructors and hardcoded `50` admission limits.
   - Unify `GroupPresenceRegistry`/`GroupSessionEventListener` with `SessionPresenceRegistry`/`SessionSessionEventListener` (checking open sockets under the group lock, `A-M3`) and persist `patient_year` on `pipeline_runs` to end `pending_imports` dual-writes and SQL string `.replace()` in `AdminSongCatalogRepository`.
   - Where: core `service/BulkImportService`, `PlaylistImportJobService`, `PlaylistImportService`, `SongResolutionService`, `UserService`, `PlaylistService`, `GroupService`, `GroupController`, `websocket/`, `pipeline/PipelineJobRepository`, `AdminSongCatalogRepository`.
   - Tests: existing unit and integration suites pass, plus tests for concurrent playlist linking, user deletion group handoff, and multi-socket presence.
