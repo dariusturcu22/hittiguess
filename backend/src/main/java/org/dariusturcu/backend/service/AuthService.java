@@ -297,8 +297,12 @@ public class AuthService {
                 .toList();
         int surplusCount = sessionTokens.size() - (maxRefreshTokensPerUser - 1);
         if (surplusCount > 0) {
-            refreshTokenRepository.deleteAll(sessionTokens.subList(0, surplusCount));
-            refreshTokenRepository.flush();
+            List<Long> surplusIds = sessionTokens.subList(0, surplusCount).stream()
+                    .map(RefreshToken::getId)
+                    .toList();
+            if (!surplusIds.isEmpty()) {
+                refreshTokenRepository.deleteByIdIn(surplusIds);
+            }
         }
     }
 

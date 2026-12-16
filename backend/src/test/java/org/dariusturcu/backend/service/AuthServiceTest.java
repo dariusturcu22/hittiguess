@@ -106,6 +106,12 @@ class AuthServiceTest {
         return sessionToken;
     }
 
+    private RefreshToken buildSessionToken(long id) {
+        RefreshToken sessionToken = buildSessionToken();
+        sessionToken.setId(id);
+        return sessionToken;
+    }
+
     @Test
     void registerSendsAVerificationEmailAndDoesNotIssueTokens() {
         RegisterRequest request = new RegisterRequest("player", "player@example.com", "password123");
@@ -588,7 +594,7 @@ class AuthServiceTest {
         authService.createAndSaveRefreshToken(user, false);
 
         verify(refreshTokenRepository, never()).deleteRefreshTokenByUser(any(User.class));
-        verify(refreshTokenRepository, never()).deleteAll(any());
+        verify(refreshTokenRepository, never()).deleteByIdIn(any());
         verify(refreshTokenRepository).deleteByUserAndExpiresAtBefore(eq(user), any(Instant.class));
         verify(refreshTokenRepository).save(any(RefreshToken.class));
     }
@@ -596,9 +602,12 @@ class AuthServiceTest {
     @Test
     void creatingATokenAtTheCapRemovesTheOldestTokensFirst() {
         User user = buildUser(true, false);
-        RefreshToken oldestToken = buildSessionToken();
-        RefreshToken middleToken = buildSessionToken();
-        RefreshToken newestToken = buildSessionToken();
+        long oldestTokenId = 1L;
+        long middleTokenId = 2L;
+        long newestTokenId = 3L;
+        RefreshToken oldestToken = buildSessionToken(oldestTokenId);
+        RefreshToken middleToken = buildSessionToken(middleTokenId);
+        RefreshToken newestToken = buildSessionToken(newestTokenId);
         when(refreshTokenRepository.findByUserOrderByCreatedAtAscIdAsc(user))
                 .thenReturn(List.of(oldestToken, middleToken, newestToken));
         when(jwtUtil.generateRefreshToken()).thenReturn("refresh-token");
@@ -606,7 +615,7 @@ class AuthServiceTest {
 
         authService.createAndSaveRefreshToken(user, false);
 
-        verify(refreshTokenRepository).deleteAll(List.of(oldestToken));
+        verify(refreshTokenRepository).deleteByIdIn(List.of(oldestTokenId));
     }
 
     @Test
