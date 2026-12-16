@@ -65,7 +65,7 @@ export function llmSpendBannerMessage(llmSpend: LlmSpendStatus) {
     parts.push(`the monthly ${formatCostUsd(llmSpend.monthlyCostLimitUsd)} limit`);
   }
   const reached = parts.length > 0 ? parts.join(" and ") : "an LLM cost limit";
-  return `LLM reconciliation is paused: ${reached} is reached. Other pipeline stages keep running, and reconciliation resumes when spend falls under the limit or you raise it.`;
+  return `LLM reconciliation is paused: ${reached} is reached. Other pipeline stages keep running, and reconciliation resumes when the next UTC day or month starts, or when the limit is raised.`;
 }
 
 export function formatResetCountdown(resetsAt: string | undefined, nowMilliseconds: number) {
