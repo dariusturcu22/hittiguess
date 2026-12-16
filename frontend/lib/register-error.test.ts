@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { REGISTER_FAILED_MESSAGE, registerErrorMessage } from "./register-error";
 
-const WAITLIST_MESSAGE = "New sign-ups are paused while we keep up with demand. Please check back soon.";
+const WAITLIST_MESSAGE = "New sign-ups are paused during high demand. Please check back soon.";
 
 describe("registerErrorMessage", () => {
   it("shows the server's waitlist message on a 503", () => {

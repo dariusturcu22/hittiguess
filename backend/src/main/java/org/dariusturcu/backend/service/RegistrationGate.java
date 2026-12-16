@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class RegistrationGate {
 
     public static final String WAITLIST_MESSAGE =
-            "New sign-ups are paused while we keep up with demand. Please check back soon.";
+            "New sign-ups are paused during high demand. Please check back soon.";
 
     private final AtomicBoolean waitlistEnabled;
 
