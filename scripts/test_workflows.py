@@ -9,10 +9,28 @@ REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW_DIRECTORY = REPOSITORY_ROOT / ".github" / "workflows"
 DEPLOY_WORKFLOW_NAME = "deploy-backend.yml"
 CHECKS_WORKFLOW_NAME = "pr-checks.yml"
+SECURITY_WORKFLOW_NAME = "security-checks.yml"
+DEPENDABOT_PATH = REPOSITORY_ROOT / ".github" / "dependabot.yml"
 TESTS_JOB_NAME = "tests"
 PINNED_ACTION_PATTERN = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 LOCAL_ACTION_PREFIX = "./"
 REQUIRED_PERMISSION_LEVEL = "read"
+WRITE_PERMISSION_LEVEL = "write"
+# Every write permission a job may hold. Anything else fails the build.
+ALLOWED_WRITE_PERMISSIONS = {
+    (DEPLOY_WORKFLOW_NAME, "publish"): {"packages"},
+    (DEPLOY_WORKFLOW_NAME, "deploy"): {"id-token"},
+    (SECURITY_WORKFLOW_NAME, "codeql"): {"security-events"},
+}
+CODE_SCANNING_LANGUAGES = {"actions", "java-kotlin", "javascript-typescript", "python"}
+DEPENDABOT_ECOSYSTEMS = {
+    ("github-actions", "/"),
+    ("docker", "/backend"),
+    ("docker", "/ai"),
+    ("npm", "/frontend"),
+    ("maven", "/backend"),
+    ("uv", "/ai"),
+}
 DOCKERFILE_NAME_MARKER = "Dockerfile"
 UNSCANNED_DIRECTORY_NAMES = {".git", ".next", ".venv", "node_modules", "target"}
 FROM_LINE_PATTERN = re.compile(
@@ -47,6 +65,10 @@ def transitive_needs(jobs: dict, job_name: str) -> set[str]:
             collected.add(needed_job_name)
             pending.extend(needs_of(jobs[needed_job_name]))
     return collected
+
+
+def step_commands(job: dict) -> str:
+    return "\n".join(step.get("run", "") for step in job["steps"])
 
 
 def action_references(workflow: dict) -> list[str]:
@@ -117,6 +139,15 @@ class WorkflowHardeningTest(unittest.TestCase):
                 permissions = load_workflow(workflow_path.name).get("permissions")
                 self.assertEqual(permissions, {"contents": REQUIRED_PERMISSION_LEVEL})
 
+    def test_jobs_hold_only_the_listed_write_permissions(self) -> None:
+        for workflow_path in WORKFLOW_DIRECTORY.glob("*.yml"):
+            for job_name, job in load_workflow(workflow_path.name)["jobs"].items():
+                with self.subTest(workflow=workflow_path.name, job=job_name):
+                    permissions = job.get("permissions", {})
+                    self.assertIsInstance(permissions, dict)
+                    written = {scope for scope, level in permissions.items() if level == WRITE_PERMISSION_LEVEL}
+                    self.assertEqual(written, ALLOWED_WRITE_PERMISSIONS.get((workflow_path.name, job_name), set()))
+
     def test_every_external_action_is_pinned_to_a_commit(self) -> None:
         for workflow_path in WORKFLOW_DIRECTORY.glob("*.yml"):
             for reference in action_references(load_workflow(workflow_path.name)):
@@ -124,6 +155,42 @@ class WorkflowHardeningTest(unittest.TestCase):
                     continue
                 with self.subTest(workflow=workflow_path.name, action=reference):
                     self.assertRegex(reference, PINNED_ACTION_PATTERN)
+
+
+class SecurityWorkflowTest(unittest.TestCase):
+
+    def setUp(self) -> None:
+        self.security_workflow = load_workflow(SECURITY_WORKFLOW_NAME)
+        self.jobs = self.security_workflow["jobs"]
+
+    def test_pull_requests_main_and_a_schedule_trigger_the_checks(self) -> None:
+        triggers = triggers_of(self.security_workflow)
+        self.assertEqual(triggers["pull_request"]["branches"], ["main"])
+        self.assertEqual(triggers["push"]["branches"], ["main"])
+        self.assertIn("schedule", triggers)
+
+    def test_every_ecosystem_has_an_audit_that_fails_the_job(self) -> None:
+        self.assertIn("npm audit", step_commands(self.jobs["frontend-dependencies"]))
+        self.assertIn("--audit-level=high", step_commands(self.jobs["frontend-dependencies"]))
+        self.assertIn("pip-audit", step_commands(self.jobs["ai-dependencies"]))
+        self.assertIn("scripts/check_osv_report.py", step_commands(self.jobs["core-dependencies"]))
+
+    def test_only_the_report_writing_scan_step_may_fail_without_failing_the_job(self) -> None:
+        for job_name, job in self.jobs.items():
+            for step in job["steps"]:
+                with self.subTest(job=job_name, step=step.get("uses", step.get("run"))):
+                    if step.get("continue-on-error"):
+                        self.assertEqual(job_name, "core-dependencies")
+                        self.assertIn("osv-scanner-action", step["uses"])
+                    self.assertNotIn("if", step)
+            self.assertNotIn("continue-on-error", job)
+
+    def test_code_scanning_covers_every_language(self) -> None:
+        self.assertEqual(set(self.jobs["codeql"]["strategy"]["matrix"]["language"]), CODE_SCANNING_LANGUAGES)
+
+    def test_dependency_updates_cover_every_ecosystem(self) -> None:
+        updates = yaml.safe_load(DEPENDABOT_PATH.read_text(encoding="utf-8"))["updates"]
+        self.assertEqual({(update["package-ecosystem"], update["directory"]) for update in updates}, DEPENDABOT_ECOSYSTEMS)
 
 
 class DockerImagePinningTest(unittest.TestCase):

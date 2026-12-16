@@ -28,11 +28,18 @@
     </scm>
     <properties>
         <java.version>25</java.version>
-        <opentelemetry-instrumentation-bom.version>2.30.0</opentelemetry-instrumentation-bom.version>
+        <opentelemetry-instrumentation-bom.version>2.33.0</opentelemetry-instrumentation-bom.version>
+        <!-- Overrides the version resend-java declares, for GHSA-ghc9-756g-vrcv. -->
+        <org-json.version>20260719</org-json.version>
         <sentry-spring-boot.version>8.68.0</sentry-spring-boot.version>
     </properties>
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.json</groupId>
+                <artifactId>json</artifactId>
+                <version>${org-json.version}</version>
+            </dependency>
             <dependency>
                 <groupId>io.opentelemetry.instrumentation</groupId>
                 <artifactId>opentelemetry-instrumentation-bom</artifactId>
