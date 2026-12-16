@@ -247,8 +247,11 @@ describe("RecheckSongsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Recheck 3 songs" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
-    await waitFor(() => expect(hooks.mutateAsync).toHaveBeenCalled());
+    expect(await screen.findByRole("alert")).toHaveTextContent("The change failed. Try again.");
+    expect(screen.getByRole("alertdialog")).toContainElement(screen.getByRole("alert"));
     expect(toastMock.success).not.toHaveBeenCalled();
+    expect(toastMock.error).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByTestId("recheck-action-bar")).toBeInTheDocument();
   });
 

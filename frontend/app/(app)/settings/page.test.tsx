@@ -364,7 +364,7 @@ describe("AccountSettingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm disable" }));
 
     expect(screen.getByRole("alert")).toHaveTextContent("Current password or a valid authentication code is required");
-    expect(toastMocks.error).toHaveBeenCalledWith("Current password or a valid authentication code is required");
+    expect(toastMocks.error).not.toHaveBeenCalled();
   });
 
   it("downloads personal data export on clicking export button", async () => {
@@ -464,7 +464,7 @@ describe("AccountSettingsPage", () => {
     fireEvent.click(confirmActionButton);
 
     expect(screen.getByRole("alert")).toHaveTextContent("Cannot delete account while host of active match");
-    expect(toastMocks.error).toHaveBeenCalledWith("Cannot delete account while host of active match");
+    expect(toastMocks.error).not.toHaveBeenCalled();
     expect(routerPush).not.toHaveBeenCalled();
   });
 });

@@ -42,6 +42,7 @@ const FRAGMENT_PREFIX_LENGTH = "#".length;
 const ACCOUNT_EXISTS_ERROR_CODE = "account_exists";
 const ACCOUNT_EXISTS_MESSAGE = "An account with this email already exists. Log in with your password instead.";
 const GOOGLE_SIGN_IN_FAILED_MESSAGE = "Google sign-in failed. Try again or use email and password.";
+const OAUTH_ERROR_TOAST_ID = "oauth-sign-in-error";
 
 function OAuthErrorToast() {
   const searchParams = useSearchParams();
@@ -49,7 +50,8 @@ function OAuthErrorToast() {
   useEffect(() => {
     const error = searchParams.get("error");
     if (error) {
-      toast.error(error === ACCOUNT_EXISTS_ERROR_CODE ? ACCOUNT_EXISTS_MESSAGE : GOOGLE_SIGN_IN_FAILED_MESSAGE);
+      const message = error === ACCOUNT_EXISTS_ERROR_CODE ? ACCOUNT_EXISTS_MESSAGE : GOOGLE_SIGN_IN_FAILED_MESSAGE;
+      toast.error(message, { id: OAUTH_ERROR_TOAST_ID });
     }
   }, [searchParams]);
 

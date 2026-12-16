@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { toast } from "sonner";
 import {
   useUpdateCatalogSong,
   useDeleteCatalogSong,
@@ -11,9 +10,10 @@ import {
 import { UpdateCatalogSongRequestVerificationStatus } from "@/hooks/models/updateCatalogSongRequestVerificationStatus";
 import type { AdminSongDetailDTO } from "@/hooks/models/adminSongDetailDTO";
 import {
+  AdminInputError,
   ConfirmAction,
   inputClass,
-  useAdminMutationFeedback,
+  useAdminDialogFeedback,
 } from "../backfill-queue/pipeline-ui";
 
 const MINIMUM_RELEASE_YEAR = 1000;
@@ -24,7 +24,7 @@ export function SongPipelineActions({
   detail: AdminSongDetailDTO;
   onDelete: () => void;
 }) {
-  const feedback = useAdminMutationFeedback();
+  const feedback = useAdminDialogFeedback();
   const rerun = useRerunSongPipeline({ mutation: feedback });
   const update = useUpdateCatalogSong({ mutation: feedback });
   const remove = useDeleteCatalogSong({ mutation: feedback });
@@ -58,8 +58,7 @@ export function SongPipelineActions({
             releaseYear < MINIMUM_RELEASE_YEAR ||
             releaseYear > new Date().getFullYear()
           ) {
-            toast.error("Enter a valid release year.");
-            throw new Error("Invalid release year");
+            throw new AdminInputError("Enter a valid release year.");
           }
           return update.mutateAsync({ id, data: { releaseYear } });
         }}
@@ -112,8 +111,7 @@ export function SongPipelineActions({
         onConfirm={async () => {
           const keepId = Number(targetSongId);
           if (!Number.isInteger(keepId) || keepId <= 0 || keepId === id) {
-            toast.error("Enter a valid target song ID different from this song.");
-            throw new Error("Invalid target song ID");
+            throw new AdminInputError("Enter a valid target song ID different from this song.");
           }
           await merge.mutateAsync({ keepId, dropId: id });
           onDelete();

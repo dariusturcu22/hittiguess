@@ -26,6 +26,7 @@ import {
   responseTime,
   dateTime,
   stageLabel,
+  useAdminDialogFeedback,
   useAdminMutationFeedback,
   SmallButton,
   PageHeader,
@@ -101,7 +102,7 @@ function BatchList() {
       ),
     },
   );
-  const feedback = useAdminMutationFeedback();
+  const feedback = useAdminDialogFeedback();
   const cancel = useCancelBatch({ mutation: feedback });
   return (
     <section className={`${panelClass} flex min-w-0 flex-1 flex-col @max-4xl:h-[360px] @max-4xl:flex-none`}>

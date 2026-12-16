@@ -16,6 +16,7 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
 } from "@/components/shadcn/alert-dialog";
+import { DialogError } from "@/components/dialog-error";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { useRecheckCandidateMonths } from "@/hooks/generated/admin-song-catalog/admin-song-catalog";
 import { useRecheckSongs } from "@/hooks/generated/admin-song-pipeline/admin-song-pipeline";
@@ -28,7 +29,7 @@ import {
   pageClass,
   scrollingTableCardClass,
   SmallButton,
-  useAdminMutationFeedback,
+  adminErrorMessage,
 } from "../../backfill-queue/pipeline-ui";
 import { formatCatalogDate, STATUS_PRESENTATION } from "../song-catalog-presentation";
 import {
@@ -268,8 +269,8 @@ function MonthSection({
 export default function RecheckSongsPage() {
   const { data, isLoading, isError, refetch } = useRecheckCandidateMonths();
   const cache = useQueryClient();
-  const feedback = useAdminMutationFeedback();
-  const recheck = useRecheckSongs({ mutation: { onError: feedback.onError } });
+  const recheck = useRecheckSongs();
+  const [recheckError, setRecheckError] = React.useState<string | null>(null);
   const [selection, setSelection] = React.useState<Selection>(new Map());
   const [collapsedKeys, setCollapsedKeys] = React.useState<ReadonlySet<string>>(new Set());
   const [openedKeys, setOpenedKeys] = React.useState<ReadonlySet<string>>(new Set());
@@ -295,6 +296,7 @@ export default function RecheckSongsPage() {
   }
 
   async function confirmRecheck() {
+    setRecheckError(null);
     try {
       const result = await recheck.mutateAsync({ data: toRecheckRequest(months, selection) });
       await cache.invalidateQueries({ predicate: (query) => isAdminQueryKey(query.queryKey) });
@@ -303,8 +305,8 @@ export default function RecheckSongsPage() {
       });
       setSelection(new Map());
       setConfirming(false);
-    } catch {
-      // The mutation's onError already reported the failure.
+    } catch (error) {
+      setRecheckError(adminErrorMessage(error));
     }
   }
 
@@ -414,7 +416,14 @@ export default function RecheckSongsPage() {
         ) : null}
       </div>
 
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+      <AlertDialog
+        open={confirming}
+        onOpenChange={(isOpen) => {
+          if (!isOpen && recheck.isPending) return;
+          setRecheckError(null);
+          setConfirming(isOpen);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogTitle>Recheck {songCountLabel(chosenCount)}?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -426,6 +435,7 @@ export default function RecheckSongsPage() {
             Verified songs keep their year. When the new result differs, it is stored as a proposed year to review
             under Proposed year in the song catalog.
           </p>
+          <DialogError message={recheckError} />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={recheck.isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction

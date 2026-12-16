@@ -17,7 +17,7 @@ export default function AppLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div data-app-shell className="flex h-screen overflow-hidden">
       <AppSidebar />
       <div className="bg-dotted h-full min-w-0 flex-1 overflow-y-auto">
         {children}
