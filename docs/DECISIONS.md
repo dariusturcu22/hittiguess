@@ -1913,3 +1913,11 @@ Why: both screens loaded every row to show the first few. A filter covers rows t
 Decision: the AI service shares one pool of `pg8000` connections with one outage backoff (`CoreDbClient`), one `httpx` client for source requests, and one `MediaWikiClient` class for both wikis. Only a failed connection attempt starts the backoff. The duplicate search picks the nearest verified song by the distance operator before it reads artists, with `hnsw.iterative_scan` on for its transaction. Source candidates are Pydantic models with unchanged wire field names.
 
 Why: each database operation opened a new TLS connection. The old query grouped every row before it ordered them, so it never used the vector index. The pool stays on `pg8000` because a driver change rewrites every statement and changes how `sslmode=require` checks the certificate. Production runs pgvector 0.8.6, where a filtered HNSW scan stops early without the iterative scan.
+
+---
+
+## 2026-12-16 | One song import intake, one presence listener, and recheck history on pipeline runs
+
+Decision: `SongImportIntake` replaces the two import services, and playlist linking is an insert that skips existing rows. `PlaylistService` owns playlist membership, `GroupService` owns the group handoff on account deletion, and `UserService` keeps the account. One `PresenceRegistry` and one listener serve group and game presence. Migration `V66` adds `pipeline_runs.patient_year` and backfills it. Rechecks no longer write `pending_imports` while they run. Retention copies finished recheck runs into `pending_imports` before it purges them.
+
+Why: two import paths repeated the admission rules and one of them needed a lock to link songs. The two writes per recheck could disagree, and the history query matched them by time. The archive step keeps the history that the 30 day purge would delete. `V66` only adds a column, so the previous release runs on the new schema. No column or table becomes unused, because `pending_imports` stays as the history archive.
