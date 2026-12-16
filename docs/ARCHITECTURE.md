@@ -104,6 +104,7 @@ Spring `@Scheduled` sweepers enforce retention:
 
 `DeadlineDispatcher` (see Game deadlines) extends the same base but starts after startup recovery, and its retry interval is the active interval. Signals fire in process after the transaction commits:
 
+- Core sets `hibernate.default_batch_fetch_size=100`, so session snapshots and playlist reads load songs and artists in batches instead of one statement per song. Indexes on `song_artists(song_id)` and `song_playlists(playlist_id)` serve those batch loads.
 - Song and song artist writes through JPA wake the embedding job, because database triggers queue the embedding work. Admin song edits and the embedding stage resume also wake it, through `StageWakeUps`. After an empty pass the job also plans a wake at the earliest retry time of a queued row.
 - Queueing a research event wakes the delivery within its active interval.
 - Group and member writes wake both group sweeps within their active intervals.

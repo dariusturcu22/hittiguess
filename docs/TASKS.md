@@ -92,9 +92,12 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
   - Where: `scripts/loadtest`, `docs/DECISIONS.md`.
   - Done when: a run against a local core limited to 1 vCPU and 2 GiB replaces the old capacity numbers.
   - Tests: a smoke test of one game against the local stack.
-- [ ] Reduce queries on session and playlist reads (A-H6). Set a default batch fetch size and add indexes on `song_artists(song_id)` and `song_playlists(playlist_id)` in a migration
+- [x] Reduce queries on session and playlist reads (A-H6). Set a default batch fetch size and add indexes on `song_artists(song_id)` and `song_playlists(playlist_id)` in a migration
   - Where: core `model/song/Song`, `model/mapper/SessionMapper`, `service/GameSongList`, `backend/src/main/resources/db/migration`.
   - Tests: an integration test with a query count limit for a late game session read and a 500 song playlist.
+- [ ] Add indexes for session reads (A-H6 follow-up). `player_cards(player_id)`, `rounds(session_id)` and `players(session_id)` have no index, and session reads query all three
+  - Where: core `backend/src/main/resources/db/migration`.
+  - Tests: the index existence check in `SessionPlaylistReadQueryCountIntegrationTest` covers the new indexes.
 - [ ] Size the STOMP inbound executor explicitly, with a bounded queue (A-H7)
   - Where: core `websocket/WebSocketConfig`.
   - Depends on: the load test repair.

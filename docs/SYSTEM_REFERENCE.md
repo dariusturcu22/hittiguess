@@ -432,6 +432,8 @@ During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerId
 
 The core database enables `pg_trgm` with trigram GIN indexes `songs_title_trgm_idx` and `song_artists_name_trgm_idx` for substring search, plus `songs_youtube_id_idx`, `pending_imports_youtube_id_idx`, and `songs_created_at_idx`.
 
+The join lookups behind playlist and session reads use `song_artists_song_id_idx` on `song_artists(song_id)` and `song_playlists_playlist_id_idx` on `song_playlists(playlist_id)`. `song_playlists` already has its primary key on `(song_id, playlist_id)`, which serves lookups by song. Hibernate runs with `hibernate.default_batch_fetch_size=100`, so lazy collections and proxies load up to 100 ids per statement. A late session read (5 players, 75 timeline cards) runs about 10 statements and a 500 song playlist read about 8; `SessionPlaylistReadQueryCountIntegrationTest` pins both.
+
 ## Game history and difficulty data
 
 Core owns both migration histories. Core stores game history, prepared difficulty, research identity mapping, and the delivery queue. Analytics stores observations, anonymous aggregates, retry deduplication, and deleted-identity tombstones. Game history commits a summary before temporary session rows are purged. Group results exports still retain only the latest completed game per group.

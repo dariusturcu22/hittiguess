@@ -1824,3 +1824,12 @@ Measured on a `hittiguess-core` Docker container capped at `1.0` vCPU and `2.0 G
 - At `20` games (`80` players), C1-only (`-XX:TieredStopAtLevel=1`) started in `5.862 s` with `400.2 MiB` RSS vs `10.279 s` and `510.7 MiB` RSS for C1 + C2, while C1 + C2 reduced `auth_login` mean from `2660.5 ms` to `2207.5 ms`, `session_start` mean from `419.2 ms` to `300.7 ms`, `card_placement` p95 from `19.2 ms` to `12.9 ms`, and `voice_signaling` p95 from `170.1 ms` to `84.5 ms`.
 
 Why: the earlier unmeasured `2026-10-31` numbers (archived in `ARCHIVE.md`) came from a harness using deprecated routes and unauthenticated payloads. Real measurements confirm `2.0 GiB` RAM holds `50` games with wide heap headroom, while `1.0` vCPU, `BCrypt` cost `12`, `10`-connection HikariCP pooling, and the default `2`-thread STOMP inbound pool (tracked by `A-H7`) set tail latency above `20` games.
+
+---
+
+## 2026-12-15 | Batch fetch size and join table indexes for session and playlist reads (A-H6)
+
+Decision: core sets `spring.jpa.properties.hibernate.default_batch_fetch_size=100`. Migration `V61__index_song_artists_and_song_playlists_lookups.sql` adds `song_artists_song_id_idx` on `song_artists(song_id)` and `song_playlists_playlist_id_idx` on `song_playlists(playlist_id)` with `CREATE INDEX IF NOT EXISTS`. The existing `@BatchSize(20)` annotations on session and playlist collections stay. `SessionPlaylistReadQueryCountIntegrationTest` limits a late session read to 15 statements and a 500 song playlist read to 12.
+
+Why: `Song.artists` loaded one statement per song, so a late session read ran 85 statements and a 500 song playlist read ran 503. With the batch size, the same reads run 10 and 8. The primary key of `song_playlists` starts with `song_id`, so lookups by playlist had no usable index.
+
