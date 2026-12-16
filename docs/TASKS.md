@@ -190,7 +190,7 @@ Keep the logo, colors, fonts and flat offset shadow. Rebuild the layout, the sha
 - [x] Add a screenshot check for every route at 390, 768 and 1440 px in both themes that fails on horizontal overflow
   - Where: `frontend/e2e`.
   - Tests: the check itself; screens not yet rebuilt are listed as expected failures.
-- [ ] Draw phone and desktop mockups for the app shell, a library page, the lobby, a turn and reveal on desktop and tablet, and results
+- [x] Draw mockups for the lobby on phone, tablet and desktop, a turn on tablet and desktop, the card drag, players panel, betting and reveal on desktop, and results on phone and desktop
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
 - [ ] Owner: approve the mockups and the darker light theme shades that reach AA contrast

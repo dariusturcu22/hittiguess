@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    body { margin: 0; background: #1e1e2e; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    .screen { position: relative; overflow: hidden; display: flex; background: #1e1e2e; color: #cdd6f4; font-family: 'Space Grotesk', sans-serif; font-size: 14px; }
+    .main { flex: 1; min-width: 0; position: relative; overflow: hidden; background-image: radial-gradient(circle, rgba(108,112,134,0.25) 1.5px, transparent 1.5px); background-size: 22px 22px; }
+    .abs { position: absolute; }
+    .display { font-family: 'Bungee', sans-serif; font-weight: 400; }
+    h1 { font-family: 'Bungee', sans-serif; font-weight: 400; font-size: 32px; line-height: 1.2; text-shadow: 3px 3px 0 rgba(0,0,0,0.4); white-space: nowrap; }
+
+    /* App rails, unchanged from the approved mockups */
+    .rail { width: 76px; flex-shrink: 0; background: #11111b; border-right: 3px solid #313244; display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
+    .navicon { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: #6c7086; }
+    .navicon.play { background: #cba6f7; box-shadow: 3px 3px 0 rgba(0,0,0,0.4); color: #11111b; }
+    .navicon.lobby { background: rgba(250,179,135,0.18); color: #fab387; box-shadow: 0 0 0 2px #fab387; }
+    .divider { width: 32px; height: 2px; background: #313244; border-radius: 2px; margin: 14px auto; flex-shrink: 0; }
+    .voice { width: 76px; flex-shrink: 0; background: #181825; border-left: 3px solid #313244; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 20px 0; }
+    .voice-member { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #a6adc8; }
+    .voice-control { width: 44px; height: 44px; border-radius: 12px; background: #313244; display: flex; align-items: center; justify-content: center; }
+
+    .avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: #11111b; font-family: 'Bungee', sans-serif; flex-shrink: 0; width: 46px; height: 46px; font-size: 17px; }
+
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 100px; background: #313244; border: 2px solid #45475a; font-weight: 600; font-size: 14px; white-space: nowrap; box-shadow: 4px 4px 0 rgba(0,0,0,0.3); }
+    .button.primary { font-family: 'Bungee', sans-serif; font-weight: 400; color: #1e1e2e; background: #fab387; border: 0; box-shadow: 4px 4px 0 rgba(0,0,0,0.4); }
+    .button.danger { color: #e78284; border-color: #e78284; background: transparent; box-shadow: none; }
+    .button.large { min-height: 60px; font-size: 18px; padding: 0 40px; }
+    .round { position: relative; width: 48px; height: 48px; padding: 0; border-radius: 50%; flex-shrink: 0; }
+    .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 100px; background: #e78284; color: #11111b; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+
+    /* One card for every place: square, artist, big centered year, title */
+    .card { width: var(--size); height: var(--size); flex-shrink: 0; border-radius: 22px; border: 5px solid #1e1e2e; box-shadow: 6px 6px 0 rgba(0,0,0,0.4); display: grid; grid-template-rows: minmax(0,1fr) auto minmax(0,1fr); grid-template-columns: minmax(0,1fr); justify-items: center; text-align: center; padding: 10px; color: #1e1e2e; line-height: 1.15; }
+    .card .artist { align-self: end; font-weight: 700; text-transform: uppercase; font-size: max(12px, calc(var(--size) * 0.07)); }
+    .card .year { font-family: 'Bungee', sans-serif; font-size: calc(var(--size) * 0.25); line-height: 1; padding: calc(var(--size) * 0.045) 0; }
+    .card .title { align-self: start; font-weight: 500; font-size: max(12px, calc(var(--size) * 0.07)); }
+    .card.hidden { background: #313244; border-color: #45475a; color: #fab387; }
+    .card.hidden .year { grid-row: 2; display: flex; align-items: center; gap: calc(var(--size) * 0.04); height: calc(var(--size) * 0.34); padding: 0; }
+    .card.hidden .year i { width: calc(var(--size) * 0.055); border-radius: 100px; background: #a6e3a1; animation: beat 0.9s ease-in-out infinite; }
+    @keyframes beat { 50% { transform: scaleY(0.55); } }
+
+    .coin { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: #f9e2af; border: 4px solid #1e1e2e; color: #1e1e2e; font-family: 'Bungee', sans-serif; font-size: 17px; box-shadow: 4px 4px 0 rgba(0,0,0,0.35); }
+
+    .header { position: absolute; left: 24px; right: 24px; top: 20px; height: 48px; display: flex; align-items: center; gap: 14px; }
+    .header h1 { font-size: 28px; }
+    .chip { display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 16px; border-radius: 100px; background: #313244; border: 2px solid #fab387; color: #fab387; font-family: 'Bungee', sans-serif; font-size: 14px; white-space: nowrap; }
+    .chip b { font-weight: 700; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-variant-numeric: tabular-nums; color: #cdd6f4; }
+    .chip.bet { border-color: #e78284; color: #e78284; }
+    .spacer { flex: 1; }
+
+    .stack { display: inline-flex; align-items: center; min-height: 52px; padding: 0 8px; border-radius: 100px; }
+    .stack .avatar { width: 40px; height: 40px; font-size: 15px; border: 3px solid #1e1e2e; margin-left: -10px; }
+    .stack .avatar:first-child { margin-left: 0; }
+    .stack .avatar.turn { box-shadow: 0 0 0 3px #fab387; position: relative; z-index: 1; }
+    .stack .more { background: #45475a; color: #cdd6f4; font-size: 12px; }
+    .stack.open { background: #313244; }
+
+    .guess { display: flex; align-items: center; gap: 8px; height: 48px; width: 210px; padding: 0 1px 0 14px; border-radius: 100px; background: #313244; border: 2px solid #45475a; color: #a6adc8; box-shadow: 3px 3px 0 rgba(0,0,0,0.3); }
+    .guess input { flex: 1; min-width: 0; height: 44px; background: transparent; border: 0; outline: 0; font-size: 14px; color: #cdd6f4; }
+    .guess input::placeholder { color: #a6adc8; }
+    .send { width: 44px; height: 44px; border-radius: 50%; background: #fab387; color: #1e1e2e; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .shake-a { animation: shake 0.42s ease-in-out infinite; }
+    .shake-b { animation: shake 0.5s ease-in-out infinite reverse; }
+    @keyframes shake { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+    .wobble { animation: wobble 1.6s ease-in-out infinite; }
+    @keyframes wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+    @media (prefers-reduced-motion: reduce) { * { animation-play-state: paused !important; } }
+
+    @keyframes bob { 50% { transform: translateY(6px); } }
+
+    @keyframes ring { 50% { transform: scale(1.05); } }
+  </style>
+</helmet>
+<div class="screen" style="width: 768px; height: 1024px;">
+<main class="main"><header class="header"><button class="button round" aria-label="Open navigation"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h16"></path></svg></button><h1 style="font-size:22px">Round 4</h1><span class="chip" role="status">Your turn <b>2:28</b></span><span class="spacer"></span><button class="button round" aria-label="Song volume"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"></path><path d="M16 9a5 5 0 0 1 0 6"></path><path d="M19.364 18.364a9 9 0 0 0 0-12.728"></path></svg></button><button class="button round danger" aria-label="Leave game"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path></svg></button></header><div class="abs" aria-hidden="true" style="left:218px;top:191px;width:256px;height:256px;border-radius:50%;border:3px solid #a6e3a1;opacity:0.28;animation:ring 2.4s ease-in-out infinite;animation-delay:-0.64s"></div><div class="abs" aria-hidden="true" style="left:170px;top:143px;width:352px;height:352px;border-radius:50%;border:3px solid #a6e3a1;opacity:0.16;animation:ring 2.4s ease-in-out infinite;animation-delay:-0.88s"></div><div class="abs" aria-hidden="true" style="left:122px;top:95px;width:448px;height:448px;border-radius:50%;border:3px solid #a6e3a1;opacity:0.08;animation:ring 2.4s ease-in-out infinite;animation-delay:-1.12s"></div><div class="abs " style="left:266px;top:240px;"><div class="wobble" style="cursor:grab"><div class="card hidden" aria-label="Hidden card. Drag it onto the timeline" style="--size:159px;"><span class="year"><i style="height:46%;animation-delay:0.0s"></i><i style="height:86%;animation-delay:-0.17s"></i><i style="height:60%;animation-delay:-0.34s"></i><i style="height:100%;animation-delay:-0.51s"></i><i style="height:54%;animation-delay:-0.68s"></i></span></div></div></div><div class="abs " style="left:331px;top:409px;"><div style="color:#fab387;animation:bob 1.2s ease-in-out infinite"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg></div></div><div class="abs " style="left:13px;top:556px;"><article class="card " style="--size:159px;background:#89b4fa;"><span class="artist">Natalie Imbruglia</span><span class="year">1998</span><span class="title">Torn</span></article></div><div class="abs " style="left:182px;top:556px;"><article class="card " style="--size:159px;background:#a6e3a1;"><span class="artist">OutKast</span><span class="year">2003</span><span class="title">Hey Ya!</span></article></div><div class="abs " style="left:351px;top:556px;"><article class="card " style="--size:159px;background:#f9e2af;"><span class="artist">Adele</span><span class="year">2011</span><span class="title">Rolling in the Deep</span></article></div><div class="abs " style="left:520px;top:556px;"><article class="card " style="--size:159px;background:#cba6f7;"><span class="artist">The Weeknd</span><span class="year">2019</span><span class="title">Blinding Lights</span></article></div><div class="abs" style="left:13px;right:13px;bottom:96px;display:flex;justify-content:space-between;gap:12px"><label class="guess" style="width:auto;flex:1;height:52px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><input type="text" placeholder="Artist" aria-label="Guess the artist"><button class="send" aria-label="Send artist guess"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button></label><label class="guess" style="width:auto;flex:1;height:52px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg><input type="text" placeholder="Title" aria-label="Guess the title"><button class="send" aria-label="Send title guess"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button></label></div><div class="abs" style="left:13px;right:13px;bottom:20px;height:56px;display:flex;align-items:center;gap:16px"><button class="stack " aria-label="Players (4)" aria-expanded="false"><span class="avatar turn" style="background:#fab387;width:40px;height:40px;font-size:14px;">D</span><span class="avatar " style="background:#89b4fa;width:40px;height:40px;font-size:14px;">M</span><span class="avatar " style="background:#f9e2af;width:40px;height:40px;font-size:14px;">T</span><span class="avatar more">+1</span></button><span class="spacer"></span><button class="button round" aria-label="Chat, 2 unread"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"></path></svg><span class="badge">2</span></button><button aria-label="Your tokens: 2" style="position:relative;width:52px;height:52px;flex-shrink:0"><span class="coin abs" style="width:44px;height:44px;left:0px;top:4px;transform:rotate(7deg)">$</span><span class="coin abs" style="width:44px;height:44px;left:8px;top:0px;transform:rotate(-9deg)">$</span></button></div></main><aside class="voice" aria-label="Voice"><div class="voice-member"><span class="avatar " style="background:#fab387;width:46px;height:46px;font-size:17px;box-shadow:0 0 0 3px #181825, 0 0 0 6px #a6e3a1;">D</span><span>Darius</span></div><div class="voice-member"><span class="avatar " style="background:#89b4fa;width:46px;height:46px;font-size:17px;">M</span><span>Mara</span></div><div class="voice-member"><span class="avatar " style="background:#f9e2af;width:46px;height:46px;font-size:17px;">T</span><span>Theo</span></div><div class="voice-member"><span class="avatar " style="background:#f5c2e7;width:46px;height:46px;font-size:17px;">L</span><span>Lena</span></div><div class="spacer"></div><div style="display:flex;flex-direction:column;align-items:center;gap:10px"><button class="voice-control" aria-label="Mute"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect></svg></button><button class="voice-control" aria-label="Deafen"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"></path></svg></button><button class="voice-control" aria-label="Voice settings"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg></button><button class="voice-control" style="background:#e78284;color:#1e1e2e" aria-label="Leave voice"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272"></path><path d="M22 2 2 22"></path><path d="M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473"></path></svg></button></div></aside>
+</div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>
