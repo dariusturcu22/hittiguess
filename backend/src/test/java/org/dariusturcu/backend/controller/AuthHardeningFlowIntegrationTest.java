@@ -12,6 +12,7 @@ import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.CustomUserDetailsService;
 import org.dariusturcu.backend.security.JwtAuthenticationFilter;
 import org.dariusturcu.backend.security.util.JwtUtil;
+import org.dariusturcu.backend.security.util.TotpSecretCipher;
 import org.dariusturcu.backend.service.AuthService;
 import org.dariusturcu.backend.service.EmailService;
 import org.dariusturcu.backend.service.LoginAttemptService;
@@ -29,6 +30,7 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -71,6 +73,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class AuthHardeningFlowIntegrationTest {
 
+    private static final String SECOND_CLIENT_ADDRESS = "198.51.100.20";
     private static final Pattern TOKEN_QUERY_PARAM_PATTERN = Pattern.compile("token=([^&\\s\"<]+)");
     private static final long TOTP_PERIOD_SECONDS = 30;
     private static final int FAILED_ATTEMPTS_BEFORE_LOCKOUT = 5;
@@ -94,7 +97,8 @@ class AuthHardeningFlowIntegrationTest {
                                            TwoFactorBackupCodeRepository backupCodeRepository,
                                            PasswordEncoder passwordEncoder,
                                            LoginAttemptService loginAttemptService) {
-            return new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder, loginAttemptService);
+            return new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder, loginAttemptService,
+                    new TotpSecretCipher("", "integration-test-jwt-secret-integration-test-jwt-secret"));
         }
 
         @Bean
@@ -109,10 +113,10 @@ class AuthHardeningFlowIntegrationTest {
                                  PasswordEncoder passwordEncoder, JwtUtil jwtUtil,
                                  AuthenticationManager authenticationManager,
                                  EmailService emailService, TwoFactorService twoFactorService,
-                                 LoginAttemptService loginAttemptService) {
+                                 LoginAttemptService loginAttemptService, ApplicationEventPublisher eventPublisher) {
             return new AuthService(userRepository, refreshTokenRepository, emailVerificationTokenRepository,
                     passwordResetTokenRepository, passwordEncoder, jwtUtil, authenticationManager,
-                    emailService, twoFactorService, loginAttemptService);
+                    emailService, twoFactorService, loginAttemptService, eventPublisher);
         }
 
         @Bean
@@ -438,6 +442,28 @@ class AuthHardeningFlowIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginRequestBody(email, "password123")))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void failuresFromOneAddressLeaveSignInFromAnotherAddressOpen() throws Exception {
+        registerVerifyAndLogIn("address-lockout");
+        String email = lastRegisteredEmail;
+
+        for (int attempt = 0; attempt < FAILED_ATTEMPTS_BEFORE_LOCKOUT; attempt++) {
+            mockMvc.perform(post("/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(loginRequestBody(email, "wrong-password")))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(post("/auth/login")
+                        .with(request -> {
+                            request.setRemoteAddr(SECOND_CLIENT_ADDRESS);
+                            return request;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginRequestBody(email, "password123")))
+                .andExpect(status().isOk());
     }
 
     @Test

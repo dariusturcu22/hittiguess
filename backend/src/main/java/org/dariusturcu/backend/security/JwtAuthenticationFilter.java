@@ -12,8 +12,6 @@ import org.dariusturcu.backend.util.CookieUtil;
 import org.dariusturcu.backend.util.RequestPaths;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -35,7 +33,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final CookieUtil cookieUtil;
-    private final UserDetailsService userDetailsService;
+    private final CustomUserDetailsService userDetailsService;
 
     private String extractToken(HttpServletRequest request) {
         return cookieUtil.extractFromCookies(request, "access_token")
@@ -68,10 +66,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
 
-            String username = jwtUtil.extractEmail(jwt);
+            Long userId = jwtUtil.extractUserId(jwt);
 
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserPrincipal userDetails = userDetailsService.loadUserById(userId);
 
                 if (jwtUtil.validateToken(jwt, userDetails)) {
                     // Credentials are null because the JWT signature already proved identity,

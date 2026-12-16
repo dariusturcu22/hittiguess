@@ -71,6 +71,6 @@ public class EmailChangeService {
         token.setExpiresAt(Instant.now().plusMillis(emailVerificationTokenExpirationMillis));
         emailVerificationTokenRepository.save(token);
 
-        emailService.sendVerificationEmail(newEmail, frontendUrl + "/verify-email?token=" + rawToken);
+        emailService.sendVerificationEmail(newEmail, frontendUrl + "/verify-email#token=" + rawToken);
     }
 }

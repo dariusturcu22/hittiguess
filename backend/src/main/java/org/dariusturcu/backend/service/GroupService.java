@@ -610,7 +610,7 @@ public class GroupService {
         Group savedGroup = groupRepository.save(group);
         GroupDetailDTO result = groupMapper.toDetailDTO(savedGroup);
         eventPublisher.publishEvent(new GroupBroadcastEvent(GroupEventType.MEMBER_REMOVED, result));
-        eventPublisher.publishEvent(new GroupMemberRemovedEvent(groupId, removedUser.getUsername()));
+        eventPublisher.publishEvent(new GroupMemberRemovedEvent(groupId, removedUser.getId()));
         return result;
     }
 

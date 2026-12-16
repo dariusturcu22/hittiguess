@@ -97,6 +97,7 @@ public class SecurityConfig {
     );
 
     private static final long CORS_MAX_AGE_SECONDS = 3600L;
+    private static final String PRODUCTION_CSRF_SAME_SITE = "Lax";
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RateLimitingFilter rateLimitingFilter;
@@ -156,7 +157,7 @@ public class SecurityConfig {
             }
             if (isProduction) {
                 cookie.secure(true);
-                cookie.sameSite("None");
+                cookie.sameSite(PRODUCTION_CSRF_SAME_SITE);
             }
         });
         return csrfTokenRepository;
@@ -173,8 +174,7 @@ public class SecurityConfig {
                         .csrfTokenRequestHandler(csrfHandler)
                         // Only the /auth endpoints reached before a session exists skip CSRF.
                         // The ones acting on the signed-in account (2FA setup, confirm,
-                        // disable, and logout) need the token like every other mutation,
-                        // since production cookies are SameSite=None.
+                        // disable, and logout) need the token like every other mutation.
                         .ignoringRequestMatchers(CSRF_EXEMPT_ENDPOINTS.toArray(String[]::new))
                 )
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))

@@ -21,6 +21,8 @@ import static org.mockito.Mockito.when;
 class LoginAttemptServiceTest {
 
     private static final long USER_ID = 1L;
+    private static final String FIRST_ADDRESS = "192.0.2.10";
+    private static final String SECOND_ADDRESS = "198.51.100.20";
     private static final long LOCK_REMAINING_SECONDS = 60;
     private static final long LOCK_EXPIRED_SECONDS_AGO = 1;
 
@@ -107,5 +109,42 @@ class LoginAttemptServiceTest {
 
         assertThat(user.getFailedLoginAttempts()).isZero();
         assertThat(user.getLoginLockedUntil()).isNull();
+    }
+
+    @Test
+    void passwordFailuresLockOnlyTheAddressThatMadeThem() {
+        for (int attempt = 0; attempt < LoginAttemptService.MAX_FAILED_ATTEMPTS; attempt++) {
+            loginAttemptService.recordPasswordFailure(USER_ID, FIRST_ADDRESS);
+        }
+
+        assertThatThrownBy(() -> loginAttemptService.requirePasswordNotLocked(USER_ID, FIRST_ADDRESS))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Invalid username or password");
+        assertThatCode(() -> loginAttemptService.requirePasswordNotLocked(USER_ID, SECOND_ADDRESS))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> loginAttemptService.requireNotLocked(user)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void passwordFailuresBelowTheLimitDoNotLock() {
+        for (int attempt = 1; attempt < LoginAttemptService.MAX_FAILED_ATTEMPTS; attempt++) {
+            loginAttemptService.recordPasswordFailure(USER_ID, FIRST_ADDRESS);
+        }
+
+        assertThatCode(() -> loginAttemptService.requirePasswordNotLocked(USER_ID, FIRST_ADDRESS))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void aSuccessfulPasswordClearsTheCountOfItsAddress() {
+        for (int attempt = 1; attempt < LoginAttemptService.MAX_FAILED_ATTEMPTS; attempt++) {
+            loginAttemptService.recordPasswordFailure(USER_ID, FIRST_ADDRESS);
+        }
+
+        loginAttemptService.resetPasswordFailures(USER_ID, FIRST_ADDRESS);
+        loginAttemptService.recordPasswordFailure(USER_ID, FIRST_ADDRESS);
+
+        assertThatCode(() -> loginAttemptService.requirePasswordNotLocked(USER_ID, FIRST_ADDRESS))
+                .doesNotThrowAnyException();
     }
 }

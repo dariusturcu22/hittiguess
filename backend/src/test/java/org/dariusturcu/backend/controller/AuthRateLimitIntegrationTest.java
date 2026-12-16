@@ -9,6 +9,7 @@ import org.dariusturcu.backend.repository.TwoFactorBackupCodeRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.CustomUserDetailsService;
 import org.dariusturcu.backend.security.util.JwtUtil;
+import org.dariusturcu.backend.security.util.TotpSecretCipher;
 import org.dariusturcu.backend.service.AuthService;
 import org.dariusturcu.backend.service.EmailService;
 import org.dariusturcu.backend.service.LoginAttemptService;
@@ -24,6 +25,7 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -96,7 +98,8 @@ class AuthRateLimitIntegrationTest {
                                            TwoFactorBackupCodeRepository backupCodeRepository,
                                            PasswordEncoder passwordEncoder,
                                            LoginAttemptService loginAttemptService) {
-            return new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder, loginAttemptService);
+            return new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder, loginAttemptService,
+                    new TotpSecretCipher("", "integration-test-jwt-secret-integration-test-jwt-secret"));
         }
 
         @Bean
@@ -111,10 +114,10 @@ class AuthRateLimitIntegrationTest {
                                  PasswordEncoder passwordEncoder, JwtUtil jwtUtil,
                                  AuthenticationManager authenticationManager,
                                  EmailService emailService, TwoFactorService twoFactorService,
-                                 LoginAttemptService loginAttemptService) {
+                                 LoginAttemptService loginAttemptService, ApplicationEventPublisher eventPublisher) {
             return new AuthService(userRepository, refreshTokenRepository, emailVerificationTokenRepository,
                     passwordResetTokenRepository, passwordEncoder, jwtUtil, authenticationManager,
-                    emailService, twoFactorService, loginAttemptService);
+                    emailService, twoFactorService, loginAttemptService, eventPublisher);
         }
 
         @Bean

@@ -23,6 +23,7 @@ import org.dariusturcu.backend.model.auth.TwoFactorSetupResponse;
 import org.dariusturcu.backend.model.auth.TwoFactorVerifyRequest;
 import org.dariusturcu.backend.model.auth.VerifyEmailRequest;
 import org.dariusturcu.backend.model.user.User;
+import org.dariusturcu.backend.ratelimit.ClientAddressKey;
 import org.dariusturcu.backend.security.util.JwtUtil;
 import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.dariusturcu.backend.service.AuthService;
@@ -40,7 +41,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Tag(name = "Authentication Management")
 
 public class AuthController {
-    static final String REFRESH_TOKEN_COOKIE_NAME = "refresh_token";
+    static final String REFRESH_TOKEN_COOKIE_NAME = CookieUtil.REFRESH_TOKEN_COOKIE_NAME;
     static final String NO_REFRESH_TOKEN_MESSAGE = "No refresh token present";
 
     private final AuthService authService;
@@ -66,9 +67,10 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(
             @Valid @RequestBody LoginRequest request,
+            HttpServletRequest servletRequest,
             HttpServletResponse response
     ) {
-        LoginOutcome outcome = authService.login(request);
+        LoginOutcome outcome = authService.login(request, ClientAddressKey.of(servletRequest.getRemoteAddr()));
 
         if (outcome instanceof LoginOutcome.TwoFactorRequired twoFactorRequired) {
             return ResponseEntity.ok(new TwoFactorRequiredResponse(twoFactorRequired.pendingToken()));
@@ -177,7 +179,7 @@ public class AuthController {
             HttpServletRequest request,
             HttpServletResponse response
     ) {
-        cookieUtil.extractFromCookies(request, "refresh_token")
+        cookieUtil.extractFromCookies(request, REFRESH_TOKEN_COOKIE_NAME)
                 .ifPresent(token -> {
                     try {
                         authService.revokeRefreshToken(token);
@@ -192,7 +194,12 @@ public class AuthController {
         );
         response.addHeader(
                 HttpHeaders.SET_COOKIE,
-                cookieUtil.deleteCookie("refresh_token", "/auth/refresh")
+                cookieUtil.deleteCookie(REFRESH_TOKEN_COOKIE_NAME, CookieUtil.REFRESH_TOKEN_COOKIE_PATH)
+                        .toString()
+        );
+        response.addHeader(
+                HttpHeaders.SET_COOKIE,
+                cookieUtil.deleteLegacyRefreshTokenCookie()
                         .toString()
         );
         response.addHeader(
@@ -218,6 +225,8 @@ public class AuthController {
                         result.refreshToken(),
                         refreshLifetimeSeconds
                 ).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE,
+                cookieUtil.deleteLegacyRefreshTokenCookie().toString());
         response.addHeader(HttpHeaders.SET_COOKIE,
                 cookieUtil.createSessionHintCookie(
                         refreshLifetimeSeconds

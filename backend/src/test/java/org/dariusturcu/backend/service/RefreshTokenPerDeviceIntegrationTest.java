@@ -19,6 +19,7 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -90,7 +91,8 @@ class RefreshTokenPerDeviceIntegrationTest {
                                 PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
             return new AuthService(userRepository, refreshTokenRepository, emailVerificationTokenRepository,
                     passwordResetTokenRepository, passwordEncoder, jwtUtil, mock(AuthenticationManager.class),
-                    mock(EmailService.class), mock(TwoFactorService.class), mock(LoginAttemptService.class));
+                    mock(EmailService.class), mock(TwoFactorService.class), mock(LoginAttemptService.class),
+                    mock(ApplicationEventPublisher.class));
         }
     }
 

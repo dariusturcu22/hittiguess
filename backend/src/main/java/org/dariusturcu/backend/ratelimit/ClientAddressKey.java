@@ -10,7 +10,7 @@ import java.util.HexFormat;
  * usually controls its whole /64, so every address inside one shares a key instead of each
  * getting a fresh bucket.
  */
-final class ClientAddressKey {
+public final class ClientAddressKey {
 
     private static final String IPV6_SEPARATOR = ":";
     private static final int IPV6_PREFIX_BYTES = 8;
@@ -19,7 +19,7 @@ final class ClientAddressKey {
     private ClientAddressKey() {
     }
 
-    static String of(String remoteAddress) {
+    public static String of(String remoteAddress) {
         if (remoteAddress == null || !remoteAddress.contains(IPV6_SEPARATOR)) {
             return remoteAddress;
         }

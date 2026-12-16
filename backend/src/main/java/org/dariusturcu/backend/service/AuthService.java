@@ -25,6 +25,8 @@ import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.util.JwtUtil;
 import org.dariusturcu.backend.security.util.TokenHasher;
 import org.dariusturcu.backend.util.EmailAddresses;
+import org.dariusturcu.backend.websocket.UserAccessRevokedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -55,6 +57,7 @@ public class AuthService {
     private final EmailService emailService;
     private final TwoFactorService twoFactorService;
     private final LoginAttemptService loginAttemptService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${email.verification-token-expiration}")
     private long emailVerificationTokenExpirationMillis;
@@ -94,10 +97,13 @@ public class AuthService {
         return new RegisterResult(savedUser.getId(), savedUser.getUsername(), savedUser.getEmail());
     }
 
-    public LoginOutcome login(LoginRequest request) {
+    public LoginOutcome login(LoginRequest request, String clientAddress) {
         String email = EmailAddresses.normalize(request.email());
-        // Reject locked accounts before checking password so valid guesses during lockout cannot succeed.
-        userRepository.findUserByEmail(email).ifPresent(loginAttemptService::requireNotLocked);
+        // Reject locked sign-ins before checking password so valid guesses during lockout cannot succeed.
+        userRepository.findUserByEmail(email).ifPresent(existingUser -> {
+            loginAttemptService.requireNotLocked(existingUser);
+            loginAttemptService.requirePasswordNotLocked(existingUser.getId(), clientAddress);
+        });
 
         try {
             authenticationManager.authenticate(
@@ -108,10 +114,10 @@ public class AuthService {
             );
         } catch (IllegalArgumentException passwordlessAccountException) {
             // BCrypt throws this for passwordless OAuth accounts; return generic credentials error.
-            recordFailedLogin(email);
+            recordFailedLogin(email, clientAddress);
             throw new BadCredentialsException("Invalid username or password");
         } catch (BadCredentialsException wrongCredentialsException) {
-            recordFailedLogin(email);
+            recordFailedLogin(email, clientAddress);
             throw wrongCredentialsException;
         }
 
@@ -122,6 +128,8 @@ public class AuthService {
             throw new EmailNotVerifiedException(EMAIL_NOT_VERIFIED_MESSAGE);
         }
 
+        loginAttemptService.resetPasswordFailures(user.getId(), clientAddress);
+
         if (user.isTwoFactorEnabled()) {
             return new LoginOutcome.TwoFactorRequired(jwtUtil.generateTwoFactorPendingToken(user));
         }
@@ -130,8 +138,9 @@ public class AuthService {
         return new LoginOutcome.Completed(issueTokens(user, Boolean.TRUE.equals(request.rememberMe())));
     }
 
-    private void recordFailedLogin(String email) {
-        userRepository.findUserByEmail(email).map(User::getId).ifPresent(loginAttemptService::recordFailure);
+    private void recordFailedLogin(String email, String clientAddress) {
+        userRepository.findUserByEmail(email).map(User::getId)
+                .ifPresent(userId -> loginAttemptService.recordPasswordFailure(userId, clientAddress));
     }
 
     public AuthResult verifyTwoFactor(String pendingToken, String code) {
@@ -150,6 +159,9 @@ public class AuthService {
 
         if (!user.isTwoFactorEnabled()) {
             throw new BadCredentialsException("Two-factor authentication is not enabled for this account");
+        }
+        if (jwtUtil.extractTokenVersion(pendingToken) != user.getTokenVersion()) {
+            throw new BadCredentialsException("Two-factor session expired, please log in again");
         }
 
         loginAttemptService.requireNotLocked(user);
@@ -179,8 +191,9 @@ public class AuthService {
                 throw new ConflictException("That email address is already in use");
             }
             user.setEmail(pendingEmail);
-            // Revoke refresh tokens so existing sessions do not retain the previous email claim.
+            // An address change signs every device out.
             refreshTokenRepository.deleteRefreshTokenByUser(user);
+            revokeIssuedAccess(user);
         }
         user.setEmailVerified(true);
         userRepository.save(user);
@@ -218,6 +231,7 @@ public class AuthService {
         passwordResetTokenRepository.save(token);
 
         refreshTokenRepository.deleteRefreshTokenByUser(user);
+        revokeIssuedAccess(user);
     }
 
     public AuthResult refreshTokens(String refreshToken) {
@@ -236,9 +250,19 @@ public class AuthService {
         return issueTokens(user, rememberMe);
     }
 
+    // Ends one device's session. Other devices keep their refresh token and renew their
+    // access token with it.
     public void revokeRefreshToken(String refreshToken) {
         refreshTokenRepository.findByToken(TokenHasher.hash(refreshToken))
-                .ifPresent(refreshTokenRepository::delete);
+                .ifPresent(storedToken -> {
+                    refreshTokenRepository.delete(storedToken);
+                    revokeIssuedAccess(storedToken.getUser());
+                });
+    }
+
+    private void revokeIssuedAccess(User user) {
+        userRepository.incrementTokenVersion(user.getId());
+        eventPublisher.publishEvent(new UserAccessRevokedEvent(user.getId()));
     }
 
     private AuthResult issueTokens(User user, boolean rememberMe) {
@@ -258,7 +282,7 @@ public class AuthService {
         token.setExpiresAt(Instant.now().plusMillis(emailVerificationTokenExpirationMillis));
         emailVerificationTokenRepository.save(token);
 
-        String verificationLink = frontendUrl + "/verify-email?token=" + rawToken;
+        String verificationLink = frontendUrl + "/verify-email#token=" + rawToken;
         emailService.sendVerificationEmail(user.getEmail(), verificationLink);
     }
 
@@ -273,7 +297,7 @@ public class AuthService {
         token.setExpiresAt(Instant.now().plusMillis(passwordResetTokenExpirationMillis));
         passwordResetTokenRepository.save(token);
 
-        String resetLink = frontendUrl + "/reset-password?token=" + rawToken;
+        String resetLink = frontendUrl + "/reset-password#token=" + rawToken;
         emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
     }
 

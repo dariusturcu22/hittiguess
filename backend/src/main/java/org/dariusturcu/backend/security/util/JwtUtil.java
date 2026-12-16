@@ -2,16 +2,15 @@ package org.dariusturcu.backend.security.util;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.security.Keys;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -23,6 +22,8 @@ public class JwtUtil {
     // authenticates a request anywhere a real access token is expected.
     private static final String TOKEN_TYPE_CLAIM = "tokenType";
     private static final String TWO_FACTOR_PENDING_TOKEN_TYPE = "two_factor_pending";
+    private static final String TOKEN_VERSION_CLAIM = "tokenVersion";
+    private static final int MISSING_TOKEN_VERSION = -1;
 
     @Value("${jwt.secret}")
     private String secret;
@@ -43,16 +44,18 @@ public class JwtUtil {
         return Keys.hmacShaKeyFor(secret.getBytes());
     }
 
-    public String extractEmail(String token) {
-        return extractClaim(token, Claims::getSubject);
-    }
-
     public Long extractUserId(String token) {
-        return extractClaim(token, claims -> claims.get("userId", Long.class));
+        String subject = extractClaim(token, Claims::getSubject);
+        try {
+            return Long.valueOf(subject);
+        } catch (NumberFormatException exception) {
+            throw new MalformedJwtException("Token subject is not a user id", exception);
+        }
     }
 
-    public String extractRole(String token) {
-        return extractClaim(token, claims -> claims.get("role", String.class));
+    public int extractTokenVersion(String token) {
+        Integer tokenVersion = extractClaim(token, claims -> claims.get(TOKEN_VERSION_CLAIM, Integer.class));
+        return tokenVersion == null ? MISSING_TOKEN_VERSION : tokenVersion;
     }
 
     public Date extractExpiration(String token) {
@@ -76,50 +79,33 @@ public class JwtUtil {
         return extractExpiration(token).before(new Date());
     }
 
-    public String generateToken(UserDetails userDetails) {
-        Map<String, Object> claims = new HashMap<>();
-
-        if (userDetails instanceof UserPrincipal) {
-            User user = ((UserPrincipal) userDetails).getUser();
-            claims.put("userId", user.getId());
-            claims.put("email", user.getEmail());
-            claims.put("role", user.getRole());
-            return createToken(claims, user.getEmail());
-        }
-
-        return createToken(claims, userDetails.getUsername());
-    }
-
     public String generateToken(User user) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("userId", user.getId());
-        claims.put("email", user.getEmail());
-        claims.put("role", user.getRole());
-        return createToken(claims, user.getEmail());
+        return createToken(user, Map.of(), expiration);
     }
 
-    private String createToken(Map<String, Object> claims, String subject) {
+    private String createToken(User user, Map<String, Object> extraClaims, long lifetimeMillis) {
         return Jwts.builder()
-                .claims(claims)
-                .subject(subject)
+                .claims(extraClaims)
+                .claim(TOKEN_VERSION_CLAIM, user.getTokenVersion())
+                .subject(String.valueOf(user.getId()))
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + expiration))
+                .expiration(new Date(System.currentTimeMillis() + lifetimeMillis))
                 .signWith(getSigningKey())
                 .compact();
     }
 
     // Only a real access token authenticates a request. Access tokens carry no token-type
     // claim, so any token that does (the two-factor pending token) is refused here, which
-    // covers both the HTTP filter and the STOMP CONNECT check.
-    public Boolean validateToken(String token, UserDetails userDetails) {
+    // covers both the HTTP filter and the STOMP CONNECT check. A token issued before the
+    // account's token version was raised is refused as well.
+    public boolean validateToken(String token, UserPrincipal principal) {
         if (extractClaim(token, claims -> claims.get(TOKEN_TYPE_CLAIM, String.class)) != null) {
             return false;
         }
-        final String email = extractEmail(token);
-        if (userDetails instanceof UserPrincipal principal) {
-            return email.equals(principal.getUser().getEmail()) && !isTokenExpired(token);
-        }
-        return (email.equals(userDetails.getUsername()) && !isTokenExpired(token));
+        User user = principal.getUser();
+        return extractUserId(token).equals(user.getId())
+                && extractTokenVersion(token) == user.getTokenVersion()
+                && !isTokenExpired(token);
     }
 
     public String generateRefreshToken() {
@@ -127,16 +113,7 @@ public class JwtUtil {
     }
 
     public String generateTwoFactorPendingToken(User user) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("userId", user.getId());
-        claims.put(TOKEN_TYPE_CLAIM, TWO_FACTOR_PENDING_TOKEN_TYPE);
-        return Jwts.builder()
-                .claims(claims)
-                .subject(user.getEmail())
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + twoFactorPendingExpiration))
-                .signWith(getSigningKey())
-                .compact();
+        return createToken(user, Map.of(TOKEN_TYPE_CLAIM, TWO_FACTOR_PENDING_TOKEN_TYPE), twoFactorPendingExpiration);
     }
 
     // Throws io.jsonwebtoken.JwtException (including ExpiredJwtException) for a malformed,
