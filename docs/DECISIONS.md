@@ -2099,3 +2099,11 @@ Why: the development database stays out of production and the production catalog
 Decision: the game screen mockups keep a Lock in button. A drop only places the card. The player can drag it or move it with the keyboard until Lock in is pressed. A placed card looks movable and a locked card does not.
 
 Why: `GAME_DESIGN.md` and the approved mockups have a separate lock step.
+
+---
+
+## 2026-12-17 | Desktop lobby and gameplay design is approved
+
+Decision: the owner approved the desktop lobby and gameplay design in the `Rebuild*Dark` mockups. The tablet and phone screens, betting, reveal, the players panel and results follow the same design.
+
+Why: one approved reference keeps card style, sizes and controls the same on every game screen.
