@@ -110,6 +110,8 @@ Text chat renders as a semi-transparent overlay in the bottom-left corner, toggl
 
 Chromium browsers on macOS and Linux can share a single tab's audio, which the app does not use. New groups start in rotating DJ mode. Voice and text chat remain available from group creation onward; see [ARCHITECTURE.md](ARCHITECTURE.md) for the technical implementation.
 
+Online play needs a desktop browser. The DJ shares the song's audio through screen capture, which a phone browser cannot do, so online play is desktop only (`DECISIONS.md`, 2026-12-14). On a phone a visitor can set up a group and change settings, but cannot DJ or hear the song. The lobby and the group invite join page show a notice on phone-sized screens that names the supported desktop browsers.
+
 ## Audio check
 
 Selecting Start game in the lobby moves the group into an audio check visible to every member. Members can still join or leave, which updates who must share; game settings stay locked.
