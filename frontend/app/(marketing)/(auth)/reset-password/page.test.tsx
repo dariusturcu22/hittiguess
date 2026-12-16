@@ -10,10 +10,6 @@ vi.mock("next/link", () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams("token=reset-token"),
-}));
-
 vi.mock("@/hooks/generated/authentication-management/authentication-management", () => ({
   useConfirmPasswordReset: () => ({ mutate: confirmMutate, isPending: false }),
 }));
@@ -22,10 +18,18 @@ describe("ResetPasswordPage", () => {
   beforeEach(() => {
     confirmMutate.mockReset();
     confirmMutate.mockImplementation((_args, options) => options?.onSuccess?.());
+    window.history.replaceState(null, "", "/reset-password#token=reset-token");
   });
 
-  it("rejects mismatched passwords before calling the backend", () => {
+  it("removes the link token from the address after reading it", async () => {
     render(<ResetPasswordPage />);
+
+    await waitFor(() => expect(window.location.href).not.toContain("reset-token"));
+  });
+
+  it("rejects mismatched passwords before calling the backend", async () => {
+    render(<ResetPasswordPage />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save new password" })).toBeEnabled());
 
     fireEvent.change(screen.getByLabelText("New password"), { target: { value: "new-password123" } });
     fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "other-password123" } });
@@ -37,6 +41,7 @@ describe("ResetPasswordPage", () => {
 
   it("confirms a matching password with the link token", async () => {
     render(<ResetPasswordPage />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save new password" })).toBeEnabled());
 
     fireEvent.change(screen.getByLabelText("New password"), { target: { value: "new-password123" } });
     fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "new-password123" } });
