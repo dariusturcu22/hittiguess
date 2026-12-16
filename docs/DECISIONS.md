@@ -2093,3 +2093,9 @@ Why: at this scale the owner reads alert emails directly, a second deployment ga
 Decision: the songs in the development database do not enter production. Production starts with its own verified catalog, and no catalog import from development is performed.
 
 Why: the development database stays out of production and the production catalog contains only songs verified for launch.
+
+## 2026-12-17 | Core accepts up to 100 preferred languages per request
+
+Decision: the core Tomcat connector accepts up to 100 entries in `Accept-Language`, set in `TomcatConnectorConfig`.
+
+Why: Tomcat fails the whole request with a 500 above its default of 10, and some browsers list more languages than that.
