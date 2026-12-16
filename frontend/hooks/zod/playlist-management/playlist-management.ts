@@ -233,8 +233,20 @@ export const GetMembersParams = zod.object({
 export const GetMembersResponse = zod.unknown()
 
 /**
- * @summary Browse every playlist published publicly
+ * @summary Browse playlists published publicly, paged, with a name or owner search
  */
+export const getPublicPlaylistsQueryPageDefault = 0;
+export const getPublicPlaylistsQuerySizeDefault = 24;
+export const getPublicPlaylistsQuerySearchDefault = ``;
+export const getPublicPlaylistsQueryFilterDefault = `ALL`;
+
+export const GetPublicPlaylistsQueryParams = zod.object({
+  "page": zod.int().default(getPublicPlaylistsQueryPageDefault),
+  "size": zod.int().default(getPublicPlaylistsQuerySizeDefault),
+  "search": zod.string().default(getPublicPlaylistsQuerySearchDefault),
+  "filter": zod.enum(['ALL', 'SAVED', 'NOT_SAVED']).default(getPublicPlaylistsQueryFilterDefault)
+})
+
 export const GetPublicPlaylistsResponse = zod.unknown()
 
 /**

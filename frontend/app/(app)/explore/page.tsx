@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { Skeleton } from "@/components/shadcn/skeleton";
 import {
-  useGetPublicPlaylists,
+  getGetPublicPlaylistsQueryKey,
   useSavePlaylist,
 } from "@/hooks/generated/playlist-management/playlist-management";
 import {
@@ -16,17 +16,18 @@ import {
   useGetSavedPlaylists,
 } from "@/hooks/generated/user-management/user-management";
 import type { PublicPlaylistSummaryDTO } from "@/hooks/models/publicPlaylistSummaryDTO";
+import { usePublicPlaylists } from "@/hooks/use-public-playlists";
 import { PhantomEmptyState } from "@/components/phantom-empty-state";
 import { PlaylistCoverMosaic } from "@/components/playlist-cover-mosaic";
 import { playlistTitleColor } from "@/lib/playlist-colors";
 
 const EXPLORE_TABS = [
-  { id: "all", label: "All" },
-  { id: "saved", label: "Saved" },
-  { id: "not-saved", label: "Not saved" },
+  { filter: "ALL", label: "All" },
+  { filter: "SAVED", label: "Saved" },
+  { filter: "NOT_SAVED", label: "Not saved" },
 ] as const;
 
-type ExploreTab = (typeof EXPLORE_TABS)[number]["id"];
+type ExploreFilter = (typeof EXPLORE_TABS)[number]["filter"];
 
 const LOADING_SKELETON_CARD_COUNT = 8;
 
@@ -36,6 +37,7 @@ function PlaylistCard({ playlist, saved }: { playlist: PublicPlaylistSummaryDTO;
     mutation: {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetSavedPlaylistsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetPublicPlaylistsQueryKey() });
         toast.success("Playlist saved");
       },
       onError: () => toast.error("Couldn't save that playlist. Try again."),
@@ -84,26 +86,15 @@ function PlaylistCard({ playlist, saved }: { playlist: PublicPlaylistSummaryDTO;
 }
 
 export default function ExplorePlaylistsPage() {
-  const { data: playlists, isLoading, isError } = useGetPublicPlaylists();
-  const { data: savedPlaylists } = useGetSavedPlaylists();
   const [searchTerm, setSearchTerm] = React.useState("");
-  const [exploreTab, setExploreTab] = React.useState<ExploreTab>("all");
+  const [exploreFilter, setExploreFilter] = React.useState<ExploreFilter>("ALL");
+  const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
+    usePublicPlaylists(searchTerm, exploreFilter);
+  const { data: savedPlaylists } = useGetSavedPlaylists();
 
   const savedIds = new Set((savedPlaylists ?? []).map((savedPlaylist) => savedPlaylist.id));
-  const normalizedSearch = searchTerm.trim().toLowerCase();
-  const visiblePlaylists = (playlists ?? []).filter((playlist) => {
-    if (exploreTab === "saved" && !savedIds.has(playlist.id)) {
-      return false;
-    }
-    if (exploreTab === "not-saved" && savedIds.has(playlist.id)) {
-      return false;
-    }
-    if (normalizedSearch.length === 0) {
-      return true;
-    }
-    const haystack = `${playlist.name} ${playlist.owner?.username ?? ""}`.toLowerCase();
-    return haystack.includes(normalizedSearch);
-  });
+  const hasSearch = searchTerm.trim().length > 0;
+  const visiblePlaylists = data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <div className="h-full min-h-0 box-border flex flex-col px-4 sm:px-8 lg:px-14 pt-6 sm:pt-9 lg:pt-11 pb-8 sm:pb-[50px]">
@@ -138,7 +129,7 @@ export default function ExplorePlaylistsPage() {
 
       <div className="flex flex-wrap gap-2 sm:gap-4 mb-4 sm:mb-5">
         {EXPLORE_TABS.map((tab) => (
-          <button key={tab.id} type="button" onClick={() => setExploreTab(tab.id)} className={`cursor-pointer whitespace-nowrap rounded-full px-4 py-2 sm:px-6 sm:py-2.5 font-display text-xs ${exploreTab === tab.id ? "bg-accent text-accent-foreground shadow-xs" : "text-muted-foreground border-border border-2"}`}>
+          <button key={tab.filter} type="button" onClick={() => setExploreFilter(tab.filter)} className={`cursor-pointer whitespace-nowrap rounded-full px-4 py-2 sm:px-6 sm:py-2.5 font-display text-xs ${exploreFilter === tab.filter ? "bg-accent text-accent-foreground shadow-xs" : "text-muted-foreground border-border border-2"}`}>
             {tab.label}
           </button>
         ))}
@@ -151,12 +142,12 @@ export default function ExplorePlaylistsPage() {
               <Skeleton key={index} className="h-56 rounded-xl" />
             ))}
           </div>
-        ) : isError ? (
+        ) : isError && !data ? (
           <div className="text-destructive">
             Failed to load public playlists.
           </div>
         ) : visiblePlaylists.length === 0 ? (
-          normalizedSearch.length > 0 ? (
+          hasSearch ? (
             <PhantomEmptyState
               title="Nothing matches"
               message="No public playlists match your search. Try a different name."
@@ -168,11 +159,23 @@ export default function ExplorePlaylistsPage() {
             />
           )
         ) : (
-          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 min-[480px]:gap-6 min-[1280px]:grid-cols-4 animate-in fade-in-0 slide-in-from-top-1 duration-200">
-            {visiblePlaylists.map((playlist) => (
-              <PlaylistCard key={playlist.id} playlist={playlist} saved={savedIds.has(playlist.id)} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 min-[480px]:gap-6 min-[1280px]:grid-cols-4 animate-in fade-in-0 slide-in-from-top-1 duration-200">
+              {visiblePlaylists.map((playlist) => (
+                <PlaylistCard key={playlist.id} playlist={playlist} saved={savedIds.has(playlist.id)} />
+              ))}
+            </div>
+            {hasNextPage ? (
+              <button
+                type="button"
+                onClick={() => void fetchNextPage()}
+                disabled={isFetchingNextPage}
+                className="mt-6 shrink-0 self-center rounded-full border-2 border-border px-6 py-2.5 font-display text-xs text-muted-foreground cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isFetchingNextPage ? "Loading..." : "Load more"}
+              </button>
+            ) : null}
+          </>
         )}
       </div>
     </div>

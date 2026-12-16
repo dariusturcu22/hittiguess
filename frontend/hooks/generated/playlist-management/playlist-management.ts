@@ -30,6 +30,8 @@ import type {
   PlaylistDetailDTO,
   PlaylistInvitePreviewDTO,
   PlaylistMemberDTO,
+  GetPublicPlaylistsParams,
+  PublicPlaylistPageDTO,
   PublicPlaylistSummaryDTO,
   SongDTO,
   UpdateMembershipGrantsRequest,
@@ -1274,16 +1276,17 @@ export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TE
 
 
 /**
- * @summary Browse every playlist published publicly
+ * @summary Browse playlists published publicly, paged, with a name or owner search
  */
 export const getPublicPlaylists = (
-
+    params?: GetPublicPlaylistsParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
 
-      return customInstance<PublicPlaylistSummaryDTO[]>(
-      {url: `/api/playlists/public`, method: 'GET', signal
+      return customInstance<PublicPlaylistPageDTO>(
+      {url: `/api/playlists/public`, method: 'GET',
+        params, signal
     },
       options);
     }
@@ -1291,23 +1294,23 @@ export const getPublicPlaylists = (
 
 
 
-export const getGetPublicPlaylistsQueryKey = () => {
+export const getGetPublicPlaylistsQueryKey = (params?: GetPublicPlaylistsParams,) => {
     return [
-    `/api/playlists/public`
+    `/api/playlists/public`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetPublicPlaylistsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicPlaylists>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlaylists>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetPublicPlaylistsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicPlaylists>>, TError = unknown>(params?: GetPublicPlaylistsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlaylists>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetPublicPlaylistsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicPlaylistsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicPlaylists>>> = ({ signal }) => getPublicPlaylists(requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicPlaylists>>> = ({ signal }) => getPublicPlaylists(params, requestOptions, signal);
 
 
 
@@ -1321,7 +1324,7 @@ export type GetPublicPlaylistsQueryError = unknown
 
 
 export function useGetPublicPlaylists<TData = Awaited<ReturnType<typeof getPublicPlaylists>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlaylists>>, TError, TData>> & Pick<
+ params: undefined |  GetPublicPlaylistsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlaylists>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getPublicPlaylists>>,
           TError,
@@ -1331,7 +1334,7 @@ export function useGetPublicPlaylists<TData = Awaited<ReturnType<typeof getPubli
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetPublicPlaylists<TData = Awaited<ReturnType<typeof getPublicPlaylists>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlaylists>>, TError, TData>> & Pick<
+ params?: GetPublicPlaylistsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlaylists>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getPublicPlaylists>>,
           TError,
@@ -1341,19 +1344,19 @@ export function useGetPublicPlaylists<TData = Awaited<ReturnType<typeof getPubli
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetPublicPlaylists<TData = Awaited<ReturnType<typeof getPublicPlaylists>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlaylists>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetPublicPlaylistsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlaylists>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Browse every playlist published publicly
+ * @summary Browse playlists published publicly, paged, with a name or owner search
  */
 
 export function useGetPublicPlaylists<TData = Awaited<ReturnType<typeof getPublicPlaylists>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlaylists>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetPublicPlaylistsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPlaylists>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetPublicPlaylistsQueryOptions(options)
+  const queryOptions = getGetPublicPlaylistsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
