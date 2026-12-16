@@ -10,7 +10,7 @@ Public, unauthenticated. Shows the product name, a one-line explanation, and a c
 
 ### Login, Register, Forgot password (`(auth)`)
 
-Public, unauthenticated. Login provides username/email and password fields, an OAuth2 login option, and links to register and forgot-password. Register provides username, email, and password fields. Forgot password requests a reset email, and reset-password accepts the token and new password. Verify-email handles registration tokens. Both flows show pending, success, and failure states. Accounts with two-factor authentication transition to a second step for a 6-digit TOTP code or an unused backup code. This applies to password and Google sign-in. After Google sign-in, the login page opens that second step directly.
+Public, unauthenticated. Login provides username/email and password fields, an OAuth2 login option, and links to register and forgot-password. Register provides username, email, and password fields. Forgot password requests a reset email, and reset-password accepts the token and new password. Verify-email handles registration tokens. Both flows show pending, success, and failure states. Accounts with two-factor authentication transition to a second step for a 6-digit TOTP code or an unused backup code. This applies to password and Google sign-in. After Google sign-in, the login page opens that second step directly. A failed Google sign-in returns to the login page, which shows one error toast.
 
 ### OAuth2 redirect (`/oauth2/redirect`)
 
@@ -59,7 +59,7 @@ Reached from Playlist detail, owner only. Displays cover image, name, title colo
 
 Shows group-specific member identities, the admin crown, invite link, and 4-letter join code. Admin Settings holds DJ mode, a member selector for fixed DJ, and cards to win. A separate playlist picker offers Easy, Medium, Hard, and Custom on one row, with icons and a divider before Custom. Confirm saves the tier without generating songs. Start selects the prepared difficulty pool and starts the session; song identities are not previewed. Custom selects multiple accessible playlists and displays their combined song count before confirmation. Settings, playlist selection, and chat are mutually exclusive and dismiss on outside click.
 
-Only the current admin can start, change settings, remove members, or transfer admin status. Make group admin requires confirmation, refreshes permissions and the crown on success, and keeps the dialog open on failure. Removal is available only while the group is open, prevents the removed account from rejoining that group, and closes its sockets after commit. Group display names are 1 to 30 characters with no control characters. Avatar links are HTTPS Google profile images of at most 1024 characters. Everyone can copy the invite and leave with confirmation.
+Only the current admin can start, change settings, remove members, or transfer admin status. Make group admin requires confirmation, refreshes permissions and the crown on success, and keeps the dialog open with the reason on failure. Removal is available only while the group is open, prevents the removed account from rejoining that group, and closes its sockets after commit. Group display names are 1 to 30 characters with no control characters. Avatar links are HTTPS Google profile images of at most 1024 characters. Everyone can copy the invite and leave with confirmation.
 
 Next to Settings, every member sees the stored DJ mode and, in fixed mode, the fixed DJ's name. A dismissible warning (`AudioShareWarning`) appears on the lobby and game screen for a player whose browser cannot share song audio, and for listeners when the DJ's browser cannot; the messages live in `frontend/lib/audio-share-warning.ts`. Chat and voice remain group-scoped.
 
@@ -113,7 +113,7 @@ The Songs tab shows title, artists, video ID, batch, seven stage chips, actual f
 
 Each stage page shows its state and totals, response average, request interval, drain estimate, and paged jobs with lane, queued time, attempts, retry time, priority, and real errors. Filters distinguish In progress, Waiting, Retrying, Failed, and Done today. Retry all failed requires confirmation and applies only to the displayed stage. Pause and Resume operate on that stage. The pace chart collects one response-average sample per minute while open, keeping the latest 20 samples; it shows a collecting state before the first sample and never invents historical data.
 
-Embedding progress comes from the existing executor. Its retained queue has no done-today history, lane, enqueue time, or hard attempt limit; unknown figures show Unknown or Unavailable. Metadata runs have no separate embedding job. Queue data refreshes every 5 seconds. Loading, empty, retryable error, pending mutation, and failure-toast states are explicit. Successful mutations invalidate admin queries.
+Embedding progress comes from the existing executor. Its retained queue has no done-today history, lane, enqueue time, or hard attempt limit; unknown figures show Unknown or Unavailable. Metadata runs have no separate embedding job. Queue data refreshes every 5 seconds. Loading, empty, retryable error, and pending mutation states are explicit. A failed action shows a toast, or an inline error when a confirmation dialog started it. Successful mutations invalidate admin queries.
 
 ### Dashboard
 
@@ -125,7 +125,7 @@ Shows every song plus queued or failed admin seeds that have no song yet, newest
 
 Under the Proposed year filter, each row has a checkbox and the header has a select-all checkbox for the page. Accept selected and Dismiss selected ask for confirmation with the selected count, then display a toast reporting accepted/dismissed count and skipped count with skipped song IDs. Selection clears when the page, filter, or search changes.
 
-The detail drawer shows metadata, per-source findings and earliest years from the latest run, the structured review reason when available, stored values in an expandable section, and queue history. Source sections are omitted without a run. Re-run pipeline, Set year, Set status, and Delete each require confirmation. Invalid years stay in the dialog with feedback; server errors keep confirmations open. Deleting removes playlist links and unfinished work, closes the drawer, and refreshes catalog data. Songs referenced by game rows cannot be deleted. The close control receives focus, Escape closes the drawer outside a confirmation, and focus returns to the previous control.
+The detail drawer shows metadata, per-source findings and earliest years from the latest run, the structured review reason when available, stored values in an expandable section, and queue history. Source sections are omitted without a run. Re-run pipeline, Set year, Set status, and Delete each require confirmation. Invalid years stay in the dialog with feedback; server errors keep confirmations open and show the reason inside them. Deleting removes playlist links and unfinished work, closes the drawer, and refreshes catalog data. Songs referenced by game rows cannot be deleted. The close control receives focus, Escape closes the drawer outside a confirmation, and focus returns to the previous control.
 
 ### Recheck songs (`/admin/songs/recheck`)
 
@@ -149,8 +149,8 @@ Authenticated and user-scoped, presenting four cards:
 
 - **Profile and credentials**: displays current username and email with in-place editing via `PATCH /api/users/me`. Validation matches backend constraints (username 3 to 20 characters, valid email format) and shows inline validation errors, server errors, and a success notification. Changing email requires the current password and takes effect only after opening the verification link mailed to the new address; Google accounts cannot change email.
 - **Personal data export**: downloads a structured JSON attachment (`hittiguess-data-export-YYYY-MM-DD.json`) containing account profile, owned playlists, contributed songs, and game history via `GET /api/users/me/export`.
-- **Two-factor authentication**: shows active or disabled status. When disabled, setup displays a provisioning QR code and manual secret, accepts a 6-digit confirmation code, and provides one-time backup codes with copy and download options. When active, disabling requires the current password or an authentication code.
-- **Delete account**: danger zone card that calls `DELETE /api/users/me` only after explicit typed confirmation of the user's username. Clears active query caches and auth session cookies and redirects to `/`.
+- **Two-factor authentication**: shows active or disabled status. When disabled, setup displays a provisioning QR code and manual secret, accepts a 6-digit confirmation code, and provides one-time backup codes with copy and download options. When active, disabling requires the current password or an authentication code. A refused attempt keeps the dialog open and shows the reason inside it.
+- **Delete account**: danger zone card that calls `DELETE /api/users/me` only after explicit typed confirmation of the user's username. Clears active query caches and auth session cookies and redirects to `/`. A failed deletion keeps the dialog open and shows the reason inside it.
 
 ## Scope boundaries
 

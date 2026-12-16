@@ -1921,3 +1921,11 @@ Why: each database operation opened a new TLS connection. The old query grouped 
 Decision: `SongImportIntake` replaces the two import services, and playlist linking is an insert that skips existing rows. `PlaylistService` owns playlist membership, `GroupService` owns the group handoff on account deletion, and `UserService` keeps the account. One `PresenceRegistry` and one listener serve group and game presence. Migration `V66` adds `pipeline_runs.patient_year` and backfills it. Rechecks no longer write `pending_imports` while they run. Retention copies finished recheck runs into `pending_imports` before it purges them.
 
 Why: two import paths repeated the admission rules and one of them needed a lock to link songs. The two writes per recheck could disagree, and the history query matched them by time. The archive step keeps the history that the 30 day purge would delete. `V66` only adds a column, so the previous release runs on the new schema. No column or table becomes unused, because `pending_imports` stays as the history archive.
+
+---
+
+## 2026-12-16 | Toasts at the top right, and dialog errors stay inside the dialog
+
+Decision: toasts show at the top right, below the theme toggle and the reconnect banner and inside the app rails. An action that leaves an `AlertDialog` open on failure shows the reason in the dialog and raises no toast.
+
+Why: `NotificationOptions.dc.html` places toasts at the top right. Bottom right covered the voice rail, the page footers and the active game card. A modal dialog hides the toaster from assistive technology and blocks its close button.
