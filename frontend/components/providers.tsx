@@ -7,7 +7,13 @@ import { Toaster } from "@/components/shadcn/sonner";
 import { GlobalScrollbar } from "@/components/global-scrollbar";
 import { shouldRetryQuery } from "@/lib/query-error";
 
-export default function Providers({ children }: { children: React.ReactNode }) {
+export default function Providers({
+  children,
+  nonce,
+}: {
+  children: React.ReactNode;
+  nonce?: string;
+}) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -27,6 +33,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         attribute="class"
         defaultTheme="system"
         enableSystem
+        nonce={nonce}
       >
         {children}
         <GlobalScrollbar />
