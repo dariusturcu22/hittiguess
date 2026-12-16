@@ -95,7 +95,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Reduce queries on session and playlist reads (A-H6). Set a default batch fetch size and add indexes on `song_artists(song_id)` and `song_playlists(playlist_id)` in a migration
   - Where: core `model/song/Song`, `model/mapper/SessionMapper`, `service/GameSongList`, `backend/src/main/resources/db/migration`.
   - Tests: an integration test with a query count limit for a late game session read and a 500 song playlist.
-- [ ] Add indexes for session reads (A-H6 follow-up). `player_cards(player_id)`, `rounds(session_id)` and `players(session_id)` have no index, and session reads query all three
+- [x] Add indexes for session reads (A-H6 follow-up). `player_cards(player_id)`, `rounds(session_id)` and `players(session_id)` have no index, and session reads query all three
   - Where: core `backend/src/main/resources/db/migration`.
   - Tests: the index existence check in `SessionPlaylistReadQueryCountIntegrationTest` covers the new indexes.
 - [x] Size the STOMP inbound executor explicitly, with a bounded queue (A-H7)
@@ -132,7 +132,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Make a deploy safe for live games (A-M6). Deploy only after the tests pass, and add a switch that refuses new games while a deploy waits
   - Where: `.github/workflows/deploy-backend.yml`, core `service/GameSessionAdmissionGuard`.
   - Tests: a test for the refusal answer; a failing test blocks the deploy job.
-- [ ] Pin the Docker base images to digests (S-M7 follow-up). The Dockerfiles still use floating tags
+- [x] Pin the Docker base images to digests (S-M7 follow-up). The Dockerfiles still use floating tags
   - Where: `backend/Dockerfile`, `ai/Dockerfile`.
   - Tests: both smoke-test scripts pass with the pinned digests.
 - [x] Keep one refresh token per device (A-M7)

@@ -1889,3 +1889,12 @@ Why: each of these read or rewrote a whole list to use a small part of it. A nul
 Decision: access tokens use the user id as subject and carry `users.token_version` (`V64`). Logout, a password reset, and a confirmed email change raise the version and close the user's sockets after commit, and account deletion closes them too. The refresh cookie path is `/auth`. Production cookies are `SameSite=Lax`, which replaces `SameSite=None`. Password failures lock an account and client address pair, held in memory, and two-factor failures still lock the account. Game actions and topic subscriptions have per-user limits. Email links carry their token in the URL fragment, and browser error reports redact token values. LLM prompts delimit all third-party text, and the display color must be six hex digits. Two-factor secrets are encrypted at rest with `TOTP_ENCRYPTION_KEY`, or a key derived from `jwt.secret`, which replaces the plain column.
 
 Why: a signed-out or reset account must stop working at once, and the refresh cookie must reach the logout route. The site and the API are same-site. A password lockout applies to the client that failed, so sign-in from other addresses stays available. A fragment is not sent to any server. The derived key needs no new secret to deploy. A release without the encryption cannot read the encrypted secrets, so a rollback affects sign-in for accounts with two-factor on.
+
+---
+
+## 2026-12-16 | Session read indexes and pinned base images (A-H6 and S-M7 follow-ups)
+
+Decision: migration `V65` indexes `players(session_id)`, `player_cards(player_id)`, and `rounds(session_id)`. Every external `FROM` line in the Dockerfiles carries the tag and the multi-architecture index digest, Dependabot updates them weekly, and `scripts/test_workflows.py` rejects an unpinned base image. Compose images keep their tags.
+
+Why: session reads query all three tables, and no primary key or unique constraint covered those columns. A floating tag can change the image between two builds of one commit. The index digest keeps both amd64 and arm64 builds working.
+
