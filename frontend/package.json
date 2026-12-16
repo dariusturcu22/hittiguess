@@ -10,6 +10,7 @@
     "api:gen": "orval",
     "api:watch": "orval --watch",
     "e2e": "playwright test",
+    "e2e:routes": "playwright test route-screenshots --reporter=line",
     "test": "vitest run"
   },
   "dependencies": {

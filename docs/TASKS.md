@@ -187,7 +187,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 
 Keep the logo, colors, fonts and flat offset shadow. Rebuild the layout, the shared components and the small screens. Playing in the remote mode stays desktop only; everything else works on phones (`DECISIONS.md`, 2026-12-14). The phone game controller is story 59. Screen details are in the local `.handoff/audit/ui.md`. Split the large page files as each screen is rebuilt (A-M11).
 
-- [ ] Add a screenshot check for every route at 390, 768 and 1440 px in both themes that fails on horizontal overflow
+- [x] Add a screenshot check for every route at 390, 768 and 1440 px in both themes that fails on horizontal overflow
   - Where: `frontend/e2e`.
   - Tests: the check itself; screens not yet rebuilt are listed as expected failures.
 - [ ] Draw phone and desktop mockups for the app shell, a library page, the lobby, a turn and reveal on desktop and tablet, and results
