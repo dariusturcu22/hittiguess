@@ -71,6 +71,11 @@ class PipelineCutoverIntegrationTest {
         ApiUsageService usage() { return mock(ApiUsageService.class); }
 
         @Bean
+        org.dariusturcu.backend.service.LlmSpendGuard llmSpendGuard() {
+            return mock(org.dariusturcu.backend.service.LlmSpendGuard.class);
+        }
+
+        @Bean
         FakeStages stages(ObjectMapper mapper) { return new FakeStages(mapper); }
     }
 

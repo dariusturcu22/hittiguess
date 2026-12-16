@@ -10,7 +10,7 @@ import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.security.AdminAccessGuard;
 import org.dariusturcu.backend.security.UserPrincipal;
-import org.dariusturcu.backend.service.ApiUsageService;
+import org.dariusturcu.backend.service.LlmSpendGuard;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -40,10 +40,10 @@ class AdminUsageControllerTest {
     private static final long UNITS_USED = 120;
     private static final long DAILY_LIMIT = 10_000;
 
-    private final ApiUsageService apiUsageService = mock(ApiUsageService.class);
+    private final LlmSpendGuard llmSpendGuard = mock(LlmSpendGuard.class);
 
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new AdminUsageController(apiUsageService, new AdminAccessGuard()))
+            .standaloneSetup(new AdminUsageController(llmSpendGuard, new AdminAccessGuard()))
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 
@@ -74,7 +74,7 @@ class AdminUsageControllerTest {
     @Test
     void anAdminGetsTheUsageReport() throws Exception {
         authenticateWithRole(Role.ADMIN);
-        when(apiUsageService.usage()).thenReturn(sampleUsage());
+        when(llmSpendGuard.usageWithSpendStatus()).thenReturn(sampleUsage());
 
         mockMvc.perform(get(USAGE_PATH))
                 .andExpect(status().isOk())
@@ -90,6 +90,6 @@ class AdminUsageControllerTest {
 
         mockMvc.perform(get(USAGE_PATH)).andExpect(status().isForbidden());
 
-        verify(apiUsageService, never()).usage();
+        verify(llmSpendGuard, never()).usageWithSpendStatus();
     }
 }

@@ -88,6 +88,7 @@ export * from './joinGroupRequest';
 export * from './joinPlaylistRequest';
 export * from './leaderboardEntryDTO';
 export * from './listParams';
+export * from './llmSpendStatusDTO';
 export * from './login200';
 export * from './loginRequest';
 export * from './memberDTO';
