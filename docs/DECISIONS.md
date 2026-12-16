@@ -2005,3 +2005,11 @@ Decision: `LlmSpendGuard` compares the recorded DeepInfra and OpenAI cost agains
 Song embedding calls run in a separate queue and stay outside the ceiling.
 
 Why: the reconciliation stage is the only paid LLM call in the stage pipeline, so pausing just that stage stops spend without freezing the free metadata work or touching gameplay. Reusing the existing cost estimate avoids a second accounting path. The in-app ceiling is a fast, deploy-free brake; the owner still sets hard monthly caps in the provider consoles as a backstop.
+
+---
+
+## 2026-12-16 | A registration waitlist switch absorbs a signup spike
+
+Decision: `RegistrationGate` is an in-memory waitlist switch (default `registration.waitlist-enabled`, default off) that mirrors the game admission drain switch. While it is on, `POST /auth/register` answers 503 with a waitlist message and creates no account, a first-time Google sign-in is refused with the same message, existing accounts keep logging in, and an admin turns it on or off without a deploy through `GET`/`PUT /api/admin/registration`, recorded in the admin audit log as `REGISTRATION_WAITLIST_SET`. The register page shows the server's 503 message rather than the generic duplicate-account message. The switch resets to its default on restart. The existing per-address rate limits on registration and verification mail, the HikariCP pool against the Neon plan, and single-replica core remain the first line against a burst.
+
+Why: a public launch can draw a registration spike that outruns the Resend send rate or the database connection pool faster than a deploy can react. An in-memory switch lets an admin stop new sign-ups in one call and reopen them the same way, without a code change or a restart, while the rate limits and the pool continue to shape ordinary load. Reusing the admission-switch shape keeps one operating pattern for both pauses.

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
 import { PasswordInput } from "@/components/password-input";
+import { registerErrorMessage } from "@/lib/register-error";
 import {
   Form,
   FormControl,
@@ -56,8 +57,8 @@ export default function RegisterPage() {
         // Registration issues no session, so route to login instead of an auth-guarded page.
         router.push(returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login");
       },
-      onError: () => {
-        toast.error("Couldn't create account. Username or email may already be in use.");
+      onError: (error: unknown) => {
+        toast.error(registerErrorMessage(error));
       },
     },
   });

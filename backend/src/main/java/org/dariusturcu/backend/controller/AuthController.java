@@ -28,6 +28,7 @@ import org.dariusturcu.backend.ratelimit.ClientAddressKey;
 import org.dariusturcu.backend.security.util.JwtUtil;
 import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.dariusturcu.backend.service.AuthService;
+import org.dariusturcu.backend.service.RegistrationGate;
 import org.dariusturcu.backend.service.TwoFactorService;
 import org.dariusturcu.backend.util.CookieUtil;
 import org.springframework.http.HttpHeaders;
@@ -48,6 +49,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final TwoFactorService twoFactorService;
+    private final RegistrationGate registrationGate;
     private final CookieUtil cookieUtil;
     private final JwtUtil jwtUtil;
 
@@ -56,6 +58,7 @@ public class AuthController {
     public ResponseEntity<AuthResponse> register(
             @Valid @RequestBody RegisterRequest request
     ) {
+        registrationGate.requireRegistrationOpen();
         RegisterResult result = authService.register(request);
         return ResponseEntity.ok(new AuthResponse(
                 result.id(),

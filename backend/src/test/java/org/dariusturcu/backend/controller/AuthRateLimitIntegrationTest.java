@@ -121,9 +121,15 @@ class AuthRateLimitIntegrationTest {
         }
 
         @Bean
+        org.dariusturcu.backend.service.RegistrationGate registrationGate() {
+            return new org.dariusturcu.backend.service.RegistrationGate(false);
+        }
+
+        @Bean
         AuthController authController(AuthService authService, TwoFactorService twoFactorService,
+                                       org.dariusturcu.backend.service.RegistrationGate registrationGate,
                                        CookieUtil cookieUtil, JwtUtil jwtUtil) {
-            return new AuthController(authService, twoFactorService, cookieUtil, jwtUtil);
+            return new AuthController(authService, twoFactorService, registrationGate, cookieUtil, jwtUtil);
         }
 
         @Bean

@@ -257,3 +257,13 @@ In production, core logs one warning naming the property when a forwarded reques
 - `usage.llm.monthly-cost-limit-usd` (`USAGE_LLM_MONTHLY_COST_LIMIT_USD`): the current UTC month's estimated cost.
 
 Both default to `0`, which means no limit. A negative value fails startup. While a ceiling is reached, the free metadata stages keep running and the admin dashboard shows a banner; reconciliation resumes when the next day or month opens or the ceiling is raised. Set hard monthly caps in the DeepInfra and OpenAI consoles as a backstop.
+
+## Registration waitlist switch
+
+`RegistrationGate` turns new-account registration into a waitlist message during a signup spike. `registration.waitlist-enabled` (`REGISTRATION_WAITLIST_ENABLED`, property `registration.waitlist-enabled`) sets the start state; the default is `false` (registration open).
+
+1. Sign in as an admin and send `PUT /api/admin/registration` with `{"waitlistEnabled": true}`. `GET /api/admin/registration` returns the current state.
+2. While on, `POST /auth/register` answers 503 with the waitlist message and creates no account. Existing accounts keep logging in. The register page shows the message to the user.
+3. To reopen registration, send `{"waitlistEnabled": false}`.
+
+The switch lives in memory, is per process, and resets to the configured default on restart. The toggle is recorded in the admin audit log.

@@ -11,11 +11,15 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
+import java.util.Set;
 
 @Slf4j
 @Component
 public class OAuth2AuthenticationFailureHandler extends SimpleUrlAuthenticationFailureHandler {
     private static final String GENERIC_FAILURE_CODE = "oauth2_failed";
+    private static final Set<String> REPORTED_FAILURE_CODES = Set.of(
+            CustomOAuth2UserService.ACCOUNT_EXISTS_ERROR_CODE,
+            CustomOAuth2UserService.REGISTRATION_PAUSED_ERROR_CODE);
 
     @Value("${app.oauth2.redirect-uri}")
     private String redirectUri;
@@ -40,8 +44,8 @@ public class OAuth2AuthenticationFailureHandler extends SimpleUrlAuthenticationF
 
     private String failureCodeFor(AuthenticationException exception) {
         if (exception instanceof OAuth2AuthenticationException oAuth2Exception
-                && CustomOAuth2UserService.ACCOUNT_EXISTS_ERROR_CODE.equals(oAuth2Exception.getError().getErrorCode())) {
-            return CustomOAuth2UserService.ACCOUNT_EXISTS_ERROR_CODE;
+                && REPORTED_FAILURE_CODES.contains(oAuth2Exception.getError().getErrorCode())) {
+            return oAuth2Exception.getError().getErrorCode();
         }
         return GENERIC_FAILURE_CODE;
     }

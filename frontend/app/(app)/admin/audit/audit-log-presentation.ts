@@ -24,6 +24,7 @@ const ACTION_LABELS: Record<AdminAuditLogDTOAction, string> = {
   [AdminAuditLogDTOAction.SONG_MERGE]: "Merge songs",
   [AdminAuditLogDTOAction.SONG_REPORT_RESOLVE]: "Resolve song report",
   [AdminAuditLogDTOAction.SONG_REPORT_DISMISS]: "Dismiss song report",
+  [AdminAuditLogDTOAction.REGISTRATION_WAITLIST_SET]: "Set registration waitlist",
 };
 
 export function presentAuditAction(action: AdminAuditLogDTOAction): string {
