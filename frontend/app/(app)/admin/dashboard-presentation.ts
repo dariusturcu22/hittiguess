@@ -48,6 +48,26 @@ export function quotaProgressPercent(unitsUsed: number, dailyLimit: number) {
   return Math.min(FULL_PERCENT, Math.max(NO_PERCENT, percent));
 }
 
+export interface LlmSpendStatus {
+  paused?: boolean;
+  dailyLimitReached?: boolean;
+  monthlyLimitReached?: boolean;
+  dailyCostLimitUsd?: number;
+  monthlyCostLimitUsd?: number;
+}
+
+export function llmSpendBannerMessage(llmSpend: LlmSpendStatus) {
+  const parts: string[] = [];
+  if (llmSpend.dailyLimitReached && llmSpend.dailyCostLimitUsd != null) {
+    parts.push(`the daily ${formatCostUsd(llmSpend.dailyCostLimitUsd)} limit`);
+  }
+  if (llmSpend.monthlyLimitReached && llmSpend.monthlyCostLimitUsd != null) {
+    parts.push(`the monthly ${formatCostUsd(llmSpend.monthlyCostLimitUsd)} limit`);
+  }
+  const reached = parts.length > 0 ? parts.join(" and ") : "an LLM cost limit";
+  return `LLM reconciliation is paused: ${reached} is reached. Other pipeline stages keep running, and reconciliation resumes when the next UTC day or month starts, or when the limit is raised.`;
+}
+
 export function formatResetCountdown(resetsAt: string | undefined, nowMilliseconds: number) {
   if (!resetsAt) {
     return null;

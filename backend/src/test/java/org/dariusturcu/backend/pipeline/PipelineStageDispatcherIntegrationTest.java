@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -69,6 +70,7 @@ class PipelineStageDispatcherIntegrationTest {
     private static final int POST_WAKE_QUERY_COUNT = 3;
     private static final int FINAL_WAKE_QUERY_COUNT = 4;
     private static final long REQUIRED_SPEEDUP = 3;
+    private static final int HELD_POLLS = 3;
 
     @Container
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("pgvector/pgvector:pg18");
@@ -85,6 +87,11 @@ class PipelineStageDispatcherIntegrationTest {
 
         @Bean
         ApiUsageService usage() { return mock(ApiUsageService.class); }
+
+        @Bean
+        org.dariusturcu.backend.service.LlmSpendGuard llmSpendGuard() {
+            return mock(org.dariusturcu.backend.service.LlmSpendGuard.class);
+        }
 
         @Bean
         SlowStages stages(ObjectMapper mapper) { return new SlowStages(mapper); }
@@ -111,6 +118,7 @@ class PipelineStageDispatcherIntegrationTest {
     @Autowired StageWakeUps engineWakeUps;
     @Autowired JdbcTemplate core;
     @Autowired ApiUsageService usage;
+    @Autowired org.dariusturcu.backend.service.LlmSpendGuard llmSpendGuard;
     @Autowired SlowStages stages;
     @Autowired SongRepository songs;
 
@@ -123,6 +131,7 @@ class PipelineStageDispatcherIntegrationTest {
         core.execute("TRUNCATE songs, pipeline_runs, import_batches, pending_imports RESTART IDENTITY CASCADE");
         core.update("UPDATE stage_controls SET paused = false, paused_reason = NULL, paused_at = NULL");
         stages.reset();
+        org.mockito.Mockito.reset(llmSpendGuard);
         when(usage.youtubeUnitsRemaining()).thenReturn(AVAILABLE_UNITS);
     }
 
@@ -135,7 +144,7 @@ class PipelineStageDispatcherIntegrationTest {
 
     private PipelineStageDispatcher dispatcher(StageConcurrency concurrency, int burstLimit, StageWakeUps wakeUps,
                                                Duration pollInterval) {
-        PipelineStageWorker worker = new PipelineStageWorker(engine, payloads, stages, completion, usage, settings,
+        PipelineStageWorker worker = new PipelineStageWorker(engine, payloads, stages, completion, usage, llmSpendGuard, settings,
                 concurrency, burstLimit);
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(PipelineStageConfig.SCHEDULER_THREADS);
@@ -151,7 +160,7 @@ class PipelineStageDispatcherIntegrationTest {
 
     private Duration drainOneJobPerPoll() throws InterruptedException {
         StageConcurrency concurrency = StageConcurrency.uniform(SINGLE_SLOT);
-        PipelineStageWorker worker = new PipelineStageWorker(engine, payloads, stages, completion, usage, settings,
+        PipelineStageWorker worker = new PipelineStageWorker(engine, payloads, stages, completion, usage, llmSpendGuard, settings,
                 concurrency, SINGLE_JOB_BURST);
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(concurrency.totalMetadataLimit());
@@ -246,7 +255,7 @@ class PipelineStageDispatcherIntegrationTest {
     @Test
     void anIdleDispatcherOnlyReadsTheDatabaseAtSharedIdleBoundaries() throws Exception {
         PipelineJobService countingEngine = org.mockito.Mockito.spy(engine);
-        PipelineStageWorker worker = new PipelineStageWorker(countingEngine, payloads, stages, completion, usage, settings,
+        PipelineStageWorker worker = new PipelineStageWorker(countingEngine, payloads, stages, completion, usage, llmSpendGuard, settings,
                 StageConcurrency.defaults(), PipelineStageWorker.DEFAULT_BURST_LIMIT);
         MutableClock clock = new MutableClock(java.time.Instant.parse("2030-01-01T00:07:30Z"));
         PipelineStageDispatcher dispatcher = new PipelineStageDispatcher(worker, countingEngine, new StageWakeUps(),
@@ -285,15 +294,55 @@ class PipelineStageDispatcherIntegrationTest {
         dispatcher.stop();
     }
 
+    @Test
+    void aReachedLlmCostCeilingKeepsTheDispatcherFromRunningReconciliation() throws Exception {
+        when(llmSpendGuard.isLlmSpendPaused()).thenReturn(true);
+        stages.makeSourcesDisagree();
+        PipelineStageDispatcher dispatcher = currentBehavior(SHORT_POLL);
+        startRuns("ceiling");
+        dispatcher.start();
+
+        awaitUntil(() -> waitingReconciliationJobs() == SONG_COUNT);
+        Thread.sleep(SHORT_POLL.multipliedBy(HELD_POLLS).toMillis());
+
+        assertThat(stages.calls()).doesNotContainKey(PipelineStage.LLM_RECONCILIATION);
+        assertThat(waitingReconciliationJobs()).isEqualTo(SONG_COUNT);
+
+        when(llmSpendGuard.isLlmSpendPaused()).thenReturn(false);
+        awaitUntil(() -> stages.calls().containsKey(PipelineStage.LLM_RECONCILIATION));
+
+        // Slots still writing would deadlock the next test's table reset.
+        dispatcher.stop();
+        awaitUntil(() -> HttpAiStageClient.PATHS.keySet().stream().allMatch(stage -> dispatcher.busySlots(stage) == 0));
+    }
+
+    private long waitingReconciliationJobs() {
+        return core.queryForObject("SELECT count(*) FROM pipeline_jobs WHERE stage = ? AND status = ?", Long.class,
+                PipelineStage.LLM_RECONCILIATION.name(), PipelineJobStatus.WAITING.name());
+    }
+
+    private void awaitUntil(BooleanSupplier condition) throws InterruptedException {
+        long deadline = System.nanoTime() + FINISH_TIMEOUT.toNanos();
+        while (!condition.getAsBoolean()) {
+            assertThat(System.nanoTime()).as("condition holds before the timeout").isLessThan(deadline);
+            Thread.sleep(CHECK_PAUSE.toMillis());
+        }
+    }
+
     static class SlowStages implements AiStageClient {
         final ObjectMapper mapper;
         private final Map<PipelineStage, AtomicInteger> callCounts = new ConcurrentHashMap<>();
         private final Map<PipelineStage, AtomicInteger> inFlight = new ConcurrentHashMap<>();
         private final Map<PipelineStage, AtomicInteger> mostInFlight = new ConcurrentHashMap<>();
 
+        private volatile boolean sourcesDisagree;
+
         SlowStages(ObjectMapper mapper) { this.mapper = mapper; }
 
+        void makeSourcesDisagree() { sourcesDisagree = true; }
+
         void reset() {
+            sourcesDisagree = false;
             callCounts.clear();
             inFlight.clear();
             mostInFlight.clear();
@@ -323,8 +372,10 @@ class PipelineStageDispatcherIntegrationTest {
                         {"outcome":"IDENTIFIED","title":"Song %s","artists":["Test artist"],
                          "featuredArtists":[],"color":"112233","video":{"durationSeconds":215}}
                         """.formatted(request.path("youtubeId").asString()));
-                case MUSICBRAINZ, DISCOGS, WIKIDATA -> mapper.createObjectNode().put("earliestYear", YEAR)
+                case MUSICBRAINZ, DISCOGS, WIKIDATA -> mapper.createObjectNode()
+                        .put("earliestYear", sourcesDisagree ? YEAR + stage.ordinal() : YEAR)
                         .set("candidates", mapper.createArrayNode());
+                case WIKIPEDIA -> mapper.createObjectNode().set("candidates", mapper.createArrayNode());
                 default -> throw new IllegalArgumentException("Stage is not used by agreeing sources");
             };
         }

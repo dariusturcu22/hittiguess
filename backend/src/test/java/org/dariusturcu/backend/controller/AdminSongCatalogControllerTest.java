@@ -78,6 +78,7 @@ class AdminSongCatalogControllerTest {
         User user = new User();
         user.setUsername("catalog-test-" + role.name().toLowerCase());
         user.setRole(role);
+        user.setTwoFactorEnabled(true);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null, null));
     }

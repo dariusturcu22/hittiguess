@@ -18,6 +18,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -37,12 +38,14 @@ class PipelineStageWorkerTest {
     private final AiStageClient client = mock(AiStageClient.class);
     private final PipelineCompletionService completion = mock(PipelineCompletionService.class);
     private final ApiUsageService usage = mock(ApiUsageService.class);
+    private final org.dariusturcu.backend.service.LlmSpendGuard llmSpendGuard =
+            mock(org.dariusturcu.backend.service.LlmSpendGuard.class);
     private PipelineStageWorker worker;
 
     @BeforeEach
     void setup() {
-        worker = new PipelineStageWorker(engine, payloads, client, completion, usage, new PipelineSettings(RESERVE),
-                StageConcurrency.defaults(), SMALL_BURST);
+        worker = new PipelineStageWorker(engine, payloads, client, completion, usage, llmSpendGuard,
+                new PipelineSettings(RESERVE), StageConcurrency.defaults(), SMALL_BURST);
     }
 
     private static PipelineJob job(long jobId) {
@@ -77,6 +80,58 @@ class PipelineStageWorkerTest {
         verifyNoInteractions(usage);
         verify(engine).leaseWithinLimit(eq(PipelineStage.MUSICBRAINZ), anyString(), eq(true),
                 eq(StageConcurrency.DEFAULT_SOURCE_LIMIT));
+    }
+
+    @Test
+    void aReachedLlmCostCeilingHoldsTheReconciliationStage() {
+        when(llmSpendGuard.isLlmSpendPaused()).thenReturn(true);
+
+        when(engine.hasDueWork(PipelineStage.LLM_RECONCILIATION)).thenReturn(true);
+
+        assertThat(worker.work(PipelineStage.LLM_RECONCILIATION)).isZero();
+        verify(llmSpendGuard).isLlmSpendPaused();
+        verify(engine, never()).leaseWithinLimit(any(), anyString(), anyBoolean(), anyInt());
+        verifyNoInteractions(client, payloads, completion);
+    }
+
+    @Test
+    void aReachedLlmCostCeilingStopsADirectDrainBeforeItLeases() {
+        when(llmSpendGuard.isLlmSpendPaused()).thenReturn(true);
+
+        assertThat(worker.drain(PipelineStage.LLM_RECONCILIATION, () -> { })).isZero();
+        verifyNoInteractions(engine, client, payloads, completion);
+    }
+
+    @Test
+    void aCeilingReachedDuringABurstStopsTheNextLease() {
+        when(llmSpendGuard.isLlmSpendPaused()).thenReturn(false, true);
+        when(engine.leaseWithinLimit(any(), anyString(), anyBoolean(), anyInt())).thenReturn(Optional.of(job(1)));
+        when(engine.findRun(RUN_ID)).thenReturn(Optional.empty());
+
+        assertThat(worker.drain(PipelineStage.LLM_RECONCILIATION, () -> { })).isEqualTo(1);
+        verify(engine).leaseWithinLimit(any(), anyString(), anyBoolean(), anyInt());
+    }
+
+    @Test
+    void theReconciliationStageRunsWhenNoCostCeilingIsReached() {
+        when(llmSpendGuard.isLlmSpendPaused()).thenReturn(false);
+        when(engine.hasDueWork(PipelineStage.LLM_RECONCILIATION)).thenReturn(true);
+        when(engine.leaseWithinLimit(any(), anyString(), anyBoolean(), anyInt())).thenReturn(Optional.empty());
+
+        worker.work(PipelineStage.LLM_RECONCILIATION);
+
+        verify(engine).hasDueWork(PipelineStage.LLM_RECONCILIATION);
+        verify(engine).leaseWithinLimit(eq(PipelineStage.LLM_RECONCILIATION), anyString(), anyBoolean(), anyInt());
+    }
+
+    @Test
+    void aFreeStageDoesNotCheckTheLlmCostCeiling() {
+        when(engine.hasDueWork(PipelineStage.MUSICBRAINZ)).thenReturn(true);
+        when(engine.leaseWithinLimit(any(), anyString(), anyBoolean(), anyInt())).thenReturn(Optional.empty());
+
+        worker.work(PipelineStage.MUSICBRAINZ);
+
+        verifyNoInteractions(llmSpendGuard);
     }
 
     @Test
@@ -130,6 +185,7 @@ class PipelineStageWorkerTest {
             context.registerBean(PipelineJobRepository.class, () -> mock(PipelineJobRepository.class));
             context.registerBean(StagePayloads.class, () -> payloads);
             context.registerBean(ApiUsageService.class, () -> usage);
+            context.registerBean(org.dariusturcu.backend.service.LlmSpendGuard.class, () -> llmSpendGuard);
             context.registerBean(org.dariusturcu.backend.service.SongCatalogService.class,
                     () -> mock(org.dariusturcu.backend.service.SongCatalogService.class));
             context.registerBean(org.dariusturcu.backend.repository.SongRepository.class,

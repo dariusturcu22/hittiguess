@@ -79,6 +79,15 @@ describe("LoginPage", () => {
     await waitFor(() => expect(loginMutate).toHaveBeenCalledWith({ data: { email: "player@example.com", password: "CorrectHorseBatteryStaple1!", rememberMe: true } }));
   });
 
+  it("says sign-ups are paused when Google sign-in is refused by the waitlist", async () => {
+    loginSearchParams = new URLSearchParams("error=registration_paused");
+    render(<LoginPage />);
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(
+      "New sign-ups are paused during high demand. Please check back soon.",
+      { id: "oauth-sign-in-error" },
+    ));
+  });
+
   it("redirects to /playlists after successful password login without 2FA", async () => {
     render(<LoginPage />);
     act(() => loginMutationCallbacks.onSuccess?.({ id: 1, username: "alex" }));

@@ -214,4 +214,18 @@ class OAuth2AuthenticationHandlerTest {
 
         assertThat(response.getRedirectedUrl()).isEqualTo(REDIRECT_URI + "?error=account_exists");
     }
+
+    @Test
+    void failureWhileRegistrationIsPausedRedirectsWithItsOwnCode() throws Exception {
+        OAuth2AuthenticationFailureHandler handler = new OAuth2AuthenticationFailureHandler();
+        ReflectionTestUtils.setField(handler, "redirectUri", REDIRECT_URI);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler.onAuthenticationFailure(
+                new MockHttpServletRequest(), response,
+                new OAuth2AuthenticationException(
+                        new OAuth2Error(CustomOAuth2UserService.REGISTRATION_PAUSED_ERROR_CODE)));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo(REDIRECT_URI + "?error=registration_paused");
+    }
 }

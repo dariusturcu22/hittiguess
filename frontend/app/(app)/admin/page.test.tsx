@@ -7,6 +7,7 @@ import {
   formatCostUsd,
   formatResetCountdown,
   formatTokenCount,
+  llmSpendBannerMessage,
   quotaProgressPercent,
 } from "./dashboard-presentation";
 
@@ -54,6 +55,15 @@ function dashboardWith(overrides: { unitsUsedToday?: number; resetsAt?: string }
       },
       estimatedCostTodayUsd: 0.41,
       estimatedCostMonthUsd: 6.92,
+      llmSpend: undefined as
+        | {
+            paused?: boolean;
+            dailyLimitReached?: boolean;
+            monthlyLimitReached?: boolean;
+            dailyCostLimitUsd?: number;
+            monthlyCostLimitUsd?: number;
+          }
+        | undefined,
     },
   };
 }
@@ -150,6 +160,29 @@ describe("AdminDashboardPage", () => {
     expect(screen.getByTestId("updated-ago")).toHaveTextContent("Updated 10s ago");
   });
 
+  it("shows the LLM spend banner when a cost ceiling has paused reconciliation", () => {
+    const paused = dashboardWith();
+    paused.usage.llmSpend = {
+      paused: true,
+      dailyLimitReached: true,
+      monthlyLimitReached: false,
+      dailyCostLimitUsd: 5,
+      monthlyCostLimitUsd: 50,
+    };
+    dashboardHook.result = { data: paused, isLoading: false, isError: false };
+    render(<AdminDashboardPage />);
+
+    const banner = screen.getByRole("alert");
+    expect(banner).toHaveTextContent("LLM reconciliation is paused");
+    expect(banner).toHaveTextContent("$5.00");
+  });
+
+  it("does not show the LLM spend banner when nothing is paused", () => {
+    render(<AdminDashboardPage />);
+
+    expect(screen.queryByText(/LLM reconciliation is paused/)).not.toBeInTheDocument();
+  });
+
   it("shows a loading skeleton before the first response", () => {
     dashboardHook.result = { data: undefined, isLoading: true, isError: false };
     render(<AdminDashboardPage />);
@@ -198,5 +231,19 @@ describe("dashboard presentation helpers", () => {
 
   it("returns zero progress when the limit is zero", () => {
     expect(quotaProgressPercent(5, 0)).toBe(0);
+  });
+
+  it("names both reached ceilings in the LLM spend banner message", () => {
+    const message = llmSpendBannerMessage({
+      paused: true,
+      dailyLimitReached: true,
+      monthlyLimitReached: true,
+      dailyCostLimitUsd: 5,
+      monthlyCostLimitUsd: 50,
+    });
+
+    expect(message).toContain("daily $5.00 limit");
+    expect(message).toContain("monthly $50 limit");
+    expect(message).toContain("Other pipeline stages keep running");
   });
 });

@@ -110,6 +110,8 @@ Text chat renders as a semi-transparent overlay in the bottom-left corner, toggl
 
 Chromium browsers on macOS and Linux can share a single tab's audio, which the app does not use. New groups start in rotating DJ mode. Voice and text chat remain available from group creation onward; see [ARCHITECTURE.md](ARCHITECTURE.md) for the technical implementation.
 
+Online play needs a desktop browser. The DJ shares the song's audio through screen capture, which a phone browser cannot do, so online play is desktop only (`DECISIONS.md`, 2026-12-14). On a phone a visitor can set up a group and change settings, but cannot DJ or hear the song. The lobby and the group invite join page show a notice on phone-sized screens that names the supported desktop browsers.
+
 ## Audio check
 
 Selecting Start game in the lobby moves the group into an audio check visible to every member. Members can still join or leave, which updates who must share; game settings stay locked.
@@ -126,6 +128,20 @@ Each required player shares their entire screen with system audio once. The test
 If a required share stops mid-game (clicking Stop sharing, closing the shared screen, reloading the page, or a required DJ disconnecting past a 10-second grace period), the game pauses for everyone with `"<name> stopped sharing, waiting for them to share again"`. That player receives the share prompt and audio test inline, and the game resumes once the test passes, restarting the current phase timer. Placement and betting pause while stopped.
 
 Rotating mode requires every remaining share-capable player; fixed mode requires only its DJ. If a player leaves, they drop from the requirement and any pause waiting on them resumes. If a fixed DJ leaves, the role passes for the rest of the game to a remaining share-capable player not taking the current turn (preferring one who already passed; otherwise the game pauses until their share passes). If nobody remaining can share, the DJ role rotates as before and the game continues without shared audio.
+
+## Semi-remote play mode (one room)
+
+At the public launch the app offers room mode to every group. The online remote mode stays available only to allowlisted accounts and is not promoted.
+
+The group admin chooses room mode in the lobby settings. Room mode has no audio check, audio pause, or screen sharing. The rest of the app, including playlists, chat, and voice, works as before.
+
+- The active player moves their card on their own phone with arrow buttons and taps Lock in. The TV never moves cards.
+- The TV shows every player's timeline, the active player, the turn timer, and the reveal. It never shows the song title, artist, release year, or placement result before the reveal.
+- A separate paired DJ device opens each song on the real YouTube page or app and plays it out loud for the room. No player holds a DJ role in room mode, so every member takes turns, guesses, and bets.
+- The active player enters title and artist guesses on their phone. Other players place bets from their phones during the 15-second betting window. Tokens, scoring, and the win condition are the same as online play.
+- The host screen shows a short pairing code. The TV and DJ device enter it and receive a token limited to the session. These devices are not members and need no account.
+- Room mode holds 2 to 8 players, the group limit.
+- A disconnected active player keeps their cards and turn order. After 90 seconds their turn skips without marking them `Left`, and they can rejoin their next turn. An explicit leave marks them `Left`, but a placement locked before leaving still scores. The TV and DJ device reconnect with their session token. If the DJ device is offline, the active player's phone also shows the YouTube link.
 
 ## Ads
 

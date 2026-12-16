@@ -55,6 +55,7 @@ class AdminDashboardControllerTest {
         User user = new User();
         user.setUsername("dashboard-test-" + role.name().toLowerCase());
         user.setRole(role);
+        user.setTwoFactorEnabled(true);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null, null));
     }

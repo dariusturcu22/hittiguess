@@ -10,6 +10,7 @@ import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
 import { Label } from "@/components/shadcn/label";
 import { LogoIcon } from "@/components/logo";
+import { PhoneRemoteNotice } from "@/components/phone-remote-notice";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGroupInvitePreview } from "@/hooks/use-group-invite-preview";
 import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
@@ -181,6 +182,8 @@ export default function JoinGroupPage({ params }: PageProps) {
         >
           You&apos;re invited
         </h1>
+
+        <PhoneRemoteNotice className="mb-5.5 w-full" />
 
         <div className="mb-5.5 flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-border bg-background p-4.5 text-center sm:flex-row sm:gap-4 sm:text-left">
           <div className="flex size-[76px] shrink-0 items-center justify-center rounded-2xl border-[3px] border-border-strong bg-secondary">
