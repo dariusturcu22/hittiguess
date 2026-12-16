@@ -1937,3 +1937,12 @@ Why: `NotificationOptions.dc.html` places toasts at the top right. Bottom right 
 Decision: `AnalyticsSchemaMigrator` replaces the eager analytics Flyway bean. It skips the migration when the database is unreachable and retries on a schedule. A migration that fails on a reachable database at startup still stops core. The web app checks every STOMP message, mesh signal, and stored import state with a zod schema in `lib/realtime-payloads.ts`, and ignores a message that fails.
 
 Why: analytics holds no product data, so its outage must not block a start or a deploy. A broken migration is a code defect and stays visible. A type cast let a malformed message reach the query cache and the peer connections.
+
+---
+
+## 2026-12-16 | Only the game screens get a new design, and they look like a game
+
+Decision: new mockups cover the lobby, gameplay and results. The library, playlists, Explore, history, admin and app shell keep their current design. The lobby on tablet and desktop keeps the players orbiting the join code. A phone shows a grid and offers only the semi-remote mode. Results keep the podium and separate leaderboards. Gameplay shows the timeline as large as the screen allows, with little text. A timeline is always one row, oldest to newest. Cards keep a minimum size and the row scrolls.
+
+Why: the owner rejected gameplay mockups that replaced the game design with a static website layout.
+
