@@ -1,6 +1,5 @@
 package org.dariusturcu.backend.service;
 
-import lombok.RequiredArgsConstructor;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -16,6 +15,7 @@ import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.dariusturcu.backend.util.CardGenerator;
 import org.dariusturcu.backend.util.PaperSize;
 import org.dariusturcu.backend.util.QRGenerator;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,15 +27,26 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Semaphore;
 
 @Service
-@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ExportService {
     private static final int MAX_SONGS_PER_EXPORT = 500;
+    private static final String EXPORT_BUSY_MESSAGE = "Too many exports are running, try again shortly";
 
     private final PlaylistRepository playlistRepository;
     private final PlaylistAccessService playlistAccessService;
+    private final Semaphore renderPermits;
+
+    public ExportService(
+            PlaylistRepository playlistRepository,
+            PlaylistAccessService playlistAccessService,
+            @Value("${export.max-concurrent-renders}") int maxConcurrentRenders) {
+        this.playlistRepository = playlistRepository;
+        this.playlistAccessService = playlistAccessService;
+        this.renderPermits = new Semaphore(maxConcurrentRenders);
+    }
 
     private enum PageContent {
         INFO, QR, DUPLEX
@@ -85,29 +96,28 @@ public class ExportService {
     }
 
     public byte[] generateInfoPdf(Long playlistId, PaperSize paperSize) {
-        List<Song> songs = getValidatedSongs(playlistId);
-        try {
-            return buildPdf(songs, paperSize, PageContent.INFO);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to generate PDF: " + e.getMessage());
-        }
+        return renderPdf(playlistId, paperSize, PageContent.INFO);
     }
 
     public byte[] generateQrPdf(Long playlistId, PaperSize paperSize) {
-        List<Song> songs = getValidatedSongs(playlistId);
-        try {
-            return buildPdf(songs, paperSize, PageContent.QR);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to generate PDF: " + e.getMessage());
-        }
+        return renderPdf(playlistId, paperSize, PageContent.QR);
     }
 
     public byte[] generateDuplexPdf(Long playlistId, PaperSize paperSize) {
+        return renderPdf(playlistId, paperSize, PageContent.DUPLEX);
+    }
+
+    private byte[] renderPdf(Long playlistId, PaperSize paperSize, PageContent pageContent) {
         List<Song> songs = getValidatedSongs(playlistId);
+        if (!renderPermits.tryAcquire()) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, EXPORT_BUSY_MESSAGE);
+        }
         try {
-            return buildPdf(songs, paperSize, PageContent.DUPLEX);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to generate PDF: " + e.getMessage());
+            return buildPdf(songs, paperSize, pageContent);
+        } catch (Exception exception) {
+            throw new RuntimeException("Failed to generate PDF: " + exception.getMessage());
+        } finally {
+            renderPermits.release();
         }
     }
 

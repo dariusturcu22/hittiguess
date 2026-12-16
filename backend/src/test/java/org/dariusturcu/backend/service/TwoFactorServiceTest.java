@@ -12,8 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -38,6 +40,9 @@ class TwoFactorServiceTest {
     @Mock
     private TwoFactorBackupCodeRepository backupCodeRepository;
 
+    @Mock
+    private LoginAttemptService loginAttemptService;
+
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
 
     private TwoFactorService twoFactorService;
@@ -45,7 +50,7 @@ class TwoFactorServiceTest {
 
     @BeforeEach
     void setUp() {
-        twoFactorService = new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder);
+        twoFactorService = new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder, loginAttemptService);
         user = new User();
         user.setId(1L);
         user.setEmail("player@example.com");
@@ -142,6 +147,76 @@ class TwoFactorServiceTest {
 
         assertThat(user.isTwoFactorEnabled()).isFalse();
         verify(backupCodeRepository).deleteByUser(user);
+    }
+
+    @Test
+    void aWrongPasswordAndWrongCodeCountAsOneFailedAttempt() {
+        user.setTwoFactorEnabled(true);
+        user.setTotpSecret("SECRET");
+
+        assertThatThrownBy(() -> twoFactorService.disable(user, "wrong-password", "000000"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verify(loginAttemptService).recordFailure(user.getId());
+    }
+
+    @Test
+    void disableWhileLockedIsRefusedWithoutCheckingAnyCredential() {
+        user.setTwoFactorEnabled(true);
+        user.setTotpSecret("SECRET");
+        when(loginAttemptService.isLocked(user)).thenReturn(true);
+
+        assertThatThrownBy(() -> twoFactorService.disable(user, "correct-password", "BACKUP1234"))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+
+        assertThat(user.isTwoFactorEnabled()).isTrue();
+        verify(backupCodeRepository, never()).findByUserAndUsedFalse(any());
+        verify(loginAttemptService, never()).recordFailure(any());
+    }
+
+    @Test
+    void aSuccessfulDisableClearsTheFailureCount() {
+        user.setTwoFactorEnabled(true);
+        user.setTotpSecret("SECRET");
+
+        twoFactorService.disable(user, "correct-password", null);
+
+        verify(loginAttemptService).resetFailures(user);
+        verify(loginAttemptService, never()).recordFailure(any());
+    }
+
+    @Test
+    void aCorrectPasswordSkipsTheBackupCodeCheck() {
+        user.setTwoFactorEnabled(true);
+        user.setTotpSecret("SECRET");
+
+        twoFactorService.disable(user, "correct-password", "BACKUP1234");
+
+        verify(backupCodeRepository, never()).findByUserAndUsedFalse(any());
+    }
+
+    @Test
+    void confirmWithAWrongCodeCountsAsAFailedAttempt() {
+        twoFactorService.setup(user);
+
+        assertThatThrownBy(() -> twoFactorService.confirm(user, "000000"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verify(loginAttemptService).recordFailure(user.getId());
+    }
+
+    @Test
+    void confirmWhileLockedIsRefusedWithoutCheckingTheCode() throws Exception {
+        twoFactorService.setup(user);
+        String validCode = codeForStepOffset(user.getTotpSecret(), CURRENT_STEP);
+        when(loginAttemptService.isLocked(user)).thenReturn(true);
+
+        assertThatThrownBy(() -> twoFactorService.confirm(user, validCode))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+
+        assertThat(user.isTwoFactorEnabled()).isFalse();
     }
 
     @Test

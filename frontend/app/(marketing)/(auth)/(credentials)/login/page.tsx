@@ -36,6 +36,9 @@ type LoginFormValues = z.infer<typeof LoginFormSchema>;
 
 const AUTH_INPUT_CLASSES = "h-auto px-4 py-[13px] text-sm placeholder:text-icon-muted";
 
+const TWO_FACTOR_PENDING_TOKEN_FRAGMENT_PARAMETER = "twoFactorPendingToken";
+const FRAGMENT_PREFIX_LENGTH = "#".length;
+
 const ACCOUNT_EXISTS_ERROR_CODE = "account_exists";
 const ACCOUNT_EXISTS_MESSAGE = "An account with this email already exists. Log in with your password instead.";
 const GOOGLE_SIGN_IN_FAILED_MESSAGE = "Google sign-in failed. Try again or use email and password.";
@@ -59,6 +62,20 @@ function ReturnToCapture({ onCapture }: { onCapture: (returnTo: string | null) =
   useEffect(() => {
     onCapture(safeReturnToPath(searchParams.get("returnTo")));
   }, [searchParams, onCapture]);
+
+  return null;
+}
+
+function TwoFactorHandoffCapture({ onCapture }: { onCapture: (pendingToken: string) => void }) {
+  useEffect(() => {
+    const fragmentParameters = new URLSearchParams(window.location.hash.slice(FRAGMENT_PREFIX_LENGTH));
+    const pendingToken = fragmentParameters.get(TWO_FACTOR_PENDING_TOKEN_FRAGMENT_PARAMETER);
+    if (!pendingToken) {
+      return;
+    }
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    onCapture(pendingToken);
+  }, [onCapture]);
 
   return null;
 }
@@ -167,87 +184,86 @@ export default function LoginPage() {
     });
   }
 
-  if (twoFactorPendingToken) {
-    return (
-      <>
-        <div className="w-full mb-[26px] text-center">
-          <h1
-            className="font-display text-2xl text-marketing-accent"
-            style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-          >
-            Two-factor authentication
-          </h1>
-          <p className="text-muted-foreground text-sm mt-2">
-            Enter the 6-digit code from your authenticator app or an unused backup code.
-          </p>
-        </div>
-
-        <form onSubmit={handleVerifyTwoFactorSubmit} className="w-full space-y-[18px]">
-          {twoFactorErrorMessage && (
-            <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">
-              {twoFactorErrorMessage}
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="two-factor-code-input" className="text-[13px] font-semibold text-muted-foreground block mb-1.5">
-              Authentication or backup code
-            </label>
-            <Input
-              id="two-factor-code-input"
-              name="twoFactorCode"
-              type="text"
-              autoComplete="one-time-code"
-              placeholder="123456 or backup code"
-              autoFocus
-              value={twoFactorCode}
-              onChange={(event) => setTwoFactorCode(event.target.value)}
-              className={AUTH_INPUT_CLASSES}
-              disabled={isVerifyingTwoFactor}
-            />
-          </div>
-
-          <Button type="submit" className="auth-submit w-full" disabled={isVerifyingTwoFactor || !twoFactorCode.trim()}>
-            {isVerifyingTwoFactor ? "Verifying..." : "Verify and log in"}
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            className="w-full text-xs text-muted-foreground"
-            onClick={() => {
-              setTwoFactorPendingToken(null);
-              setTwoFactorCode("");
-              setTwoFactorErrorMessage(null);
-            }}
-          >
-            Back to login
-          </Button>
-        </form>
-      </>
-    );
-  }
-
   return (
     <>
+      <TwoFactorHandoffCapture onCapture={setTwoFactorPendingToken} />
       <Suspense fallback={null}>
         <OAuthErrorToast />
         <ReturnToCapture onCapture={setReturnTo} />
       </Suspense>
 
-      <div className="w-full mb-[26px] text-center">
-        <h1
-          className="font-display text-2xl text-marketing-accent"
-          style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-        >
-          Welcome back
-        </h1>
-        <p className="text-muted-foreground text-sm mt-2">
-          Log in to keep your streak alive.
-        </p>
-      </div>
+      {twoFactorPendingToken ? (
+        <>
+          <div className="w-full mb-[26px] text-center">
+            <h1
+              className="font-display text-2xl text-marketing-accent"
+              style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
+            >
+              Two-factor authentication
+            </h1>
+            <p className="text-muted-foreground text-sm mt-2">
+              Enter the 6-digit code from your authenticator app or an unused backup code.
+            </p>
+          </div>
 
-      <Form {...form}>
+          <form onSubmit={handleVerifyTwoFactorSubmit} className="w-full space-y-[18px]">
+            {twoFactorErrorMessage && (
+              <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">
+                {twoFactorErrorMessage}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="two-factor-code-input" className="text-[13px] font-semibold text-muted-foreground block mb-1.5">
+                Authentication or backup code
+              </label>
+              <Input
+                id="two-factor-code-input"
+                name="twoFactorCode"
+                type="text"
+                autoComplete="one-time-code"
+                placeholder="123456 or backup code"
+                autoFocus
+                value={twoFactorCode}
+                onChange={(event) => setTwoFactorCode(event.target.value)}
+                className={AUTH_INPUT_CLASSES}
+                disabled={isVerifyingTwoFactor}
+              />
+            </div>
+
+            <Button type="submit" className="auth-submit w-full" disabled={isVerifyingTwoFactor || !twoFactorCode.trim()}>
+              {isVerifyingTwoFactor ? "Verifying..." : "Verify and log in"}
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full text-xs text-muted-foreground"
+              onClick={() => {
+                setTwoFactorPendingToken(null);
+                setTwoFactorCode("");
+                setTwoFactorErrorMessage(null);
+              }}
+            >
+              Back to login
+            </Button>
+          </form>
+        </>
+      ) : (
+        <>
+          <div className="w-full mb-[26px] text-center">
+            <h1
+              className="font-display text-2xl text-marketing-accent"
+              style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
+            >
+              Welcome back
+            </h1>
+            <p className="text-muted-foreground text-sm mt-2">
+              Log in to keep your streak alive.
+            </p>
+          </div>
+
+          <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="w-full">
           <div className="space-y-[18px]">
             <FormField
@@ -374,6 +390,8 @@ export default function LoginPage() {
           <span>Continue with Google</span>
         </a>
       </Button>
+        </>
+      )}
     </>
   );
 }

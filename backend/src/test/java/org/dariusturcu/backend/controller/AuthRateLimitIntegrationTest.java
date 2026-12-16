@@ -94,8 +94,9 @@ class AuthRateLimitIntegrationTest {
         @Bean
         TwoFactorService twoFactorService(UserRepository userRepository,
                                            TwoFactorBackupCodeRepository backupCodeRepository,
-                                           PasswordEncoder passwordEncoder) {
-            return new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder);
+                                           PasswordEncoder passwordEncoder,
+                                           LoginAttemptService loginAttemptService) {
+            return new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder, loginAttemptService);
         }
 
         @Bean

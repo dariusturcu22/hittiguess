@@ -10,7 +10,7 @@ Public, unauthenticated. Shows the product name, a one-line explanation, and a c
 
 ### Login, Register, Forgot password (`(auth)`)
 
-Public, unauthenticated. Login provides username/email and password fields, an OAuth2 login option, and links to register and forgot-password. Register provides username, email, and password fields. Forgot password requests a reset email, and reset-password accepts the token and new password. Verify-email handles registration tokens. Both flows show pending, success, and failure states. Accounts with two-factor authentication transition to a second step for a 6-digit TOTP code or an unused backup code.
+Public, unauthenticated. Login provides username/email and password fields, an OAuth2 login option, and links to register and forgot-password. Register provides username, email, and password fields. Forgot password requests a reset email, and reset-password accepts the token and new password. Verify-email handles registration tokens. Both flows show pending, success, and failure states. Accounts with two-factor authentication transition to a second step for a 6-digit TOTP code or an unused backup code. This applies to password and Google sign-in. After Google sign-in, the login page opens that second step directly.
 
 ### OAuth2 redirect (`/oauth2/redirect`)
 

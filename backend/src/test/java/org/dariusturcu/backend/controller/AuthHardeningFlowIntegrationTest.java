@@ -92,8 +92,9 @@ class AuthHardeningFlowIntegrationTest {
         @Bean
         TwoFactorService twoFactorService(UserRepository userRepository,
                                            TwoFactorBackupCodeRepository backupCodeRepository,
-                                           PasswordEncoder passwordEncoder) {
-            return new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder);
+                                           PasswordEncoder passwordEncoder,
+                                           LoginAttemptService loginAttemptService) {
+            return new TwoFactorService(userRepository, backupCodeRepository, passwordEncoder, loginAttemptService);
         }
 
         @Bean
@@ -456,5 +457,54 @@ class AuthHardeningFlowIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(verifyRequestBody(pendingToken, nextStepCode(secret))))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void repeatedWrongDisableAttemptsLockFurtherAttemptsEvenWithTheRightPassword() throws Exception {
+        Cookie accessTokenCookie = registerVerifyAndLogIn("disable-lockout");
+        enableTwoFactor(accessTokenCookie);
+
+        for (int attempt = 0; attempt < FAILED_ATTEMPTS_BEFORE_LOCKOUT; attempt++) {
+            mockMvc.perform(post("/auth/2fa/disable")
+                            .cookie(accessTokenCookie)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(disableRequestBody("wrong-password", WRONG_TWO_FACTOR_CODE)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        mockMvc.perform(post("/auth/2fa/disable")
+                        .cookie(accessTokenCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(disableRequestBody("password123", null)))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void repeatedWrongConfirmAttemptsLockFurtherAttemptsEvenWithTheRightCode() throws Exception {
+        Cookie accessTokenCookie = registerVerifyAndLogIn("confirm-lockout");
+        MvcResult setupResult = mockMvc.perform(post("/auth/2fa/setup").cookie(accessTokenCookie))
+                .andExpect(status().isOk())
+                .andReturn();
+        String secret = JsonPath.read(setupResult.getResponse().getContentAsString(), "$.secret");
+
+        for (int attempt = 0; attempt < FAILED_ATTEMPTS_BEFORE_LOCKOUT; attempt++) {
+            mockMvc.perform(post("/auth/2fa/confirm")
+                            .cookie(accessTokenCookie)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"code\":\"%s\"}".formatted(WRONG_TWO_FACTOR_CODE)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        mockMvc.perform(post("/auth/2fa/confirm")
+                        .cookie(accessTokenCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"%s\"}".formatted(currentStepCode(secret))))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    private String disableRequestBody(String currentPassword, String code) {
+        String passwordField = currentPassword == null ? "null" : "\"%s\"".formatted(currentPassword);
+        String codeField = code == null ? "null" : "\"%s\"".formatted(code);
+        return "{\"currentPassword\":%s,\"code\":%s}".formatted(passwordField, codeField);
     }
 }

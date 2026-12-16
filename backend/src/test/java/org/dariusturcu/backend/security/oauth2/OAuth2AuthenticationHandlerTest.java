@@ -22,12 +22,18 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class OAuth2AuthenticationHandlerTest {
 
     private static final String REDIRECT_URI = "http://localhost:3000/oauth2/redirect";
+    private static final String FRONTEND_URL = "http://localhost:3000";
+    private static final String PENDING_TOKEN = "pending-token";
 
     @Mock
     private JwtUtil jwtUtil;
@@ -51,6 +57,7 @@ class OAuth2AuthenticationHandlerTest {
                 new OAuth2AuthenticationSuccessHandler(
                         jwtUtil, cookieUtil, new HttpCookieOAuth2AuthorizationRequestRepository(), authService);
         ReflectionTestUtils.setField(handler, "redirectUri", REDIRECT_URI);
+        ReflectionTestUtils.setField(handler, "frontendUrl", FRONTEND_URL);
         return handler;
     }
 
@@ -71,7 +78,11 @@ class OAuth2AuthenticationHandlerTest {
     }
 
     private UsernamePasswordAuthenticationToken googleAuthentication() {
-        CustomOAuth2User principal = new CustomOAuth2User(googleUser(), Map.of("sub", "google-subject-1"));
+        return googleAuthentication(googleUser());
+    }
+
+    private UsernamePasswordAuthenticationToken googleAuthentication(User user) {
+        CustomOAuth2User principal = new CustomOAuth2User(user, Map.of("sub", "google-subject-1"));
         return new UsernamePasswordAuthenticationToken(principal, null, List.of());
     }
 
@@ -142,6 +153,37 @@ class OAuth2AuthenticationHandlerTest {
 
             assertThat(response.getRedirectedUrl()).isEqualTo(REDIRECT_URI);
         }
+    }
+
+    @Test
+    void successForATwoFactorAccountIssuesNoSessionAndSendsTheUserToTheCodeStep() throws Exception {
+        User user = googleUser();
+        user.setTwoFactorEnabled(true);
+        when(jwtUtil.generateTwoFactorPendingToken(user)).thenReturn(PENDING_TOKEN);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        successHandler().onAuthenticationSuccess(new MockHttpServletRequest(), response, googleAuthentication(user));
+
+        assertThat(response.getHeaders("Set-Cookie")).isEmpty();
+        assertThat(response.getRedirectedUrl()).isEqualTo(FRONTEND_URL + "/login#twoFactorPendingToken=" + PENDING_TOKEN);
+        verify(jwtUtil, never()).generateToken(any(User.class));
+        verify(authService, never()).createAndSaveRefreshToken(any(User.class), anyBoolean());
+    }
+
+    @Test
+    void successForATwoFactorAccountKeepsTheReturnToDestination() throws Exception {
+        User user = googleUser();
+        user.setTwoFactorEnabled(true);
+        when(jwtUtil.generateTwoFactorPendingToken(user)).thenReturn(PENDING_TOKEN);
+        MockHttpServletResponse saveResponse = new MockHttpServletResponse();
+        MockHttpServletRequest callbackRequest =
+                requestWithSavedAuthorizationRequest("/groups/join/abc123", saveResponse);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        successHandler().onAuthenticationSuccess(callbackRequest, response, googleAuthentication(user));
+
+        assertThat(response.getRedirectedUrl())
+                .isEqualTo(FRONTEND_URL + "/login?returnTo=/groups/join/abc123#twoFactorPendingToken=" + PENDING_TOKEN);
     }
 
     @Test

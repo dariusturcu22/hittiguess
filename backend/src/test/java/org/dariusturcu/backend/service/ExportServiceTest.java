@@ -10,6 +10,8 @@ import org.dariusturcu.backend.util.PaperSize;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -19,6 +21,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,6 +37,8 @@ import static org.mockito.Mockito.verify;
 class ExportServiceTest {
 
     private static final Long PLAYLIST_ID = 7L;
+    private static final int RENDER_PERMITS = 2;
+    private static final long AWAIT_SECONDS = 30;
 
     @Mock
     private PlaylistRepository playlistRepository;
@@ -37,7 +46,7 @@ class ExportServiceTest {
     private PlaylistAccessService playlistAccessService;
 
     private ExportService service() {
-        return new ExportService(playlistRepository, playlistAccessService);
+        return new ExportService(playlistRepository, playlistAccessService, RENDER_PERMITS);
     }
 
     private static Song songWithTitle(String title) {
@@ -160,5 +169,56 @@ class ExportServiceTest {
                 (exportService, playlistId) -> exportService.generateDuplexPdf(playlistId, PaperSize.A4));
 
         verify(playlistAccessService).requireRead(any(Playlist.class), any(User.class));
+    }
+
+    @Test
+    void anExportOverTheConcurrencyLimitIsRefusedAndTheLimitFreesWhenARenderEnds() throws Exception {
+        CountDownLatch renderStarted = new CountDownLatch(1);
+        CountDownLatch releaseRender = new CountDownLatch(1);
+        Song blockingSong = new Song() {
+            @Override
+            public String getTitle() {
+                renderStarted.countDown();
+                awaitQuietly(releaseRender);
+                return "Blocking";
+            }
+        };
+        blockingSong.setReleaseYear(2000);
+        blockingSong.setYoutubeId("video-blocking");
+        Playlist blockingPlaylist = playlistWithSongs(blockingSong);
+        Playlist quickPlaylist = playlistWithSongs(songWithTitle("Quick"));
+        Mockito.when(playlistRepository.findById(PLAYLIST_ID))
+                .thenReturn(Optional.of(blockingPlaylist), Optional.of(quickPlaylist), Optional.of(quickPlaylist));
+        ExportService limitedService = new ExportService(playlistRepository, playlistAccessService, 1);
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+
+        try {
+            Future<byte[]> runningExport = executor.submit(() -> exportWithUser(limitedService, blockingPlaylist,
+                    (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4)));
+            assertThat(renderStarted.await(AWAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+
+            assertThatThrownBy(() -> exportWithUser(limitedService, quickPlaylist,
+                    (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4)))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+
+            releaseRender.countDown();
+            assertThat(runningExport.get(AWAIT_SECONDS, TimeUnit.SECONDS)).isNotEmpty();
+        } finally {
+            releaseRender.countDown();
+            executor.shutdownNow();
+        }
+
+        byte[] laterExport = exportWithUser(limitedService, quickPlaylist,
+                (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4));
+        assertThat(laterExport).isNotEmpty();
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(AWAIT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 }
