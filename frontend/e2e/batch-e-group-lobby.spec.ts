@@ -447,3 +447,28 @@ test("gameplay session fits every desktop viewport without vertical scrolling", 
     await page.context().close();
   }
 });
+
+const PHONE_VIEWPORT = { width: 390, height: 844 };
+const WIDE_DESKTOP_VIEWPORT = { width: 1440, height: 900 };
+
+test("lobby shows the phone remote-play notice on a phone and hides it on desktop", async ({ browser }) => {
+  const page = await login(browser, ADMIN_ACCOUNT);
+  let groupId: number | undefined;
+
+  try {
+    const group = await createGroupFromSidebar(page);
+    groupId = group.id;
+    const notice = page.getByTestId("phone-remote-notice");
+
+    await page.setViewportSize(PHONE_VIEWPORT);
+    await expect(notice).toBeVisible();
+
+    await page.setViewportSize(WIDE_DESKTOP_VIEWPORT);
+    await expect(notice).toBeHidden();
+  } finally {
+    if (groupId !== undefined) {
+      await leaveGroup(page, groupId);
+    }
+    await page.context().close();
+  }
+});
