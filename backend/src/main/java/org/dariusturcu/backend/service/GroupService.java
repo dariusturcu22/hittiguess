@@ -102,7 +102,7 @@ public class GroupService {
                         PlaylistAccessService playlistAccessService) {
         this(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
                 groupMapper, eventPublisher, playlistAccessService,
-                new GameSessionAdmissionGuard(gameSessionRepository, 50));
+                new GameSessionAdmissionGuard(gameSessionRepository, 50, false));
     }
 
     private final SecureRandom secureRandom = new SecureRandom();

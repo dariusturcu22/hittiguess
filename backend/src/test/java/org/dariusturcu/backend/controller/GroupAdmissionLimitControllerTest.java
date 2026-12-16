@@ -70,4 +70,17 @@ class GroupAdmissionLimitControllerTest {
                 .andExpect(jsonPath("$.status").value(HttpStatus.SERVICE_UNAVAILABLE.value()))
                 .andExpect(jsonPath("$.message").value(GameSessionAdmissionGuard.CAPACITY_EXCEEDED_MESSAGE));
     }
+
+    @Test
+    void startSessionReturnsServiceUnavailableWithDrainingMessageWhileDraining() throws Exception {
+        when(gameSessionService.beginAudioCheck(TEST_GROUP_ID))
+                .thenThrow(new ResponseStatusException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        GameSessionAdmissionGuard.DRAINING_MESSAGE));
+
+        mockMvc.perform(post("/api/groups/{groupId}/start-session", TEST_GROUP_ID)
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value(GameSessionAdmissionGuard.DRAINING_MESSAGE));
+    }
 }

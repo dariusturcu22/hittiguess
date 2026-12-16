@@ -88,4 +88,34 @@ class GroupServiceAdmissionTest {
 
         verifyNoInteractions(groupRepository);
     }
+
+    @Test
+    void beginAudioCheckAndStartGameSessionAreRefusedWhileDraining() {
+        GameSessionAdmissionGuard drainingGuard = new GameSessionAdmissionGuard(gameSessionRepository, 0, true);
+        GroupService drainingGroupService = new GroupService(
+                groupRepository,
+                memberRepository,
+                gameSessionRepository,
+                playlistRepository,
+                groupMapper,
+                eventPublisher,
+                playlistAccessService,
+                drainingGuard
+        );
+
+        for (Runnable start : java.util.List.<Runnable>of(
+                () -> drainingGroupService.beginAudioCheck(TEST_GROUP_ID),
+                () -> drainingGroupService.startGameSession(TEST_GROUP_ID))) {
+            assertThatThrownBy(start::run)
+                    .isInstanceOf(ResponseStatusException.class)
+                    .satisfies(thrownException -> {
+                        ResponseStatusException responseStatusException = (ResponseStatusException) thrownException;
+                        assertThat(responseStatusException.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                        assertThat(responseStatusException.getReason())
+                                .isEqualTo(GameSessionAdmissionGuard.DRAINING_MESSAGE);
+                    });
+        }
+
+        verifyNoInteractions(groupRepository);
+    }
 }
