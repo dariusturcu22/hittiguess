@@ -147,4 +147,17 @@ class LoginAttemptServiceTest {
         assertThatCode(() -> loginAttemptService.requirePasswordNotLocked(USER_ID, FIRST_ADDRESS))
                 .doesNotThrowAnyException();
     }
+
+    @Test
+    void recordingAnotherPasswordFailureWhileLockedPreservesTheLockout() {
+        for (int attempt = 0; attempt < LoginAttemptService.MAX_FAILED_ATTEMPTS; attempt++) {
+            loginAttemptService.recordPasswordFailure(USER_ID, FIRST_ADDRESS);
+        }
+
+        loginAttemptService.recordPasswordFailure(USER_ID, FIRST_ADDRESS);
+
+        assertThatThrownBy(() -> loginAttemptService.requirePasswordNotLocked(USER_ID, FIRST_ADDRESS))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Invalid username or password");
+    }
 }
