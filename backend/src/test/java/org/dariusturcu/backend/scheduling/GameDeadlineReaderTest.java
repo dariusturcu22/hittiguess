@@ -92,11 +92,12 @@ class GameDeadlineReaderTest {
     }
 
     @Test
-    void anActivePlayerWhoWasAlreadyAwayWhenTheTurnStartedHasNoTurnTimeout() {
-        currentRound(awaitingPlacement(ROUND_STARTED_AT.minusSeconds(1), PlayerStatus.ACTIVE));
+    void anActivePlayerWhoWasAlreadyAwayWhenTheTurnStartedTimesOutNinetySecondsIntoTheTurn() {
+        Instant disconnectedAt = ROUND_STARTED_AT.minusSeconds(1);
+        currentRound(awaitingPlacement(disconnectedAt, PlayerStatus.ACTIVE));
 
-        assertThat(reader.pendingTransitions()).extracting(PendingTransition::kind)
-                .containsExactly(TransitionKind.PLACEMENT_TIMEOUT);
+        assertThat(reader.pendingTransitions()).contains(new PendingTransition(TransitionKind.TURN_TIMEOUT,
+                ACTIVE_PLAYER_ID, disconnectedAt, ROUND_STARTED_AT.plus(RoundTiming.ACTIVE_PLAYER_TURN_TIMEOUT)));
     }
 
     @Test

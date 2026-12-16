@@ -447,10 +447,11 @@ class GameSessionLifecycleIntegrationTest {
     }
 
     @Test
-    void aDisconnectedActivePlayerIsAutoSkippedAndMarkedLeftAndAReconnectDoesNotRestoreThem() {
+    void aDisconnectedActivePlayerIsAutoSkippedAndStaysInTheGame() {
         // Uses three players so two remain after timeout and the session advances instead of ending.
         GameSession session = startRotatingSession("disconnect-timeout", 3);
-        Player activePlayer = firstRound(session).getActivePlayer();
+        Round round = firstRound(session);
+        Player activePlayer = round.getActivePlayer();
         Long sessionId = session.getId();
         Long activeUserId = activePlayer.getUser().getId();
 
@@ -458,12 +459,45 @@ class GameSessionLifecycleIntegrationTest {
         gameSessionService.turnTimeoutEffect(activePlayer.getId());
 
         Player afterTimeout = playerRepository.findById(activePlayer.getId()).orElseThrow();
-        assertThat(afterTimeout.getStatus()).isEqualTo(PlayerStatus.LEFT);
+        assertThat(afterTimeout.getStatus()).isEqualTo(PlayerStatus.ACTIVE);
+        Round afterTimeoutRound = roundRepository.findById(round.getId()).orElseThrow();
+        assertThat(afterTimeoutRound.getStatus()).isEqualTo(RoundStatus.SCORED);
+        assertThat(afterTimeoutRound.getPlacementCorrect()).isFalse();
 
         gameSessionService.reconnectPlayer(sessionId, activeUserId);
         Player afterReconnect = playerRepository.findById(activePlayer.getId()).orElseThrow();
         assertThat(afterReconnect.isConnected()).isTrue();
-        assertThat(afterReconnect.getStatus()).isEqualTo(PlayerStatus.LEFT);
+        assertThat(afterReconnect.getStatus()).isEqualTo(PlayerStatus.ACTIVE);
+    }
+
+    @Test
+    void aPlayerWhoLeavesAfterLockingAPlacementStillScores() {
+        GameSession session = startRotatingSession("leave-after-lock", 3);
+        Round round = firstRound(session);
+        Player activePlayer = round.getActivePlayer();
+        Long sessionId = session.getId();
+        int initialCardCount = activePlayer.getTimeline().size();
+        int correctPosition = (int) activePlayer.getTimeline().stream()
+                .filter(card -> card.getReleaseYear() < round.getSong().getReleaseYear())
+                .count();
+        gameSessionService.lockInPlacement(sessionId, activePlayer.getUser().getId(),
+                new PlaceCardRequest(correctPosition));
+
+        gameSessionService.leavePlayer(sessionId, activePlayer.getUser().getId());
+
+        Round lockedRound = roundRepository.findById(round.getId()).orElseThrow();
+        assertThat(lockedRound.getStatus()).isEqualTo(RoundStatus.COUNTDOWN);
+        assertThat(lockedRound.getPlacedPosition()).isEqualTo(correctPosition);
+        assertThat(lockedRound.getPlacementCorrect()).isTrue();
+
+        dispatchStoredDeadlinesWithin(ROUND_STEPS_HORIZON);
+
+        Round scoredRound = roundRepository.findById(round.getId()).orElseThrow();
+        assertThat(scoredRound.getStatus()).isEqualTo(RoundStatus.SCORED);
+        assertThat(scoredRound.getPlacementCorrect()).isTrue();
+        Player afterScoring = playerRepository.findById(activePlayer.getId()).orElseThrow();
+        assertThat(afterScoring.getStatus()).isEqualTo(PlayerStatus.LEFT);
+        assertThat(afterScoring.getTimeline()).hasSize(initialCardCount + 1);
     }
 
     @Test

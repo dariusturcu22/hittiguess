@@ -138,8 +138,8 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Keep one refresh token per device (A-M7)
   - Where: core `service/AuthService`, the refresh token entity and a migration.
   - Tests: two devices both stay signed in; concurrent refresh succeeds; password reset still ends every session.
-- [ ] Owner: decide what happens to an active player who disconnects or leaves (A-M5), including `leavePlayer` overwriting a locked placement
-- [ ] Apply that rule so a locked phone does not remove a player for the rest of the game (A-M5)
+- [x] Owner: decide what happens to an active player who disconnects or leaves (A-M5), including `leavePlayer` overwriting a locked placement
+- [x] Apply that rule so a locked phone does not remove a player for the rest of the game (A-M5)
   - Where: core `service/GameSessionService.turnTimeoutEffect` and `leavePlayer`, `docs/GAME_DESIGN.md`.
   - Depends on: the Owner rule above.
   - Tests: return after the timeout, and leaving after a locked placement.

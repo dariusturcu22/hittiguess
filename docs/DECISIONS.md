@@ -1676,6 +1676,8 @@ Decision: `DeadlineDispatcher` replaces `GameSessionScheduler` and the three cop
 
 Why: a transition that threw once was never run again, so the game stayed in countdown, betting, or reveal until the core restarted. Three copies of the timer logic had to agree on every deadline. Reading deadlines from the database makes a retry, a restart, and a resume the same code path. A shared pool let a slow sweep delay a game transition.
 
+Note, 2026-12-16: the turn timeout now also covers an active player already disconnected at turn start; see the 2026-12-16 disconnect timeout entry.
+
 ---
 
 ## 2026-12-15 | One realtime transport refreshes the login before each reconnect (A-H4, F10, F11, F19)
@@ -1953,3 +1955,11 @@ Why: the owner rejected gameplay mockups that replaced the game design with a st
 Decision: one inbound STOMP message holds at most 16 KiB, a socket buffers at most 1 MiB of outbound data, and one send takes at most 15 seconds. `security-checks.yml` holds `npm audit`, OSV-Scanner, `pip-audit` and CodeQL, apart from `pr-checks.yml`. OSV-Scanner reads `backend/pom.xml`, and `scripts/check_osv_report.py` fails the job on high, critical or unrated findings. The fix for two moderate advisories raises the OpenTelemetry instrumentation BOM to 2.33.0 and sets `org.json` to 20260719.
 
 Why: the largest real inbound message is a WebRTC offer of about 1.5 KiB, and the largest session snapshot is about 274 KiB. The deploy workflow reuses `pr-checks.yml`, so an advisory published overnight would block a deploy. GitHub dependency review reads only the changes of a pull request, and Maven transitive dependencies need a submission step with write access to the repository. OSV-Scanner reads the whole tree with read access and no account. It has no severity threshold, which is why a script decides.
+
+---
+
+## 2026-12-16 | Disconnect timeout skips the turn and leave keeps a locked placement (A-M5)
+
+Decision: when the active player is disconnected at turn start or mid-turn, the turn skips after 90 seconds and the player stays in the session, not marked `Left`. An explicit leave marks the player `Left`. A placement locked before an explicit leave still resolves and scores normally; leave does not clear a locked placement. A connected player who lets the 3-minute deadline pass skips the turn without leaving, as before.
+
+Why: a sleeping phone must not remove a player for the rest of the game, and a placement already locked in is part of the current round.

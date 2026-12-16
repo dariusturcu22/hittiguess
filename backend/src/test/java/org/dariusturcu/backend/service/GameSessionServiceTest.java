@@ -777,7 +777,7 @@ class GameSessionServiceTest {
     }
 
     @Test
-    void turnTimeoutMarksTheActivePlayerLeftAndAdvancesTheRound() {
+    void turnTimeoutSkipsTheTurnWithoutMarkingTheActivePlayerLeft() {
         GameSession session = session(DjMode.ROTATING, 10);
         Player active = player(session, 1L, 0, PlayerStatus.ACTIVE);
         Player dj = player(session, 2L, 1, PlayerStatus.ACTIVE);
@@ -787,12 +787,15 @@ class GameSessionServiceTest {
         anchorCard(bystander, song(103, "Anchor C", 1990));
         active.setDisconnectedAt(Instant.now().minusSeconds(90));
         Song roundSong = song(200, "Round Song", 2000);
-        round(session, 10L, 1, active, dj, roundSong);
+        Round round = round(session, 10L, 1, active, dj, roundSong);
         lenient().when(playerRepository.findById(active.getId())).thenReturn(Optional.of(active));
 
         gameSessionService.turnTimeoutEffect(active.getId());
 
-        assertThat(active.getStatus()).isEqualTo(PlayerStatus.LEFT);
+        assertThat(active.getStatus()).isEqualTo(PlayerStatus.ACTIVE);
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
+        assertThat(round.getPlacementCorrect()).isFalse();
+        assertThat(round.getPlacedPosition()).isNull();
     }
 
     @Test
@@ -802,12 +805,13 @@ class GameSessionServiceTest {
         Player dj = player(session, 2L, 1, PlayerStatus.ACTIVE);
         active.setDisconnectedAt(null);
         Song roundSong = song(200, "Round Song", 2000);
-        round(session, 10L, 1, active, dj, roundSong);
+        Round round = round(session, 10L, 1, active, dj, roundSong);
         lenient().when(playerRepository.findById(active.getId())).thenReturn(Optional.of(active));
 
         gameSessionService.turnTimeoutEffect(active.getId());
 
         assertThat(active.getStatus()).isEqualTo(PlayerStatus.ACTIVE);
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.AWAITING_PLACEMENT);
     }
 
     @Test
@@ -831,7 +835,31 @@ class GameSessionServiceTest {
 
         gameSessionService.turnTimeoutEffect(active.getId(), secondDisconnectedAt);
 
+        assertThat(active.getStatus()).isEqualTo(PlayerStatus.ACTIVE);
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
+    }
+
+    @Test
+    void leavingAfterLockingAPlacementKeepsItAndTheRoundStillScores() {
+        GameSession session = session(DjMode.ROTATING, 10);
+        Player active = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        Player dj = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        player(session, 3L, 2, PlayerStatus.ACTIVE);
+        anchorCard(active, song(100, "Anchor A", 1990));
+        Round round = round(session, 10L, 1, active, dj, song(200, "Round Song", 2000));
+        gameSessionService.lockInPlacement(session.getId(), active.getUser().getId(), new PlaceCardRequest(1));
+
+        gameSessionService.leavePlayer(session.getId(), active.getUser().getId());
+
         assertThat(active.getStatus()).isEqualTo(PlayerStatus.LEFT);
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.COUNTDOWN);
+        assertThat(round.getPlacedPosition()).isEqualTo(1);
+        assertThat(round.getPlacementCorrect()).isTrue();
+
+        gameSessionService.startBettingWindowEffect(round.getId());
+
+        assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
+        assertThat(active.getTimeline()).hasSize(2);
     }
 
     @Test
