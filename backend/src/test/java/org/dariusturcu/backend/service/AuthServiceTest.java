@@ -32,6 +32,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +42,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -48,6 +50,8 @@ import static org.mockito.Mockito.when;
 class AuthServiceTest {
 
     private static final long TOKEN_EXPIRATION_MILLIS = 3_600_000L;
+    private static final int MAX_REFRESH_TOKENS_PER_USER = 3;
+    private static final long REFRESH_REUSE_GRACE_SECONDS = 10L;
 
     @Mock
     private UserRepository userRepository;
@@ -80,6 +84,8 @@ class AuthServiceTest {
         ReflectionTestUtils.setField(authService, "emailVerificationTokenExpirationMillis", TOKEN_EXPIRATION_MILLIS);
         ReflectionTestUtils.setField(authService, "passwordResetTokenExpirationMillis", TOKEN_EXPIRATION_MILLIS);
         ReflectionTestUtils.setField(authService, "frontendUrl", "http://localhost:3000");
+        ReflectionTestUtils.setField(authService, "maxRefreshTokensPerUser", MAX_REFRESH_TOKENS_PER_USER);
+        ReflectionTestUtils.setField(authService, "refreshReuseGraceSeconds", REFRESH_REUSE_GRACE_SECONDS);
     }
 
     private User buildUser(boolean emailVerified, boolean twoFactorEnabled) {
@@ -92,6 +98,12 @@ class AuthServiceTest {
         user.setEmailVerified(emailVerified);
         user.setTwoFactorEnabled(twoFactorEnabled);
         return user;
+    }
+
+    private RefreshToken buildSessionToken() {
+        RefreshToken sessionToken = new RefreshToken();
+        sessionToken.setExpiresAt(Instant.now().plusSeconds(3_600L));
+        return sessionToken;
     }
 
     @Test
@@ -273,7 +285,7 @@ class AuthServiceTest {
 
         assertThat(result.rememberMe()).isTrue();
         ArgumentCaptor<RefreshToken> savedTokenCaptor = ArgumentCaptor.forClass(RefreshToken.class);
-        verify(refreshTokenRepository).save(savedTokenCaptor.capture());
+        verify(refreshTokenRepository, times(2)).save(savedTokenCaptor.capture());
         assertThat(savedTokenCaptor.getValue().isRememberMe()).isTrue();
     }
 
@@ -525,7 +537,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void refreshRotatesTheTokenSoTheOldOneDies() {
+    void refreshRotatesTheTokenAndKeepsTheOldOneOnlyForTheGraceWindow() {
         User user = buildUser(true, false);
         RefreshToken storedToken = new RefreshToken();
         storedToken.setToken(TokenHasher.hash("old-refresh-token"));
@@ -533,7 +545,7 @@ class AuthServiceTest {
         storedToken.setExpiresAt(Instant.now().plusSeconds(3_600L));
         storedToken.setRememberMe(true);
         when(refreshTokenRepository.findByToken(TokenHasher.hash("old-refresh-token")))
-                .thenReturn(Optional.of(storedToken), Optional.empty());
+                .thenReturn(Optional.of(storedToken));
         when(jwtUtil.generateToken(user)).thenReturn("new-access-token");
         when(jwtUtil.generateRefreshToken()).thenReturn("new-refresh-token");
 
@@ -541,10 +553,60 @@ class AuthServiceTest {
 
         assertThat(result.accessToken()).isEqualTo("new-access-token");
         assertThat(result.rememberMe()).isTrue();
-        verify(refreshTokenRepository).delete(storedToken);
-        assertThatThrownBy(() -> authService.refreshTokens("old-refresh-token"))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessageContaining("Invalid");
+        assertThat(storedToken.getExpiresAt())
+                .isBeforeOrEqualTo(Instant.now().plusSeconds(REFRESH_REUSE_GRACE_SECONDS));
+        verify(refreshTokenRepository).save(storedToken);
+        verify(refreshTokenRepository, never()).delete(storedToken);
+        verify(refreshTokenRepository, never()).deleteRefreshTokenByUser(any(User.class));
+    }
+
+    @Test
+    void refreshNeverExtendsATokenThatExpiresSoonerThanTheGraceWindow() {
+        User user = buildUser(true, false);
+        Instant soonerExpiry = Instant.now().plusSeconds(2L);
+        RefreshToken storedToken = new RefreshToken();
+        storedToken.setToken(TokenHasher.hash("old-refresh-token"));
+        storedToken.setUser(user);
+        storedToken.setExpiresAt(soonerExpiry);
+        when(refreshTokenRepository.findByToken(TokenHasher.hash("old-refresh-token")))
+                .thenReturn(Optional.of(storedToken));
+        when(jwtUtil.generateToken(user)).thenReturn("new-access-token");
+        when(jwtUtil.generateRefreshToken()).thenReturn("new-refresh-token");
+
+        authService.refreshTokens("old-refresh-token");
+
+        assertThat(storedToken.getExpiresAt()).isEqualTo(soonerExpiry);
+    }
+
+    @Test
+    void creatingATokenKeepsTheOtherDeviceTokensOfTheUser() {
+        User user = buildUser(true, false);
+        when(refreshTokenRepository.findByUserOrderByCreatedAtAscIdAsc(user)).thenReturn(List.of(buildSessionToken()));
+        when(jwtUtil.generateRefreshToken()).thenReturn("refresh-token");
+        when(jwtUtil.getRefreshExpirationSeconds()).thenReturn(604_800L);
+
+        authService.createAndSaveRefreshToken(user, false);
+
+        verify(refreshTokenRepository, never()).deleteRefreshTokenByUser(any(User.class));
+        verify(refreshTokenRepository, never()).deleteAll(any());
+        verify(refreshTokenRepository).deleteByUserAndExpiresAtBefore(eq(user), any(Instant.class));
+        verify(refreshTokenRepository).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void creatingATokenAtTheCapRemovesTheOldestTokensFirst() {
+        User user = buildUser(true, false);
+        RefreshToken oldestToken = buildSessionToken();
+        RefreshToken middleToken = buildSessionToken();
+        RefreshToken newestToken = buildSessionToken();
+        when(refreshTokenRepository.findByUserOrderByCreatedAtAscIdAsc(user))
+                .thenReturn(List.of(oldestToken, middleToken, newestToken));
+        when(jwtUtil.generateRefreshToken()).thenReturn("refresh-token");
+        when(jwtUtil.getRefreshExpirationSeconds()).thenReturn(604_800L);
+
+        authService.createAndSaveRefreshToken(user, false);
+
+        verify(refreshTokenRepository).deleteAll(List.of(oldestToken));
     }
 
     @Test

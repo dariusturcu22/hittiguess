@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
@@ -15,6 +16,12 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Modifying
     @Transactional
     void deleteRefreshTokenByUser(User user);
+
+    List<RefreshToken> findByUserOrderByCreatedAtAscIdAsc(User user);
+
+    @Modifying
+    @Transactional
+    void deleteByUserAndExpiresAtBefore(User user, Instant cutoff);
 
     @Modifying
     @Transactional
