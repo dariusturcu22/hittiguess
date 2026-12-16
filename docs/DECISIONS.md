@@ -871,7 +871,7 @@ Why: explicit refusals drive UI state while internal errors and access tokens mu
 
 ## 2026-09 | Batch 8 uses response headers and transactional locks for low-risk hardening
 
-Decision: the frontend sends a CSP allowing the API origin, WebSocket origin, YouTube thumbnails, Google avatars, self-hosted fonts, media blobs, Next inline scripts, and `unsafe-eval` in dev only. Production disables Springdoc. The AI service rejects empty internal keys at startup, compares keys in constant time, and hides docs and metrics. CSV exports prefix formula characters with an apostrophe. Group joins lock the group row pessimistically via dedicated finders before checking capacity, leaving read-only invite previews unlocked.
+Decision: the frontend sends a CSP allowing the API origin, WebSocket origin, YouTube thumbnails, Google avatars, self-hosted fonts, media blobs, Next inline scripts, and `unsafe-eval` in dev only. Production disables Springdoc. The `'unsafe-inline'` part of `script-src` is superseded by the 2026-12-16 per-request nonce entry below. The AI service rejects empty internal keys at startup, compares keys in constant time, and hides docs and metrics. CSV exports prefix formula characters with an apostrophe. Group joins lock the group row pessimistically via dedicated finders before checking capacity, leaving read-only invite previews unlocked.
 
 Why: CSP matches runtime dependencies, pessimistic row locks serialize concurrent capacity checks, and the AI service has no public docs.
 
@@ -1979,3 +1979,11 @@ Why: the single service held every session transition and needed a listener and 
 Decision: `.gitignore` ignores `scripts/hetzner/.env.hetzner` beside the other `.env` files. The production secrets inventory in `DEV_SETUP.md` records each Azure Container Apps secret, its provider source, and the owner as the only rotator. The repository tracks only `.env.example` files with local defaults and placeholders. GitHub secret scanning and push protection stay enabled.
 
 Why: the Hetzner deploy script reads a local `.env.hetzner` file that the root `.env` pattern did not match. The full-history scan found no leaked secrets, and the inventory gives each secret a single owner and rotation path.
+
+---
+
+## 2026-12-16 | Per-request script nonce replaces unsafe-inline, and the API sends its own headers
+
+Decision: the frontend `script-src` drops `'unsafe-inline'`. The proxy (`frontend/proxy.ts`) generates a fresh nonce per request, builds the CSP with `'nonce-<value>' 'strict-dynamic' 'wasm-unsafe-eval'`, sets the policy on the response, and passes the nonce to the render through the `x-nonce` request header. `frontend/app/layout.tsx` reads the nonce, hands it to `next-themes`, and sets `dynamic = "force-dynamic"` so every page server-renders per request and carries a matching nonce. The CSP builder and static-header builder move to `frontend/lib/security-headers.ts`; `next.config.ts` keeps only the static headers. The API (`SecurityConfig`) now sends a strict `Content-Security-Policy` (`default-src 'none'`), `Referrer-Policy: no-referrer`, a `Permissions-Policy`, nosniff, `X-Frame-Options: DENY`, no-store `Cache-Control`, and HSTS over HTTPS, skipping the strict CSP on Springdoc paths. `style-src` keeps `'unsafe-inline'` because the UI still ships inline styles.
+
+Why: `'unsafe-inline'` in `script-src` lets any injected inline script run, which defeats the CSP against cross-site scripting. A nonce with `'strict-dynamic'` admits only the scripts the server marks, so the per-request nonce and forced dynamic rendering are the cost of removing it. The API served no security headers of its own, so a direct API response carried none; the strict `default-src 'none'` policy fits a JSON API that never renders HTML. Springdoc needs inline assets, so its paths skip the strict CSP and stay outside production anyway.
