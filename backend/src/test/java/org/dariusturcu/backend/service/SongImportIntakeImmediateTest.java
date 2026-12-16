@@ -41,7 +41,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class BulkImportServiceTest {
+class SongImportIntakeImmediateTest {
 
     // YoutubeLinkParser only accepts exactly-11-character ids, so every submitted id
     // below is shaped like a real one rather than a short descriptive placeholder.
@@ -66,15 +66,16 @@ class BulkImportServiceTest {
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
-    private BulkImportService bulkImportService;
+    private SongImportIntake songImportIntake;
     // What the fast-tier runner reports for each new id: a song when it resolves, null
     // when it doesn't.
     private final Map<String, Song> fastTierOutcomes = new HashMap<>();
 
     @BeforeEach
     void setUp() {
-        bulkImportService = new BulkImportService(youtubeIdLookupService, fastTierImportRunner,
-                playlistExpansionService, playlistImportService, importQuotaService, applicationEventPublisher);
+        songImportIntake = new SongImportIntake(null, null, null, null, null, null, youtubeIdLookupService,
+                fastTierImportRunner, playlistExpansionService, playlistImportService, importQuotaService,
+                applicationEventPublisher, null);
         lenient().doAnswer(invocation -> {
             List<String> youtubeIds = invocation.getArgument(0);
             FastTierImportRunner.Listener listener = invocation.getArgument(2);
@@ -110,7 +111,7 @@ class BulkImportServiceTest {
         fastTierOutcomes.put(EXPANDED_VIDEO_ID, mock(Song.class));
         fastTierOutcomes.put(EXTRA_VIDEO_ID, mock(Song.class));
 
-        BulkImportResultDTO result = bulkImportService.importImmediately(
+        BulkImportResultDTO result = songImportIntake.importImmediately(
                 new BulkImportRequest("playlist-link", List.of(EXTRA_VIDEO_ID), null, null));
 
         assertThat(result.resolvedYoutubeIds()).containsExactlyInAnyOrder(EXPANDED_VIDEO_ID, EXTRA_VIDEO_ID);
@@ -123,7 +124,7 @@ class BulkImportServiceTest {
         when(youtubeIdLookupService.partitionKnownAndUnknown(submittedIds))
                 .thenReturn(new YoutubeIdLookupResult(Set.of(ALREADY_KNOWN_VIDEO_ID), Set.of(PLAIN_VIDEO_ID)));
 
-        bulkImportService.importImmediately(new BulkImportRequest(null, submittedIds, null, null));
+        songImportIntake.importImmediately(new BulkImportRequest(null, submittedIds, null, null));
 
         verify(fastTierImportRunner).resolveAll(eq(List.of(PLAIN_VIDEO_ID)), any(User.class), any(FastTierImportRunner.Listener.class));
     }
@@ -136,7 +137,7 @@ class BulkImportServiceTest {
                 Set.of(ALREADY_KNOWN_VIDEO_ID), Set.of(RESOLVES_VIDEO_ID, UNRESOLVED_VIDEO_ID)));
         fastTierOutcomes.put(RESOLVES_VIDEO_ID, mock(Song.class));
 
-        bulkImportService.importImmediately(new BulkImportRequest(null, submittedIds, null, "job-123"));
+        songImportIntake.importImmediately(new BulkImportRequest(null, submittedIds, null, "job-123"));
 
         ArgumentCaptor<BulkImportProgressEvent> eventCaptor = ArgumentCaptor.forClass(BulkImportProgressEvent.class);
         verify(applicationEventPublisher, times(3)).publishEvent(eventCaptor.capture());
@@ -158,7 +159,7 @@ class BulkImportServiceTest {
         when(playlistExpansionService.expandAndMerge(eq("bad-link"), eq(List.of())))
                 .thenThrow(new PlaylistImportException("Not a valid playlist link"));
 
-        assertThatThrownBy(() -> bulkImportService.importImmediately(new BulkImportRequest("bad-link", List.of(), null, null)))
+        assertThatThrownBy(() -> songImportIntake.importImmediately(new BulkImportRequest("bad-link", List.of(), null, null)))
                 .isInstanceOf(PlaylistImportException.class);
     }
 
@@ -169,7 +170,7 @@ class BulkImportServiceTest {
                 .thenReturn(new YoutubeIdLookupResult(Set.of(), Set.of(PLAIN_VIDEO_ID)));
         fastTierOutcomes.put(PLAIN_VIDEO_ID, mock(Song.class));
 
-        bulkImportService.importImmediately(new BulkImportRequest(null, List.of(PLAIN_VIDEO_ID), null, null));
+        songImportIntake.importImmediately(new BulkImportRequest(null, List.of(PLAIN_VIDEO_ID), null, null));
 
         verifyNoInteractions(playlistImportService);
     }
@@ -178,20 +179,22 @@ class BulkImportServiceTest {
     void withATargetPlaylistIdBothKnownAndNewlyResolvedSongsAreLinkedIntoIt() {
         Long targetPlaylistId = 42L;
         List<String> submittedIds = List.of(ALREADY_KNOWN_VIDEO_ID, RESOLVES_VIDEO_ID);
-        Song alreadyKnownSong = mock(Song.class);
+        Long knownSongId = 101L;
+        Long resolvedSongId = 102L;
         Song resolvedSong = mock(Song.class);
+        when(resolvedSong.getId()).thenReturn(resolvedSongId);
 
         when(playlistExpansionService.expandAndMerge(null, submittedIds)).thenReturn(submittedIds);
         when(youtubeIdLookupService.partitionKnownAndUnknown(submittedIds)).thenReturn(
                 new YoutubeIdLookupResult(Set.of(ALREADY_KNOWN_VIDEO_ID), Set.of(RESOLVES_VIDEO_ID)));
-        when(youtubeIdLookupService.resolveCanonicalSongs(Set.of(ALREADY_KNOWN_VIDEO_ID)))
-                .thenReturn(List.of(alreadyKnownSong));
+        when(youtubeIdLookupService.resolveCanonicalSongIds(Set.of(ALREADY_KNOWN_VIDEO_ID)))
+                .thenReturn(Map.of(ALREADY_KNOWN_VIDEO_ID, knownSongId));
         fastTierOutcomes.put(RESOLVES_VIDEO_ID, resolvedSong);
 
-        bulkImportService.importImmediately(new BulkImportRequest(null, submittedIds, targetPlaylistId, null));
+        songImportIntake.importImmediately(new BulkImportRequest(null, submittedIds, targetPlaylistId, null));
 
-        ArgumentCaptor<List<Song>> linkedSongsCaptor = ArgumentCaptor.forClass(List.class);
-        verify(playlistImportService).addResolvedSongs(eq(targetPlaylistId), linkedSongsCaptor.capture());
-        assertThat(linkedSongsCaptor.getValue()).containsExactlyInAnyOrder(alreadyKnownSong, resolvedSong);
+        ArgumentCaptor<List<Long>> linkedSongIdsCaptor = ArgumentCaptor.captor();
+        verify(playlistImportService).addResolvedSongIds(eq(targetPlaylistId), linkedSongIdsCaptor.capture());
+        assertThat(linkedSongIdsCaptor.getValue()).containsExactlyInAnyOrder(knownSongId, resolvedSongId);
     }
 }

@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.model.ai.SongMetadataResponse;
+import org.dariusturcu.backend.model.ai.AiResponse;
 import org.dariusturcu.backend.model.ai.AiFastDateResponse;
 import org.dariusturcu.backend.model.ai.AiIdentifiedSong;
 import org.dariusturcu.backend.model.ai.AiIdentifyResponse;
@@ -53,7 +55,7 @@ class FastTierImportRunnerTest {
     @Mock
     private SongMetadataService songMetadataService;
     @Mock
-    private SongResolutionService songResolutionService;
+    private SongCatalogService songCatalogService;
     @Mock
     private CatalogSeedingService catalogSeedingService;
 
@@ -65,14 +67,6 @@ class FastTierImportRunnerTest {
     static class RecordingListener implements FastTierImportRunner.Listener {
         final Map<String, String> outcomes = new ConcurrentHashMap<>();
         final Map<String, Authentication> resolvedWith = new ConcurrentHashMap<>();
-
-        @Override
-        public void identifying(String youtubeId) {
-        }
-
-        @Override
-        public void dating(String youtubeId) {
-        }
 
         @Override
         public void resolved(String youtubeId, Song song) {
@@ -91,9 +85,9 @@ class FastTierImportRunnerTest {
 
     @BeforeEach
     void setUp() {
-        runner = new FastTierImportRunner(songMetadataService, songResolutionService, catalogSeedingService,
+        runner = new FastTierImportRunner(songMetadataService, songCatalogService, catalogSeedingService,
                 new SimpleAsyncTaskExecutor(), new SimpleAsyncTaskExecutor());
-        lenient().when(songResolutionService.persistFastTierAnswer(anyString(), any(), any(), any()))
+        lenient().when(songCatalogService.persist(anyString(), any(), any()))
                 .thenAnswer(invocation -> songWithYear(FAST_TIER_YEAR));
     }
 
@@ -111,6 +105,12 @@ class FastTierImportRunnerTest {
     private static Optional<AiIdentifyResponse> identified(String youtubeId) {
         return Optional.of(new AiIdentifyResponse(SUCCESS_STATUS, "model",
                 new AiIdentifiedSong("Title " + youtubeId, List.of("Artist " + youtubeId), List.of(), "111111", null), null, null, null));
+    }
+
+    private static AiResponse fullPipelineAnswer(String status) {
+        SongMetadataResponse content = new SongMetadataResponse("Title", List.of("Artist"), List.of(), 2001, "111111",
+                "high", "source", "reason", "NEEDS_REVIEW", null, null, null);
+        return new AiResponse(content, "model", 0L, null, status, null, null);
     }
 
     private static Optional<AiFastDateResponse> dated(Integer releaseYear) {
@@ -182,7 +182,7 @@ class FastTierImportRunnerTest {
                 "high", "pgvector-duplicate-match", "match", "VERIFIED", null, null, null);
         when(songMetadataService.identifyByYoutubeId(FIRST_VIDEO_ID))
                 .thenReturn(Optional.of(new AiIdentifyResponse(SUCCESS_STATUS, "model", null, duplicate, null, null)));
-        when(songResolutionService.persistDuplicateAnswer(eq(FIRST_VIDEO_ID), eq(duplicate), any())).thenReturn(songWithYear(1975));
+        when(songCatalogService.persist(eq(FIRST_VIDEO_ID), any(), any())).thenReturn(songWithYear(1975));
 
         runner.resolveAll(List.of(FIRST_VIDEO_ID), importingUser, listener);
 
@@ -195,12 +195,24 @@ class FastTierImportRunnerTest {
     void aSongNeitherLaneCanDateFallsBackToTheFullPipelineWithoutARecheck() {
         when(songMetadataService.identifyByYoutubeId(FIRST_VIDEO_ID)).thenReturn(identified(FIRST_VIDEO_ID));
         when(songMetadataService.dateFast(anyString(), anyList())).thenReturn(dated(null));
-        when(songResolutionService.resolveAndPersist(FIRST_VIDEO_ID, importingUser)).thenReturn(Optional.of(songWithYear(2001)));
+        when(songMetadataService.resolveByYoutubeId(FIRST_VIDEO_ID)).thenReturn(fullPipelineAnswer(SUCCESS_STATUS));
 
         runner.resolveAll(List.of(FIRST_VIDEO_ID), importingUser, listener);
 
         assertThat(listener.outcomes).containsEntry(FIRST_VIDEO_ID, "resolved");
         verify(catalogSeedingService, never()).enqueuePatientRecheck(any(), any(), any());
+    }
+
+    @Test
+    void aFailedFullPipelineAnswerSavesNothingAndLeavesTheSongUnresolved() {
+        when(songMetadataService.identifyByYoutubeId(FIRST_VIDEO_ID)).thenReturn(identified(FIRST_VIDEO_ID));
+        when(songMetadataService.dateFast(anyString(), anyList())).thenReturn(dated(null));
+        when(songMetadataService.resolveByYoutubeId(FIRST_VIDEO_ID)).thenReturn(fullPipelineAnswer(ERROR_STATUS));
+
+        runner.resolveAll(List.of(FIRST_VIDEO_ID), importingUser, listener);
+
+        assertThat(listener.outcomes).containsEntry(FIRST_VIDEO_ID, "unresolved");
+        verify(songCatalogService, never()).persist(any(), any(), any());
     }
 
     @Test
@@ -221,11 +233,11 @@ class FastTierImportRunnerTest {
         AtomicInteger mostFallbacksAtOnce = new AtomicInteger();
         when(songMetadataService.identifyByYoutubeId(anyString())).thenAnswer(invocation -> identified(invocation.getArgument(0)));
         when(songMetadataService.dateFast(anyString(), anyList())).thenReturn(dated(null));
-        when(songResolutionService.resolveAndPersist(anyString(), any())).thenAnswer(invocation -> {
+        when(songMetadataService.resolveByYoutubeId(anyString())).thenAnswer(invocation -> {
             mostFallbacksAtOnce.accumulateAndGet(fallbacksInFlight.incrementAndGet(), Math::max);
             Thread.sleep(FALLBACK_WORK_MILLISECONDS);
             fallbacksInFlight.decrementAndGet();
-            return Optional.of(songWithYear(2001));
+            return fullPipelineAnswer(SUCCESS_STATUS);
         });
 
         runner.resolveAll(THREE_VIDEO_IDS, importingUser, listener);

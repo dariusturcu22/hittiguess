@@ -28,13 +28,11 @@ import org.dariusturcu.backend.websocket.GroupBroadcastEvent;
 import org.dariusturcu.backend.websocket.GroupEventType;
 import org.dariusturcu.backend.websocket.GroupMemberRemovedEvent;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
@@ -54,9 +52,6 @@ public class GroupService {
     private static final Duration BETWEEN_SESSION_WINDOW = Duration.ofMinutes(30);
     private static final Duration VOICE_DISCONNECT_GRACE = Duration.ofMinutes(2);
 
-    private static final String JOIN_CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    private static final int JOIN_CODE_LENGTH = 4;
-    private static final int MAX_JOIN_CODE_GENERATION_ATTEMPTS = 10;
     static final int MAX_JOIN_CODE_ATTEMPTS_PER_WINDOW = 10;
     static final Duration JOIN_CODE_ATTEMPT_WINDOW = Duration.ofMinutes(10);
 
@@ -74,8 +69,8 @@ public class GroupService {
     private final ApplicationEventPublisher eventPublisher;
     private final PlaylistAccessService playlistAccessService;
     private final GameSessionAdmissionGuard admissionGuard;
+    private final InviteCodeGenerator inviteCodeGenerator;
 
-    @Autowired
     public GroupService(GroupRepository groupRepository,
                         MemberRepository memberRepository,
                         GameSessionRepository gameSessionRepository,
@@ -83,7 +78,8 @@ public class GroupService {
                         GroupMapper groupMapper,
                         ApplicationEventPublisher eventPublisher,
                         PlaylistAccessService playlistAccessService,
-                        GameSessionAdmissionGuard admissionGuard) {
+                        GameSessionAdmissionGuard admissionGuard,
+                        InviteCodeGenerator inviteCodeGenerator) {
         this.groupRepository = groupRepository;
         this.memberRepository = memberRepository;
         this.gameSessionRepository = gameSessionRepository;
@@ -92,21 +88,9 @@ public class GroupService {
         this.eventPublisher = eventPublisher;
         this.playlistAccessService = playlistAccessService;
         this.admissionGuard = admissionGuard;
+        this.inviteCodeGenerator = inviteCodeGenerator;
     }
 
-    public GroupService(GroupRepository groupRepository,
-                        MemberRepository memberRepository,
-                        GameSessionRepository gameSessionRepository,
-                        PlaylistRepository playlistRepository,
-                        GroupMapper groupMapper,
-                        ApplicationEventPublisher eventPublisher,
-                        PlaylistAccessService playlistAccessService) {
-        this(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
-                groupMapper, eventPublisher, playlistAccessService,
-                new GameSessionAdmissionGuard(gameSessionRepository, 50, false));
-    }
-
-    private final SecureRandom secureRandom = new SecureRandom();
     // Join codes are short enough to guess, so each user gets a few tries per window.
     private final RateLimiterRegistry joinCodeAttemptLimiter =
             new RateLimiterRegistry(MAX_JOIN_CODE_ATTEMPTS_PER_WINDOW, JOIN_CODE_ATTEMPT_WINDOW);
@@ -129,7 +113,7 @@ public class GroupService {
         Instant now = Instant.now();
         Group group = new Group();
         group.setInviteCode(UUID.randomUUID().toString());
-        group.setJoinCode(generateJoinCode());
+        group.setJoinCode(inviteCodeGenerator.groupJoinCode(groupRepository::existsByJoinCode));
         group.setStatus(GroupStatus.OPEN);
         group.setDjMode(DEFAULT_DJ_MODE);
         group.setWinConditionCardCount(MIN_WIN_CONDITION_CARD_COUNT);
@@ -466,6 +450,29 @@ public class GroupService {
                 .ifPresent(member -> leaveMembership(group, member).forEach(eventPublisher::publishEvent));
     }
 
+    // Account deletion hands the group over under the group lock and publishes no group event.
+    public void removeMembershipOfDeletedUser(User user) {
+        memberRepository.findByUser(user).ifPresent(member -> {
+            Group group = lockGroup(member.getGroup().getId());
+            boolean wasAdmin = member.isAdmin();
+            group.removeMember(member);
+            if (!wasAdmin || promoteEarliestMember(group).isPresent()) {
+                groupRepository.save(group);
+            } else {
+                groupRepository.delete(group);
+            }
+            // The member row must be gone before the user is removed, or Hibernate nulls its user_id first.
+            groupRepository.flush();
+        });
+    }
+
+    private Optional<Member> promoteEarliestMember(Group group) {
+        Optional<Member> nextAdmin = group.getMembers().stream()
+                .min(Comparator.comparing(Member::getJoinedAt));
+        nextAdmin.ifPresent(member -> member.setAdmin(true));
+        return nextAdmin;
+    }
+
     private List<GroupBroadcastEvent> leaveMembership(Group group, Member member) {
         boolean wasAdmin = member.isAdmin();
 
@@ -477,11 +484,7 @@ public class GroupService {
                     GroupEventType.MEMBER_LEFT, groupMapper.toDetailDTO(savedGroup)));
         }
 
-        Optional<Member> nextAdmin = group.getMembers().stream()
-                .min(Comparator.comparing(Member::getJoinedAt));
-
-        if (nextAdmin.isPresent()) {
-            nextAdmin.get().setAdmin(true);
+        if (promoteEarliestMember(group).isPresent()) {
             Group savedGroup = groupRepository.save(group);
             GroupDetailDTO result = groupMapper.toDetailDTO(savedGroup);
             return List.of(
@@ -547,10 +550,7 @@ public class GroupService {
 
     @Transactional(readOnly = true)
     public boolean isGroupMember(Long groupId, Long userId) {
-        return groupRepository.findById(groupId)
-                .map(group -> group.getMembers().stream()
-                        .anyMatch(member -> member.getUser().getId().equals(userId)))
-                .orElse(false);
+        return memberRepository.existsByGroupIdAndUserId(groupId, userId);
     }
 
     private void setConnectedAndBroadcast(Group group, Member member, boolean connected) {
@@ -741,24 +741,5 @@ public class GroupService {
 
     private String resolveAvatarUrl(String requested, User user) {
         return (requested != null && !requested.isBlank()) ? requested : user.getImageUrl();
-    }
-
-    private String generateJoinCode() {
-        for (int attempt = 0; attempt < MAX_JOIN_CODE_GENERATION_ATTEMPTS; attempt++) {
-            String candidate = randomJoinCode();
-            if (!groupRepository.existsByJoinCode(candidate)) {
-                return candidate;
-            }
-        }
-        throw new IllegalStateException("Could not generate a unique join code");
-    }
-
-    private String randomJoinCode() {
-        StringBuilder code = new StringBuilder(JOIN_CODE_LENGTH);
-        for (int position = 0; position < JOIN_CODE_LENGTH; position++) {
-            int letterIndex = secureRandom.nextInt(JOIN_CODE_ALPHABET.length());
-            code.append(JOIN_CODE_ALPHABET.charAt(letterIndex));
-        }
-        return code.toString();
     }
 }

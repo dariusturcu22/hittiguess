@@ -6,7 +6,7 @@ import lombok.Setter;
 
 import java.time.Instant;
 
-/** Retained import history, including provisional and patient years for user rechecks. */
+/** Retained import history. Recheck runs move here when retention purges them. */
 @Entity
 @Getter
 @Setter

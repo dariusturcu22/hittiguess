@@ -52,7 +52,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class PlaylistImportJobServiceTest {
+class SongImportIntakeJobTest {
 
     private static final Long PLAYLIST_ID = 7L;
     private static final Long SUBMITTING_USER_ID = 11L;
@@ -86,8 +86,8 @@ class PlaylistImportJobServiceTest {
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
-    private PlaylistImportJobService service() {
-        return new PlaylistImportJobService(
+    private SongImportIntake service() {
+        return new SongImportIntake(
                 jobRepository, itemRepository, playlistRepository, songRepository, userRepository,
                 playlistAccessService, youtubeIdLookupService, fastTierImportRunner, playlistExpansionService,
                 playlistImportService, importQuotaService, applicationEventPublisher, new SyncTaskExecutor());
@@ -208,10 +208,10 @@ class PlaylistImportJobServiceTest {
 
         try (MockedStatic<SecurityUtils> security = Mockito.mockStatic(SecurityUtils.class)) {
             security.when(SecurityUtils::getCurrentUser).thenReturn(submittingUser());
-            PlaylistImportJobService importJobService = service();
+            SongImportIntake songImportIntake = service();
             StartPlaylistImportRequest request = new StartPlaylistImportRequest(List.of(KNOWN_VIDEO_ID, NEW_VIDEO_ID), null);
 
-            assertThatThrownBy(() -> importJobService.startImport(PLAYLIST_ID, request))
+            assertThatThrownBy(() -> songImportIntake.startImport(PLAYLIST_ID, request))
                     .isInstanceOf(RateLimitExceededException.class);
         }
 
@@ -229,10 +229,10 @@ class PlaylistImportJobServiceTest {
 
         try (MockedStatic<SecurityUtils> security = Mockito.mockStatic(SecurityUtils.class)) {
             security.when(SecurityUtils::getCurrentUser).thenReturn(submittingUser());
-            PlaylistImportJobService importJobService = service();
+            SongImportIntake songImportIntake = service();
             StartPlaylistImportRequest request = new StartPlaylistImportRequest(List.of(NEW_VIDEO_ID), "playlist-link");
 
-            assertThatThrownBy(() -> importJobService.startImport(PLAYLIST_ID, request))
+            assertThatThrownBy(() -> songImportIntake.startImport(PLAYLIST_ID, request))
                     .isInstanceOf(PlaylistImportException.class);
         }
 
@@ -364,9 +364,9 @@ class PlaylistImportJobServiceTest {
 
         try (MockedStatic<SecurityUtils> security = Mockito.mockStatic(SecurityUtils.class)) {
             security.when(SecurityUtils::getCurrentUser).thenReturn(outsider);
-            PlaylistImportJobService importJobService = service();
+            SongImportIntake songImportIntake = service();
 
-            assertThatThrownBy(() -> importJobService.findActiveImport(PLAYLIST_ID))
+            assertThatThrownBy(() -> songImportIntake.findActiveImport(PLAYLIST_ID))
                     .isInstanceOf(AccessDeniedException.class);
         }
         verifyNoInteractions(jobRepository);

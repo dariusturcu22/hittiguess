@@ -28,9 +28,6 @@ import tools.jackson.databind.ObjectMapper;
 
 import javax.sql.DataSource;
 import java.time.Duration;
-import java.time.ZoneOffset;
-import java.time.LocalDateTime;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -297,22 +294,17 @@ class PipelineCutoverIntegrationTest {
     }
 
     @Test
-    void patientYearIsRecordedWhenTheRunAndSongCommitTogether() {
-        int provisionalYear = DIFFERENT_YEAR;
-        engine.startRun(VIDEO_ID, PipelineLane.USER_IMPORT, PendingImportOrigin.FAST_TIER_RECHECK, null, provisionalYear);
-        // The queue row and the run are matched by time, so both use the application clock.
-        LocalDateTime enqueuedAt = LocalDateTime.ofInstant(Instant.now(), ZoneOffset.UTC);
-        core.update("""
-                INSERT INTO pending_imports (youtube_id, status, origin, enqueued_at, provisional_year)
-                VALUES (?, 'PENDING', 'FAST_TIER_RECHECK', ?, ?)
-                """, VIDEO_ID, enqueuedAt, provisionalYear);
+    void patientYearIsRecordedOnTheRunWhenTheRunAndSongCommitTogether() {
+        engine.startRun(VIDEO_ID, PipelineLane.USER_IMPORT, PendingImportOrigin.FAST_TIER_RECHECK, null, DIFFERENT_YEAR);
         worker.work(PipelineStage.YOUTUBE_METADATA);
         sources();
-        assertThat(core.queryForObject("SELECT patient_year FROM pending_imports", Integer.class)).isEqualTo(YEAR);
-        assertThat(core.queryForObject("SELECT status FROM pending_imports", String.class)).isEqualTo("DONE");
+        assertThat(core.queryForObject("SELECT patient_year FROM pipeline_runs", Integer.class)).isEqualTo(YEAR);
+        assertThat(core.queryForObject("SELECT count(*) FROM pending_imports", Long.class)).isZero();
         var repository = new org.dariusturcu.backend.repository.AdminSongCatalogRepository(core);
-        assertThat(repository.pipelineHistory(VIDEO_ID)).singleElement().satisfies(history ->
-                assertThat(history.getPatientYear()).isEqualTo(YEAR));
+        assertThat(repository.pipelineHistory(VIDEO_ID)).singleElement().satisfies(history -> {
+            assertThat(history.getPatientYear()).isEqualTo(YEAR);
+            assertThat(history.getProvisionalYear()).isEqualTo(DIFFERENT_YEAR);
+        });
     }
 
     @Test

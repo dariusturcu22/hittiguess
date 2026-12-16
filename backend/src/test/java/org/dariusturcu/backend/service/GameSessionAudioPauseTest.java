@@ -118,7 +118,7 @@ class GameSessionAudioPauseTest {
                 groupRepository, songRepository, playlistRepository, groupService, playlistAccessService,
                 playlistExpansionService, difficultySelector, sessionMapper,
                 new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build()),
-                eventPublisher, new GameSongList(new Random(1L)), new PlacementPreviewGate());
+                eventPublisher, new GameSongList(new Random(1L)), new PlacementPreviewGate(), AdmissionGuards.unlimited(gameSessionRepository));
         ReflectionTestUtils.setField(gameSessionService, "self", gameSessionService);
         lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
             queueOwner = invocation.getArgument(0);

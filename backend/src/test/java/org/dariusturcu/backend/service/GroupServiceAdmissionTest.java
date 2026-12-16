@@ -54,7 +54,7 @@ class GroupServiceAdmissionTest {
                 eventPublisher,
                 playlistAccessService,
                 admissionGuard
-        );
+        , new InviteCodeGenerator());
     }
 
     @Test
@@ -101,7 +101,7 @@ class GroupServiceAdmissionTest {
                 eventPublisher,
                 playlistAccessService,
                 drainingGuard
-        );
+        , new InviteCodeGenerator());
 
         for (Runnable start : java.util.List.<Runnable>of(
                 () -> drainingGroupService.beginAudioCheck(TEST_GROUP_ID),

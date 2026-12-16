@@ -1,7 +1,7 @@
 package org.dariusturcu.backend.controller;
 
 import org.dariusturcu.backend.model.song.ExpandPlaylistLinkRequest;
-import org.dariusturcu.backend.service.BulkImportService;
+import org.dariusturcu.backend.service.SongImportIntake;
 import org.dariusturcu.backend.service.PlaylistExpansionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,12 +19,12 @@ import static org.mockito.Mockito.when;
 class BulkImportControllerTest {
 
     @Mock
-    private BulkImportService bulkImportService;
+    private SongImportIntake songImportIntake;
     @Mock
     private PlaylistExpansionService playlistExpansionService;
 
     private BulkImportController controller() {
-        return new BulkImportController(bulkImportService, playlistExpansionService);
+        return new BulkImportController(songImportIntake, playlistExpansionService);
     }
 
     @Test

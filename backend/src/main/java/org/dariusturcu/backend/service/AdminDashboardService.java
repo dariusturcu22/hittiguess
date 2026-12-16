@@ -1,6 +1,5 @@
 package org.dariusturcu.backend.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.dariusturcu.backend.pipeline.AdminPipelineService;
 import org.dariusturcu.backend.model.admin.AdminDashboardDTO;
 import org.dariusturcu.backend.model.admin.DashboardQueueDTO;
@@ -21,12 +20,6 @@ public class AdminDashboardService {
     private final AdminPipelineService pipeline;
 
     public AdminDashboardService(AdminSongCatalogService adminSongCatalogService,
-            AdminSongCatalogRepository catalogRepository, ApiUsageService apiUsageService) {
-        this(adminSongCatalogService, catalogRepository, apiUsageService, null);
-    }
-
-    @Autowired
-    public AdminDashboardService(AdminSongCatalogService adminSongCatalogService,
             AdminSongCatalogRepository catalogRepository, ApiUsageService apiUsageService, AdminPipelineService pipeline) {
         this.adminSongCatalogService = adminSongCatalogService;
         this.catalogRepository = catalogRepository;
@@ -46,6 +39,6 @@ public class AdminDashboardService {
                         catalogCounts.error(),
                         catalogCounts.all()),
                 new DashboardQueueDTO(queueCounts.waiting(), queueCounts.inProgress()),
-                apiUsageService.usage(), pipeline == null ? null : pipeline.queues());
+                apiUsageService.usage(), pipeline.queues());
     }
 }

@@ -163,7 +163,7 @@ class GameSessionServiceTest {
                 groupRepository, songRepository, playlistRepository, groupService, playlistAccessService,
                 playlistExpansionService, difficultySelector, sessionMapper, resultsStore,
                 eventPublisher, new GameSongList(new Random(SHUFFLE_SEED)),
-                placementPreviewGate);
+                placementPreviewGate, AdmissionGuards.unlimited(gameSessionRepository));
         // Wires self-reference directly without Spring proxy for unit testing.
         ReflectionTestUtils.setField(gameSessionService, "self", gameSessionService);
 

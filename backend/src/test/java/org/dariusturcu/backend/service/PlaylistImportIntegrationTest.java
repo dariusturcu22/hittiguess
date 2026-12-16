@@ -35,6 +35,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -42,6 +43,12 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -84,7 +91,7 @@ class PlaylistImportIntegrationTest {
                 PlaylistRepository playlistRepository,
                 PlaylistAccessService playlistAccessService,
                 SongRepository songRepository) {
-            return new PlaylistImportService(playlistRepository, playlistAccessService, songRepository);
+            return new PlaylistImportService(playlistRepository, playlistAccessService);
         }
 
         @Bean
@@ -117,22 +124,7 @@ class PlaylistImportIntegrationTest {
                     playlistAccessService, playlistMembershipRepository, playlistBanRepository,
                     savedPlaylistRepository, playlistRemovalService, Mockito.mock(CatalogSeedingService.class),
                     Mockito.mock(SongMetadataService.class), songCatalogService,
-                    Mockito.mock(ImportQuotaService.class));
-        }
-
-        @Bean
-        UserService userService(
-                UserRepository userRepository,
-                PlaylistRepository playlistRepository,
-                UserMapper userMapper,
-                PlaylistMapper playlistMapper,
-                PlaylistMembershipRepository playlistMembershipRepository,
-                PlaylistBanRepository playlistBanRepository,
-                PlaylistRemovalService playlistRemovalService,
-                SongRepository songRepository,
-                SavedPlaylistRepository savedPlaylistRepository) {
-            return new UserService(userRepository, playlistRepository, userMapper, playlistMapper,
-                    playlistMembershipRepository, playlistBanRepository, playlistRemovalService, songRepository, savedPlaylistRepository, org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
+                    Mockito.mock(ImportQuotaService.class), new InviteCodeGenerator());
         }
     }
 
@@ -153,8 +145,6 @@ class PlaylistImportIntegrationTest {
     @Autowired
     private SongRepository songRepository;
     @Autowired
-    private UserService userService;
-    @Autowired
     private PlaylistMembershipRepository playlistMembershipRepository;
     @Autowired
     private PlaylistImportService playlistImportService;
@@ -164,6 +154,9 @@ class PlaylistImportIntegrationTest {
     private EntityManager entityManager;
 
     private static final String KNOWN_YOUTUBE_ID = "dQw4w9WgXcQ";
+    private static final int RACING_SONG_COUNT = 40;
+    private static final int RACING_IMPORTS = 6;
+    private static final long RACE_WAIT_SECONDS = 30;
 
     @AfterEach
     void tearDown() {
@@ -206,7 +199,10 @@ class PlaylistImportIntegrationTest {
         playlistRepository.save(playlist);
     }
 
+    // Linking writes the join table directly, so the loaded collection is read again.
     private Playlist reload(Long playlistId) {
+        entityManager.flush();
+        entityManager.clear();
         return playlistRepository.findById(playlistId).orElseThrow();
     }
 
@@ -298,7 +294,7 @@ class PlaylistImportIntegrationTest {
         Song song = persistSong(sourceOwner, "Song");
         linkSong(source, song);
 
-        userService.joinPlaylist(targetInviteCode, new JoinPlaylistRequest("Guest", null));
+        playlistService.joinPlaylist(targetInviteCode, new JoinPlaylistRequest("Guest", null));
 
         var membership = playlistMembershipRepository
                 .findByPlaylistIdAndUserId(target.getId(), sourceOwner.getId()).orElseThrow();
@@ -369,5 +365,41 @@ class PlaylistImportIntegrationTest {
         assertThat(result.importedCount()).isZero();
         assertThat(result.skippedCount()).isZero();
         assertThat(reload(target.getId()).getSongs()).isEmpty();
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void concurrentImportsOfOverlappingSongsLinkEachSongOnce() throws Exception {
+        User owner = persistUser("racing-owner");
+        actAs(owner);
+        Playlist source = persistPlaylist(owner, "SRCRACE1");
+        Playlist target = persistPlaylist(owner, "TGTRACE1");
+        List<Long> songIds = IntStream.range(0, RACING_SONG_COUNT)
+                .mapToObj(position -> persistSong(owner, "Racing " + position).getId())
+                .toList();
+        playlistImportService.addResolvedSongIds(source.getId(), songIds);
+        CyclicBarrier allImportsStarted = new CyclicBarrier(RACING_IMPORTS);
+
+        try (ExecutorService imports = Executors.newFixedThreadPool(RACING_IMPORTS)) {
+            List<Future<?>> results = IntStream.range(0, RACING_IMPORTS).<Future<?>>mapToObj(position -> imports.submit(() -> {
+                actAs(owner);
+                try {
+                    allImportsStarted.await(RACE_WAIT_SECONDS, TimeUnit.SECONDS);
+                    if (position % 2 == 0) {
+                        playlistImportService.addResolvedSongIds(target.getId(), songIds.reversed());
+                    } else {
+                        playlistImportService.importFromPlaylist(target.getId(), source.getId());
+                    }
+                } finally {
+                    SecurityContextHolder.clearContext();
+                }
+                return null;
+            })).toList();
+            for (Future<?> result : results) {
+                result.get(RACE_WAIT_SECONDS, TimeUnit.SECONDS);
+            }
+        }
+
+        assertThat(playlistRepository.countSongs(target.getId())).isEqualTo(RACING_SONG_COUNT);
     }
 }

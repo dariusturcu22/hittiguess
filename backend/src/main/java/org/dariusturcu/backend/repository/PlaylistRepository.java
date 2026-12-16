@@ -105,6 +105,27 @@ public interface PlaylistRepository extends JpaRepository<Playlist, Long> {
             """)
     List<Song> findSongsWithArtists(@Param("playlistId") Long playlistId);
 
+    // The conflict clause makes linking idempotent, so concurrent imports need no lock. The fixed
+    // insert order keeps two overlapping imports from deadlocking.
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            INSERT INTO song_playlists (song_id, playlist_id)
+            SELECT song.id, :playlistId FROM songs song WHERE song.id IN (:songIds)
+            ORDER BY song.id
+            ON CONFLICT DO NOTHING
+            """, nativeQuery = true)
+    int linkSongs(@Param("playlistId") Long playlistId, @Param("songIds") Collection<Long> songIds);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            INSERT INTO song_playlists (song_id, playlist_id)
+            SELECT link.song_id, :targetPlaylistId FROM song_playlists link WHERE link.playlist_id = :sourcePlaylistId
+            ORDER BY link.song_id
+            ON CONFLICT DO NOTHING
+            """, nativeQuery = true)
+    int linkSongsOfPlaylist(@Param("sourcePlaylistId") Long sourcePlaylistId,
+                            @Param("targetPlaylistId") Long targetPlaylistId);
+
     @Modifying(flushAutomatically = true)
     @Query(value = "DELETE FROM song_playlists WHERE playlist_id = :playlistId AND song_id = :songId", nativeQuery = true)
     void unlinkSong(@Param("playlistId") Long playlistId, @Param("songId") Long songId);

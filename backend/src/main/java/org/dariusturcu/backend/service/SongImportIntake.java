@@ -2,6 +2,7 @@ package org.dariusturcu.backend.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dariusturcu.backend.model.ai.VideoInfoItem;
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.playlist.PlaylistImportJob;
 import org.dariusturcu.backend.model.playlist.PlaylistImportJobDTO;
@@ -9,8 +10,9 @@ import org.dariusturcu.backend.model.playlist.PlaylistImportJobItem;
 import org.dariusturcu.backend.model.playlist.PlaylistImportJobItemDTO;
 import org.dariusturcu.backend.model.playlist.PlaylistImportJobItemStatus;
 import org.dariusturcu.backend.model.playlist.PlaylistImportJobStatus;
-import org.dariusturcu.backend.model.ai.VideoInfoItem;
 import org.dariusturcu.backend.model.playlist.StartPlaylistImportRequest;
+import org.dariusturcu.backend.model.song.BulkImportRequest;
+import org.dariusturcu.backend.model.song.BulkImportResultDTO;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.model.song.YoutubeIdLookupResult;
 import org.dariusturcu.backend.model.user.User;
@@ -36,19 +38,28 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Runs playlist-scoped background imports off-thread, linking known songs immediately and resolving new ones via fast tier. */
+/**
+ * The one intake for submitted YouTube IDs and playlist links. Known songs are reused, new ones
+ * resolve through the fast tier, and both join a target playlist when one is given. A submission
+ * runs either on the calling thread or as a background playlist import job.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class PlaylistImportJobService {
+public class SongImportIntake {
 
     private final PlaylistImportJobRepository jobRepository;
     private final PlaylistImportJobItemRepository itemRepository;
@@ -65,21 +76,60 @@ public class PlaylistImportJobService {
     @Qualifier("importJobExecutor")
     private final TaskExecutor importJobExecutor;
 
+    private record Submission(List<String> youtubeIds, YoutubeIdLookupResult lookupResult) {
+    }
+
+    /** Resolves on the calling thread and links into the target playlist once every song settled. */
+    public BulkImportResultDTO importImmediately(BulkImportRequest request) {
+        User currentUser = SecurityUtils.getCurrentUser();
+        String submittingUsername = currentUser.getUsername();
+        if (request.targetPlaylistId() != null) {
+            playlistImportService.requireWritableTarget(request.targetPlaylistId());
+        }
+        Submission submission = admit(request.playlistLink(), request.videoIdsOrLinks(), currentUser);
+        YoutubeIdLookupResult lookupResult = submission.lookupResult();
+
+        for (String alreadyKnownId : lookupResult.knownYoutubeIds()) {
+            publishProgress(submittingUsername, request.importJobId(), alreadyKnownId, BulkImportProgressOutcome.ALREADY_KNOWN);
+        }
+
+        Map<String, Long> resolvedSongIds = new ConcurrentHashMap<>();
+        Set<String> unresolvedIds = ConcurrentHashMap.newKeySet();
+        fastTierImportRunner.resolveAll(List.copyOf(lookupResult.unknownYoutubeIds()), currentUser, new FastTierImportRunner.Listener() {
+            @Override
+            public void resolved(String youtubeId, Song song) {
+                resolvedSongIds.put(youtubeId, song.getId());
+                publishProgress(submittingUsername, request.importJobId(), youtubeId, BulkImportProgressOutcome.RESOLVED);
+            }
+
+            @Override
+            public void unresolved(String youtubeId) {
+                unresolvedIds.add(youtubeId);
+                publishProgress(submittingUsername, request.importJobId(), youtubeId, BulkImportProgressOutcome.UNRESOLVED);
+            }
+        });
+
+        if (request.targetPlaylistId() != null) {
+            List<Long> songIdsToLink = new ArrayList<>(
+                    youtubeIdLookupService.resolveCanonicalSongIds(lookupResult.knownYoutubeIds()).values());
+            songIdsToLink.addAll(resolvedSongIds.values());
+            playlistImportService.addResolvedSongIds(request.targetPlaylistId(), songIdsToLink);
+        }
+
+        return new BulkImportResultDTO(lookupResult.knownYoutubeIds(),
+                orderedAsSubmitted(resolvedSongIds.keySet(), lookupResult),
+                orderedAsSubmitted(unresolvedIds, lookupResult));
+    }
+
+    /** Stores a playlist import job and runs it off the calling thread. */
     @Transactional
     public String startImport(Long playlistId, StartPlaylistImportRequest request) {
         User currentUser = SecurityUtils.getCurrentUser();
-        Playlist playlist = playlistRepository.findById(playlistId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found"));
+        Playlist playlist = findPlaylist(playlistId);
         playlistAccessService.requireWrite(playlist, currentUser);
 
-        List<String> parsedYoutubeIds = YoutubeLinkParser.parseAllVideoIds(
-                request.videoIdsOrLinks() == null ? List.of() : request.videoIdsOrLinks());
-        importQuotaService.requireWithinImportSize(parsedYoutubeIds.size());
-        List<String> mergedYoutubeIds = playlistExpansionService.expandAndMerge(request.playlistLink(), parsedYoutubeIds);
-        importQuotaService.requireWithinImportSize(mergedYoutubeIds.size());
-        YoutubeIdLookupResult lookupResult = youtubeIdLookupService.partitionKnownAndUnknown(mergedYoutubeIds);
-        importQuotaService.reserveNewSongResolutions(currentUser.getId(), lookupResult.unknownYoutubeIds().size());
-        Map<String, VideoInfoItem> videoInfoByYoutubeId = playlistExpansionService.fetchVideoInfo(mergedYoutubeIds);
+        Submission submission = admit(request.playlistLink(), request.videoIdsOrLinks(), currentUser);
+        Map<String, VideoInfoItem> videoInfoByYoutubeId = playlistExpansionService.fetchVideoInfo(submission.youtubeIds());
 
         PlaylistImportJob job = new PlaylistImportJob();
         String jobId = UUID.randomUUID().toString();
@@ -90,7 +140,7 @@ public class PlaylistImportJobService {
         job.setCreatedAt(Instant.now());
         jobRepository.save(job);
 
-        for (String youtubeId : mergedYoutubeIds) {
+        for (String youtubeId : submission.youtubeIds()) {
             PlaylistImportJobItem item = new PlaylistImportJobItem();
             item.setJob(job);
             item.setYoutubeId(youtubeId);
@@ -112,9 +162,7 @@ public class PlaylistImportJobService {
     // Check read access before querying jobs so unauthorized callers see a consistent refusal.
     @Transactional(readOnly = true)
     public Optional<PlaylistImportJobDTO> findActiveImport(Long playlistId) {
-        Playlist playlist = playlistRepository.findById(playlistId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found"));
-        playlistAccessService.requireRead(playlist, SecurityUtils.getCurrentUser());
+        playlistAccessService.requireRead(findPlaylist(playlistId), SecurityUtils.getCurrentUser());
         List<PlaylistImportJob> runningJobs =
                 jobRepository.findByPlaylistIdAndStatusOrderByCreatedAtDesc(playlistId, PlaylistImportJobStatus.RUNNING);
         return runningJobs.stream().findFirst().map(this::toDTO);
@@ -129,6 +177,17 @@ public class PlaylistImportJobService {
         return toDTO(job);
     }
 
+    private Submission admit(String playlistLink, List<String> videoIdsOrLinks, User submitter) {
+        List<String> parsedYoutubeIds = YoutubeLinkParser.parseAllVideoIds(
+                videoIdsOrLinks == null ? List.of() : videoIdsOrLinks);
+        importQuotaService.requireWithinImportSize(parsedYoutubeIds.size());
+        List<String> mergedYoutubeIds = playlistExpansionService.expandAndMerge(playlistLink, parsedYoutubeIds);
+        importQuotaService.requireWithinImportSize(mergedYoutubeIds.size());
+        YoutubeIdLookupResult lookupResult = youtubeIdLookupService.partitionKnownAndUnknown(mergedYoutubeIds);
+        importQuotaService.reserveNewSongResolutions(submitter.getId(), lookupResult.unknownYoutubeIds().size());
+        return new Submission(mergedYoutubeIds, lookupResult);
+    }
+
     void runImport(String jobId, Long playlistId, Long submittingUserId, String submittingUsername) {
         User submittingUser = userRepository.findById(submittingUserId).orElse(null);
         if (submittingUser == null) {
@@ -139,10 +198,9 @@ public class PlaylistImportJobService {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
         try {
-            List<PlaylistImportJobItem> items = itemRepository.findByJobIdOrderByIdAsc(jobId);
-            Map<String, Long> itemIdsByYoutubeId = items.stream()
+            Map<String, Long> itemIdsByYoutubeId = itemRepository.findByJobIdOrderByIdAsc(jobId).stream()
                     .collect(Collectors.toMap(PlaylistImportJobItem::getYoutubeId, PlaylistImportJobItem::getId,
-                            (firstItemId, repeatedItemId) -> firstItemId));
+                            (firstItemId, repeatedItemId) -> firstItemId, LinkedHashMap::new));
 
             YoutubeIdLookupResult lookupResult = youtubeIdLookupService.partitionKnownAndUnknown(itemIdsByYoutubeId.keySet());
             Map<String, Long> knownSongIds = youtubeIdLookupService.resolveCanonicalSongIds(lookupResult.knownYoutubeIds());
@@ -155,7 +213,6 @@ public class PlaylistImportJobService {
             List<String> newYoutubeIds = itemIdsByYoutubeId.keySet().stream()
                     .filter(youtubeId -> !knownSongIds.containsKey(youtubeId))
                     .toList();
-            Object playlistLinkLock = new Object();
             fastTierImportRunner.resolveAll(newYoutubeIds, submittingUser, new FastTierImportRunner.Listener() {
                 @Override
                 public void identifying(String youtubeId) {
@@ -167,12 +224,9 @@ public class PlaylistImportJobService {
                     updateItem(itemIdsByYoutubeId.get(youtubeId), PlaylistImportJobItemStatus.DATING, null);
                 }
 
-                // Serialize playlist linking so concurrent fast-tier completions do not overwrite each other.
                 @Override
                 public void resolved(String youtubeId, Song song) {
-                    synchronized (playlistLinkLock) {
-                        playlistImportService.addResolvedSongIds(playlistId, List.of(song.getId()));
-                    }
+                    playlistImportService.addResolvedSongIds(playlistId, List.of(song.getId()));
                     updateItem(itemIdsByYoutubeId.get(youtubeId), PlaylistImportJobItemStatus.RESOLVED, song.getId());
                     publishProgress(submittingUsername, jobId, youtubeId, BulkImportProgressOutcome.RESOLVED);
                 }
@@ -192,6 +246,11 @@ public class PlaylistImportJobService {
         }
     }
 
+    private Playlist findPlaylist(Long playlistId) {
+        return playlistRepository.findById(playlistId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found"));
+    }
+
     // Re-read the item row per worker update to avoid stale state across threads.
     private void updateItem(Long itemId, PlaylistImportJobItemStatus status, Long songId) {
         itemRepository.findById(itemId).ifPresent(item -> {
@@ -203,8 +262,7 @@ public class PlaylistImportJobService {
         });
     }
 
-    @Transactional
-    void finishJob(String jobId, PlaylistImportJobStatus status) {
+    private void finishJob(String jobId, PlaylistImportJobStatus status) {
         jobRepository.findById(jobId).ifPresent(job -> {
             job.setStatus(status);
             job.setCompletedAt(Instant.now());
@@ -243,6 +301,12 @@ public class PlaylistImportJobService {
                 job.getCreatedAt(),
                 job.getCompletedAt(),
                 items);
+    }
+
+    private Set<String> orderedAsSubmitted(Set<String> youtubeIds, YoutubeIdLookupResult lookupResult) {
+        Set<String> ordered = new LinkedHashSet<>();
+        lookupResult.unknownYoutubeIds().stream().filter(youtubeIds::contains).forEach(ordered::add);
+        return ordered;
     }
 
     private void publishProgress(String username, String importJobId, String youtubeId, BulkImportProgressOutcome outcome) {

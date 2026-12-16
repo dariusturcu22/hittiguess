@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.websocket;
 
+import org.dariusturcu.backend.service.AdmissionGuards;
+import org.dariusturcu.backend.service.InviteCodeGenerator;
 import org.dariusturcu.backend.model.group.ChatMessageDTO;
 import org.dariusturcu.backend.model.group.CreateGroupRequest;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
@@ -94,17 +96,22 @@ class GroupChatIntegrationTest {
     @Import({
             JwtUtil.class,
             CustomUserDetailsService.class,
-            GroupPresenceRegistry.class,
+            PresenceRegistry.class,
             StompAuthenticationChannelInterceptor.class,
             StompSubscriptionAuthorizationInterceptor.class,
             JwtCookieHandshakeInterceptor.class,
             UserSocketCloser.class,
             WebSocketConfig.class,
-            GroupSessionEventListener.class,
+            PresenceEventListener.class,
             GroupBroadcastListener.class,
             AbuseVisibilityEvents.class
     })
     static class ChatTestConfig {
+        @Bean
+        org.dariusturcu.backend.service.GameSessionService gameSessionService() {
+            return org.mockito.Mockito.mock(org.dariusturcu.backend.service.GameSessionService.class);
+        }
+
         @Bean
         SongMapper songMapper() {
             return new SongMapper();
@@ -129,7 +136,7 @@ class GroupChatIntegrationTest {
         GroupService groupService(GroupRepository groupRepository, MemberRepository memberRepository, GameSessionRepository gameSessionRepository,
                                    PlaylistRepository playlistRepository, GroupMapper groupMapper,
                                    ApplicationEventPublisher eventPublisher, PlaylistAccessService playlistAccessService) {
-            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService);
+            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator());
         }
 
         @Bean

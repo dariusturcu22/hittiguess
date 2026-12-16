@@ -77,7 +77,7 @@ class GroupServiceAudioCheckTest {
     @BeforeEach
     void setUp() {
         groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
-                new GroupMapper(new PlaylistMapper(null, null)), eventPublisher, playlistAccessService);
+                new GroupMapper(new PlaylistMapper(null, null)), eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator());
         adminUser = user(ADMIN_USER_ID);
         otherUser = user(OTHER_USER_ID);
         group = new Group();

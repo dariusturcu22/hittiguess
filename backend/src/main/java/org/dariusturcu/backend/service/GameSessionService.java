@@ -124,7 +124,6 @@ public class GameSessionService {
     private final PlacementPreviewGate placementPreviewGate;
     private final GameSessionAdmissionGuard admissionGuard;
 
-    @Autowired
     public GameSessionService(
             GameSessionRepository gameSessionRepository,
             PlayerRepository playerRepository,
@@ -164,30 +163,6 @@ public class GameSessionService {
         this.admissionGuard = admissionGuard;
     }
 
-    public GameSessionService(
-            GameSessionRepository gameSessionRepository,
-            PlayerRepository playerRepository,
-            RoundRepository roundRepository,
-            GuessRepository guessRepository,
-            BetRepository betRepository,
-            GroupRepository groupRepository,
-            SongRepository songRepository,
-            PlaylistRepository playlistRepository,
-            GroupService groupService,
-            PlaylistAccessService playlistAccessService,
-            PlaylistExpansionService playlistExpansionService,
-            DifficultyTunedSongSelector difficultySelector,
-            SessionMapper sessionMapper,
-            SessionResultsStore resultsStore,
-            ApplicationEventPublisher eventPublisher,
-            GameSongList gameSongList,
-            PlacementPreviewGate placementPreviewGate) {
-        this(gameSessionRepository, playerRepository, roundRepository, guessRepository, betRepository,
-                groupRepository, songRepository, playlistRepository, groupService, playlistAccessService,
-                playlistExpansionService, difficultySelector, sessionMapper, resultsStore,
-                eventPublisher, gameSongList, placementPreviewGate,
-                new GameSessionAdmissionGuard(gameSessionRepository, 50, false));
-    }
     private final RateLimiterRegistry placementPreviewRateLimiter =
             new RateLimiterRegistry(MAXIMUM_PLACEMENT_PREVIEWS_PER_SECOND, PLACEMENT_PREVIEW_WINDOW);
 

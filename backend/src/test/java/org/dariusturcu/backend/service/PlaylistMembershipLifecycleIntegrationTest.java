@@ -10,7 +10,6 @@ import org.dariusturcu.backend.model.song.CreateSongRequest;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
-import org.dariusturcu.backend.repository.PendingImportRepository;
 import org.dariusturcu.backend.repository.PlaylistBanRepository;
 import org.dariusturcu.backend.repository.PlaylistMembershipRepository;
 import org.dariusturcu.backend.repository.PlaylistRepository;
@@ -76,8 +75,8 @@ class PlaylistMembershipLifecycleIntegrationTest {
         }
 
         @Bean
-        CatalogSeedingService catalogSeedingService(PendingImportRepository pendingImportRepository) {
-            return new CatalogSeedingService(pendingImportRepository, null, null, null, org.mockito.Mockito.mock(org.dariusturcu.backend.pipeline.PipelineJobService.class));
+        CatalogSeedingService catalogSeedingService() {
+            return new CatalogSeedingService(null, null, null, org.mockito.Mockito.mock(org.dariusturcu.backend.pipeline.PipelineJobService.class));
         }
 
         @Bean
@@ -110,22 +109,7 @@ class PlaylistMembershipLifecycleIntegrationTest {
             return new PlaylistService(playlistRepository, songRepository, playlistMapper, songMapper,
                     playlistAccessService, playlistMembershipRepository, playlistBanRepository, savedPlaylistRepository,
                     playlistRemovalService, catalogSeedingService, null, songCatalogService,
-                    ImportQuotaServiceTestDoubles.allowingEveryLookup());
-        }
-
-        @Bean
-        UserService userService(
-                UserRepository userRepository,
-                PlaylistRepository playlistRepository,
-                UserMapper userMapper,
-                PlaylistMapper playlistMapper,
-                PlaylistMembershipRepository playlistMembershipRepository,
-                PlaylistBanRepository playlistBanRepository,
-                PlaylistRemovalService playlistRemovalService,
-                SongRepository songRepository,
-                SavedPlaylistRepository savedPlaylistRepository) {
-            return new UserService(userRepository, playlistRepository, userMapper, playlistMapper,
-                    playlistMembershipRepository, playlistBanRepository, playlistRemovalService, songRepository, savedPlaylistRepository, org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
+                    ImportQuotaServiceTestDoubles.allowingEveryLookup(), new InviteCodeGenerator());
         }
     }
 
@@ -147,8 +131,6 @@ class PlaylistMembershipLifecycleIntegrationTest {
     private PlaylistMembershipRepository playlistMembershipRepository;
     @Autowired
     private PlaylistBanRepository playlistBanRepository;
-    @Autowired
-    private UserService userService;
     @Autowired
     private PlaylistService playlistService;
 
@@ -188,12 +170,12 @@ class PlaylistMembershipLifecycleIntegrationTest {
         User secondMember = persistUser("second-member-" + UUID.randomUUID());
 
         actAs(owner);
-        PlaylistDetailDTO createdPlaylist = userService.createPlaylist();
+        PlaylistDetailDTO createdPlaylist = playlistService.createPlaylist();
         Long playlistId = createdPlaylist.id();
         String inviteCode = playlistRepository.findById(playlistId).orElseThrow().getInviteCode();
 
         actAs(firstMember);
-        userService.joinPlaylist(inviteCode, new JoinPlaylistRequest("First Nickname", "first-avatar.png"));
+        playlistService.joinPlaylist(inviteCode, new JoinPlaylistRequest("First Nickname", "first-avatar.png"));
 
         assertThat(playlistMembershipRepository.findByPlaylistIdAndUserId(playlistId, firstMember.getId()))
                 .hasValueSatisfying(membership -> {
@@ -215,11 +197,11 @@ class PlaylistMembershipLifecycleIntegrationTest {
         assertThat(playlistBanRepository.existsByPlaylistIdAndUserId(playlistId, firstMember.getId())).isFalse();
 
         actAs(firstMember);
-        userService.joinPlaylist(inviteCode, null);
+        playlistService.joinPlaylist(inviteCode, null);
         assertThat(playlistMembershipRepository.existsByPlaylistIdAndUserId(playlistId, firstMember.getId())).isTrue();
 
         actAs(secondMember);
-        userService.joinPlaylist(inviteCode, null);
+        playlistService.joinPlaylist(inviteCode, null);
 
         actAs(owner);
         playlistService.banMember(playlistId, secondMember.getId());
@@ -227,7 +209,7 @@ class PlaylistMembershipLifecycleIntegrationTest {
         assertThat(playlistBanRepository.existsByPlaylistIdAndUserId(playlistId, secondMember.getId())).isTrue();
 
         actAs(secondMember);
-        assertThatThrownBy(() -> userService.joinPlaylist(inviteCode, null))
+        assertThatThrownBy(() -> playlistService.joinPlaylist(inviteCode, null))
                 .isInstanceOf(AccessDeniedException.class);
     }
 }

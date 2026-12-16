@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.session;
 
+import org.dariusturcu.backend.service.AdmissionGuards;
+import org.dariusturcu.backend.service.InviteCodeGenerator;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.model.group.CreateGroupRequest;
 import org.dariusturcu.backend.model.group.DjMode;
@@ -132,7 +134,7 @@ class GameSessionLinkOutIntegrationTest {
         GroupService groupService(GroupRepository groupRepository, MemberRepository memberRepository, GameSessionRepository gameSessionRepository,
                                    PlaylistRepository playlistRepository, GroupMapper groupMapper,
                                    ApplicationEventPublisher eventPublisher, PlaylistAccessService playlistAccessService) {
-            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService);
+            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator());
         }
 
         @Bean
@@ -160,7 +162,7 @@ class GameSessionLinkOutIntegrationTest {
             return new GameSessionService(gameSessionRepository, playerRepository, roundRepository, guessRepository,
                     betRepository, groupRepository, songRepository, playlistRepository, groupService,
                     playlistAccessService, playlistExpansionService, difficultySelector, sessionMapper,
-                    resultsStore, eventPublisher, new GameSongList(), placementPreviewGate);
+                    resultsStore, eventPublisher, new GameSongList(), placementPreviewGate, AdmissionGuards.unlimited(gameSessionRepository));
         }
 
         @Bean
