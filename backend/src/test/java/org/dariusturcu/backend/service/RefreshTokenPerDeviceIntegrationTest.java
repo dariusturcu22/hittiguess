@@ -260,6 +260,35 @@ class RefreshTokenPerDeviceIntegrationTest {
         assertThat(refreshTokenRepository.findByUserOrderByCreatedAtAscIdAsc(user)).hasSize(1);
     }
 
+    @Test
+    void concurrentLoginsAtTheCapDoNotFailWithOptimisticLocking() throws Exception {
+        User user = persistUser();
+        for (int device = 0; device < MAX_REFRESH_TOKENS_PER_USER; device++) {
+            authService.createAndSaveRefreshToken(user, false);
+        }
+
+        CountDownLatch startSignal = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(CONCURRENT_REFRESH_COUNT);
+        try {
+            List<Future<String>> createdTokens = new ArrayList<>();
+            for (int attempt = 0; attempt < CONCURRENT_REFRESH_COUNT; attempt++) {
+                Callable<String> loginCall = () -> {
+                    startSignal.await();
+                    return authService.createAndSaveRefreshToken(user, false);
+                };
+                createdTokens.add(executor.submit(loginCall));
+            }
+            startSignal.countDown();
+
+            for (Future<String> createdToken : createdTokens) {
+                String rawToken = createdToken.get(CONCURRENT_REFRESH_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                assertThat(rawToken).isNotBlank();
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
     private RefreshToken findStoredToken(String rawToken) {
         return refreshTokenRepository.findByToken(TokenHasher.hash(rawToken)).orElseThrow();
     }
