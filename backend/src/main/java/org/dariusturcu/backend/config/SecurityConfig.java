@@ -30,6 +30,8 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.header.HeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -98,6 +100,10 @@ public class SecurityConfig {
 
     private static final long CORS_MAX_AGE_SECONDS = 3600L;
     private static final String PRODUCTION_CSRF_SAME_SITE = "Lax";
+    private static final String API_CONTENT_SECURITY_POLICY =
+            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+    private static final String API_PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=()";
+    private static final List<String> API_DOCUMENTATION_PATH_PREFIXES = List.of("/swagger-ui", "/v3/api-docs");
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RateLimitingFilter rateLimitingFilter;
@@ -188,6 +194,12 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
+                .headers(headers -> headers
+                        .addHeaderWriter(apiContentSecurityPolicyHeaderWriter())
+                        .referrerPolicy(referrer -> referrer.policy(
+                                ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                        .permissionsPolicy(permissions -> permissions.policy(API_PERMISSIONS_POLICY))
+                )
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
                         .accessDeniedHandler(accessDeniedHandler())
@@ -206,6 +218,17 @@ public class SecurityConfig {
                         .failureHandler(oAuth2AuthenticationFailureHandler)
                 )
                 .build();
+    }
+
+    private static HeaderWriter apiContentSecurityPolicyHeaderWriter() {
+        return (request, response) -> {
+            // Springdoc is enabled only outside production and serves its own assets.
+            boolean isApiDocumentation = API_DOCUMENTATION_PATH_PREFIXES.stream()
+                    .anyMatch(prefix -> request.getRequestURI().startsWith(prefix));
+            if (!isApiDocumentation) {
+                response.setHeader("Content-Security-Policy", API_CONTENT_SECURITY_POLICY);
+            }
+        };
     }
 
     @Bean
