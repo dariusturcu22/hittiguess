@@ -297,4 +297,12 @@ describe("GroupChatOverlay", () => {
     expect(oldestRenderedMessage).toContain(OLDEST_MESSAGE_TEXT);
     expect(newestRenderedMessage).toContain(NEWEST_MESSAGE_TEXT);
   });
+
+  it("opens towards the left of a button at the right edge of the screen", () => {
+    render(<GroupChatOverlay floating floatingAlign="right" groupId={GROUP_IDENTIFIER} connectionState="connected" sendChat={() => true} onClose={() => {}} />);
+
+    const panel = screen.getByRole("complementary");
+    expect(panel?.className).toContain("right-0");
+    expect(panel?.className).not.toContain("left-0");
+  });
 });
