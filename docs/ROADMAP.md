@@ -13,7 +13,7 @@ The next milestone is the public launch, when the owner announces `hittiguess` p
 ## Order
 
 1. Audit fixes: serious bugs, security, uptime, and cost.
-2. UI rebuild (story 58): shared design system first, then the screens on desktop and phone.
+2. Game screen rebuild (story 58): shared game card, gameplay, betting and reveal, lobby, then results.
 3. Semi-remote play mode (story 59).
 4. Catalog accuracy (story 55): production recheck and acceptance of proposed years, merging the known duplicate songs, and uniqueness constraints.
 5. Production operations (stories 7, 8): cost alerts and shutdown, Neon backups and restore, and the owner's two-window and TURN checks.

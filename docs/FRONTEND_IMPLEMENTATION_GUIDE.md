@@ -22,7 +22,7 @@ An open `AlertDialog` hides the toaster from assistive technology and blocks its
 
 ## Story 58 game screen mockups
 
-These dark theme mockups cover the lobby, gameplay and results. The owner approved the desktop lobby and gameplay design on 2026-12-17 (`DECISIONS.md`). The other screens in this table follow that design and are not yet reviewed. The approved screens replace the older files for the same screens. The older mockups stay authoritative for the rest until the owner approves them. Light theme versions follow in one pass after the dark theme is settled. All files are in `docs/design/source`. Every other screen keeps its current design.
+These dark theme mockups cover the lobby, gameplay and results. The owner approved the game screen mockups on 2026-12-17 (`DECISIONS.md`). The approved screens replace the older files for the same screens. The older mockups stay authoritative for the screens and states that have no file here. Light theme versions follow in one pass after the dark theme is settled. All files are in `docs/design/source`. Every other screen keeps its current design.
 
 | Screen | Phone (390x844) | Tablet (768x1024) | Desktop (1440x900) |
 | --- | --- | --- | --- |

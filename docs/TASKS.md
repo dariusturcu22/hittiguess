@@ -4,7 +4,7 @@ Only unfinished work belongs here. [PROJECT_STATE.md](PROJECT_STATE.md) defines 
 
 ## How to pick the next task
 
-Read sections top to bottom. Pick the first unticked `- [ ]` item that is not skipped. Skip items starting with `Owner:` (they need a decision, account, or manual step from the owner), sections headed `In progress` (another session owns that branch), and items whose `Depends on:` line names unticked work. Tick the item in the same pull request as the work. Sections run in dependency order: audit fixes, UI rebuild, semi-remote mode, catalog accuracy, gameplay checks, production operations, and the Release sections that gate the public launch. Native apps follow launch.
+Read sections top to bottom. Pick the first unticked `- [ ]` item that is not skipped. Skip items starting with `Owner:` (they need a decision, account, or manual step from the owner), sections headed `In progress` (another session owns that branch), and items whose `Depends on:` line names unticked work. Tick the item in the same pull request as the work. Sections run in dependency order: audit fixes, game screen rebuild, semi-remote mode, catalog accuracy, gameplay checks, production operations, and the Release sections that gate the public launch. Native apps follow launch.
 
 Sub-bullets (`Where`, `Done when`, `Depends on`, `Tests`) belong to their task and are not separate tasks. Every task must be doable by one agent alone from its text; fix unclear task text first.
 
@@ -183,9 +183,9 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
   - Where: core `analytics/AnalyticsDataSourceConfig`.
   - Tests: an integration test that starts with that database unreachable.
 
-## Story 58: UI rebuild
+## Story 58: Game screen rebuild
 
-Keep the logo, colors, fonts and flat offset shadow. Rebuild the layout, the shared components and the small screens. Playing in the remote mode stays desktop only; everything else works on phones (`DECISIONS.md`, 2026-12-14). The phone game controller is story 59. Screen details are in the local `.handoff/audit/ui.md`. Split the large page files as each screen is rebuilt (A-M11).
+Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Playlists, Explore, History, Settings, admin and the public pages keep their design (`DECISIONS.md`, 2026-12-17). The one change outside the game screens is square four-tile playlist covers. The approved mockups are the `Rebuild*Dark` files in `docs/design/source`, listed in `FRONTEND_IMPLEMENTATION_GUIDE.md` under "Story 58 game screen mockups". Dark theme comes first and the light theme must keep working. Reduced motion stops or replaces every new animation. The logo, colors, fonts and flat offset shadow stay. Remote mode play stays desktop only. The phone controller is story 59. Screen details from the audit are in the local `.handoff/audit/ui.md`. Split the large page files as each screen is rebuilt (A-M11). Each batch is one pull request, cut from the previous batch.
 
 - [x] Add a screenshot check for every route at 390, 768 and 1440 px in both themes that fails on horizontal overflow
   - Where: `frontend/e2e`.
@@ -193,50 +193,68 @@ Keep the logo, colors, fonts and flat offset shadow. Rebuild the layout, the sha
 - [x] Draw mockups for the lobby on phone, tablet and desktop, a turn on tablet and desktop, the card drag, players panel, betting and reveal on desktop, and results on phone and desktop
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
-- [ ] Owner: approve the mockups and the darker light theme shades that reach AA contrast
+- [x] Owner: approve the game screen mockups
   - Depends on: the mockup task.
-- [ ] Define design tokens. Set six type sizes (`12px` minimum for UI text, `16px` mobile input floor, `16px` body copy in `rem`), unitless `line-height` scale (`1.15-1.2` display headings, `1.4+` wrapping text), descending heading sizes (`h1` > `h2` > `h3`), `em` letter spacing, `60ch-75ch` prose measure, `tabular-nums` on timers, counters, and tables, and true `--font-mono`. Resolve `kanit` font usage (drop unused or wire intentionally) and avoid synthetic bold or italic on Bungee and Space Grotesk. Set 4 px spacing steps, three radii, two shadows, three breakpoints, AA contrast in both themes (including placeholders, footer text, and light-theme buttons), and `--ease-out` / `--ease-drawer` motion tokens
-  - Where: `frontend/app/globals.css`, `frontend/app/layout.tsx`, `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
-  - Depends on: the Owner approval above.
-  - Tests: a contrast test for every text and background token pair, plus CSS token checks.
-- [ ] Build one shared set of components: Button (wrapping when width-constrained, no `whitespace-nowrap` overflow), Input with visible `:focus-visible` ring and forced-colors `outline-transparent` fallback, Card (`minmax(0, 1fr)` header), Tabs, Dialog/Sheet/Popover/Menu (`inert`, focus trap/return, Escape, trigger `transform-origin`), PageHeader, PageContainer, EmptyState, ListRow, and shared `api-error.ts` and `download.ts`. Keep targets at least 24 px (`44 px` for touch), give icon-only controls `aria-label`, provide full-text fallbacks on truncated values, keep animations GPU-only and under `300 ms` (no `transition-all`, no `width`/`height`/`left`/`top` transitions, honor `prefers-reduced-motion` including `tw-animate-css`), and use logical CSS properties for spacing
-  - Where: `frontend/components/ui` (replacing legacy `components/shadcn/*` wrappers), `frontend/lib/`.
-  - Depends on: the design tokens task.
-  - Tests: Vitest per component for variants, focus, accessible names, Escape, and reduced motion.
-- [ ] Rebuild the app shell (F2). Add `<main id="main">` and a Skip to content link. Wrap primary nav in `<nav aria-label="Primary">` with `aria-current="page"`, export per-route `<title>` metadata (`title.absolute` on `/`), set `viewportFit: "cover"` and `scroll-padding-block-start`, and keep visible scroll cues on inner scroll boxes instead of global `scrollbar-width: none`. Replace `100vw` widgets, remove infinite `LogoBars` animation from persistent chrome, add a "How to play" help entry, and give phones a bottom bar instead of both side rails and voice in a sheet (`h-dvh`, one labeled icon set, slim away bar)
-  - Where: `frontend/app/(app)/layout.tsx`, `app/layout.tsx`, `app/globals.css`, `components/app-sidebar.tsx`, `app-voice-sidebar.tsx`, `active-session-widget.tsx`, `components/logo.tsx`, `components/nav-user.tsx`.
-  - Depends on: the shared components task.
-  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild playlists, Explore, playlist detail, edit, add song, and song detail on one library layout with one scroll per page. Fix `min-h-full` centering so tall song forms never top-clip. Make Explore and Edit grids responsive, put `Save` before `Cancel` in DOM and visual order on Edit, move secondary header actions past 3 into a menu, bind labels and `aria-label`s on search/color/switch/member-grant controls, and add `role="progressbar"` on import
-  - Where: `frontend/app/(app)/playlists`, `explore`.
-  - Depends on: the shared components and app shell tasks.
-  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild history and settings. Split `settings/page.tsx` into four section cards, add `<caption>`, `text-end`, and `tabular-nums` on history columns, cap settings prose at `60ch`, and set `autocomplete`, `inputmode`, `noValidate`, and `aria-invalid` on profile and 2FA forms
-  - Where: `frontend/app/(app)/history`, `settings`.
-  - Done when: the email change and settings forms have tests.
-  - Depends on: the shared components and app shell tasks.
-  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild the lobby and audio check without the scaled `GameStage`. Extract `LobbyModel`, replace the 5 popup booleans with one `LobbyPanel` state, remove the duplicate `useGetGroup` fetch, stop `.lobby-float` motion on interactive cards, keep visible button text inside `aria-label` (WCAG 2.5.3), center the player grid, show one menu per player and a waiting line for guests, and add an unread chat mark with `role="log"`
-  - Where: `frontend/app/(app)/groups`, `components/audio-check`, `components/group-chat-overlay.tsx`.
-  - Done when: every control is usable on a phone, which the semi-remote mode needs.
-  - Depends on: the shared components and app shell tasks.
-  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild the game screen for desktop and tablet with fixed places for card, timeline, action, and guesses, plus one large status and timer area. Extract headless `SessionBoardModel`, `useWindowPointerDrag`, and role stages. Add single-pointer clickable gap targets for placement and keyboard + button support for betting (WCAG 2.1.1, 2.5.7). Keep a persistent `role="status"` live region and move `RoundIntro` tick outside it. Remove infinite `.gameplay-wobble`, drive drag, countdown ring, and sub-300ms 3D reveal on the GPU without per-frame React state, use `font-sans tabular-nums` clocks and `FitText` `>= 12px`, animate countdowns smoothly while stopped during pause (F13), end round intro at deadline (F14), and make the pause overlay opaque with an `inert` background
-  - Where: `frontend/app/(app)/sessions/[sessionId]`, `components/gameplay`, `components/audio-check/audio-pause-overlay.tsx`.
-  - Depends on: the shared components and app shell tasks.
-  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild the results screen with `FINAL RANKING` first in DOM, `shrink-0` on avatars, `tabular-nums` on scores, one clear winner, and a message when nobody guessed
+
+### Batch 1: shared game card
+
+- [ ] Build one shared game card for the game screens. The card is a flat colored square with a 22px radius, a 5px border in the page color and a hard offset shadow. The year is Bungee at 25% of the side and stays at the exact center. The uppercase bold artist and the medium title are 7.8% of the side, each in a fixed box above or below the year (88% wide, 29% high). The text shrinks until all of it fits, for very long titles and six artists, with no clipping and no ellipsis. The locked card uses the same frame. The playlist song card (`components/game-card.tsx`) does not change
+  - Where: `frontend/components/gameplay/song-card.tsx`, `fit-text.tsx`, the timeline, the reveal and the DJ view.
+  - Tests: Vitest for the card sizes and frame, the full text of six artists and a title of more than 80 characters, shrinking below the default size, word breaking as the last resort, and empty text. A browser check of long text on the timeline.
+
+### Batch 2: gameplay screen
+
+- [ ] Rebuild the timeline as the largest element: one row, oldest to newest, centered in both directions, with no heading. Cards are 260px on a 1440x900 desktop and up to 340px on larger screens, 168px on tablets, with 12px and 10px gaps. A fade to the page color always covers both sides (110px desktop, 72px tablet). A row that does not fit scrolls with round arrows on the fades, level with the middle of the row. It starts in its middle, and a swipe, the wheel or a card dragged near an edge scrolls it
+  - Where: `frontend/components/gameplay/gameplay-timeline.tsx`, `frontend/lib/gameplay-layout.ts`, `gameplay-drag.ts`.
+  - Depends on: the shared game card task.
+  - Tests: Vitest for card sizes by width, the start position, the arrows and edge scrolling, and the screenshot check at 768 and 1440 with 4 and 11 cards.
+- [ ] Rebuild placement. The hidden card waits small above the timeline (112px desktop, 104px tablet) and grows while dragged. Neighbors part and sway, and a thin peach line marks the landing gap. A drop only places the card, which sits 14px higher with a peach border, a small tilt and a wobble. The player can drag it again, move it with the arrow keys, or return it with Escape or a release away from the timeline. Only Lock in locks. Enter on the card moves focus to Lock in. A locked card lies flat. A single click on a gap also places the card (WCAG 2.5.7). Extract `SessionBoardModel`, `useWindowPointerDrag` and role stages. Drive the drag on the GPU with no React state per frame
+  - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/components/gameplay`.
+  - Depends on: the timeline task.
+  - Tests: Vitest for drop, redrag, keyboard, Escape, click placement, Lock in, the spectator preview and reduced motion.
+- [ ] Rebuild the controls around the timeline. Artist and title fields are centered under it with peach send arrows, and Lock in is under the fields with its space reserved. "Round N" is in the top left, a turn tag with the timer is centered at the top, and sound volume and a red leave button are 48px in the top right. Players are stacked avatars in the bottom left that open a panel with cards, artists, songs and tokens per player and marks for the turn, the DJ and the admin. Chat with an unread count and tokens are in the bottom right. Feedback is a small toast. On tablets the navigation rail collapses to a menu button, the voice rail stays, and targets are at least 44px. Keep a persistent `role="status"` region, move the `RoundIntro` tick outside it, use `tabular-nums` clocks, stop countdowns during a pause (F13), end the round intro at its deadline (F14) and make the pause overlay opaque with an `inert` background. The DJ view, round intro, audio check and pause have no mockup and keep their content
+  - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/app/(app)/layout.tsx`, `components/gameplay`, `components/audio-check/audio-pause-overlay.tsx`, `components/group-chat-overlay.tsx`. Unread messages are counted in the client.
+  - Depends on: the placement task.
+  - Tests: Vitest for the panel values and marks, the unread count, toasts, leave confirmation, the sound control and the status region, and the screenshot check at 768 and 1440 in both themes.
+- [ ] Keep the players panel values current after a guess. `GUESS_CORRECT` does not carry the player's totals or token count, and the client does not refetch the session for it. Add `totalArtistsGuessed`, `totalTitlesGuessed` and `tokenCount` to `CorrectGuessDTO`, apply them to the cached session, and publish the event for every correct guess
+  - Where: core `model/session/CorrectGuessDTO`, `service/SessionGuessService`, `frontend/hooks/use-game-session-realtime.ts`.
+  - Tests: a service unit test for the event payload, and Vitest that the cached session updates without a request.
+
+### Batch 3: betting and reveal
+
+- [ ] Rebuild betting. The countdown with its bar sits above the timeline, the turn tag names the player to bet against, and a thin peach line marks every open gap, including both outer ones, with a 44px target. A token is dragged or clicked onto a gap, and keyboard users can pick a gap (WCAG 2.1.1). Taken gaps show the bettor. Skip bet sits where Lock in sits. The lock countdown, staking before the window and the token pile keep their behavior
+  - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/components/gameplay`.
+  - Depends on: batch 2.
+  - Tests: Vitest for drag, click and keyboard bets, taken and closed gaps, skip, the countdown and reduced motion, and a two-player browser run with a bet.
+- [ ] Rebuild the reveal. The revealed card lifts with a green outline and sparkles, or a red outline when the placement is wrong, and scrolls into view. The result is a small toast with a few words under the sound and leave buttons. The top tag names the next player and the next DJ. The reveal flip runs under 300ms on the GPU
+  - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/components/gameplay`.
+  - Depends on: batch 2.
+  - Tests: Vitest for correct, wrong, stolen and discarded cards and reduced motion, and a browser screenshot of the reveal.
+
+### Batch 4: lobby
+
+- [ ] Rebuild the desktop and tablet lobby. A large join code with room around it, small Copy link, Chat and Settings buttons, Start game, a red Leave lobby button, and a playlist button in the top right with "Choose your playlist" and an up arrow. Large avatars circle the center together once in 300 seconds, with no bobbing and no orbit line, and never overlap with 8 players. Drop the scaled `GameStage`, extract `LobbyModel`, replace the popup booleans with one `LobbyPanel` state, remove the duplicate `useGetGroup` fetch, keep visible button text inside `aria-label` (WCAG 2.5.3), open one player menu from an avatar, show guests a line that names the admin who picks, and add an unread chat mark with `role="log"`
+  - Where: `frontend/app/(app)/groups`, `components/group-chat-overlay.tsx`. The audio check keeps its design.
+  - Depends on: batch 2.
+  - Tests: Vitest for host and guest controls, seat positions for 2 to 8 players, the player menu, reduced motion and the playlist button, and the screenshot check at 768 and 1440 in both themes.
+- [ ] Rebuild the phone lobby: the playlist button under the page title, then the code, then a still grid of three avatar columns, the host button and a red Leave lobby button. Remote play on a phone keeps the current notice. The party game button of the mockup arrives with story 59
+  - Where: `frontend/app/(app)/groups`, `components/phone-remote-notice.tsx`.
+  - Depends on: the desktop and tablet lobby task.
+  - Tests: Vitest for host and guest, and the screenshot check at 390 in both themes.
+
+### Batch 5: results and playlist covers
+
+- [ ] Rebuild results: "Game over" top left, a winner tag in the center and a round download button top right, a podium by cards, and leaderboards for most artists guessed, most cards and most songs guessed. A phone shows a compact podium and one leaderboard with tabs. Play again is filled and Back to lobby is a small outline button. Show one clear winner, handle shared ranks and a game where nobody guessed, keep the final ranking first for screen readers, and use `tabular-nums` scores. CSV, PDF and text export keep working
   - Where: `frontend/app/(app)/sessions/[sessionId]/results`.
-  - Depends on: the shared components and app shell tasks.
-  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Unify the public, auth, invite, 404, and error pages under one header and heading style. Use `margin-inline-start` on landing `.hero-timeline` for RTL, `min-h-dvh`, `70ch` prose cap, and `text-pretty` on `/about` and `/credits`. Use typographic punctuation and natural-case CSS headings, `<html dir="ltr">` and `<bdi>` around user names and URLs, `<Link>` navigation and bound labels on `(join)` pages, and fix `not-found.tsx` header spacing
-  - Where: `frontend/app/(marketing)`, `app/(join)`, `app/layout.tsx`, `not-found.tsx`, `error.tsx`, `global-error.tsx`.
-  - Depends on: the shared components and app shell tasks.
-  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild the admin pages with card rows on phones, `overflow-x-auto` on wide tables, `@max-3xl:contain-none` and `min-w-0` on reports, responsive stage grids on backfill queue, and `tabular-nums` on counts
-  - Where: `frontend/app/(app)/admin`.
-  - Depends on: the shared components and app shell tasks.
-  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+  - Depends on: batch 1.
+  - Tests: Vitest for the podium with 2, 3 and 8 players, ties, the empty guesses message, the tabs, export and reduced motion, and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Give results rows the avatar and player color of the game. `PlayerResultDTO` and `LeaderboardEntryDTO` carry no avatar URL and no turn order, so a player cannot keep one color across the podium and the leaderboards. Add both, and keep stored results without them readable
+  - Where: core `model/session`, `service/SessionLifecycleService`, `service/SessionResultsStore`, the results page, the generated API client.
+  - Depends on: the results task.
+  - Tests: unit tests for the new fields and for reading stored results without them, and Vitest for colors and avatars.
+- [ ] Keep the four-tile playlist covers square everywhere. The grid can grow with its images, and the detail page header can stretch the cover in its row layout
+  - Where: `frontend/components/playlist-cover-mosaic.tsx`, `playlists/[playlistId]/PlaylistContent.tsx`. No other change to those screens.
+  - Tests: Vitest for the sizing classes and a browser measurement of equal width and height at 390 and 1440.
 
 ## Story 59: Semi-remote play mode
 
@@ -467,7 +485,7 @@ Story 7 holds the cost alerts and the cost-control test; the load test, admissio
 ## Release 5: Product polish
 
 - [x] Owner: decide the mobile scope for launch. Recorded in `DECISIONS.md` (2026-12-14): playing in the remote mode is desktop only, everything else works on phones.
-- [x] Show a notice on phone-sized screens before a remote mode game starts (including on the group invite join page), with the supported browsers, and record the phone scope in `GAME_DESIGN.md`. The other phone layouts are story 58. Tests: the notice shows at 390 px and not at 1440 px.
+- [x] Show a notice on phone-sized screens before a remote mode game starts (including on the group invite join page), with the supported browsers, and record the phone scope in `GAME_DESIGN.md`. The phone game screens are story 58 and story 59. Tests: the notice shows at 390 px and not at 1440 px.
   - Remote mode is the current online mode, and its DJ and audio-share flow needs a desktop Chromium or Edge browser, so a phone cannot play it. Add a `PhoneRemoteNotice` component that is hidden at and above the desktop breakpoint and shown below it, with text that remote play needs a desktop browser and names the supported browsers from `GAME_DESIGN.md`. It reuses the existing warning note style. The dismissible browser-support note is a separate Release 5 task.
   - Render the notice on the lobby (`frontend/app/(app)/groups/[groupId]/page.tsx`) and on the group invite join page (`frontend/app/(join)/groups/join/[inviteCode]/page.tsx`). Record the phone-scope sentence in `docs/GAME_DESIGN.md`.
   - Where: core none; `frontend/components/phone-remote-notice.tsx`, the lobby and group join pages, `docs/GAME_DESIGN.md`.

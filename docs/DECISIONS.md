@@ -2113,3 +2113,12 @@ Why: `GAME_DESIGN.md` and the approved mockups have a separate lock step.
 Decision: the owner approved the desktop lobby and gameplay design in the `Rebuild*Dark` mockups. The tablet and phone screens, betting, reveal, the players panel and results follow the same design.
 
 Why: one approved reference keeps card style, sizes and controls the same on every game screen.
+
+---
+
+## 2026-12-17 | Story 58 covers the game screens only
+
+Decision: the owner approved the game screen mockups on 2026-12-17. Story 58 builds the lobby, gameplay, betting, reveal and results screens from them, plus square four-tile playlist covers. Playlists, Explore, History, Settings, admin and the public pages keep their current design. The full redesign tasks for the app shell, the shared component set, the design tokens and those screens are dropped (`ARCHIVE.md`).
+
+Why: the owner wants the game screens to feel like a game and keeps the other screens.
+

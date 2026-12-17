@@ -4598,3 +4598,39 @@ Why: Tomcat applies no size limit to JSON bodies, so one request could hold mega
 Decision: `IdleAwareJob` is the base of `SongEmbeddingScheduler`, `ResearchProcessingScheduler` (delivery), `GroupExpirySweeper`, and the new `VoicePresenceSweeper`. A job runs when a signal arrives, repeats after its active interval while a pass reports remaining work, and otherwise sleeps until the next idle boundary. The boundary is a multiple of `scheduling.idle-interval-seconds` (default 1800) on the clock, so all idle jobs and the readiness check wake a suspended database together. Signals fire after commit: JPA entity listeners on `Song`, `SongArtist`, `Group`, and `Member`, an enqueue in `SongResearchService`, an admin song edit, and the embedding stage resume. `StageWakeUps` now holds several listeners. An empty embedding pass plans a wake at the earliest `available_at` of a queued row. `PublicHealthController` caches a reachable readiness result until the next idle boundary (`health.readiness.cache-seconds`, default 1800) and an unreachable result for 5 seconds. Liveness never queries the database. `scripts/azure/apply-health-probes.ps1` is unchanged, because the probe period no longer sets the database query rate.
 
 Why: fixed timers of 10, 20, 30, and 60 seconds plus a 10-second readiness query kept the compute from reaching Neon's 5-minute suspend threshold. Signals cover work that this process creates. A write from another process waits for the idle boundary. `PipelineStageDispatcher` keeps its own 10-minute idle poll, and the difficulty refresh, the song duration refresh, and the daily sweepers keep their long timers.
+
+---
+
+## Dropped from Story 58 (2026-12-17)
+
+Story 58 covers the game screens only. These tasks were planned for the full UI rebuild and are not built. The original text follows.
+
+- Define design tokens. Set six type sizes (`12px` minimum for UI text, `16px` mobile input floor, `16px` body copy in `rem`), unitless `line-height` scale (`1.15-1.2` display headings, `1.4+` wrapping text), descending heading sizes (`h1` > `h2` > `h3`), `em` letter spacing, `60ch-75ch` prose measure, `tabular-nums` on timers, counters, and tables, and true `--font-mono`. Resolve `kanit` font usage (drop unused or wire intentionally) and avoid synthetic bold or italic on Bungee and Space Grotesk. Set 4 px spacing steps, three radii, two shadows, three breakpoints, AA contrast in both themes (including placeholders, footer text, and light-theme buttons), and `--ease-out` / `--ease-drawer` motion tokens
+  - Where: `frontend/app/globals.css`, `frontend/app/layout.tsx`, `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Depends on: the Owner approval above.
+  - Tests: a contrast test for every text and background token pair, plus CSS token checks.
+- Build one shared set of components: Button (wrapping when width-constrained, no `whitespace-nowrap` overflow), Input with visible `:focus-visible` ring and forced-colors `outline-transparent` fallback, Card (`minmax(0, 1fr)` header), Tabs, Dialog/Sheet/Popover/Menu (`inert`, focus trap/return, Escape, trigger `transform-origin`), PageHeader, PageContainer, EmptyState, ListRow, and shared `api-error.ts` and `download.ts`. Keep targets at least 24 px (`44 px` for touch), give icon-only controls `aria-label`, provide full-text fallbacks on truncated values, keep animations GPU-only and under `300 ms` (no `transition-all`, no `width`/`height`/`left`/`top` transitions, honor `prefers-reduced-motion` including `tw-animate-css`), and use logical CSS properties for spacing
+  - Where: `frontend/components/ui` (replacing legacy `components/shadcn/*` wrappers), `frontend/lib/`.
+  - Depends on: the design tokens task.
+  - Tests: Vitest per component for variants, focus, accessible names, Escape, and reduced motion.
+- Rebuild the app shell (F2). Add `<main id="main">` and a Skip to content link. Wrap primary nav in `<nav aria-label="Primary">` with `aria-current="page"`, export per-route `<title>` metadata (`title.absolute` on `/`), set `viewportFit: "cover"` and `scroll-padding-block-start`, and keep visible scroll cues on inner scroll boxes instead of global `scrollbar-width: none`. Replace `100vw` widgets, remove infinite `LogoBars` animation from persistent chrome, add a "How to play" help entry, and give phones a bottom bar instead of both side rails and voice in a sheet (`h-dvh`, one labeled icon set, slim away bar)
+  - Where: `frontend/app/(app)/layout.tsx`, `app/layout.tsx`, `app/globals.css`, `components/app-sidebar.tsx`, `app-voice-sidebar.tsx`, `active-session-widget.tsx`, `components/logo.tsx`, `components/nav-user.tsx`.
+  - Depends on: the shared components task.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- Rebuild playlists, Explore, playlist detail, edit, add song, and song detail on one library layout with one scroll per page. Fix `min-h-full` centering so tall song forms never top-clip. Make Explore and Edit grids responsive, put `Save` before `Cancel` in DOM and visual order on Edit, move secondary header actions past 3 into a menu, bind labels and `aria-label`s on search/color/switch/member-grant controls, and add `role="progressbar"` on import
+  - Where: `frontend/app/(app)/playlists`, `explore`.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- Rebuild history and settings. Split `settings/page.tsx` into four section cards, add `<caption>`, `text-end`, and `tabular-nums` on history columns, cap settings prose at `60ch`, and set `autocomplete`, `inputmode`, `noValidate`, and `aria-invalid` on profile and 2FA forms
+  - Where: `frontend/app/(app)/history`, `settings`.
+  - Done when: the email change and settings forms have tests.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- Unify the public, auth, invite, 404, and error pages under one header and heading style. Use `margin-inline-start` on landing `.hero-timeline` for RTL, `min-h-dvh`, `70ch` prose cap, and `text-pretty` on `/about` and `/credits`. Use typographic punctuation and natural-case CSS headings, `<html dir="ltr">` and `<bdi>` around user names and URLs, `<Link>` navigation and bound labels on `(join)` pages, and fix `not-found.tsx` header spacing
+  - Where: `frontend/app/(marketing)`, `app/(join)`, `app/layout.tsx`, `not-found.tsx`, `error.tsx`, `global-error.tsx`.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- Rebuild the admin pages with card rows on phones, `overflow-x-auto` on wide tables, `@max-3xl:contain-none` and `min-w-0` on reports, responsive stage grids on backfill queue, and `tabular-nums` on counts
+  - Where: `frontend/app/(app)/admin`.
+  - Depends on: the shared components and app shell tasks.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
