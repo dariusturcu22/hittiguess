@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1e1e2e}
+.screen{position:relative;overflow:hidden;background-color:#1e1e2e;background-image:radial-gradient(circle,rgba(108,112,134,0.28) 1.5px,transparent 1.5px);background-size:22px 22px;color:#cdd6f4;font-family:'Space Grotesk',sans-serif;font-size:14px;line-height:1.5;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit;border:0;background:none}
+a{color:inherit;text-decoration:none}
+i{display:block}
+.disp,h1,h2,h3{font-family:'Bungee',sans-serif;font-weight:400;line-height:1.15}
+h1{font-size:40px;color:#f5c2e7;text-shadow:4px 4px 0 #313244}
+h2{font-size:28px;color:#f5c2e7;text-shadow:3px 3px 0 #313244}
+h3{font-size:16px}
+.phone h1{font-size:28px;text-shadow:3px 3px 0 #313244}
+.phone h2{font-size:20px}
+.blob{position:absolute;border-radius:50%;pointer-events:none}
+.rel{position:relative;z-index:1}
+.brand{display:inline-flex;align-items:center;gap:10px;font-family:'Baloo 2',sans-serif;font-weight:800;line-height:1}
+.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:24px 48px 0}
+.phone .top{padding:16px 20px 0}
+.top nav{display:flex;align-items:center;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 22px;border-radius:100px;background:#313244;border:2px solid #45475a;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:4px 4px 0 rgba(0,0,0,0.3)}
+.btn.h52{height:52px;padding:0 30px;font-size:16px}
+.btn.h44{height:44px}
+.btn.h36{height:36px;padding:0 14px;font-size:12px;box-shadow:3px 3px 0 rgba(0,0,0,0.3)}
+.btn.primary{font-family:'Bungee',sans-serif;font-weight:400;background:#fab387;border:0;color:#1e1e2e;box-shadow:4px 4px 0 rgba(0,0,0,0.4)}
+.btn.danger{background:#1e1e2e;border-color:#e78284;color:#e78284}
+.btn.quiet{background:transparent;border-color:transparent;box-shadow:none;color:#a6adc8}
+.btn.wide{width:100%}
+.btn.off{opacity:0.5}
+.round{width:44px;height:44px;padding:0;border-radius:50%}
+.field{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left}
+.field>label{font-size:12px;font-weight:700;color:#a6adc8;padding-left:18px}
+.input{height:52px;width:100%;border-radius:100px;background:#313244;border:2px solid #45475a;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 20px;font-size:16px;color:#cdd6f4;box-shadow:3px 3px 0 rgba(0,0,0,0.3);white-space:nowrap;overflow:hidden}
+.input.ph{color:#9399b2}
+.input.focus{border-color:#fab387}
+.input.bad{border-color:#e78284}
+.input svg{color:#a6adc8}
+.err{font-size:12px;font-weight:700;color:#e78284;padding-left:18px}
+.banner{display:flex;align-items:center;gap:12px;width:100%;padding:12px 18px;border-radius:22px;border:2px solid #e78284;background:#3a2735;color:#cdd6f4;font-weight:600;text-align:left}
+.banner>svg{color:#e78284}
+.banner.warn{border-color:#f9e2af;background:#38333a}
+.banner.warn>svg{color:#f9e2af}
+.banner .btn{margin-left:auto}
+.banner.ok>svg{color:#a6e3a1}
+.toast{position:absolute;right:24px;bottom:24px;width:420px;z-index:5;box-shadow:6px 6px 0 rgba(0,0,0,0.4)}
+.phone .toast{left:20px;right:20px;bottom:20px;width:auto}
+.link{color:#f5c2e7;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.ava{display:inline-flex;border-radius:50%;flex-shrink:0}
+.ava svg{width:100%;height:100%;display:block}
+.wave{display:block;flex-shrink:0}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:5px solid #1e1e2e;border-radius:22px;color:#1e1e2e;box-shadow:7px 7px 0 rgba(0,0,0,0.4);text-align:center;flex-shrink:0;line-height:1.15}
+.card b{font-size:14px}
+.card .disp{font-size:40px}
+.card span{font-size:12px;font-weight:600}
+.card.hidden{background:#313244;border-color:#45475a;color:#fab387}
+</style>
+</helmet>
+<div class="screen phone" style="width:390px;">
+<header class="top"><a class="brand" style="color:#cdd6f4;font-size:20px"><span style="display:inline-flex;align-items:center;gap:3px;height:23px;flex-shrink:0"><i style="width:3px;height:10px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:19px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:13px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:23px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:12px;border-radius:99px;background:#a6e3a1"></i></span><span>hittiguess</span></a><nav><button class="btn round" aria-label="Theme"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M21 12.5A9 9 0 1 1 11.5 3a7 7 0 0 0 9.5 9.5z"/></svg></button><button class="btn h44 " style="">Log in</button></nav></header><main style="display:flex;flex-direction:column;gap:40px;padding:32px 20px 40px"><span class="blob" style="width:200px;height:200px;background:#cba6f7;opacity:1;top:-90px;right:-80px"></span>
+<section class="rel" style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:32px">
+<div style="display:flex;flex-direction:column;gap:18px;max-width:600px"><h1 style="font-size:40px">About<br>hittiguess</h1><p style="font-size:16px">hittiguess is a multiplayer music guessing game inspired by Hitster. Listen to tracks from any era or genre, guess when each one came out, and build a timeline.</p><p style="color:#a6adc8;font-size:16px">Play with friends around a table or online using built-in voice and text chat.</p></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:24px"><div style="display:flex"><div class="card" style="width:116px;height:116px;background:#a6e3a1;transform:rotate(-8deg);"><b style="font-size:10px">RADIOHEAD</b><div class="disp" style="font-size:26.68px">1994</div><span style="font-size:10px">Creep</span></div><div class="card hidden" style="width:116px;height:116px;transform:rotate(5deg);margin:30px 0 0 -12px"><div class="disp" style="font-size:39.440000000000005px">?</div></div><div class="card" style="width:116px;height:116px;background:#f9e2af;transform:rotate(-5deg);margin:-10px 0 0 -12px"><b style="font-size:10px">SNOW PATROL</b><div class="disp" style="font-size:26.68px">2006</div><span style="font-size:10px">Chasing Cars</span></div></div><svg class="wave" width="338" height="56" viewBox="0 0 338 56" aria-hidden="true"><rect x="0" y="23.3" width="5" height="9.5" rx="2.5" fill="#a6e3a1"/><rect x="9" y="23.4" width="5" height="9.2" rx="2.5" fill="#a6e3a1"/><rect x="18" y="19.5" width="5" height="17.0" rx="2.5" fill="#a6e3a1"/><rect x="27" y="21.5" width="5" height="13.1" rx="2.5" fill="#a6e3a1"/><rect x="36" y="16.3" width="5" height="23.4" rx="2.5" fill="#a6e3a1"/><rect x="45" y="19.6" width="5" height="16.8" rx="2.5" fill="#a6e3a1"/><rect x="54" y="17.1" width="5" height="21.9" rx="2.5" fill="#a6e3a1"/><rect x="63" y="19.3" width="5" height="17.4" rx="2.5" fill="#a6e3a1"/><rect x="72" y="11.0" width="5" height="34.0" rx="2.5" fill="#a6e3a1"/><rect x="81" y="15.6" width="5" height="24.8" rx="2.5" fill="#a6e3a1"/><rect x="90" y="11.2" width="5" height="33.6" rx="2.5" fill="#a6e3a1"/><rect x="99" y="14.1" width="5" height="27.8" rx="2.5" fill="#a6e3a1"/><rect x="108" y="4.9" width="5" height="46.1" rx="2.5" fill="#a6e3a1"/><rect x="117" y="13.7" width="5" height="28.6" rx="2.5" fill="#a6e3a1"/><rect x="126" y="10.0" width="5" height="36.0" rx="2.5" fill="#a6e3a1"/><rect x="135" y="14.2" width="5" height="27.7" rx="2.5" fill="#a6e3a1"/><rect x="144" y="4.5" width="5" height="46.9" rx="2.5" fill="#a6e3a1"/><rect x="153" y="16.9" width="5" height="22.1" rx="2.5" fill="#45475a"/><rect x="162" y="14.8" width="5" height="26.3" rx="2.5" fill="#45475a"/><rect x="171" y="17.8" width="5" height="20.3" rx="2.5" fill="#45475a"/><rect x="180" y="10.3" width="5" height="35.4" rx="2.5" fill="#45475a"/><rect x="189" y="15.4" width="5" height="25.1" rx="2.5" fill="#45475a"/><rect x="198" y="7.5" width="5" height="40.9" rx="2.5" fill="#45475a"/><rect x="207" y="10.4" width="5" height="35.2" rx="2.5" fill="#45475a"/><rect x="216" y="0.0" width="5" height="56.0" rx="2.5" fill="#45475a"/><rect x="225" y="9.1" width="5" height="37.8" rx="2.5" fill="#45475a"/><rect x="234" y="6.5" width="5" height="43.0" rx="2.5" fill="#45475a"/><rect x="243" y="15.0" width="5" height="26.0" rx="2.5" fill="#45475a"/><rect x="252" y="17.8" width="5" height="20.4" rx="2.5" fill="#45475a"/><rect x="261" y="20.5" width="5" height="15.0" rx="2.5" fill="#45475a"/><rect x="270" y="16.0" width="5" height="24.1" rx="2.5" fill="#45475a"/><rect x="279" y="15.4" width="5" height="25.1" rx="2.5" fill="#45475a"/><rect x="288" y="0.0" width="5" height="56.0" rx="2.5" fill="#45475a"/><rect x="297" y="10.9" width="5" height="34.3" rx="2.5" fill="#45475a"/><rect x="306" y="9.9" width="5" height="36.2" rx="2.5" fill="#45475a"/><rect x="315" y="18.1" width="5" height="19.8" rx="2.5" fill="#45475a"/><rect x="324" y="18.2" width="5" height="19.6" rx="2.5" fill="#45475a"/><rect x="333" y="25.5" width="5" height="5.0" rx="2.5" fill="#45475a"/></svg></div></section>
+<section class="rel" style="display:flex;flex-direction:column;gap:14px"><h2>How a round works</h2><div style="display:grid;grid-template-columns:1fr;gap:16px"><div style="background:#cba6f7;color:#11111b;border:5px solid #11111b;border-radius:22px;box-shadow:6px 6px 0 rgba(0,0,0,0.4);padding:20px;transform:rotate(-1.5deg);"><div class="disp" style="font-size:40px">1</div><p style="font-size:16px;font-weight:600">The DJ plays the song on YouTube without showing the title or artist.</p></div><div style="background:#fab387;color:#11111b;border:5px solid #11111b;border-radius:22px;box-shadow:6px 6px 0 rgba(0,0,0,0.4);padding:20px;transform:rotate(1deg);"><div class="disp" style="font-size:40px">2</div><p style="font-size:16px;font-weight:600">The active player listens and places the card on their timeline where they think the release year fits.</p></div><div style="background:#a6e3a1;color:#11111b;border:5px solid #11111b;border-radius:22px;box-shadow:6px 6px 0 rgba(0,0,0,0.4);padding:20px;transform:rotate(-1deg);"><div class="disp" style="font-size:40px">3</div><p style="font-size:16px;font-weight:600">Other players can bet a token on a different spot before the year is revealed.</p></div><div style="background:#f9e2af;color:#11111b;border:5px solid #11111b;border-radius:22px;box-shadow:6px 6px 0 rgba(0,0,0,0.4);padding:20px;transform:rotate(1.5deg);"><div class="disp" style="font-size:40px">4</div><p style="font-size:16px;font-weight:600">The release year is revealed. Correct placements and winning bets earn cards, and the turn passes to the next player.</p></div></div></section>
+<section class="rel" style="display:flex;flex-direction:column;gap:14px"><h2>Free, open source,<br>and private</h2><div style="display:grid;grid-template-columns:1fr;gap:12px"><div style="background:#313244;border:2px solid #45475a;border-radius:22px;box-shadow:4px 4px 0 rgba(0,0,0,0.3);padding:18px 20px;"><h3 style="color:#fab387;margin-bottom:8px">100% Free Forever</h3><p>No paywalls, subscriptions, or paid tiers. Every feature is free for everyone.</p></div><div style="background:#313244;border:2px solid #45475a;border-radius:22px;box-shadow:4px 4px 0 rgba(0,0,0,0.3);padding:18px 20px;"><h3 style="color:#fab387;margin-bottom:8px">Fully Open Source</h3><p>Both backend services and the web app are open source under the MIT licence. You can read the code or host your own instance.</p></div><div style="background:#313244;border:2px solid #45475a;border-radius:22px;box-shadow:4px 4px 0 rgba(0,0,0,0.3);padding:18px 20px;"><h3 style="color:#fab387;margin-bottom:8px">No Ads or Trackers</h3><p>No ads, no analytics trackers, and no third-party profiling cookies. Browser storage holds only your session and preferences.</p></div></div></section>
+<section class="rel" style="display:flex;flex-direction:column;gap:14px"><h2>Who builds hittiguess</h2><div style="background:#313244;border:2px solid #45475a;border-radius:22px;box-shadow:4px 4px 0 rgba(0,0,0,0.3);padding:18px 20px;padding:20px"><div style="display:flex;flex-direction:column;gap:24px;align-items:stretch;justify-content:space-between"><div style="max-width:680px"><p style="font-size:16px">Darius Turcu and open-source contributors build hittiguess on GitHub. It brings music timeline board games online so friends can play together from anywhere.</p><p style="color:#a6adc8;margin-top:8px">You can read the code, check the docs, report bugs, or suggest playlists on GitHub.</p></div><div style="display:flex;flex-direction:column;gap:12px"><button class="btn h52 primary" style="">View on GitHub</button><button class="btn h52 " style="">Credits &amp; Licences</button></div></div></div></section></main><footer class="rel" style="border-top:2px solid #313244;background:#1e1e2e;padding:28px 20px;display:flex;flex-direction:column;gap:24px"><div style="display:flex;flex-direction:column;gap:12px;max-width:300px"><a class="brand" style="color:#a6adc8;font-size:20px"><span style="display:inline-flex;align-items:center;gap:3px;height:23px;flex-shrink:0"><i style="width:3px;height:10px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:19px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:13px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:23px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:12px;border-radius:99px;background:#a6e3a1"></i></span><span>hittiguess</span></a><p style="font-size:12px;color:#9399b2">No ads. No tracking. Free, always.</p></div><div style="display:flex;justify-content:space-between;gap:16px"><div><h3 style="font-family:'Space Grotesk';font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#6c7086;margin-bottom:10px">Product</h3><a style="display:block;font-size:14px;color:#a6adc8;margin-bottom:8px;white-space:nowrap">How it works</a><a style="display:block;font-size:14px;color:#a6adc8;margin-bottom:8px;white-space:nowrap">About</a><a style="display:block;font-size:14px;color:#a6adc8;margin-bottom:8px;white-space:nowrap">Log in</a></div><div><h3 style="font-family:'Space Grotesk';font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#6c7086;margin-bottom:10px">Legal</h3><a style="display:block;font-size:14px;color:#a6adc8;margin-bottom:8px;white-space:nowrap">Privacy</a><a style="display:block;font-size:14px;color:#a6adc8;margin-bottom:8px;white-space:nowrap">Terms</a><a style="display:block;font-size:14px;color:#a6adc8;margin-bottom:8px;white-space:nowrap">Copyright</a><a style="display:block;font-size:14px;color:#a6adc8;margin-bottom:8px;white-space:nowrap">Credits</a></div><div><h3 style="font-family:'Space Grotesk';font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#6c7086;margin-bottom:10px">More</h3><a style="display:block;font-size:14px;color:#a6adc8;margin-bottom:8px;white-space:nowrap">Contact</a><a style="display:block;font-size:14px;color:#a6adc8;margin-bottom:8px;white-space:nowrap">GitHub</a></div></div></footer>
+</div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>
