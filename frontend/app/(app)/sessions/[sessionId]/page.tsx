@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { FORBIDDEN_HTTP_STATUS, NOT_FOUND_HTTP_STATUS, queryErrorStatus } from "@/lib/query-error";
-import { ArrowDown, ArrowRight, Bell, Check, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowDown, ArrowRight, Bell, Check, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, Volume2, VolumeX } from "lucide-react";
 
 import Link from "next/link";
 import { toast } from "sonner";
@@ -33,15 +33,13 @@ import { playLockInSound } from "@/lib/lock-in-sound";
 import {
   AWAITING_PLACEMENT_STATUS,
   BETTING_STATUS,
+  BETTING_WINDOW_MILLISECONDS,
   COUNTDOWN_STATUS,
   describeGap,
-  fractionRemaining,
   gapIndexForPointer,
   isGapCorrectForYear,
   isGapOpenForBet,
   LOCK_IN_COUNTDOWN_MILLISECONDS,
-  REVEAL_HOLD_MILLISECONDS,
-  SCORED_STATUS,
   isRoundRevealed,
   predictNextTurn,
   resultsPath,
@@ -58,8 +56,11 @@ import {
   type PlacementPreviewThrottle,
 } from "@/lib/placement-preview";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
+import { BetTarget, BetToken, PhaseTimer } from "@/components/gameplay/betting";
+import { RevealedCard, RevealToast, revealMessage } from "@/components/gameplay/reveal";
+import { TaggedName } from "@/components/gameplay/turn-tag";
 import { Coin, HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar, TokenPile, avatarColorClass, avatarForegroundColorClass } from "@/components/gameplay/game-pieces";
-import { CARD_SIZE_VARIABLE, QuestionCard, SongCard } from "@/components/gameplay/song-card";
+import { CARD_SIZE_VARIABLE, QuestionCard } from "@/components/gameplay/song-card";
 import { GameplayTimeline, TIMELINE_CARD_SELECTOR, TIMELINE_FOCUS_SELECTOR } from "@/components/gameplay/gameplay-timeline";
 import { ActivePlacementHand, DjPlayInstructions, DraggedPlacementCard, PLACED_CARD_LABEL, SpectatorCardPreview } from "@/components/gameplay/role-stages";
 import { RoundIntro } from "@/components/gameplay/round-intro";
@@ -69,6 +70,7 @@ import { buildSessionBoardModel } from "@/lib/session-board-model";
 import { recordServerTime, useServerNow } from "@/lib/server-clock";
 import { scrollTimelineAtEdge } from "@/lib/gameplay-drag";
 import { pluralize } from "@/lib/pluralize";
+import { formatClock } from "@/lib/format-clock";
 
 const COMPLETED_SESSION_STATUS = "COMPLETED";
 const SESSION_GONE_HTTP_STATUS = NOT_FOUND_HTTP_STATUS;
@@ -87,13 +89,7 @@ const DRAGGED_CARD_LIFT_RATIO = 0.7;
 const DEFAULT_PREVIEW_HORIZONTAL_FRACTION = 0.5;
 const DEFAULT_IDLE_PREVIEW_VERTICAL_FRACTION = -0.4;
 const DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION = 0;
-const SECONDS_PER_MINUTE = 60;
 const MINIMUM_SONG_VOLUME_PERCENT = 0;
-const COUNTDOWN_RING_SIZE = 56;
-const COUNTDOWN_RING_CENTER = COUNTDOWN_RING_SIZE / 2;
-const COUNTDOWN_RING_RADIUS = 24;
-const COUNTDOWN_RING_CIRCUMFERENCE = 2 * Math.PI * COUNTDOWN_RING_RADIUS;
-const TWO_DIGITS = 2;
 const ROUND_STARTED_EVENT = "ROUND_STARTED";
 const NEXT_ROUND_EVENT = "NEXT_ROUND";
 const STACK_VISIBLE_AVATARS = 3;
@@ -143,12 +139,6 @@ interface PointerDrag {
   hoverGap: number | null;
 }
 
-function formatClock(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
-  const seconds = totalSeconds % SECONDS_PER_MINUTE;
-  return `${minutes}:${String(seconds).padStart(TWO_DIGITS, "0")}`;
-}
-
 function readIntroSeen(sessionId: number): boolean {
   try {
     return window.sessionStorage.getItem(`${ROUND_INTRO_SEEN_KEY_PREFIX}${sessionId}`) !== null;
@@ -192,23 +182,8 @@ function GapCaption({ verb, cards, gapIndex }: { verb: string; cards: PlayerCard
   return <>{verb} on the timeline</>;
 }
 
-function StatusDot() {
-  return <span className="size-1 shrink-0 rounded-full bg-muted-foreground" aria-hidden="true" />;
-}
-
-function RolePill({ label, name, colorIndex, size = "small" }: { label: string; name?: string; colorIndex: number; size?: "small" | "large" }) {
-  return <div className="flex items-center gap-2">
-    <PlayerAvatar name={name} colorIndex={colorIndex} className={size === "large" ? "size-10 text-sm" : "size-8 text-xs"} />
-    <div className="text-left">
-      <div className={`uppercase tracking-[1.5px] text-muted-foreground ${size === "large" ? "text-[9px]" : "text-[8px]"}`}>{label}</div>
-      <div className={`font-bold text-card-foreground ${size === "large" ? "text-base" : "text-[13px]"}`}>{name ?? "Waiting"}</div>
-    </div>
-  </div>;
-}
-
-function DashedGap({ tone = "primary", isSmall = false, children }: { tone?: "primary" | "green" | "muted"; isSmall?: boolean; children?: ReactNode }) {
-  const toneClasses = tone === "green" ? "border-green" : tone === "muted" ? "border-muted-foreground/60" : "border-primary";
-  return <div data-timeline-focus="" className={`gameplay-gap-pulse flex h-[var(--card-size,168px)] items-center justify-center rounded-[22px] border-dashed ${isSmall ? "w-16 rounded-2xl border-2" : "w-[calc(var(--card-size,168px)*0.9)] border-[3px]"} ${toneClasses}`}>{children ?? <ArrowDown className={`size-5 ${tone === "green" ? "text-green" : tone === "muted" ? "text-muted-foreground" : "text-primary"}`} strokeWidth={2.5} />}</div>;
+function DashedGap() {
+  return <div data-timeline-focus="" className="gameplay-gap-pulse flex h-[var(--card-size,168px)] w-[calc(var(--card-size,168px)*0.9)] items-center justify-center rounded-[22px] border-[3px] border-dashed border-primary"><ArrowDown className="size-5 text-primary" strokeWidth={2.5} /></div>;
 }
 
 function PlacementLandingLine() {
@@ -230,13 +205,12 @@ function GapClickTarget({ label, onSelect }: { label: string; onSelect: () => vo
   </span>;
 }
 
-function BetCoin({ bettorName, colorIndex }: { bettorName?: string; colorIndex: number }) {
-  return <div className="flex w-20 items-center justify-center" aria-label={`${bettorName ?? "A player"}'s bet`}>
-    <div className="relative">
-      <Coin size="large" />
-      <PlayerAvatar name={bettorName} colorIndex={colorIndex} className="absolute -right-2 -top-2 size-[22px] border-2 border-background text-[9px]" />
-    </div>
-  </div>;
+function gapBetLabel(cards: PlayerCardDTO[], gapIndex: number): string {
+  const { beforeYear, afterYear } = describeGap(cards, gapIndex);
+  if (beforeYear !== undefined && afterYear !== undefined) return `Bet between ${beforeYear} and ${afterYear}`;
+  if (afterYear !== undefined) return `Bet before ${afterYear}`;
+  if (beforeYear !== undefined) return `Bet after ${beforeYear}`;
+  return "Bet on this gap";
 }
 
 function recordSessionClockOffset(session: GameSessionDTO): GameSessionDTO {
@@ -406,6 +380,15 @@ export default function GameSessionPage({ params }: PageProps) {
       window.removeEventListener("pointerdown", closeOnOutsidePointerDown);
     };
   }, [isPlayersPanelOpen, isVolumeOpen]);
+
+  const [trackedRoundStatus, setTrackedRoundStatus] = useState(roundStatus);
+  if (trackedRoundStatus !== roundStatus) {
+    setTrackedRoundStatus(roundStatus);
+    if (roundStatus === COUNTDOWN_STATUS || isRevealed) {
+      setFeedbackMessage("");
+      setIsGuessResultCorrect(null);
+    }
+  }
 
   if (trackedRoundId !== currentRound?.id) {
     setTrackedRoundId(currentRound?.id);
@@ -642,6 +625,19 @@ export default function GameSessionPage({ params }: PageProps) {
     positionPlacementGhost(pointer.clientX, pointer.clientY);
   }, [isPlacementDragging]);
 
+  function stakeBet(gapIndex: number) {
+    if (roundStatus === BETTING_STATUS && connectionState === "connected" && placeBet(gapIndex)) {
+      if (currentRound?.id !== undefined) {
+        submittedStagedBetRoundReference.current = currentRound.id;
+        setPendingBetRoundId(currentRound.id);
+      }
+      setStagedBetGap(gapIndex);
+      return;
+    }
+    setStagedBetGap(gapIndex);
+    if (roundStatus === BETTING_STATUS) setFeedbackMessage("The game connection is not ready. Try again in a moment.");
+  }
+
   const isBetDragging = betDrag !== null;
   useWindowPointerDrag(isBetDragging, {
     onPointerMove: (event) => {
@@ -651,17 +647,7 @@ export default function GameSessionPage({ params }: PageProps) {
     onPointerUp: (event) => {
       const gapIndex = hoverGapAt(trackReference.current, betGapContextReference.current, event.clientX, event.clientY, true, cardSizePixels);
       setBetDrag(null);
-      if (gapIndex === null) return;
-      if (roundStatus === BETTING_STATUS && connectionState === "connected" && placeBet(gapIndex)) {
-        if (currentRound?.id !== undefined) {
-          submittedStagedBetRoundReference.current = currentRound.id;
-          setPendingBetRoundId(currentRound.id);
-        }
-        setStagedBetGap(gapIndex);
-      } else {
-        setStagedBetGap(gapIndex);
-        if (roundStatus === BETTING_STATUS) setFeedbackMessage("The game connection is not ready. Try again in a moment.");
-      }
+      if (gapIndex !== null) stakeBet(gapIndex);
     },
     onPointerCancel: () => setBetDrag(null),
     onEscape: () => {
@@ -896,32 +882,46 @@ export default function GameSessionPage({ params }: PageProps) {
     slots.set(spectatorPreviewGap, <div data-timeline-focus=""><MysteryCard levelsSource={audioLevelsSource} /></div>);
     slotKeys.set(spectatorPreviewGap, "spectator-dropped-card");
   }
-  if (isLocked && !isRevealed && placedPosition !== undefined) slots.set(placedPosition, <div data-timeline-focus=""><QuestionCard className={prefersReducedMotion ? undefined : "gameplay-locked-card"} /></div>);
+  if (isLocked && !isRevealed && placedPosition !== undefined) slots.set(placedPosition, <div data-timeline-focus=""><QuestionCard label={isActivePlayer ? "You placed the card here" : `${activePlayer?.displayName ?? "A player"} placed the card here`} className={prefersReducedMotion ? undefined : "gameplay-locked-card"} /></div>);
   if (isRevealed && placedPosition !== undefined) {
-    slots.set(placedPosition, <div data-timeline-focus="" className="relative">
-      <SongCard artist={currentRound?.revealedArtist} title={currentRound?.revealedTitle} year={currentRound?.revealedYear} color={currentRound?.revealedColor} className={`gameplay-reveal-flip ${currentRound?.placementCorrect ? "" : "opacity-70"}`} />
-      <span className={`absolute -right-2 -top-2 flex size-8 items-center justify-center rounded-full border-[3px] border-background ${currentRound?.placementCorrect ? "bg-green" : "bg-destructive"}`}>{currentRound?.placementCorrect ? <Check className="size-4 text-[#11111b]" strokeWidth={3} /> : <X className="size-4 text-[#11111b]" strokeWidth={3} />}</span>
-    </div>);
+    slots.set(placedPosition, <div data-timeline-focus=""><RevealedCard artist={currentRound?.revealedArtist} title={currentRound?.revealedTitle} year={currentRound?.revealedYear} color={currentRound?.revealedColor} isCorrect={Boolean(currentRound?.placementCorrect)} /></div>);
+  }
+  const stakeGap = betDrag ? betDrag.hoverGap : stagedBetGap;
+  const showsBetTargets = canStakeBet && !hasSkippedBetting && !isSkipBettingPending && !isPaused && (roundStatus === BETTING_STATUS || betDrag !== null);
+  if (showsBetTargets) {
+    for (let gapIndex = 0; gapIndex <= cards.length; gapIndex += 1) {
+      if (!isGapOpenForBet(gapIndex, placedPosition, takenBetPositions)) continue;
+      slots.set(gapIndex, <BetTarget label={gapBetLabel(cards, gapIndex)} isHighlighted={betDrag !== null && betDrag.hoverGap === gapIndex} onSelect={() => stakeBet(gapIndex)} />);
+      slotKeys.set(gapIndex, `bet-target-${gapIndex}`);
+      floatingGapIndices.add(gapIndex);
+    }
+  }
+  function setBetToken(gapIndex: number, bettor: PlayerDTO | undefined, isStaged: boolean) {
+    slots.set(gapIndex, <BetToken bettorName={bettor?.displayName} colorIndex={colorIndexOf(bettor)} isStaged={isStaged} />);
+    slotKeys.set(gapIndex, `bet-${gapIndex}`);
+    floatingGapIndices.add(gapIndex);
   }
   if (isLocked) {
     bets.forEach((bet) => {
-      if (bet.position === undefined) return;
-      const bettor = players.find((player) => player.id === bet.playerId);
-      slots.set(bet.position, <BetCoin bettorName={bettor?.displayName} colorIndex={colorIndexOf(bettor)} />);
+      if (bet.position !== undefined) setBetToken(bet.position, players.find((player) => player.id === bet.playerId), false);
     });
   }
-  const stakeGap = betDrag ? betDrag.hoverGap : stagedBetGap;
-  if ((canStakeBet || isBetPending) && stakeGap !== null) slots.set(stakeGap, <DashedGap tone="green" isSmall>{betDrag ? null : <Coin size="small" className="gameplay-wobble" />}</DashedGap>);
+  if (!betDrag && (canStakeBet || isBetPending) && stakeGap !== null) setBetToken(stakeGap, currentPlayer, roundStatus !== BETTING_STATUS);
 
   const tiltGapIndex = isAwaitingPlacement ? (isActivePlayer ? placementDrag?.hoverGap ?? null : spectatorPreview?.phase === PLACEMENT_PREVIEW_DROPPED_PHASE ? null : spectatorPreviewGap) : null;
-  const canCurrentViewerBet = canStakeBet || isBetPending || Boolean(myBet);
-  const isTimelineDimmed = (isAwaitingPlacement && !isActivePlayer) || (isLocked && !isRevealed && !canCurrentViewerBet);
+  const isTimelineDimmed = isAwaitingPlacement && !isActivePlayer;
   const focusKey = isRevealed ? `revealed-${currentRound?.id}` : isLocked ? `locked-${currentRound?.id}` : droppedGap !== null && !placementDrag ? `dropped-${droppedGap}` : null;
 
-  let statusDetail: ReactNode = `Target: ${pluralize(winConditionCardCount, "card")}. Everyone finishes the round.`;
+  let statusDetail: ReactNode = null;
   let statusLabel: ReactNode = null;
   let statusClassName = "text-primary";
+  let tagBorderClassName = "border-peach";
+  const activeTag = { name: activePlayer?.displayName, colorIndex: colorIndexOf(activePlayer) };
+  const revealOutcome = isRevealed
+    ? revealMessage({ isCorrect: Boolean(currentRound?.placementCorrect), viewerId: currentPlayer?.id, activePlayerId: activePlayer?.id, winnerId: cardWinner?.id, winnerName: cardWinner?.displayName })
+    : null;
   if (isAwaitingPlacement) {
+    statusDetail = `Target: ${pluralize(winConditionCardCount, "card")}. Everyone finishes the round.`;
     if (isActivePlayer) {
       if (droppedGap !== null && !placementDrag) statusDetail = "You can still drag it to a different spot";
       statusLabel = "Your turn";
@@ -929,95 +929,46 @@ export default function GameSessionPage({ params }: PageProps) {
     else if (isDj) { statusDetail = `${activePlayer?.displayName ?? "The active player"} is placing their card once the song starts`; statusLabel = "You're the DJ"; statusClassName = "text-accent"; }
     else { statusDetail = <><b className="text-foreground">{activePlayer?.displayName ?? "A player"}</b> is placing their card</>; statusLabel = `${activePlayer?.displayName ?? "A player"}'s turn`; statusClassName = "text-muted-foreground"; }
   } else if (roundStatus === COUNTDOWN_STATUS) {
-    if (isActivePlayer) { statusDetail = null; statusLabel = <span className="flex items-center gap-2 font-sans text-xs font-semibold text-green">Card locked in<StatusDot /><span className="flex items-center gap-1 text-muted-foreground"><VolumeX className="size-3.5" />Audio stopped</span></span>; }
-    else if (canStakeBet) { statusDetail = "Get in position, you can't drop it until betting opens"; statusLabel = "Betting opens soon"; }
-    else statusLabel = "Betting opens soon";
+    statusClassName = "text-peach";
+    statusLabel = <><TaggedName {...activeTag} text={isActivePlayer ? "You" : undefined} />locked in</>;
   } else if (roundStatus === BETTING_STATUS) {
     statusClassName = "text-destructive";
-    statusLabel = "Betting window";
-    if (isActivePlayer) statusDetail = "You can't bet on your own card";
-    else if (myBet || isBetPending) statusDetail = "You staked your token";
-    else if (canStakeBet) statusDetail = "Drag a token into a gap you think is right";
-    else if (isDj) statusDetail = "The DJ sits out the betting";
-    else statusDetail = "No tokens to bet this round";
+    tagBorderClassName = "border-destructive";
+    const isBettor = role === "spectator" && (Boolean(myBet) || isBetPending || (tokenCount > 0 && !hasSkippedBetting));
+    if (isActivePlayer) statusLabel = <><span>Betting on</span><TaggedName {...activeTag} text="You" /></>;
+    else statusLabel = <><span>{isBettor ? "Bet against" : "Betting on"}</span><TaggedName {...activeTag} /></>;
   } else if (isRevealed) {
-    statusDetail = null;
-    statusClassName = currentRound?.placementCorrect ? "text-green" : "text-destructive";
-    statusLabel = <span className="flex items-center gap-1.5 font-sans text-xs font-semibold">{currentRound?.placementCorrect ? <Check className="size-3.5" strokeWidth={3} /> : <X className="size-3.5" strokeWidth={3} />}{currentRound?.placementCorrect ? "Correct! Card locked in" : "Wrong spot"}</span>;
+    statusClassName = "text-muted-foreground";
+    tagBorderClassName = "border-border";
+    statusLabel = <>
+      <span>Next</span><TaggedName name={nextTurn.nextActive?.displayName} colorIndex={colorIndexOf(nextTurn.nextActive)} />
+      {nextTurn.nextDj ? <><span aria-hidden="true" className="h-6 w-px bg-border" /><span>DJ</span><TaggedName name={nextTurn.nextDj.displayName} colorIndex={colorIndexOf(nextTurn.nextDj)} /></> : null}
+    </>;
   }
 
   let caption: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && placementDrag?.hoverGap !== null && placementDrag?.hoverGap !== undefined) caption = <GapCaption verb="Dropping" cards={cards} gapIndex={placementDrag.hoverGap} />;
   else if (isAwaitingPlacement && isActivePlayer && droppedGap !== null && !placementDrag) caption = <GapCaption verb="Placed" cards={cards} gapIndex={droppedGap} />;
   else if (isAwaitingPlacement && !isActivePlayer && !isDj) caption = "Watching live. It's not your turn to place a card.";
-  else if ((canStakeBet || isBetPending) && stakeGap !== null) caption = <GapCaption verb={roundStatus === BETTING_STATUS ? "Staking" : "Lining up"} cards={cards} gapIndex={stakeGap} />;
-  else if (isLocked && !isRevealed && myBet?.position !== undefined) caption = <GapCaption verb="You staked" cards={cards} gapIndex={myBet.position} />;
-  else if (isLocked && !isRevealed && bets.length > 0) caption = `${bets.length === 1 ? "One token is" : `${bets.length} tokens are`} staked on this card.`;
-  else if (isRevealed) {
-    const isWinnerTimelineScored = roundStatus === SCORED_STATUS;
-    const winnerCardCount = (cardWinner?.timeline?.length ?? 0) + (isWinnerTimelineScored ? 0 : 1);
-    caption = cardWinner
-      ? <><b className="text-foreground">{cardWinner.displayName}</b> {cardWinner.id === activePlayer?.id ? "takes" : "steals"} the card. {winnerCardCount} of {winConditionCardCount} to win.</>
-      : "Nobody called it. The card is discarded.";
-  }
 
   let aboveTimeline: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
     aboveTimeline = <ActivePlacementHand idleCardReference={idleCardReference} levelsSource={audioLevelsSource} onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} />;
   } else if (isAwaitingPlacement && isDj) {
     aboveTimeline = <DjPlayInstructions cardSizePixels={djCardSizePixels} linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)} isCapturing={songMesh.isCapturing} userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent} />;
-  } else if (roundStatus === COUNTDOWN_STATUS) {
-    if (!isPaused) {
-      const secondsLeft = secondsUntil(currentRound?.countdownEndsAt, now);
-      const ringFraction = fractionRemaining(currentRound?.countdownEndsAt, LOCK_IN_COUNTDOWN_MILLISECONDS, now);
-      const countdownDeadlineMilliseconds = currentRound?.countdownEndsAt ? Date.parse(currentRound.countdownEndsAt) : undefined;
-      const elapsedMilliseconds = countdownDeadlineMilliseconds === undefined
-        ? 0
-        : Math.min(LOCK_IN_COUNTDOWN_MILLISECONDS, Math.max(0, LOCK_IN_COUNTDOWN_MILLISECONDS - (countdownDeadlineMilliseconds - now)));
-      const ringStyle = prefersReducedMotion
-        ? { strokeDashoffset: COUNTDOWN_RING_CIRCUMFERENCE * (1 - ringFraction) }
-        : {
-            strokeDashoffset: 0,
-            animation: `gameplay-ring-drain ${LOCK_IN_COUNTDOWN_MILLISECONDS}ms linear forwards`,
-            animationDelay: `-${elapsedMilliseconds}ms`,
-            ["--ring-circumference" as string]: `${COUNTDOWN_RING_CIRCUMFERENCE}`,
-          };
-      aboveTimeline = <div className="relative size-14" aria-label={`Betting opens in ${secondsLeft}`}>
-        <svg viewBox={`0 0 ${COUNTDOWN_RING_SIZE} ${COUNTDOWN_RING_SIZE}`} className="size-full -rotate-90" aria-hidden="true">
-          <circle cx={COUNTDOWN_RING_CENTER} cy={COUNTDOWN_RING_CENTER} r={COUNTDOWN_RING_RADIUS} fill="none" strokeWidth="5" className="stroke-card" />
-          <circle cx={COUNTDOWN_RING_CENTER} cy={COUNTDOWN_RING_CENTER} r={COUNTDOWN_RING_RADIUS} fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray={COUNTDOWN_RING_CIRCUMFERENCE} className="stroke-primary" style={ringStyle as CSSProperties} />
-        </svg>
-        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-display text-lg tabular-nums text-foreground">{Math.max(secondsLeft, 1)}</span>
-      </div>;
-    }
-  } else if (roundStatus === BETTING_STATUS) {
-    if (!isPaused) {
-      aboveTimeline = <div className="flex flex-col items-center gap-1.5">
-        <span className="gameplay-timer-blink font-display text-[28px] tabular-nums text-destructive">{formatClock(secondsUntil(currentRound?.bettingWindowEndsAt, now))}</span>
-        <span className="text-[11px] font-bold uppercase tracking-[2px] text-muted-foreground">Betting closes</span>
-        {hasSkippedBetting ? <span className="mt-1 text-[11px] text-muted-foreground">Skipped. Waiting for the others.</span> : null}
-        {canSkipBetting ? <button type="button" onClick={skipBetting} disabled={isSkipBettingPending} className="mt-1 rounded-full border-2 border-border bg-card px-3.5 py-1 text-[11px] font-semibold text-card-foreground transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-60">{isSkipBettingPending ? "Skipping…" : "Skip betting"}</button> : null}
-      </div>;
-    }
-  } else if (isRevealed && currentRound?.nextRoundStartsAt) {
-    const revealFraction = fractionRemaining(currentRound.nextRoundStartsAt, REVEAL_HOLD_MILLISECONDS, now);
-    const revealDeadlineMilliseconds = Date.parse(currentRound.nextRoundStartsAt);
-    const revealElapsedMilliseconds = Number.isFinite(revealDeadlineMilliseconds)
-      ? Math.min(REVEAL_HOLD_MILLISECONDS, Math.max(0, REVEAL_HOLD_MILLISECONDS - (revealDeadlineMilliseconds - now)))
-      : 0;
-    const revealBarStyle = prefersReducedMotion
-      ? { transform: `scaleX(${revealFraction})` }
-      : { animation: `gameplay-progress-drain ${REVEAL_HOLD_MILLISECONDS}ms linear forwards`, animationDelay: `-${revealElapsedMilliseconds}ms` };
-    aboveTimeline = <div className="flex flex-col items-center gap-3.5">
-      <span className="text-xs font-bold uppercase tracking-[2px] text-muted-foreground">Next turn starts in</span>
-      <div className="flex items-center gap-7 rounded-full border-2 border-border bg-card px-7 py-3.5 shadow-[4px_4px_0_var(--shadow-color)]">
-        <RolePill label="DJ" name={nextTurn.nextDj?.displayName} colorIndex={colorIndexOf(nextTurn.nextDj)} size="large" />
-        <span className="h-[30px] w-px bg-border" />
-        <RolePill label="Turn" name={nextTurn.nextActive?.displayName} colorIndex={colorIndexOf(nextTurn.nextActive)} size="large" />
-      </div>
-      {!isPaused ? <div className="h-1.5 w-[220px] overflow-hidden rounded-full bg-border">
-        <div className="h-full w-full origin-left rounded-full bg-primary" style={revealBarStyle} />
-      </div> : null}
+  } else if ((roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
+    const isBettingOpen = roundStatus === BETTING_STATUS;
+    const deadline = isBettingOpen ? currentRound?.bettingWindowEndsAt : currentRound?.countdownEndsAt;
+    aboveTimeline = <div className="mb-[clamp(0px,calc((100dvh-720px)/4),3rem)]">
+      <PhaseTimer
+        key={`${roundStatus}-${deadline}`}
+        deadline={deadline}
+        totalMilliseconds={isBettingOpen ? BETTING_WINDOW_MILLISECONDS : LOCK_IN_COUNTDOWN_MILLISECONDS}
+        now={now}
+        tone={isBettingOpen ? "betting" : "locked"}
+        label={isBettingOpen ? "Betting closes in" : "Betting opens in"}
+        isReducedMotion={prefersReducedMotion}
+      />
     </div>;
   }
 
@@ -1033,14 +984,13 @@ export default function GameSessionPage({ params }: PageProps) {
   </>;
   const shouldShowGuessFields = isAwaitingPlacement && !isDj;
   const isLockInVisible = isAwaitingPlacement && isActivePlayer && droppedGap !== null && !placementDrag;
-  let belowFieldsMessage: ReactNode = null;
-  if (isAwaitingPlacement && !isDj) {
-    belowFieldsMessage = <p>{isActivePlayer ? "One title guess. Artists one at a time: a wrong artist ends artist guessing. The title plus one artist earns a token." : "Anyone can guess, anytime, no matter whose turn it is."}</p>;
-  } else if (isRevealed) {
-    belowFieldsMessage = <p className="flex items-center justify-center gap-2"><Lock className="size-3.5" aria-hidden="true" />Round closed. Next card is dealt in a moment.</p>;
-  } else if (isLocked && !isDj) {
-    belowFieldsMessage = <p className="flex items-center justify-center gap-2"><Lock className="size-3.5" aria-hidden="true" />Guessing is closed for this card</p>;
-  }
+  const belowFieldsMessage = shouldShowGuessFields
+    ? <p>{isActivePlayer ? "One title guess. Artists one at a time: a wrong artist ends artist guessing. The title plus one artist earns a token." : "Anyone can guess, anytime, no matter whose turn it is."}</p>
+    : null;
+  const isSkipBetVisible = roundStatus === BETTING_STATUS && !isPaused && (canSkipBetting || (role === "spectator" && hasSkippedBetting));
+  let skipBetText = "Skip bet";
+  if (hasSkippedBetting) skipBetText = "Skipped";
+  else if (isSkipBettingPending) skipBetText = "Skipping…";
 
   const isSittingOut = isActivePlayer && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS);
   const stackPlayers = players.slice(0, STACK_VISIBLE_AVATARS);
@@ -1052,17 +1002,15 @@ export default function GameSessionPage({ params }: PageProps) {
   if (isAwaitingPlacement) phaseAnnouncement = isActivePlayer ? "Place your card." : `Waiting for ${activePlayer?.displayName ?? "a player"} to place a card.`;
   else if (roundStatus === COUNTDOWN_STATUS) phaseAnnouncement = "The card is locked. Betting opens soon.";
   else if (roundStatus === BETTING_STATUS) phaseAnnouncement = "Betting is open.";
-  else if (isRevealed) phaseAnnouncement = currentRound?.placementCorrect ? "The card is revealed. The placement is correct." : "The card is revealed. The placement is wrong.";
+  else if (revealOutcome) phaseAnnouncement = `The card is revealed. ${revealOutcome.text}`;
+  const ownBetGap = myBet?.position ?? (isBetPending ? stagedBetGap ?? undefined : undefined);
+  if (roundStatus === BETTING_STATUS && ownBetGap !== undefined) phaseAnnouncement = `${gapBetLabel(cards, ownBetGap)}: your token is in.`;
   let liveAnnouncement = phaseAnnouncement;
   if (isTurnNoticeVisible && turnNoticePlayer) liveAnnouncement = `${turnNoticeText} Round ${roundNumber}`;
   else if (correctGuessToast && correctGuessToast.playerId !== currentPlayer?.id) liveAnnouncement = correctGuessHeadline(correctGuessToast);
   else if (feedbackMessage) liveAnnouncement = feedbackMessage;
-  let turnDeadline: string | undefined;
-  if (roundStatus === AWAITING_PLACEMENT_STATUS) turnDeadline = currentRound?.placementEndsAt;
-  else if (roundStatus === COUNTDOWN_STATUS) turnDeadline = currentRound?.countdownEndsAt;
-  else if (roundStatus === BETTING_STATUS) turnDeadline = currentRound?.bettingWindowEndsAt;
-  else if (isRevealed) turnDeadline = currentRound?.nextRoundStartsAt;
-  const turnSecondsLeft = turnDeadline ? Math.max(0, secondsUntil(turnDeadline, now)) : undefined;
+  const turnDeadline = roundStatus === AWAITING_PLACEMENT_STATUS ? currentRound?.placementEndsAt : undefined;
+  const turnSecondsLeft = turnDeadline ? secondsUntil(turnDeadline, now) : undefined;
 
   function toggleChat() {
     if (!isChatOpen) markChatRead?.();
@@ -1078,10 +1026,10 @@ export default function GameSessionPage({ params }: PageProps) {
           {realtime.connectionState !== "connected" ? <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground" role="img" aria-label={`Session connection ${realtime.connectionState}`}><span className="size-2 rounded-full bg-muted-foreground" />Reconnecting</div> : null}
           {currentPlayer ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
         </div>
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1">
-          <div className={`pointer-events-auto inline-flex h-12 items-center gap-3 whitespace-nowrap rounded-full border-2 border-peach bg-card px-6 font-display text-[17px] ${statusClassName}`}>
+        <div className={`pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 ${isLocked ? "max-lg:translate-y-[60px]" : ""}`}>
+          <div data-turn-tag="" className={`pointer-events-auto inline-flex h-12 items-center gap-3 whitespace-nowrap rounded-full border-2 bg-card px-6 font-display text-[17px] ${tagBorderClassName} ${statusClassName}`}>
             <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
-            <span className="flex max-w-[min(300px,34vw)] items-center gap-2 truncate">{statusLabel}</span>
+            <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(300px,34vw)] truncate"}`}>{statusLabel}</span>
             {turnSecondsLeft !== undefined && !isPaused ? <b className="font-sans text-xl font-bold tabular-nums text-foreground">{formatClock(turnSecondsLeft)}</b> : null}
           </div>
           {statusDetail ? <span className="max-w-[min(520px,calc(100vw-2rem))] px-2 text-center text-[11px] text-muted-foreground [@media(max-height:780px)]:hidden">{statusDetail}</span> : null}
@@ -1121,7 +1069,8 @@ export default function GameSessionPage({ params }: PageProps) {
         <span className="shrink-0 text-xs text-muted-foreground">Round {roundNumber}</span>
       </div> : null}
 
-      {correctGuessToast && correctGuessToast.playerId !== currentPlayer?.id ? <div data-correct-guess-toast className={`absolute right-4 top-[84px] z-30 flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-2xl border-2 border-border bg-card px-4 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] xl:right-6 ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-right-4"}`}>
+      {revealOutcome && !isPaused ? <RevealToast text={revealOutcome.text} isGoodNews={revealOutcome.isGoodNews} /> : null}
+      {!isRevealed && correctGuessToast && correctGuessToast.playerId !== currentPlayer?.id ? <div data-correct-guess-toast className={`absolute right-4 top-[84px] z-30 flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-2xl border-2 border-border bg-card px-4 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] xl:right-6 ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-right-4"}`}>
         <PlayerAvatar name={correctGuessToast.displayName} colorIndex={Math.max(0, players.findIndex((player) => player.id === correctGuessToast.playerId))} />
         <span className="text-xs font-bold text-card-foreground">{correctGuessHeadline(correctGuessToast)}</span>
         <Check className="size-4 text-green" strokeWidth={3} aria-hidden="true" />
@@ -1133,7 +1082,7 @@ export default function GameSessionPage({ params }: PageProps) {
           {aboveTimeline}
         </div>
         <div className="relative w-full justify-self-center">
-          {currentRound ? <GameplayTimeline key={activePlayer?.id} cardSizePixels={cardSizePixels} cards={cards} slots={slots} slotKeys={slotKeys} floatingGapIndices={floatingGapIndices} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
+          {currentRound ? <GameplayTimeline key={activePlayer?.id} cardSizePixels={cardSizePixels} cards={cards} slots={slots} slotKeys={slotKeys} floatingGapIndices={floatingGapIndices} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} isLockedStage={isLocked} isRevealStage={isRevealed} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
           {spectatorCardPreview ? <SpectatorCardPreview preview={spectatorCardPreview} levelsSource={audioLevelsSource} horizontalFraction={spectatorCardX} verticalFraction={spectatorCardY} isReducedMotion={prefersReducedMotion} /> : null}
         </div>
         <div className="relative z-10 flex min-w-0 flex-col items-center gap-4 px-4 pt-3 text-center [@media(max-height:780px)]:gap-2 [@media(max-height:780px)]:pt-0">
@@ -1143,6 +1092,12 @@ export default function GameSessionPage({ params }: PageProps) {
               <Lock className="size-4" strokeWidth={2.5} aria-hidden="true" />{isPlacementPending ? "Locking in…" : "Lock in"}
             </button> : null}
           </div> : null}
+          {isSkipBetVisible ? <>
+            <div aria-hidden="true" className="h-12 shrink-0 xl:h-11" />
+            <div className="flex min-h-[52px] shrink-0 items-center justify-center xl:min-h-12">
+              <button type="button" onClick={skipBetting} disabled={isSkipBettingPending || hasSkippedBetting} className="inline-flex min-h-[52px] w-[180px] items-center justify-center rounded-full border-2 border-border bg-card text-base font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-colors enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">{skipBetText}</button>
+            </div>
+          </> : null}
           {belowFieldsMessage ? <div className="w-full max-w-[420px] text-[11px] text-muted-foreground">{belowFieldsMessage}</div> : null}
           {caption ? <p className="max-w-[460px] text-xs text-muted-foreground">{caption}</p> : null}
           {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}

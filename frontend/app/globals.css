@@ -516,9 +516,9 @@ html.theme-transition .theme-toggle-thumb {
   100% { transform: scaleX(1) rotate(0); }
 }
 
-@keyframes gameplay-timer-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+@keyframes gameplay-sparkle {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.1); }
 }
 
 @keyframes gameplay-ring-drain {
@@ -566,12 +566,15 @@ html.theme-transition .theme-toggle-thumb {
 .gameplay-sway { animation: gameplay-sway 650ms ease-in-out infinite; }
 .gameplay-gap-pulse { animation: gameplay-gap-pulse 1.4s ease-in-out infinite; }
 .gameplay-card-float { animation: gameplay-card-float 4.5s ease-in-out infinite; }
-.gameplay-reveal-flip { animation: gameplay-reveal-flip 600ms ease-out both; }
-.gameplay-timer-blink { animation: gameplay-timer-blink 1s ease-in-out infinite; }
+.gameplay-reveal-flip { animation: gameplay-reveal-flip 280ms ease-out both; }
+.gameplay-revealed-lift { transform: translateY(-28px); }
+.gameplay-revealed-correct { box-shadow: 0 0 0 5px var(--green), 10px 14px 0 var(--shadow-color); }
+.gameplay-revealed-wrong { box-shadow: 0 0 0 5px var(--destructive), 10px 14px 0 var(--shadow-color); }
+.gameplay-sparkle { animation: gameplay-sparkle 1.6s ease-in-out infinite; }
 .gameplay-role-float { animation: gameplay-role-float 3s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .gameplay-wobble, .gameplay-placed-wobble, .gameplay-drag-grow, .gameplay-locked-card, .gameplay-sway, .gameplay-gap-pulse, .gameplay-card-float, .gameplay-reveal-flip, .gameplay-timer-blink, .gameplay-role-float { animation: none; }
+  .gameplay-wobble, .gameplay-placed-wobble, .gameplay-drag-grow, .gameplay-locked-card, .gameplay-sway, .gameplay-gap-pulse, .gameplay-card-float, .gameplay-reveal-flip, .gameplay-sparkle, .gameplay-role-float { animation: none; }
 }
 
 @keyframes token-earned-drop {
