@@ -174,12 +174,12 @@ function hoverGapAt(track: HTMLDivElement | null, betGapContext: BetGapContext, 
   return gapIndex;
 }
 
-function GapCaption({ verb, cards, gapIndex }: { verb: string; cards: PlayerCardDTO[]; gapIndex: number }) {
+function describePlacement(verb: string, cards: PlayerCardDTO[], gapIndex: number): string {
   const { before, beforeYear, after, afterYear } = describeGap(cards, gapIndex);
-  if (before && after) return <>{verb} between <b className="text-foreground">{before}</b> ({beforeYear}) and <b className="text-foreground">{after}</b> ({afterYear})</>;
-  if (after) return <>{verb} before <b className="text-foreground">{after}</b> ({afterYear})</>;
-  if (before) return <>{verb} after <b className="text-foreground">{before}</b> ({beforeYear})</>;
-  return <>{verb} on the timeline</>;
+  if (before && after) return `${verb} between ${before} (${beforeYear}) and ${after} (${afterYear}).`;
+  if (after) return `${verb} before ${after} (${afterYear}).`;
+  if (before) return `${verb} after ${before} (${beforeYear}).`;
+  return `${verb} on the timeline.`;
 }
 
 function DashedGap() {
@@ -912,7 +912,6 @@ export default function GameSessionPage({ params }: PageProps) {
   const isTimelineDimmed = isAwaitingPlacement && !isActivePlayer;
   const focusKey = isRevealed ? `revealed-${currentRound?.id}` : isLocked ? `locked-${currentRound?.id}` : droppedGap !== null && !placementDrag ? `dropped-${droppedGap}` : null;
 
-  let statusDetail: ReactNode = null;
   let statusLabel: ReactNode = null;
   let statusClassName = "text-primary";
   let tagBorderClassName = "border-peach";
@@ -921,13 +920,9 @@ export default function GameSessionPage({ params }: PageProps) {
     ? revealMessage({ isCorrect: Boolean(currentRound?.placementCorrect), viewerId: currentPlayer?.id, activePlayerId: activePlayer?.id, winnerId: cardWinner?.id, winnerName: cardWinner?.displayName })
     : null;
   if (isAwaitingPlacement) {
-    statusDetail = `Target: ${pluralize(winConditionCardCount, "card")}. Everyone finishes the round.`;
-    if (isActivePlayer) {
-      if (droppedGap !== null && !placementDrag) statusDetail = "You can still drag it to a different spot";
-      statusLabel = "Your turn";
-    }
-    else if (isDj) { statusDetail = `${activePlayer?.displayName ?? "The active player"} is placing their card once the song starts`; statusLabel = "You're the DJ"; statusClassName = "text-accent"; }
-    else { statusDetail = <><b className="text-foreground">{activePlayer?.displayName ?? "A player"}</b> is placing their card</>; statusLabel = `${activePlayer?.displayName ?? "A player"}'s turn`; statusClassName = "text-muted-foreground"; }
+    if (isActivePlayer) statusLabel = "Your turn";
+    else if (isDj) { statusLabel = "You're the DJ"; statusClassName = "text-accent"; }
+    else { statusLabel = `${activePlayer?.displayName ?? "A player"}'s turn`; statusClassName = "text-muted-foreground"; }
   } else if (roundStatus === COUNTDOWN_STATUS) {
     statusClassName = "text-peach";
     statusLabel = <><TaggedName {...activeTag} text={isActivePlayer ? "You" : undefined} />locked in</>;
@@ -945,11 +940,6 @@ export default function GameSessionPage({ params }: PageProps) {
       {nextTurn.nextDj ? <><span aria-hidden="true" className="h-6 w-px bg-border" /><span>DJ</span><TaggedName name={nextTurn.nextDj.displayName} colorIndex={colorIndexOf(nextTurn.nextDj)} /></> : null}
     </>;
   }
-
-  let caption: ReactNode = null;
-  if (isAwaitingPlacement && isActivePlayer && placementDrag?.hoverGap !== null && placementDrag?.hoverGap !== undefined) caption = <GapCaption verb="Dropping" cards={cards} gapIndex={placementDrag.hoverGap} />;
-  else if (isAwaitingPlacement && isActivePlayer && droppedGap !== null && !placementDrag) caption = <GapCaption verb="Placed" cards={cards} gapIndex={droppedGap} />;
-  else if (isAwaitingPlacement && !isActivePlayer && !isDj) caption = "Watching live. It's not your turn to place a card.";
 
   let aboveTimeline: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
@@ -984,9 +974,6 @@ export default function GameSessionPage({ params }: PageProps) {
   </>;
   const shouldShowGuessFields = isAwaitingPlacement && !isDj;
   const isLockInVisible = isAwaitingPlacement && isActivePlayer && droppedGap !== null && !placementDrag;
-  const belowFieldsMessage = shouldShowGuessFields
-    ? <p>{isActivePlayer ? "One title guess. Artists one at a time: a wrong artist ends artist guessing. The title plus one artist earns a token." : "Anyone can guess, anytime, no matter whose turn it is."}</p>
-    : null;
   const isSkipBetVisible = roundStatus === BETTING_STATUS && !isPaused && (canSkipBetting || (role === "spectator" && hasSkippedBetting));
   let skipBetText = "Skip bet";
   if (hasSkippedBetting) skipBetText = "Skipped";
@@ -999,7 +986,14 @@ export default function GameSessionPage({ params }: PageProps) {
   const chatButtonLabel = unreadChatCount > 0 ? `Chat, ${unreadChatCount} unread` : isChatOpen ? "Close chat" : "Open chat";
   const turnNoticeText = turnNoticePlayer ? (turnNoticePlayer.id === currentPlayer?.id ? "Your turn: get ready" : `${turnNoticePlayer.displayName ?? "A player"}'s turn: get ready`) : "";
   let phaseAnnouncement = "";
-  if (isAwaitingPlacement) phaseAnnouncement = isActivePlayer ? "Place your card." : `Waiting for ${activePlayer?.displayName ?? "a player"} to place a card.`;
+  if (isAwaitingPlacement) {
+    const targetText = `Target: ${pluralize(winConditionCardCount, "card")}. Everyone finishes the round.`;
+    const activeName = activePlayer?.displayName ?? "a player";
+    if (!isActivePlayer) phaseAnnouncement = isDj ? `You're the DJ. Waiting for ${activeName} to place a card once the song starts. ${targetText}` : `Waiting for ${activeName} to place a card. ${targetText}`;
+    else if (placementDrag?.hoverGap !== null && placementDrag?.hoverGap !== undefined) phaseAnnouncement = describePlacement("Dropping", cards, placementDrag.hoverGap);
+    else if (droppedGap !== null && !placementDrag) phaseAnnouncement = `${describePlacement("Placed", cards, droppedGap)} You can still drag it to a different spot.`;
+    else phaseAnnouncement = `Place your card. ${targetText}`;
+  }
   else if (roundStatus === COUNTDOWN_STATUS) phaseAnnouncement = "The card is locked. Betting opens soon.";
   else if (roundStatus === BETTING_STATUS) phaseAnnouncement = "Betting is open.";
   else if (revealOutcome) phaseAnnouncement = `The card is revealed. ${revealOutcome.text}`;
@@ -1032,7 +1026,6 @@ export default function GameSessionPage({ params }: PageProps) {
             <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(300px,34vw)] truncate"}`}>{statusLabel}</span>
             {turnSecondsLeft !== undefined && !isPaused ? <b className="font-sans text-xl font-bold tabular-nums text-foreground">{formatClock(turnSecondsLeft)}</b> : null}
           </div>
-          {statusDetail ? <span className="max-w-[min(520px,calc(100vw-2rem))] px-2 text-center text-[11px] text-muted-foreground [@media(max-height:780px)]:hidden">{statusDetail}</span> : null}
         </div>
         <div className="relative z-10 ml-auto flex items-center gap-3.5">
           <div ref={volumeControlReference} className="relative">
@@ -1098,8 +1091,6 @@ export default function GameSessionPage({ params }: PageProps) {
               <button type="button" onClick={skipBetting} disabled={isSkipBettingPending || hasSkippedBetting} className="inline-flex min-h-[52px] w-[180px] items-center justify-center rounded-full border-2 border-border bg-card text-base font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-colors enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">{skipBetText}</button>
             </div>
           </> : null}
-          {belowFieldsMessage ? <div className="w-full max-w-[420px] text-[11px] text-muted-foreground">{belowFieldsMessage}</div> : null}
-          {caption ? <p className="max-w-[460px] text-xs text-muted-foreground">{caption}</p> : null}
           {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}
         </div>
       </section>

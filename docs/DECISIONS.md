@@ -2139,3 +2139,9 @@ Why: the approved mockups expect a separate lock step, a clear placed state and 
 Decision: the game screen keeps one persistent polite status region in the center turn tag. It carries the phase, turn and guess feedback messages. The visible feedback toast and the correct guess toast are decorative copies with `aria-hidden`, because the status region announces the same text. Unread chat counts are tracked in the client from live chat events for messages from other players while chat is closed, and they clear when chat opens or the connection closes. The round intro and the phase timers run from their server deadlines on a 250ms tick, stop while the game is paused, and use linear animations with a reduced motion fallback. The pause dialog is opaque and the game behind it is inert. On tablet widths the navigation rail moves behind a 48px menu button while the voice rail stays visible. The round intro keeps its ring and tick outside the status element.
 
 Why: repeated announcements interrupt screen reader users, timers that run during a pause mislead every player, and the tablet screen needs the width for the timeline.
+
+## 2026-12-17 | The game screen shows no explanation text
+
+Decision: the game screen drops the line under the turn tag (the win condition and the hint to drag again), the guessing rules under Lock in, and the placement caption. The status region carries the turn, the win condition and the dragged or placed gap for screen readers.
+
+Why: the owner asked for little text on screen. The card position and the turn tag already show the same facts.

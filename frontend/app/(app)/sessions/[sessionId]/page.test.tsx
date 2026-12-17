@@ -357,7 +357,7 @@ describe("GameSessionPage", () => {
   it("announces the phase in the status region", async () => {
     await renderPage();
 
-    expect(screen.getAllByRole("status").some((region) => region.textContent === "Place your card.")).toBe(true);
+    expect(screen.getAllByRole("status").some((region) => region.textContent === "Place your card. Target: 8 cards. Everyone finishes the round.")).toBe(true);
   });
 
   it("counts the turn timer down while the card is being placed", async () => {
@@ -411,7 +411,8 @@ describe("GameSessionPage", () => {
       expect(await screen.findByRole("button", { name: "Lock in answer" })).toBeVisible();
       expect(placeCard).not.toHaveBeenCalled();
       expect(screen.getByText("Your turn")).toBeVisible();
-      expect(screen.getByRole("region", { name: "Game stage" }).textContent).toContain("Placed between Torn (1998) and Hey Ya! (2003)");
+      expect(screen.getByRole("status")).toHaveTextContent("Placed between Torn (1998) and Hey Ya! (2003). You can still drag it to a different spot.");
+      expect(screen.getByRole("region", { name: "Game stage" }).textContent).not.toContain("Placed between");
       expect(screen.getByRole("button", { name: PLACED_CARD_NAME })).toBeVisible();
       await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
 
@@ -1075,7 +1076,7 @@ describe("GameSessionPage", () => {
     useAudioLevelsSpy.mockReturnValue([0.1, 0.2, 0.3, 0.4, 0.5]);
     await renderPage();
 
-    expect(screen.getByText("Watching live. It's not your turn to place a card.")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Waiting for Alex to place a card.");
     expect(document.querySelector("[data-spectator-card-preview]")).toBeNull();
 
     act(() => {
@@ -1387,6 +1388,21 @@ describe("GameSessionPage", () => {
       expect(steppedBar?.getAttribute("style")).toContain("scaleX");
     } finally {
       window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it("shows no explanation text during placement and keeps the turn facts in the status region", async () => {
+    mockCurrentUserId = DJ_USER_ID;
+    const view = await renderPage();
+    expect(screen.getByRole("status")).toHaveTextContent("You're the DJ. Waiting for Alex to place a card once the song starts. Target: 8 cards. Everyone finishes the round.");
+
+    for (const userId of [ACTIVE_USER_ID, SPECTATOR_USER_ID, DJ_USER_ID]) {
+      mockCurrentUserId = userId;
+      await act(async () => {
+        view.rerender(<GameSessionPage params={SESSION_PARAMS} />);
+      });
+      const visibleText = Array.from(document.querySelectorAll("p, span:not(.sr-only)")).map((element) => element.textContent).join(" ");
+      expect(visibleText).not.toMatch(/Target:|One title guess|Anyone can guess|Watching live|drag it to a different|is placing their card/);
     }
   });
 
