@@ -72,6 +72,7 @@ export const ROUTE_CASES = [
   { name: "admin-queue-stage", pageFile: "(app)/admin/backfill-queue/[stage]/page.tsx", path: "/admin/backfill-queue/musicbrainz", sessionState: "idle", expectRendered: async (page) => { await expectHeading(page, "MusicBrainz queue"); await expectVisible(page, /A considerably long song title/); } },
   { name: "admin-songs", pageFile: "(app)/admin/songs/page.tsx", path: "/admin/songs", sessionState: "idle", expectRendered: async (page) => { await expectHeading(page, "Song catalog"); await expect(page.getByText("Legacy track").first()).toBeAttached({ timeout: READY_TIMEOUT_MILLISECONDS }); } },
   { name: "admin-recheck", pageFile: "(app)/admin/songs/recheck/page.tsx", path: "/admin/songs/recheck", sessionState: "idle", expectRendered: async (page) => { await expectHeading(page, "Recheck songs"); await expectVisible(page, /A considerably long song title/); } },
+  { name: "admin-audit", pageFile: "(app)/admin/audit/page.tsx", path: "/admin/audit", sessionState: "idle", expectRendered: async (page) => { await expectHeading(page, "Admin audit log"); await expectVisible(page, /A considerably long song title/); } },
   { name: "admin-reports", pageFile: "(app)/admin/reports/page.tsx", path: "/admin/reports", sessionState: "idle", expectRendered: async (page) => { await expectHeading(page, "Report review queue"); await expectVisible(page, /A considerably long song title/); } },
 ] as const satisfies readonly RouteCase[];
 

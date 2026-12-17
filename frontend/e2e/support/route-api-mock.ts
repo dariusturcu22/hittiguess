@@ -167,12 +167,17 @@ const REVIEW_QUEUE = [
   },
 ];
 
+const AUDIT_LOG_PAGE = {
+  items: [{ id: 1, actorUserId: USER_ID, actorUsername: PLAYER_NAME, action: "SONG_UPDATE", targetType: "SONG", targetId: "1", detail: LONG_ADMIN_TITLE, createdAt: FIXED_TIMESTAMP }],
+  page: 0, size: 50, totalElements: 1, totalPages: 1,
+};
+
 function apiResponses(sessionState: SessionState, timelineCardCount?: number): Record<string, unknown> {
   const group = { id: GROUP_ID, joinCode: "ABCD", inviteCode: "group-invite", status: sessionState === "inGame" ? "LOCKED" : "OPEN", djMode: "ROTATING", winConditionCardCount: 8, difficultyTier: "MEDIUM", members: MEMBERS, playlists: PLAYLISTS };
   const songPage = { items: SONGS, page: 0, size: 50, totalElements: SONGS.length, hasMore: false };
 
   return {
-    "/api/users/me": { id: USER_ID, username: PLAYER_NAME, email: "alex@example.test", provider: "LOCAL", role: "ADMIN", twoFactorEnabled: false },
+    "/api/users/me": { id: USER_ID, username: PLAYER_NAME, email: "alex@example.test", provider: "LOCAL", role: "ADMIN", twoFactorEnabled: true },
     "/api/users/me/statistics": STATISTICS,
     "/api/users/me/history": { items: [SUMMARY], page: 0, pageSize: 20, total: 1 },
     [`/api/users/me/history/${SUMMARY_ID}`]: SUMMARY,
@@ -201,6 +206,7 @@ function apiResponses(sessionState: SessionState, timelineCardCount?: number): R
     [`/api/sessions/groups/${GROUP_ID}/active`]: sessionState === "inGame" ? { id: SESSION_ID } : undefined,
     [`/api/sessions/groups/${GROUP_ID}/results`]: RESULTS,
     "/api/admin/dashboard": DASHBOARD,
+    "/api/admin/audit": AUDIT_LOG_PAGE,
     "/api/admin/queues": QUEUE_OVERVIEW,
     "/api/admin/queues/musicbrainz/jobs": JOB_PAGE,
     "/api/admin/queues/MUSICBRAINZ/jobs": JOB_PAGE,
