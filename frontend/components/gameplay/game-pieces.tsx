@@ -25,8 +25,10 @@ const AVATAR_COLORS = [
   { backgroundColorClass: "bg-primary", foregroundColorClass: "text-primary-foreground" },
   { backgroundColorClass: "bg-destructive", foregroundColorClass: "text-destructive-foreground" },
 ];
-const COMPACT_TOKEN_PILE_COINS = 2;
-const COMPACT_COIN_OFFSETS = [{ left: 0, top: 4, rotation: 7 }, { left: 8, top: 0, rotation: -9 }];
+const TOKEN_PILE_MAXIMUM_COINS = 4;
+const TOKEN_PILE_COIN_STEP_PIXELS = 8;
+const TOKEN_PILE_BASE_WIDTH_PIXELS = 52;
+const TOKEN_PILE_COIN_PLACEMENTS = [{ top: 4, rotation: 7 }, { top: 0, rotation: -9 }, { top: 4, rotation: 4 }, { top: 0, rotation: -5 }];
 
 const SMALL_CARD_SIZE_CLASSES = "size-[calc(var(--card-size,168px)*0.76)]";
 export const HIDDEN_CARD_SIZE_VARIABLE = "--hidden-card-size";
@@ -162,15 +164,13 @@ export function PlayerAvatar({ name, colorIndex, className = "size-8 text-xs" }:
 }
 
 export function TokenPile({ tokenCount, label, isDimmed = false, earnedTokenRoundId }: { tokenCount: number; label: string; isDimmed?: boolean; earnedTokenRoundId?: number }) {
-  const visibleCoins = Math.min(tokenCount, COMPACT_TOKEN_PILE_COINS);
+  const visibleCoins = Math.min(tokenCount, TOKEN_PILE_MAXIMUM_COINS);
+  const pileWidthPixels = TOKEN_PILE_BASE_WIDTH_PIXELS + Math.max(0, visibleCoins - 2) * TOKEN_PILE_COIN_STEP_PIXELS;
   return <div className={`inline-flex items-center gap-2.5 transition-opacity ${isDimmed ? "opacity-50" : ""}`} aria-label={`${label}: ${tokenCount}`}>
-    <div className="relative size-[52px] shrink-0">
+    <div className="relative h-[52px] shrink-0" style={{ width: pileWidthPixels }}>
       {earnedTokenRoundId !== undefined ? <Coin key={earnedTokenRoundId} size="medium" className="token-earned-drop absolute left-1 top-1 z-10" /> : null}
       {visibleCoins === 0 ? <div className="absolute left-1 top-1 size-11 rounded-full border-2 border-dashed border-muted-foreground/60" /> : null}
-      {Array.from({ length: visibleCoins }, (_, coinIndex) => {
-        const offset = COMPACT_COIN_OFFSETS[coinIndex] ?? COMPACT_COIN_OFFSETS[0];
-        return <Coin key={coinIndex} size="medium" className="absolute" style={{ left: offset.left, top: offset.top, transform: `rotate(${offset.rotation}deg)` }} />;
-      })}
+      {TOKEN_PILE_COIN_PLACEMENTS.slice(0, visibleCoins).map((placement, coinIndex) => <Coin key={coinIndex} size="medium" className="absolute" style={{ left: coinIndex * TOKEN_PILE_COIN_STEP_PIXELS, top: placement.top, transform: `rotate(${placement.rotation}deg)` }} />)}
     </div>
     {isDimmed ? <span className="text-[11px] font-bold uppercase tracking-[2px] text-muted-foreground">{label}</span> : <span className="sr-only">{label}</span>}
   </div>;
