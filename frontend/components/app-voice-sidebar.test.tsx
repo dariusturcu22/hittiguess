@@ -302,6 +302,16 @@ describe("AppVoiceSidebar on the group page", () => {
     expect(rail).toHaveAttribute("data-open", "false");
   });
 
+  it("adds the drawer button on the results page only while a call is running", () => {
+    navigationState.pathname = "/sessions/9/results";
+    const { rerender } = render(<AppVoiceSidebar />);
+    expect(screen.getByRole("button", { name: "Voice, 1 in the call" }).className).toContain("bottom-3.5");
+
+    groupMembers = [{ id: 1, userId: 11, displayName: "Alex", isInVoice: false }];
+    rerender(<AppVoiceSidebar />);
+    expect(screen.queryByRole("button", { name: /^Voice(,|$)/ })).toBeNull();
+  });
+
   it("adds no drawer button on other pages", () => {
     navigationState.pathname = "/playlists";
     render(<AppVoiceSidebar />);

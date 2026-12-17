@@ -512,17 +512,18 @@ html.theme-transition .theme-toggle-thumb {
   .lobby-orbit-turning { animation: none; }
 }
 
-/* On a phone the lobby takes the full width, so both rails open from a button. */
+/* On a phone the lobby and the results take the full width, so the rails open from a button. */
 .lobby-rail-toggle {
   display: none;
 }
 
 @media (max-width: 767px) {
-  [data-app-shell]:has([data-lobby-screen]) .lobby-rail-toggle {
+  [data-app-shell]:has([data-lobby-screen], [data-results-screen]) .lobby-rail-toggle {
     display: flex;
   }
 
-  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail] {
+  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail],
+  [data-app-shell]:has([data-results-screen]) [data-lobby-rail="end"] {
     position: fixed;
     top: 0;
     bottom: 0;
@@ -536,15 +537,62 @@ html.theme-transition .theme-toggle-thumb {
     transform: translateX(-100%);
   }
 
-  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail="end"] {
+  [data-app-shell]:has([data-lobby-screen], [data-results-screen]) [data-lobby-rail="end"] {
     right: 0;
     transform: translateX(100%);
   }
 
-  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail][data-open="true"] {
+  [data-app-shell]:has([data-lobby-screen], [data-results-screen]) [data-lobby-rail][data-open="true"] {
     visibility: visible;
     transform: none;
   }
+
+  [data-app-shell]:has([data-voice-toggle]) [data-results-footer] {
+    padding-left: 66px;
+  }
+}
+
+@keyframes results-confetti-fall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(100dvh) rotate(360deg); opacity: 0; }
+}
+
+@keyframes results-crown-bob {
+  50% { transform: translateY(-6px) rotate(6deg); }
+}
+
+@keyframes results-winner-glow {
+  50% { box-shadow: 0 0 0 3px var(--background), 0 0 24px 10px color-mix(in srgb, var(--warning) 55%, transparent); }
+}
+
+@keyframes results-rise {
+  from { transform: scaleY(0.2); }
+}
+
+.results-confetti {
+  animation: results-confetti-fall 5s linear infinite;
+}
+
+.results-crown-bob {
+  animation: results-crown-bob 2.4s ease-in-out infinite;
+}
+
+.results-winner-glow {
+  animation: results-winner-glow 1.8s ease-in-out infinite;
+}
+
+.results-rise {
+  animation: results-rise 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-confetti { display: none; }
+  .results-crown-bob,
+  .results-winner-glow,
+  .results-rise { animation: none; }
 }
 @keyframes waveform-bar {
   0%, 100% { transform: scaleY(0.45); }

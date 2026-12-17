@@ -226,6 +226,7 @@ export function AppSidebar() {
   const isExploreActive = pathname?.startsWith("/explore") ?? false;
   const isGroupPage = pathname?.startsWith("/groups/") ?? false;
   const isSessionPage = pathname?.startsWith("/sessions/") ?? false;
+  const isResultsPage = isSessionPage && (pathname?.endsWith("/results") ?? false);
 
   return (
     <>
@@ -235,7 +236,7 @@ export function AppSidebar() {
           onClick={() => setNavigationOpenPathname((openPathname) => (openPathname === pathname ? null : pathname ?? null))}
           aria-label={isNavigationOpen ? "Close navigation" : "Open navigation"}
           aria-expanded={isNavigationOpen}
-          className={`fixed left-4 z-[60] size-12 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] ${isSessionPage ? "top-6 flex xl:hidden" : "lobby-rail-toggle top-3.5"}`}
+          className={`fixed left-4 z-[60] size-12 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] ${isSessionPage ? `top-6 flex xl:hidden ${isResultsPage ? "max-md:top-3.5" : ""}` : "lobby-rail-toggle top-3.5"}`}
         >
           {isNavigationOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
         </button>

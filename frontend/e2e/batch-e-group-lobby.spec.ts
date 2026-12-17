@@ -311,7 +311,7 @@ test("results screen exports the final ranking", async ({ browser }) => {
     await page.route(`**${RESULTS_API_PATH}`, (route) => route.fulfill({ json: results }));
     await page.goto(`/sessions/${RESULTS_SESSION_ID}/results`);
 
-    await expect(page.getByRole("heading", { name: "Game Over" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Game over" })).toBeVisible();
     await page.getByRole("button", { name: "Download results" }).click();
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download CSV" }).click();

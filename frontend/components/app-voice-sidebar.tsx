@@ -133,14 +133,18 @@ export function AppVoiceSidebar() {
 
   const isLobbyPage = pathname?.startsWith("/groups/") ?? false;
   const isDrawerOpen = drawerOpenPathname !== null && drawerOpenPathname === pathname;
-  const drawerToggle: ReactNode = isLobbyPage ? (
+  const isResultsPage = (pathname?.startsWith("/sessions/") && pathname.endsWith("/results")) ?? false;
+  // The results screen shows the button only while a call is running, beside its bottom buttons.
+  const hasDrawer = isLobbyPage || (isResultsPage && voiceMembers.length > 0);
+  const drawerToggle: ReactNode = hasDrawer ? (
     <>
       <button
         type="button"
         aria-label={voiceMembers.length > 0 ? `Voice, ${voiceMembers.length} in the call` : "Voice"}
         aria-expanded={isDrawerOpen}
         onClick={() => setDrawerOpenPathname(isDrawerOpen ? null : pathname)}
-        className="lobby-rail-toggle fixed right-4 top-3.5 z-[60] size-12 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)]"
+        data-voice-toggle=""
+        className={`lobby-rail-toggle fixed z-[60] ${isResultsPage ? "bottom-3.5 left-4 size-14" : "right-4 top-3.5 size-12"} items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)]`}
       >
         <Headphones className="size-5" aria-hidden="true" />
         {voiceMembers.length > 0 ? <span className="absolute -right-1.5 -top-1.5 h-5 min-w-5 rounded-full bg-green px-1 text-xs font-bold leading-5 text-green-foreground">{voiceMembers.length}</span> : null}
