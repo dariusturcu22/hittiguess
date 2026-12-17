@@ -1,0 +1,107 @@
+"use client";
+
+import { Loader2, LogOut } from "lucide-react";
+
+import { DialogError } from "@/components/dialog-error";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/shadcn/alert-dialog";
+import type { MemberDTO } from "@/hooks/models/memberDTO";
+import { MINIMUM_PLAYERS_TO_START } from "@/lib/lobby-model";
+
+export function RemoveMemberDialog({ member, onConfirm, onClose }: { member: MemberDTO | null; onConfirm: () => void; onClose: () => void }) {
+  return (
+    <AlertDialog open={member !== null} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove {member?.displayName || "this player"}?</AlertDialogTitle>
+          <AlertDialogDescription>They leave the lobby right away and can&apos;t rejoin this group.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onConfirm}>Remove</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+interface PromoteDialogProps {
+  member: MemberDTO | null;
+  isPending: boolean;
+  error: string | null;
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
+export function PromoteMemberDialog({ member, isPending, error, onConfirm, onClose }: PromoteDialogProps) {
+  return (
+    <AlertDialog open={member !== null} onOpenChange={(isOpen) => { if (!isOpen && !isPending) onClose(); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Make {member?.displayName || "this player"} group admin?</AlertDialogTitle>
+          <AlertDialogDescription>They will control group settings and membership. Your admin controls will be removed.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <DialogError message={error} />
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+          <button type="button" onClick={onConfirm} disabled={isPending} className="cursor-pointer rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-60">
+            {isPending ? "Transferring..." : "Transfer admin"}
+          </button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+export function MinimumPlayersDialog({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  return (
+    <AlertDialog open={isOpen} onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Not enough players</AlertDialogTitle>
+          <AlertDialogDescription>Need at least {MINIMUM_PLAYERS_TO_START} players to start. Invite someone first.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogAction onClick={onClose}>Got it</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+export function LeaveLobbyButton({ isPending, onConfirm }: { isPending: boolean; onConfirm: () => void }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <button
+          type="button"
+          data-orbit-obstacle=""
+          disabled={isPending}
+          className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border-2 border-destructive px-[18px] text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60 md:absolute md:bottom-6 md:right-6 md:z-20"
+        >
+          {isPending ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />}
+          Leave lobby
+        </button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Leave the lobby?</AlertDialogTitle>
+          <AlertDialogDescription>You can rejoin anytime with the invite link or code while the group is still open.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onConfirm}>Leave</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

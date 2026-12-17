@@ -474,17 +474,77 @@ html.theme-transition .theme-toggle-thumb {
   }
 }
 
-@keyframes lobby-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+/* Set only while the seat ellipse is measured, within one task. */
+[data-lobby-stage][data-measuring] {
+  padding-block: 0;
 }
 
-.lobby-float {
-  animation: lobby-float 5s ease-in-out infinite;
+[data-lobby-stage][data-measuring] > ul {
+  position: absolute;
+  top: 0;
+}
+
+/* One clock on the list turns every lobby seat together. */
+@property --lobby-orbit-turn {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+@keyframes lobby-orbit {
+  to { --lobby-orbit-turn: 100%; }
+}
+
+.lobby-seat {
+  offset-distance: calc(var(--lobby-orbit-turn) + var(--lobby-seat-offset));
+}
+
+.lobby-orbit-turning {
+  animation: lobby-orbit 300s linear infinite;
+}
+
+.lobby-orbit-turning:has(button:hover, button:focus-visible),
+.lobby-orbit-turning[data-paused] {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lobby-float { animation: none; }
+  .lobby-orbit-turning { animation: none; }
+}
+
+/* On a phone the lobby takes the full width, so both rails open from a button. */
+.lobby-rail-toggle {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  [data-app-shell]:has([data-lobby-screen]) .lobby-rail-toggle {
+    display: flex;
+  }
+
+  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail] {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 50;
+    padding-top: 80px;
+    visibility: hidden;
+  }
+
+  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail="start"] {
+    left: 0;
+    transform: translateX(-100%);
+  }
+
+  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail="end"] {
+    right: 0;
+    transform: translateX(100%);
+  }
+
+  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail][data-open="true"] {
+    visibility: visible;
+    transform: none;
+  }
 }
 @keyframes waveform-bar {
   0%, 100% { transform: scaleY(0.45); }
