@@ -10,6 +10,9 @@ let guessResultHandler: ((result: MockGuessResult) => void) | undefined;
 let sessionEndedHandler: ((ended: { groupId?: number }) => void) | undefined;
 let actionErrorHandler: ((error: { action?: string; message?: string }) => void) | undefined;
 let mockGuessState: Record<string, unknown> | undefined;
+let mockUnreadChatCount = 0;
+const markChatRead = vi.fn();
+let mockGroupMembers: { userId?: number; isAdmin?: boolean }[] = [];
 const routerReplace = vi.fn();
 const routerPush = vi.fn();
 const leaveSessionMutate = vi.fn();
@@ -71,9 +74,9 @@ const MID_GAME_SESSION = {
   djMode: "ROTATING",
   winConditionCardCount: 8,
   players: [
-    { id: 7, userId: ACTIVE_USER_ID, displayName: "Alex", tokenCount: 0, turnOrder: 0, status: "ACTIVE", timeline: TIMELINE },
-    { id: 8, userId: DJ_USER_ID, displayName: "Sam", tokenCount: 0, turnOrder: 1, status: "ACTIVE", timeline: [] },
-    { id: 9, userId: SPECTATOR_USER_ID, displayName: "Jo", tokenCount: 2, turnOrder: 2, status: "ACTIVE", timeline: [] },
+    { id: 7, userId: ACTIVE_USER_ID, displayName: "Alex", tokenCount: 0, totalArtistsGuessed: 0, totalTitlesGuessed: 0, turnOrder: 0, status: "ACTIVE", timeline: TIMELINE },
+    { id: 8, userId: DJ_USER_ID, displayName: "Sam", tokenCount: 0, totalArtistsGuessed: 0, totalTitlesGuessed: 0, turnOrder: 1, status: "ACTIVE", timeline: [] },
+    { id: 9, userId: SPECTATOR_USER_ID, displayName: "Jo", tokenCount: 2, totalArtistsGuessed: 0, totalTitlesGuessed: 0, turnOrder: 2, status: "ACTIVE", timeline: [] },
   ],
   currentRound: {
     id: 30,
@@ -141,7 +144,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
   getGetActiveMembershipQueryKey: () => ["/api/groups/active"],
   getGetGroupQueryKey: (groupId: number) => [`/api/groups/${groupId}`],
   useLeaveGroup: () => ({ mutate: leaveGroupMutate, isPending: false }),
-  useGetGroup: () => ({ data: { playlists: [{ id: 5, name: "Midnight Radio", color: "cba6f7", songCount: 32, previewYoutubeIds: [] }] } }),
+  useGetGroup: () => ({ data: { members: mockGroupMembers, playlists: [{ id: 5, name: "Midnight Radio", color: "cba6f7", songCount: 32, previewYoutubeIds: [] }] } }),
 }));
 
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
@@ -149,7 +152,7 @@ vi.mock("@/hooks/generated/user-management/user-management", () => ({
 }));
 
 vi.mock("@/hooks/use-group-realtime", () => ({
-  useGroupRealtime: () => ({ connectionState: "connected", sendChat: vi.fn(() => true) }),
+  useGroupRealtime: () => ({ connectionState: "connected", sendChat: vi.fn(() => true), unreadChatCount: mockUnreadChatCount, markChatRead }),
 }));
 
 vi.mock("@/hooks/use-song-mesh", () => ({
@@ -335,6 +338,9 @@ describe("GameSessionPage", () => {
     mockIsCapturing = false;
     mockIsPlaybackBlocked = false;
     mockVisualizerStream = null;
+    mockUnreadChatCount = 0;
+    mockGroupMembers = [];
+    markChatRead.mockClear();
     window.sessionStorage.clear();
   });
 
@@ -663,13 +669,13 @@ describe("GameSessionPage", () => {
     await renderPage();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Guess the artist" }), { target: { value: "Beatles" } });
-    fireEvent.click(screen.getByRole("button", { name: "Submit guess the artist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send artist guess" }));
     expect(submitGuess).toHaveBeenLastCalledWith("Beatles", "");
 
     fireEvent.change(screen.getByRole("textbox", { name: "Guess the title" }), { target: { value: "Yesterday" } });
-    fireEvent.click(screen.getByRole("button", { name: "Submit guess the title" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send title guess" }));
     expect(submitGuess).toHaveBeenLastCalledWith("", "Yesterday");
-    expect(screen.getByText("Checking your guess…")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Checking your guess…");
   });
 
   it("animates a new token award once without animating a partial correct guess", async () => {
@@ -692,18 +698,18 @@ describe("GameSessionPage", () => {
     await renderPage();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Guess the artist" }), { target: { value: "Queen" } });
-    fireEvent.click(screen.getByRole("button", { name: "Submit guess the artist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send artist guess" }));
     act(() => {
       guessResultHandler?.({ roundId: 30, artistCorrect: true, titleCorrect: false, state: { roundId: 30, artistCount: 2, correctArtistCount: 1 } });
     });
-    expect(screen.getByText("You got an artist. 1 more credited.")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("You got an artist. 1 more credited.");
 
     fireEvent.change(screen.getByRole("textbox", { name: "Guess the artist" }), { target: { value: "Freddie" } });
-    fireEvent.click(screen.getByRole("button", { name: "Submit guess the artist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send artist guess" }));
     act(() => {
       guessResultHandler?.({ roundId: 30, artistCorrect: false, titleCorrect: false, state: { roundId: 30, artistCount: 2, correctArtistCount: 1, artistGuessingClosed: true } });
     });
-    expect(screen.getByText("Wrong artist. No more artist guesses this round.")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Wrong artist. No more artist guesses this round.");
   });
 
   it("disables the guess fields whose guessing is closed for the round", async () => {
@@ -983,6 +989,7 @@ describe("GameSessionPage", () => {
   it("changes the song volume from the page header", async () => {
     await renderPage();
 
+    fireEvent.click(screen.getByRole("button", { name: "Song volume" }));
     fireEvent.change(screen.getByRole("slider", { name: "Song volume" }), { target: { value: "40" } });
 
     expect(setSongVolume).toHaveBeenCalledWith(40);
@@ -1102,14 +1109,14 @@ describe("GameSessionPage", () => {
     await renderPage();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Guess the artist" }), { target: { value: "Beatles" } });
-    fireEvent.click(screen.getByRole("button", { name: "Submit guess the artist" }));
-    expect(screen.getByText("Checking your guess…")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Send artist guess" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Checking your guess…");
 
     act(() => {
       actionErrorHandler?.({ action: "guess", message: "Artist guessing is closed for this round" });
     });
 
-    expect(screen.getByText("Artist guessing is closed for this round")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Artist guessing is closed for this round");
     expect(screen.getByRole("textbox", { name: "Guess the artist" })).toHaveValue("Beatles");
   });
 
@@ -1124,7 +1131,7 @@ describe("GameSessionPage", () => {
       actionErrorHandler?.({ action: "place", message: "The game is paused until the DJ's audio share works again" });
     });
 
-    expect(screen.getByText("The game is paused until the DJ's audio share works again")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("The game is paused until the DJ's audio share works again");
     expect(screen.getByRole("button", { name: "Lock in answer" })).toBeEnabled();
   });
 
@@ -1140,7 +1147,7 @@ describe("GameSessionPage", () => {
       actionErrorHandler?.({ action: "skip-betting", message: "Only a player who can still bet this round can skip betting" });
     });
 
-    expect(screen.getByText("Only a player who can still bet this round can skip betting")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Only a player who can still bet this round can skip betting");
     expect(screen.getByRole("button", { name: "Skip betting" })).toBeEnabled();
   });
 
@@ -1157,7 +1164,7 @@ describe("GameSessionPage", () => {
       fireEvent.pointerUp(window, { clientX: 300, clientY: 300 });
 
       expect(placeBet).not.toHaveBeenCalled();
-      expect(screen.getByText("The game connection is not ready. Try again in a moment.")).toBeVisible();
+      expect(screen.getByRole("status")).toHaveTextContent("The game connection is not ready. Try again in a moment.");
 
       placeBet.mockReturnValue(true);
       mockConnectionState = "connected";
@@ -1172,7 +1179,7 @@ describe("GameSessionPage", () => {
         actionErrorHandler?.({ action: "bet", message: "Betting is not open for this round" });
       });
 
-      expect(screen.getByText("Betting is not open for this round")).toBeVisible();
+      expect(screen.getByRole("status")).toHaveTextContent("Betting is not open for this round");
       expect(screen.getByTitle("Drag a token onto the timeline to bet")).toBeVisible();
 
       await act(async () => {
@@ -1273,6 +1280,10 @@ describe("GameSessionPage viewport layout", () => {
     mockSessionIsLoading = false;
     mockCurrentUserId = ACTIVE_USER_ID;
     mockGuessState = undefined;
+    mockUnreadChatCount = 0;
+    mockGroupMembers = [];
+    markChatRead.mockClear();
+    leaveSessionMutate.mockReset();
     window.sessionStorage.clear();
   });
 
@@ -1309,13 +1320,13 @@ describe("GameSessionPage viewport layout", () => {
   });
 
   it("flows the timeline between its own rows instead of offsetting it from the middle", async () => {
-    const view = render(<GameSessionPage params={SESSION_PARAMS} />);
+    render(<GameSessionPage params={SESSION_PARAMS} />);
     await screen.findByText("Your turn");
 
     const stage = screen.getByRole("region", { name: "Game stage" });
     expect(stage.className).toContain("grid-rows-[1fr_auto_1fr]");
-    expect(stage.className).toContain("overflow-y-auto");
-    expect(view.container.querySelector('[class*="calc(50%"]')).toBeNull();
+    expect(stage.className).toContain("overflow-hidden");
+    expect(stage.querySelector('[class*="calc(50%"]')).toBeNull();
   });
 
   it("anchors the header and footer to the corners of the screen", async () => {
@@ -1339,8 +1350,13 @@ describe("GameSessionPage viewport layout", () => {
     expect(screen.getByRole("main").style.getPropertyValue("--card-size")).toBe(`${MINIMUM_CARD_SIZE_PIXELS}px`);
 
     const guessPill = screen.getByRole("textbox", { name: "Guess the artist" }).closest("label");
-    expect(guessPill?.className).toContain("h-[52px]");
+    expect(guessPill?.className).toContain("h-12");
+    expect(guessPill?.className).toContain("xl:h-11");
     expect(guessPill?.className).not.toContain("short:");
+
+    const sendButton = screen.getByRole("button", { name: "Send artist guess" });
+    expect(sendButton.className).toContain("size-11");
+    expect(sendButton.className).toContain("xl:size-10");
 
     const tokenPile = screen.getByLabelText("Your tokens: 0");
     expect(tokenPile.className).toContain("gap-2.5");
@@ -1395,13 +1411,151 @@ describe("GameSessionPage viewport layout", () => {
     }
   });
 
+  it("shows the player panel totals and the turn, DJ and admin marks", async () => {
+    mockSessionData = {
+      ...MID_GAME_SESSION,
+      players: [
+        { ...MID_GAME_SESSION.players[0], timeline: TIMELINE, totalArtistsGuessed: 4, totalTitlesGuessed: 5, tokenCount: 2 },
+        { ...MID_GAME_SESSION.players[1], totalArtistsGuessed: 1, totalTitlesGuessed: 0, tokenCount: 1 },
+        { ...MID_GAME_SESSION.players[2], totalArtistsGuessed: 0, totalTitlesGuessed: 0, tokenCount: 0 },
+      ],
+    };
+    mockGroupMembers = [{ userId: ACTIVE_USER_ID, isAdmin: true }];
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Players (3)" }));
+    const panel = screen.getByRole("region", { name: "Players" });
+    for (const columnLabel of ["Cards", "Artists", "Songs", "Tokens"]) {
+      expect(within(panel).getByText(columnLabel)).toBeVisible();
+    }
+    const alexRow = within(panel).getByText("Alex").closest("div.grid");
+    const samRow = within(panel).getByText("Sam").closest("div.grid");
+    const joRow = within(panel).getByText("Jo").closest("div.grid");
+    expect(Array.from(alexRow?.querySelectorAll(".tabular-nums") ?? []).map((value) => value.textContent)).toEqual(["2", "4", "5", "2"]);
+    expect(Array.from(samRow?.querySelectorAll(".tabular-nums") ?? []).map((value) => value.textContent)).toEqual(["0", "1", "0", "1"]);
+    expect(within(alexRow as HTMLElement).getByText("Turn")).toBeVisible();
+    expect(within(alexRow as HTMLElement).getByRole("img", { name: "Group admin" })).toBeInTheDocument();
+    expect(within(samRow as HTMLElement).getByText("DJ")).toBeVisible();
+    expect(within(joRow as HTMLElement).queryByText("Turn")).toBeNull();
+    expect(within(joRow as HTMLElement).queryByRole("img", { name: "Group admin" })).toBeNull();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Players" })).toBeNull();
+  });
+
+  it("shows the unread chat count and marks the chat read when it opens", async () => {
+    mockUnreadChatCount = 3;
+    await renderPage();
+
+    const chatButton = screen.getByRole("button", { name: "Chat, 3 unread" });
+    expect(chatButton).toHaveTextContent("3");
+    fireEvent.click(chatButton);
+
+    expect(markChatRead).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText("Chat")).toBeVisible();
+  });
+
+  it("keeps one persistent status region and a visible feedback toast", async () => {
+    await renderPage();
+    const statusRegion = screen.getByRole("status");
+    expect(statusRegion).toHaveAttribute("aria-live", "polite");
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Guess the artist" }), { target: { value: "Beatles" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send artist guess" }));
+
+    expect(screen.getByRole("status")).toBe(statusRegion);
+    expect(statusRegion).toHaveTextContent("Checking your guess…");
+    expect(document.querySelector("[data-feedback-toast]")).toHaveTextContent("Checking your guess…");
+    expect(document.querySelector("[data-feedback-toast]")).toHaveAttribute("aria-hidden", "true");
+
+    act(() => {
+      roundEventHandler?.({ type: "ROUND_STARTED" });
+    });
+    expect(screen.getByRole("status")).toBe(statusRegion);
+    expect(statusRegion).toHaveTextContent("Your turn: get ready");
+  });
+
+  it("shows another player's correct guess as a toast", async () => {
+    await renderPage();
+
+    act(() => {
+      roundEventHandler?.({ type: "GUESS_CORRECT", payload: { roundId: 30, playerId: 9, displayName: "Jo", artistGuessed: true, titleGuessed: false } });
+    });
+
+    expect(document.querySelector("[data-correct-guess-toast]")).toHaveTextContent("Jo guessed the artist");
+  });
+
+  it("closes the sound control on Escape and outside clicks", async () => {
+    await renderPage();
+
+    const volumeButton = screen.getByRole("button", { name: "Song volume" });
+    fireEvent.click(volumeButton);
+    expect(volumeButton).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("slider", { name: "Song volume" })).toBeVisible();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("slider", { name: "Song volume" })).toBeNull();
+
+    fireEvent.click(volumeButton);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("slider", { name: "Song volume" })).toBeNull();
+  });
+
+  it("asks before leaving and stays when the player cancels", async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave game" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Leave this game?");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
+
+    expect(leaveSessionMutate).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("draws the lock countdown with a linear ring drain", async () => {
+    mockSessionData = withRound({ status: "COUNTDOWN", placedPosition: 1, countdownEndsAt: new Date(Date.now() + 5_000).toISOString() });
+    await renderPage();
+
+    const countdown = screen.getByLabelText(/Betting opens in/);
+    const ring = countdown.querySelector("circle:last-of-type");
+    expect(ring?.getAttribute("style")).toContain("gameplay-ring-drain 4000ms linear forwards");
+  });
+
+  it("hides the countdowns while the game is paused and makes the background inert", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-17T12:00:00Z"));
+      mockSessionData = withRound({ status: "BETTING", placedPosition: 1, bettingWindowEndsAt: new Date(Date.now() + 9_000).toISOString() });
+      mockCurrentUserId = SPECTATOR_USER_ID;
+      const view = await renderPage();
+
+      expect(screen.getAllByText("0:09").length).toBeGreaterThan(0);
+      expect(screen.getByRole("button", { name: "Skip betting" })).toBeVisible();
+
+      mockSessionData = { ...mockSessionData, pausedAt: new Date().toISOString(), audioRequiredPlayerIds: [7, 8, 9], pausedForPlayerIds: [8] } as MockGameSession;
+      await act(async () => {
+        view.rerender(<GameSessionPage params={SESSION_PARAMS} />);
+      });
+
+      expect(screen.getByRole("dialog", { name: "Game paused" })).toBeVisible();
+      expect(screen.queryByText("0:09")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Skip betting" })).toBeNull();
+      const background = screen.getByRole("heading", { name: "Round 3" }).closest("header")?.parentElement;
+      expect(background).toHaveAttribute("inert");
+      expect(background).not.toContainElement(screen.getByRole("dialog", { name: "Game paused" }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("restores only a failed guess when artist and title guesses are submitted rapidly", async () => {
     await renderPage();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Guess the artist" }), { target: { value: "OutKast" } });
-    fireEvent.click(screen.getByRole("button", { name: "Submit guess the artist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send artist guess" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Guess the title" }), { target: { value: "Roses" } });
-    fireEvent.click(screen.getByRole("button", { name: "Submit guess the title" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send title guess" }));
 
     act(() => {
       guessResultHandler?.({ artistCorrect: true, state: { roundId: CURRENT_ROUND_ID, artistCount: 1, correctArtistCount: 1 } });

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useQueryClient } from "@tanstack/react-query";
-import { History, Moon, Sun } from "lucide-react";
+import { History, Menu, Moon, Sun, X } from "lucide-react";
 
 import { LogoBars } from "@/components/logo";
 import { NavUser } from "@/components/nav-user";
@@ -156,6 +156,8 @@ export function AppSidebar() {
   const { data: currentUser } = useGetCurrentUser({ query: { retry: false } });
   const isAdmin = currentUser?.role === UserDetailDTORole.ADMIN;
   const [isLobbyMenuOpen, setIsLobbyMenuOpen] = React.useState(false);
+  const [navigationOpenPathname, setNavigationOpenPathname] = React.useState<string | null>(null);
+  const isNavigationOpen = navigationOpenPathname !== null && navigationOpenPathname === pathname;
   const [joinError, setJoinError] = React.useState("");
   const activeImportQuery = useActiveImport(activeImport?.playlistId ?? 0, {
     query: {
@@ -211,12 +213,37 @@ export function AppSidebar() {
   const importResolvedCount = importItems.filter((item) => item.status === "RESOLVED").length;
   const importKnownCount = importItems.filter((item) => item.status === "ALREADY_KNOWN").length;
 
+  React.useEffect(() => {
+    if (!isNavigationOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavigationOpenPathname(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [isNavigationOpen]);
+
   const isPlaylistsActive = pathname?.startsWith("/playlists") ?? false;
   const isExploreActive = pathname?.startsWith("/explore") ?? false;
   const isGroupPage = pathname?.startsWith("/groups/") ?? false;
+  const isSessionPage = pathname?.startsWith("/sessions/") ?? false;
 
   return (
-    <aside className="flex h-full min-h-0 w-[76px] shrink-0 flex-col items-center border-r-[3px] border-sidebar-border bg-sidebar py-5 short:py-4 very-short:py-3">
+    <>
+      {isSessionPage ? (
+        <button
+          type="button"
+          onClick={() => setNavigationOpenPathname((openPathname) => (openPathname === pathname ? null : pathname ?? null))}
+          aria-label={isNavigationOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={isNavigationOpen}
+          className="fixed left-4 top-6 z-[60] flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] xl:hidden"
+        >
+          {isNavigationOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
+        </button>
+      ) : null}
+      {isSessionPage && isNavigationOpen ? (
+        <button type="button" aria-label="Close navigation overlay" onClick={() => setNavigationOpenPathname(null)} className="fixed inset-0 z-40 cursor-default bg-black/50 xl:hidden" />
+      ) : null}
+      <aside className={`flex h-full min-h-0 w-[76px] shrink-0 flex-col items-center border-r-[3px] border-sidebar-border bg-sidebar py-5 short:py-4 very-short:py-3 ${isSessionPage ? `max-xl:fixed max-xl:inset-y-0 max-xl:left-0 max-xl:z-50 max-xl:transition-transform ${isNavigationOpen ? "max-xl:visible max-xl:translate-x-0" : "max-xl:invisible max-xl:-translate-x-full"}` : ""}`}>
       <Link href="/playlists" aria-label="Go to playlists" className="flex h-[22px] shrink-0 items-center justify-center rounded focus-visible:ring-2 focus-visible:ring-ring">
         <LogoBars />
       </Link>
@@ -353,5 +380,6 @@ export function AppSidebar() {
 
       <NavUser />
     </aside>
+    </>
   );
 }

@@ -427,3 +427,56 @@ describe("AppSidebar on short screens", () => {
     expect(screen.getByLabelText("Admin: Dashboard").className).toContain("ring-destructive");
   });
 });
+
+describe("AppSidebar on session pages", () => {
+  beforeEach(() => {
+    currentPathname = "/sessions/1";
+    currentUserRole = undefined;
+    activeMembership = { id: 4 };
+    activeImportResponse = { isError: false, data: undefined };
+  });
+
+  it("collapses the rail behind a 48px menu button and opens the drawer", () => {
+    const { container } = renderSidebar();
+    const rail = container.querySelector("aside");
+
+    const menuButton = screen.getByRole("button", { name: "Open navigation" });
+    expect(menuButton).toHaveAttribute("aria-expanded", "false");
+    expect(menuButton.className).toContain("size-12");
+    expect(menuButton.className).toContain("left-4");
+    expect(menuButton.className).toContain("top-6");
+    expect(menuButton.className).toContain("xl:hidden");
+    expect(rail?.className).toContain("max-xl:fixed");
+    expect(rail?.className).toContain("max-xl:-translate-x-full");
+    expect(rail?.className).toContain("max-xl:invisible");
+
+    fireEvent.click(menuButton);
+    expect(screen.getByRole("button", { name: "Close navigation" })).toHaveAttribute("aria-expanded", "true");
+    expect(rail?.className).toContain("max-xl:translate-x-0");
+    expect(rail?.className).toContain("max-xl:visible");
+    expect(screen.getByRole("button", { name: "Close navigation overlay" })).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close navigation overlay" }));
+    expect(screen.getByRole("button", { name: "Open navigation" })).toHaveAttribute("aria-expanded", "false");
+    expect(rail?.className).toContain("max-xl:-translate-x-full");
+  });
+
+  it("closes the drawer on Escape", () => {
+    renderSidebar();
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+    expect(screen.getByRole("button", { name: "Close navigation overlay" })).toBeVisible();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(screen.getByRole("button", { name: "Open navigation" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Close navigation overlay" })).toBeNull();
+  });
+
+  it("keeps the rail in the flow on other routes", () => {
+    currentPathname = "/playlists";
+    const { container } = renderSidebar();
+
+    expect(screen.queryByRole("button", { name: "Open navigation" })).toBeNull();
+    expect(container.querySelector("aside")?.className).not.toContain("max-xl:fixed");
+  });
+});

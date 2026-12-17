@@ -88,13 +88,13 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
 
   useEffect(() => {
     if (!focusKey) return;
-    trackReference.current?.querySelector(TIMELINE_FOCUS_SELECTOR)?.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "center" });
-  }, [focusKey, trackReference]);
+    trackReference.current?.querySelector(TIMELINE_FOCUS_SELECTOR)?.scrollIntoView?.({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "nearest", inline: "center" });
+  }, [focusKey, prefersReducedMotion, trackReference]);
 
   function scrollByCards(direction: number) {
     const track = trackReference.current;
     if (!track) return;
-    track.scrollBy({ left: direction * track.clientWidth * ARROW_STEP_VIEWPORT_RATIO, behavior: "smooth" });
+    track.scrollBy({ left: direction * track.clientWidth * ARROW_STEP_VIEWPORT_RATIO, behavior: prefersReducedMotion ? "auto" : "smooth" });
   }
 
   function scrollWithWheel(event: WheelEvent<HTMLDivElement>) {

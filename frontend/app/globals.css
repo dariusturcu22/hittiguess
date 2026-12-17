@@ -526,6 +526,11 @@ html.theme-transition .theme-toggle-thumb {
   to { stroke-dashoffset: var(--ring-circumference); }
 }
 
+@keyframes gameplay-progress-drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
 @keyframes gameplay-role-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }

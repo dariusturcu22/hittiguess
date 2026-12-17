@@ -61,7 +61,7 @@ export function SpectatorCardPreview({ preview, levelsSource, horizontalFraction
     data-spectator-card-preview=""
     data-phase={preview.phase}
     aria-hidden="true"
-    className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 opacity-[0.72] saturate-[0.7] transition-[left,top] duration-[60ms] ease-out"
+    className={`pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 opacity-[0.72] saturate-[0.7] ${isReducedMotion ? "" : "transition-[left,top] duration-[60ms] ease-out"}`}
     style={{ left: `${horizontalFraction * 100}%`, top: `${verticalFraction * 100}%` }}
   >
     {preview.phase === PLACEMENT_PREVIEW_DRAGGING_PHASE

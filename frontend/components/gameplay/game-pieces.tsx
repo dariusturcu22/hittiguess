@@ -15,10 +15,18 @@ const VISUALIZER_FALLBACK_COLOR = "#499f36";
 const REDUCED_MOTION_MEDIA_QUERY = "(prefers-reduced-motion: reduce)";
 const CSS_PERCENT_SCALE = 100;
 const DEVICE_PIXEL_RATIO_FALLBACK = 1;
-const AVATAR_COLOR_CLASSES = ["bg-green", "bg-blue", "bg-warning", "bg-pink", "bg-accent", "bg-teal", "bg-primary", "bg-destructive"];
-const TOKEN_PILE_MAXIMUM_COINS = 4;
-const TOKEN_PILE_COIN_OFFSET_PIXELS = 8;
-const TOKEN_PILE_COIN_ROTATIONS = [7, -9, 4, -5];
+const AVATAR_COLORS = [
+  { backgroundColorClass: "bg-green", foregroundColorClass: "text-green-foreground" },
+  { backgroundColorClass: "bg-blue", foregroundColorClass: "text-blue-foreground" },
+  { backgroundColorClass: "bg-warning", foregroundColorClass: "text-warning-foreground" },
+  { backgroundColorClass: "bg-pink", foregroundColorClass: "text-pink-foreground" },
+  { backgroundColorClass: "bg-accent", foregroundColorClass: "text-accent-foreground" },
+  { backgroundColorClass: "bg-teal", foregroundColorClass: "text-teal-foreground" },
+  { backgroundColorClass: "bg-primary", foregroundColorClass: "text-primary-foreground" },
+  { backgroundColorClass: "bg-destructive", foregroundColorClass: "text-destructive-foreground" },
+];
+const COMPACT_TOKEN_PILE_COINS = 2;
+const COMPACT_COIN_OFFSETS = [{ left: 0, top: 4, rotation: 7 }, { left: 8, top: 0, rotation: -9 }];
 
 const SMALL_CARD_SIZE_CLASSES = "size-[calc(var(--card-size,168px)*0.76)]";
 export const HIDDEN_CARD_SIZE_VARIABLE = "--hidden-card-size";
@@ -139,19 +147,31 @@ export function Coin({ size = "medium", className = "", style }: { size?: "small
   return <div style={style} className={`flex items-center justify-center rounded-full border-foreground bg-peach font-display text-white shadow-[3px_3px_0_var(--shadow-color)] dark:border-background dark:bg-warning dark:text-[#1e1e2e] ${sizeClasses} ${className}`} aria-hidden="true">$</div>;
 }
 
+export function avatarColorClass(colorIndex: number): string {
+  return AVATAR_COLORS[colorIndex % AVATAR_COLORS.length].backgroundColorClass;
+}
+
+export function avatarForegroundColorClass(colorIndex: number): string {
+  return AVATAR_COLORS[colorIndex % AVATAR_COLORS.length].foregroundColorClass;
+}
+
 export function PlayerAvatar({ name, colorIndex, className = "size-8 text-xs" }: { name?: string; colorIndex: number; className?: string }) {
-  const colorClass = AVATAR_COLOR_CLASSES[colorIndex % AVATAR_COLOR_CLASSES.length];
-  return <div className={`flex shrink-0 items-center justify-center rounded-full font-display text-[#11111b] ${colorClass} ${className}`} aria-hidden="true">{name?.charAt(0).toUpperCase() ?? "?"}</div>;
+  const backgroundColorClass = avatarColorClass(colorIndex);
+  const foregroundColorClass = avatarForegroundColorClass(colorIndex);
+  return <div className={`flex shrink-0 items-center justify-center rounded-full font-display ${foregroundColorClass} ${backgroundColorClass} ${className}`} aria-hidden="true">{name?.charAt(0).toUpperCase() ?? "?"}</div>;
 }
 
 export function TokenPile({ tokenCount, label, isDimmed = false, earnedTokenRoundId }: { tokenCount: number; label: string; isDimmed?: boolean; earnedTokenRoundId?: number }) {
-  const visibleCoins = Math.min(tokenCount, TOKEN_PILE_MAXIMUM_COINS);
-  return <div className={`flex flex-col items-center gap-2.5 transition-opacity ${isDimmed ? "opacity-50" : ""}`} aria-label={`${label}: ${tokenCount}`}>
-    <div className="relative h-[60px] w-[70px]">
-      {earnedTokenRoundId !== undefined ? <Coin key={earnedTokenRoundId} className="token-earned-drop absolute left-3 top-1.5 z-10" /> : null}
-      {visibleCoins === 0 ? <div className="absolute left-3 top-1.5 size-[46px] rounded-full border-2 border-dashed border-muted-foreground/60" /> : null}
-      {Array.from({ length: visibleCoins }, (_, coinIndex) => <Coin key={coinIndex} className="absolute" style={{ left: (visibleCoins - 1 - coinIndex) * TOKEN_PILE_COIN_OFFSET_PIXELS, top: (visibleCoins - 1 - coinIndex) * (TOKEN_PILE_COIN_OFFSET_PIXELS / 2), transform: `rotate(${TOKEN_PILE_COIN_ROTATIONS.at(coinIndex) ?? 0}deg)` }} />)}
+  const visibleCoins = Math.min(tokenCount, COMPACT_TOKEN_PILE_COINS);
+  return <div className={`inline-flex items-center gap-2.5 transition-opacity ${isDimmed ? "opacity-50" : ""}`} aria-label={`${label}: ${tokenCount}`}>
+    <div className="relative size-[52px] shrink-0">
+      {earnedTokenRoundId !== undefined ? <Coin key={earnedTokenRoundId} size="medium" className="token-earned-drop absolute left-1 top-1 z-10" /> : null}
+      {visibleCoins === 0 ? <div className="absolute left-1 top-1 size-11 rounded-full border-2 border-dashed border-muted-foreground/60" /> : null}
+      {Array.from({ length: visibleCoins }, (_, coinIndex) => {
+        const offset = COMPACT_COIN_OFFSETS[coinIndex] ?? COMPACT_COIN_OFFSETS[0];
+        return <Coin key={coinIndex} size="medium" className="absolute" style={{ left: offset.left, top: offset.top, transform: `rotate(${offset.rotation}deg)` }} />;
+      })}
     </div>
-    <span className="text-[11px] font-bold uppercase tracking-[2px] text-muted-foreground">{label}</span>
+    {isDimmed ? <span className="text-[11px] font-bold uppercase tracking-[2px] text-muted-foreground">{label}</span> : <span className="sr-only">{label}</span>}
   </div>;
 }
