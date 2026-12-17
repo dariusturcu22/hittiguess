@@ -10,6 +10,7 @@ const VIEWPORTS = [
 const CARD_COUNTS = [4, 11];
 const THEMES = ["light", "dark"] as const;
 const TEST_TIMEOUT_MILLISECONDS = 90_000;
+const CLICK_TIMEOUT_MILLISECONDS = 10_000;
 const DEV_OVERLAY_STYLE = "nextjs-portal { display: none; }";
 
 for (const viewport of VIEWPORTS) {
@@ -43,3 +44,21 @@ for (const viewport of VIEWPORTS) {
     }
   }
 }
+
+test("the game header controls take clicks", async ({ page, context, baseURL }) => {
+  test.setTimeout(TEST_TIMEOUT_MILLISECONDS);
+  const frontendOrigin = new URL(baseURL!).origin;
+  const apiOrigin = new URL(process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080").origin;
+  await context.addCookies([{ name: "session_hint", value: "timeline-check-fixture", url: frontendOrigin }]);
+  await mockApi(page, "inGame", frontendOrigin, apiOrigin);
+
+  await page.goto(`/sessions/${SESSION_ID}`);
+  await expect(page.getByText("Your turn").first()).toBeVisible({ timeout: TEST_TIMEOUT_MILLISECONDS });
+  await page.addStyleTag({ content: DEV_OVERLAY_STYLE });
+  await waitForStableLayout(page);
+
+  // A trial click fails when another element covers the control.
+  for (const name of ["Song volume", "Leave game"]) {
+    await page.getByRole("button", { name }).click({ trial: true, timeout: CLICK_TIMEOUT_MILLISECONDS });
+  }
+});

@@ -1071,7 +1071,7 @@ export default function GameSessionPage({ params }: PageProps) {
       {songMesh.isPlaybackBlocked ? <button type="button" onClick={songMesh.resumePlayback} className="absolute left-4 top-[84px] z-30 inline-flex items-center gap-2 rounded-full border-2 border-primary bg-card px-4 py-2 text-xs font-semibold text-primary shadow-[3px_3px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5 xl:left-6"><Volume2 className="size-3.5" aria-hidden="true" />Click to enable sound</button> : null}
 
       <section className="absolute inset-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] overflow-hidden px-1" aria-label="Game stage">
-        <div className="relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1 [@media(max-height:780px)]:gap-1.5">
+        <div className="pointer-events-none relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1 *:pointer-events-auto [@media(max-height:780px)]:gap-1.5">
           {aboveTimeline}
         </div>
         <div className="relative w-full justify-self-center">
