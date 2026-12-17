@@ -67,6 +67,8 @@ Next to Settings, every member sees the stored DJ mode and, in fixed mode, the f
 
 Data: the active player's timeline (ordered cards showing artist, title, and year once revealed), whose turn it is, the DJ, each player's token count, the current round phase (`playing`, `guess-lock-in`, `countdown`, `betting`, `reveal`, `scored`). The header shows the round number only, with no playlist name or difficulty tier, and says Reconnecting while the connection is down.
 
+Betting and reveal: after lock-in the screen shows the countdown, then the betting clock, with the player to bet against. Eligible bettors see every open gap and a Skip bet button, which reads Skipped afterwards. Other viewers see the placed bets with each bettor's initial. The reveal shows the result toast ("Correct! It's yours.", "Correct! <player> keeps it.", "Wrong. You steal it!", "Wrong. <player> steals it." or "Wrong. Card discarded.") and names the next player and DJ.
+
 On-screen text: the screen shows no win-condition line, placement caption, or guessing rules. The status region gives screen readers the turn, the win condition during placement, and the gap where the card is dragged or placed.
 
 Actions: drag-and-drop a card to place a guess (before, after, or between existing cards), lock in, submit an artist/title guess in a box available until lock-in (every player except the DJ), place a bet during the betting window if holding a token, and skip-betting.

@@ -2145,3 +2145,9 @@ Why: repeated announcements interrupt screen reader users, timers that run durin
 Decision: the game screen drops the line under the turn tag (the win condition and the hint to drag again), the guessing rules under Lock in, and the placement caption. The status region carries the turn, the win condition and the dragged or placed gap for screen readers.
 
 Why: the owner asked for little text on screen. The card position and the turn tag already show the same facts.
+
+## 2026-12-17 | Betting and reveal mark the gaps and the result on the timeline
+
+Decision: betting targets are buttons on the timeline gaps and show only to a player who can still bet. The countdown and betting clocks sit above the timeline, and the turn tag carries the player to bet against and, at the reveal, the next player and DJ. The reveal result is a card outline and a short toast. A locked row fades a side only when the row continues past it.
+
+Why: the approved mockups carry these facts on the timeline and the tag with very little text, and an outer gap must stay visible when the row fits the screen.

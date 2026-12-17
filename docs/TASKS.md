@@ -222,11 +222,11 @@ Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Pla
 
 ### Batch 3: betting and reveal
 
-- [ ] Rebuild betting. The countdown with its bar sits above the timeline, the turn tag names the player to bet against, and a thin peach line marks every open gap, including both outer ones, with a 44px target. A token is dragged or clicked onto a gap, and keyboard users can pick a gap (WCAG 2.1.1). Taken gaps show the bettor. Skip bet sits where Lock in sits. The lock countdown, staking before the window and the token pile keep their behavior
+- [x] Rebuild betting. The countdown with its bar sits above the timeline, the turn tag names the player to bet against, and a thin peach line marks every open gap, including both outer ones, with a 44px target. A token is dragged or clicked onto a gap, and keyboard users can pick a gap (WCAG 2.1.1). Taken gaps show the bettor. Skip bet sits where Lock in sits. The lock countdown, staking before the window and the token pile keep their behavior
   - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/components/gameplay`.
   - Depends on: batch 2.
   - Tests: Vitest for drag, click and keyboard bets, taken and closed gaps, skip, the countdown and reduced motion, and a two-player browser run with a bet.
-- [ ] Rebuild the reveal. The revealed card lifts with a green outline and sparkles, or a red outline when the placement is wrong, and scrolls into view. The result is a small toast with a few words under the sound and leave buttons. The top tag names the next player and the next DJ. The reveal flip runs under 300ms on the GPU
+- [x] Rebuild the reveal. The revealed card lifts with a green outline and sparkles, or a red outline when the placement is wrong, and scrolls into view. The result is a small toast with a few words under the sound and leave buttons. The top tag names the next player and the next DJ. The reveal flip runs under 300ms on the GPU
   - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/components/gameplay`.
   - Depends on: batch 2.
   - Tests: Vitest for correct, wrong, stolen and discarded cards and reduced motion, and a browser screenshot of the reveal.
