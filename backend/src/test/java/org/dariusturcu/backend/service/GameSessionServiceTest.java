@@ -85,6 +85,7 @@ import java.util.Random;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -1553,6 +1554,29 @@ class GameSessionServiceTest {
         assertThat(session.getStatus()).isEqualTo(SessionStatus.IN_PROGRESS);
         assertThat(savedRounds().getLast().getActivePlayer()).isEqualTo(playerB);
         verify(groupSessionStateService, never()).recordGameSessionEnded(anyLong());
+    }
+
+    @Test
+    void resultRowsCarryEachPlayersAvatarAndTurnOrder() {
+        String avatarUrl = "https://example.com/avatar.png";
+        GameSession session = session(DjMode.ROTATING, 2);
+        Player playerA = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        Player playerB = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        playerB.setAvatarUrl(avatarUrl);
+        anchorCard(playerA, song(100, "Anchor A", 1990));
+        anchorCard(playerB, song(101, "Anchor B", 1990));
+        anchorCard(playerB, song(102, "Anchor B Two", 1995));
+        Round finishedTurn = scoredTurnAfter(session, List.of(playerA, playerB), playerA);
+
+        gameSessionService.advanceRoundEffect(finishedTurn.getId());
+
+        SessionResultsDTO results = resultsStore.get(session.getGroupId()).orElseThrow().results();
+        assertThat(results.cardCountRanking())
+                .extracting(PlayerResultDTO::playerId, PlayerResultDTO::turnOrder, PlayerResultDTO::avatarUrl)
+                .containsExactly(tuple(2L, 1, avatarUrl), tuple(1L, 0, null));
+        assertThat(results.mostArtistsGuessed())
+                .extracting(LeaderboardEntryDTO::playerId, LeaderboardEntryDTO::turnOrder, LeaderboardEntryDTO::avatarUrl)
+                .containsExactlyInAnyOrder(tuple(1L, 0, null), tuple(2L, 1, avatarUrl));
     }
 
     @Test

@@ -10,4 +10,6 @@ export interface LeaderboardEntryDTO {
   displayName?: string;
   value?: number;
   rank?: number;
+  avatarUrl?: string;
+  turnOrder?: number;
 }
