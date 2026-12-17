@@ -233,11 +233,11 @@ Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Pla
 
 ### Batch 4: lobby
 
-- [ ] Rebuild the desktop and tablet lobby. A large join code with room around it, small Copy link, Chat and Settings buttons, Start game, a red Leave lobby button, and a playlist button in the top right with "Choose your playlist" and an up arrow. Large avatars circle the center together once in 300 seconds, with no bobbing and no orbit line, and never overlap with 8 players. Drop the scaled `GameStage`, extract `LobbyModel`, replace the popup booleans with one `LobbyPanel` state, remove the duplicate `useGetGroup` fetch, keep visible button text inside `aria-label` (WCAG 2.5.3), open one player menu from an avatar, show guests a line that names the admin who picks, and add an unread chat mark with `role="log"`
+- [x] Rebuild the desktop and tablet lobby. A large join code with room around it, small Copy link, Chat and Settings buttons, Start game, a red Leave lobby button, and a playlist button in the top right with "Choose your playlist" and an up arrow. Large avatars circle the center together once in 300 seconds, with no bobbing and no orbit line, and never overlap with 8 players. Drop the scaled `GameStage`, extract `LobbyModel`, replace the popup booleans with one `LobbyPanel` state, remove the duplicate `useGetGroup` fetch, keep visible button text inside `aria-label` (WCAG 2.5.3), open one player menu from an avatar, show guests a line that names the admin who picks, and add an unread chat mark with `role="log"`
   - Where: `frontend/app/(app)/groups`, `components/group-chat-overlay.tsx`. The audio check keeps its design.
   - Depends on: batch 2.
   - Tests: Vitest for host and guest controls, seat positions for 2 to 8 players, the player menu, reduced motion and the playlist button, and the screenshot check at 768 and 1440 in both themes.
-- [ ] Rebuild the phone lobby: the playlist button under the page title, then the code, then a still grid of three avatar columns, the host button and a red Leave lobby button. Remote play on a phone keeps the current notice. The party game button of the mockup arrives with story 59
+- [x] Rebuild the phone lobby: the playlist button under the page title, then the code, then a still grid of three avatar columns, the host button and a red Leave lobby button. Remote play on a phone keeps the current notice. The party game button of the mockup arrives with story 59
   - Where: `frontend/app/(app)/groups`, `components/phone-remote-notice.tsx`.
   - Depends on: the desktop and tablet lobby task.
   - Tests: Vitest for host and guest, and the screenshot check at 390 in both themes.

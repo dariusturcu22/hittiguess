@@ -1177,14 +1177,6 @@ Why: gap indices alone hid pre-drag movement, fractions scale across phone and 1
 
 ---
 
-## 2026-10-28 | Game screens keep their design size and scale to the window
-
-Decision: the group lobby, round intro, and all game phases render inside a fixed 1288x900 stage (artboard minus two 76px rails). The stage centers, scales uniformly up to 1.25x, never scrolls, and rounds scale down to 6 decimal places to prevent subpixel overflow. `short:` and `very-short:` height variants are removed. A stage context converts pointer coordinates to stage units for drag-and-drop; portaled dialogs stay outside and unscaled.
-
-Why: element-by-element shrinking broke visual proportions at laptop heights, and scaling pointer math keeps dragged cards under the cursor.
-
----
-
 ## 2026-10-28 | Duration refresh treats a missing lookup time as due
 
 Decision: the 6-hour duration refresh queries songs with a YouTube ID whose fetch time is null (returned first) or older than 29 days. Missing videos record the check timestamp with a null duration so they wait 29 days before retrying. Sweeps stop with a warning if a batch updates zero rows. Imports without durations keep null fetch times, and editing a song's video clears both duration and fetch time.
@@ -2151,3 +2143,11 @@ Why: the owner asked for little text on screen. The card position and the turn t
 Decision: betting targets are buttons on the timeline gaps and show only to a player who can still bet. The countdown and betting clocks sit above the timeline, and the turn tag carries the player to bet against and, at the reveal, the next player and DJ. The reveal result is a card outline and a short toast. A locked row fades a side only when the row continues past it.
 
 Why: the approved mockups carry these facts on the timeline and the tag with very little text, and an outer gap must stay visible when the row fits the screen.
+
+---
+
+## 2026-12-17 | The lobby lays out against the window, not a scaled stage
+
+Decision: the group lobby drops the scaled 1288x900 `GameStage`, which no screen uses now. Desktop and tablet players move along an ellipse that `frontend/lib/lobby-orbit.ts` sizes from the rendered controls, up to the approved 460 by 300 radius (248 by 370 on a tablet). Names get shorter and then avatars get smaller when the space is tight, and the players become a still grid when no ellipse fits. A phone shows the grid, opens both rails from buttons and scrolls when the content is taller than the screen. A guest opens Settings to read the DJ mode and the cards to win.
+
+Why: the scaled stage shrank the join code and the touch targets on small screens. A fixed ellipse overlapped the controls at 1280x720 and on tablets.

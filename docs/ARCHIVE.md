@@ -4193,6 +4193,14 @@ Why: shrinking each element on its own schedule made some text and cards smaller
 
 ---
 
+## 2026-10-28 | Game screens keep their design size and scale to the window
+
+Decision: the group lobby, round intro, and all game phases render inside a fixed 1288x900 stage (artboard minus two 76px rails). The stage centers, scales uniformly up to 1.25x, never scrolls, and rounds scale down to 6 decimal places to prevent subpixel overflow. `short:` and `very-short:` height variants are removed. A stage context converts pointer coordinates to stage units for drag-and-drop; portaled dialogs stay outside and unscaled.
+
+Why: element-by-element shrinking broke visual proportions at laptop heights, and scaling pointer math keeps dragged cards under the cursor.
+
+---
+
 ## 2026-10-28 | Duration refresh treats a missing lookup time as due
 
 Decision: the six-hour duration refresh selects every song with a YouTube id whose duration was never fetched or whose fetch time is older than the 29-day retention, and returns never-fetched songs first. A song whose video no longer exists records the check time with a null duration, so the next check waits for the retention window instead of running every six hours. A batch that updates no rows stops the sweep and logs a warning. A song imported without a duration keeps an empty fetch time and is due on the next sweep, and changing a song's video clears both its duration and its fetch time.
