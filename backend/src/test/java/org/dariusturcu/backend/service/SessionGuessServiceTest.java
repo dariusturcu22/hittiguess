@@ -133,7 +133,7 @@ class SessionGuessServiceTest {
                 .orElseThrow();
         assertThat(broadcast.type()).isEqualTo(SessionEventType.GUESS_CORRECT);
         assertThat(broadcast.payload()).isEqualTo(new CorrectGuessDTO(ROUND_ID, GUESSER_PLAYER_ID,
-                "Player " + GUESSER_PLAYER_ID, true, false));
+                "Player " + GUESSER_PLAYER_ID, true, false, 1, 0, 0));
     }
 
     @Test
@@ -153,6 +153,13 @@ class SessionGuessServiceTest {
         assertThat(event.result().titleCorrect()).isTrue();
         assertThat(event.result().tokenAwarded()).isTrue();
         assertThat(event.result().state().tokenEarned()).isTrue();
+        SessionBroadcastEvent broadcast = capturedEvents().stream()
+                .filter(SessionBroadcastEvent.class::isInstance)
+                .map(SessionBroadcastEvent.class::cast)
+                .findFirst()
+                .orElseThrow();
+        assertThat(broadcast.payload()).isEqualTo(new CorrectGuessDTO(ROUND_ID, ACTIVE_PLAYER_ID,
+                "Player " + ACTIVE_PLAYER_ID, false, true, 1, 1, 1));
     }
 
     @Test

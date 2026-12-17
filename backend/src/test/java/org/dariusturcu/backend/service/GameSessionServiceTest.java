@@ -1960,7 +1960,7 @@ class GameSessionServiceTest {
                 new TitleArtistGuessRequest("Queen", ""));
 
         verify(eventPublisher).publishEvent(new SessionBroadcastEvent(SessionEventType.GUESS_CORRECT, session.getId(),
-                new CorrectGuessDTO(round.getId(), bystander.getId(), bystander.getDisplayName(), true, false)));
+                new CorrectGuessDTO(round.getId(), bystander.getId(), bystander.getDisplayName(), true, false, 1, 0, bystander.getTokenCount())));
     }
 
     @Test

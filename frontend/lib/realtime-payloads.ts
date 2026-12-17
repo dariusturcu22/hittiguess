@@ -44,6 +44,9 @@ export const sessionRoundEventSchema = shapedAs<SessionRoundEvent>(z.looseObject
     displayName: optionalString,
     artistGuessed: optionalBoolean,
     titleGuessed: optionalBoolean,
+    totalArtistsGuessed: optionalNumber,
+    totalTitlesGuessed: optionalNumber,
+    tokenCount: optionalNumber,
   }).nullish(),
 }));
 

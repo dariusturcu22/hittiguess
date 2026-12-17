@@ -39,7 +39,7 @@ export interface SessionRoundEvent {
   type: string;
   sessionId: number;
   session?: GameSessionDTO | null;
-  payload?: RoundDTO & { position?: number | null; x?: number; y?: number; phase?: PlacementPreviewPhase; playerId?: number; displayName?: string; artistGuessed?: boolean; titleGuessed?: boolean; roundId?: number };
+  payload?: RoundDTO & { position?: number | null; x?: number; y?: number; phase?: PlacementPreviewPhase; playerId?: number; displayName?: string; artistGuessed?: boolean; titleGuessed?: boolean; roundId?: number; totalArtistsGuessed?: number; totalTitlesGuessed?: number; tokenCount?: number };
 }
 
 export interface GuessState {
@@ -82,6 +82,22 @@ function refetchLinkOutForOpenRound(queryClient: QueryClient, sessionId: number)
   const linkOutKey = getGetCurrentRoundLinkOutQueryKey(sessionId);
   if (queryClient.getQueryData<RoundLinkOutDTO>(linkOutKey)?.roundId === round.id) return;
   void refetchOnce(queryClient, linkOutKey);
+}
+
+// A correct guess changes one player's totals. The event carries them, so no request follows.
+function applyGuessTotals(queryClient: QueryClient, sessionId: number, guess: SessionRoundEvent["payload"]) {
+  if (guess?.playerId === undefined) return;
+  queryClient.setQueryData<GameSessionDTO>(getGetSessionQueryKey(sessionId), (session) => session && {
+    ...session,
+    players: session.players?.map((player) => (player.id === guess.playerId
+      ? {
+          ...player,
+          totalArtistsGuessed: guess.totalArtistsGuessed ?? player.totalArtistsGuessed,
+          totalTitlesGuessed: guess.totalTitlesGuessed ?? player.totalTitlesGuessed,
+          tokenCount: guess.tokenCount ?? player.tokenCount,
+        }
+      : player)),
+  });
 }
 
 // The event carries the whole session, so the cache needs no request. The guess state is per player
@@ -173,10 +189,10 @@ export function useGameSessionRealtime(
       } catch (parseError) {
         console.warn(ROUND_EVENT_PARSE_FAILURE_MESSAGE, parseError);
       }
-      // A placement preview and a correct guess leave the session unchanged.
-      if (roundEvent && roundEvent.type !== PLACEMENT_PREVIEW_EVENT && roundEvent.type !== GUESS_CORRECT_EVENT) {
-        applySessionEvent(queryClient, sessionId, roundEvent);
-      }
+      // A placement preview leaves the session unchanged.
+      if (!roundEvent || roundEvent.type === PLACEMENT_PREVIEW_EVENT) return;
+      if (roundEvent.type === GUESS_CORRECT_EVENT) applyGuessTotals(queryClient, sessionId, roundEvent.payload);
+      else applySessionEvent(queryClient, sessionId, roundEvent);
     });
     transport.subscribe(`${SESSION_USER_QUEUE}/${sessionId}/guess-result`, (message) => {
       try {
