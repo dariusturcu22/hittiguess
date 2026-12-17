@@ -480,3 +480,27 @@ describe("AppSidebar on session pages", () => {
     expect(container.querySelector("aside")?.className).not.toContain("max-xl:fixed");
   });
 });
+
+describe("AppSidebar on the group page", () => {
+  beforeEach(() => {
+    currentPathname = "/groups/4";
+    currentUserRole = undefined;
+    activeMembership = { id: 4 };
+    activeImportResponse = { isError: false, data: undefined };
+  });
+
+  it("offers a drawer button that the style sheet shows on a phone lobby only", () => {
+    const { container } = renderSidebar();
+    const rail = container.querySelector("aside");
+    const menuButton = screen.getByRole("button", { name: "Open navigation" });
+
+    expect(menuButton.className).toContain("lobby-rail-toggle");
+    expect(rail).toHaveAttribute("data-lobby-rail", "start");
+    expect(rail).toHaveAttribute("data-open", "false");
+    expect(rail?.className).not.toContain("max-xl:fixed");
+
+    fireEvent.click(menuButton);
+    expect(rail).toHaveAttribute("data-open", "true");
+    expect(screen.getByRole("button", { name: "Close navigation overlay" }).className).toContain("md:hidden");
+  });
+});

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { Headphones, Loader2, Mic, MicOff, Phone, PhoneOff, Settings } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -25,6 +26,9 @@ export function AppVoiceSidebar() {
   const { mutate: reportAudioCapability } = useReportAudioCapability();
   const [microphoneError, setMicrophoneError] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const pathname = usePathname();
+  // The drawer belongs to the page it was opened on, so navigation closes it.
+  const [drawerOpenPathname, setDrawerOpenPathname] = useState<string | null>(null);
   // Connects the signaling socket before announcing join so incoming offers can land.
   const [isJoiningCall, setIsJoiningCall] = useState(false);
   const isJoinRequestSentReference = useRef(false);
@@ -127,7 +131,31 @@ export function AppVoiceSidebar() {
   const joinSlot = <div className="flex h-[86px] shrink-0 flex-col items-center gap-1.5">{joinButton}<span className="max-w-[64px] truncate text-[10px] text-sidebar-foreground">Join</span></div>;
   const microphoneErrorNotice = microphoneMessage ? <p className="mb-2 text-center text-[9px] text-destructive">{microphoneMessage}</p> : null;
 
-  if (!isInVoice) return <aside aria-label="Voice sidebar" className={RAIL_CLASSES}><VoiceMemberList members={voiceMembers} currentUserId={currentUserQuery.data?.id} localStatus={voiceMesh.localStatus} memberStatuses={voiceMesh.memberStatuses} trailingSlot={<>{joinSlot}{microphoneErrorNotice}</>} /></aside>;
+  const isLobbyPage = pathname?.startsWith("/groups/") ?? false;
+  const isDrawerOpen = drawerOpenPathname !== null && drawerOpenPathname === pathname;
+  const drawerToggle: ReactNode = isLobbyPage ? (
+    <>
+      <button
+        type="button"
+        aria-label={voiceMembers.length > 0 ? `Voice, ${voiceMembers.length} in the call` : "Voice"}
+        aria-expanded={isDrawerOpen}
+        onClick={() => setDrawerOpenPathname(isDrawerOpen ? null : pathname)}
+        className="lobby-rail-toggle fixed right-4 top-3.5 z-[60] size-12 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)]"
+      >
+        <Headphones className="size-5" aria-hidden="true" />
+        {voiceMembers.length > 0 ? <span className="absolute -right-1.5 -top-1.5 h-5 min-w-5 rounded-full bg-green px-1 text-xs font-bold leading-5 text-green-foreground">{voiceMembers.length}</span> : null}
+      </button>
+      {isDrawerOpen ? <button type="button" aria-label="Close voice overlay" onClick={() => setDrawerOpenPathname(null)} className="fixed inset-0 z-40 cursor-default bg-black/50 md:hidden" /> : null}
+    </>
+  ) : null;
+  const rail = (children: ReactNode, extraClasses = "") => (
+    <>
+      {drawerToggle}
+      <aside aria-label="Voice sidebar" data-lobby-rail="end" data-open={isDrawerOpen} className={`${extraClasses} ${RAIL_CLASSES}`}>{children}</aside>
+    </>
+  );
 
-  return <aside aria-label="Voice sidebar" className={`relative ${RAIL_CLASSES}`}>{memberList}<div className="flex-1" />{microphoneMessage ? <p className="mb-2 text-center text-[9px] text-destructive">{microphoneMessage}</p> : null}<div className="flex shrink-0 flex-col items-center gap-2.5">{isInVoice ? <><Button type="button" variant="ghost" size="icon-lg" title="Mute" aria-label="Mute" aria-pressed={voiceMesh.isMuted} onClick={toggleMute} className="rounded-xl bg-card text-card-foreground">{voiceMesh.isMuted ? <MicOff className="size-[19px]" /> : <Mic className="size-[19px]" />}</Button><Button type="button" variant="ghost" size="icon-lg" title="Deafen" aria-label="Deafen" aria-pressed={voiceMesh.isDeafened} onClick={toggleDeafen} className={`rounded-xl ${voiceMesh.isDeafened ? "bg-primary text-primary-foreground" : "bg-card text-card-foreground"}`}><Headphones className="size-[19px]" /></Button><Button type="button" variant="ghost" size="icon-lg" title="Voice settings" aria-label="Voice settings" onClick={() => setIsSettingsOpen((currentValue) => !currentValue)} className={`rounded-xl ${isSettingsOpen ? "bg-primary text-primary-foreground" : "bg-card text-card-foreground"}`}><Settings className="size-[19px]" /></Button><div className="my-1 h-0.5 w-8 bg-sidebar-border" /><Button type="button" variant="destructive" size="icon-lg" title="Leave voice" aria-label="Leave voice" onClick={leaveCall} disabled={leaveVoice.isPending} className="rounded-xl">{leaveVoice.isPending ? <Loader2 className="size-4 animate-spin" /> : <PhoneOff className="size-[19px]" />}</Button></> : joinButton}</div>{isSettingsOpen ? <VoiceSettingsPopup onClose={() => setIsSettingsOpen(false)} /> : null}</aside>;
+  if (!isInVoice) return rail(<VoiceMemberList members={voiceMembers} currentUserId={currentUserQuery.data?.id} localStatus={voiceMesh.localStatus} memberStatuses={voiceMesh.memberStatuses} trailingSlot={<>{joinSlot}{microphoneErrorNotice}</>} />);
+
+  return rail(<>{memberList}<div className="flex-1" />{microphoneMessage ? <p className="mb-2 text-center text-[9px] text-destructive">{microphoneMessage}</p> : null}<div className="flex shrink-0 flex-col items-center gap-2.5">{isInVoice ? <><Button type="button" variant="ghost" size="icon-lg" title="Mute" aria-label="Mute" aria-pressed={voiceMesh.isMuted} onClick={toggleMute} className="rounded-xl bg-card text-card-foreground">{voiceMesh.isMuted ? <MicOff className="size-[19px]" /> : <Mic className="size-[19px]" />}</Button><Button type="button" variant="ghost" size="icon-lg" title="Deafen" aria-label="Deafen" aria-pressed={voiceMesh.isDeafened} onClick={toggleDeafen} className={`rounded-xl ${voiceMesh.isDeafened ? "bg-primary text-primary-foreground" : "bg-card text-card-foreground"}`}><Headphones className="size-[19px]" /></Button><Button type="button" variant="ghost" size="icon-lg" title="Voice settings" aria-label="Voice settings" onClick={() => setIsSettingsOpen((currentValue) => !currentValue)} className={`rounded-xl ${isSettingsOpen ? "bg-primary text-primary-foreground" : "bg-card text-card-foreground"}`}><Settings className="size-[19px]" /></Button><div className="my-1 h-0.5 w-8 bg-sidebar-border" /><Button type="button" variant="destructive" size="icon-lg" title="Leave voice" aria-label="Leave voice" onClick={leaveCall} disabled={leaveVoice.isPending} className="rounded-xl">{leaveVoice.isPending ? <Loader2 className="size-4 animate-spin" /> : <PhoneOff className="size-[19px]" />}</Button></> : joinButton}</div>{isSettingsOpen ? <VoiceSettingsPopup onClose={() => setIsSettingsOpen(false)} /> : null}</>, "relative");
 }

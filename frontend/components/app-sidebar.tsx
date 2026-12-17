@@ -229,21 +229,21 @@ export function AppSidebar() {
 
   return (
     <>
-      {isSessionPage ? (
+      {isSessionPage || isGroupPage ? (
         <button
           type="button"
           onClick={() => setNavigationOpenPathname((openPathname) => (openPathname === pathname ? null : pathname ?? null))}
           aria-label={isNavigationOpen ? "Close navigation" : "Open navigation"}
           aria-expanded={isNavigationOpen}
-          className="fixed left-4 top-6 z-[60] flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] xl:hidden"
+          className={`fixed left-4 z-[60] size-12 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] ${isSessionPage ? "top-6 flex xl:hidden" : "lobby-rail-toggle top-3.5"}`}
         >
           {isNavigationOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
         </button>
       ) : null}
-      {isSessionPage && isNavigationOpen ? (
-        <button type="button" aria-label="Close navigation overlay" onClick={() => setNavigationOpenPathname(null)} className="fixed inset-0 z-40 cursor-default bg-black/50 xl:hidden" />
+      {(isSessionPage || isGroupPage) && isNavigationOpen ? (
+        <button type="button" aria-label="Close navigation overlay" onClick={() => setNavigationOpenPathname(null)} className={`fixed inset-0 z-40 cursor-default bg-black/50 ${isSessionPage ? "xl:hidden" : "md:hidden"}`} />
       ) : null}
-      <aside className={`flex h-full min-h-0 w-[76px] shrink-0 flex-col items-center border-r-[3px] border-sidebar-border bg-sidebar py-5 short:py-4 very-short:py-3 ${isSessionPage ? `max-xl:fixed max-xl:inset-y-0 max-xl:left-0 max-xl:z-50 max-xl:!pt-[88px] max-xl:transition-transform ${isNavigationOpen ? "max-xl:visible max-xl:translate-x-0" : "max-xl:invisible max-xl:-translate-x-full"}` : ""}`}>
+      <aside data-lobby-rail="start" data-open={isNavigationOpen} className={`flex h-full min-h-0 w-[76px] shrink-0 flex-col items-center border-r-[3px] border-sidebar-border bg-sidebar py-5 short:py-4 very-short:py-3 ${isSessionPage ? `max-xl:fixed max-xl:inset-y-0 max-xl:left-0 max-xl:z-50 max-xl:!pt-[88px] max-xl:transition-transform ${isNavigationOpen ? "max-xl:visible max-xl:translate-x-0" : "max-xl:invisible max-xl:-translate-x-full"}` : ""}`}>
       <Link href="/playlists" aria-label="Go to playlists" className="flex h-[22px] shrink-0 items-center justify-center rounded focus-visible:ring-2 focus-visible:ring-ring">
         <LogoBars />
       </Link>

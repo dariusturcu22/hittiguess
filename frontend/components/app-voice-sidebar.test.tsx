@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppVoiceSidebar } from "./app-voice-sidebar";
 
+const navigationState = vi.hoisted(() => ({ pathname: "/playlists" }));
+vi.mock("next/navigation", () => ({ usePathname: () => navigationState.pathname }));
+
 const joinVoice = vi.fn();
 const leaveVoice = vi.fn();
 const reportAudioCapability = vi.fn();
@@ -273,5 +276,36 @@ describe("AppVoiceSidebar", () => {
     render(<AppVoiceSidebar />);
 
     expect(reportAudioCapability).toHaveBeenCalledWith({ groupId: 4, data: { canShareAudio: false } });
+  });
+});
+
+describe("AppVoiceSidebar on the group page", () => {
+  beforeEach(() => {
+    hasGroup = true;
+    emptyMembershipData = false;
+    voiceMeshState.isVoiceStarted = true;
+    groupMembers = [{ id: 1, userId: 11, displayName: "Alex", isInVoice: true }];
+  });
+
+  it("opens the rail as a drawer from a button that counts the call", () => {
+    navigationState.pathname = "/groups/4";
+    render(<AppVoiceSidebar />);
+    const rail = screen.getByRole("complementary", { name: "Voice sidebar" });
+    const toggle = screen.getByRole("button", { name: "Voice, 1 in the call" });
+
+    expect(toggle.className).toContain("lobby-rail-toggle");
+    expect(rail).toHaveAttribute("data-open", "false");
+
+    fireEvent.click(toggle);
+    expect(rail).toHaveAttribute("data-open", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Close voice overlay" }));
+    expect(rail).toHaveAttribute("data-open", "false");
+  });
+
+  it("adds no drawer button on other pages", () => {
+    navigationState.pathname = "/playlists";
+    render(<AppVoiceSidebar />);
+
+    expect(screen.queryByRole("button", { name: /^Voice(,|$)/ })).toBeNull();
   });
 });
