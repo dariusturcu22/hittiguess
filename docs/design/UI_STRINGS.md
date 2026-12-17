@@ -85,6 +85,7 @@ New in the create dialog: New playlist, Name, Color, Cancel, Create.
 | Kick, can rejoin | Kick, can rejoin (hover hint), Kick Theo (button name) |
 | Ban, can't rejoin | Ban, can't rejoin (hover hint), Ban Theo (button name) |
 | New | Permissions for Theo (button and menu name) |
+| New | Ban Theo? (title), Theo can't rejoin this playlist., Cancel, Ban |
 | 32 songs · Info cards · A4 | 32 songs |
 | Info cards | Answer side only |
 | QR cards (manual duplex) | QR side only |

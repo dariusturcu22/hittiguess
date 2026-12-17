@@ -2177,3 +2177,11 @@ Why: the owner wants every option available right away. A member sidebar or pane
 Decision: profile settings is one centred group with the picture, username, email and Save changes. Two-step sign-in and Your data are round buttons beside it, and Delete account is a quiet button below it.
 
 Why: the owner chose this layout over a player card and a row of setting cards, and rejected stacked form cards.
+
+---
+
+## 2026-12-17 | Phone pages scroll as a whole, and Ban asks first
+
+Decision: on a phone the page scrolls as a whole, with no separately scrolling list, and only the bottom bar and the game bar stay fixed. Banning a playlist member needs a short confirmation.
+
+Why: the owner found that a song list scrolling under a fixed header had too little room. A ban cannot be undone by rejoining.
