@@ -544,7 +544,7 @@ export default function GameSessionPage({ params }: PageProps) {
     return () => window.clearTimeout(timeout);
   }, [isTurnNoticeVisible]);
 
-  const isTimed = roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS || isRoundRevealed(roundStatus);
+  const isTimed = roundStatus === AWAITING_PLACEMENT_STATUS || roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS || isRoundRevealed(roundStatus);
   const now = useServerNow(isTimed && !isPaused ? CLOCK_TICK_MILLISECONDS : 0, isPaused);
 
   const isSkipBettingPending = pendingSkipBettingRoundId === currentRound?.id && !hasSkippedBetting && roundStatus === BETTING_STATUS;
