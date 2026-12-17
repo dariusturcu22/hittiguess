@@ -107,11 +107,15 @@ These dark theme mockups cover the app frame, the playlist screens, Explore and 
 | `/playlists/[playlistId]` | `RebuildPlaylistMobileDark`, `RebuildPlaylistSongsMobileDark`, `RebuildPlaylistEmptyMobileDark` | `RebuildPlaylistDesktopDark`, `RebuildPlaylistEmptyDesktopDark` |
 | Export and confirm dialogs | `RebuildPlaylistExportMobileDark` | `RebuildPlaylistExportDesktopDark`, `RebuildPlaylistConfirmsDesktopDark` |
 | `/explore` | `RebuildExploreMobileDark`, `RebuildExploreEmptyMobileDark` | `RebuildExploreDesktopDark`, `RebuildExploreEmptyDesktopDark` |
-| `/settings` | `RebuildSettingsMobileDark`, `RebuildSettingsMoreMobileDark` | `RebuildSettingsDesktopDark`, `RebuildSettingsEmailDesktopDark` |
+| `/settings`, direction A: player card | `RebuildSettingsAMobileDark` | `RebuildSettingsADesktopDark`, `RebuildSettingsEmailDesktopDark` |
+| `/settings`, direction B: centre stage | `RebuildSettingsBMobileDark` | `RebuildSettingsBDesktopDark` |
+| `/settings`, direction C: card hand | `RebuildSettingsCMobileDark` | `RebuildSettingsCDesktopDark` |
 | Two-step sign-in and account deletion | `RebuildSettingsTwoFactorMobileDark`, `RebuildSettingsBackupCodesMobileDark`, `RebuildSettingsDisableMobileDark`, `RebuildSettingsDeleteMobileDark` | `RebuildSettingsTwoFactorDesktopDark`, `RebuildSettingsBackupCodesDesktopDark`, `RebuildSettingsConfirmsDesktopDark` |
 | Profile picture | `RebuildAvatarPickerMobileDark`, `RebuildAvatarCropMobileDark` | `RebuildAvatarPickerDesktopDark`, `RebuildAvatarCropDesktopDark`, `RebuildAvatarSetDesktopDark` |
 
-Tablet (768x1024) differs in the column count and the stacked playlist page: `RebuildLibraryTabletDark` and `RebuildPlaylistTabletDark`.
+Tablet (768x1024) differs in the column count, the stacked playlist page and the settings directions: `RebuildLibraryTabletDark`, `RebuildPlaylistTabletDark`, `RebuildSettingsATabletDark`, `RebuildSettingsBTabletDark` and `RebuildSettingsCTabletDark`.
+
+The three settings directions are alternatives. The owner picks one. The two-step, deletion and picture dialogs are drawn over direction A, and the email change state is drawn for direction A only.
 
 ### Type and button scale
 
@@ -134,7 +138,7 @@ Only the leading action is filled (peach, Bungee, hard shadow). Other buttons ar
 
 ### Layout
 
-Every screen shares one centred page container (1200px of content on desktop) and one page header. The settings page uses a narrower 960px. Playlist covers are exactly square. Card and row titles end in an ellipsis only after the space reserved for them. Desktop keeps the voice rail only while the account is in a group. The playlist page shows every action without a menu, and the members panel holds the invite code.
+Every screen shares one centred page container (1200px of content on desktop) and one page header. The settings width depends on the direction. Playlist covers are exactly square. Card and row titles end in an ellipsis only after the space reserved for them. Desktop keeps the voice rail only while the account is in a group. The playlist page shows every action without a menu. On desktop, members and the invite code sit in a 216px sidebar docked to the right edge, full height, and the song list fills the rest. The voice rail, when shown, stays outside that sidebar. On tablet they form a slim strip above the song list.
 
 ## Per-page workflow
 

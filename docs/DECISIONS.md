@@ -2169,3 +2169,11 @@ Why: the owner does not want pixelized profile pictures.
 Decision: the playlist page shows every playlist action without a menu. Song rows show their actions as buttons. The member list and the invite code sit in their own panel, apart from the actions.
 
 Why: the owner wants every option available right away and does not want the member list treated as an action.
+
+---
+
+## 2026-12-17 | Playlist members sit in a right sidebar
+
+Decision: on desktop the playlist page docks members and the invite code in a narrow sidebar on the right edge of the window, full height. The song list fills the remaining width. On tablet they form a slim horizontal strip.
+
+Why: the owner found the floating members panel left the right side empty and squeezed the song list.

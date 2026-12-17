@@ -138,7 +138,7 @@ New in the create dialog: New playlist, Name, Color, Cancel, Create.
 | Profile updated. Open the link sent to sam@example.com to finish changing your email. | Saved. Open the link we sent to sam@example.com. |
 | Failed to update profile. Please try again. | Couldn't save. Try again. |
 | Two-factor authentication | Two-step sign-in |
-| Protect your account with an authenticator app such as Google Authenticator, 1Password, or Authy. | Ask for a code from your phone when you sign in. |
+| Protect your account with an authenticator app such as Google Authenticator, 1Password, or Authy. | Removed |
 | Active, Disabled | On, Off |
 | Set up two-factor authentication, Starting setup... | Set up, Starting... |
 | Set up authenticator | Set up two-step sign-in |
@@ -165,16 +165,18 @@ New in the create dialog: New playlist, Name, Color, Cancel, Create.
 | Confirm disable, Disabling... | Turn off, Turning off... |
 | Failed to disable two-factor authentication. | Couldn't turn it off. |
 | Personal data export | Your data |
-| Download a JSON export of your profile, created playlists, song submissions, and game history (under GDPR). | Your profile, playlists, songs and games in one JSON file. |
+| Download a JSON export of your profile, created playlists, song submissions, and game history (under GDPR). | Removed |
 | Download personal data (.json), Exporting data... | Download, Preparing... |
 | Personal data export downloaded. | Downloaded |
 | Failed to export personal data. Please try again. | Couldn't download your data. |
-| Permanently delete your hittiguess account. Your owned playlists, song submissions, and game history are removed right away and can't be recovered. | Removes your playlists, songs and game history for good. |
-| This can't be undone. All your data will be deleted. Type your username Sam to confirm. | This cannot be undone. Type Sam to confirm. |
+| Permanently delete your hittiguess account. Your owned playlists, song submissions, and game history are removed right away and can't be recovered. | Removes your playlists, songs and game history for good. (delete dialog only) |
+| This can't be undone. All your data will be deleted. Type your username Sam to confirm. | This cannot be undone. Type Sam to confirm. (after the sentence above) |
 | Permanently delete account, Deleting... | Delete account, Deleting... |
 | Account deleted. | Account deleted |
 | Failed to delete account. Please try again. | Couldn't delete your account. |
 
 A Google account cannot change its email. The field is read only.
+
+Settings direction A shows Games, Wins and Win rate on the player card. They are the labels the account menu already uses.
 
 New with profile pictures: Change picture, Your picture, Upload a photo, Save, Crop your photo, Drag to move, Rotate left, Rotate right, Use photo. The ready-made pictures are named Cat, Frog, Robot, Ghost, Bear, Fox, Owl, Octopus, Bunny, Cassette, Record and Alien.
