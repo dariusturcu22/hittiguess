@@ -2108,12 +2108,6 @@ Why: one approved reference keeps card style, sizes and controls the same on eve
 
 ---
 
-## 2026-12-17 | Story 58 covers the game screens only
-
-Decision: the owner approved the game screen mockups on 2026-12-17. Story 58 builds the lobby, gameplay, betting, reveal and results screens from them, plus square four-tile playlist covers. Playlists, Explore, History, Settings, admin and the public pages keep their current design. The full redesign tasks for the app shell, the shared component set, the design tokens and those screens are dropped (`ARCHIVE.md`).
-
-Why: the owner wants the game screens to feel like a game and keeps the other screens.
-
 ## 2026-12-17 | Timeline card sizes follow the screen width
 
 Decision: gameplay cards are 132px on phones, 168px on tablets, 260px on desktops from 1280px wide, and 340px from 1600px wide. The window decides the class, not the panel between the rails. A card never takes more than 37% of the window height, so the rows above and below it keep their room. The guess fields, Lock in and the hints flow under the timeline and are not placed at fixed heights. The timeline gap is 8, 10 and 12px, and the edge fades are 48, 72 and 110px. A timeline row starts in its middle, scrolls with a swipe, the wheel, a card dragged near an edge or its round arrows, and the arrows appear only when the row does not fit.
@@ -2151,3 +2145,11 @@ Why: the approved mockups carry these facts on the timeline and the tag with ver
 Decision: the group lobby drops the scaled 1288x900 `GameStage`, which no screen uses now. Desktop and tablet players move along an ellipse that `frontend/lib/lobby-orbit.ts` sizes from the rendered controls, up to the approved 460 by 300 radius (248 by 370 on a tablet). Names get shorter and then avatars get smaller when the space is tight, and the players become a still grid when no ellipse fits. A phone shows the grid, opens both rails from buttons and scrolls when the content is taller than the screen. A guest opens Settings to read the DJ mode and the cards to win.
 
 Why: the scaled stage shrank the join code and the touch targets on small screens. A fixed ellipse overlapped the controls at 1280x720 and on tablets.
+
+---
+
+## 2026-12-17 | The whole app is redesigned
+
+Decision: Story 58 redesigns every screen. The approved game screens stay as they are. The other screens follow in six batches: the app frame and playlist screens, the song and import screens, history, settings and the game views without a mockup, the login and public pages, the landing page, and admin. Each batch is mockups, owner approval, then the build with tests. One light theme and contrast pass comes last. The landing page keeps its look and gets improvements only. All interface text is rewritten in short plain English. This replaces "Story 58 covers the game screens only" (`ARCHIVE.md`). It also replaces the part of "Only the game screens get a new design" (2026-12-16) that keeps the other screens. The rest of that entry stays in force.
+
+Why: the interface is inconsistent across screens and much of its text reads as generated. Redesigning only the game screens leaves both problems in place.

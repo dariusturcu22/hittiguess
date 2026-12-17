@@ -4642,3 +4642,11 @@ Story 58 covers the game screens only. These tasks were planned for the full UI 
   - Where: `frontend/app/(app)/admin`.
   - Depends on: the shared components and app shell tasks.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+---
+
+## 2026-12-17 | Story 58 covers the game screens only
+
+Decision: the owner approved the game screen mockups on 2026-12-17. Story 58 builds the lobby, gameplay, betting, reveal and results screens from them, plus square four-tile playlist covers. Playlists, Explore, History, Settings, admin and the public pages keep their current design. The full redesign tasks for the app shell, the shared component set, the design tokens and those screens are dropped (`ARCHIVE.md`).
+
+Why: the owner wants the game screens to feel like a game and keeps the other screens.

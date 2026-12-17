@@ -183,9 +183,9 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
   - Where: core `analytics/AnalyticsDataSourceConfig`.
   - Tests: an integration test that starts with that database unreachable.
 
-## Story 58: Game screen rebuild
+## Story 58: UI rebuild
 
-Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Playlists, Explore, History, Settings, admin and the public pages keep their design (`DECISIONS.md`, 2026-12-17). The one change outside the game screens is square four-tile playlist covers. The approved mockups are the `Rebuild*Dark` files in `docs/design/source`, listed in `FRONTEND_IMPLEMENTATION_GUIDE.md` under "Story 58 game screen mockups". Dark theme comes first and the light theme must keep working. Reduced motion stops or replaces every new animation. The logo, colors, fonts and flat offset shadow stay. Remote mode play stays desktop only. The phone controller is story 59. Screen details from the audit are in the local `.handoff/audit/ui.md`. Split the large page files as each screen is rebuilt (A-M11). Each batch is one pull request, cut from the previous batch.
+Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and results) come first. Every other screen follows in the redesign batches below, each as mockups, owner approval, then the build with tests. The landing page keeps its look and gets improvements only (`DECISIONS.md`, 2026-12-17). The approved mockups are the `Rebuild*Dark` files in `docs/design/source`, listed in `FRONTEND_IMPLEMENTATION_GUIDE.md` under "Story 58 game screen mockups". Dark theme comes first and the light theme must keep working. Reduced motion stops or replaces every new animation. The logo, colors, fonts and flat offset shadow stay. Remote mode play stays desktop only. The phone controller is story 59. Screen details from the audit are in the local `.handoff/audit/ui.md`. Split the large page files as each screen is rebuilt (A-M11). Each batch is one pull request, cut from the previous batch.
 
 - [x] Add a screenshot check for every route at 390, 768 and 1440 px in both themes that fails on horizontal overflow
   - Where: `frontend/e2e`.
@@ -255,6 +255,107 @@ Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Pla
 - [ ] Keep the four-tile playlist covers square everywhere. The grid can grow with its images, and the detail page header can stretch the cover in its row layout
   - Where: `frontend/components/playlist-cover-mosaic.tsx`, `playlists/[playlistId]/PlaylistContent.tsx`. No other change to those screens.
   - Tests: Vitest for the sizing classes and a browser measurement of equal width and height at 390 and 1440.
+
+### Redesign batch 1: app frame, playlists, playlist page and Explore
+
+- [x] Draw the mockups for redesign batch 1: app frame, playlists, create and join, playlist page, members, menus and Explore, with new wording in `docs/design/UI_STRINGS.md`
+  - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Tests: each mockup renders at its width with no overflow.
+- [ ] Owner: approve the redesign batch 1 mockups
+  - Depends on: the batch 1 mockup task.
+- [ ] Define design tokens. Set the type sizes (`12px` minimum for UI text, `16px` mobile input floor, `16px` body copy in `rem`), unitless `line-height` scale (`1.15-1.2` display headings, `1.4+` wrapping text), descending heading sizes (`h1` > `h2` > `h3`), `em` letter spacing, `60ch-75ch` prose measure, `tabular-nums` on timers, counters, and tables, and true `--font-mono`. Resolve `kanit` font usage (drop unused or wire intentionally) and avoid synthetic bold or italic on Bungee and Space Grotesk. Set 4 px spacing steps, three radii, two shadows, three breakpoints, AA contrast in both themes (including placeholders, footer text, and light-theme buttons), and `--ease-out` / `--ease-drawer` motion tokens
+  - Where: `frontend/app/globals.css`, `frontend/app/layout.tsx`, `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Depends on: the batch 1 approval.
+  - Tests: a contrast test for every text and background token pair, plus CSS token checks.
+- [ ] Build one shared set of components: Button (wrapping when width-constrained, no `whitespace-nowrap` overflow), Input with visible `:focus-visible` ring and forced-colors `outline-transparent` fallback, Card (`minmax(0, 1fr)` header), Tabs, Dialog/Sheet/Popover/Menu (`inert`, focus trap/return, Escape, trigger `transform-origin`), PageHeader, PageContainer, EmptyState, ListRow, and shared `api-error.ts` and `download.ts`. Keep targets at least 24 px (`44 px` for touch), give icon-only controls `aria-label`, provide full-text fallbacks on truncated values, keep animations GPU-only and under `300 ms` (no `transition-all`, no `width`/`height`/`left`/`top` transitions, honor `prefers-reduced-motion` including `tw-animate-css`), and use logical CSS properties for spacing
+  - Where: `frontend/components/ui` (replacing legacy `components/shadcn/*` wrappers), `frontend/lib/`.
+  - Depends on: the design tokens task.
+  - Tests: Vitest per component for variants, focus, accessible names, Escape, and reduced motion.
+- [ ] Rebuild the app shell (F2). Add `<main id="main">` and a Skip to content link. Wrap primary nav in `<nav aria-label="Primary">` with `aria-current="page"`, export per-route `<title>` metadata (`title.absolute` on `/`), set `viewportFit: "cover"` and `scroll-padding-block-start`, and keep visible scroll cues on inner scroll boxes instead of global `scrollbar-width: none`. Replace `100vw` widgets, remove infinite `LogoBars` animation from persistent chrome, add a "How to play" help entry, and give phones a bottom bar instead of both side rails and voice in a sheet (`h-dvh`, one labeled icon set, slim away bar)
+  - Where: `frontend/app/(app)/layout.tsx`, `app/layout.tsx`, `app/globals.css`, `components/app-sidebar.tsx`, `app-voice-sidebar.tsx`, `active-session-widget.tsx`, `components/logo.tsx`, `components/nav-user.tsx`.
+  - Depends on: the shared components task.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Rebuild playlists, Explore and playlist detail on one library layout with one scroll per page, with the create and join dialogs, members panel and menus. Make the Explore grid responsive, move secondary header actions past 3 into a menu, and bind labels and `aria-label`s on search and filter controls
+  - Where: `frontend/app/(app)/playlists`, `explore`.
+  - Depends on: the app shell task.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+### Redesign batch 2: edit playlist, add song, song page and import
+
+- [ ] Draw the mockups for redesign batch 2: edit playlist, add song, song page and the import flow
+  - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Tests: each mockup renders at its width with no overflow.
+  - Depends on: the batch 1 approval.
+- [ ] Owner: approve the redesign batch 2 mockups
+  - Depends on: the batch 2 mockup task.
+- [ ] Rebuild edit playlist, add song, song detail and import on the library layout with one scroll per page. Fix `min-h-full` centering so tall song forms never top-clip. Make the Edit grid responsive, put `Save` before `Cancel` in DOM and visual order on Edit, bind labels and `aria-label`s on color, switch and member-grant controls, and add `role="progressbar"` on import
+  - Where: `frontend/app/(app)/playlists/[playlistId]`.
+  - Depends on: the batch 2 approval and the batch 1 build.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+### Redesign batch 3: history, settings and game views without a mockup
+
+- [ ] Draw the mockups for redesign batch 3: history, history detail, settings, DJ view, round intro, audio check and pause
+  - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Tests: each mockup renders at its width with no overflow.
+  - Depends on: the batch 1 approval.
+- [ ] Owner: approve the redesign batch 3 mockups
+  - Depends on: the batch 3 mockup task.
+- [ ] Rebuild history and settings. Split `settings/page.tsx` into four section cards, add `<caption>`, `text-end`, and `tabular-nums` on history columns, cap settings prose at `60ch`, and set `autocomplete`, `inputmode`, `noValidate`, and `aria-invalid` on profile and 2FA forms
+  - Where: `frontend/app/(app)/history`, `settings`.
+  - Done when: the email change and settings forms have tests.
+  - Depends on: the batch 3 approval and the batch 1 build.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Rebuild the DJ view, round intro, audio check and pause screens
+  - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/components/gameplay`, `components/audio-check`.
+  - Depends on: the batch 3 approval and the batch 1 build.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+### Redesign batch 4: login, register, invite, public and error pages
+
+- [ ] Draw the mockups for redesign batch 4: login, register, password and email pages, invite pages, about, credits, 404 and error
+  - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Tests: each mockup renders at its width with no overflow.
+  - Depends on: the batch 1 approval.
+- [ ] Owner: approve the redesign batch 4 mockups
+  - Depends on: the batch 4 mockup task.
+- [ ] Unify the public, auth, invite, 404, and error pages under one header and heading style. Use `min-h-dvh`, `70ch` prose cap, and `text-pretty` on `/about` and `/credits`. Use typographic punctuation and natural-case CSS headings, `<html dir="ltr">` and `<bdi>` around user names and URLs, `<Link>` navigation and bound labels on `(join)` pages, and fix `not-found.tsx` header spacing
+  - Where: `frontend/app/(marketing)`, `app/(join)`, `app/layout.tsx`, `not-found.tsx`, `error.tsx`, `global-error.tsx`.
+  - Depends on: the batch 4 approval and the batch 1 build.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+### Redesign batch 5: landing page
+
+- [ ] Draw the mockups for redesign batch 5: the landing page, with its current look kept and improved
+  - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Tests: each mockup renders at its width with no overflow.
+  - Depends on: the batch 4 approval.
+- [ ] Owner: approve the redesign batch 5 mockups
+  - Depends on: the batch 5 mockup task.
+- [ ] Improve the landing page from the approved mockups, keeping its look. Use `margin-inline-start` on `.hero-timeline` for RTL
+  - Where: `frontend/app/(marketing)`.
+  - Depends on: the batch 5 approval.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+### Redesign batch 6: admin
+
+- [ ] Draw the mockups for redesign batch 6: the admin pages
+  - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Tests: each mockup renders at its width with no overflow.
+  - Depends on: the batch 1 approval.
+- [ ] Owner: approve the redesign batch 6 mockups
+  - Depends on: the batch 6 mockup task.
+- [ ] Rebuild the admin pages with card rows on phones, `overflow-x-auto` on wide tables, `@max-3xl:contain-none` and `min-w-0` on reports, responsive stage grids on backfill queue, and `tabular-nums` on counts
+  - Where: `frontend/app/(app)/admin`.
+  - Depends on: the batch 6 approval and the batch 1 build.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+### Redesign: light theme and contrast pass
+
+- [ ] Bring the light theme to every redesigned screen and check contrast in both themes
+  - Where: `frontend/app/globals.css`, `docs/design/source`.
+  - Depends on: redesign batches 1 to 6.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 
 ## Story 59: Semi-remote play mode
 
