@@ -254,7 +254,7 @@ test("two players complete a full round to the reveal", async ({ browser }) => {
     await activePage.getByRole("button", { name: "Your card. Choose a timeline position." }).focus();
     await activePage.keyboard.press("Enter");
     await activePage.getByRole("button", { name: "Lock in answer" }).click();
-    await expect(activePage.getByText("Card locked in")).toBeVisible();
+    await expect(activePage.getByLabel("You placed the card here")).toBeVisible();
 
     await waitForRoundTwo(adminPage, sessionId);
 

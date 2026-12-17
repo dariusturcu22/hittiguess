@@ -372,9 +372,9 @@ test("gameplay shell renders placement, betting, and DJ link-out states", async 
       currentRound: { roundNumber: 4, activePlayerId: DJ_ID, djPlayerId: DJ_ID, status: "BETTING" },
     } }));
     await page.reload();
-    await expect(page.getByText("Drag a token into a gap you think is right")).toBeVisible();
-    await expect(page.getByText("Betting closes")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Skip betting" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Bet (before|after|between|on)/ }).first()).toBeVisible();
+    await expect(page.getByRole("timer", { name: /Betting closes in/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Skip bet" })).toBeVisible();
 
     await page.unroute(`**${CURRENT_USER_API_PATH}`);
     await page.route(`**${CURRENT_USER_API_PATH}`, (route) => route.fulfill({ json: { id: DJ_ID } }));
