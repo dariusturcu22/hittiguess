@@ -2166,7 +2166,7 @@ Why: the owner does not want pixelized profile pictures.
 
 ## 2026-12-17 | Playlist actions are visible and members open from a picture stack
 
-Decision: the playlist page shows every playlist action without a menu, and song rows show their actions as buttons. Members are a stack of overlapping profile pictures in the header, and clicking it opens the full member list. The invite code is always visible next to the playlist title, and clicking it copies the invite link. The page has no member column.
+Decision: the playlist page shows every playlist action without a menu, and song rows show their actions as buttons. Members are a stack of overlapping profile pictures in the header, and clicking it opens the full member list. In that list the owner has icon buttons for Kick and Ban, and the song permissions sit under a three-dots menu on each member row. The invite code is always visible next to the playlist title, and clicking it copies the invite link. The page has no member column.
 
 Why: the owner wants every option available right away. A member sidebar or panel left empty space and took width from the song list.
 

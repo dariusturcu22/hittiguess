@@ -82,8 +82,9 @@ New in the create dialog: New playlist, Name, Color, Cancel, Create.
 | Invite people | Removed. The invite code sits next to the title. |
 | Copy invite link (menu) | Copy link (hint on the code), Link copied |
 | Copy invite code (menu), Code copied | Removed |
-| Kick, can rejoin | Kick |
-| Ban, can't rejoin | Ban |
+| Kick, can rejoin | Kick, can rejoin (hover hint), Kick Theo (button name) |
+| Ban, can't rejoin | Ban, can't rejoin (hover hint), Ban Theo (button name) |
+| New | Permissions for Theo (button and menu name) |
 | 32 songs · Info cards · A4 | 32 songs |
 | Info cards | Answer side only |
 | QR cards (manual duplex) | QR side only |
