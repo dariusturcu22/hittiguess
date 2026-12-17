@@ -2153,3 +2153,19 @@ Why: the scaled stage shrank the join code and the touch targets on small screen
 Decision: Story 58 redesigns every screen. The approved game screens stay as they are. The other screens follow in six batches: the app frame and playlist screens, the song and import screens, history, settings and the game views without a mockup, the login and public pages, the landing page, and admin. Each batch is mockups, owner approval, then the build with tests. One light theme and contrast pass comes last. The landing page keeps its look and gets improvements only. All interface text is rewritten in short plain English. This replaces "Story 58 covers the game screens only" (`ARCHIVE.md`). It also replaces the part of "Only the game screens get a new design" (2026-12-16) that keeps the other screens. The rest of that entry stays in force.
 
 Why: the interface is inconsistent across screens and much of its text reads as generated. Redesigning only the game screens leaves both problems in place.
+
+---
+
+## 2026-12-17 | Profile pictures are normal photos or ready-made pictures
+
+Decision: a profile picture is one of 12 original ready-made pictures or an uploaded photo that the player crops, zooms and rotates. Photos are shown as normal photos, not pixel art, and stay in the database. This replaces the user avatar part of the 2026-09 pixel art image rule. Playlist covers keep that rule.
+
+Why: the owner does not want pixelized profile pictures.
+
+---
+
+## 2026-12-17 | Playlist actions are visible and members have their own panel
+
+Decision: the playlist page shows every playlist action without a menu. Song rows show their actions as buttons. The member list and the invite code sit in their own panel, apart from the actions.
+
+Why: the owner wants every option available right away and does not want the member list treated as an action.

@@ -92,7 +92,7 @@ Open before the build:
 
 ## App redesign mockups, batch 1
 
-These dark theme mockups cover the app frame, the playlist screens and Explore. They are proposed and need owner approval before any app code. Once approved they replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail` and `ExplorePlaylists` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`.
+These dark theme mockups cover the app frame, the playlist screens, Explore and profile settings. They are proposed and need owner approval before any app code. Once approved they replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail`, `ExplorePlaylists` and `AccountSettings` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`. The 12 ready-made profile pictures are in `docs/design/avatars`.
 
 | Screen | Phone (390x844) | Desktop (1440x900) |
 | --- | --- | --- |
@@ -104,14 +104,37 @@ These dark theme mockups cover the app frame, the playlist screens and Explore. 
 | Import progress, reconnect notice, voice not joined | none | `RebuildShellNoticesDesktopDark` |
 | `/playlists` | `RebuildLibraryMobileDark`, `RebuildLibraryEmptyMobileDark` | `RebuildLibraryDesktopDark`, `RebuildLibraryEmptyDesktopDark` |
 | Create and join dialogs | `RebuildCreatePlaylistMobileDark`, `RebuildJoinPlaylistMobileDark` | `RebuildCreatePlaylistDesktopDark`, `RebuildJoinPlaylistDesktopDark` |
-| `/playlists/[playlistId]` | `RebuildPlaylistMobileDark`, `RebuildPlaylistEmptyMobileDark` | `RebuildPlaylistDesktopDark`, `RebuildPlaylistEmptyDesktopDark` |
-| Members and menus | `RebuildPlaylistMembersMobileDark`, `RebuildPlaylistMenuMobileDark` | `RebuildPlaylistMembersDesktopDark`, `RebuildPlaylistMenuDesktopDark`, `RebuildPlaylistAddMenuDesktopDark`, `RebuildPlaylistInviteMenuDesktopDark` |
+| `/playlists/[playlistId]` | `RebuildPlaylistMobileDark`, `RebuildPlaylistSongsMobileDark`, `RebuildPlaylistEmptyMobileDark` | `RebuildPlaylistDesktopDark`, `RebuildPlaylistEmptyDesktopDark` |
 | Export and confirm dialogs | `RebuildPlaylistExportMobileDark` | `RebuildPlaylistExportDesktopDark`, `RebuildPlaylistConfirmsDesktopDark` |
 | `/explore` | `RebuildExploreMobileDark`, `RebuildExploreEmptyMobileDark` | `RebuildExploreDesktopDark`, `RebuildExploreEmptyDesktopDark` |
+| `/settings` | `RebuildSettingsMobileDark`, `RebuildSettingsMoreMobileDark` | `RebuildSettingsDesktopDark`, `RebuildSettingsEmailDesktopDark` |
+| Two-step sign-in and account deletion | `RebuildSettingsTwoFactorMobileDark`, `RebuildSettingsBackupCodesMobileDark`, `RebuildSettingsDisableMobileDark`, `RebuildSettingsDeleteMobileDark` | `RebuildSettingsTwoFactorDesktopDark`, `RebuildSettingsBackupCodesDesktopDark`, `RebuildSettingsConfirmsDesktopDark` |
+| Profile picture | `RebuildAvatarPickerMobileDark`, `RebuildAvatarCropMobileDark` | `RebuildAvatarPickerDesktopDark`, `RebuildAvatarCropDesktopDark`, `RebuildAvatarSetDesktopDark` |
 
-Tablet (768x1024) differs only in the column count and the wrapped playlist header: `RebuildLibraryTabletDark` and `RebuildPlaylistTabletDark`.
+Tablet (768x1024) differs in the column count and the stacked playlist page: `RebuildLibraryTabletDark` and `RebuildPlaylistTabletDark`.
 
-Every screen shares one centred page container (1200px of content on desktop), one page header and one type scale of 40, 28, 20, 16, 14 and 12px. Playlist covers are exactly square. Card and row titles end in an ellipsis only after the space reserved for them. Desktop keeps the voice rail only while the account is in a group.
+### Type and button scale
+
+| Type size | Use |
+| --- | --- |
+| 40px | Playlist name on desktop and tablet |
+| 28px | Page title, and the playlist name on a phone |
+| 20px | Section, card and dialog titles |
+| 16px | Body text, inputs, card and row titles, large buttons |
+| 14px | Buttons, tabs, labels, meta lines |
+| 12px | Captions, tags, navigation labels |
+
+| Button height | Use |
+| --- | --- |
+| 52px | The one lead action of a content area: Play, Profile settings, New lobby, an empty state action, a full-width phone action |
+| 44px | Every other button, field, tab bar and icon button |
+| 36px | Inside cards, banners and covers |
+
+Only the leading action is filled (peach, Bungee, hard shadow). Other buttons are outlined with no shadow. Low-weight actions such as Edit playlist have no outline. Destructive actions are red.
+
+### Layout
+
+Every screen shares one centred page container (1200px of content on desktop) and one page header. The settings page uses a narrower 960px. Playlist covers are exactly square. Card and row titles end in an ellipsis only after the space reserved for them. Desktop keeps the voice rail only while the account is in a group. The playlist page shows every action without a menu, and the members panel holds the invite code.
 
 ## Per-page workflow
 

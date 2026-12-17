@@ -256,9 +256,9 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `frontend/components/playlist-cover-mosaic.tsx`, `playlists/[playlistId]/PlaylistContent.tsx`. No other change to those screens.
   - Tests: Vitest for the sizing classes and a browser measurement of equal width and height at 390 and 1440.
 
-### Redesign batch 1: app frame, playlists, playlist page and Explore
+### Redesign batch 1: app frame, playlists, playlist page, Explore and profile settings
 
-- [x] Draw the mockups for redesign batch 1: app frame, playlists, create and join, playlist page, members, menus and Explore, with new wording in `docs/design/UI_STRINGS.md`
+- [x] Draw the mockups for redesign batch 1: app frame, playlists, create and join, playlist page, Explore, profile settings, the picture picker, photo cropping and 12 ready-made pictures, with new wording in `docs/design/UI_STRINGS.md`
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
 - [ ] Owner: approve the redesign batch 1 mockups
@@ -275,10 +275,20 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `frontend/app/(app)/layout.tsx`, `app/layout.tsx`, `app/globals.css`, `components/app-sidebar.tsx`, `app-voice-sidebar.tsx`, `active-session-widget.tsx`, `components/logo.tsx`, `components/nav-user.tsx`.
   - Depends on: the shared components task.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild playlists, Explore and playlist detail on one library layout with one scroll per page, with the create and join dialogs, members panel and menus. Make the Explore grid responsive, move secondary header actions past 3 into a menu, and bind labels and `aria-label`s on search and filter controls
+- [ ] Rebuild playlists, Explore and playlist detail on one library layout with one scroll per page, with the create and join dialogs. Every playlist action is visible on the page without a menu, and members have their own panel. Make the Explore grid responsive and bind labels and `aria-label`s on search and filter controls
   - Where: `frontend/app/(app)/playlists`, `explore`.
   - Depends on: the app shell task.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+- [ ] Rebuild profile settings (moved from batch 3), with a Profile settings button in the account area. Split `settings/page.tsx` into four section cards, keep every current function, cap settings prose at `60ch`, and set `autocomplete`, `inputmode`, `noValidate`, and `aria-invalid` on profile and 2FA forms
+  - Where: `frontend/app/(app)/settings`, `components/nav-user.tsx`.
+  - Done when: the email change and settings forms have tests.
+  - Depends on: the app shell task.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+- [ ] Replace pixel art profile pictures with normal photos. Add the 12 ready-made pictures, a picker, and photo upload with crop, zoom and rotate
+  - Where: `frontend/components`, `frontend/public`, core avatar upload validation and storage. The sources of the ready-made pictures are in `docs/design/avatars`.
+  - Depends on: the profile settings task.
+  - Tests: unit tests for the server size and type limits, an integration test for upload and choosing a ready-made picture, and Vitest for the picker and crop controls.
 
 ### Redesign batch 2: edit playlist, add song, song page and import
 
@@ -293,17 +303,16 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Depends on: the batch 2 approval and the batch 1 build.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 
-### Redesign batch 3: history, settings and game views without a mockup
+### Redesign batch 3: history and game views without a mockup
 
-- [ ] Draw the mockups for redesign batch 3: history, history detail, settings, DJ view, round intro, audio check and pause
+- [ ] Draw the mockups for redesign batch 3: history, history detail, DJ view, round intro, audio check and pause
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.
 - [ ] Owner: approve the redesign batch 3 mockups
   - Depends on: the batch 3 mockup task.
-- [ ] Rebuild history and settings. Split `settings/page.tsx` into four section cards, add `<caption>`, `text-end`, and `tabular-nums` on history columns, cap settings prose at `60ch`, and set `autocomplete`, `inputmode`, `noValidate`, and `aria-invalid` on profile and 2FA forms
-  - Where: `frontend/app/(app)/history`, `settings`.
-  - Done when: the email change and settings forms have tests.
+- [ ] Rebuild history. Add `<caption>`, `text-end`, and `tabular-nums` on history columns
+  - Where: `frontend/app/(app)/history`.
   - Depends on: the batch 3 approval and the batch 1 build.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 - [ ] Rebuild the DJ view, round intro, audio check and pause screens
