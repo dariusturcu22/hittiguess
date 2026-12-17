@@ -198,7 +198,7 @@ Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Pla
 
 ### Batch 1: shared game card
 
-- [ ] Build one shared game card for the game screens. The card is a flat colored square with a 22px radius, a 5px border in the page color and a hard offset shadow. The year is Bungee at 25% of the side and stays at the exact center. The uppercase bold artist and the medium title are 7.8% of the side, each in a fixed box above or below the year (88% wide, 29% high). The text shrinks until all of it fits, for very long titles and six artists, with no clipping and no ellipsis. The locked card uses the same frame. The playlist song card (`components/game-card.tsx`) does not change
+- [x] Build one shared game card for the game screens. The card is a flat colored square with a 22px radius, a 5px border in the page color and a hard offset shadow. The year is Bungee at 25% of the side and stays at the exact center. The uppercase bold artist and the medium title are 7.8% of the side, each in a fixed box above or below the year (88% wide, 29% high). The text shrinks until all of it fits, for very long titles and six artists, with no clipping and no ellipsis. The locked card uses the same frame. The playlist song card (`components/game-card.tsx`) does not change
   - Where: `frontend/components/gameplay/song-card.tsx`, `fit-text.tsx`, the timeline, the reveal and the DJ view.
   - Tests: Vitest for the card sizes and frame, the full text of six artists and a title of more than 80 characters, shrinking below the default size, word breaking as the last resort, and empty text. A browser check of long text on the timeline.
 

@@ -1,18 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 
 import { fitFontSize } from "@/lib/gameplay-layout";
 
-const MAXIMUM_LINES = 3;
-const LINE_HEIGHT = 1.12;
-const MINIMUM_FONT_PIXELS = 12;
+// A safety floor far below any realistic text, so that long text shrinks and is never cut off.
+const MINIMUM_FONT_PIXELS = 4;
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-// Fills the area its parent gives it. The text wraps onto as many lines as the area
-// holds (up to three at the largest size) and shrinks down to a 12 px readable floor.
-export function FitText({ text, className = "" }: { text: string; className?: string }) {
+interface FitTextProps {
+  text: string;
+  className?: string;
+  style?: CSSProperties;
+}
+
+// Centers the text in the box its parent gives it. The text starts at the box's own font size
+// and shrinks until all of it fits. A word breaks only when no size keeps it whole.
+export function FitText({ text, className = "", style }: FitTextProps) {
   const areaReference = useRef<HTMLDivElement>(null);
   const textReference = useRef<HTMLSpanElement>(null);
 
@@ -20,14 +25,21 @@ export function FitText({ text, className = "" }: { text: string; className?: st
     const area = areaReference.current;
     const textElement = textReference.current;
     if (!area || !textElement) return;
+    textElement.style.fontSize = "";
+    textElement.style.overflowWrap = "normal";
     const areaHeight = area.clientHeight;
     const areaWidth = area.clientWidth;
-    if (areaHeight <= 0 || areaWidth <= 0) return;
-    const maximumSize = areaHeight / (MAXIMUM_LINES * LINE_HEIGHT);
-    const size = fitFontSize(maximumSize, MINIMUM_FONT_PIXELS, (candidateSize) => {
+    const defaultSize = Number.parseFloat(window.getComputedStyle(area).fontSize);
+    if (areaHeight <= 0 || areaWidth <= 0 || !Number.isFinite(defaultSize)) return;
+    const fits = (candidateSize: number) => {
       textElement.style.fontSize = `${candidateSize}px`;
-      return textElement.scrollHeight <= areaHeight && textElement.scrollWidth <= areaWidth;
-    });
+      return textElement.scrollHeight <= areaHeight && textElement.scrollWidth <= textElement.clientWidth;
+    };
+    let size = fitFontSize(defaultSize, MINIMUM_FONT_PIXELS, fits);
+    if (!fits(size)) {
+      textElement.style.overflowWrap = "anywhere";
+      size = fitFontSize(defaultSize, MINIMUM_FONT_PIXELS, fits);
+    }
     textElement.style.fontSize = `${size}px`;
   }, []);
 
@@ -51,7 +63,7 @@ export function FitText({ text, className = "" }: { text: string; className?: st
     };
   }, [fit]);
 
-  return <div ref={areaReference} className={`flex min-h-0 w-full self-stretch overflow-hidden ${className}`}>
-    <span ref={textReference} className="block w-full [overflow-wrap:anywhere]" style={{ lineHeight: LINE_HEIGHT }}>{text}</span>
+  return <div ref={areaReference} style={style} className={`flex min-h-0 flex-col justify-center ${className}`}>
+    <span ref={textReference} className="block w-full">{text}</span>
   </div>;
 }

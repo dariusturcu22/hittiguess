@@ -58,7 +58,8 @@ import {
   type PlacementPreviewThrottle,
 } from "@/lib/placement-preview";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
-import { CARD_SIZE_VARIABLE, Coin, MysteryCard, PlayerAvatar, QuestionCard, SongCard, TokenPile } from "@/components/gameplay/game-pieces";
+import { Coin, MysteryCard, PlayerAvatar, TokenPile } from "@/components/gameplay/game-pieces";
+import { CARD_SIZE_VARIABLE, QuestionCard, SongCard } from "@/components/gameplay/song-card";
 import { GameplayTimeline, TIMELINE_CARD_SELECTOR, TIMELINE_FOCUS_SELECTOR } from "@/components/gameplay/gameplay-timeline";
 import { RoundIntro } from "@/components/gameplay/round-intro";
 import { computeGameplayCardSize } from "@/lib/gameplay-layout";
@@ -818,7 +819,7 @@ export default function GameSessionPage({ params }: PageProps) {
   if (isLocked && !isRevealed && placedPosition !== undefined) slots.set(placedPosition, <div data-timeline-focus=""><QuestionCard /></div>);
   if (isRevealed && placedPosition !== undefined) {
     slots.set(placedPosition, <div data-timeline-focus="" className="relative">
-      <SongCard artist={currentRound?.revealedArtist} title={currentRound?.revealedTitle} year={currentRound?.revealedYear} color={currentRound?.revealedColor} className={`gameplay-reveal-flip shadow-[6px_6px_0_var(--shadow-color)] ${currentRound?.placementCorrect ? "" : "opacity-70"}`} />
+      <SongCard artist={currentRound?.revealedArtist} title={currentRound?.revealedTitle} year={currentRound?.revealedYear} color={currentRound?.revealedColor} className={`gameplay-reveal-flip ${currentRound?.placementCorrect ? "" : "opacity-70"}`} />
       <span className={`absolute -right-2 -top-2 flex size-8 items-center justify-center rounded-full border-[3px] border-background ${currentRound?.placementCorrect ? "bg-green" : "bg-destructive"}`}>{currentRound?.placementCorrect ? <Check className="size-4 text-[#11111b]" strokeWidth={3} /> : <X className="size-4 text-[#11111b]" strokeWidth={3} />}</span>
     </div>);
   }
@@ -890,7 +891,7 @@ export default function GameSessionPage({ params }: PageProps) {
     const linkOut = linkOutForRound(linkOutQuery.data, currentRound?.id);
     const watchUrl = linkOut?.watchUrl;
     aboveTimeline = <div className="flex w-max max-w-full flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-8">
-      <SongCard artist={linkOut?.artist} title={linkOut?.title} year={linkOut?.releaseYear} color={linkOut?.color} className="shadow-[6px_6px_0_var(--shadow-color)]" />
+      <SongCard artist={linkOut?.artist} title={linkOut?.title} year={linkOut?.releaseYear} color={linkOut?.color} />
       <div className="flex max-w-[360px] flex-col items-center gap-3 text-center sm:items-start sm:text-left">
         {watchUrl
           ? <a href={youtubeLinkOutHref(watchUrl, navigator.userAgent)} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className="inline-flex items-center gap-[9px] rounded-full bg-primary p-[13px_24px] font-display text-[13px] text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5">Open on YouTube to play<ExternalLink className="size-4" /></a>

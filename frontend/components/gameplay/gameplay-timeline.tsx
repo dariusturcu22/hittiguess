@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import { cardTiltAwayFromGap, timelineEntries } from "@/lib/gameplay-round";
-import { SongCard } from "./game-pieces";
+import { SongCard } from "./song-card";
 
 const TIMELINE_EDGE_FADE = "linear-gradient(90deg, transparent, #000 64px, #000 calc(100% - 64px), transparent)";
 const SCROLL_STEP_CARDS = 3;

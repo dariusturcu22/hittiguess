@@ -1,11 +1,8 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
 import { SILENCE_FLOOR_LEVEL, type AudioLevelsSource } from "@/hooks/use-audio-levels";
-import { readableCardColor } from "@/lib/card-color";
-import { FitText } from "./fit-text";
+import { CARD_SIZE_CLASSES } from "./song-card";
 
-const CARD_TEXT_COLOR = "#1e1e2e";
-const DEFAULT_CARD_COLOR = "#cba6f7";
 const VISUALIZER_RESTING_PATTERN = [0.35, 0.75, 0.5, 0.9, 0.45];
 const VISUALIZER_QUIET_PERCENT = 22;
 const VISUALIZER_RANGE_PERCENT = 78;
@@ -23,16 +20,7 @@ const TOKEN_PILE_MAXIMUM_COINS = 4;
 const TOKEN_PILE_COIN_OFFSET_PIXELS = 8;
 const TOKEN_PILE_COIN_ROTATIONS = [7, -9, 4, -5];
 
-export const CARD_SIZE_VARIABLE = "--card-size";
-const CARD_SIZE_VALUE = "var(--card-size,168px)";
-const YEAR_FONT_SIZE_RATIO = 0.22;
-export const CARD_SIZE_CLASSES = "size-[var(--card-size,168px)]";
 const SMALL_CARD_SIZE_CLASSES = "size-[calc(var(--card-size,168px)*0.76)]";
-
-function cardColor(color: string | undefined): string {
-  if (!color) return DEFAULT_CARD_COLOR;
-  return readableCardColor(color.startsWith("#") ? color : `#${color}`);
-}
 
 const VISUALIZER_RESTING_LEVELS = VISUALIZER_RESTING_PATTERN;
 
@@ -78,14 +66,6 @@ export function drawSoundBars(canvas: HTMLCanvasElement | null, levels: number[]
     context.roundRect(barLeft, barTop, VISUALIZER_BAR_WIDTH_PIXELS, barHeight, cornerRadius);
     context.fill();
   });
-}
-
-export function SongCard({ artist, title, year, color, className = "", style }: { artist?: string; title?: string; year?: number | string; color?: string; className?: string; style?: CSSProperties }) {
-  return <article style={{ background: cardColor(color), color: CARD_TEXT_COLOR, ...style }} className={`grid shrink-0 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-[3%] rounded-[22px] border-[5px] border-background px-[7%] py-[6%] text-center ${CARD_SIZE_CLASSES} ${className}`}>
-    <FitText text={artist || "Unknown artist"} className="items-end font-bold uppercase" />
-    <strong className="font-display leading-none" style={{ fontSize: `calc(${CARD_SIZE_VALUE}*${YEAR_FONT_SIZE_RATIO})` }}>{year ?? "?"}</strong>
-    <FitText text={title || "Untitled"} className="items-start font-medium opacity-80" />
-  </article>;
 }
 
 export function SoundBars({ levels, levelsSource, widthClassName = "w-16", heightClassName = "h-[60px]" }: { levels?: number[]; levelsSource?: AudioLevelsSource; widthClassName?: string; heightClassName?: string }) {
@@ -149,10 +129,6 @@ export function MysteryCard({ levels, levelsSource, size = "timeline", label, is
   const classes = `flex shrink-0 items-center justify-center border-[5px] border-border bg-card shadow-[5px_5px_0_var(--shadow-color)] ${sizeClasses} ${className}`;
   if (!isInteractive) return <div className={classes} aria-hidden="true">{content}</div>;
   return <button type="button" aria-label={label} onPointerDown={onPointerDown} onKeyDown={onKeyDown} className={`${classes} cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring`}>{content}</button>;
-}
-
-export function QuestionCard({ className = "" }: { className?: string }) {
-  return <div className={`flex shrink-0 items-center justify-center rounded-[22px] border-[5px] border-border bg-card font-display text-5xl text-muted-foreground/50 shadow-[5px_5px_0_var(--shadow-color)] ${CARD_SIZE_CLASSES} ${className}`} aria-label="Locked card">?</div>;
 }
 
 export function Coin({ size = "medium", className = "", style }: { size?: "small" | "medium" | "large"; className?: string; style?: CSSProperties }) {
