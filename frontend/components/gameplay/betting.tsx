@@ -59,7 +59,7 @@ interface BetTokenProps {
 export function BetToken({ bettorName, colorIndex, isStaged = false }: BetTokenProps) {
   return <div role="img" aria-label={`${bettorName ?? "A player"}'s bet`} className={GAP_COLUMN_CLASSES}>
     <GapLine />
-    <span className="relative">
+    <span className="relative max-lg:scale-[0.8]">
       <Coin size="large" className={isStaged ? "gameplay-wobble" : ""} />
       <PlayerAvatar name={bettorName} colorIndex={colorIndex} className="absolute -right-3 -top-3 size-7 border-2 border-background text-xs" />
     </span>
