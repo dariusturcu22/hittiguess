@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  computeDjCardSize,
   computeGameplayCardSize,
+  DJ_CARD_MAXIMUM_SIZE_PIXELS,
+  DJ_CARD_MINIMUM_SIZE_PIXELS,
   computeHiddenCardSize,
   computeTimelineFade,
   computeTimelineGap,
@@ -97,5 +100,19 @@ describe("fitFontSize", () => {
 
   it("falls back to the minimum when nothing fits", () => {
     expect(fitFontSize(MAXIMUM_FONT_PIXELS, MINIMUM_FONT_PIXELS, () => false)).toBe(MINIMUM_FONT_PIXELS);
+  });
+});
+
+describe("card sizes on short windows", () => {
+  it("shrinks a card to leave room for the rows above and below", () => {
+    expect(computeGameplayCardSize(1366, 650)).toBe(241);
+    expect(computeGameplayCardSize(1440, 900)).toBe(DESKTOP_CARD_SIZE_PIXELS);
+    expect(computeGameplayCardSize(1440, 300)).toBe(PHONE_CARD_SIZE_PIXELS);
+  });
+
+  it("keeps the DJ card inside the space above the timeline", () => {
+    expect(computeDjCardSize(900, DESKTOP_CARD_SIZE_PIXELS)).toBe(190);
+    expect(computeDjCardSize(1024, TABLET_CARD_SIZE_PIXELS)).toBe(DJ_CARD_MAXIMUM_SIZE_PIXELS);
+    expect(computeDjCardSize(600, DESKTOP_CARD_SIZE_PIXELS)).toBe(DJ_CARD_MINIMUM_SIZE_PIXELS);
   });
 });

@@ -251,8 +251,9 @@ vi.mock("@/components/gameplay/game-pieces", async (importOriginal) => {
 const TIMELINE_TRACK_BOUNDS = { left: 100, top: 200, width: 1000, height: 200, right: 1100, bottom: 400, x: 100, y: 200, toJSON: () => ({}) };
 
 // jsdom reports no layout, so the card size sits at its minimum and the dragged card floats 0.7 card sizes above the pointer.
-const MINIMUM_CARD_SIZE_PIXELS = 132;
-const DRAGGED_CARD_LIFT_PIXELS = MINIMUM_CARD_SIZE_PIXELS * 0.7;
+// The test window is 1024px wide, so cards have their tablet size.
+const TEST_WINDOW_CARD_SIZE_PIXELS = 168;
+const DRAGGED_CARD_LIFT_PIXELS = TEST_WINDOW_CARD_SIZE_PIXELS * 0.7;
 const POINTER_START = { clientX: 600, clientY: 350 };
 const POINTER_MOVED = { clientX: 700, clientY: 400 };
 const EXPECTED_START_Y = (POINTER_START.clientY - DRAGGED_CARD_LIFT_PIXELS - TIMELINE_TRACK_BOUNDS.top) / TIMELINE_TRACK_BOUNDS.height;
@@ -344,22 +345,36 @@ describe("GameSessionPage", () => {
     window.sessionStorage.clear();
   });
 
-  it("shows the active difficulty tier in the header instead of an earlier custom playlist", async () => {
-    mockSessionData = { ...MID_GAME_SESSION, difficultyTier: "HARD" };
-    await renderPage();
-
-    expect(screen.getByText("Hard difficulty")).toBeVisible();
-    expect(screen.queryByText("Midnight Radio")).toBeNull();
-    expect(screen.queryByText("32 songs")).toBeNull();
-  });
-
-  it("shows the header with the round, the turn status, and the playlist chip", async () => {
+  it("shows the round and the turn status without the playlist in the header", async () => {
     await renderPage();
 
     expect(screen.getByRole("heading", { name: "Round 3" })).toBeVisible();
     expect(screen.getByText("Your turn")).toBeVisible();
-    expect(screen.getByText("Midnight Radio")).toBeVisible();
-    expect(screen.getByText("32 songs")).toBeVisible();
+    expect(screen.queryByText("Midnight Radio")).toBeNull();
+    expect(screen.queryByText("32 songs")).toBeNull();
+  });
+
+  it("announces the phase in the status region", async () => {
+    await renderPage();
+
+    expect(screen.getAllByRole("status").some((region) => region.textContent === "Place your card.")).toBe(true);
+  });
+
+  it("counts the turn timer down while the card is being placed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mockSessionData = { ...MID_GAME_SESSION, currentRound: { ...MID_GAME_SESSION.currentRound, placementEndsAt: new Date(Date.now() + 90_500).toISOString() } };
+      await renderPage();
+      expect(screen.getByText("1:31")).toBeVisible();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000);
+      });
+
+      expect(screen.getByText("1:28")).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("renders timeline cards with their artist, year, and title", async () => {
@@ -375,7 +390,7 @@ describe("GameSessionPage", () => {
 
     fireEvent.keyDown(screen.getByRole("button", { name: "Your card. Choose a timeline position." }), { key: "Enter" });
     expect(await screen.findByRole("button", { name: "Lock in answer" })).toBeVisible();
-    expect(screen.getByText("Confirm your placement")).toBeVisible();
+    expect(screen.getByText("Your turn")).toBeVisible();
 
     fireEvent.keyDown(screen.getByRole("button", { name: PLACED_CARD_NAME }), { key: "ArrowLeft" });
     await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
@@ -395,7 +410,7 @@ describe("GameSessionPage", () => {
 
       expect(await screen.findByRole("button", { name: "Lock in answer" })).toBeVisible();
       expect(placeCard).not.toHaveBeenCalled();
-      expect(screen.getByText("Confirm your placement")).toBeVisible();
+      expect(screen.getByText("Your turn")).toBeVisible();
       expect(screen.getByRole("region", { name: "Game stage" }).textContent).toContain("Placed between Torn (1998) and Hey Ya! (2003)");
       expect(screen.getByRole("button", { name: PLACED_CARD_NAME })).toBeVisible();
       await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
@@ -423,7 +438,7 @@ describe("GameSessionPage", () => {
       fireEvent.pointerMove(window, { clientX: -50, clientY: -100 });
       fireEvent.pointerUp(window, { clientX: -50, clientY: -100 });
       expect(screen.getByRole("button", { name: PLACED_CARD_NAME })).toBeVisible();
-      expect(screen.getByText("Confirm your placement")).toBeVisible();
+      expect(screen.getByText("Your turn")).toBeVisible();
 
       fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
       expect(placeCard).toHaveBeenCalledWith(1);
@@ -856,7 +871,7 @@ describe("GameSessionPage", () => {
 
     expect(screen.getByText("Levitating")).toBeVisible();
     expect(screen.getByText("You're the DJ")).toBeVisible();
-    expect(screen.queryByPlaceholderText("Guess the artist")).toBeNull();
+    expect(screen.queryByPlaceholderText("Artist")).toBeNull();
     expect(screen.queryByRole("button", { name: /Share your audio/ })).toBeNull();
     expect(await screen.findByRole("link", { name: "Open on YouTube to play" })).toHaveAttribute("href", WATCH_URL);
   });
@@ -1324,9 +1339,10 @@ describe("GameSessionPage viewport layout", () => {
     await screen.findByText("Your turn");
 
     const stage = screen.getByRole("region", { name: "Game stage" });
-    expect(stage.className).toContain("grid-rows-[1fr_auto_1fr]");
+    expect(stage.className).toContain("grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]");
     expect(stage.className).toContain("overflow-hidden");
-    expect(stage.querySelector('[class*="calc(50%"]')).toBeNull();
+    expect(stage.querySelector('[class*="calc(50%"]:not(label)')).toBeNull();
+    expect(stage).toContainElement(screen.getByRole("textbox", { name: "Guess the artist" }));
   });
 
   it("anchors the header and footer to the corners of the screen", async () => {
@@ -1347,7 +1363,7 @@ describe("GameSessionPage viewport layout", () => {
     const card = screen.getByText("Torn").closest("article");
     expect(card?.className).toContain("size-[var(--card-size,168px)]");
     expect(card?.className).not.toContain("short:");
-    expect(screen.getByRole("main").style.getPropertyValue("--card-size")).toBe(`${MINIMUM_CARD_SIZE_PIXELS}px`);
+    expect(screen.getByRole("main").style.getPropertyValue("--card-size")).toBe(`${TEST_WINDOW_CARD_SIZE_PIXELS}px`);
 
     const guessPill = screen.getByRole("textbox", { name: "Guess the artist" }).closest("label");
     expect(guessPill?.className).toContain("h-12");

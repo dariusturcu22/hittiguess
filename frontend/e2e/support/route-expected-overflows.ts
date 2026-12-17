@@ -17,8 +17,6 @@ export const EXPECTED_OVERFLOWS: readonly ExpectedOverflow[] = [
   { route: "oauth2-redirect", width: 390, themes: BOTH_THEMES },
   // The standings table is wider than the page.
   { route: "history-detail", width: 390, themes: BOTH_THEMES },
-  // The podium and the ranking lists are cut on both sides.
-  { route: "results", width: 390, themes: BOTH_THEMES },
   // Admin tables are wider than the page.
   { route: "admin-dashboard", width: 390, themes: BOTH_THEMES },
   { route: "admin-queue-stage", width: 390, themes: BOTH_THEMES },

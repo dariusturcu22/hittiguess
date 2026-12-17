@@ -63,7 +63,8 @@ import { CARD_SIZE_VARIABLE, QuestionCard, SongCard } from "@/components/gamepla
 import { GameplayTimeline, TIMELINE_CARD_SELECTOR, TIMELINE_FOCUS_SELECTOR } from "@/components/gameplay/gameplay-timeline";
 import { ActivePlacementHand, DjPlayInstructions, DraggedPlacementCard, PLACED_CARD_LABEL, SpectatorCardPreview } from "@/components/gameplay/role-stages";
 import { RoundIntro } from "@/components/gameplay/round-intro";
-import { computeGameplayCardSize, computeHiddenCardSize } from "@/lib/gameplay-layout";
+import { computeDjCardSize, computeGameplayCardSize, computeHiddenCardSize } from "@/lib/gameplay-layout";
+import { useViewportSize } from "@/hooks/use-viewport-size";
 import { buildSessionBoardModel } from "@/lib/session-board-model";
 import { recordServerTime, useServerNow } from "@/lib/server-clock";
 import { scrollTimelineAtEdge } from "@/lib/gameplay-drag";
@@ -83,7 +84,6 @@ const CLOCK_TICK_MILLISECONDS = 250;
 const DROP_ZONE_VERTICAL_REACH_RATIO = 0.83;
 // The dragged card floats above the pointer so the gap opening under it stays visible.
 const DRAGGED_CARD_LIFT_RATIO = 0.7;
-const INITIAL_SCREEN_WIDTH_PIXELS = 1280;
 const DEFAULT_PREVIEW_HORIZONTAL_FRACTION = 0.5;
 const DEFAULT_IDLE_PREVIEW_VERTICAL_FRACTION = -0.4;
 const DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION = 0;
@@ -247,10 +247,10 @@ function recordSessionClockOffset(session: GameSessionDTO): GameSessionDTO {
 export default function GameSessionPage({ params }: PageProps) {
   const { sessionId: sessionIdParam } = use(params);
   const sessionId = Number(sessionIdParam);
-  const [screenElement, setScreenElement] = useState<HTMLElement | null>(null);
-  const [screenWidthPixels, setScreenWidthPixels] = useState(INITIAL_SCREEN_WIDTH_PIXELS);
-  const cardSizePixels = computeGameplayCardSize(screenWidthPixels);
-  const hiddenCardSizePixels = computeHiddenCardSize(screenWidthPixels);
+  const viewportSize = useViewportSize();
+  const cardSizePixels = computeGameplayCardSize(viewportSize.width, viewportSize.height);
+  const hiddenCardSizePixels = computeHiddenCardSize(viewportSize.width);
+  const djCardSizePixels = computeDjCardSize(viewportSize.height, cardSizePixels);
   const prefersReducedMotion = usePrefersReducedMotion();
   const router = useRouter();
   const sessionQuery = useGetSession(sessionId, { query: { retry: false, select: recordSessionClockOffset } });
@@ -337,16 +337,6 @@ export default function GameSessionPage({ params }: PageProps) {
     hasSessionEnded: hasEnded || isPlayerInSession === false,
   });
 
-  useEffect(() => {
-    if (!screenElement) return;
-    function measureScreen() {
-      if (screenElement) setScreenWidthPixels(screenElement.clientWidth);
-    }
-    measureScreen();
-    const resizeObserver = new ResizeObserver(measureScreen);
-    resizeObserver.observe(screenElement);
-    return () => resizeObserver.disconnect();
-  }, [screenElement]);
   const draggedCardLiftPixels = cardSizePixels * DRAGGED_CARD_LIFT_RATIO;
 
   const [trackedRoundId, setTrackedRoundId] = useState<number | undefined>(undefined);
@@ -737,16 +727,6 @@ export default function GameSessionPage({ params }: PageProps) {
   const spectatorCardX = spectatorCardPreview?.x ?? DEFAULT_PREVIEW_HORIZONTAL_FRACTION;
   const spectatorCardY = spectatorCardPreview?.y
     ?? (spectatorCardPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE ? DEFAULT_IDLE_PREVIEW_VERTICAL_FRACTION : DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION);
-  const playlists = groupQuery.data?.playlists ?? [];
-  const [firstPlaylist] = playlists;
-  const playlistName = playlists.length === 1 ? firstPlaylist?.name : playlists.length > 1 ? `${playlists.length} playlists` : "Auto-generated set";
-  const difficultyTier = session.difficultyTier;
-  const difficultyTierLabel = difficultyTier
-    ? `${difficultyTier.charAt(0)}${difficultyTier.slice(1).toLowerCase()} difficulty`
-    : undefined;
-  const sessionSourceLabel = difficultyTierLabel ?? playlistName;
-  const playlistColor = difficultyTierLabel ? undefined : firstPlaylist?.color;
-  const songCount = difficultyTierLabel ? 0 : playlists.reduce((total, playlist) => total + playlist.songCount, 0);
   const showsIntro = !isIntroDismissed && turnNumber === FIRST_TURN_NUMBER && isAwaitingPlacement;
   const introEndsAt = currentRound?.placementEndsAt
     ? new Date(Date.parse(currentRound.placementEndsAt) - PLACEMENT_WINDOW_MILLISECONDS + ROUND_INTRO_MILLISECONDS).toISOString()
@@ -896,7 +876,7 @@ export default function GameSessionPage({ params }: PageProps) {
       </div>);
       slotKeys.set(droppedGap, "dropped-card");
     }
-    if (!placementDrag) {
+    if (!placementDrag && !isPlacementPending) {
       for (let gapIndex = 0; gapIndex <= cards.length; gapIndex += 1) {
         if (gapIndex === droppedGap) continue;
         slots.set(gapIndex, <GapClickTarget label={gapPlacementLabel(cards, gapIndex)} onSelect={() => {
@@ -933,7 +913,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const stakeGap = betDrag ? betDrag.hoverGap : stagedBetGap;
   if ((canStakeBet || isBetPending) && stakeGap !== null) slots.set(stakeGap, <DashedGap tone="green" isSmall>{betDrag ? null : <Coin size="small" className="gameplay-wobble" />}</DashedGap>);
 
-  const tiltGapIndex = isAwaitingPlacement ? (isActivePlayer ? placementDrag?.hoverGap ?? null : spectatorPreviewGap) : null;
+  const tiltGapIndex = isAwaitingPlacement ? (isActivePlayer ? placementDrag?.hoverGap ?? null : spectatorPreview?.phase === PLACEMENT_PREVIEW_DROPPED_PHASE ? null : spectatorPreviewGap) : null;
   const canCurrentViewerBet = canStakeBet || isBetPending || Boolean(myBet);
   const isTimelineDimmed = (isAwaitingPlacement && !isActivePlayer) || (isLocked && !isRevealed && !canCurrentViewerBet);
   const focusKey = isRevealed ? `revealed-${currentRound?.id}` : isLocked ? `locked-${currentRound?.id}` : droppedGap !== null && !placementDrag ? `dropped-${droppedGap}` : null;
@@ -942,9 +922,10 @@ export default function GameSessionPage({ params }: PageProps) {
   let statusLabel: ReactNode = null;
   let statusClassName = "text-primary";
   if (isAwaitingPlacement) {
-    if (isActivePlayer && placementDrag) statusLabel = "Placing your card...";
-    else if (isActivePlayer && droppedGap !== null) { statusDetail = "You can still drag it to a different spot"; statusLabel = "Confirm your placement"; }
-    else if (isActivePlayer) statusLabel = "Your turn";
+    if (isActivePlayer) {
+      if (droppedGap !== null && !placementDrag) statusDetail = "You can still drag it to a different spot";
+      statusLabel = "Your turn";
+    }
     else if (isDj) { statusDetail = `${activePlayer?.displayName ?? "The active player"} is placing their card once the song starts`; statusLabel = "You're the DJ"; statusClassName = "text-accent"; }
     else { statusDetail = <><b className="text-foreground">{activePlayer?.displayName ?? "A player"}</b> is placing their card</>; statusLabel = `${activePlayer?.displayName ?? "A player"}'s turn`; statusClassName = "text-muted-foreground"; }
   } else if (roundStatus === COUNTDOWN_STATUS) {
@@ -984,7 +965,7 @@ export default function GameSessionPage({ params }: PageProps) {
   if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
     aboveTimeline = <ActivePlacementHand idleCardReference={idleCardReference} levelsSource={audioLevelsSource} onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} />;
   } else if (isAwaitingPlacement && isDj) {
-    aboveTimeline = <DjPlayInstructions linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)} isCapturing={songMesh.isCapturing} userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent} />;
+    aboveTimeline = <DjPlayInstructions cardSizePixels={djCardSizePixels} linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)} isCapturing={songMesh.isCapturing} userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent} />;
   } else if (roundStatus === COUNTDOWN_STATUS) {
     if (!isPaused) {
       const secondsLeft = secondsUntil(currentRound?.countdownEndsAt, now);
@@ -1044,8 +1025,8 @@ export default function GameSessionPage({ params }: PageProps) {
   const isTitleGuessClosed = Boolean(guessState?.titleGuessed);
   const artistPlaceholder = isArtistGuessClosed
     ? `Artists: ${guessState?.correctArtistCount ?? 0} of ${guessState?.artistCount ?? 0}`
-    : (guessState?.correctArtistCount ?? 0) > 0 ? "Guess another artist" : "Guess the artist";
-  const titlePlaceholder = isTitleGuessClosed ? (guessState?.titleCorrect ? "Title guessed" : "Title missed") : "Guess the title";
+    : (guessState?.correctArtistCount ?? 0) > 0 ? "Guess another artist" : "Artist";
+  const titlePlaceholder = isTitleGuessClosed ? (guessState?.titleCorrect ? "Title guessed" : "Title missed") : "Title";
   const guessFields = <>
     <GuessPill icon={<UserRound className="size-[18px] shrink-0" />} placeholder={artistPlaceholder} label="Guess the artist" sendLabel="Send artist guess" value={artistGuess} onChange={setArtistGuess} onSubmit={() => submitGuess("artist")} isClosed={isArtistGuessClosed} />
     <GuessPill icon={<Music2 className="size-[18px] shrink-0" />} placeholder={titlePlaceholder} label="Guess the title" sendLabel="Send title guess" value={titleGuess} onChange={setTitleGuess} onSubmit={() => submitGuess("title")} isClosed={isTitleGuessClosed} />
@@ -1067,7 +1048,12 @@ export default function GameSessionPage({ params }: PageProps) {
   const unreadBadgeText = unreadChatCount > CHAT_BADGE_MAXIMUM_COUNT ? `${CHAT_BADGE_MAXIMUM_COUNT}+` : String(unreadChatCount);
   const chatButtonLabel = unreadChatCount > 0 ? `Chat, ${unreadChatCount} unread` : isChatOpen ? "Close chat" : "Open chat";
   const turnNoticeText = turnNoticePlayer ? (turnNoticePlayer.id === currentPlayer?.id ? "Your turn: get ready" : `${turnNoticePlayer.displayName ?? "A player"}'s turn: get ready`) : "";
-  let liveAnnouncement = "";
+  let phaseAnnouncement = "";
+  if (isAwaitingPlacement) phaseAnnouncement = isActivePlayer ? "Place your card." : `Waiting for ${activePlayer?.displayName ?? "a player"} to place a card.`;
+  else if (roundStatus === COUNTDOWN_STATUS) phaseAnnouncement = "The card is locked. Betting opens soon.";
+  else if (roundStatus === BETTING_STATUS) phaseAnnouncement = "Betting is open.";
+  else if (isRevealed) phaseAnnouncement = currentRound?.placementCorrect ? "The card is revealed. The placement is correct." : "The card is revealed. The placement is wrong.";
+  let liveAnnouncement = phaseAnnouncement;
   if (isTurnNoticeVisible && turnNoticePlayer) liveAnnouncement = `${turnNoticeText} Round ${roundNumber}`;
   else if (correctGuessToast && correctGuessToast.playerId !== currentPlayer?.id) liveAnnouncement = correctGuessHeadline(correctGuessToast);
   else if (feedbackMessage) liveAnnouncement = feedbackMessage;
@@ -1083,27 +1069,22 @@ export default function GameSessionPage({ params }: PageProps) {
     setIsChatOpen(!isChatOpen);
   }
 
-  return <main ref={setScreenElement} style={{ [CARD_SIZE_VARIABLE]: `${cardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${hiddenCardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:780px)]:gap-2 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:780px)]:pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] [@media(max-height:780px)]:pt-[max(0.75rem,env(safe-area-inset-top))]">
+  return <main style={{ [CARD_SIZE_VARIABLE]: `${cardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${hiddenCardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:780px)]:gap-2 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:780px)]:pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] [@media(max-height:780px)]:pt-[max(0.75rem,env(safe-area-inset-top))]">
     <div className="contents" inert={isPaused}>
       {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, colorIndex: colorIndexOf(djPlayer) }} activePlayer={{ name: activePlayer?.displayName, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
       <header className="absolute inset-x-4 top-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
         <div className="relative z-10 ml-[60px] min-w-0 xl:ml-0">
           <h1 className="font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] [@media(max-height:480px)]:text-xl">Round {roundNumber}</h1>
-          <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="size-3 rounded-[4px]" style={{ background: playlistColor ? (playlistColor.startsWith("#") ? playlistColor : `#${playlistColor}`) : "var(--accent)" }} />
-            <span className="max-w-[160px] truncate font-semibold text-card-foreground">{sessionSourceLabel}</span>
-            {songCount > 0 ? <><StatusDot /><span>{pluralize(songCount, "song")}</span></> : null}
-            <span className={`ml-1 size-2 rounded-full ${realtime.connectionState === "connected" ? "bg-green" : "bg-muted-foreground"}`} role="img" aria-label={`Session connection ${realtime.connectionState}`} />
-          </div>
+          {realtime.connectionState !== "connected" ? <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground" role="img" aria-label={`Session connection ${realtime.connectionState}`}><span className="size-2 rounded-full bg-muted-foreground" />Reconnecting</div> : null}
           {currentPlayer ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
         </div>
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1">
           <div className={`pointer-events-auto inline-flex h-12 items-center gap-3 whitespace-nowrap rounded-full border-2 border-peach bg-card px-6 font-display text-[17px] ${statusClassName}`}>
             <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
-            <span className="flex items-center gap-2">{statusLabel}</span>
+            <span className="flex max-w-[min(300px,34vw)] items-center gap-2 truncate">{statusLabel}</span>
             {turnSecondsLeft !== undefined && !isPaused ? <b className="font-sans text-xl font-bold tabular-nums text-foreground">{formatClock(turnSecondsLeft)}</b> : null}
           </div>
-          {statusDetail ? <span className="max-w-[min(520px,calc(100vw-2rem))] px-2 text-center text-[11px] text-muted-foreground">{statusDetail}</span> : null}
+          {statusDetail ? <span className="max-w-[min(520px,calc(100vw-2rem))] px-2 text-center text-[11px] text-muted-foreground [@media(max-height:780px)]:hidden">{statusDetail}</span> : null}
         </div>
         <div className="relative z-10 ml-auto flex items-center gap-3.5">
           <div ref={volumeControlReference} className="relative">
@@ -1147,29 +1128,26 @@ export default function GameSessionPage({ params }: PageProps) {
       </div> : null}
       {songMesh.isPlaybackBlocked ? <button type="button" onClick={songMesh.resumePlayback} className="absolute left-4 top-[84px] z-30 inline-flex items-center gap-2 rounded-full border-2 border-primary bg-card px-4 py-2 text-xs font-semibold text-primary shadow-[3px_3px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5 xl:left-6"><Volume2 className="size-3.5" aria-hidden="true" />Click to enable sound</button> : null}
 
-      <section className="absolute inset-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] overflow-hidden px-1" aria-label="Game stage">
+      <section className="absolute inset-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] overflow-hidden px-1" aria-label="Game stage">
         <div className="relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1 [@media(max-height:780px)]:gap-1.5">
           {aboveTimeline}
         </div>
         <div className="relative w-full justify-self-center">
-          {currentRound ? <GameplayTimeline cards={cards} slots={slots} slotKeys={slotKeys} floatingGapIndices={floatingGapIndices} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
+          {currentRound ? <GameplayTimeline key={activePlayer?.id} cardSizePixels={cardSizePixels} cards={cards} slots={slots} slotKeys={slotKeys} floatingGapIndices={floatingGapIndices} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
           {spectatorCardPreview ? <SpectatorCardPreview preview={spectatorCardPreview} levelsSource={audioLevelsSource} horizontalFraction={spectatorCardX} verticalFraction={spectatorCardY} isReducedMotion={prefersReducedMotion} /> : null}
         </div>
-        <div />
-        {(caption || feedbackMessage) ? <div className="pointer-events-none absolute bottom-[84px] left-1/2 z-20 flex w-[min(460px,calc(100vw-2rem))] -translate-x-1/2 flex-col items-center gap-2 text-center">
-          {caption ? <p className="text-xs text-muted-foreground">{caption}</p> : null}
+        <div className="relative z-10 flex min-w-0 flex-col items-center gap-4 px-4 pt-3 text-center [@media(max-height:780px)]:gap-2 [@media(max-height:780px)]:pt-0">
+          {shouldShowGuessFields ? <div className="flex w-full justify-center gap-3">{guessFields}</div> : null}
+          {shouldShowGuessFields && isActivePlayer ? <div className="flex min-h-[52px] shrink-0 items-center justify-center xl:min-h-12">
+            {isLockInVisible ? <button ref={lockInButtonReference} type="button" onClick={lockIn} disabled={isPlacementPending} aria-label={isPlacementPending ? undefined : "Lock in answer"} className="inline-flex min-h-[52px] w-[180px] items-center justify-center gap-2 rounded-full bg-primary font-display text-[17px] text-primary-foreground shadow-[4px_4px_0_rgba(0,0,0,0.4)] disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">
+              <Lock className="size-4" strokeWidth={2.5} aria-hidden="true" />{isPlacementPending ? "Locking in…" : "Lock in"}
+            </button> : null}
+          </div> : null}
+          {belowFieldsMessage ? <div className="w-full max-w-[420px] text-[11px] text-muted-foreground">{belowFieldsMessage}</div> : null}
+          {caption ? <p className="max-w-[460px] text-xs text-muted-foreground">{caption}</p> : null}
           {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}
-        </div> : null}
+        </div>
       </section>
-
-      {shouldShowGuessFields ? <div className="absolute inset-x-4 top-[619px] z-10 flex justify-center gap-3 xl:top-[612px]">
-        {guessFields}
-      </div> : null}
-      {isLockInVisible ? <button ref={lockInButtonReference} type="button" onClick={lockIn} disabled={isPlacementPending} className="absolute left-1/2 top-[683px] z-10 inline-flex min-h-[52px] w-[180px] -translate-x-1/2 items-center justify-center gap-2 rounded-full bg-primary px-0 font-display text-[17px] text-primary-foreground shadow-[4px_4px_0_rgba(0,0,0,0.4)] disabled:cursor-not-allowed disabled:opacity-60 xl:top-[672px] xl:min-h-12">
-        <Lock className="size-4" strokeWidth={2.5} aria-hidden="true" />{isPlacementPending ? "Locking in…" : "Lock in answer"}
-      </button> : null}
-      <div className="absolute left-1/2 top-[741px] z-10 w-[min(420px,calc(100vw-2rem))] -translate-x-1/2 text-center text-[11px] text-muted-foreground xl:top-[728px]">{belowFieldsMessage}</div>
-
 
       <footer className="absolute inset-x-4 bottom-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
         <div ref={playersPanelReference} className="relative flex items-center">
