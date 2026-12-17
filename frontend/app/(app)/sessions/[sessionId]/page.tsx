@@ -280,6 +280,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const hasEnded = session?.status === COMPLETED_SESSION_STATUS || (isSessionGone && sessionGroupId !== undefined);
   const [hasLeftGame, setHasLeftGame] = useState(false);
   const hasLeftGameReference = useRef(false);
+  const isAbandonedReference = useRef(false);
   const playerUserIds = players.flatMap((player) => (player.userId === undefined ? [] : [player.userId]));
   // Keep membership undefined while loading so remounts do not stop the DJ capture.
   const isPlayerInSession = sessionQuery.isLoading || currentUserQuery.isLoading ? undefined : currentPlayer !== undefined;
@@ -450,6 +451,8 @@ export default function GameSessionPage({ params }: PageProps) {
       router.replace("/playlists");
       return;
     }
+    // An abandoned game has no results, so the session turning missing must not lead to them.
+    isAbandonedReference.current = ended.groupId === undefined;
     router.replace(ended.groupId !== undefined ? resultsPath(sessionId, groupId) : `/groups/${groupId}`);
   }, [router, sessionId]);
   const handleSessionResync = useCallback(() => {
@@ -499,7 +502,7 @@ export default function GameSessionPage({ params }: PageProps) {
   }, []);
 
   useEffect(() => {
-    if (hasEnded && sessionGroupId !== undefined && !hasLeftGame) {
+    if (hasEnded && sessionGroupId !== undefined && !hasLeftGame && !isAbandonedReference.current) {
       void queryClient.invalidateQueries({ queryKey: getGetResultsQueryKey(sessionGroupId) });
       router.replace(resultsPath(sessionId, sessionGroupId));
     }

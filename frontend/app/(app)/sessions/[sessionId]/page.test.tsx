@@ -757,6 +757,24 @@ describe("GameSessionPage", () => {
     expect(routerReplace).toHaveBeenCalledWith("/groups/2");
   });
 
+  it("stays on the way to the lobby when an abandoned session then becomes missing", async () => {
+    let view: ReturnType<typeof render> | undefined;
+    await act(async () => {
+      view = render(<GameSessionPage params={SESSION_PARAMS} />);
+    });
+
+    act(() => {
+      sessionEndedHandler?.({});
+    });
+    mockSessionError = NOT_FOUND_ERROR;
+    await act(async () => {
+      view?.rerender(<GameSessionPage params={SESSION_PARAMS} />);
+    });
+
+    expect(routerReplace).toHaveBeenCalledTimes(1);
+    expect(routerReplace).toHaveBeenCalledWith("/groups/2");
+  });
+
   it("keeps the game on screen when a background refetch fails with a transient error", async () => {
     mockSessionError = TRANSIENT_ERROR;
     await renderPage();
