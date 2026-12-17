@@ -22,7 +22,7 @@ An open `AlertDialog` hides the toaster from assistive technology and blocks its
 
 ## Story 58 game screen mockups
 
-These dark theme mockups cover the lobby, gameplay and results. The owner approved the game screen mockups on 2026-12-17 (`DECISIONS.md`). The approved screens replace the older files for the same screens. The older mockups stay authoritative for the screens and states that have no file here. Light theme versions follow in one pass after the dark theme is settled. All files are in `docs/design/source`. Every other screen keeps its current design.
+These dark theme mockups cover the lobby, gameplay and results. The owner approved the game screen mockups on 2026-12-17 (`DECISIONS.md`). The approved screens replace the older files for the same screens. The older mockups stay authoritative for the screens and states that have no file here. Light theme versions follow in one pass after the dark theme is settled. All files are in `docs/design/source`. Every other screen is redesigned in batches, starting with the section below.
 
 | Screen | Phone (390x844) | Tablet (768x1024) | Desktop (1440x900) |
 | --- | --- | --- | --- |
@@ -89,6 +89,29 @@ Open before the build:
 - The playlist name is not on the game screen mockups.
 - Phone mockups open the navigation from a menu button. The app shows the side rail on phones today.
 - Not drawn: the DJ view, round intro, audio check, pause, shared ranks, the settings, song picker and chat panels, and loading and error states. The presenter and phone controller views belong to story 59.
+
+## App redesign mockups, batch 1
+
+These dark theme mockups cover the app frame, the playlist screens and Explore. They are proposed and need owner approval before any app code. Once approved they replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail` and `ExplorePlaylists` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`.
+
+| Screen | Phone (390x844) | Desktop (1440x900) |
+| --- | --- | --- |
+| Play menu | `RebuildShellPlayMobileDark` | `RebuildShellPlayDesktopDark` |
+| Account menu | `RebuildShellAccountMobileDark` | `RebuildShellAccountDesktopDark` |
+| How to play | `RebuildShellHelpMobileDark` | `RebuildShellHelpDesktopDark` |
+| Voice | `RebuildShellVoiceMobileDark`, `RebuildShellVoiceSettingsMobileDark` | `RebuildShellVoiceDesktopDark` |
+| Game in progress and your turn | `RebuildShellGameBarMobileDark`, `RebuildShellGameBarTurnMobileDark` | `RebuildShellGameBarDesktopDark`, `RebuildShellGameBarTurnDesktopDark` |
+| Import progress, reconnect notice, voice not joined | none | `RebuildShellNoticesDesktopDark` |
+| `/playlists` | `RebuildLibraryMobileDark`, `RebuildLibraryEmptyMobileDark` | `RebuildLibraryDesktopDark`, `RebuildLibraryEmptyDesktopDark` |
+| Create and join dialogs | `RebuildCreatePlaylistMobileDark`, `RebuildJoinPlaylistMobileDark` | `RebuildCreatePlaylistDesktopDark`, `RebuildJoinPlaylistDesktopDark` |
+| `/playlists/[playlistId]` | `RebuildPlaylistMobileDark`, `RebuildPlaylistEmptyMobileDark` | `RebuildPlaylistDesktopDark`, `RebuildPlaylistEmptyDesktopDark` |
+| Members and menus | `RebuildPlaylistMembersMobileDark`, `RebuildPlaylistMenuMobileDark` | `RebuildPlaylistMembersDesktopDark`, `RebuildPlaylistMenuDesktopDark`, `RebuildPlaylistAddMenuDesktopDark`, `RebuildPlaylistInviteMenuDesktopDark` |
+| Export and confirm dialogs | `RebuildPlaylistExportMobileDark` | `RebuildPlaylistExportDesktopDark`, `RebuildPlaylistConfirmsDesktopDark` |
+| `/explore` | `RebuildExploreMobileDark`, `RebuildExploreEmptyMobileDark` | `RebuildExploreDesktopDark`, `RebuildExploreEmptyDesktopDark` |
+
+Tablet (768x1024) differs only in the column count and the wrapped playlist header: `RebuildLibraryTabletDark` and `RebuildPlaylistTabletDark`.
+
+Every screen shares one centred page container (1200px of content on desktop), one page header and one type scale of 40, 28, 20, 16, 14 and 12px. Playlist covers are exactly square. Card and row titles end in an ellipsis only after the space reserved for them. Desktop keeps the voice rail only while the account is in a group.
 
 ## Per-page workflow
 
