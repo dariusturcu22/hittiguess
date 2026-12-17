@@ -275,7 +275,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `frontend/app/(app)/layout.tsx`, `app/layout.tsx`, `app/globals.css`, `components/app-sidebar.tsx`, `app-voice-sidebar.tsx`, `active-session-widget.tsx`, `components/logo.tsx`, `components/nav-user.tsx`.
   - Depends on: the shared components task.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild playlists, Explore and playlist detail on one library layout with one scroll per page, with the create and join dialogs. Every playlist action is visible on the page without a menu, and members have their own panel. Make the Explore grid responsive and bind labels and `aria-label`s on search and filter controls
+- [ ] Rebuild playlists, Explore and playlist detail on one library layout with one scroll per page, with the create and join dialogs. Every playlist action is visible on the page without a menu, members open from a picture stack that lists them with the owner controls, and the invite code next to the title copies the invite link. Make the Explore grid responsive and bind labels and `aria-label`s on search and filter controls
   - Where: `frontend/app/(app)/playlists`, `explore`.
   - Depends on: the app shell task.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.

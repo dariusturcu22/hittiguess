@@ -79,9 +79,11 @@ New in the create dialog: New playlist, Name, Color, Cancel, Create.
 | Creating group... | Opening lobby... |
 | owned by Sam | by Sam |
 | Created 14 Dec 2026 | 14 Dec 2026 |
-| Invite people | Invite code |
-| Copy invite link (menu) | Copy link |
-| Copy invite code (menu) | Copy code |
+| Invite people | Removed. The invite code sits next to the title. |
+| Copy invite link (menu) | Copy link (hint on the code), Link copied |
+| Copy invite code (menu), Code copied | Removed |
+| Kick, can rejoin | Kick |
+| Ban, can't rejoin | Ban |
 | 32 songs · Info cards · A4 | 32 songs |
 | Info cards | Answer side only |
 | QR cards (manual duplex) | QR side only |

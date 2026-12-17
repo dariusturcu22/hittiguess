@@ -2164,19 +2164,11 @@ Why: the owner does not want pixelized profile pictures.
 
 ---
 
-## 2026-12-17 | Playlist actions are visible and members have their own panel
+## 2026-12-17 | Playlist actions are visible and members open from a picture stack
 
-Decision: the playlist page shows every playlist action without a menu. Song rows show their actions as buttons. The member list and the invite code sit in their own panel, apart from the actions.
+Decision: the playlist page shows every playlist action without a menu, and song rows show their actions as buttons. Members are a stack of overlapping profile pictures in the header, and clicking it opens the full member list. The invite code is always visible next to the playlist title, and clicking it copies the invite link. The page has no member column.
 
-Why: the owner wants every option available right away and does not want the member list treated as an action.
-
----
-
-## 2026-12-17 | Playlist members sit in a right sidebar
-
-Decision: on desktop the playlist page docks members and the invite code in a narrow sidebar on the right edge of the window, full height. The song list fills the remaining width. On tablet they form a slim horizontal strip.
-
-Why: the owner found the floating members panel left the right side empty and squeezed the song list.
+Why: the owner wants every option available right away. A member sidebar or panel left empty space and took width from the song list.
 
 ---
 

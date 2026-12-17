@@ -105,6 +105,7 @@ These dark theme mockups cover the app frame, the playlist screens, Explore and 
 | `/playlists` | `RebuildLibraryMobileDark`, `RebuildLibraryEmptyMobileDark` | `RebuildLibraryDesktopDark`, `RebuildLibraryEmptyDesktopDark` |
 | Create and join dialogs | `RebuildCreatePlaylistMobileDark`, `RebuildJoinPlaylistMobileDark` | `RebuildCreatePlaylistDesktopDark`, `RebuildJoinPlaylistDesktopDark` |
 | `/playlists/[playlistId]` | `RebuildPlaylistMobileDark`, `RebuildPlaylistSongsMobileDark`, `RebuildPlaylistEmptyMobileDark` | `RebuildPlaylistDesktopDark`, `RebuildPlaylistEmptyDesktopDark` |
+| Member list, invite code states and long title | `RebuildPlaylistMembersMobileDark` | `RebuildPlaylistMembersDesktopDark`, `RebuildPlaylistCodeHoverDesktopDark`, `RebuildPlaylistCodeCopiedDesktopDark`, `RebuildPlaylistLongTitleDesktopDark` |
 | Export and confirm dialogs | `RebuildPlaylistExportMobileDark` | `RebuildPlaylistExportDesktopDark`, `RebuildPlaylistConfirmsDesktopDark` |
 | `/explore` | `RebuildExploreMobileDark`, `RebuildExploreEmptyMobileDark` | `RebuildExploreDesktopDark`, `RebuildExploreEmptyDesktopDark` |
 | `/settings` | `RebuildSettingsMobileDark` | `RebuildSettingsDesktopDark`, `RebuildSettingsEmailDesktopDark` |
@@ -136,7 +137,7 @@ Only the leading action is filled (peach, Bungee, hard shadow). Other buttons ar
 
 ### Layout
 
-Every screen shares one centred page container (1200px of content on desktop) and one page header. The settings page is one centred group. Playlist covers are exactly square. Card and row titles end in an ellipsis only after the space reserved for them. Desktop keeps the voice rail only while the account is in a group. The playlist page shows every action without a menu. On desktop, members and the invite code sit in a 180px sidebar docked to the right edge, full height. The invite code and copy buttons follow the member list directly. The song list fills the rest. The voice rail, when shown, stays outside that sidebar. On tablet they form a slim strip above the song list.
+Every screen shares one centred page container (1200px of content on desktop) and one page header. The settings page is one centred group. Playlist covers are exactly square. Card and row titles end in an ellipsis only after the space reserved for them. Desktop keeps the voice rail only while the account is in a group. The playlist page uses the full width with 24px gutters and shows every action without a menu. The invite code sits next to the title. Hovering it shows "Copy link", clicking it copies the invite link and shows "Link copied". A long title wraps beside the code on desktop. The code moves under the title when there is no room on tablet, and always sits under it on a phone. Members are a stack of three overlapping pictures with a +N count, at the right of the header on desktop and in the top row on tablet and phone. Clicking the stack opens the member list, a popover on desktop and a sheet on a phone. The list marks the owner. For the owner it also carries the Read, Add songs and Remove songs permissions, Kick and Ban.
 
 ## Per-page workflow
 
