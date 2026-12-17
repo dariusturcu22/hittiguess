@@ -2133,3 +2133,9 @@ Why: the timeline must be the largest element on every game screen, and one fixe
 Decision: the hidden card waits small above the timeline and grows to card size while dragged. A drag parts the neighbors by half a card and gap and shows a thin peach landing line. Releasing the card on a gap places it without locking it. A placed card sits 14px higher, tilts by 3deg, has a peach border and wobbles. The player can drag it again, move it with the arrow keys, or return it with Escape or a release away from the timeline. A gap click places the card too. Only Lock in sends the placement, and the locked card lies flat on the timeline.
 
 Why: the approved mockups expect a separate lock step, a clear placed state and a gap target that also works without a drag.
+
+## 2026-12-17 | Game controls announce once and pause with the game
+
+Decision: the game screen keeps one persistent polite status region in the center turn tag. It carries the phase, turn and guess feedback messages. The visible feedback toast and the correct guess toast are decorative copies with `aria-hidden`, because the status region announces the same text. Unread chat counts are tracked in the client from live chat events for messages from other players while chat is closed, and they clear when chat opens or the connection closes. The round intro and the phase timers run from their server deadlines on a 250ms tick, stop while the game is paused, and use linear animations with a reduced motion fallback. The pause dialog is opaque and the game behind it is inert. On tablet widths the navigation rail moves behind a 48px menu button while the voice rail stays visible. The round intro keeps its ring and tick outside the status element.
+
+Why: repeated announcements interrupt screen reader users, timers that run during a pause mislead every player, and the tablet screen needs the width for the timeline.
