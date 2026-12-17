@@ -531,7 +531,34 @@ html.theme-transition .theme-toggle-thumb {
   50% { transform: translateY(-6px); }
 }
 
+@keyframes gameplay-placed-wobble {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-6px) rotate(2deg); }
+}
+
+@keyframes gameplay-drag-grow {
+  from { transform: scale(0.43); opacity: 0.85; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes gameplay-sway {
+  0%, 100% { transform: rotate(-0.6deg); }
+  50% { transform: rotate(0.6deg); }
+}
+
+@keyframes gameplay-locked-pop {
+  0% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
 .gameplay-wobble { animation: gameplay-wobble 1.2s ease-in-out infinite; }
+.gameplay-placed-tilt { transform: translateY(-14px) rotate(-3deg); }
+.gameplay-placed-card { border-color: var(--peach); box-shadow: 10px 18px 0 var(--shadow-color); }
+.gameplay-placed-wobble { animation: gameplay-placed-wobble 1.4s ease-in-out infinite; }
+.gameplay-dragged-card { border-color: var(--peach); }
+.gameplay-drag-grow { animation: gameplay-drag-grow 160ms ease-out; }
+.gameplay-locked-card { animation: gameplay-locked-pop 180ms ease-out; }
+.gameplay-sway { animation: gameplay-sway 650ms ease-in-out infinite; }
 .gameplay-gap-pulse { animation: gameplay-gap-pulse 1.4s ease-in-out infinite; }
 .gameplay-card-float { animation: gameplay-card-float 4.5s ease-in-out infinite; }
 .gameplay-reveal-flip { animation: gameplay-reveal-flip 600ms ease-out both; }
@@ -539,7 +566,7 @@ html.theme-transition .theme-toggle-thumb {
 .gameplay-role-float { animation: gameplay-role-float 3s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .gameplay-wobble, .gameplay-gap-pulse, .gameplay-card-float, .gameplay-reveal-flip, .gameplay-timer-blink, .gameplay-role-float { animation: none; }
+  .gameplay-wobble, .gameplay-placed-wobble, .gameplay-drag-grow, .gameplay-locked-card, .gameplay-sway, .gameplay-gap-pulse, .gameplay-card-float, .gameplay-reveal-flip, .gameplay-timer-blink, .gameplay-role-float { animation: none; }
 }
 
 @keyframes token-earned-drop {

@@ -21,6 +21,8 @@ const TOKEN_PILE_COIN_OFFSET_PIXELS = 8;
 const TOKEN_PILE_COIN_ROTATIONS = [7, -9, 4, -5];
 
 const SMALL_CARD_SIZE_CLASSES = "size-[calc(var(--card-size,168px)*0.76)]";
+export const HIDDEN_CARD_SIZE_VARIABLE = "--hidden-card-size";
+export const HIDDEN_CARD_SIZE_CLASSES = "size-[var(--hidden-card-size,112px)]";
 
 const VISUALIZER_RESTING_LEVELS = VISUALIZER_RESTING_PATTERN;
 
@@ -115,19 +117,20 @@ export function SoundBars({ levels, levelsSource, widthClassName = "w-16", heigh
 interface MysteryCardProps {
   levels?: number[];
   levelsSource?: AudioLevelsSource;
-  size?: "small" | "timeline";
+  size?: "small" | "hidden" | "timeline";
   label?: string;
   isInteractive?: boolean;
   className?: string;
+  style?: CSSProperties;
   onPointerDown?: (event: PointerEvent<HTMLElement>) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
-export function MysteryCard({ levels, levelsSource, size = "timeline", label, isInteractive = false, className = "", onPointerDown, onKeyDown }: MysteryCardProps) {
-  const sizeClasses = size === "small" ? `${SMALL_CARD_SIZE_CLASSES} rounded-[20px]` : `${CARD_SIZE_CLASSES} rounded-[22px]`;
-  const content = <SoundBars levels={levels} levelsSource={levelsSource} widthClassName={size === "small" ? "w-[59px]" : "w-16"} heightClassName={size === "small" ? "h-[46px]" : "h-[60px]"} />;
+export function MysteryCard({ levels, levelsSource, size = "timeline", label, isInteractive = false, className = "", style, onPointerDown, onKeyDown }: MysteryCardProps) {
+  const sizeClasses = size === "hidden" ? `${HIDDEN_CARD_SIZE_CLASSES} rounded-[22px]` : size === "small" ? `${SMALL_CARD_SIZE_CLASSES} rounded-[20px]` : `${CARD_SIZE_CLASSES} rounded-[22px]`;
+  const content = <SoundBars levels={levels} levelsSource={levelsSource} widthClassName={size === "timeline" ? "w-16" : "w-[59px]"} heightClassName={size === "timeline" ? "h-[60px]" : size === "hidden" ? "h-[38px]" : "h-[46px]"} />;
   const classes = `flex shrink-0 items-center justify-center border-[5px] border-border bg-card shadow-[5px_5px_0_var(--shadow-color)] ${sizeClasses} ${className}`;
-  if (!isInteractive) return <div className={classes} aria-hidden="true">{content}</div>;
+  if (!isInteractive) return <div className={classes} style={style} aria-hidden="true">{content}</div>;
   return <button type="button" aria-label={label} onPointerDown={onPointerDown} onKeyDown={onKeyDown} className={`${classes} cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring`}>{content}</button>;
 }
 

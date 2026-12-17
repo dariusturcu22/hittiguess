@@ -17,6 +17,10 @@ export const PHONE_TIMELINE_FADE_PIXELS = 48;
 export const TABLET_TIMELINE_FADE_PIXELS = 72;
 export const DESKTOP_TIMELINE_FADE_PIXELS = 110;
 
+export const PHONE_HIDDEN_CARD_SIZE_PIXELS = 96;
+export const TABLET_HIDDEN_CARD_SIZE_PIXELS = 104;
+export const DESKTOP_HIDDEN_CARD_SIZE_PIXELS = 112;
+
 const FONT_SEARCH_PRECISION_PIXELS = 0.25;
 
 export function computeGameplayCardSize(viewportWidth: number): number {
@@ -36,6 +40,13 @@ export function computeTimelineFade(viewportWidth: number): number {
   if (viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS) return DESKTOP_TIMELINE_FADE_PIXELS;
   if (viewportWidth >= TABLET_MINIMUM_WIDTH_PIXELS) return TABLET_TIMELINE_FADE_PIXELS;
   return PHONE_TIMELINE_FADE_PIXELS;
+}
+
+// The hidden card waits small above the timeline until a drag picks it up.
+export function computeHiddenCardSize(viewportWidth: number): number {
+  if (viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS) return DESKTOP_HIDDEN_CARD_SIZE_PIXELS;
+  if (viewportWidth >= TABLET_MINIMUM_WIDTH_PIXELS) return TABLET_HIDDEN_CARD_SIZE_PIXELS;
+  return PHONE_HIDDEN_CARD_SIZE_PIXELS;
 }
 
 // A row wider than the track opens in its middle, so the first view shows both neighbors.

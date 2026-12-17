@@ -5,12 +5,23 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import { cardTiltAwayFromGap, timelineEntries } from "@/lib/gameplay-round";
-import { computeTimelineFade, computeTimelineGap, timelineStartScrollLeft } from "@/lib/gameplay-layout";
+import { computeGameplayCardSize, computeTimelineFade, computeTimelineGap, timelineStartScrollLeft } from "@/lib/gameplay-layout";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { SongCard } from "./song-card";
 
 const SCROLL_EDGE_TOLERANCE_PIXELS = 2;
 const ARROW_STEP_VIEWPORT_RATIO = 0.8;
 const FALLBACK_VIEWPORT_WIDTH_PIXELS = 1280;
+const SWAY_DURATION_MILLISECONDS = [600, 700];
+const GAP_CLICK_TARGET_HALF_WIDTH_PIXELS = 12;
+
+function setTrackScrollLeft(track: HTMLDivElement, scrollLeft: number) {
+  track.scrollLeft = scrollLeft;
+}
+
+function addTrackScrollLeft(track: HTMLDivElement, delta: number) {
+  track.scrollLeft += delta;
+}
 
 export const TIMELINE_CARD_SELECTOR = "[data-timeline-card]";
 export const TIMELINE_FOCUS_SELECTOR = "[data-timeline-focus]";
@@ -19,18 +30,23 @@ interface GameplayTimelineProps {
   cards: PlayerCardDTO[];
   slots: Map<number, ReactNode>;
   slotKeys?: Map<number, string>;
+  floatingGapIndices?: Set<number>;
   tiltGapIndex?: number | null;
   focusKey?: string | null;
   isDimmed?: boolean;
   trackReference: RefObject<HTMLDivElement | null>;
+  cardSizePixels?: number;
 }
 
-export function GameplayTimeline({ cards, slots, slotKeys, tiltGapIndex = null, focusKey = null, isDimmed = false, trackReference }: GameplayTimelineProps) {
+export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, tiltGapIndex = null, focusKey = null, isDimmed = false, trackReference, cardSizePixels }: GameplayTimelineProps) {
   const [scrollState, setScrollState] = useState({ canScrollBack: false, canScrollForward: false });
   const [viewportWidth, setViewportWidth] = useState(() => (typeof window === "undefined" ? FALLBACK_VIEWPORT_WIDTH_PIXELS : window.innerWidth));
   const hasCenteredReference = useRef(false);
+  const prefersReducedMotion = usePrefersReducedMotion();
   const gapPixels = computeTimelineGap(viewportWidth);
   const fadePixels = computeTimelineFade(viewportWidth);
+  const resolvedCardSizePixels = cardSizePixels ?? computeGameplayCardSize(viewportWidth);
+  const edgePaddingPixels = GAP_CLICK_TARGET_HALF_WIDTH_PIXELS + gapPixels / 2;
   const edgeFade = `linear-gradient(90deg, transparent, #000 ${fadePixels}px, #000 calc(100% - ${fadePixels}px), transparent)`;
 
   useEffect(() => {
@@ -65,7 +81,7 @@ export function GameplayTimeline({ cards, slots, slotKeys, tiltGapIndex = null, 
     const track = trackReference.current;
     if (!track || hasCenteredReference.current) return;
     if (track.scrollWidth <= track.clientWidth) return;
-    track.scrollLeft = timelineStartScrollLeft(track.scrollWidth, track.clientWidth);
+    setTrackScrollLeft(track, timelineStartScrollLeft(track.scrollWidth, track.clientWidth));
     hasCenteredReference.current = true;
     updateScrollState();
   }, [trackReference, cards.length, updateScrollState]);
@@ -86,20 +102,34 @@ export function GameplayTimeline({ cards, slots, slotKeys, tiltGapIndex = null, 
     if (!track) return;
     const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
     if (delta === 0) return;
-    track.scrollLeft += delta;
+    addTrackScrollLeft(track, delta);
   }
 
   return <div className="relative w-full">
     <div ref={trackReference} data-timeline-track="" onScroll={updateScrollState} onWheel={scrollWithWheel} className="w-full overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ maskImage: edgeFade, WebkitMaskImage: edgeFade }}>
-      <div className={`mx-auto flex w-max items-center py-2 transition-[filter,opacity] duration-300 ${isDimmed ? "opacity-60 saturate-[0.55]" : ""}`} style={{ gap: `${gapPixels}px` }}>
+      <div className={`mx-auto flex w-max items-center py-6 transition-[filter,opacity] duration-300 ${isDimmed ? "opacity-60 saturate-[0.55]" : ""}`} style={{ gap: `${gapPixels}px`, paddingLeft: `${edgePaddingPixels}px`, paddingRight: `${edgePaddingPixels}px` }}>
         {timelineEntries(cards).map((entry) => {
           if (entry.kind === "gap") {
             const slot = slots.get(entry.gapIndex);
-            return slot ? <div key={slotKeys?.get(entry.gapIndex) ?? `gap-${entry.gapIndex}`} className="flex shrink-0 items-center justify-center">{slot}</div> : null;
+            if (!slot) return null;
+            const gapKey = slotKeys?.get(entry.gapIndex) ?? `gap-${entry.gapIndex}`;
+            if (floatingGapIndices?.has(entry.gapIndex)) {
+              return <div key={gapKey} className="relative flex w-0 shrink-0 items-center justify-center" style={{ marginLeft: -gapPixels / 2, marginRight: -gapPixels / 2 }}>
+                <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center">{slot}</div>
+              </div>;
+            }
+            return <div key={gapKey} className="flex shrink-0 items-center justify-center">{slot}</div>;
           }
-          const tilt = tiltGapIndex === null ? null : cardTiltAwayFromGap(entry.cardIndex, tiltGapIndex);
-          return <div key={`card-${entry.card.songId ?? `index-${entry.cardIndex}`}`} data-timeline-card="" className="shrink-0 transition-transform duration-300 ease-out" style={tilt ? { transform: `translateX(${tilt.shiftPixels}px) rotate(${tilt.rotateDegrees}deg)` } : undefined}>
-            <SongCard artist={entry.card.artist} title={entry.card.title} year={entry.card.releaseYear} color={entry.card.color} />
+          const tilt = tiltGapIndex === null ? null : cardTiltAwayFromGap(entry.cardIndex, tiltGapIndex, resolvedCardSizePixels, gapPixels);
+          const shouldSway = tilt !== null && !prefersReducedMotion;
+          const swayStyle = shouldSway ? {
+            animationDuration: `${SWAY_DURATION_MILLISECONDS[entry.cardIndex % SWAY_DURATION_MILLISECONDS.length]}ms`,
+            animationDirection: entry.cardIndex % 2 === 0 ? "normal" as const : "reverse" as const,
+          } : undefined;
+          return <div key={`card-${entry.card.songId ?? `index-${entry.cardIndex}`}`} data-timeline-card="" className={`shrink-0 ${prefersReducedMotion ? "" : "transition-transform duration-300 ease-out"}`} style={tilt ? { transform: `translateX(${tilt.shiftPixels}px) rotate(${tilt.rotateDegrees}deg)` } : undefined}>
+            <div className={shouldSway ? "gameplay-sway" : undefined} style={swayStyle}>
+              <SongCard artist={entry.card.artist} title={entry.card.title} year={entry.card.releaseYear} color={entry.card.color} />
+            </div>
           </div>;
         })}
       </div>

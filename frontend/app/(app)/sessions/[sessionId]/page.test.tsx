@@ -257,10 +257,28 @@ const EXPECTED_MOVED_X = (POINTER_MOVED.clientX - TIMELINE_TRACK_BOUNDS.left) / 
 const EXPECTED_MOVED_Y = (POINTER_MOVED.clientY - DRAGGED_CARD_LIFT_PIXELS - TIMELINE_TRACK_BOUNDS.top) / TIMELINE_TRACK_BOUNDS.height;
 const POSITION_PRECISION_DIGITS = 4;
 const EMPTY_BOUNDS = { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) };
+const FIRST_CARD_BOUNDS = { left: 200, top: 220, width: 100, height: 100, right: 300, bottom: 320, x: 200, y: 220, toJSON: () => ({}) };
+const SECOND_CARD_BOUNDS = { left: 500, top: 220, width: 100, height: 100, right: 600, bottom: 320, x: 500, y: 220, toJSON: () => ({}) };
+const IDLE_CARD_NAME = "Your card. Choose a timeline position.";
+const PLACED_CARD_NAME = "Your card, placed but not locked. Drag it to move it";
 
 function mockTimelineTrackBounds() {
   return vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
     if (this.matches("[data-timeline-track]")) return TIMELINE_TRACK_BOUNDS as DOMRect;
+    return EMPTY_BOUNDS as DOMRect;
+  });
+}
+
+// Card centers at 250 and 550, so a pointer at x=400 targets gap 1 and x=700 targets gap 2.
+function mockTimelineGeometry() {
+  return vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.matches("[data-timeline-track]")) return TIMELINE_TRACK_BOUNDS as DOMRect;
+    if (this.matches("[data-timeline-card]")) {
+      const cards = Array.from(document.querySelectorAll("[data-timeline-card]"));
+      const cardIndex = cards.indexOf(this);
+      if (cardIndex === 0) return FIRST_CARD_BOUNDS as DOMRect;
+      if (cardIndex === 1) return SECOND_CARD_BOUNDS as DOMRect;
+    }
     return EMPTY_BOUNDS as DOMRect;
   });
 }
@@ -353,11 +371,168 @@ describe("GameSessionPage", () => {
     expect(await screen.findByRole("button", { name: "Lock in answer" })).toBeVisible();
     expect(screen.getByText("Confirm your placement")).toBeVisible();
 
-    fireEvent.keyDown(screen.getByRole("button", { name: "Your card. Choose a timeline position." }), { key: "ArrowLeft" });
+    fireEvent.keyDown(screen.getByRole("button", { name: PLACED_CARD_NAME }), { key: "ArrowLeft" });
     await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
     expect(placeCard).toHaveBeenCalledWith(1);
+  });
+
+  it("drops the card on a gap without locking it and waits for Lock in", async () => {
+    const rectSpy = mockTimelineGeometry();
+    try {
+      await renderPage();
+
+      fireEvent.pointerDown(screen.getByRole("button", { name: IDLE_CARD_NAME }), { clientX: 400, clientY: 350 });
+      fireEvent.pointerMove(window, { clientX: 400, clientY: 350 });
+      fireEvent.pointerUp(window, { clientX: 400, clientY: 350 });
+
+      expect(await screen.findByRole("button", { name: "Lock in answer" })).toBeVisible();
+      expect(placeCard).not.toHaveBeenCalled();
+      expect(screen.getByText("Confirm your placement")).toBeVisible();
+      expect(screen.getByRole("region", { name: "Game stage" }).textContent).toContain("Placed between Torn (1998) and Hey Ya! (2003)");
+      expect(screen.getByRole("button", { name: PLACED_CARD_NAME })).toBeVisible();
+      await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
+
+      fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
+      expect(placeCard).toHaveBeenCalledWith(1);
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it("drags a placed card to another gap and keeps it there after releasing away from the timeline", async () => {
+    const rectSpy = mockTimelineGeometry();
+    try {
+      await renderPage();
+
+      fireEvent.keyDown(screen.getByRole("button", { name: IDLE_CARD_NAME }), { key: "Enter" });
+      const placedCard = await screen.findByRole("button", { name: PLACED_CARD_NAME });
+      fireEvent.pointerDown(placedCard, { clientX: 700, clientY: 350 });
+      fireEvent.pointerMove(window, { clientX: 400, clientY: 350 });
+      fireEvent.pointerUp(window, { clientX: 400, clientY: 350 });
+      await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
+
+      fireEvent.pointerDown(screen.getByRole("button", { name: PLACED_CARD_NAME }), { clientX: 400, clientY: 350 });
+      fireEvent.pointerMove(window, { clientX: -50, clientY: -100 });
+      fireEvent.pointerUp(window, { clientX: -50, clientY: -100 });
+      expect(screen.getByRole("button", { name: PLACED_CARD_NAME })).toBeVisible();
+      expect(screen.getByText("Confirm your placement")).toBeVisible();
+
+      fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
+      expect(placeCard).toHaveBeenCalledWith(1);
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it("returns a dragged card from the hand when the release misses the timeline", async () => {
+    const rectSpy = mockTimelineGeometry();
+    try {
+      await renderPage();
+
+      fireEvent.pointerDown(screen.getByRole("button", { name: IDLE_CARD_NAME }), { clientX: 400, clientY: 350 });
+      fireEvent.pointerMove(window, { clientX: -50, clientY: -100 });
+      fireEvent.pointerUp(window, { clientX: -50, clientY: -100 });
+
+      expect(screen.getByRole("button", { name: IDLE_CARD_NAME })).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Lock in answer" })).toBeNull();
+      expect(placeCard).not.toHaveBeenCalled();
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it("returns the placed card to the hand with Escape and focuses the hand card", async () => {
+    await renderPage();
+
+    fireEvent.keyDown(screen.getByRole("button", { name: IDLE_CARD_NAME }), { key: "Enter" });
+    const placedCard = await screen.findByRole("button", { name: PLACED_CARD_NAME });
+    placedCard.focus();
+    fireEvent.keyDown(placedCard, { key: "Escape" });
+
+    expect(screen.queryByRole("button", { name: "Lock in answer" })).toBeNull();
+    expect(placeCard).not.toHaveBeenCalled();
+    const handCard = screen.getByRole("button", { name: IDLE_CARD_NAME });
+    expect(handCard).toBeVisible();
+    await waitFor(() => expect(document.activeElement).toBe(handCard));
+  });
+
+  it("cancels a placement drag with Escape without dropping the card", async () => {
+    await renderPage();
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: IDLE_CARD_NAME }), POINTER_START);
+    fireEvent.pointerMove(window, POINTER_MOVED);
+    expect(document.querySelector("[data-dragged-placement-card]")).not.toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(document.querySelector("[data-dragged-placement-card]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lock in answer" })).toBeNull();
+    expect(screen.getByRole("button", { name: IDLE_CARD_NAME })).toBeVisible();
+    expect(placeCard).not.toHaveBeenCalled();
+  });
+
+  it("places the card by clicking a gap and moves focus to the placed card", async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Place your card between Torn (1998) and Hey Ya! (2003)" }));
+
+    expect(await screen.findByRole("button", { name: "Lock in answer" })).toBeVisible();
+    expect(placeCard).not.toHaveBeenCalled();
+    await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: PLACED_CARD_NAME })));
+  });
+
+  it("moves the dragged card with a GPU transform without a render for each pointer move", async () => {
+    const renderCount = { current: 0 };
+    await act(async () => {
+      render(
+        <Profiler id="session-page-drag" onRender={() => { renderCount.current += 1; }}>
+          <GameSessionPage params={SESSION_PARAMS} />
+        </Profiler>,
+      );
+    });
+    fireEvent.pointerDown(screen.getByRole("button", { name: IDLE_CARD_NAME }), { clientX: 600, clientY: 350 });
+    const ghost = document.querySelector<HTMLElement>("[data-dragged-placement-card]");
+    expect(ghost).not.toBeNull();
+    renderCount.current = 0;
+
+    fireEvent.pointerMove(window, { clientX: 680, clientY: 390 });
+
+    expect(ghost?.style.transform).toContain("680px");
+    expect(ghost?.style.transform).toContain("390px");
+    expect(renderCount.current).toBe(0);
+  });
+
+  it("stops drag growth, neighbor sway and placed wobble when the user prefers reduced motion", async () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("prefers-reduced-motion"),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    const rectSpy = mockTimelineGeometry();
+    try {
+      await renderPage();
+
+      fireEvent.pointerDown(screen.getByRole("button", { name: IDLE_CARD_NAME }), { clientX: 400, clientY: 350 });
+      fireEvent.pointerMove(window, { clientX: 400, clientY: 350 });
+      expect(document.querySelector("[data-dragged-placement-card] .gameplay-drag-grow")).toBeNull();
+      expect(document.querySelector(".gameplay-sway")).toBeNull();
+
+      fireEvent.pointerUp(window, { clientX: 400, clientY: 350 });
+      expect(await screen.findByRole("button", { name: PLACED_CARD_NAME })).toBeVisible();
+      expect(document.querySelector(".gameplay-placed-card")).not.toBeNull();
+      expect(document.querySelector(".gameplay-placed-wobble")).toBeNull();
+    } finally {
+      rectSpy.mockRestore();
+      window.matchMedia = originalMatchMedia;
+    }
   });
 
   it("publishes the dragged card position as fractions of the timeline box", async () => {
@@ -415,20 +590,20 @@ describe("GameSessionPage", () => {
 
     fireEvent.keyDown(screen.getByRole("button", { name: "Your card. Choose a timeline position." }), { key: "Enter" });
     expect(await screen.findByRole("button", { name: "Lock in answer" })).toBeVisible();
-    const droppedCard = screen.getByRole("button", { name: "Your card. Choose a timeline position." });
+    const droppedCard = screen.getByRole("button", { name: PLACED_CARD_NAME });
     expect(document.activeElement).toBe(droppedCard);
 
     fireEvent.keyDown(droppedCard, { key: "ArrowLeft" });
     await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Your card. Choose a timeline position." }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: PLACED_CARD_NAME }));
 
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowLeft" });
     await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 0, phase: "DROPPED" }));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Your card. Choose a timeline position." }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: PLACED_CARD_NAME }));
 
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowRight" });
     await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Your card. Choose a timeline position." }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: PLACED_CARD_NAME }));
   });
 
   it("scrolls the timeline while a dragged finger rests at the edge", async () => {
@@ -889,7 +1064,7 @@ describe("GameSessionPage", () => {
     expect(idleCard).toHaveAttribute("data-phase", "IDLE");
     expect(idleCard).toHaveStyle({ left: "40%", top: "-50%" });
     expect(idleCard?.querySelector(".gameplay-card-float")).not.toBeNull();
-    expect(idleCard?.querySelector(".gameplay-wobble")).toBeNull();
+    expect(idleCard?.querySelector(".gameplay-drag-grow")).toBeNull();
     expect(idleCard?.querySelector("[data-audio-levels]")).toHaveAttribute("data-audio-levels", "0.1,0.2,0.3,0.4,0.5");
     expect(screen.queryByRole("button", { name: "Your card. Choose a timeline position." })).toBeNull();
 
@@ -900,7 +1075,8 @@ describe("GameSessionPage", () => {
     const draggingCard = document.querySelector<HTMLElement>("[data-spectator-card-preview]");
     expect(draggingCard).toHaveAttribute("data-phase", "DRAGGING");
     expect(draggingCard).toHaveStyle({ left: "60%", top: "20%" });
-    expect(draggingCard?.querySelector(".gameplay-wobble")).not.toBeNull();
+    expect(draggingCard?.querySelector(".gameplay-drag-grow")).not.toBeNull();
+    expect(draggingCard?.querySelector(".gameplay-dragged-card")).not.toBeNull();
     expect(screen.getByRole("region", { name: "Game stage" }).querySelector(".gameplay-gap-pulse")).not.toBeNull();
 
     act(() => {

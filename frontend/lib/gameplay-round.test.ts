@@ -52,14 +52,26 @@ describe("describeGap", () => {
 });
 
 describe("cardTiltAwayFromGap", () => {
-  it("leans cards away from the gap, more the further they are", () => {
-    const adjacentLeft = cardTiltAwayFromGap(1, 2);
-    const farLeft = cardTiltAwayFromGap(0, 2);
-    const adjacentRight = cardTiltAwayFromGap(2, 2);
+  const CARD_SIZE_PIXELS = 260;
+  const GAP_PIXELS = 12;
+  const PART_PIXELS = (CARD_SIZE_PIXELS + GAP_PIXELS) / 2;
 
-    expect(adjacentLeft.rotateDegrees).toBeLessThan(0);
-    expect(Math.abs(farLeft.rotateDegrees)).toBeGreaterThan(Math.abs(adjacentLeft.rotateDegrees));
-    expect(adjacentRight.rotateDegrees).toBeGreaterThan(0);
+  it("parts neighbors by half a card and gap on each side of the landing gap", () => {
+    const leftNeighbor = cardTiltAwayFromGap(1, 2, CARD_SIZE_PIXELS, GAP_PIXELS);
+    const rightNeighbor = cardTiltAwayFromGap(2, 2, CARD_SIZE_PIXELS, GAP_PIXELS);
+
+    expect(leftNeighbor.shiftPixels).toBe(-PART_PIXELS);
+    expect(rightNeighbor.shiftPixels).toBe(PART_PIXELS);
+  });
+
+  it("leans cards away more the further they sit from the gap", () => {
+    const adjacentLeft = cardTiltAwayFromGap(1, 2, CARD_SIZE_PIXELS, GAP_PIXELS);
+    const farLeft = cardTiltAwayFromGap(0, 3, CARD_SIZE_PIXELS, GAP_PIXELS);
+    const adjacentRight = cardTiltAwayFromGap(2, 2, CARD_SIZE_PIXELS, GAP_PIXELS);
+
+    expect(adjacentLeft.rotateDegrees).toBe(-2);
+    expect(farLeft.rotateDegrees).toBe(-0.5);
+    expect(adjacentRight.rotateDegrees).toBe(2);
   });
 });
 

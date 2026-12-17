@@ -2127,3 +2127,9 @@ Why: the owner wants the game screens to feel like a game and keeps the other sc
 Decision: gameplay cards are 132px on phones, 168px on tablets, 260px on desktops from 1280px wide, and 340px from 1600px wide. The timeline gap is 8, 10 and 12px, and the edge fades are 48, 72 and 110px. A timeline row starts in its middle, scrolls with a swipe, the wheel, a card dragged near an edge or its round arrows, and the arrows appear only when the row does not fit.
 
 Why: the timeline must be the largest element on every game screen, and one fixed card size cannot serve both a tablet and a wide desktop.
+
+## 2026-12-17 | Placement keeps a separate placed and locked state
+
+Decision: the hidden card waits small above the timeline and grows to card size while dragged. A drag parts the neighbors by half a card and gap and shows a thin peach landing line. Releasing the card on a gap places it without locking it. A placed card sits 14px higher, tilts by 3deg, has a peach border and wobbles. The player can drag it again, move it with the arrow keys, or return it with Escape or a release away from the timeline. A gap click places the card too. Only Lock in sends the placement, and the locked card lies flat on the timeline.
+
+Why: the approved mockups expect a separate lock step, a clear placed state and a gap target that also works without a drag.

@@ -208,7 +208,7 @@ Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Pla
   - Where: `frontend/components/gameplay/gameplay-timeline.tsx`, `frontend/lib/gameplay-layout.ts`, `gameplay-drag.ts`.
   - Depends on: the shared game card task.
   - Tests: Vitest for card sizes by width, the start position, the arrows and edge scrolling, and the screenshot check at 768 and 1440 with 4 and 11 cards.
-- [ ] Rebuild placement. The hidden card waits small above the timeline (112px desktop, 104px tablet) and grows while dragged. Neighbors part and sway, and a thin peach line marks the landing gap. A drop only places the card, which sits 14px higher with a peach border, a small tilt and a wobble. The player can drag it again, move it with the arrow keys, or return it with Escape or a release away from the timeline. Only Lock in locks. Enter on the card moves focus to Lock in. A locked card lies flat. A single click on a gap also places the card (WCAG 2.5.7). Extract `SessionBoardModel`, `useWindowPointerDrag` and role stages. Drive the drag on the GPU with no React state per frame
+- [x] Rebuild placement. The hidden card waits small above the timeline (112px desktop, 104px tablet) and grows while dragged. Neighbors part and sway, and a thin peach line marks the landing gap. A drop only places the card, which sits 14px higher with a peach border, a small tilt and a wobble. The player can drag it again, move it with the arrow keys, or return it with Escape or a release away from the timeline. Only Lock in locks. Enter on the card moves focus to Lock in. A locked card lies flat. A single click on a gap also places the card (WCAG 2.5.7). Extract `SessionBoardModel`, `useWindowPointerDrag` and role stages. Drive the drag on the GPU with no React state per frame
   - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/components/gameplay`.
   - Depends on: the timeline task.
   - Tests: Vitest for drop, redrag, keyboard, Escape, click placement, Lock in, the spectator preview and reduced motion.
@@ -216,7 +216,7 @@ Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Pla
   - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/app/(app)/layout.tsx`, `components/gameplay`, `components/audio-check/audio-pause-overlay.tsx`, `components/group-chat-overlay.tsx`. Unread messages are counted in the client.
   - Depends on: the placement task.
   - Tests: Vitest for the panel values and marks, the unread count, toasts, leave confirmation, the sound control and the status region, and the screenshot check at 768 and 1440 in both themes.
-- [ ] Keep the players panel values current after a guess. `GUESS_CORRECT` does not carry the player's totals or token count, and the client does not refetch the session for it. Add `totalArtistsGuessed`, `totalTitlesGuessed` and `tokenCount` to `CorrectGuessDTO`, apply them to the cached session, and publish the event for every correct guess
+- [x] Keep the players panel values current after a guess. `GUESS_CORRECT` does not carry the player's totals or token count, and the client does not refetch the session for it. Add `totalArtistsGuessed`, `totalTitlesGuessed` and `tokenCount` to `CorrectGuessDTO`, apply them to the cached session, and publish the event for every correct guess
   - Where: core `model/session/CorrectGuessDTO`, `service/SessionGuessService`, `frontend/hooks/use-game-session-realtime.ts`.
   - Tests: a service unit test for the event payload, and Vitest that the cached session updates without a request.
 

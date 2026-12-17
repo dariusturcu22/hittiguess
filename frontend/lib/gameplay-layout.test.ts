@@ -2,15 +2,19 @@ import { describe, expect, it } from "vitest";
 
 import {
   computeGameplayCardSize,
+  computeHiddenCardSize,
   computeTimelineFade,
   computeTimelineGap,
   DESKTOP_CARD_SIZE_PIXELS,
+  DESKTOP_HIDDEN_CARD_SIZE_PIXELS,
   DESKTOP_TIMELINE_FADE_PIXELS,
   DESKTOP_TIMELINE_GAP_PIXELS,
   fitFontSize,
   LARGE_CARD_SIZE_PIXELS,
   PHONE_CARD_SIZE_PIXELS,
+  PHONE_HIDDEN_CARD_SIZE_PIXELS,
   TABLET_CARD_SIZE_PIXELS,
+  TABLET_HIDDEN_CARD_SIZE_PIXELS,
   TABLET_TIMELINE_FADE_PIXELS,
   TABLET_TIMELINE_GAP_PIXELS,
   timelineStartScrollLeft,
@@ -42,6 +46,14 @@ describe("computeGameplayCardSize", () => {
 
   it("grows to 340px on larger screens", () => {
     expect(computeGameplayCardSize(WIDE_WIDTH_PIXELS)).toBe(LARGE_CARD_SIZE_PIXELS);
+  });
+});
+
+describe("computeHiddenCardSize", () => {
+  it("waits at 96px on a phone, 104px on a tablet and 112px on a desktop", () => {
+    expect(computeHiddenCardSize(PHONE_WIDTH_PIXELS)).toBe(PHONE_HIDDEN_CARD_SIZE_PIXELS);
+    expect(computeHiddenCardSize(TABLET_WIDTH_PIXELS)).toBe(TABLET_HIDDEN_CARD_SIZE_PIXELS);
+    expect(computeHiddenCardSize(DESKTOP_WIDTH_PIXELS)).toBe(DESKTOP_HIDDEN_CARD_SIZE_PIXELS);
   });
 });
 

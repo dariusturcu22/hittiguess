@@ -1,0 +1,93 @@
+"use client";
+
+import type { KeyboardEventHandler, PointerEventHandler, RefObject } from "react";
+import { ArrowDown, ExternalLink, TriangleAlert, Volume2 } from "lucide-react";
+
+import type { RoundLinkOutDTO } from "@/hooks/models/roundLinkOutDTO";
+import { PLACEMENT_PREVIEW_DRAGGING_PHASE, type PlacementPreviewMessage } from "@/lib/placement-preview";
+import { YOUTUBE_LINK_OUT_REL, YOUTUBE_LINK_OUT_TARGET, youtubeLinkOutHref } from "@/lib/youtube-link-out";
+import { MysteryCard } from "./game-pieces";
+import { SongCard } from "./song-card";
+
+export const IDLE_CARD_LABEL = "Your card. Choose a timeline position.";
+export const PLACED_CARD_LABEL = "Your card, placed but not locked. Drag it to move it";
+
+interface ActivePlacementHandProps {
+  idleCardReference: RefObject<HTMLDivElement | null>;
+  levelsSource: Parameters<typeof MysteryCard>[0]["levelsSource"];
+  onPointerDown: PointerEventHandler<HTMLElement>;
+  onKeyDown: KeyboardEventHandler<HTMLElement>;
+}
+
+// The hidden card waits small above the timeline until a drag picks it up.
+export function ActivePlacementHand({ idleCardReference, levelsSource, onPointerDown, onKeyDown }: ActivePlacementHandProps) {
+  return <div className="flex flex-col items-center gap-2.5 [@media(max-height:780px)]:gap-1">
+    <span className="text-[11px] font-bold uppercase tracking-[2.5px] text-primary [@media(max-height:780px)]:hidden">Your card</span>
+    <div ref={idleCardReference} className="gameplay-card-float">
+      <MysteryCard size="hidden" isInteractive levelsSource={levelsSource} label={IDLE_CARD_LABEL} onPointerDown={onPointerDown} onKeyDown={onKeyDown} />
+    </div>
+    <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground [@media(max-height:780px)]:hidden"><ArrowDown className="size-3" strokeWidth={2.5} />Drag onto the timeline</span>
+  </div>;
+}
+
+interface DraggedPlacementCardProps {
+  ghostReference: RefObject<HTMLDivElement | null>;
+  levelsSource: Parameters<typeof MysteryCard>[0]["levelsSource"];
+  liftPixels: number;
+  isReducedMotion?: boolean;
+}
+
+// A pointer drag moves this card with transform only, so no React state updates per frame.
+export function DraggedPlacementCard({ ghostReference, levelsSource, liftPixels, isReducedMotion = false }: DraggedPlacementCardProps) {
+  return <div ref={ghostReference} data-dragged-placement-card="" aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-50 will-change-transform">
+    <div style={{ transform: `translate(-50%, calc(-50% - ${liftPixels}px)) rotate(-4deg)` }}>
+      <div className={isReducedMotion ? undefined : "gameplay-drag-grow"}>
+        <MysteryCard levelsSource={levelsSource} className="gameplay-dragged-card shadow-[14px_22px_0_var(--shadow-color)]" />
+      </div>
+    </div>
+  </div>;
+}
+
+interface SpectatorCardPreviewProps {
+  preview: PlacementPreviewMessage;
+  levelsSource: Parameters<typeof MysteryCard>[0]["levelsSource"];
+  horizontalFraction: number;
+  verticalFraction: number;
+  isReducedMotion?: boolean;
+}
+
+export function SpectatorCardPreview({ preview, levelsSource, horizontalFraction, verticalFraction, isReducedMotion = false }: SpectatorCardPreviewProps) {
+  return <div
+    data-spectator-card-preview=""
+    data-phase={preview.phase}
+    aria-hidden="true"
+    className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 opacity-[0.72] saturate-[0.7] transition-[left,top] duration-[60ms] ease-out"
+    style={{ left: `${horizontalFraction * 100}%`, top: `${verticalFraction * 100}%` }}
+  >
+    {preview.phase === PLACEMENT_PREVIEW_DRAGGING_PHASE
+      ? <div style={{ transform: "rotate(-4deg)" }}><div className={isReducedMotion ? undefined : "gameplay-drag-grow"}><MysteryCard levelsSource={levelsSource} className="gameplay-dragged-card shadow-[14px_22px_0_var(--shadow-color)]" /></div></div>
+      : <div className={isReducedMotion ? undefined : "gameplay-card-float"}><MysteryCard size="hidden" levelsSource={levelsSource} /></div>}
+  </div>;
+}
+
+interface DjPlayInstructionsProps {
+  linkOut: RoundLinkOutDTO | undefined;
+  isCapturing: boolean;
+  userAgent: string;
+}
+
+export function DjPlayInstructions({ linkOut, isCapturing, userAgent }: DjPlayInstructionsProps) {
+  const watchUrl = linkOut?.watchUrl;
+  return <div className="flex w-max max-w-full flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-8">
+    <SongCard artist={linkOut?.artist} title={linkOut?.title} year={linkOut?.releaseYear} color={linkOut?.color} />
+    <div className="flex max-w-[360px] flex-col items-center gap-3 text-center sm:items-start sm:text-left">
+      {watchUrl
+        ? <a href={youtubeLinkOutHref(watchUrl, userAgent)} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className="inline-flex items-center gap-[9px] rounded-full bg-primary p-[13px_24px] font-display text-[13px] text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5">Open on YouTube to play<ExternalLink className="size-4" /></a>
+        : <span className="inline-flex items-center gap-[9px] rounded-full bg-primary p-[13px_24px] font-display text-[13px] text-primary-foreground opacity-55">Open on YouTube to play<ExternalLink className="size-4" /></span>}
+      <p className="text-xs leading-relaxed text-muted-foreground">Play it out loud. Everyone else finds out what it is when the card gets revealed.</p>
+      {isCapturing
+        ? <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[11px] font-bold text-warning"><Volume2 className="size-3.5" />Sharing your audio with the group</div>
+        : <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[11px] font-bold text-warning"><TriangleAlert className="size-3.5" />Play it out loud for the room.</div>}
+    </div>
+  </div>;
+}
