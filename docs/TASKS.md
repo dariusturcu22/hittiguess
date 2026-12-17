@@ -244,16 +244,16 @@ Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Pla
 
 ### Batch 5: results and playlist covers
 
-- [ ] Rebuild results: "Game over" top left, a winner tag in the center and a round download button top right, a podium by cards, and leaderboards for most artists guessed, most cards and most songs guessed. A phone shows a compact podium and one leaderboard with tabs. Play again is filled and Back to lobby is a small outline button. Show one clear winner, handle shared ranks and a game where nobody guessed, keep the final ranking first for screen readers, and use `tabular-nums` scores. CSV, PDF and text export keep working
+- [x] Rebuild results: "Game over" top left, a winner tag in the center and a round download button top right, a podium by cards, and leaderboards for most artists guessed, most cards and most songs guessed. A phone shows a compact podium and one leaderboard with tabs. Play again is filled and Back to lobby is a small outline button. Show one clear winner, handle shared ranks and a game where nobody guessed, keep the final ranking first for screen readers, and use `tabular-nums` scores. CSV, PDF and text export keep working
   - Where: `frontend/app/(app)/sessions/[sessionId]/results`.
   - Depends on: batch 1.
   - Tests: Vitest for the podium with 2, 3 and 8 players, ties, the empty guesses message, the tabs, export and reduced motion, and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Give results rows the avatar and player color of the game. `PlayerResultDTO` and `LeaderboardEntryDTO` carry no avatar URL and no turn order, so a player cannot keep one color across the podium and the leaderboards. Add both, and keep stored results without them readable
+- [x] Give results rows the avatar and player color of the game. `PlayerResultDTO` and `LeaderboardEntryDTO` carry no avatar URL and no turn order, so a player cannot keep one color across the podium and the leaderboards. Add both, and keep stored results without them readable
   - Where: core `model/session`, `service/SessionLifecycleService`, `service/SessionResultsStore`, the results page, the generated API client.
   - Depends on: the results task.
   - Tests: unit tests for the new fields and for reading stored results without them, and Vitest for colors and avatars.
-- [ ] Keep the four-tile playlist covers square everywhere. The grid can grow with its images, and the detail page header can stretch the cover in its row layout
-  - Where: `frontend/components/playlist-cover-mosaic.tsx`, `playlists/[playlistId]/PlaylistContent.tsx`. No other change to those screens.
+- [x] Keep the four-tile playlist covers square everywhere. The grid can grow with its images, and the detail page header can stretch the cover in its row layout
+  - Where: `frontend/components/playlist-cover-mosaic.tsx`. No other change to the playlist screens.
   - Tests: Vitest for the sizing classes and a browser measurement of equal width and height at 390 and 1440.
 
 ## Story 59: Semi-remote play mode

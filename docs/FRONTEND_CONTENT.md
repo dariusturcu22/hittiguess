@@ -101,7 +101,7 @@ Data: a minimized summary of session state (active player, round number, own tok
 
 ### Results / leaderboard
 
-Data (on a normal session end): the main card-count ranking (winner and placement order), plus the separate session-long tallies `"Most Artists Guessed"` and `"Most Titles Guessed"`. Actions: download the results export, return to the group lobby.
+Data (on a normal session end): the winner, a podium of the first three players by cards, and leaderboards for most cards, most artists guessed and most songs guessed. A player keeps the avatar and color of the game. Shared ranks show the same number, and a guess board where nobody scored says so. From 1024px the three leaderboards stand side by side. Smaller screens show one leaderboard with songs, artists and cards tabs. Actions: download the results as PDF, text or CSV, play again, and return to the group lobby.
 
 ## Admin views
 

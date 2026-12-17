@@ -83,6 +83,10 @@ Results:
 - Play again is the filled accent button. Back to lobby is a small outline button.
 - Phone: a compact podium and one leaderboard with a tab for songs, artists and cards. Play again and Lobby sit at the bottom.
 - Reduced motion shows the podium at full height and hides the confetti.
+- Below 1024px the leaderboards use the tabs. From 768px to 1023px the winner tag takes its own row under the header.
+- The podium shrinks with the window height. A leaderboard that does not fit scrolls inside its column.
+- A phone has no voice rail on this screen. While a call runs, a headphones button beside the bottom buttons opens it.
+- A tie for first puts the gold place and crown on each winner. The tag names two tied winners and counts three or more.
 
 Open before the build:
 

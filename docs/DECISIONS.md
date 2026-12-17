@@ -2151,3 +2151,11 @@ Why: the approved mockups carry these facts on the timeline and the tag with ver
 Decision: the group lobby drops the scaled 1288x900 `GameStage`, which no screen uses now. Desktop and tablet players move along an ellipse that `frontend/lib/lobby-orbit.ts` sizes from the rendered controls, up to the approved 460 by 300 radius (248 by 370 on a tablet). Names get shorter and then avatars get smaller when the space is tight, and the players become a still grid when no ellipse fits. A phone shows the grid, opens both rails from buttons and scrolls when the content is taller than the screen. A guest opens Settings to read the DJ mode and the cards to win.
 
 Why: the scaled stage shrank the join code and the touch targets on small screens. A fixed ellipse overlapped the controls at 1280x720 and on tablets.
+
+---
+
+## 2026-12-17 | Results rows carry the avatar and turn order of the game
+
+Decision: the results ranking and leaderboards store each player's avatar URL and turn order. The client takes the player color from the turn order, the same color the game screen uses. Below 1024px the three leaderboards share one column with tabs.
+
+Why: session rows are purged when a game ends, so the results must hold what the screen draws. Three columns do not fit a tablet beside the voice rail.
