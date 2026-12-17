@@ -142,6 +142,135 @@ Every screen shares one centred page container (1200px of content on desktop) an
 
 On a phone the page scrolls as a whole. The header, search and song actions scroll away with the content, and no list scrolls on its own. Only the bottom bar, and the game bar while a game is running, stay fixed. Dialogs and sheets can scroll their own content.
 
+## App redesign mockups, batches 2 to 6 and party mode
+
+These dark theme mockups are proposals that await owner approval. No app code follows from them before that. All files are in `docs/design/source` and end in `Dark.dc.html`. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). Guest join and party mode also need a backend that does not exist.
+
+In the tables, a frame name is followed by its sizes. D is desktop (1440x900), P is phone (390x844), F is the whole phone page where it is taller than the screen, T is tablet (768x1024) and TV is 1920x1080. A file name is the frame name, then `Desktop`, `Mobile`, `FullMobile` or `Tablet`, then `Dark`. TV frames have no size word. Landing, about and credits are full page captures that scroll.
+
+App pages use the labelled rail of batch 1 on desktop and the bottom bar on phone. Lobby and game frames use the icon rail of the approved game screens. Sign in, invite, public and error pages have their own header.
+
+### Batch 2: edit playlist, add song, song page and import
+
+| Route | Frames |
+| --- | --- |
+| `/playlists/[playlistId]/edit` | `RebuildEditPlaylist` D P F T, `RebuildEditPlaylistBusy` D P F, `RebuildEditPlaylistDelete` D P, `RebuildEditPlaylistDeleteError` D P, `RebuildEditPlaylistErrors` D P F, `RebuildEditPlaylistLoading` D P, `RebuildEditPlaylistMembers` D P, `RebuildEditPlaylistNoName` D P F |
+| `/playlists/[playlistId]/import` | `RebuildImportChooseSource` D P T |
+| `/playlists/[playlistId]/import/from-playlist` | `RebuildImportSelect` D P F, `RebuildImportSelectEmpty` D P, `RebuildImportSelectError` D P, `RebuildImportSelectLoading` D P, `RebuildImportSelectNoMatch` D P, `RebuildImportSelectPicked` D P F |
+| `/playlists/[playlistId]/import/from-playlist/[sourceId]` | `RebuildImportConfirm` D P F, `RebuildImportConfirmAdding` D P F, `RebuildImportConfirmEmpty` D P, `RebuildImportConfirmError` D P, `RebuildImportConfirmFailed` D P F, `RebuildImportConfirmLoading` D P |
+| `/playlists/[playlistId]/import/youtube` | `RebuildImportDailyLimit` D P F, `RebuildImportDone` D P F, `RebuildImportFound` D P F, `RebuildImportLink` D P, `RebuildImportLinkError` D P, `RebuildImportProgress` D P F, `RebuildImportProgressStale` D P F, `RebuildImportProgressStarting` D P, `RebuildImportReading` D P, `RebuildImportStarting` D P F, `RebuildImportTooLarge` D P F |
+| `/playlists/[playlistId]/songs/[songId]` | `RebuildSong` D P T, `RebuildSongConfirmed` D P, `RebuildSongConfirming` D P, `RebuildSongEdit` D P F, `RebuildSongEditBusy` D P F, `RebuildSongEditConflict` D P F, `RebuildSongEditInvalid` D P F, `RebuildSongEditManual` D P F, `RebuildSongLoading` D P, `RebuildSongNeedsReview` D P, `RebuildSongRemove` D P, `RebuildSongReport` D P, `RebuildSongReportError` D P, `RebuildSongReportFailed` D P |
+| `/playlists/[playlistId]/songs/add` | `RebuildAddSongAdding` D P F, `RebuildAddSongEmpty` D P, `RebuildAddSongLink` D P T, `RebuildAddSongLinkFailed` D P, `RebuildAddSongLinkFetching` D P, `RebuildAddSongLinkInvalid` D P, `RebuildAddSongLinkRejected` D P, `RebuildAddSongManual` D P F, `RebuildAddSongNoResults` D P, `RebuildAddSongResults` D P F, `RebuildAddSongReviewBusy` D P F, `RebuildAddSongReviewEditable` D P F T, `RebuildAddSongReviewFailed` D P F, `RebuildAddSongReviewLocked` D P F, `RebuildAddSongReviewNameError` D P F, `RebuildAddSongReviewUnlocked` D P F, `RebuildAddSongReviewYearError` D P F, `RebuildAddSongSearch` D P F T, `RebuildAddSongSearching` D P |
+
+### Batch 3: history and game views
+
+| Route | Frames |
+| --- | --- |
+| `/groups/[groupId]` | `RebuildGameAudioCheck` P T, `RebuildGameAudioCheckFixed` D, `RebuildGameAudioCheckHost` D, `RebuildGameAudioCheckListening` D, `RebuildGameAudioCheckNoSound` D, `RebuildGameAudioCheckNobody` D, `RebuildGameAudioCheckReady` D, `RebuildGameAudioCheckShare` D, `RebuildGameAudioCheckSwitchDj` D, `RebuildPanelChat` D P, `RebuildPanelCustom` D P, `RebuildPanelLeave` D, `RebuildPanelMakeAdmin` D, `RebuildPanelMemberMenu` D P, `RebuildPanelMinimumPlayers` D, `RebuildPanelRemove` D, `RebuildPanelSettings` D P, `RebuildPanelSettingsGuest` D, `RebuildPanelTier` D P, `RebuildPanelTwoPlayers` D P, `RebuildPanelUnavailable` D |
+| `/history` | `RebuildHistory` D P T, `RebuildHistoryEmpty` D P |
+| `/history/[summaryId]` | `RebuildHistoryDetail` D P T, `RebuildHistoryUnavailable` D |
+| `/sessions/[sessionId]` | `RebuildGameBetting` P T, `RebuildGameChat` D T, `RebuildGameDj` D T, `RebuildGameEnded` D, `RebuildGameForbidden` D, `RebuildGameLeaveConfirm` D P, `RebuildGameLoadError` D P, `RebuildGameLoading` D, `RebuildGamePauseShare` D, `RebuildGamePauseWaiting` D, `RebuildGameReconnecting` D, `RebuildGameReveal` P T, `RebuildGameRoundIntro` D P T, `RebuildGameTokenEarned` D, `RebuildGameTurnNotice` D |
+| `/sessions/[sessionId]/results` | `RebuildGameResultsTie` D P |
+
+### Batch 4: sign in, invite, public and error pages
+
+| Route | Frames |
+| --- | --- |
+| `/about` | `RebuildPublicAbout` D P |
+| `/credits` | `RebuildPublicCredits` D P |
+| `/forgot-password` | `RebuildAuthForgot` D P, `RebuildAuthForgotError` D P, `RebuildAuthForgotSending` D P, `RebuildAuthForgotSent` D P |
+| `/groups/join/[inviteCode]` | `RebuildInviteGroup` D P, `RebuildInviteGroupFull` D P, `RebuildInviteGroupInvalid` D P, `RebuildInviteGroupLoggedOut` D P, `RebuildInviteGroupNameError` D P, `RebuildInviteGroupOtherLobby` D P, `RebuildInviteGroupPicture` D P, `RebuildInviteGroupRemoved` D P, `RebuildInviteGroupStarted` D P |
+| /login (second step) | `RebuildAuthTwoStep` D P, `RebuildAuthTwoStepBackup` D P, `RebuildAuthTwoStepError` D P |
+| `/login` | `RebuildAuthLogin` D P, `RebuildAuthLoginBusy` D P, `RebuildAuthLoginError` D P, `RebuildAuthLoginGoogleError` D P, `RebuildAuthLoginGoogleExists` D P, `RebuildAuthLoginLocked` D P, `RebuildAuthLoginResent` D P, `RebuildAuthLoginUnverified` D P |
+| `/oauth2/redirect` | `RebuildAuthRedirect` D P |
+| `/playlists/join/[inviteCode]` | `RebuildInvitePlaylist` D P, `RebuildInvitePlaylistError` D P, `RebuildInvitePlaylistInvalid` D P, `RebuildInvitePlaylistJoining` D P, `RebuildInvitePlaylistLoggedOut` D P, `RebuildInvitePlaylistPicture` D P |
+| /register (after submit) | `RebuildAuthRegisterDone` D P |
+| `/register` | `RebuildAuthRegister` D P, `RebuildAuthRegisterError` D P, `RebuildAuthRegisterFailed` D P, `RebuildAuthRegisterPaused` D P |
+| `/reset-password` | `RebuildAuthReset` D P, `RebuildAuthResetDone` D P, `RebuildAuthResetExpired` D P, `RebuildAuthResetMismatch` D P |
+| `/verify-email` | `RebuildAuthVerified` D P, `RebuildAuthVerifyExpired` D P, `RebuildAuthVerifying` D P |
+| `error.tsx` | `RebuildPublicError` D P |
+| `global-error.tsx` | `RebuildPublicAppError` D P |
+| `not-found.tsx` | `RebuildPublicNotFound` D P |
+
+### Batch 5: landing page and guest join
+
+| Route | Frames |
+| --- | --- |
+| `/` | `RebuildLanding` D P |
+| new route, proposed `/join` | `RebuildGuestJoinCode` D P, `RebuildGuestJoinFull` D P, `RebuildGuestJoinIdentity` D P, `RebuildGuestJoinNameError` D P, `RebuildGuestJoinStarted` D P, `RebuildGuestJoinWaiting` D P, `RebuildGuestJoinWrongCode` D P |
+
+### Batch 6: admin
+
+| Route | Frames |
+| --- | --- |
+| `/admin` | `RebuildAdminDashboard` D P, `RebuildAdminDashboardAlerts` D P, `RebuildAdminDashboardBottom` P, `RebuildAdminDashboardEmpty` D P, `RebuildAdminDashboardScrolled` P |
+| `/admin/audit` | `RebuildAdminAudit` D P, `RebuildAdminAuditBottom` P, `RebuildAdminAuditEmpty` D P |
+| `/admin/backfill-queue` | `RebuildAdminQueue` D P, `RebuildAdminQueueBottom` P, `RebuildAdminQueueEmpty` D P, `RebuildAdminQueueScrolled` P, `RebuildAdminQueueSongs` D P, `RebuildAdminQueueSongsEmpty` D P, `RebuildAdminQueueSongsScrolled` P |
+| `/admin/backfill-queue/[stage]` | `RebuildAdminQueueStage` D P, `RebuildAdminQueueStageEmpty` D P, `RebuildAdminQueueStageScrolled` P |
+| `/admin/reports` | `RebuildAdminReports` D P, `RebuildAdminReportsEmpty` D P, `RebuildAdminReportsScrolled` P |
+| /admin/songs, /admin/backfill-queue | `RebuildAdminConfirms` D |
+| `/admin/songs` | `RebuildAdminSongDeleteDialog` P, `RebuildAdminSongDetail` D P, `RebuildAdminSongDetailBottom` P, `RebuildAdminSongDialogs` D, `RebuildAdminSongMergeDialog` P, `RebuildAdminSongYearDialog` P, `RebuildAdminSongs` D P, `RebuildAdminSongsBottom` P, `RebuildAdminSongsEmpty` D P, `RebuildAdminSongsProposals` D P |
+| `/admin/songs/recheck` | `RebuildAdminRecheck` D P, `RebuildAdminRecheckConfirm` D P, `RebuildAdminRecheckEmpty` D P, `RebuildAdminRecheckFailed` D, `RebuildAdminRecheckNoSelection` D, `RebuildAdminRecheckResult` D P |
+| all admin routes | `RebuildAdminStates` D P, `RebuildAdminStatesBottom` P, `RebuildAdminStatesScrolled` P |
+| any /admin route | `RebuildAdminOnly` D P, `RebuildAdminTwoFactor` D P |
+
+### Party mode (story 59)
+
+| Route | Frames |
+| --- | --- |
+| `/groups/[groupId]` | `RebuildPartyHostPair` D P, `RebuildPartySettings` D |
+| DJ device | `RebuildPartyDjPlay` P, `RebuildPartyDjWait` P |
+| TV presenter | `RebuildPartyTvBetting` TV, `RebuildPartyTvCode` TV, `RebuildPartyTvLobby` TV, `RebuildPartyTvReveal` TV, `RebuildPartyTvTurn` TV |
+| device pairing | `RebuildPartyDeviceCode` P |
+| phone controller | `RebuildPartyPlayerBet` P, `RebuildPartyPlayerReveal` P, `RebuildPartyPlayerTurn` P, `RebuildPartyPlayerTurnDjOffline` P, `RebuildPartyPlayerWaiting` P |
+
+### Design choices
+
+- Edit playlist has no members column. The picture stack in the header opens the same member list as the playlist page, with permissions, Kick and Ban. This guide and `FRONTEND_CONTENT.md` still place the member list on this route.
+- The invite link is the invite code chip of the playlist page.
+- Country and color are always visible on review and edit song. There is no "Advanced details" fold.
+- Editable fields have a yellow border. Red marks only a wrong field.
+- Import source picking uses playlist cards with a selected state. Own and public playlists stay in one grid.
+- The empty source state has an Explore button, and the empty confirm state has "Pick another playlist". Neither button exists in the code.
+- History shows games and players as cards in place of the tables. The history list is paged at 20 games, and the card grid scrolls.
+- Audio check players are square cards. Lobby panels open as dialogs on desktop and bottom sheets on phones. The difficulty choice is four square cards.
+- Settings in the lobby use a two-way switch for DJ mode and a stepper for cards to win.
+- Phone betting and reveal have no scroll arrows. The timeline scrolls by swipe.
+- The sign in, invite and error pages have no centred card.
+- "Start a session" signs a visitor in first when needed, then opens a new group lobby.
+- The footer keeps the current links. The phone footer hides the same links the app hides today.
+- The admin rail has one Admin item. The five sections are tabs at the top of each admin page, in the order and with the icons of `lib/admin-navigation.ts`. Phone tabs are Dashboard, Queue, Songs, Reports and Audit, and they scroll with the page. On phone, Admin opens from the Account sheet, so Account is active in the bottom bar. Recheck belongs to Songs, and a queue stage belongs to Queue.
+- Admin page subtitles are removed on the dashboard, song catalog, backfill queue, recheck and queue stage pages. Song detail is a 920px drawer in two columns on desktop and a full page on phone. Stored values are open. Tables become stacked rows on phone. The recheck action bar is docked.
+
+### Not drawn
+
+- Light theme, hover and focus states.
+- Tablet versions of the batch 4, 5 and 6 pages, and of most lobby panels, dialogs and error states.
+- The moving waveform on public pages.
+- Privacy, terms, copyright and contact pages.
+- Lobby and game screens for a guest after the host starts.
+- Generated set review. The build has no such screen, and `GAME_DESIGN.md` keeps the song pool hidden.
+- Away widget and away turn banner. The batch 1 `RebuildShellGameBar` frames cover them.
+- Party mode game over, on the TV and the phone.
+- A tag on the song page for a verified song, and a message for a failed song removal. The code has neither.
+
+### Open questions
+
+- Guest play does not exist. It needs a guest session, a route, rate limits for the 4-letter code and a privacy policy check by the owner.
+- Can a guest enter from a group invite link? "Play as guest" assumes yes.
+- The invite preview returns only a member count. The full, started and removed states show before the join attempt in the mockups, and the app learns of them only after it.
+- Member avatar URLs accept Google profile images only. Ready-made pictures and uploads on an invite need backend support.
+- Two-step sign-in has six digit boxes and a separate backup code view. The page has one field for both.
+- `FRONTEND_CONTENT.md` says `MANUAL_ENTRY` songs offer confirmation and reports. The code sends them to the edit form, which has neither, and no Remove. The mockups follow the code.
+- A queue add that fails in part shows a toast on the playlist page. A started import with a finished job that cannot be read by id has no error state.
+- Should the admin rail keep five admin icons in place of one Admin item with tabs?
+- Should the Reports tab show the open report count? The layout does not fetch it.
+- Should the report detail panel list every open report in its free space? The page shows only the latest one.
+- Should the song drawer keep stored values collapsed?
+- Party mode: the DJ device shows a hidden card, while the online DJ view shows artist, title and year. The TV shows nothing about correctness before the reveal.
+- Party mode: room mode has no voice or chat rule for the TV and DJ device. The pairing code length (drawn as 4) and the TV remote input method are not decided.
+- Party mode: the play mode switch is for allowlisted accounts only. Other accounts see party mode with no switch.
+
 ## Per-page workflow
 
 For each page in the mapping tables below:

@@ -292,7 +292,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
 
 ### Redesign batch 2: edit playlist, add song, song page and import
 
-- [ ] Draw the mockups for redesign batch 2: edit playlist, add song, song page and the import flow
+- [x] Draw the mockups for redesign batch 2: edit playlist, add song, song page and the import flow
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.
@@ -305,7 +305,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
 
 ### Redesign batch 3: history and game views without a mockup
 
-- [ ] Draw the mockups for redesign batch 3: history, history detail, DJ view, round intro, audio check and pause
+- [x] Draw the mockups for redesign batch 3: history, history detail, DJ view, round intro, audio check and pause
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.
@@ -322,7 +322,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
 
 ### Redesign batch 4: login, register, invite, public and error pages
 
-- [ ] Draw the mockups for redesign batch 4: login, register, password and email pages, invite pages, about, credits, 404 and error
+- [x] Draw the mockups for redesign batch 4: login, register, password and email pages, invite pages, about, credits, 404 and error
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.
@@ -335,7 +335,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
 
 ### Redesign batch 5: landing page
 
-- [ ] Draw the mockups for redesign batch 5: the landing page, with its current look kept and improved
+- [x] Draw the mockups for redesign batch 5: the landing page, with its current look kept and improved
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 4 approval.
@@ -346,9 +346,14 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Depends on: the batch 5 approval.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 
+- [ ] Owner: define guest play by join code before any build (needs definition)
+  - Where: core guest sessions and join code limits, a `/join` route, the landing page and group invite pages, and `docs/legal/privacy-policy.md`. The proposed screens are the `RebuildGuestJoin` mockups.
+  - Depends on: the batch 5 approval.
+  - Tests: unit tests for guest sessions, integration tests for the join endpoints and their rate limits, Vitest for the screens and the screenshot check.
+
 ### Redesign batch 6: admin
 
-- [ ] Draw the mockups for redesign batch 6: the admin pages
+- [x] Draw the mockups for redesign batch 6: the admin pages
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.

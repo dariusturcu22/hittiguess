@@ -182,3 +182,169 @@ New in the create dialog: New playlist, Name, Color, Cancel, Create.
 A Google account cannot change its email. The field is read only.
 
 New with profile pictures: Change picture, Your picture, Upload a photo, Save, Crop your photo, Drag to move, Rotate left, Rotate right, Use photo. The ready-made pictures are named Cat, Frog, Robot, Ghost, Bear, Fox, Owl, Octopus, Bunny, Cassette, Record and Alien.
+
+## Batch 2: edit playlist and add songs
+
+| Old | New |
+| --- | --- |
+| (new) | Change cover |
+| (new) | Couldn't save that cover. Try another image. |
+| (new) | Anyone can find and save it |
+| (new) | Midnight Radio and its 32 songs are removed. This can't be undone. |
+| Only you, as the playlist's admin, can see this screen. | Removed |
+| Invite link note | Removed |
+| Back to playlist | The playlist name |
+| (new) | Search by title or artist |
+| (new) | Suggested |
+| (new) | More songs |
+| (new) | To add (2) |
+| (new) | Add 2 songs |
+| (new) | Add songs (disabled while nothing is picked) |
+| (new) | No matches |
+| (new) | No suggestions yet |
+| (new) | New verified songs show up here. |
+| Line under the page title | Removed |
+| Line under the locked fields | Removed |
+| (new) | Step 1 of 2, Step 2 of 2 |
+| (new) | That isn't a YouTube link or video ID. |
+| (new) | Couldn't get the details for that link. Try again. |
+| (new) | Confirmed |
+| (new) | Fill in or fix what is missing. |
+| (new) | Nothing found for this video. Fill in the details. |
+| (new) | Something wrong? Edit details |
+| (new) | Save and add to playlist |
+| (new) | Enter the year |
+
+## Batch 2: song page and edit song
+
+| Old | New |
+| --- | --- |
+| (new) | Remove, Removing... |
+| (new) | The sources don't fully agree. Confirm it if it looks right, or report it. |
+| (new) | Details confirmed. Thanks. |
+| (new) | Correct year (optional) |
+| (new) | Source (optional) |
+| (new) | Link |
+| (new) | Year |
+| (new) | Say a bit more, at least 10 characters. |
+| (new) | Couldn't send the report. Try again. |
+| (new) | Send report, Sending... |
+| (new) | Remove song? |
+| (new) | Chasing Cars is removed from this playlist. |
+| (new) | Not verified yet. Check the details, then save. |
+| (new) | No source had this song. Check the details, then save. |
+| (new) | This song is also in playlists you can't edit. Report it instead. |
+
+## Batch 2: import
+
+| Old | New |
+| --- | --- |
+| (new) | Import songs |
+| (new) | Paste a playlist link |
+| (new) | Use a link |
+| (new) | From a playlist |
+| (new) | Copy songs you can already open |
+| (new) | Pick a playlist |
+| (new) | 24 songs found |
+| (new) | Import finished |
+| (new) | The import keeps running if you leave. |
+| (new) | Search playlists |
+| (new) | More public playlists |
+| (new) | No playlists match |
+| (new) | No playlists to copy from yet |
+| (new) | Explore |
+| (new) | Couldn't load that playlist |
+| (new) | No songs to copy |
+| (new) | Pick another playlist |
+| (new) | Add 48 songs, Add songs |
+| No fetching needed | Removed |
+| Source page subtitle | Removed |
+
+## Batch 3: history, game views and lobby panels
+
+| Old | New |
+| --- | --- |
+| YOU tag on the audio check | (you) |
+| (new) | cards (under the big number) |
+| Full date | 12 Dec |
+| (new) | No games yet |
+| (new) | Play (empty history button) |
+| History list subtitle | Removed |
+| "successes / attempts" sentence | Removed |
+| (new) | Fewer cards, More cards (accessible names of the stepper) |
+| (new) | Cards to win (row in the guest view) |
+| (new) | Choose your playlist (difficulty panel title) |
+
+## Batch 4: sign in
+
+| Old | New |
+| --- | --- |
+| Account created. Check your email to verify, then log in. | Check your email / Open the link we sent to sam@example.com, then log in. |
+| No worries. Enter the email on your account... | Removed |
+| Set a new password | New password |
+| (new) | New link |
+| Log in to keep your streak alive. | Removed |
+| Create an account and start guessing. | Removed |
+| Resend verification email | Resend |
+| Two-factor authentication | Two-step sign-in |
+| Verify and log in | Log in |
+| Authentication or backup code | Use a backup code, Backup code, Use your app code |
+| (new) | Place it. Guess it. / Guess it. Bet it. / Almost in. |
+| Finishing up with your account provider... | Removed |
+| Confirming your email address. | Removed |
+
+## Batch 4: invite and error pages
+
+| Old | New |
+| --- | --- |
+| Join this group to play together, Group Lobby | 4 of 8 players |
+| Defaults to your account name and picture... | Removed |
+| Avatar URL (optional) | Ready-made pictures, Upload a photo |
+| Leave your current group and join this one | Leave it and join this one |
+| Playing online needs a desktop browser. Use Chrome or Edge... | Playing online needs a computer. |
+| (new) | Play as guest |
+| The playlist may have been deleted or the link revoked... | Ask the owner for a new link. |
+| The group may have ended or the link revoked... | Ask the host for a new link. |
+| Something went wrong loading this page. Try again, or go back home. | This page didn't load. |
+| Application Error, Something went wrong | The app stopped |
+| An error report was sent automatically. | An error report was sent. |
+| Sign In | Log in |
+
+About and credits keep their current text. On a phone the last credits heading reads "Libraries and open source".
+
+## Batch 5: landing page and guest join
+
+| Old | New |
+| --- | --- |
+| or sign in (under the hero button) | Log in (header button) |
+| Sign in (footer) | Log in |
+| ...import one, either way it just works. | ...import one. |
+| (new) | Join with a code, Join game |
+| (new) | No way that is 1984, Bet it then, Road trip, 90s night, Wedding (decoration) |
+| (new) | Enter the code, No game with that code, That game is full, 8 of 8, That game already started, Try another code |
+| (new) | Who are you?, Your name, Enter a name, Pick a picture, Game KQXJ, You're in!, Change, Waiting for Darius to start, Leave |
+
+## Batch 6: admin
+
+| Old | New |
+| --- | --- |
+| Backfill queue, Song catalog, Audit log (phone tabs) | Queue, Songs, Audit |
+| (new) | Report queue, Audit log (phone titles) |
+| Phone tile descriptions | source-confirmed year, unverified or manual, permanent failures |
+| (new) | 1 to 25 of 12,852 songs (phone footers use this short form) |
+| (new) | proposed 1985 (phone catalog rows) |
+| (new) | Select all songs on this page (visible text on phone) |
+| (new) | 214 waiting, 1 in progress, 1,032 done today, 2 failed, Avg response 0.4s, Time to drain 4 min (phone queue rows) |
+| (new) | 42 of 12,851 (phone recheck select all) |
+| Page subtitles on dashboard, song catalog, backfill queue, recheck and queue stage | Removed |
+
+## Party mode (story 59)
+
+| Old | New |
+| --- | --- |
+| (new) | TV |
+| (new) | DJ |
+| (new) | TV and DJ |
+| (new) | Connect |
+| (new) | Play mode, Party, Online |
+| (new) | Move left, Move right (accessible names) |
