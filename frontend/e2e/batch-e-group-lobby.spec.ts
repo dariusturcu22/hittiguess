@@ -44,6 +44,7 @@ const VIEWPORT_EDGE_TOLERANCE_PIXELS = 0.5;
 const LOBBY_FOOTER_ACTIONS = ["Start game", "Leave lobby"];
 const PLAYER_ID = 10;
 const DJ_ID = 20;
+const ROUND_ID = 4000;
 
 interface TestAccount {
   email: string;
@@ -179,7 +180,7 @@ async function leaveGroup(page: Page, groupId: number): Promise<void> {
 
 test.describe.configure({ mode: "serial" });
 
-test("group lobby joins members, persists settings, relays chat, and starts a session", async ({ browser }) => {
+test("group lobby joins members, persists settings, relays chat, and starts the audio check", async ({ browser }) => {
   const [adminPage, memberPage] = await Promise.all([
     login(browser, ADMIN_ACCOUNT),
     login(browser, MEMBER_ACCOUNT),
@@ -218,7 +219,8 @@ test("group lobby joins members, persists settings, relays chat, and starts a se
     await configurePlayablePlaylist(adminPage, group.id);
     await adminPage.reload();
     await adminPage.getByRole("button", { name: "Start game" }).click();
-    await expect(adminPage).toHaveURL(/\/sessions\/\d+/);
+    // Every player checks the song audio before the session opens.
+    await expect(adminPage.getByRole("heading", { name: "Audio check" })).toBeVisible();
   } finally {
     if (groupId !== undefined) {
       await Promise.allSettled([
@@ -382,14 +384,14 @@ test("gameplay shell renders placement, betting, and DJ link-out states", async 
     await page.route(`**${GAMEPLAY_SESSION_API_PATH}`, (route) => route.fulfill({ json: {
       ...baseSession,
       players: [player, dj],
-      currentRound: { roundNumber: 4, activePlayerId: PLAYER_ID, djPlayerId: DJ_ID, status: "AWAITING_PLACEMENT", placementEndsAt: roundPlacementEndsAt },
+      currentRound: { id: ROUND_ID, roundNumber: 4, activePlayerId: PLAYER_ID, djPlayerId: DJ_ID, status: "AWAITING_PLACEMENT", placementEndsAt: roundPlacementEndsAt },
     } }));
     await page.route(`**${LINK_OUT_API_PATH}`, (route) => route.fulfill({
-      json: { watchUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
+      json: { roundId: ROUND_ID, watchUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
     }));
     await page.goto(`/sessions/${GAMEPLAY_SESSION_ID}`);
-    await expect(page.getByRole("button", { name: "Share your audio first" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open on YouTube to play" })).toHaveCount(0);
+    // The share happens in the audio check before the session, so the DJ gets the link at once.
+    await expect(page.getByRole("link", { name: "Open on YouTube to play" })).toBeVisible();
   } finally {
     await page.context().close();
   }
