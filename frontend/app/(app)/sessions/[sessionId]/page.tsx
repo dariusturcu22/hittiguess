@@ -83,7 +83,6 @@ const DROP_ZONE_VERTICAL_REACH_RATIO = 0.83;
 // The dragged card floats above the pointer so the gap opening under it stays visible.
 const DRAGGED_CARD_LIFT_RATIO = 0.7;
 const INITIAL_SCREEN_WIDTH_PIXELS = 1280;
-const INITIAL_SCREEN_HEIGHT_PIXELS = 800;
 const DEFAULT_PREVIEW_HORIZONTAL_FRACTION = 0.5;
 const DEFAULT_IDLE_PREVIEW_VERTICAL_FRACTION = -0.4;
 const DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION = 0;
@@ -230,7 +229,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const { sessionId: sessionIdParam } = use(params);
   const sessionId = Number(sessionIdParam);
   const [screenElement, setScreenElement] = useState<HTMLElement | null>(null);
-  const [cardSizePixels, setCardSizePixels] = useState(() => computeGameplayCardSize(INITIAL_SCREEN_WIDTH_PIXELS, INITIAL_SCREEN_HEIGHT_PIXELS));
+  const [cardSizePixels, setCardSizePixels] = useState(() => computeGameplayCardSize(INITIAL_SCREEN_WIDTH_PIXELS));
   const router = useRouter();
   const sessionQuery = useGetSession(sessionId, { query: { retry: false, select: recordSessionClockOffset } });
   const currentUserQuery = useGetCurrentUser();
@@ -298,7 +297,7 @@ export default function GameSessionPage({ params }: PageProps) {
   useEffect(() => {
     if (!screenElement) return;
     function measureScreen() {
-      if (screenElement) setCardSizePixels(computeGameplayCardSize(screenElement.clientWidth, screenElement.clientHeight));
+      if (screenElement) setCardSizePixels(computeGameplayCardSize(screenElement.clientWidth));
     }
     measureScreen();
     const resizeObserver = new ResizeObserver(measureScreen);
@@ -1021,9 +1020,8 @@ export default function GameSessionPage({ params }: PageProps) {
       <section className="absolute inset-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] overflow-y-auto overflow-x-hidden px-1" aria-label="Game stage">
         <div className="relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1 [@media(max-height:780px)]:gap-1.5">
           {aboveTimeline}
-          {currentRound ? <p className="text-[12px] font-bold uppercase tracking-[3px] text-muted-foreground">Timeline</p> : null}
         </div>
-        <div className="relative w-full max-w-[1500px] justify-self-center">
+        <div className="relative w-full justify-self-center">
           {currentRound ? <GameplayTimeline cards={cards} slots={slots} slotKeys={slotKeys} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
           {spectatorCardPreview ? <div
             data-spectator-card-preview=""

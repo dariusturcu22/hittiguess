@@ -204,7 +204,7 @@ Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Pla
 
 ### Batch 2: gameplay screen
 
-- [ ] Rebuild the timeline as the largest element: one row, oldest to newest, centered in both directions, with no heading. Cards are 260px on a 1440x900 desktop and up to 340px on larger screens, 168px on tablets, with 12px and 10px gaps. A fade to the page color always covers both sides (110px desktop, 72px tablet). A row that does not fit scrolls with round arrows on the fades, level with the middle of the row. It starts in its middle, and a swipe, the wheel or a card dragged near an edge scrolls it
+- [x] Rebuild the timeline as the largest element: one row, oldest to newest, centered in both directions, with no heading. Cards are 260px on a 1440x900 desktop and up to 340px on larger screens, 168px on tablets, with 12px and 10px gaps. A fade to the page color always covers both sides (110px desktop, 72px tablet). A row that does not fit scrolls with round arrows on the fades, level with the middle of the row. It starts in its middle, and a swipe, the wheel or a card dragged near an edge scrolls it
   - Where: `frontend/components/gameplay/gameplay-timeline.tsx`, `frontend/lib/gameplay-layout.ts`, `gameplay-drag.ts`.
   - Depends on: the shared game card task.
   - Tests: Vitest for card sizes by width, the start position, the arrows and edge scrolling, and the screenshot check at 768 and 1440 with 4 and 11 cards.

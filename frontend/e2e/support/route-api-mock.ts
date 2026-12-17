@@ -69,7 +69,13 @@ const TIMELINE = [
   { songId: UNVERIFIED_SONG_ID, artist: "Another artist", title: "Second track", releaseYear: 2003, color: "a6e3a1", position: 1 },
 ];
 
-function gameSession() {
+function gameSession(timelineCardCount?: number) {
+  const timeline = timelineCardCount === undefined
+    ? TIMELINE
+    : Array.from({ length: timelineCardCount }, (_, index) => {
+        const template = TIMELINE[index % TIMELINE.length];
+        return { ...template, songId: template.songId + index * TIMELINE.length, position: index };
+      });
   return {
     id: SESSION_ID,
     groupId: GROUP_ID,
@@ -87,8 +93,8 @@ function gameSession() {
       placementEndsAt: new Date(Date.now() + COUNTDOWN_MILLISECONDS).toISOString(),
     },
     players: [
-      { id: PLAYER_ID, userId: USER_ID, displayName: PLAYER_NAME, status: "ACTIVE", turnOrder: 0, timeline: TIMELINE, tokenCount: 2 },
-      { id: OTHER_PLAYER_ID, userId: OTHER_USER_ID, displayName: OTHER_PLAYER_NAME, status: "ACTIVE", turnOrder: 1, timeline: TIMELINE, tokenCount: 2 },
+      { id: PLAYER_ID, userId: USER_ID, displayName: PLAYER_NAME, status: "ACTIVE", turnOrder: 0, timeline, tokenCount: 2 },
+      { id: OTHER_PLAYER_ID, userId: OTHER_USER_ID, displayName: OTHER_PLAYER_NAME, status: "ACTIVE", turnOrder: 1, timeline, tokenCount: 2 },
     ],
   };
 }
@@ -161,7 +167,7 @@ const REVIEW_QUEUE = [
   },
 ];
 
-function apiResponses(sessionState: SessionState): Record<string, unknown> {
+function apiResponses(sessionState: SessionState, timelineCardCount?: number): Record<string, unknown> {
   const group = { id: GROUP_ID, joinCode: "ABCD", inviteCode: "group-invite", status: sessionState === "inGame" ? "LOCKED" : "OPEN", djMode: "ROTATING", winConditionCardCount: 8, difficultyTier: "MEDIUM", members: MEMBERS, playlists: PLAYLISTS };
   const songPage = { items: SONGS, page: 0, size: 50, totalElements: SONGS.length, hasMore: false };
 
@@ -190,7 +196,7 @@ function apiResponses(sessionState: SessionState): Record<string, unknown> {
     [`/api/playlists/${PLAYLIST_ID}/cover`]: undefined,
     [`/api/playlists/${PLAYLIST_ID}/import-jobs/active`]: undefined,
     "/api/songs/recommended": { songs: SONGS, page: 0, size: 20, hasMore: false },
-    [`/api/sessions/${SESSION_ID}`]: gameSession(),
+    [`/api/sessions/${SESSION_ID}`]: gameSession(timelineCardCount),
     [`/api/sessions/${SESSION_ID}/guess-state`]: { roundId: 30, artistCount: 1, correctArtistCount: 0, artistGuessingClosed: false, titleGuessed: false, titleCorrect: false, tokenEarned: false },
     [`/api/sessions/groups/${GROUP_ID}/active`]: sessionState === "inGame" ? { id: SESSION_ID } : undefined,
     [`/api/sessions/groups/${GROUP_ID}/results`]: RESULTS,
@@ -222,9 +228,9 @@ async function fulfillApi(route: Route, frontendOrigin: string, status: number, 
  * Answers every request that leaves the frontend origin, so no backend or external host is reached.
  * Returns the list of API paths that had no fixture.
  */
-export async function mockApi(page: Page, sessionState: SessionState, frontendOrigin: string, apiOrigin: string) {
+export async function mockApi(page: Page, sessionState: SessionState, frontendOrigin: string, apiOrigin: string, options: { timelineCardCount?: number } = {}) {
   const unmockedPaths: string[] = [];
-  const responses = apiResponses(sessionState);
+  const responses = apiResponses(sessionState, options.timelineCardCount);
 
   await page.routeWebSocket("**/ws", (socket) => {
     socket.onMessage((message) => {

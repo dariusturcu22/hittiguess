@@ -2122,3 +2122,8 @@ Decision: the owner approved the game screen mockups on 2026-12-17. Story 58 bui
 
 Why: the owner wants the game screens to feel like a game and keeps the other screens.
 
+## 2026-12-17 | Timeline card sizes follow the screen width
+
+Decision: gameplay cards are 132px on phones, 168px on tablets, 260px on desktops from 1280px wide, and 340px from 1600px wide. The timeline gap is 8, 10 and 12px, and the edge fades are 48, 72 and 110px. A timeline row starts in its middle, scrolls with a swipe, the wheel, a card dragged near an edge or its round arrows, and the arrows appear only when the row does not fit.
+
+Why: the timeline must be the largest element on every game screen, and one fixed card size cannot serve both a tablet and a wide desktop.

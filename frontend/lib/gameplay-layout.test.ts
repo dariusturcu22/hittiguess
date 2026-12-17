@@ -1,32 +1,73 @@
 import { describe, expect, it } from "vitest";
 
-import { computeGameplayCardSize, fitFontSize } from "./gameplay-layout";
+import {
+  computeGameplayCardSize,
+  computeTimelineFade,
+  computeTimelineGap,
+  DESKTOP_CARD_SIZE_PIXELS,
+  DESKTOP_TIMELINE_FADE_PIXELS,
+  DESKTOP_TIMELINE_GAP_PIXELS,
+  fitFontSize,
+  LARGE_CARD_SIZE_PIXELS,
+  PHONE_CARD_SIZE_PIXELS,
+  TABLET_CARD_SIZE_PIXELS,
+  TABLET_TIMELINE_FADE_PIXELS,
+  TABLET_TIMELINE_GAP_PIXELS,
+  timelineStartScrollLeft,
+} from "./gameplay-layout";
 
-const PHONE_WIDTH_PIXELS = 375;
-const PHONE_HEIGHT_PIXELS = 812;
+const PHONE_WIDTH_PIXELS = 390;
+const TABLET_WIDTH_PIXELS = 768;
 const DESKTOP_WIDTH_PIXELS = 1440;
-const DESKTOP_HEIGHT_PIXELS = 900;
 const WIDE_WIDTH_PIXELS = 1920;
-const WIDE_HEIGHT_PIXELS = 1080;
-const MINIMUM_CARD_SIZE_PIXELS = 132;
-const MAXIMUM_CARD_SIZE_PIXELS = 220;
-const PREVIOUS_FIXED_CARD_SIZE_PIXELS = 168;
 const MAXIMUM_FONT_PIXELS = 16;
 const MINIMUM_FONT_PIXELS = 6;
 const LARGEST_FITTING_FONT_PIXELS = 11;
 const PRECISION_PIXELS = 0.25;
+const TRACK_CLIENT_WIDTH_PIXELS = 800;
+const TRACK_SCROLL_WIDTH_PIXELS = 2000;
 
 describe("computeGameplayCardSize", () => {
-  it("keeps cards at the minimum on a phone", () => {
-    expect(computeGameplayCardSize(PHONE_WIDTH_PIXELS, PHONE_HEIGHT_PIXELS)).toBe(MINIMUM_CARD_SIZE_PIXELS);
+  it("keeps small cards on a phone", () => {
+    expect(computeGameplayCardSize(PHONE_WIDTH_PIXELS)).toBe(PHONE_CARD_SIZE_PIXELS);
   });
 
-  it("makes cards larger than the old fixed size on a desktop window", () => {
-    expect(computeGameplayCardSize(DESKTOP_WIDTH_PIXELS, DESKTOP_HEIGHT_PIXELS)).toBeGreaterThan(PREVIOUS_FIXED_CARD_SIZE_PIXELS);
+  it("uses 168px cards on a tablet", () => {
+    expect(computeGameplayCardSize(TABLET_WIDTH_PIXELS)).toBe(TABLET_CARD_SIZE_PIXELS);
   });
 
-  it("caps the card size on large windows", () => {
-    expect(computeGameplayCardSize(WIDE_WIDTH_PIXELS, WIDE_HEIGHT_PIXELS)).toBeLessThanOrEqual(MAXIMUM_CARD_SIZE_PIXELS);
+  it("uses 260px cards on a 1440px desktop", () => {
+    expect(computeGameplayCardSize(DESKTOP_WIDTH_PIXELS)).toBe(DESKTOP_CARD_SIZE_PIXELS);
+  });
+
+  it("grows to 340px on larger screens", () => {
+    expect(computeGameplayCardSize(WIDE_WIDTH_PIXELS)).toBe(LARGE_CARD_SIZE_PIXELS);
+  });
+});
+
+describe("computeTimelineGap", () => {
+  it("uses 10px gaps on a tablet and 12px on a desktop", () => {
+    expect(computeTimelineGap(TABLET_WIDTH_PIXELS)).toBe(TABLET_TIMELINE_GAP_PIXELS);
+    expect(computeTimelineGap(DESKTOP_WIDTH_PIXELS)).toBe(DESKTOP_TIMELINE_GAP_PIXELS);
+  });
+});
+
+describe("computeTimelineFade", () => {
+  it("uses 72px fades on a tablet and 110px on a desktop", () => {
+    expect(computeTimelineFade(TABLET_WIDTH_PIXELS)).toBe(TABLET_TIMELINE_FADE_PIXELS);
+    expect(computeTimelineFade(DESKTOP_WIDTH_PIXELS)).toBe(DESKTOP_TIMELINE_FADE_PIXELS);
+  });
+});
+
+describe("timelineStartScrollLeft", () => {
+  it("starts a long row in its middle", () => {
+    expect(timelineStartScrollLeft(TRACK_SCROLL_WIDTH_PIXELS, TRACK_CLIENT_WIDTH_PIXELS)).toBe(
+      (TRACK_SCROLL_WIDTH_PIXELS - TRACK_CLIENT_WIDTH_PIXELS) / 2,
+    );
+  });
+
+  it("starts a row that fits at zero", () => {
+    expect(timelineStartScrollLeft(TRACK_CLIENT_WIDTH_PIXELS, TRACK_SCROLL_WIDTH_PIXELS)).toBe(0);
   });
 });
 
