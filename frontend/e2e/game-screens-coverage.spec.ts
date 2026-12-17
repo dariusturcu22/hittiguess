@@ -272,7 +272,7 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         await page.screenshot({ path: testInfo.outputPath(`lobby-chat-popup-${configurationLabel}.png`) });
       });
 
-      test(`gameplay placement and subtitle non-overlap at ${configurationLabel}`, async ({ page }, testInfo) => {
+      test(`gameplay placement and round title non-overlap at ${configurationLabel}`, async ({ page }, testInfo) => {
         await page.setViewportSize(viewport);
         await setupBaseMockRoutes(page, ADMIN_USER_ID);
 
@@ -289,17 +289,17 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         const card = page.getByRole("button", { name: "Your card. Choose a timeline position." });
         await expect(card).toBeVisible();
 
-        const subtitle = page.locator("header .text-\\[12px\\]").first();
-        await expect(subtitle).toBeVisible();
+        const roundTitle = page.getByRole("heading", { name: /^Round \d+$/ });
+        await expect(roundTitle).toBeVisible();
 
         const cardBox = await card.boundingBox();
-        const subtitleBox = await subtitle.boundingBox();
+        const roundTitleBox = await roundTitle.boundingBox();
 
         expect(cardBox).not.toBeNull();
-        expect(subtitleBox).not.toBeNull();
+        expect(roundTitleBox).not.toBeNull();
 
-        if (cardBox && subtitleBox) {
-          expect(cardBox.y).toBeGreaterThanOrEqual(subtitleBox.y + subtitleBox.height);
+        if (cardBox && roundTitleBox) {
+          expect(cardBox.y).toBeGreaterThanOrEqual(roundTitleBox.y + roundTitleBox.height);
         }
 
         await page.screenshot({ path: testInfo.outputPath(`gameplay-placement-${configurationLabel}.png`) });
