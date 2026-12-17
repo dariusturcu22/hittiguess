@@ -1,0 +1,209 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+
+    :root { --bg: #1e1e2e; --rail: #11111b; --card: #313244; --line: #45475a; --text: #cdd6f4; --muted: #a6adc8; --faint: #6c7086;
+      --peach: #fab387; --mauve: #cba6f7; --green: #a6e3a1; --blue: #89b4fa; --pink: #f5c2e7; --yellow: #f9e2af; --red: #e78284; --teal: #94e2d5;
+      --ink: #11111b; --shadow-control: 3px 3px 0 rgba(0,0,0,0.4); --shadow-panel: 6px 6px 0 rgba(0,0,0,0.4); }
+    body { margin: 0; background: var(--bg); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    .screen { position: relative; overflow: hidden; display: flex; background: var(--bg); color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 14px; line-height: 1.4; }
+    .column { display: flex; flex-direction: column; }
+    .dots { background-image: radial-gradient(circle, rgba(108,112,134,0.22) 1.5px, transparent 1.5px); background-size: 22px 22px; }
+    .i { flex-shrink: 0; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    h1, h2, h3 { font-family: 'Bungee', sans-serif; font-weight: 400; }
+    h1 { font-size: 28px; line-height: 1.2; text-shadow: 3px 3px 0 var(--rail); }
+    h2 { font-size: 20px; line-height: 1.2; }
+    h3 { font-size: 16px; line-height: 1.25; }
+    .small { font-size: 12px; }
+    .muted { color: var(--muted); }
+    .num { font-variant-numeric: tabular-nums; }
+    .grow { flex: 1; min-width: 0; }
+    .row { display: flex; align-items: center; gap: 12px; }
+    .between { justify-content: space-between; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; text-align: center; line-height: 1.2; }
+    .btn-primary { background: var(--peach); color: var(--bg); font-family: 'Bungee', sans-serif; font-weight: 400; box-shadow: var(--shadow-control); }
+    .btn-secondary { background: var(--card); border: 2px solid var(--line); box-shadow: var(--shadow-control); }
+    .btn-danger { border: 2px solid var(--red); color: var(--red); }
+    .btn-large { min-height: 56px; font-size: 16px; }
+    .btn-disabled { background: var(--card); border: 2px dashed var(--line); color: var(--muted); font-family: 'Bungee', sans-serif; font-weight: 400; cursor: default; }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; position: relative; width: 44px; height: 44px; border-radius: 999px; background: var(--card); border: 2px solid var(--line); flex-shrink: 0; }
+    .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; background: var(--red); color: var(--ink); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+
+    .field { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 999px; background: var(--rail); border: 2px solid var(--line); color: var(--muted); }
+    .field input { flex: 1; min-width: 0; min-height: 44px; background: none; border: 0; outline: 0; font-size: 16px; color: var(--text); }
+    .field input::placeholder { color: var(--muted); }
+
+    .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--rail); }
+    .tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; font-weight: 600; color: var(--muted); }
+    .tab[aria-selected="true"] { background: var(--mauve); color: var(--ink); }
+
+    .panel { background: var(--card); border: 3px solid var(--rail); border-radius: 16px; box-shadow: var(--shadow-panel); }
+    .avatar { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px; flex-shrink: 0; color: var(--ink); font-family: 'Bungee', sans-serif; font-size: 16px; }
+    .avatar-small { width: 32px; height: 32px; font-size: 12px; }
+    .avatar-large { width: 72px; height: 72px; font-size: 28px; }
+
+    /* Navigation rail, desktop */
+    .nav-rail { width: 88px; flex-shrink: 0; background: var(--rail); border-right: 3px solid var(--card); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 0; }
+    .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 76px; min-height: 60px; border-radius: 16px; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; }
+    .nav-item[aria-current="page"] { background: var(--mauve); color: var(--ink); box-shadow: var(--shadow-control); }
+    .bars { display: flex; align-items: center; gap: 3px; height: 24px; }
+    .bars span { width: 5px; border-radius: 999px; background: var(--green); }
+
+    /* Voice rail, desktop and tablet */
+    .voice-rail { width: 76px; flex-shrink: 0; background: #181825; border-left: 3px solid var(--card); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 0; }
+    .voice-member { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px; font-size: 12px; color: var(--muted); text-align: center; margin-bottom: 8px; position: relative; }
+    .speaking { box-shadow: 0 0 0 3px #181825, 0 0 0 6px var(--green); }
+    .muted-mark { position: absolute; top: 28px; right: 6px; width: 22px; height: 22px; border-radius: 999px; background: var(--red); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+
+    /* Away bar, docked under the page so that it never covers content */
+    .away-bar { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; background: var(--card); border-top: 3px solid var(--peach); flex-shrink: 0; }
+
+    /* Phone */
+    .phone-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; padding: 16px 16px 8px; flex-shrink: 0; }
+    .bottom-bar { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--rail); border-top: 3px solid var(--card); padding: 6px 4px 8px; flex-shrink: 0; }
+    .bottom-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; border-radius: 16px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .bottom-item[aria-current="page"] { background: var(--mauve); color: var(--ink); }
+    .scrim { position: absolute; inset: 0; background: rgba(17,17,27,0.76); }
+    .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 3px solid var(--rail); border-radius: 16px 16px 0 0; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+    .sheet-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 8px; border-radius: 10px; font-size: 16px; font-weight: 600; text-align: left; width: 100%; }
+    .divided > * + * { border-top: 2px solid var(--line); border-radius: 0; }
+
+    /* Playlist cards */
+    .playlist-card { display: flex; flex-direction: column; overflow: hidden; text-align: left; color: inherit; text-decoration: none; }
+    .mosaic { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; aspect-ratio: 1 / 1; background: var(--rail); }
+    .mosaic span { display: flex; align-items: center; justify-content: center; color: rgba(17,17,27,0.5); }
+    .playlist-meta { display: flex; flex-direction: column; gap: 4px; padding: 12px; }
+
+
+    a { color: inherit; text-decoration: none; }
+    .btn { white-space: nowrap; }
+    .phone-page .btn { padding: 8px 16px; }
+    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--rail); font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    h1.hero { font-size: 40px; }
+    .page { width: 100%; max-width: 1264px; margin: 0 auto; padding: 24px 32px 0; display: flex; flex-direction: column; gap: 20px; flex: 1; min-height: 0; }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; flex-shrink: 0; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+    .grid { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 24px; flex-shrink: 0; }
+    .phone-page { padding: 16px 16px 0; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; overflow: hidden; }
+    .phone-page .grid { gap: 16px; }
+    .card-name { font-family: 'Bungee', sans-serif; font-size: 16px; line-height: 20px; height: 40px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    .phone-page .card-name { font-size: 14px; }
+    .one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stack { display: flex; }
+    .stack .avatar { border: 2px solid var(--card); }
+    .stack .avatar + .avatar { margin-left: -6px; }
+    .cover { position: relative; }
+    .save { position: absolute; right: 8px; bottom: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; background: var(--peach); color: var(--ink); border: 2px solid var(--rail); box-shadow: var(--shadow-control); }
+    .save.done { background: var(--green); }
+    .btn-small { min-height: 36px; padding: 0 16px; }
+    .btn-quiet { color: var(--muted); }
+    .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; padding-bottom: 32px; }
+    .ghosts { display: flex; align-items: center; gap: 24px; color: var(--mauve); }
+    .ghosts .side { opacity: 0.3; margin-top: 40px; }
+    .dialog { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 480px; padding: 24px; display: flex; flex-direction: column; gap: 20px; background: var(--card); border: 3px solid var(--rail); border-radius: 16px; box-shadow: var(--shadow-panel); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 12px; }
+    .sheet .dialog-actions > * { flex: 1 1 auto; }
+    .label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; color: var(--muted); }
+    .field.text { color: var(--text); font-size: 16px; }
+    .field.hint { color: var(--muted); font-size: 16px; }
+    .field.focus { border-color: var(--peach); }
+    .swatches { display: flex; justify-content: space-between; }
+    .swatch { width: 36px; height: 36px; border-radius: 999px; border: 3px solid var(--rail); }
+    .swatch.on { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--text); }
+    .choice { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--line); font-weight: 600; }
+    .choice.on { border-color: var(--mauve); background: rgba(203,166,247,0.14); }
+    .choice i { width: 18px; height: 18px; border-radius: 999px; border: 2px solid var(--muted); flex-shrink: 0; }
+    .choice.on i { border: 5px solid var(--mauve); }
+    .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .chips .choice { justify-content: center; padding: 0 8px; min-height: 44px; }
+    .menu { position: absolute; width: 240px; padding: 8px; display: flex; flex-direction: column; background: var(--card); border: 3px solid var(--rail); border-radius: 16px; box-shadow: var(--shadow-panel); z-index: 3; }
+    .menu .sheet-row { min-height: 44px; font-size: 14px; }
+    .danger { color: var(--red); }
+    .drawer { position: absolute; top: 0; bottom: 0; right: 0; width: 440px; background: var(--card); border-left: 3px solid var(--rail); padding: 32px; display: flex; flex-direction: column; gap: 20px; z-index: 3; }
+    .step { display: flex; gap: 16px; align-items: flex-start; }
+    .step b { width: 32px; height: 32px; border-radius: 999px; background: var(--mauve); color: var(--ink); display: flex; align-items: center; justify-content: center; font-family: 'Bungee', sans-serif; font-weight: 400; font-size: 12px; flex-shrink: 0; }
+    .step p { color: var(--muted); font-size: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+    .stats strong { display: block; font-size: 20px; }
+    .stats span { font-size: 12px; color: var(--muted); }
+    .edit-mark { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 999px; background: var(--text); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+    .list { background: var(--card); border: 3px solid var(--rail); border-radius: 16px; box-shadow: var(--shadow-panel); overflow: hidden; flex-shrink: 0; }
+    .song-row { display: flex; align-items: center; gap: 16px; height: 60px; padding: 0 12px 0 20px; }
+    .song-row + .song-row { border-top: 2px solid var(--bg); }
+    .song-row .index { width: 24px; color: var(--muted); text-align: center; flex-shrink: 0; }
+    .song-row .main { flex: 1; min-width: 0; }
+    .song-row .main strong { display: block; font-size: 16px; line-height: 1.3; font-weight: 600; }
+    .song-row .main span { display: block; font-size: 12px; color: var(--muted); }
+    .song-row .year { font-family: 'Bungee', sans-serif; font-size: 16px; width: 64px; text-align: right; flex-shrink: 0; }
+    .song-row .length { width: 56px; text-align: right; color: var(--muted); flex-shrink: 0; }
+    .row-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; color: var(--muted); flex-shrink: 0; }
+    .tag.warn { background: var(--yellow); color: var(--ink); }
+    .tag.typed { background: var(--pink); color: var(--ink); }
+    .banner { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 8px 0 16px; border-radius: 16px; border: 2px solid var(--yellow); flex-shrink: 0; }
+    .banner.busy { border-style: dashed; border-color: var(--line); }
+    .banner .btn { margin-left: auto; min-height: 36px; }
+    .toast { position: absolute; left: 50%; transform: translateX(-50%); top: 16px; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--card); border: 2px solid var(--line); font-weight: 600; box-shadow: var(--shadow-control); white-space: nowrap; z-index: 4; }
+    .slider { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .slider i { display: block; height: 8px; border-radius: 999px; background: var(--rail); position: relative; }
+    .slider i b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--mauve); }
+    .slider i b::after { content: ''; position: absolute; right: -8px; top: -4px; width: 16px; height: 16px; border-radius: 999px; background: var(--text); }
+    .select { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--rail); border: 2px solid var(--line); font-weight: 600; flex: 1; min-width: 0; }
+    .toggle { display: flex; align-items: center; justify-content: space-between; min-height: 32px; font-weight: 600; }
+    .toggle i { width: 44px; height: 24px; border-radius: 999px; background: var(--green); position: relative; }
+    .toggle i::after { content: ''; position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 999px; background: var(--ink); }
+    .join-voice { width: 48px; height: 48px; border-radius: 999px; border: 2px dashed var(--peach); color: var(--peach); display: flex; align-items: center; justify-content: center; }
+    .away-bar.turn { background: var(--peach); color: var(--ink); }
+    .away-bar.turn .muted { color: var(--ink); }
+    .away-bar.turn .btn-primary { background: var(--ink); color: var(--peach); }
+    .btn { min-height: 44px; padding: 0 20px; font-size: 14px; }
+    .btn-primary { font-size: 14px; }
+    .btn-secondary { background: transparent; box-shadow: none; }
+    .btn-large { min-height: 52px; padding: 0 28px; font-size: 16px; }
+    .btn-small { min-height: 36px; padding: 0 16px; }
+    .btn-quiet { border: 0; color: var(--muted); padding: 0 12px; }
+    .btn-quiet.danger { color: var(--red); }
+    .icon-btn { background: transparent; }
+    .icon-btn.small { width: 36px; height: 36px; }
+    .field { min-height: 44px; }
+    .field input { min-height: 40px; }
+    .tabs { padding: 4px; }
+    .tab { min-height: 36px; font-size: 14px; }
+    .avatar-small { width: 32px; height: 32px; font-size: 12px; }
+    .avatar svg { width: 100%; height: 100%; }
+    .slider, .label { font-size: 14px; }
+    .card { background: var(--card); border: 3px solid var(--rail); border-radius: 16px; box-shadow: var(--shadow-panel); padding: 20px; display: flex; flex-direction: column; gap: 16px; flex-shrink: 0; }
+    .phone-page .card { padding: 16px; gap: 12px; }
+    .card p { color: var(--muted); }
+    .columns { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; flex: 1; min-height: 0; }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .member { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+    .code { font-family: 'Bungee', sans-serif; font-size: 20px; letter-spacing: 0.12em; text-align: center; background: var(--rail); border-radius: 999px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+    .photo { position: relative; overflow: hidden; border-radius: 16px; align-self: center; flex-shrink: 0; }
+    .picker { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: 16px; justify-items: center; }
+    .pick { width: 80px; height: 80px; border-radius: 999px; display: block; }
+    .pick.on { box-shadow: 0 0 0 3px var(--card), 0 0 0 7px var(--text); }
+    .codes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .codes span { background: var(--rail); border-radius: 999px; text-align: center; min-height: 36px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .status-tag { padding: 4px 12px; border-radius: 999px; border: 2px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted); }
+    .spinner { width: 28px; height: 28px; border-radius: 999px; border: 4px solid var(--line); border-top-color: var(--peach); flex-shrink: 0; }
+  </style>
+</helmet>
+<div class="screen column" style="width:1440px;height:900px;align-items:center;justify-content:center;gap:48px"><h1>Ready-made pictures</h1><div style="display:grid;grid-template-columns:repeat(6,160px);gap:48px 32px"><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Cat"><circle cx="48" cy="48" r="48" fill="#cba6f7"/><path d="M22 46V16l18 14h16l18-14v30" fill="#fab387" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="56" r="28" fill="#fab387" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="35" cy="52" r="4.5" fill="#11111b"/><circle cx="36.6" cy="50.4" r="1.5" fill="#fff"/><circle cx="61" cy="52" r="4.5" fill="#11111b"/><circle cx="62.6" cy="50.4" r="1.5" fill="#fff"/><path d="M44 61h8l-4 5z" fill="#f5c2e7" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M42 68q6 6 12 0" fill="none" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="26" cy="64" rx="5" ry="3" fill="#e78284" opacity=".6"/><ellipse cx="70" cy="64" rx="5" ry="3" fill="#e78284" opacity=".6"/></svg><figcaption style="font-size:16px;font-weight:600">Cat</figcaption></figure><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Frog"><circle cx="48" cy="48" r="48" fill="#f9e2af"/><circle cx="30" cy="34" r="13" fill="#a6e3a1" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="66" cy="34" r="13" fill="#a6e3a1" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="48" cy="60" rx="33" ry="25" fill="#a6e3a1" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="34" r="5" fill="#11111b"/><circle cx="31.6" cy="32.4" r="1.5" fill="#fff"/><circle cx="66" cy="34" r="5" fill="#11111b"/><circle cx="67.6" cy="32.4" r="1.5" fill="#fff"/><path d="M34 62q14 14 28 0" fill="none" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="25" cy="62" rx="5" ry="3" fill="#e78284" opacity=".6"/><ellipse cx="71" cy="62" rx="5" ry="3" fill="#e78284" opacity=".6"/></svg><figcaption style="font-size:16px;font-weight:600">Frog</figcaption></figure><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Robot"><circle cx="48" cy="48" r="48" fill="#94e2d5"/><path d="M48 26V14" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="13" r="5" fill="#e78284" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="20" y="26" width="56" height="50" rx="12" fill="#89b4fa" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="28" y="36" width="40" height="22" rx="10" fill="#eff1f5" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38" cy="47" r="4.5" fill="#11111b"/><circle cx="39.6" cy="45.4" r="1.5" fill="#fff"/><circle cx="58" cy="47" r="4.5" fill="#11111b"/><circle cx="59.6" cy="45.4" r="1.5" fill="#fff"/><path d="M38 67h20" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><figcaption style="font-size:16px;font-weight:600">Robot</figcaption></figure><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Ghost"><circle cx="48" cy="48" r="48" fill="#89b4fa"/><path d="M22 82V46a26 26 0 0 1 52 0v36l-9-7-8 7-9-7-9 7-8-7z" fill="#eff1f5" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="37" cy="46" r="5" fill="#11111b"/><circle cx="38.6" cy="44.4" r="1.5" fill="#fff"/><circle cx="59" cy="46" r="5" fill="#11111b"/><circle cx="60.6" cy="44.4" r="1.5" fill="#fff"/><path d="M42 58q6 6 12 0" fill="none" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="29" cy="56" rx="5" ry="3" fill="#e78284" opacity=".6"/><ellipse cx="67" cy="56" rx="5" ry="3" fill="#e78284" opacity=".6"/></svg><figcaption style="font-size:16px;font-weight:600">Ghost</figcaption></figure><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Bear"><circle cx="48" cy="48" r="48" fill="#a6e3a1"/><circle cx="24" cy="30" r="12" fill="#fab387" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="72" cy="30" r="12" fill="#fab387" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="52" r="30" fill="#fab387" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="48" cy="63" rx="15" ry="12" fill="#f9e2af" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="35" cy="46" r="4.5" fill="#11111b"/><circle cx="36.6" cy="44.4" r="1.5" fill="#fff"/><circle cx="61" cy="46" r="4.5" fill="#11111b"/><circle cx="62.6" cy="44.4" r="1.5" fill="#fff"/><ellipse cx="48" cy="59" rx="5" ry="3.5" fill="#11111b"/><path d="M43 67q5 5 10 0" fill="none" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><figcaption style="font-size:16px;font-weight:600">Bear</figcaption></figure><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Fox"><circle cx="48" cy="48" r="48" fill="#f5c2e7"/><path d="M18 16l22 16h16l22-16-4 40-26 28-26-28z" fill="#fab387" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M24 56q14 2 24 28 10-26 24-28l-24 28z" fill="#eff1f5" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="35" cy="48" r="4.5" fill="#11111b"/><circle cx="36.6" cy="46.4" r="1.5" fill="#fff"/><circle cx="61" cy="48" r="4.5" fill="#11111b"/><circle cx="62.6" cy="46.4" r="1.5" fill="#fff"/><circle cx="48" cy="74" r="4" fill="#11111b" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M44 62q4 4 8 0" fill="none" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><figcaption style="font-size:16px;font-weight:600">Fox</figcaption></figure><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Owl"><circle cx="48" cy="48" r="48" fill="#fab387"/><path d="M20 20l14 8h28l14-8v42a28 24 0 0 1-56 0z" fill="#cba6f7" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="34" cy="46" r="13" fill="#eff1f5" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="62" cy="46" r="13" fill="#eff1f5" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="34" cy="46" r="5" fill="#11111b"/><circle cx="35.6" cy="44.4" r="1.5" fill="#fff"/><circle cx="62" cy="46" r="5" fill="#11111b"/><circle cx="63.6" cy="44.4" r="1.5" fill="#fff"/><path d="M43 58h10l-5 9z" fill="#f9e2af" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><figcaption style="font-size:16px;font-weight:600">Owl</figcaption></figure><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Octopus"><circle cx="48" cy="48" r="48" fill="#89b4fa"/><path d="M30 62q-2 14-14 14" fill="none" stroke="#11111b" stroke-width="13" stroke-linecap="round"/><path d="M30 62q-2 14-14 14" fill="none" stroke="#e78284" stroke-width="6" stroke-linecap="round"/><path d="M40 66q0 16-8 18" fill="none" stroke="#11111b" stroke-width="13" stroke-linecap="round"/><path d="M40 66q0 16-8 18" fill="none" stroke="#e78284" stroke-width="6" stroke-linecap="round"/><path d="M56 66q0 16 8 18" fill="none" stroke="#11111b" stroke-width="13" stroke-linecap="round"/><path d="M56 66q0 16 8 18" fill="none" stroke="#e78284" stroke-width="6" stroke-linecap="round"/><path d="M66 62q2 14 14 14" fill="none" stroke="#11111b" stroke-width="13" stroke-linecap="round"/><path d="M66 62q2 14 14 14" fill="none" stroke="#e78284" stroke-width="6" stroke-linecap="round"/><circle cx="48" cy="44" r="27" fill="#e78284" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="37" cy="42" r="5" fill="#11111b"/><circle cx="38.6" cy="40.4" r="1.5" fill="#fff"/><circle cx="59" cy="42" r="5" fill="#11111b"/><circle cx="60.6" cy="40.4" r="1.5" fill="#fff"/><path d="M42 54q6 6 12 0" fill="none" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="30" cy="53" rx="5" ry="3" fill="#e78284" opacity=".6"/><ellipse cx="66" cy="53" rx="5" ry="3" fill="#e78284" opacity=".6"/></svg><figcaption style="font-size:16px;font-weight:600">Octopus</figcaption></figure><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Bunny"><circle cx="48" cy="48" r="48" fill="#e78284"/><ellipse cx="35" cy="26" rx="9" ry="21" fill="#eff1f5" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="61" cy="26" rx="9" ry="21" fill="#eff1f5" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="58" r="27" fill="#eff1f5" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="37" cy="55" r="4.5" fill="#11111b"/><circle cx="38.6" cy="53.4" r="1.5" fill="#fff"/><circle cx="59" cy="55" r="4.5" fill="#11111b"/><circle cx="60.6" cy="53.4" r="1.5" fill="#fff"/><path d="M44 63h8l-4 4z" fill="#f5c2e7" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M43 70q5 5 10 0" fill="none" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="30" cy="65" rx="5" ry="3" fill="#e78284" opacity=".6"/><ellipse cx="66" cy="65" rx="5" ry="3" fill="#e78284" opacity=".6"/></svg><figcaption style="font-size:16px;font-weight:600">Bunny</figcaption></figure><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Cassette"><circle cx="48" cy="48" r="48" fill="#f9e2af"/><rect x="12" y="24" width="72" height="50" rx="10" fill="#e78284" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="22" y="33" width="52" height="24" rx="12" fill="#eff1f5" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="35" cy="45" r="5" fill="#11111b"/><circle cx="36.6" cy="43.4" r="1.5" fill="#fff"/><circle cx="61" cy="45" r="5" fill="#11111b"/><circle cx="62.6" cy="43.4" r="1.5" fill="#fff"/><path d="M41 62q7 7 14 0" fill="none" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M28 74l5-10h30l5 10" fill="#cba6f7" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><figcaption style="font-size:16px;font-weight:600">Cassette</figcaption></figure><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Record"><circle cx="48" cy="48" r="48" fill="#fab387"/><circle cx="48" cy="48" r="34" fill="#313244" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M48 22a26 26 0 0 1 26 26M48 74a26 26 0 0 1-26-26" fill="none" stroke="#89b4fa" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="48" r="19" fill="#f9e2af" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="41" cy="44" r="3.5" fill="#11111b"/><circle cx="42.6" cy="42.4" r="1.5" fill="#fff"/><circle cx="55" cy="44" r="3.5" fill="#11111b"/><circle cx="56.6" cy="42.4" r="1.5" fill="#fff"/><path d="M43 53q5 5 10 0" fill="none" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><figcaption style="font-size:16px;font-weight:600">Record</figcaption></figure><figure class="column" style="align-items:center;gap:12px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="144" height="144" role="img" aria-label="Alien"><circle cx="48" cy="48" r="48" fill="#f5c2e7"/><path d="M34 28l-8-14M62 28l8-14" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="26" cy="14" r="5" fill="#a6e3a1" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="70" cy="14" r="5" fill="#a6e3a1" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 48c0-16 13-24 30-24s30 8 30 24-18 34-30 34-30-18-30-34z" fill="#94e2d5" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="46" r="12" fill="#eff1f5" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="46" r="6" fill="#11111b"/><circle cx="50" cy="44" r="2" fill="#fff"/><path d="M40 66q8 8 16 0" fill="none" stroke="#11111b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><figcaption style="font-size:16px;font-weight:600">Alien</figcaption></figure></div></div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>
