@@ -177,6 +177,4 @@ New in the create dialog: New playlist, Name, Color, Cancel, Create.
 
 A Google account cannot change its email. The field is read only.
 
-Settings direction A shows Games, Wins and Win rate on the player card. They are the labels the account menu already uses.
-
 New with profile pictures: Change picture, Your picture, Upload a photo, Save, Crop your photo, Drag to move, Rotate left, Rotate right, Use photo. The ready-made pictures are named Cat, Frog, Robot, Ghost, Bear, Fox, Owl, Octopus, Bunny, Cassette, Record and Alien.

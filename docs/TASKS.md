@@ -280,7 +280,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Depends on: the app shell task.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 
-- [ ] Rebuild profile settings (moved from batch 3), with a Profile settings button in the account area. Split `settings/page.tsx` into one component per section, lay them out as the settings direction the owner picks from the batch 1 mockups, keep every current function, cap settings prose at `60ch`, and set `autocomplete`, `inputmode`, `noValidate`, and `aria-invalid` on profile and 2FA forms
+- [ ] Rebuild profile settings (moved from batch 3), with a Profile settings button in the account area. Split `settings/page.tsx` into one component per section, lay them out as `RebuildSettingsDesktopDark` shows, keep every current function, cap settings prose at `60ch`, and set `autocomplete`, `inputmode`, `noValidate`, and `aria-invalid` on profile and 2FA forms
   - Where: `frontend/app/(app)/settings`, `components/nav-user.tsx`.
   - Done when: the email change and settings forms have tests.
   - Depends on: the app shell task.

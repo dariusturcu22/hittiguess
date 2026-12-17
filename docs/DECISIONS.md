@@ -2177,3 +2177,11 @@ Why: the owner wants every option available right away and does not want the mem
 Decision: on desktop the playlist page docks members and the invite code in a narrow sidebar on the right edge of the window, full height. The song list fills the remaining width. On tablet they form a slim horizontal strip.
 
 Why: the owner found the floating members panel left the right side empty and squeezed the song list.
+
+---
+
+## 2026-12-17 | Profile settings centres the player's picture and name
+
+Decision: profile settings is one centred group with the picture, username, email and Save changes. Two-step sign-in and Your data are round buttons beside it, and Delete account is a quiet button below it.
+
+Why: the owner chose this layout over a player card and a row of setting cards, and rejected stacked form cards.
