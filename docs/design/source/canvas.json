@@ -1675,8 +1675,17 @@
       "page": "page-1"
     },
     {
-      "file": "RebuildPlaylistCodeHoverDesktopDark.dc.html",
+      "file": "RebuildPlaylistMemberMenuDesktopDark.dc.html",
       "x": 0,
+      "y": 54272,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: playlist, member permissions menu, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistCodeHoverDesktopDark.dc.html",
+      "x": 1640,
       "y": 54272,
       "w": 1440,
       "h": 900,
@@ -1685,7 +1694,7 @@
     },
     {
       "file": "RebuildPlaylistCodeCopiedDesktopDark.dc.html",
-      "x": 1640,
+      "x": 3280,
       "y": 54272,
       "w": 1440,
       "h": 900,
@@ -1694,7 +1703,7 @@
     },
     {
       "file": "RebuildPlaylistLongTitleDesktopDark.dc.html",
-      "x": 3280,
+      "x": 4920,
       "y": 54272,
       "w": 1440,
       "h": 900,
@@ -1703,7 +1712,7 @@
     },
     {
       "file": "RebuildPlaylistMembersMobileDark.dc.html",
-      "x": 4920,
+      "x": 6560,
       "y": 54272,
       "w": 390,
       "h": 844,
@@ -1711,9 +1720,18 @@
       "page": "page-1"
     },
     {
-      "file": "RebuildPlaylistMobileDark.dc.html",
-      "x": 5510,
+      "file": "RebuildPlaylistMemberMenuMobileDark.dc.html",
+      "x": 7150,
       "y": 54272,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: playlist, member permissions menu, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistMobileDark.dc.html",
+      "x": 0,
+      "y": 55372,
       "w": 390,
       "h": 844,
       "title": "Rebuild: playlist, owner, phone, dark (proposed)",
@@ -1721,8 +1739,8 @@
     },
     {
       "file": "RebuildPlaylistSongsMobileDark.dc.html",
-      "x": 6100,
-      "y": 54272,
+      "x": 590,
+      "y": 55372,
       "w": 390,
       "h": 844,
       "title": "Rebuild: playlist, song list after scrolling, phone, dark (proposed)",
@@ -1730,8 +1748,8 @@
     },
     {
       "file": "RebuildPlaylistTabletDark.dc.html",
-      "x": 6690,
-      "y": 54272,
+      "x": 1180,
+      "y": 55372,
       "w": 768,
       "h": 1024,
       "title": "Rebuild: playlist, tablet, tablet, dark (proposed)",
@@ -1739,8 +1757,8 @@
     },
     {
       "file": "RebuildPlaylistEmptyDesktopDark.dc.html",
-      "x": 0,
-      "y": 55496,
+      "x": 2148,
+      "y": 55372,
       "w": 1440,
       "h": 900,
       "title": "Rebuild: playlist, empty, desktop, dark (proposed)",
@@ -1748,8 +1766,8 @@
     },
     {
       "file": "RebuildPlaylistEmptyMobileDark.dc.html",
-      "x": 1640,
-      "y": 55496,
+      "x": 3788,
+      "y": 55372,
       "w": 390,
       "h": 844,
       "title": "Rebuild: playlist, empty, phone, dark (proposed)",
@@ -1757,8 +1775,8 @@
     },
     {
       "file": "RebuildPlaylistExportDesktopDark.dc.html",
-      "x": 2230,
-      "y": 55496,
+      "x": 4378,
+      "y": 55372,
       "w": 1440,
       "h": 900,
       "title": "Rebuild: export cards, desktop, dark (proposed)",
@@ -1766,8 +1784,8 @@
     },
     {
       "file": "RebuildPlaylistExportMobileDark.dc.html",
-      "x": 3870,
-      "y": 55496,
+      "x": 6018,
+      "y": 55372,
       "w": 390,
       "h": 844,
       "title": "Rebuild: export cards, phone, dark (proposed)",
@@ -1775,8 +1793,8 @@
     },
     {
       "file": "RebuildPlaylistConfirmsDesktopDark.dc.html",
-      "x": 4460,
-      "y": 55496,
+      "x": 0,
+      "y": 56596,
       "w": 1440,
       "h": 900,
       "title": "Rebuild: playlist confirm dialogs, desktop, dark (proposed)",
@@ -1784,8 +1802,8 @@
     },
     {
       "file": "RebuildSettingsDesktopDark.dc.html",
-      "x": 6100,
-      "y": 55496,
+      "x": 1640,
+      "y": 56596,
       "w": 1440,
       "h": 900,
       "title": "Rebuild: settings, desktop, dark (proposed)",
@@ -1793,7 +1811,7 @@
     },
     {
       "file": "RebuildSettingsTabletDark.dc.html",
-      "x": 0,
+      "x": 3280,
       "y": 56596,
       "w": 768,
       "h": 1024,
@@ -1802,7 +1820,7 @@
     },
     {
       "file": "RebuildSettingsMobileDark.dc.html",
-      "x": 968,
+      "x": 4248,
       "y": 56596,
       "w": 390,
       "h": 844,
@@ -1811,7 +1829,7 @@
     },
     {
       "file": "RebuildSettingsEmailDesktopDark.dc.html",
-      "x": 1558,
+      "x": 4838,
       "y": 56596,
       "w": 1440,
       "h": 900,
@@ -1820,7 +1838,7 @@
     },
     {
       "file": "RebuildSettingsTwoFactorDesktopDark.dc.html",
-      "x": 3198,
+      "x": 6478,
       "y": 56596,
       "w": 1440,
       "h": 900,
@@ -1829,8 +1847,8 @@
     },
     {
       "file": "RebuildSettingsTwoFactorMobileDark.dc.html",
-      "x": 4838,
-      "y": 56596,
+      "x": 0,
+      "y": 57820,
       "w": 390,
       "h": 844,
       "title": "Rebuild: two-step sign-in setup, phone, dark (proposed)",
@@ -1838,8 +1856,8 @@
     },
     {
       "file": "RebuildSettingsBackupCodesDesktopDark.dc.html",
-      "x": 5428,
-      "y": 56596,
+      "x": 590,
+      "y": 57820,
       "w": 1440,
       "h": 900,
       "title": "Rebuild: backup codes, desktop, dark (proposed)",
@@ -1847,8 +1865,8 @@
     },
     {
       "file": "RebuildSettingsBackupCodesMobileDark.dc.html",
-      "x": 7068,
-      "y": 56596,
+      "x": 2230,
+      "y": 57820,
       "w": 390,
       "h": 844,
       "title": "Rebuild: backup codes, phone, dark (proposed)",
@@ -1856,7 +1874,7 @@
     },
     {
       "file": "RebuildSettingsConfirmsDesktopDark.dc.html",
-      "x": 0,
+      "x": 2820,
       "y": 57820,
       "w": 1440,
       "h": 900,
@@ -1865,7 +1883,7 @@
     },
     {
       "file": "RebuildSettingsDisableMobileDark.dc.html",
-      "x": 1640,
+      "x": 4460,
       "y": 57820,
       "w": 390,
       "h": 844,
@@ -1874,7 +1892,7 @@
     },
     {
       "file": "RebuildSettingsDeleteMobileDark.dc.html",
-      "x": 2230,
+      "x": 5050,
       "y": 57820,
       "w": 390,
       "h": 844,
@@ -1883,7 +1901,7 @@
     },
     {
       "file": "RebuildAvatarPickerDesktopDark.dc.html",
-      "x": 2820,
+      "x": 5640,
       "y": 57820,
       "w": 1440,
       "h": 900,
@@ -1892,7 +1910,7 @@
     },
     {
       "file": "RebuildAvatarPickerMobileDark.dc.html",
-      "x": 4460,
+      "x": 7280,
       "y": 57820,
       "w": 390,
       "h": 844,
@@ -1901,8 +1919,8 @@
     },
     {
       "file": "RebuildAvatarCropDesktopDark.dc.html",
-      "x": 5050,
-      "y": 57820,
+      "x": 0,
+      "y": 58920,
       "w": 1440,
       "h": 900,
       "title": "Rebuild: crop a photo, desktop, dark (proposed)",
@@ -1910,8 +1928,8 @@
     },
     {
       "file": "RebuildAvatarCropMobileDark.dc.html",
-      "x": 6690,
-      "y": 57820,
+      "x": 1640,
+      "y": 58920,
       "w": 390,
       "h": 844,
       "title": "Rebuild: crop a photo, phone, dark (proposed)",
@@ -1919,7 +1937,7 @@
     },
     {
       "file": "RebuildAvatarSetDesktopDark.dc.html",
-      "x": 0,
+      "x": 2230,
       "y": 58920,
       "w": 1440,
       "h": 900,
@@ -1928,7 +1946,7 @@
     },
     {
       "file": "RebuildExploreDesktopDark.dc.html",
-      "x": 1640,
+      "x": 3870,
       "y": 58920,
       "w": 1440,
       "h": 900,
@@ -1937,7 +1955,7 @@
     },
     {
       "file": "RebuildExploreMobileDark.dc.html",
-      "x": 3280,
+      "x": 5510,
       "y": 58920,
       "w": 390,
       "h": 844,
@@ -1946,7 +1964,7 @@
     },
     {
       "file": "RebuildExploreEmptyDesktopDark.dc.html",
-      "x": 3870,
+      "x": 6100,
       "y": 58920,
       "w": 1440,
       "h": 900,
@@ -1955,8 +1973,8 @@
     },
     {
       "file": "RebuildExploreEmptyMobileDark.dc.html",
-      "x": 5510,
-      "y": 58920,
+      "x": 0,
+      "y": 60020,
       "w": 390,
       "h": 844,
       "title": "Rebuild: explore, no results, phone, dark (proposed)",
