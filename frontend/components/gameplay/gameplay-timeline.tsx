@@ -100,9 +100,9 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
   function scrollWithWheel(event: WheelEvent<HTMLDivElement>) {
     const track = trackReference.current;
     if (!track) return;
-    const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-    if (delta === 0) return;
-    addTrackScrollLeft(track, delta);
+    // The browser already scrolls a horizontal swipe, so only a vertical wheel is converted.
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    addTrackScrollLeft(track, event.deltaY);
   }
 
   return <div className="relative w-full">

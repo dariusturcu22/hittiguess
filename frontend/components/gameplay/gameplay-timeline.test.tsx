@@ -42,6 +42,16 @@ describe("GameplayTimeline", () => {
     expect(track.scrollLeft).toBe(WHEEL_DELTA_PIXELS);
   });
 
+  it("leaves a horizontal swipe to the browser", () => {
+    const { container } = render(renderTimeline([TORN, HEY_YA]));
+    const track = container.querySelector<HTMLElement>("[data-timeline-track]");
+    if (!track) throw new Error("timeline track is missing");
+
+    fireEvent.wheel(track, { deltaX: WHEEL_DELTA_PIXELS, deltaY: 0 });
+
+    expect(track.scrollLeft).toBe(0);
+  });
+
   it("hides the arrows when the row fits", () => {
     render(renderTimeline([TORN, HEY_YA]));
 
