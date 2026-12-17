@@ -1202,7 +1202,7 @@ export default function GameSessionPage({ params }: PageProps) {
         </div>
         <div className="flex items-center gap-4">
           <div className="relative">
-            {isChatOpen ? <GroupChatOverlay floating groupId={session.groupId ?? 0} connectionState={groupRealtime.connectionState} sendChat={groupRealtime.sendChat} onClose={() => setIsChatOpen(false)} /> : null}
+            {isChatOpen ? <GroupChatOverlay floating floatingAlign="right" groupId={session.groupId ?? 0} connectionState={groupRealtime.connectionState} sendChat={groupRealtime.sendChat} onClose={() => setIsChatOpen(false)} /> : null}
             <button type="button" onClick={toggleChat} aria-label={chatButtonLabel} className={`relative flex size-12 items-center justify-center rounded-full border-2 bg-card transition-colors ${isChatOpen ? "border-primary text-primary" : "border-border text-card-foreground hover:border-primary"}`}>
               <MessageCircle className="size-5" aria-hidden="true" />
               {unreadChatCount > 0 ? <span className="absolute -right-[6px] -top-[6px] min-w-5 rounded-full bg-destructive px-1 text-center text-xs font-bold leading-5 text-[#11111b] tabular-nums">{unreadBadgeText}</span> : null}

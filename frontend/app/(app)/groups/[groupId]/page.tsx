@@ -334,7 +334,7 @@ function GroupLobbyScreen({ params }: PageProps) {
   const [winConditionDraft, setWinConditionDraft] = useState(String(MINIMUM_WIN_CONDITION));
   const [settingsError, setSettingsError] = useState("");
   const groupQuery = useGetGroup(groupId, { query: { retry: false } });
-  const groupRealtime = useGroupRealtime(groupId, groupQuery.data !== undefined);
+  const groupRealtime = useGroupRealtime(groupId, groupQuery.data !== undefined, isChatOpen);
   const { data: currentUser } = useGetCurrentUser();
   const playlistsQuery = useGetUserPlaylists({ query: { retry: false } });
   const startSession = useStartGameSession();
