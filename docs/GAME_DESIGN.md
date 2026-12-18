@@ -22,8 +22,8 @@ A group is deleted if the admin does not start a session within 30 minutes of cr
 
 - Each player starts with 1 card on their personal timeline as a starting anchor, plus 2 tokens.
 - The admin selects a difficulty tier (Easy, Medium, Hard) or Custom (one or more accessible playlists or a pasted playlist source).
-- Play mode defaults to remote. The admin can switch between remote and room mode anytime before the session starts.
-- In remote mode, DJ mode defaults to rotating, passing the role each round, or can be set to fixed so one player stays DJ all game.
+- Play mode defaults to room. The admin can switch between room and remote mode anytime before the session starts. Remote mode is offered only to allowlisted accounts.
+- DJ mode defaults to rotating, passing the role each round, or can be set to fixed so one player stays DJ all game. DJ mode applies in both room and remote mode.
 - The admin sets the win-condition card count: minimum 5 always, maximum 20 for 2-3 players, maximum 15 for 4-8 players.
 
 Confirming a difficulty tier saves Easy, Medium, or Hard without picking songs yet. Starting the session builds a hidden pool of `connected players * target card count * 3` songs. Selection uses prepared global scores in the core service and requires `VERIFIED` songs with at least 5 Wikidata sitelinks. It prefers the saved difficulty tier, widens to the other tiers if short, and then widens to in-scope `VERIFIED` songs with no prepared score. The list is deduplicated by normalized primary artist and title, shuffled, held only for the session, and never saved as a playlist. If the catalog stays too small after widening, Start returns an error stating how many songs are available and how many are needed. Custom mode runs the selected playlists or pasted source through the same deduplication and shuffle.
@@ -134,7 +134,7 @@ Rotating mode requires every remaining share-capable player; fixed mode requires
 
 At the public launch the app offers room mode to every group. The online remote mode stays available only to allowlisted accounts and is not promoted.
 
-The group admin chooses room mode in the lobby settings. Room mode has no audio check, audio pause, or screen sharing. The rest of the app, including playlists, chat, and voice, works as before.
+New groups start in room mode. The admin can still pick room or remote in the lobby settings. Room mode has no audio check, audio pause, or screen sharing, so the lobby and the invite page show no desktop-only notice for a room group. The admin also sets DJ mode, rotating or fixed, for a room game. The rest of the app, including playlists, chat, and voice, works as before.
 
 - The active player moves their card on their own phone with arrow buttons and taps Lock in. The TV never moves cards.
 - The TV shows every player's timeline, the active player, the turn timer, and the reveal. It never shows the song title, artist, release year, or placement result before the reveal.

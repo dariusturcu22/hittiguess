@@ -2181,3 +2181,9 @@ Why: room mode plays the song on a separate DJ device, not through a player's br
 Decision: room mode keeps the per-round DJ player that core already assigns. `buildSessionBoardModel` marks the round DJ `isDj` in room mode, not only in remote mode, so the DJ phone shows the DJ screen with the `"Open on YouTube to play"` link-out. The DJ screen has no place, guess, bet, or Lock in controls. Room mode has no audio share, so the DJ screen shows `"Play it out loud for the room."` instead of a sharing chip, and no audio share warning. `GameSessionRoundEngine.eligibleBettors` already excludes the round DJ, so the UI now matches the server and the DJ keeps the starting tokens unused.
 
 Why: the earlier room mode hid the DJ role and no device ran the song, although core still picked a DJ each round and the link-out route answered 200. The owner rule is that the DJ is a rotating or fixed player who runs the song and never bets, the same as remote mode, with no separate DJ device and no screen share.
+
+## 2026-12-18 | Room is the default play mode for new groups
+
+Decision: a new group starts in `ROOM`. `GroupService` sets the default, the `Group` entity field defaults to `ROOM`, and `V70` sets the `groups.play_mode` column default to `ROOM`. The lobby and the invite join page show no desktop-only notice for a room group: `GroupInvitePreviewDTO` now carries `playMode`, and the join page reads it. The lobby settings panel shows the DJ mode setting, rotating or fixed, in room mode as well, and defaults a group with no stored play mode to Room. Remote mode stays a deliberate choice behind the allowlist.
+
+Why: the family in-room game is the launch target, so the common case is room play on each person's own phone. Room mode never shares audio, so the desktop-only warning does not apply to it. Room mode has a rotating or fixed DJ, so the DJ mode setting belongs in room mode too.

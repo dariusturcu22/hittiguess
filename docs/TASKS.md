@@ -22,7 +22,7 @@ Goal: a playable in-room game by about 2026-12-21. Every player uses their own p
   - Where: `frontend/lib/session-board-model.ts`, the betting components in `frontend/app/(app)/sessions/[sessionId]`, core `GameSessionRoundEngine`.
   - Depends on: the DJ role task above.
   - Tests: Vitest that the DJ screen shows no token and no Skip bet in the betting phase; a core unit test that the DJ is not an eligible bettor and a bet from the DJ is refused; Playwright at 390x844 that the DJ phone never shows a bet control; `room.mjs` shows no refused bet.
-- [ ] Make Room the default play mode for new groups and clean the lobby for Room groups. Stop showing the needs-a-desktop warning on the invite page and the lobby when the group is in Room mode. Show the DJ mode setting (rotating or fixed) in Room mode
+- [x] Make Room the default play mode for new groups and clean the lobby for Room groups. Stop showing the needs-a-desktop warning on the invite page and the lobby when the group is in Room mode. Show the DJ mode setting (rotating or fixed) in Room mode
   - Where: core group creation default and `service/GroupService`, frontend invite page and lobby settings. If the remote allowlist task is built, a missing play mode resolves to Room first, and only an explicit remote choice goes through the allowlist.
   - Depends on: the play mode task (PR 498).
   - Tests: a core test that a new group has play mode Room; Vitest that a Room lobby and invite page show no desktop warning and show the DJ mode setting; Playwright at 390x844 that a phone host creates a group and starts it with no warning; `room.mjs`.
