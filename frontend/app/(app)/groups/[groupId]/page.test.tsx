@@ -12,8 +12,6 @@ import GroupLobbyPage from "./page";
 
 const GROUP_PARAMS = Promise.resolve({ groupId: "1" });
 
-const generateMutate = vi.fn();
-const startWithSongsMutate = vi.fn();
 const startSessionMutate = vi.fn();
 let lobbySearchParams = new URLSearchParams();
 
@@ -73,8 +71,6 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
   usePromoteMember1: () => ({ mutate: promoteMemberMutate, isPending: false }),
   useStartGameSession: () => ({ mutate: startSessionMutate, isPending: false }),
   useUpdateGroupSettings: () => ({ mutate: updateSettingsMutate, isPending: false }),
-  useGenerateDifficultySet: () => ({ mutate: generateMutate, isPending: false }),
-  useStartSessionWithSongs: () => ({ mutate: startWithSongsMutate, isPending: false }),
 }));
 
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
@@ -103,11 +99,6 @@ vi.mock("@/components/audio-check/audio-check-route", () => ({
 }));
 
 vi.mock("@/lib/song-capture", () => ({ stopSongCapture }));
-
-const previews = [
-  { id: 31, title: "Song One", artists: ["Artist One"], releaseYear: 1999 },
-  { id: 32, title: "Song Two", artists: ["Artist Two"], releaseYear: 2001 },
-];
 
 async function renderPage() {
   const queryClient = new QueryClient();
@@ -177,8 +168,6 @@ describe("GroupLobbyPage start options", () => {
     lobbyState.djMode = "ROTATING";
     lobbyState.fixedDjMemberId = undefined;
     routerMock.replace.mockClear();
-    generateMutate.mockReset();
-    startWithSongsMutate.mockReset();
     startSessionMutate.mockReset();
     updateSettingsMutate.mockReset();
     leaveMutate.mockReset();
@@ -188,8 +177,6 @@ describe("GroupLobbyPage start options", () => {
       { id: 1, userId: 11, displayName: "Admin", isAdmin: true, isConnected: true },
       { id: 2, userId: 12, displayName: "Sam", isAdmin: false, isConnected: true },
     ];
-    generateMutate.mockImplementation((_args, options) => options?.onSuccess?.(previews));
-    startWithSongsMutate.mockImplementation((_args, options) => options?.onSuccess?.({}));
     updateSettingsMutate.mockImplementation((_args, options) => options?.onSuccess?.({}));
     toastMocks.success.mockReset();
     toastMocks.error.mockReset();
@@ -229,15 +216,13 @@ describe("GroupLobbyPage start options", () => {
     expect(screen.queryByRole("button", PLAYLIST_BUTTON)).toBeNull();
   });
 
-  it("saves the difficulty on Confirm without generating or starting", async () => {
+  it("saves the difficulty on Confirm without starting", async () => {
     await renderPage();
     fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       { groupId: 1, data: { difficultyTier: "MEDIUM" } }, expect.anything(),
     );
-    expect(generateMutate).not.toHaveBeenCalled();
-    expect(startWithSongsMutate).not.toHaveBeenCalled();
     expect(startSessionMutate).not.toHaveBeenCalled();
     expect(screen.queryByText("Song One")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Start game" }));
@@ -252,7 +237,6 @@ describe("GroupLobbyPage start options", () => {
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       { groupId: 1, data: { difficultyTier: "HARD" } }, expect.anything(),
     );
-    expect(generateMutate).not.toHaveBeenCalled();
   });
 
   it("opens the fullscreen custom picker with a back path to the tiers", async () => {

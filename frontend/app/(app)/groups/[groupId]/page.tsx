@@ -17,7 +17,7 @@ import {
 } from "@/hooks/generated/group-management/group-management";
 import { useGetCurrentUser, useGetUserPlaylists } from "@/hooks/generated/user-management/user-management";
 import { useGetActiveSessionForGroup } from "@/hooks/generated/game-session/game-session";
-import type { GenerateDifficultySetRequestTier } from "@/hooks/models/generateDifficultySetRequestTier";
+import type { UpdateGroupSettingsRequestDifficultyTier } from "@/hooks/models/updateGroupSettingsRequestDifficultyTier";
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { useQueryClient } from "@tanstack/react-query";
@@ -117,7 +117,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   const browserCanShareAudio = useBrowserCanShareAudio();
   const [isLinkCopied, setIsLinkCopied] = useState(false);
   const [panel, setPanel] = useState<LobbyPanel | null>(null);
-  const [selectedTier, setSelectedTier] = useState<GenerateDifficultySetRequestTier>("MEDIUM");
+  const [selectedTier, setSelectedTier] = useState<UpdateGroupSettingsRequestDifficultyTier>("MEDIUM");
   const [playlistSource, setPlaylistSource] = useState<"tier" | "custom">("tier");
   const [startError, setStartError] = useState("");
   const [startSessionError, setStartSessionError] = useState("");
