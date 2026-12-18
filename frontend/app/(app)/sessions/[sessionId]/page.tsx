@@ -1039,7 +1039,7 @@ export default function GameSessionPage({ params }: PageProps) {
           {realtime.connectionState !== "connected" ? <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground" role="img" aria-label={`Session connection ${realtime.connectionState}`}><span className="size-2 rounded-full bg-muted-foreground" />Reconnecting</div> : null}
           {currentPlayer && !isRoomMode ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
         </div>
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 max-lg:translate-y-[60px]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 max-md:translate-y-[60px]">
           <div data-turn-tag="" className={`pointer-events-auto inline-flex h-12 max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap rounded-full border-2 bg-card px-6 font-display text-[17px] ${tagBorderClassName} ${statusClassName}`}>
             <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
             <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"}`}>{statusLabel}</span>
