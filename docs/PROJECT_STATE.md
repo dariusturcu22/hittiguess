@@ -15,8 +15,8 @@
 | 55 | Catalog accuracy: production recheck and year acceptance, duplicate merge, uniqueness constraints, per-tier song counts (the recheck page and bulk acceptance are built) | Ready |
 | 56 | Public release readiness: legal pages and compliance, site basics, security audit, operations, product polish, launch | Ready; owner decisions listed in Release 1 |
 | 57 | Gameplay acceptance: real-browser two-window test and TURN check (the gameplay fixes are built) | Ready |
-| 58 | UI rebuild: game screens first, then every other screen in six batches and a light theme pass | Ready |
-| 59 | Semi-remote play mode: presenter, phone controllers, DJ device, pairing, remote mode allowlist gate | Ready |
+| 58 | UI rebuild: game screens first, then every user-facing screen in batches 1 to 5 and the light theme map; the admin screens (batch 6) run last | Ready |
+| 59 | Semi-remote play mode (in-room play): TV, controller screens, DJ screens, remote mode allowlist gate | Ready |
 | 60 | Native mobile apps | Deferred until after the public launch |
 
 The live system includes the main game (rotating and fixed DJ modes), song audio sharing on Chromium for Windows, ChromeOS, and recent macOS, the pre-game audio check, the catalog and import pipeline with its admin console and whole-catalog recheck, participant history and statistics, prepared global difficulty, voice and text chat, account settings with two-factor authentication, data export and deletion, retention sweepers, public about and credits pages with SEO metadata, and production hosting on Azure, Neon, and Vercel. The closed-beta gate ended on 2026-10-16, so anyone can register and play.

@@ -22,7 +22,7 @@ An open `AlertDialog` hides the toaster from assistive technology and blocks its
 
 ## Story 58 game screen mockups
 
-These dark theme mockups cover the lobby, gameplay and results. The owner approved the game screen mockups on 2026-12-17 (`DECISIONS.md`). The approved screens replace the older files for the same screens. The older mockups stay authoritative for the screens and states that have no file here. Light theme versions follow in one pass after the dark theme is settled. All files are in `docs/design/source`. Every other screen is redesigned in batches, starting with the section below.
+These dark theme mockups cover the lobby, gameplay and results. The owner approved the game screen mockups on 2026-12-17 (`DECISIONS.md`). The approved screens replace the older files for the same screens. The older mockups stay authoritative for the screens and states that have no file here. The light theme maps color for color from the dark theme. All files are in `docs/design/source`. Every other screen is redesigned in batches, starting with the section below.
 
 | Screen | Phone (390x844) | Tablet (768x1024) | Desktop (1440x900) |
 | --- | --- | --- | --- |
@@ -144,7 +144,7 @@ On a phone the page scrolls as a whole. The header, search and song actions scro
 
 ## App redesign mockups, batches 2 to 6 and party mode
 
-The owner approved these dark theme mockups on 2026-12-18 (`DECISIONS.md`), set by set in the order of the batches below. They replace the older files for the same screens. The light theme pass is still to do. All files are in `docs/design/source` and end in `Dark.dc.html`. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). Guest join and party mode also need a backend that does not exist.
+The owner approved these dark theme mockups on 2026-12-18 (`DECISIONS.md`), set by set in the order of the batches below. They replace the older files for the same screens. The light theme maps color for color from the dark theme. All files are in `docs/design/source` and end in `Dark.dc.html`. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). Guest join and party mode also need a backend that does not exist.
 
 Density is the owner's call. A screen is not shrunk or made calmer without a before and after comparison that the owner approves.
 
@@ -251,14 +251,15 @@ Betting on a controller is the normal timeline. The player moves a token into a 
 - The sign in, invite and error pages have no centred card.
 - "Start a session" signs a visitor in first when needed, then opens a new group lobby.
 - The footer keeps the current links. The phone footer hides the same links the app hides today.
-- The admin rail has one Admin item. The five sections are tabs at the top of each admin page, in the order and with the icons of `lib/admin-navigation.ts`. Phone tabs are Dashboard, Queue, Songs, Reports and Audit, and they scroll with the page. On phone, Admin opens from the Account sheet, so Account is active in the bottom bar. Recheck belongs to Songs, and a queue stage belongs to Queue.
+- The admin rail has one Admin item. The admin screens are built last, and the five current admin rail links stay reachable until then. The five sections are tabs at the top of each admin page, in the order and with the icons of `lib/admin-navigation.ts`. Phone tabs are Dashboard, Queue, Songs, Reports and Audit, and they scroll with the page. On phone, Admin opens from the Account sheet, so Account is active in the bottom bar. Recheck belongs to Songs, and a queue stage belongs to Queue.
 - Admin page subtitles are removed on the dashboard, song catalog, backfill queue, recheck and queue stage pages. Song detail is a 920px drawer in two columns on desktop and a full page on phone. Stored values are open. Tables become stacked rows on phone. The recheck action bar is docked.
 
 ### Not drawn
 
-- Light theme, hover and focus states.
+- Light theme mockups. None are drawn. The light theme maps color for color from the dark theme and needs no approval step.
+- Hover and focus states.
 - Tablet versions of the batch 4, 5 and 6 pages, and of most lobby panels, dialogs and error states.
-- The moving waveform on public pages.
+- The moving waveform on public pages and the ready-made pictures. Both are deferred with no date and block nothing.
 - Privacy, terms, copyright and contact pages.
 - Lobby and game screens for a guest after the host starts.
 - Generated set review. The build has no such screen, and `GAME_DESIGN.md` keeps the song pool hidden.
