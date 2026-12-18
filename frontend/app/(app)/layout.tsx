@@ -18,8 +18,9 @@ export default function AppLayout({
 }) {
   return (
     <div data-app-shell className="flex h-screen overflow-hidden">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:border-2 focus:border-primary focus:bg-card focus:px-4 focus:py-2 focus:font-display focus:text-sm focus:text-card-foreground">Skip to content</a>
       <AppSidebar />
-      <div className="bg-dotted h-full min-w-0 flex-1 overflow-y-auto">
+      <div id="main" tabIndex={-1} className="bg-dotted h-full min-w-0 flex-1 overflow-y-auto focus:outline-none">
         {children}
       </div>
       <AppVoiceSidebar />
