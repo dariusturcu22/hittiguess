@@ -52,12 +52,15 @@ interface SettingsPanelProps {
   maximumWinCards: number;
   isSaving: boolean;
   error: string;
+  remotePlayModeAllowed: boolean;
   onSave: (settings: LobbySettings) => void;
   onClose: () => void;
 }
 
-export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, isSaving, error, onSave, onClose }: SettingsPanelProps) {
-  const [playMode, setPlayMode] = useState<PlayMode>(initialSettings.playMode ?? PLAY_MODE_REMOTE);
+export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, isSaving, error, remotePlayModeAllowed, onSave, onClose }: SettingsPanelProps) {
+  const storedPlayMode = initialSettings.playMode ?? PLAY_MODE_REMOTE;
+  const defaultPlayMode = remotePlayModeAllowed ? storedPlayMode : PLAY_MODE_ROOM;
+  const [playMode, setPlayMode] = useState<PlayMode>(defaultPlayMode);
   const [djMode, setDjMode] = useState<DjMode>(initialSettings.djMode);
   const [fixedDjMemberId, setFixedDjMemberId] = useState(initialSettings.fixedDjMemberId);
   const [winConditionDraft, setWinConditionDraft] = useState(String(initialSettings.winConditionCardCount));
@@ -79,7 +82,7 @@ export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, 
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={PLAY_MODE_ROOM}>Room</SelectItem>
-              <SelectItem value={PLAY_MODE_REMOTE}>Remote</SelectItem>
+              {remotePlayModeAllowed ? <SelectItem value={PLAY_MODE_REMOTE}>Remote</SelectItem> : null}
             </SelectContent>
           </Select>
         </div>

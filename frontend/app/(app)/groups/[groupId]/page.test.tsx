@@ -75,8 +75,10 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
   useUpdateGroupSettings: () => ({ mutate: updateSettingsMutate, isPending: false }),
 }));
 
+const currentUserState = { remotePlayModeAllowed: true };
+
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
-  useGetCurrentUser: () => ({ data: { id: 11 } }),
+  useGetCurrentUser: () => ({ data: { id: 11, remotePlayModeAllowed: currentUserState.remotePlayModeAllowed } }),
   useGetUserPlaylists: () => ({
     data: [{ id: 21, name: "Party mix", color: "cba6f7", songCount: 9, previewYoutubeIds: [] }],
   }),
@@ -170,6 +172,7 @@ describe("GroupLobbyPage start options", () => {
     lobbyState.playMode = "REMOTE";
     lobbyState.djMode = "ROTATING";
     lobbyState.fixedDjMemberId = undefined;
+    currentUserState.remotePlayModeAllowed = true;
     routerMock.replace.mockClear();
     startSessionMutate.mockReset();
     updateSettingsMutate.mockReset();
@@ -387,6 +390,17 @@ describe("GroupLobbyPage start options", () => {
       },
       expect.anything(),
     );
+  });
+
+  it("offers no remote option when the account is not allowlisted", async () => {
+    currentUserState.remotePlayModeAllowed = false;
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Play mode" }));
+
+    expect(screen.getByRole("option", { name: "Room" })).toBeVisible();
+    expect(screen.queryByRole("option", { name: "Remote" })).toBeNull();
   });
 
   it("shows room mode to guests without a DJ mode line", async () => {
