@@ -36,6 +36,7 @@ export default function LandingPage() {
           <h1>PLACE IT.<br />GUESS IT.<br />WIN IT.</h1>
           <p>Hear a song, guess the year, place it on your own timeline. Bring your own playlist or import one, either way it just works.</p>
           <div className="hero-actions"><StartAction /><span>or <Link href="/login">sign in</Link></span></div>
+          <p className="hero-join"><Link href="/join">Join a game with a code</Link></p>
         </div>
         <div className="hero-timeline" aria-label="A music timeline with a missing year">
           <div className="timeline-card timeline-first"><div className="artist">RADIOHEAD</div><div className="year">1994</div><div className="title">Creep</div></div>
