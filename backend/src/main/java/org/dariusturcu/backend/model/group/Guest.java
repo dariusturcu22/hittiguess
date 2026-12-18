@@ -3,12 +3,15 @@ package org.dariusturcu.backend.model.group;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.dariusturcu.backend.model.user.User;
 
 import java.time.Instant;
 
-// A guest plays one in-room game without an account. The guest holds a group member slot
-// through its Member row. The token is stored hashed and is bound to this one group; the
-// guest record is removed shortly after the game ends.
+// A guest plays one in-room game without a real account. A lightweight guest User row (auth
+// provider GUEST) carries the guest through the normal member and player slots, so the 8
+// player limit and host removal work unchanged. This record holds the guest's ready-made
+// picture, the lobby it is bound to, and the hashed token; it is removed shortly after the
+// game ends, together with its guest User.
 @Entity
 @Getter
 @Setter
@@ -19,12 +22,13 @@ public class Guest {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @OneToOne(optional = false)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "group_id", nullable = false)
     private Group group;
-
-    @Column(nullable = false)
-    private String displayName;
 
     @Column(name = "picture_id", nullable = false)
     private String pictureId;
