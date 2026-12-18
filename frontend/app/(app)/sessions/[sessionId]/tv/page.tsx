@@ -1,0 +1,80 @@
+"use client";
+
+import { use } from "react";
+
+import { useGetSession } from "@/hooks/generated/game-session/game-session";
+import { useGameSessionRealtime } from "@/hooks/use-game-session-realtime";
+import { buildSessionBoardModel } from "@/lib/session-board-model";
+import { isRoundRevealed, secondsUntil } from "@/lib/gameplay-round";
+import { formatClock } from "@/lib/format-clock";
+import { useServerNow } from "@/lib/server-clock";
+import { SongCard } from "@/components/gameplay/song-card";
+import { PlayerAvatar } from "@/components/gameplay/game-pieces";
+import { LogoIcon } from "@/components/logo";
+
+const AWAITING_PLACEMENT_STATUS = "AWAITING_PLACEMENT";
+const BETTING_STATUS = "BETTING";
+const COUNTDOWN_STATUS = "COUNTDOWN";
+const CLOCK_TICK_MILLISECONDS = 1_000;
+
+// The TV is a display only. It never shows the hidden song of the current turn, no
+// controls, no guess fields, and no link-out. It reads the same session state the
+// players read and renders the board for the room to watch.
+export default function SessionTvPage({ params }: { params: Promise<{ sessionId: string }> }) {
+  const { sessionId: sessionIdParam } = use(params);
+  const sessionId = Number(sessionIdParam);
+  const sessionQuery = useGetSession(sessionId, { query: { retry: false } });
+  const session = sessionQuery.data;
+  const groupId = session?.groupId;
+  useGameSessionRealtime(sessionId, () => {}, () => {}, () => {}, groupId, () => {}, () => {});
+
+  const board = buildSessionBoardModel({ session });
+  const { currentRound, roundStatus, players, activePlayer, djPlayer, roundNumber } = board;
+  const isTimed = roundStatus === AWAITING_PLACEMENT_STATUS || roundStatus === BETTING_STATUS || roundStatus === COUNTDOWN_STATUS;
+  const now = useServerNow(isTimed ? CLOCK_TICK_MILLISECONDS : 0, false);
+  const isRevealed = isRoundRevealed(roundStatus);
+
+  const colorIndexOf = (playerId?: number) => Math.max(0, players.findIndex((candidate) => candidate.id === playerId));
+
+  const deadline = roundStatus === BETTING_STATUS ? currentRound?.bettingWindowEndsAt : currentRound?.placementEndsAt;
+  const secondsLeft = deadline ? secondsUntil(deadline, now) : undefined;
+  const timelineCards = [...(activePlayer?.timeline ?? [])].sort((first, second) => (first.position ?? 0) - (second.position ?? 0));
+
+  let turnTitle = "Get ready";
+  if (roundStatus === BETTING_STATUS) turnTitle = "Betting";
+  else if (activePlayer?.displayName) turnTitle = `${activePlayer.displayName}'s turn`;
+
+  return <main className="relative flex h-full min-h-0 flex-col overflow-hidden p-10">
+    <header className="flex items-center justify-between gap-4">
+      <h1 className="flex items-center gap-3 font-display text-[32px] text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
+        <LogoIcon />Round {roundNumber}
+      </h1>
+      <div className="inline-flex items-center gap-3 rounded-full border-2 border-peach bg-card px-6 py-2.5 font-display text-[20px] text-primary">
+        <span>{turnTitle}</span>
+        {secondsLeft !== undefined ? <b className="font-sans tabular-nums text-foreground">{formatClock(secondsLeft)}</b> : null}
+      </div>
+      {djPlayer?.displayName ? <div className="inline-flex items-center gap-2.5 rounded-full border-2 border-border bg-card px-5 py-2.5 font-display text-[15px] text-card-foreground">
+        <span className="text-muted-foreground">DJ</span>
+        <PlayerAvatar name={djPlayer.displayName} colorIndex={colorIndexOf(djPlayer.id)} className="size-7 text-xs" />
+        <span>{djPlayer.displayName}</span>
+      </div> : <span className="w-24" />}
+    </header>
+
+    <section className="flex flex-1 flex-col items-center justify-center gap-8" aria-label="Table">
+      {isRevealed ? <div className="inline-flex items-center gap-3 rounded-full border-2 border-border bg-card px-6 py-3 font-display text-[18px] text-card-foreground">
+        {currentRound?.placementCorrect ? "Correct" : "Wrong"}
+      </div> : null}
+      {timelineCards.length > 0 ? <div className="flex flex-wrap items-center justify-center gap-5" style={{ ["--card-size" as string]: "160px" }}>
+        {timelineCards.map((card) => (
+          <SongCard key={card.songId ?? card.position} artist={card.artist} title={card.title} year={card.releaseYear} color={card.color} />
+        ))}
+      </div> : <p className="text-lg text-muted-foreground">The timeline appears when the round starts.</p>}
+    </section>
+
+    <footer className="flex items-center gap-3" aria-label="Players">
+      {players.map((player) => (
+        <PlayerAvatar key={player.id} name={player.displayName} colorIndex={colorIndexOf(player.id)} className="size-11 text-sm" />
+      ))}
+    </footer>
+  </main>;
+}
