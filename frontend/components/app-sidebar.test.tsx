@@ -196,6 +196,15 @@ describe("AppSidebar group button", () => {
     expect(container.querySelector('a[href^="/groups/"]')).toBeNull();
   });
 
+  it("marks the primary navigation and the current page", () => {
+    const { container } = renderSidebar();
+
+    const primaryNav = container.querySelector('nav[aria-label="Primary"]');
+    expect(primaryNav).not.toBeNull();
+    expect(primaryNav?.querySelector('a[href="/playlists"]')?.getAttribute("aria-current")).toBe("page");
+    expect(primaryNav?.querySelector('a[href="/explore"]')?.getAttribute("aria-current")).toBeNull();
+  });
+
   it("shows the highlighted group button with an active group", () => {
     activeMembership = { id: 4 };
     const { container } = renderSidebar();

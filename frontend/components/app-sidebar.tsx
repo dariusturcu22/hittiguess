@@ -276,10 +276,11 @@ export function AppSidebar() {
       <div className={RAIL_DIVIDER_CLASSES} />
 
       <div data-testid="rail-scroll-area" className="rail-scroll-area min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="flex flex-col items-center pb-1">
+        <nav aria-label="Primary" className="flex flex-col items-center pb-1">
           <div className={`flex flex-col ${RAIL_GROUP_GAP_CLASSES}`}>
             <Link
               href="/playlists"
+              aria-current={isPlaylistsActive ? "page" : undefined}
               className={`${RAIL_ICON_BASE_CLASSES} ${
                 isPlaylistsActive
                   ? RAIL_ICON_ACTIVE_CLASSES
@@ -291,6 +292,7 @@ export function AppSidebar() {
             </Link>
             <Link
               href="/explore"
+              aria-current={isExploreActive ? "page" : undefined}
               className={`${RAIL_ICON_BASE_CLASSES} ${
                 isExploreActive
                   ? RAIL_ICON_ACTIVE_CLASSES
@@ -304,10 +306,12 @@ export function AppSidebar() {
 
           <div className={RAIL_DIVIDER_CLASSES} />
 
-          <Link href="/history" title="Game history" className={`${RAIL_ICON_BASE_CLASSES} ${pathname.startsWith("/history") ? RAIL_ICON_ACTIVE_CLASSES : RAIL_ICON_INTERACTIVE_CLASSES}`}>
+          <Link href="/history" title="Game history" aria-current={pathname.startsWith("/history") ? "page" : undefined} className={`${RAIL_ICON_BASE_CLASSES} ${pathname.startsWith("/history") ? RAIL_ICON_ACTIVE_CLASSES : RAIL_ICON_INTERACTIVE_CLASSES}`}>
             <History className="size-5" />
           </Link>
+        </nav>
 
+        <div className="flex flex-col items-center">
           {activeGroup?.id ? (
             <Link
               href={`/groups/${activeGroup.id}`}
