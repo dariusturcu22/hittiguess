@@ -2187,3 +2187,9 @@ Why: the earlier room mode hid the DJ role and no device ran the song, although 
 Decision: a new group starts in `ROOM`. `GroupService` sets the default, the `Group` entity field defaults to `ROOM`, and `V70` sets the `groups.play_mode` column default to `ROOM`. The lobby and the invite join page show no desktop-only notice for a room group: `GroupInvitePreviewDTO` now carries `playMode`, and the join page reads it. The lobby settings panel shows the DJ mode setting, rotating or fixed, in room mode as well, and defaults a group with no stored play mode to Room. Remote mode stays a deliberate choice behind the allowlist.
 
 Why: the family in-room game is the launch target, so the common case is room play on each person's own phone. Room mode never shares audio, so the desktop-only warning does not apply to it. Room mode has a rotating or fixed DJ, so the DJ mode setting belongs in room mode too.
+
+## 2026-12-18 | Room mode hides the voice rail
+
+Decision: the voice sidebar returns null for a room-mode group, so the 76px voice rail never shows in a room lobby or game. Players in one room talk in person. Remote mode keeps the voice rail.
+
+Why: room mode has no in-app audio, and the rail took width that the phone game layout needs.

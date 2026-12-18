@@ -134,7 +134,7 @@ Rotating mode requires every remaining share-capable player; fixed mode requires
 
 At the public launch the app offers room mode to every group. The online remote mode stays available only to allowlisted accounts and is not promoted.
 
-New groups start in room mode. The admin can still pick room or remote in the lobby settings. Room mode has no audio check, audio pause, or screen sharing, so the lobby and the invite page show no desktop-only notice for a room group. The admin also sets DJ mode, rotating or fixed, for a room game. The rest of the app, including playlists, chat, and voice, works as before.
+New groups start in room mode. The admin can still pick room or remote in the lobby settings. Room mode has no audio check, audio pause, screen sharing, or voice rail, so the lobby and the invite page show no desktop-only notice for a room group and no voice sidebar. Players are in the same room, so they talk in person. The admin also sets DJ mode, rotating or fixed, for a room game. Playlists and chat work as before.
 
 - The active player moves their card on their own phone with arrow buttons and taps Lock in. The TV never moves cards.
 - The TV shows every player's timeline, the active player, the turn timer, and the reveal. It never shows the song title, artist, release year, or placement result before the reveal.

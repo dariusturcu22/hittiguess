@@ -12,6 +12,7 @@ const reportAudioCapability = vi.fn();
 const startMicrophone = vi.fn(async () => true);
 let groupMembers: Array<{ id: number; userId: number; displayName: string; isInVoice: boolean }> = [];
 let hasGroup = true;
+let groupPlayMode = "REMOTE";
 // An empty `/api/groups/active` answer (HTTP 204) resolves to "", not undefined.
 let emptyMembershipData = false;
 const toggleMute = vi.fn();
@@ -22,7 +23,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
   getGetActiveMembershipQueryKey: () => ["active-membership"],
   getGetGroupQueryKey: (groupId: number) => ["group", groupId],
   useGetActiveMembership: () => ({
-    data: emptyMembershipData ? "" : hasGroup ? { id: 4, members: groupMembers } : undefined,
+    data: emptyMembershipData ? "" : hasGroup ? { id: 4, playMode: groupPlayMode, members: groupMembers } : undefined,
     isLoading: false,
   }),
   useJoinVoice: () => ({ mutate: joinVoice, isPending: false }),
@@ -64,6 +65,7 @@ vi.mock("@tanstack/react-query", () => ({
 describe("AppVoiceSidebar", () => {
   beforeEach(() => {
     hasGroup = true;
+    groupPlayMode = "REMOTE";
     emptyMembershipData = false;
     voiceMeshState.holdSignalling = false;
     voiceMeshState.isVoiceStarted = true;
@@ -161,6 +163,13 @@ describe("AppVoiceSidebar", () => {
 
     expect(screen.queryByRole("complementary", { name: "Voice sidebar" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Join call" })).toBeNull();
+  });
+
+  it("hides the rail for a room-mode group", () => {
+    groupPlayMode = "ROOM";
+    render(<AppVoiceSidebar />);
+
+    expect(screen.queryByRole("complementary", { name: "Voice sidebar" })).toBeNull();
   });
 
   it("stops the microphone and hides the rail on an empty active-group answer", async () => {

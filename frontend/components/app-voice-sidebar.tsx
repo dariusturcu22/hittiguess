@@ -9,6 +9,7 @@ import { getGetActiveMembershipQueryKey, getGetGroupQueryKey, useGetActiveMember
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useVoiceMesh } from "@/hooks/use-voice-mesh";
 import { useAudioDevices } from "@/hooks/use-audio-devices";
+import { isRoomPlayMode } from "@/lib/play-mode";
 import { Button } from "@/components/shadcn/button";
 import { canShareSongAudio } from "@/lib/youtube-link-out";
 import { VoiceSettingsPopup } from "@/components/voice-settings-popup";
@@ -124,7 +125,8 @@ export function AppVoiceSidebar() {
     voiceMesh.toggleDeafen();
   }
 
-  if (!activeGroup) return null;
+  // Room mode has no voice, so the rail never shows for a room group.
+  if (!activeGroup || isRoomPlayMode(activeGroup.playMode)) return null;
 
   const memberList = <VoiceMemberList members={voiceMembers} currentUserId={currentUserQuery.data?.id} localStatus={voiceMesh.localStatus} memberStatuses={voiceMesh.memberStatuses} />;
   const joinButton = <Button type="button" variant="outline" size="icon-lg" title="Join call" aria-label="Join call" onClick={joinCall} disabled={isJoiningCall} className="size-[46px] rounded-full border-dashed border-primary text-primary">{isJoiningCall ? <Loader2 className="size-4 animate-spin" /> : <Phone className="size-[19px]" />}</Button>;
