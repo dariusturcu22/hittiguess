@@ -384,7 +384,7 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
   - Where: core `controller/GroupController`, `service/GameSessionService`, `group_staged_songs`.
   - Depends on: the Owner rules task.
   - Tests: the start flow tests pass and the API client is regenerated.
-- [ ] Draw the presenter view, the phone controller and the DJ device view
+- [x] Draw the presenter view, the phone controller and the DJ device view
   - Where: `docs/design/source`, registered in the canvas.
   - Depends on: the Owner rules task.
   - Tests: each mockup renders at its width with no overflow.
