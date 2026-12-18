@@ -5,7 +5,7 @@ import { ExternalLink, TriangleAlert, Volume2 } from "lucide-react";
 
 import type { RoundLinkOutDTO } from "@/hooks/models/roundLinkOutDTO";
 import { PLACEMENT_PREVIEW_DRAGGING_PHASE, type PlacementPreviewMessage } from "@/lib/placement-preview";
-import { YOUTUBE_LINK_OUT_REL, YOUTUBE_LINK_OUT_TARGET, youtubeLinkOutHref } from "@/lib/youtube-link-out";
+import { YOUTUBE_LINK_OUT_REL, YOUTUBE_LINK_OUT_TARGET, youtubeLinkOutHref, youtubeMusicHref } from "@/lib/youtube-link-out";
 import { MysteryCard } from "./game-pieces";
 import { CARD_SIZE_VARIABLE, SongCard } from "./song-card";
 
@@ -75,6 +75,7 @@ interface DjPlayInstructionsProps {
 
 export function DjPlayInstructions({ linkOut, isCapturing, userAgent, cardSizePixels }: DjPlayInstructionsProps) {
   const watchUrl = linkOut?.watchUrl;
+  const musicUrl = watchUrl ? youtubeMusicHref(watchUrl) : null;
   return <div className="flex w-max max-w-full flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-8">
     <div style={{ [CARD_SIZE_VARIABLE]: `${cardSizePixels}px` } as CSSProperties}>
       <SongCard artist={linkOut?.artist} title={linkOut?.title} year={linkOut?.releaseYear} color={linkOut?.color} />
@@ -83,6 +84,9 @@ export function DjPlayInstructions({ linkOut, isCapturing, userAgent, cardSizePi
       {watchUrl
         ? <a href={youtubeLinkOutHref(watchUrl, userAgent)} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className="inline-flex items-center gap-[9px] rounded-full bg-primary p-[13px_24px] font-display text-[13px] text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5">Open on YouTube to play<ExternalLink className="size-4" /></a>
         : <span className="inline-flex items-center gap-[9px] rounded-full bg-primary p-[13px_24px] font-display text-[13px] text-primary-foreground opacity-55">Open on YouTube to play<ExternalLink className="size-4" /></span>}
+      {musicUrl
+        ? <a href={musicUrl} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className="inline-flex items-center gap-[9px] rounded-full border-2 border-border bg-card p-[11px_22px] font-display text-[13px] text-card-foreground transition-transform hover:-translate-y-0.5">Open in YouTube Music<ExternalLink className="size-4" /></a>
+        : null}
       <p className="text-xs leading-relaxed text-muted-foreground [@media(max-height:780px)]:hidden">Play it out loud. Everyone else finds out what it is when the card gets revealed.</p>
       {isCapturing
         ? <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[11px] font-bold text-warning"><Volume2 className="size-3.5" />Sharing your audio with the group</div>

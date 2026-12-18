@@ -966,6 +966,8 @@ describe("GameSessionPage", () => {
     expect(screen.getByText("You're the DJ")).toBeVisible();
     const link = await screen.findByRole("link", { name: "Open on YouTube to play" });
     expect(link).toHaveAttribute("href", WATCH_URL);
+    const musicLink = screen.getByRole("link", { name: "Open in YouTube Music" });
+    expect(musicLink).toHaveAttribute("href", "https://music.youtube.com/watch?v=dQw4w9WgXcQ");
     expect(screen.getByText("Play it out loud for the room.")).toBeVisible();
     expect(screen.queryByText("Sharing your audio with the group")).toBeNull();
     expect(screen.queryByText(/can't share the song's audio/)).toBeNull();
