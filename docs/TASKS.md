@@ -265,7 +265,7 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
   - Where: core `service/GameSessionService`, `service/SessionStartService`, `service/GameSessionRoundEngine`, `service/SessionLifecycleService`, `service/SessionPresenceService`, `service/SessionAudioPauseService`, `service/SessionGuessService`, `service/GameSessionStore`, `service/PlayModePolicy`, `service/GroupSessionStateService`, `GroupService`.
   - Depends on: the round timer task (A-H3).
   - Tests: the existing suite passes and each new module has unit tests.
-- [ ] Remove the game start and presence routes no client calls, unless the rules keep them (A-M10)
+- [x] Remove the game start and presence routes no client calls, unless the rules keep them (A-M10)
   - Where: core `controller/GroupController`, `service/GameSessionService`, `group_staged_songs`.
   - Depends on: the Owner rules task.
   - Tests: the start flow tests pass and the API client is regenerated.

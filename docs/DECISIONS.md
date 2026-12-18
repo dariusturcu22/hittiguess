@@ -2159,3 +2159,11 @@ Why: the scaled stage shrank the join code and the touch targets on small screen
 Decision: the results ranking and leaderboards store each player's avatar URL and turn order. The client takes the player color from the turn order, the same color the game screen uses. Below 1024px the three leaderboards share one column with tabs.
 
 Why: session rows are purged when a game ends, so the results must hold what the screen draws. Three columns do not fit a tablet beside the voice rail.
+
+---
+
+## 2026-12-18 | Unused game start and presence routes are removed
+
+Decision: the core service drops `POST /api/groups/{groupId}/session/generate`, `session/start-with-songs`, `session/start-custom`, `disconnect`, and `reconnect`, with their request DTOs, staged song pools, and the second difficulty-selector path. `V68__drop_group_staged_songs.sql` drops `group_staged_songs`. Group settings choose the difficulty tier or playlists, and `start-session` with `audio-check/start` remains the only start flow.
+
+Why: no client calls these routes. The 2026-12-16 room mode rules chose removal. The group playlist and difficulty tier settings now cover every start.
