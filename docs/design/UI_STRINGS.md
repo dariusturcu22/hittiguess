@@ -302,7 +302,6 @@ New with profile pictures: Change picture, Your picture, Upload a photo, Save, C
 | Avatar URL (optional) | Ready-made pictures, Upload a photo |
 | Leave your current group and join this one | Leave it and join this one |
 | Playing online needs a desktop browser. Use Chrome or Edge... | Playing online needs a computer. |
-| (new) | Play as guest |
 | The playlist may have been deleted or the link revoked... | Ask the owner for a new link. |
 | The group may have ended or the link revoked... | Ask the host for a new link. |
 | Something went wrong loading this page. Try again, or go back home. | This page didn't load. |

@@ -268,7 +268,7 @@ The TV is a display and not a player. The host plays from their own phone or lap
 
 ### Open questions
 
-- Guest play does not exist yet. The approach is decided (`DECISIONS.md`, 2026-12-18) and the draft task breakdown is in `TASKS.md` under story 59.
+- Guest play does not exist yet. The approach is decided (`DECISIONS.md`, 2026-12-18) and the draft task breakdown is in `TASKS.md` under story 59. Guests join by the 4-letter code only. The logged-out group invite page (`RebuildInviteGroupLoggedOut`) shows Log in to join and Not now, with no guest button.
 - The invite preview returns only a member count. The full, started and removed states show before the join attempt in the mockups, and the app learns of them only after it.
 - Member avatar URLs accept Google profile images only. Ready-made pictures and uploads on an invite need backend support.
 - Two-step sign-in has six digit boxes and a separate backup code view. The page has one field for both.
