@@ -107,7 +107,42 @@ public class GuestService {
         return new GuestSession(accessToken, rawRestoreToken, group.getId());
     }
 
+    // A refreshed page sends back the durable restore token to get a fresh access token. The
+    // guest record lives only while its lobby does, so a missing record means the game ended.
+    @Transactional(readOnly = true)
+    public GuestSession restore(String restoreToken) {
+        Guest guest = guestRepository.findByTokenHash(TokenHasher.hash(normalizeToken(restoreToken)))
+                .orElseThrow(() -> new ResourceNotFoundException("This guest session is no longer available"));
+        String accessToken = jwtUtil.generateToken(guest.getUser());
+        return new GuestSession(accessToken, restoreToken, guest.getGroup().getId());
+    }
+
+    // Removes every guest of a group, with its guest user and member slot, once the game ends
+    // or the group is deleted. The member row is removed first so the user delete does not
+    // break the member foreign key.
+    public void removeGuestsOfGroup(Group group) {
+        var guests = guestRepository.findByGroupId(group.getId());
+        if (guests.isEmpty()) {
+            return;
+        }
+        for (Guest guest : guests) {
+            User guestUser = guest.getUser();
+            group.getMembers().stream()
+                    .filter(member -> member.getUser().getId().equals(guestUser.getId()))
+                    .findFirst()
+                    .ifPresent(group::removeMember);
+        }
+        groupRepository.save(group);
+        guestRepository.deleteByGroupId(group.getId());
+        guestRepository.flush();
+        guests.forEach(guest -> userRepository.delete(guest.getUser()));
+    }
+
     private String normalizeCode(String joinCode) {
         return joinCode == null ? "" : joinCode.trim().toUpperCase();
+    }
+
+    private String normalizeToken(String token) {
+        return token == null ? "" : token.trim();
     }
 }
