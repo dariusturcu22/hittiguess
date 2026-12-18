@@ -1,0 +1,75 @@
+package org.dariusturcu.backend.controller;
+
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.constraints.NotBlank;
+import org.dariusturcu.backend.ratelimit.ClientAddressKey;
+import org.dariusturcu.backend.security.util.JwtUtil;
+import org.dariusturcu.backend.service.GuestService;
+import org.dariusturcu.backend.service.GuestService.GuestSession;
+import org.dariusturcu.backend.util.CookieUtil;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+// Lets a person join one in-room game with no account, by the group's 4-letter join code.
+// The guest access token is set as the access cookie so the normal auth filter and the
+// WebSocket handshake accept it. The durable restore token is returned in the body for the
+// client to keep, so a page refresh can restore the guest.
+@RestController
+@RequestMapping("/api/guest")
+public class GuestController {
+
+    private final GuestService guestService;
+    private final CookieUtil cookieUtil;
+    private final JwtUtil jwtUtil;
+
+    public GuestController(GuestService guestService, CookieUtil cookieUtil, JwtUtil jwtUtil) {
+        this.guestService = guestService;
+        this.cookieUtil = cookieUtil;
+        this.jwtUtil = jwtUtil;
+    }
+
+    public record GuestJoinRequest(
+            @NotBlank String code,
+            @NotBlank String name,
+            @NotBlank String pictureId) {
+    }
+
+    public record GuestRestoreRequest(@NotBlank String restoreToken) {
+    }
+
+    public record GuestSessionResponse(String restoreToken, Long groupId) {
+    }
+
+    @Operation(summary = "Join an in-room game as a guest with a 4-letter code")
+    @PostMapping("/join")
+    public ResponseEntity<GuestSessionResponse> join(
+            @RequestBody GuestJoinRequest request,
+            HttpServletRequest servletRequest,
+            HttpServletResponse response) {
+        GuestSession session = guestService.join(
+                request.code(), request.name(), request.pictureId(),
+                ClientAddressKey.of(servletRequest.getRemoteAddr()));
+        return respondWithSession(session, response);
+    }
+
+    @Operation(summary = "Restore a guest session from its restore token after a refresh")
+    @PostMapping("/restore")
+    public ResponseEntity<GuestSessionResponse> restore(
+            @RequestBody GuestRestoreRequest request,
+            HttpServletResponse response) {
+        GuestSession session = guestService.restore(request.restoreToken());
+        return respondWithSession(session, response);
+    }
+
+    private ResponseEntity<GuestSessionResponse> respondWithSession(GuestSession session, HttpServletResponse response) {
+        response.addHeader(HttpHeaders.SET_COOKIE,
+                cookieUtil.createAccessTokenCookie(session.accessToken(), jwtUtil.getExpirationSeconds()).toString());
+        return ResponseEntity.ok(new GuestSessionResponse(session.restoreToken(), session.groupId()));
+    }
+}

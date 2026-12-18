@@ -62,6 +62,8 @@ public class SecurityConfig {
             "/api/enums/**",
             "/api/playlists/invites/*/preview",
             "/api/groups/invites/*/preview",
+            "/api/guest/join",
+            "/api/guest/restore",
             "/api/users/*/avatar",
             "/api/ground-truth/**",
             "/actuator/health/**",
@@ -77,6 +79,8 @@ public class SecurityConfig {
             "/auth/resend-verification",
             "/auth/password-reset/**",
             "/auth/refresh",
+            "/api/guest/join",
+            "/api/guest/restore",
             "/error",
             "/oauth2/**",
             "/login/oauth2/**"
