@@ -35,6 +35,7 @@ public class GroupSessionStateService {
     private final GroupMapper groupMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final GameSessionAdmissionGuard admissionGuard;
+    private final GuestService guestService;
 
     public GroupDetailDTO beginAudioCheck(Long groupId) {
         admissionGuard.requireAdmissionCapacity();
@@ -67,6 +68,9 @@ public class GroupSessionStateService {
     public GroupDetailDTO recordGameSessionEnded(Long groupId) {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
+        // Guests play one game only and have no account to continue with, so the game ending
+        // removes every guest, its member slot and its guest user before the lobby reopens.
+        guestService.removeGuestsOfGroup(group);
         group.setStatus(GroupStatus.OPEN);
         group.setExpiresAt(Instant.now().plus(BETWEEN_SESSION_WINDOW));
 
