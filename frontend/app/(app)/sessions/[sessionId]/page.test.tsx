@@ -37,6 +37,7 @@ const EARLIER_ROUND_ID = 29;
 const shareAudio = vi.fn(async () => {});
 const changeSharedScreen = vi.fn(async () => {});
 const useSessionAudioShareSpy = vi.fn();
+const useSongMeshSpy = vi.fn();
 const resumePlayback = vi.fn();
 const setSongVolume = vi.fn();
 const useAudioLevelsSpy = vi.fn<(stream: MediaStream | null) => number[] | undefined>(() => []);
@@ -156,13 +157,16 @@ vi.mock("@/hooks/use-group-realtime", () => ({
 }));
 
 vi.mock("@/hooks/use-song-mesh", () => ({
-  useSongMesh: () => ({
-    isCapturing: mockIsCapturing,
-    isPlaybackBlocked: mockIsPlaybackBlocked,
-    resumePlayback,
-    visualizerStream: mockVisualizerStream,
-    isSignalConnected: true,
-  }),
+  useSongMesh: (options: Record<string, unknown>) => {
+    useSongMeshSpy(options);
+    return {
+      isCapturing: mockIsCapturing,
+      isPlaybackBlocked: mockIsPlaybackBlocked,
+      resumePlayback,
+      visualizerStream: mockVisualizerStream,
+      isSignalConnected: true,
+    };
+  },
 }));
 
 vi.mock("@/hooks/use-session-audio-share", () => ({
@@ -311,6 +315,7 @@ describe("GameSessionPage", () => {
     shareAudio.mockClear();
     changeSharedScreen.mockClear();
     useSessionAudioShareSpy.mockClear();
+    useSongMeshSpy.mockClear();
     resumePlayback.mockClear();
     setSongVolume.mockClear();
     useAudioLevelsSpy.mockClear();
@@ -893,6 +898,24 @@ describe("GameSessionPage", () => {
     expect(screen.queryByPlaceholderText("Artist")).toBeNull();
     expect(screen.queryByRole("button", { name: /Share your audio/ })).toBeNull();
     expect(await screen.findByRole("link", { name: "Open on YouTube to play" })).toHaveAttribute("href", WATCH_URL);
+  });
+
+  it("hides audio share warnings and pauses in room mode", async () => {
+    mockCurrentUserId = ACTIVE_USER_ID;
+    mockSessionData = { ...MID_GAME_SESSION, playMode: "ROOM", pausedAt: "2026-10-30T12:00:00Z", audioRequiredPlayerIds: [7, 8, 9], pausedForPlayerIds: [8] } as MockGameSession;
+    const userAgent = vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1");
+    try {
+      await renderPage();
+
+      expect(screen.queryByText(/can't share the song's audio/)).toBeNull();
+      expect(screen.queryByText("You're the DJ")).toBeNull();
+      expect(screen.queryByText("First DJ")).toBeNull();
+      expect(screen.queryByRole("dialog", { name: /Game paused|Share your audio again/ })).toBeNull();
+      expect(useSessionAudioShareSpy).toHaveBeenLastCalledWith(expect.objectContaining({ isPausedForCurrentPlayer: false }));
+      expect(useSongMeshSpy).toHaveBeenLastCalledWith(expect.objectContaining({ isRoomMode: true, isSongPaused: false }));
+    } finally {
+      userAgent.mockRestore();
+    }
   });
 
   it("pauses the game for everyone and names the DJ whose share stopped", async () => {

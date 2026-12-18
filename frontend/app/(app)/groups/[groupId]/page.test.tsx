@@ -30,6 +30,7 @@ const routerMock = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const lobbyState = vi.hoisted(() => ({
   status: "OPEN",
   cachedSessionId: undefined as number | undefined,
+  playMode: "REMOTE",
   djMode: "ROTATING",
   fixedDjMemberId: undefined as number | undefined,
   unreadChatCount: 0,
@@ -54,6 +55,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
     data: lobbyQueryState.isLoading || (lobbyQueryState.isError && !lobbyQueryState.hasCachedData) ? undefined : {
       id: 1,
       status: lobbyState.status,
+      playMode: lobbyState.playMode,
       djMode: lobbyState.djMode,
       fixedDjMemberId: lobbyState.fixedDjMemberId,
       winConditionCardCount: 5,
@@ -165,6 +167,7 @@ describe("GroupLobbyPage start options", () => {
   beforeEach(() => {
     lobbyState.status = "OPEN";
     lobbyState.cachedSessionId = undefined;
+    lobbyState.playMode = "REMOTE";
     lobbyState.djMode = "ROTATING";
     lobbyState.fixedDjMemberId = undefined;
     routerMock.replace.mockClear();
@@ -346,7 +349,7 @@ describe("GroupLobbyPage start options", () => {
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       {
         groupId: 1,
-        data: { djMode: "FIXED", winConditionCardCount: 5, fixedDjMemberId: 2 },
+        data: { playMode: "REMOTE", djMode: "FIXED", winConditionCardCount: 5, fixedDjMemberId: 2 },
       },
       expect.anything(),
     );
@@ -361,9 +364,56 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined } },
       expect.anything(),
     );
+  });
+
+  it("saves room play mode and hides DJ mode controls", async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(screen.getByRole("combobox", { name: "DJ mode" })).toBeVisible();
+    fireEvent.click(screen.getByRole("combobox", { name: "Play mode" }));
+    fireEvent.click(screen.getByRole("option", { name: "Room" }));
+
+    expect(screen.queryByRole("combobox", { name: "DJ mode" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(updateSettingsMutate).toHaveBeenCalledWith(
+      {
+        groupId: 1,
+        data: { playMode: "ROOM", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined },
+      },
+      expect.anything(),
+    );
+  });
+
+  it("shows room mode to guests without a DJ mode line", async () => {
+    lobbyState.playMode = "ROOM";
+    lobbyState.djMode = "FIXED";
+    lobbyMembers = lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 }));
+    await renderPage();
+
+    expect(screen.getByText("Play mode: Room")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const settings = screen.getByLabelText("Group settings");
+    expect(within(settings).getByText("Play mode: Room")).toBeVisible();
+    expect(within(settings).queryByText(/^DJ:/)).toBeNull();
+  });
+
+  it("hides the desktop-only notice and audio share warning in room mode", async () => {
+    const originalWidth = window.innerWidth;
+    lobbyState.playMode = "ROOM";
+    window.innerWidth = PHONE_WIDTH_PIXELS;
+    try {
+      await renderPage();
+
+      expect(screen.queryByTestId("phone-remote-notice")).toBeNull();
+      expect(screen.queryByText(/can't share the song's audio/)).toBeNull();
+    } finally {
+      window.innerWidth = originalWidth;
+    }
   });
 
   it("shows the min-players popup only when starting below the minimum", async () => {
@@ -397,7 +447,7 @@ describe("GroupLobbyPage start options", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { djMode: "ROTATING", winConditionCardCount: 20, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 20, fixedDjMemberId: undefined } },
       expect.anything(),
     );
   });
@@ -421,7 +471,7 @@ describe("GroupLobbyPage start options", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { djMode: "ROTATING", winConditionCardCount: 12, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 12, fixedDjMemberId: undefined } },
       expect.anything(),
     );
   });
@@ -724,6 +774,7 @@ describe("GroupLobbyPage host and guest controls", () => {
   beforeEach(() => {
     lobbyState.status = "OPEN";
     lobbyState.cachedSessionId = undefined;
+    lobbyState.playMode = "REMOTE";
     lobbyState.djMode = "ROTATING";
     lobbyState.fixedDjMemberId = undefined;
     lobbyState.unreadChatCount = 0;

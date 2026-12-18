@@ -86,6 +86,17 @@ describe("buildSessionBoardModel", () => {
     expect(board.currentPlayer?.id).toBe(20);
   });
 
+  it("treats the round DJ as a spectator in room mode", () => {
+    const board = buildSessionBoardModel({
+      session: { ...buildSession(), playMode: "ROOM" },
+      currentUserId: OTHER_USER_ID,
+    });
+
+    expect(board.isDj).toBe(false);
+    expect(board.role).toBe("spectator");
+    expect(board.isActivePlayer).toBe(false);
+  });
+
   it("marks a signed-in non-player as a spectator with no own bet", () => {
     const board = buildSessionBoardModel({ session: buildSession(), currentUserId: 999 });
 

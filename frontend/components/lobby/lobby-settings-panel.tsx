@@ -3,12 +3,16 @@
 import { useState, type ReactNode } from "react";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
+import type { GroupDetailDTOPlayMode } from "@/hooks/models/groupDetailDTOPlayMode";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { MINIMUM_WIN_CONDITION, memberName, parseWinConditionDraft } from "@/lib/lobby-model";
+import { PLAY_MODE_REMOTE, PLAY_MODE_ROOM, isRoomPlayMode } from "@/lib/play-mode";
 
 export type DjMode = "FIXED" | "ROTATING";
+export type PlayMode = GroupDetailDTOPlayMode;
 
 export interface LobbySettings {
+  playMode?: PlayMode;
   djMode: DjMode;
   winConditionCardCount: number;
   fixedDjMemberId: number | undefined;
@@ -32,10 +36,11 @@ function SettingsFrame({ onClose, children }: { onClose: () => void; children: R
 }
 
 /** What a player who is not the admin may see: the stored values and no controls. */
-export function LobbySettingsSummary({ djModeSummary, winCardCount, onClose }: { djModeSummary: string; winCardCount: number; onClose: () => void }) {
+export function LobbySettingsSummary({ playModeSummary, djModeSummary, winCardCount, onClose }: { playModeSummary?: string; djModeSummary?: string; winCardCount: number; onClose: () => void }) {
   return (
     <SettingsFrame onClose={onClose}>
-      <p className="text-[13px] text-muted-foreground">{djModeSummary}</p>
+      {playModeSummary ? <p className="text-[13px] text-muted-foreground">{playModeSummary}</p> : null}
+      {djModeSummary ? <p className={`text-[13px] text-muted-foreground ${playModeSummary ? "mt-3" : ""}`}>{djModeSummary}</p> : null}
       <p className="mt-3 text-[13px] text-muted-foreground">Cards to win: {winCardCount}</p>
     </SettingsFrame>
   );
@@ -52,6 +57,7 @@ interface SettingsPanelProps {
 }
 
 export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, isSaving, error, onSave, onClose }: SettingsPanelProps) {
+  const [playMode, setPlayMode] = useState<PlayMode>(initialSettings.playMode ?? PLAY_MODE_REMOTE);
   const [djMode, setDjMode] = useState<DjMode>(initialSettings.djMode);
   const [fixedDjMemberId, setFixedDjMemberId] = useState(initialSettings.fixedDjMemberId);
   const [winConditionDraft, setWinConditionDraft] = useState(String(initialSettings.winConditionCardCount));
@@ -59,40 +65,56 @@ export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, 
   function save() {
     const winConditionCardCount = parseWinConditionDraft(winConditionDraft, maximumWinCards);
     setWinConditionDraft(String(winConditionCardCount));
-    onSave({ djMode, winConditionCardCount, fixedDjMemberId: djMode === "FIXED" ? fixedDjMemberId : undefined });
+    onSave({ playMode, djMode, winConditionCardCount, fixedDjMemberId: djMode === "FIXED" ? fixedDjMemberId : undefined });
   }
 
   return (
     <SettingsFrame onClose={onClose}>
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <span id="dj-mode-label" className="text-[13px] text-muted-foreground">DJ mode</span>
-          <Select value={djMode} onValueChange={(value) => setDjMode(value as DjMode)}>
-            <SelectTrigger aria-labelledby="dj-mode-label" className="w-[140px] rounded-full border-2 border-border bg-background">
+          <span id="play-mode-label" className="text-[13px] text-muted-foreground">Play mode</span>
+          <Select value={playMode} onValueChange={(value) => setPlayMode(value as PlayMode)}>
+            <SelectTrigger aria-labelledby="play-mode-label" className="w-[140px] rounded-full border-2 border-border bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ROTATING">Rotating</SelectItem>
-              <SelectItem value="FIXED">Fixed</SelectItem>
+              <SelectItem value={PLAY_MODE_ROOM}>Room</SelectItem>
+              <SelectItem value={PLAY_MODE_REMOTE}>Remote</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        {djMode === "FIXED" ? (
-          <div className="flex items-center justify-between gap-3">
-            <span id="fixed-dj-label" className="text-[13px] text-muted-foreground">Fixed DJ</span>
-            <Select value={fixedDjMemberId === undefined ? AUTOMATIC_DJ : String(fixedDjMemberId)} onValueChange={(value) => setFixedDjMemberId(value === AUTOMATIC_DJ ? undefined : Number(value))}>
-              <SelectTrigger aria-labelledby="fixed-dj-label" className="w-[140px] rounded-full border-2 border-border bg-background">
-                <SelectValue placeholder="First to join" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={AUTOMATIC_DJ}>First to join</SelectItem>
-                {members.map((member) => (
-                  <SelectItem key={member.id} value={String(member.id ?? "")}>{memberName(member)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : null}
+        {isRoomPlayMode(playMode) ? null : (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <span id="dj-mode-label" className="text-[13px] text-muted-foreground">DJ mode</span>
+              <Select value={djMode} onValueChange={(value) => setDjMode(value as DjMode)}>
+                <SelectTrigger aria-labelledby="dj-mode-label" className="w-[140px] rounded-full border-2 border-border bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ROTATING">Rotating</SelectItem>
+                  <SelectItem value="FIXED">Fixed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {djMode === "FIXED" ? (
+              <div className="flex items-center justify-between gap-3">
+                <span id="fixed-dj-label" className="text-[13px] text-muted-foreground">Fixed DJ</span>
+                <Select value={fixedDjMemberId === undefined ? AUTOMATIC_DJ : String(fixedDjMemberId)} onValueChange={(value) => setFixedDjMemberId(value === AUTOMATIC_DJ ? undefined : Number(value))}>
+                  <SelectTrigger aria-labelledby="fixed-dj-label" className="w-[140px] rounded-full border-2 border-border bg-background">
+                    <SelectValue placeholder="First to join" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={AUTOMATIC_DJ}>First to join</SelectItem>
+                    {members.map((member) => (
+                      <SelectItem key={member.id} value={String(member.id ?? "")}>{memberName(member)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
+          </>
+        )}
         <div>
           <label className="flex items-center justify-between gap-3 text-[13px] text-muted-foreground">
             Cards to win

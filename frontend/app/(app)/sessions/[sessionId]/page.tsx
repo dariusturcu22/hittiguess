@@ -26,6 +26,7 @@ import { useSongMesh } from "@/hooks/use-song-mesh";
 import { useWindowPointerDrag } from "@/hooks/use-window-pointer-drag";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useSessionAudioShare } from "@/hooks/use-session-audio-share";
+import { isRoomPlayMode } from "@/lib/play-mode";
 import { AudioPauseOverlay } from "@/components/audio-check/audio-pause-overlay";
 import { shouldSilenceDjForActivePlayer } from "@/hooks/use-voice-mesh";
 import { canShareSongAudio } from "@/lib/youtube-link-out";
@@ -241,6 +242,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const [isPlayersPanelOpen, setIsPlayersPanelOpen] = useState(false);
   const groupRealtime = useGroupRealtime(session?.groupId ?? 0, true, isChatOpen);
   const groupQuery = useGetGroup(session?.groupId ?? 0, { query: { enabled: Boolean(session?.groupId), retry: false } });
+  const isRoomMode = isRoomPlayMode(session?.playMode);
   const board = buildSessionBoardModel({ session, currentUserId: currentUserQuery.data?.id });
   const {
     currentRound,
@@ -286,7 +288,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const isPlayerInSession = sessionQuery.isLoading || currentUserQuery.isLoading ? undefined : currentPlayer !== undefined;
   // An empty `/api/groups/active` answer (HTTP 204) resolves to "", which counts as no membership.
   const hasGroupMembership = activeMembershipQuery.isLoading ? undefined : Boolean(activeMembershipQuery.data);
-  const isPaused = Boolean(session?.pausedAt);
+  const isPaused = !isRoomMode && Boolean(session?.pausedAt);
   const songMesh = useSongMesh({
     sessionId,
     groupId: session?.groupId,
@@ -297,6 +299,7 @@ export default function GameSessionPage({ params }: PageProps) {
     songVolume,
     isSongSilenced: shouldSilenceDjForActivePlayer(currentRound, currentPlayer?.id),
     isSongPaused: isPaused,
+    isRoomMode,
     hasSessionEnded: hasEnded,
     isPlayerInSession,
     hasGroupMembership,
@@ -1016,12 +1019,12 @@ export default function GameSessionPage({ params }: PageProps) {
 
   return <main style={{ [CARD_SIZE_VARIABLE]: `${cardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${hiddenCardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:780px)]:gap-2 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:780px)]:pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] [@media(max-height:780px)]:pt-[max(0.75rem,env(safe-area-inset-top))]">
     <div className="contents" inert={isPaused}>
-      {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, colorIndex: colorIndexOf(djPlayer) }} activePlayer={{ name: activePlayer?.displayName, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
+      {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, colorIndex: colorIndexOf(djPlayer) }} showDj={!isRoomMode} activePlayer={{ name: activePlayer?.displayName, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
       <header className="absolute inset-x-4 top-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
         <div className="relative z-10 ml-[60px] min-w-0 xl:ml-0">
           <h1 className="font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] [@media(max-height:480px)]:text-xl">Round {roundNumber}</h1>
           {realtime.connectionState !== "connected" ? <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground" role="img" aria-label={`Session connection ${realtime.connectionState}`}><span className="size-2 rounded-full bg-muted-foreground" />Reconnecting</div> : null}
-          {currentPlayer ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
+          {currentPlayer && !isRoomMode ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
         </div>
         <div className={`pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 ${isLocked ? "max-lg:translate-y-[60px]" : ""}`}>
           <div data-turn-tag="" className={`pointer-events-auto inline-flex h-12 items-center gap-3 whitespace-nowrap rounded-full border-2 bg-card px-6 font-display text-[17px] ${tagBorderClassName} ${statusClassName}`}>
@@ -1118,7 +1121,7 @@ export default function GameSessionPage({ params }: PageProps) {
                 <span className="truncate">{player.displayName}</span>
                 {isGroupAdmin(player) ? <span title="Group admin" aria-label="Group admin" role="img" className="flex shrink-0 text-peach"><Crown className="size-3.5" aria-hidden="true" /></span> : null}
                 {player.id === activePlayer?.id ? <span className="shrink-0 rounded-full bg-peach px-[7px] py-px text-xs font-bold text-peach-foreground">Turn</span> : null}
-                {player.id === djPlayer?.id ? <span className={`shrink-0 rounded-full px-[7px] py-px text-xs font-bold ${avatarForegroundColorClass(colorIndexOf(player))} ${avatarColorClass(colorIndexOf(player))}`}>DJ</span> : null}
+                {!isRoomMode && player.id === djPlayer?.id ? <span className={`shrink-0 rounded-full px-[7px] py-px text-xs font-bold ${avatarForegroundColorClass(colorIndexOf(player))} ${avatarColorClass(colorIndexOf(player))}`}>DJ</span> : null}
               </span>
               <span className="font-display text-xl tabular-nums text-card-foreground">{player.timeline?.length ?? 0}</span>
               <span className="font-display text-base tabular-nums text-green">{player.totalArtistsGuessed ?? 0}</span>

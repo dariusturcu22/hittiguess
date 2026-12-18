@@ -278,6 +278,15 @@ describe("useSongMesh mesh setup", () => {
     expect(mocks.stompSubscribe).toHaveBeenCalledWith(`/user/queue/sessions/${SESSION_ID}/song-signal`, expect.any(Function));
   });
 
+  it("opens no song mesh in room mode", async () => {
+    renderHook(() => useSongMesh(baseOptions({ isRoomMode: true, isDjForCurrentRound: true })));
+    await connectSignals();
+
+    expect(FakePeerConnection.instances).toHaveLength(0);
+    expect(mocks.stompSubscribe).not.toHaveBeenCalled();
+    expect(mocks.stompPublish).not.toHaveBeenCalled();
+  });
+
   it("sends the munged offer and caps the sender bitrate with the named constant", async () => {
     renderHook(() => useSongMesh(baseOptions()));
     await connectSignals();
@@ -575,6 +584,15 @@ describe("useSongMesh stop conditions", () => {
   it("stops the capture and detaches the sender when the session ends", async () => {
     const { peer, rerender } = await renderWithCapture();
     rerender({ ...callerOptions, hasSessionEnded: true });
+
+    expect(getSongCaptureStream()).toBeNull();
+    expect(display.audioTrack?.stop).toHaveBeenCalled();
+    expect(attachedTrack(peer)).toBeNull();
+  });
+
+  it("stops the capture and detaches the sender in room mode", async () => {
+    const { peer, rerender } = await renderWithCapture();
+    rerender({ ...callerOptions, isRoomMode: true });
 
     expect(getSongCaptureStream()).toBeNull();
     expect(display.audioTrack?.stop).toHaveBeenCalled();
