@@ -141,7 +141,9 @@ public class GuestService {
 
     // Called when the host removes a guest. During an active game the record is kept so the
     // game ending still deletes the guest user with the session rows, but its token stops
-    // restoring. In an open lobby there is nothing else to clean up, so delete it at once.
+    // restoring. The token version is raised so the guest's issued access token is refused
+    // on the very next request. In an open lobby there is nothing else to clean up, so delete
+    // it at once.
     public void removeGuestOfRemovedMember(Long groupId, Long userId, boolean hasActiveSession) {
         Guest guest = guestRepository.findByUserId(userId).orElse(null);
         if (guest == null || !guest.getGroup().getId().equals(groupId)) {
@@ -149,6 +151,9 @@ public class GuestService {
         }
         if (hasActiveSession) {
             guest.setRemovedAt(Instant.now());
+            // Invalidate every issued access token of the guest user at once so a removed
+            // guest cannot keep using game routes with an old token.
+            userRepository.incrementTokenVersion(guest.getUser().getId());
             guestRepository.save(guest);
             return;
         }

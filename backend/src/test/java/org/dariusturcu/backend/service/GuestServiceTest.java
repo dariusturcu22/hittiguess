@@ -62,6 +62,21 @@ class GuestServiceTest {
 
         verify(guestRepository).delete(guest);
         verify(userRepository).delete(guest.getUser());
+        verify(userRepository, never()).incrementTokenVersion(11L);
+    }
+
+    @Test
+    void removingAGuestDuringAGameInvalidatesItsAccessToken() {
+        Guest guest = guestInGroup(7L);
+        when(guestRepository.findByUserId(11L)).thenReturn(Optional.of(guest));
+
+        guestService.removeGuestOfRemovedMember(7L, 11L, true);
+
+        assertThat(guest.getRemovedAt()).isNotNull();
+        verify(userRepository).incrementTokenVersion(11L);
+        verify(guestRepository).save(guest);
+        verify(guestRepository, never()).delete(guest);
+        verify(userRepository, never()).delete(guest.getUser());
     }
 
     @Test
