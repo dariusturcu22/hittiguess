@@ -323,7 +323,7 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
   - Where: core `controller/GroupController`, `service/GameSessionService`, `group_staged_songs`.
   - Depends on: the Owner rules task.
   - Tests: the start flow tests pass and the API client is regenerated.
-- [ ] Draw the presenter view, the phone controller and the DJ device view
+- [x] Draw the presenter view, the phone controller and the DJ device view
   - Where: `docs/design/source`, registered in the canvas.
   - Depends on: the Owner rules task.
   - Tests: each mockup renders at its width with no overflow.
@@ -341,7 +341,7 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
 - [x] Build the presenter view for the TV: timelines, turn, timer and reveal, with no hidden song data. Done as the display-only TV route `/sessions/{sessionId}/tv`, no pairing
   - Where: `frontend/app/(app)/sessions/[sessionId]/tv`.
   - Tests: Vitest for the TV view; the room mode scripts at 390 and a TV viewport.
-- [ ] Build the phone controller with arrow buttons for the card, plus lock in, guess and bet
+- [x] Build the phone controller with arrow buttons for the card, plus lock in, guess and bet
   - Where: `frontend/app/(app)/sessions`.
   - Depends on: the approved mockups.
   - Tests: Vitest for each action and Playwright at 390 px.
