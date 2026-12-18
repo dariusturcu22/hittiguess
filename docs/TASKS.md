@@ -346,10 +346,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Depends on: the batch 5 approval.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 
-- [ ] Owner: define guest play by join code before any build (needs definition)
-  - Where: core guest sessions and join code limits, a `/join` route, the landing page and group invite pages, and `docs/legal/privacy-policy.md`. A guest joins by the 4-letter code with no account and picks a ready-made picture, with no upload. The approved screens are the `RebuildGuestJoin` mockups.
-  - Depends on: the batch 5 approval.
-  - Tests: unit tests for guest sessions, integration tests for the join endpoints and their rate limits, Vitest for the screens and the screenshot check.
+Guest play by join code is a draft task breakdown under story 59.
 
 ### Redesign: light theme
 
@@ -379,7 +376,7 @@ One room: the device that starts the lobby is the TV and shows the timeline. Eve
   - Tests: each mockup renders at its width with no overflow.
 - [x] Owner: approve those mockups. Approved 2026-12-18 in dark theme, with the changed in-room model in `DECISIONS.md` (2026-12-18)
   - Depends on: the mockup task above.
-- [ ] Owner: decide the open in-room play questions before the build. Does the host also play on their own device? Does the TV show the DJ? Does the DJ keep their starting tokens, and does a winning bettor's token come back? Where does Skip bet sit next to Lock in? Can a locked token be withdrawn?
+- [x] Owner: decide the open in-room play questions before the build. Decided 2026-12-18 (`DECISIONS.md`): the host's device is the TV, a display that is not a player, and the host plays from their own phone or laptop with the code. The TV shows the DJ as a small tag. The DJ cannot bet, in remote and in room mode, and keeps the starting tokens unused. A locked token is final and moves freely before locking. A winning bettor's token is spent and the winner gets only the card. Skip bet sits under Lock in
   - Depends on: the approved mockups.
 - [ ] Add a play mode to group and session. Room mode has no audio check, audio pause or screen sharing
   - Where: core models, `service/AudioCheckRules`, `SessionAudioRules`, a migration, the lobby settings.
@@ -389,9 +386,9 @@ One room: the device that starts the lobby is the TV and shows the timeline. Eve
   - Where: core play mode policy and session start, frontend lobby settings.
   - Depends on: the play mode task.
   - Tests: a non-allowlisted account sees no remote option and the server refuses its remote start; an allowlisted account can start remote mode.
-- [ ] Add the TV role to a room lobby. The device that starts the lobby is the TV and sees no hidden song data. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. In room mode the DJ never places a card, guesses or bets
+- [ ] Add the TV role to a room lobby. The device that starts the lobby is the TV, a display that is not a member or a player, and sees no hidden song data. The host plays by joining with the code from their own device. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. In room mode the DJ never places a card, guesses or bets
   - Where: core `security`, `websocket`, session and round models, the lobby settings.
-  - Depends on: the play mode task and the open in-room questions task.
+  - Depends on: the play mode task and the in-room questions task.
   - Tests: the TV view reaches no hidden song data, the DJ cannot place, guess or bet, and rotating and fixed DJ modes both work in a room game.
 - [ ] Build the TV view: timelines, turn, timer and reveal, with no hidden song data. It uses the approved game screens with only the inapplicable controls removed
   - Where: `frontend/app`, core session topics.
@@ -409,6 +406,35 @@ One room: the device that starts the lobby is the TV and shows the timeline. Eve
   - Where: `frontend/e2e`, `docs`.
   - Depends on: the three view tasks.
   - Tests: the Playwright case itself.
+
+### Guest play by join code (draft, the owner checks it against the code before any build)
+
+Approved approach (`DECISIONS.md`, 2026-12-18): guests join in-room (party) games only. A guest joins by the 4-letter code with no account, chooses a name and a ready-made picture (no upload), and gets a temporary token bound to that one lobby. A page refresh restores the guest. The guest record is deleted shortly after the game ends. Code guessing is rate limited per address, a code works only while its lobby is open, a lobby holds 8 players at most, the host can remove anyone, and names are filtered. Guests cannot use playlists, history or uploads, and can use chat. The server stores only the name and the picture choice. The screens are the `RebuildGuestJoin` mockups. This section stays a draft until the owner checks every task against the real code. The "Play as guest" button on the group invite page of the mockups needs the owner to confirm that it stays, because guests join by code only.
+
+- [ ] Add guest identity: a guest record with name and ready-made picture id, a token bound to one lobby, deletion shortly after the game ends, and name filtering
+  - Where: core `model`, `security`, a Flyway migration, `service`.
+  - Depends on: the play mode task.
+  - Proposed contract: `POST /api/guest/join` takes `code`, `name` and `pictureId` and returns the guest token and the lobby snapshot. `POST /api/guest/restore` returns the same snapshot for a valid token. The contract is a proposal and is fixed when the owner approves this section.
+  - Tests: unit tests for guest identity creation, the lobby binding of the token, name filtering, the 8 player limit and deletion after the game ends.
+- [ ] Rate limit code guesses per address and accept a code only while its lobby is open
+  - Where: core rate limiting, the guest join service.
+  - Depends on: the guest identity task.
+  - Tests: unit tests for the limiter and the closed lobby rule, and an integration test that the limit returns 429.
+- [ ] Join and refresh endpoints for guests, with removal by the host and chat access, and no access to playlists, history or uploads
+  - Where: core `controller`, `websocket`, `security`.
+  - Depends on: the guest identity task.
+  - Tests: integration tests for join, refresh restore, host removal, chat, and a refused request to a playlist, history and upload route with a guest token.
+- [ ] Build the guest join screens and the `/join` route from the `RebuildGuestJoin` mockups, with the landing page "Join with a code" entry
+  - Where: `frontend/app`, `frontend/app/(marketing)`.
+  - Depends on: the guest endpoints task and the batch 5 approval.
+  - Tests: Vitest for each state (code, wrong code, full, started, identity, name error, waiting), Playwright at 390 and 1440, and the screenshot check.
+- [ ] Add test infrastructure for guest sessions: a helper that creates a lobby, joins guests and expires them, for core and Playwright tests
+  - Where: `backend/src/test`, `frontend/e2e`.
+  - Depends on: the guest identity task.
+  - Tests: the helper is used by the tests above.
+- [ ] Add one neutral factual sentence about guests to `docs/legal/privacy-policy.md`, marked for owner approval, that guests store only a name and a picture choice and are deleted after the game. Owner: approve the wording
+  - Where: `docs/legal/privacy-policy.md`.
+  - Depends on: the guest identity task.
 
 ## Story 55: Catalog accuracy
 

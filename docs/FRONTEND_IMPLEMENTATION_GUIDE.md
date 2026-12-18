@@ -233,7 +233,7 @@ Party mode is in-room play. The device that starts the lobby is the TV by defaul
 | Controller, reveal and game over | `RebuildPartyPlayerReveal` D P T, `RebuildPartyPlayerRevealBetWon` D P, `RebuildPartyPlayerRevealBetLost` D P, `RebuildPartyPlayerGameOver` D P |
 | DJ screens | `RebuildPartyDjPlay` D P, `RebuildPartyDjWait` D P |
 
-Betting on a controller is the normal timeline. The player moves a token into a gap and then presses Lock in. The first player to lock a token into a gap takes that gap, as in the board game. A gap another player took shows "<name> took that gap. Pick another." On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom of the page.
+The TV is a display and not a player. The host plays from their own phone or laptop with the code. The TV shows a small tag with the DJ's name. Betting on a controller is the normal timeline. The player moves a token into a gap and then presses Lock in. The token moves freely until locked, and a locked token is final. Skip bet sits under Lock in. The DJ never bets. The first player to lock a token into a gap takes that gap, as in the board game. A gap another player took shows "<name> took that gap. Pick another." On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom of the page.
 
 ### Design choices
 
@@ -268,8 +268,7 @@ Betting on a controller is the normal timeline. The player moves a token into a 
 
 ### Open questions
 
-- Guest play does not exist. It needs a guest session, a route, rate limits for the 4-letter code and a privacy policy check by the owner.
-- Can a guest enter from a group invite link? "Play as guest" assumes yes.
+- Guest play does not exist yet. The approach is decided (`DECISIONS.md`, 2026-12-18) and the draft task breakdown is in `TASKS.md` under story 59.
 - The invite preview returns only a member count. The full, started and removed states show before the join attempt in the mockups, and the app learns of them only after it.
 - Member avatar URLs accept Google profile images only. Ready-made pictures and uploads on an invite need backend support.
 - Two-step sign-in has six digit boxes and a separate backup code view. The page has one field for both.
@@ -278,7 +277,6 @@ Betting on a controller is the normal timeline. The player moves a token into a 
 - Should the Reports tab show the open report count? The layout does not fetch it.
 - Should the report detail panel list every open report in its free space? The page shows only the latest one.
 - Should the song drawer keep stored values collapsed?
-- Party mode: the open in-room questions are in `TASKS.md` under story 59. They are whether the host also plays on their own device, whether the TV shows the DJ (the TV frames show it), whether the DJ keeps their starting tokens and a winning bettor's token comes back, where Skip bet sits next to Lock in, and whether a locked token can be withdrawn.
 - Party mode: the TV shows nothing about correctness before the reveal. The TV and DJ chat and voice rule is not decided.
 - Party mode: the play mode switch is for allowlisted accounts only. Other accounts see party mode with no switch.
 
