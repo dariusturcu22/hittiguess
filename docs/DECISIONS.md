@@ -2186,3 +2186,9 @@ Why: the family in-room game is the launch target, so the common case is room pl
 Decision: the voice sidebar returns null for a room-mode group, so the 76px voice rail never shows in a room lobby or game. Players in one room talk in person. Remote mode keeps the voice rail.
 
 Why: room mode has no in-app audio, and the rail took width that the phone game layout needs.
+
+## 2026-12-18 | The room TV is a display-only route, not a paired device
+
+Decision: the room TV is a display-only frontend route at `/sessions/{sessionId}/tv`, not a separate paired device. The device that starts the lobby opens this route to act as the TV. It reads the live session like any player screen and shows the round, the active player's turn and timer, the DJ name, the active player's placed timeline, the betting countdown, and the reveal, with no controls, no guess fields, no link-out, and never the hidden song of the current turn. The TV is not a member and not a player. The person running the TV joins to play with the 4-letter code from their own phone. The earlier paired presenter and DJ device model with a pairing code is dropped (its 2026-12-16 decision is in ARCHIVE.md).
+
+Why: the family game needs no extra device or pairing. One screen opens a URL and shows the board; everyone plays on their own phone. Keeping the host-can-also-join behavior means nothing that already works breaks.
