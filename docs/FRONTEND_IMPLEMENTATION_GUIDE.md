@@ -134,7 +134,7 @@ The settings page centres the picture, username, email and Save changes, with De
 | 44px | Every other button, field, tab bar and icon button |
 | 36px | Inside cards, banners and covers |
 
-Only the leading action is filled (peach, Bungee, hard shadow). Other buttons are outlined with no shadow. Low-weight actions such as Edit playlist have no outline. Destructive actions are red.
+Only the leading action is filled (peach, Bungee, hard shadow). Other buttons are outlined with no shadow. Every action that looks like a button has an outline, including Edit playlist, Export cards and Leave playlist. Text-only actions are reserved for links. Destructive actions are red, with a red outline on the playlist page.
 
 ### Layout
 
