@@ -67,6 +67,7 @@ public class GroupMapper {
                 group.getInviteCode(),
                 group.getJoinCode(),
                 group.getStatus(),
+                group.getPlayMode(),
                 group.getDjMode(),
                 group.getFixedDjMemberId(),
                 group.getWinConditionCardCount(),

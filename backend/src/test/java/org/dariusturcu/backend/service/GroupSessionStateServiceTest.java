@@ -6,6 +6,7 @@ import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Member;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.mapper.PlaylistMapper;
 import org.dariusturcu.backend.model.user.Role;
@@ -100,6 +101,30 @@ class GroupSessionStateServiceTest {
         });
         assertThat(publishedGroupEvent().type()).isEqualTo(GroupEventType.AUDIO_CHECK_STARTED);
         verify(admissionGuard).requireAdmissionCapacity();
+    }
+
+    @Test
+    void startRoomSessionLocksTheGroupAndBroadcastsTheGameStart() {
+        group.setPlayMode(PlayMode.ROOM);
+        group.setExpiresAt(NOW.plus(30, ChronoUnit.MINUTES));
+
+        GroupDetailDTO result = service.startRoomSession(GROUP_ID);
+
+        assertThat(result.status()).isEqualTo(GroupStatus.LOCKED);
+        assertThat(result.playMode()).isEqualTo(PlayMode.ROOM);
+        assertThat(group.getStatus()).isEqualTo(GroupStatus.LOCKED);
+        assertThat(group.getExpiresAt()).isNull();
+        assertThat(publishedGroupEvent().type()).isEqualTo(GroupEventType.GAME_SESSION_STARTED);
+        verify(admissionGuard, org.mockito.Mockito.never()).requireAdmissionCapacity();
+    }
+
+    @Test
+    void aNonAdminCannotStartARoomSession() {
+        authenticateAs(otherMember);
+
+        assertThatThrownBy(() -> service.startRoomSession(GROUP_ID))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThat(group.getStatus()).isEqualTo(GroupStatus.OPEN);
     }
 
     @Test

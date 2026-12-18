@@ -10,6 +10,7 @@ import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.Member;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerCard;
@@ -55,17 +56,23 @@ public class SessionStartService {
             throw new ConflictException("Not enough connected members to start a session");
         }
 
-        List<Song> selectedPool = group.getDifficultyTier() == null ? defaultSongPool(group)
-                : difficultySelector.selectPreparedInternational(group.getDifficultyTier(),
-                connectedMembers.size() * group.getWinConditionCardCount() * DIFFICULTY_POOL_HEADROOM);
+        List<Song> selectedPool = selectCandidatePool(group, connectedMembers);
         List<Song> songPool = gameSongList.build(selectedPool);
         requireEnoughSongs(songPool.size(), connectedMembers.size(), group.getWinConditionCardCount());
+        return createSession(group, connectedMembers, songPool);
+    }
 
+    private GameSession createSession(Group group, List<Member> connectedMembers, List<Song> songPool) {
+        PlayMode playMode = group.getPlayMode() == null ? PlayMode.REMOTE : group.getPlayMode();
+        boolean isRoomMode = playMode == PlayMode.ROOM;
+        // Room mode has no DJ role, so every player takes turns in the active rotation.
+        DjMode djMode = isRoomMode ? DjMode.ROTATING : group.getDjMode();
         GameSession session = new GameSession();
-        session.setGroupId(groupId);
+        session.setGroupId(group.getId());
         session.setDifficultyTier(group.getDifficultyTier());
         session.setStatus(SessionStatus.IN_PROGRESS);
-        session.setDjMode(group.getDjMode());
+        session.setPlayMode(playMode);
+        session.setDjMode(djMode);
         session.setWinConditionCardCount(group.getWinConditionCardCount());
         session.setCurrentRoundNumber(0);
         session.setCurrentGameRoundNumber(FIRST_GAME_ROUND_NUMBER);
@@ -81,8 +88,8 @@ public class SessionStartService {
             player.setTokenCount(STARTING_TOKEN_COUNT);
             player.setStatus(PlayerStatus.ACTIVE);
             player.setConnected(true);
-            player.setCanDj(member.isCanShareAudio());
-            boolean passedAudio = member.effectiveAudioCheckStatus() == AudioCheckStatus.OK;
+            player.setCanDj(!isRoomMode && member.isCanShareAudio());
+            boolean passedAudio = !isRoomMode && member.effectiveAudioCheckStatus() == AudioCheckStatus.OK;
             player.setAudioStatus(passedAudio ? AudioCheckStatus.OK : null);
             player.setAudioCaptureId(passedAudio ? member.getAudioCaptureId() : null);
             player.setTotalArtistsGuessed(0);
@@ -105,7 +112,7 @@ public class SessionStartService {
 
         Player firstActive;
         Player firstDj;
-        if (group.getDjMode() == DjMode.FIXED) {
+        if (djMode == DjMode.FIXED) {
             firstDj = fixedDjPlayer(group, ordered);
             savedSession.setFixedDjPlayerId(firstDj.getId());
             savedSession = gameSessionRepository.save(savedSession);
@@ -128,11 +135,21 @@ public class SessionStartService {
         if (connectedMembers.size() < MINIMUM_PLAYERS) {
             throw new ConflictException("Not enough connected members to start a session");
         }
-        List<Song> candidatePool = group.getDifficultyTier() == null ? defaultSongPool(group)
+        List<Song> candidatePool = selectCandidatePool(group, connectedMembers);
+        requireEnoughSongs(gameSongList.distinct(candidatePool).size(), connectedMembers.size(), group.getWinConditionCardCount());
+        if (group.getPlayMode() == PlayMode.ROOM) {
+            List<Song> songPool = gameSongList.build(candidatePool);
+            GroupDetailDTO startedGroup = groupSessionStateService.startRoomSession(groupId);
+            createSession(group, connectedMembers, songPool);
+            return startedGroup;
+        }
+        return groupSessionStateService.beginAudioCheck(groupId);
+    }
+
+    private List<Song> selectCandidatePool(Group group, List<Member> connectedMembers) {
+        return group.getDifficultyTier() == null ? defaultSongPool(group)
                 : difficultySelector.selectPreparedInternational(group.getDifficultyTier(),
                 connectedMembers.size() * group.getWinConditionCardCount() * DIFFICULTY_POOL_HEADROOM);
-        requireEnoughSongs(gameSongList.distinct(candidatePool).size(), connectedMembers.size(), group.getWinConditionCardCount());
-        return groupSessionStateService.beginAudioCheck(groupId);
     }
 
     private void requireEnoughSongs(int songCount, int playerCount, int winConditionCardCount) {

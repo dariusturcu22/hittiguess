@@ -42,6 +42,10 @@ public class Group {
     private GroupStatus status;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "play_mode", nullable = false)
+    private PlayMode playMode = PlayMode.REMOTE;
+
+    @Enumerated(EnumType.STRING)
     @Column(name = "dj_mode", nullable = false)
     private DjMode djMode;
 

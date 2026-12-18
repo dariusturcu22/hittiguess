@@ -78,7 +78,7 @@ public class GroupController {
         return ResponseEntity.ok(group);
     }
 
-    @Operation(summary = "Open the pre-game audio check from the group's settings, admin only; the game starts from the check")
+    @Operation(summary = "Start the game from the group's settings, admin only; remote mode opens the pre-game audio check first and room mode starts directly")
     @PostMapping("/{groupId}/start-session")
     public ResponseEntity<GroupDetailDTO> startGameSession(
             @PathVariable Long groupId) {

@@ -51,6 +51,19 @@ public class GroupSessionStateService {
         return saveAndBroadcast(group, GroupEventType.AUDIO_CHECK_STARTED);
     }
 
+    public GroupDetailDTO startRoomSession(Long groupId) {
+        Group group = groupRepository.findByIdForUpdate(groupId)
+                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
+        if (group.getStatus() != GroupStatus.OPEN) {
+            throw new ConflictException("This group is already checking audio or playing");
+        }
+        requireAdmin(group, SecurityUtils.getCurrentUser());
+
+        group.setStatus(GroupStatus.LOCKED);
+        group.setExpiresAt(null);
+        return saveAndBroadcast(group, GroupEventType.GAME_SESSION_STARTED);
+    }
+
     public GroupDetailDTO recordGameSessionEnded(Long groupId) {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
