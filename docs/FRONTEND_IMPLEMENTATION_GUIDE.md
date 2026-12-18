@@ -227,6 +227,7 @@ App pages use the labelled rail of batch 1 on desktop and the bottom bar on phon
 ### Design choices
 
 - Edit playlist has no members column. The picture stack in the header opens the same member list as the playlist page, with permissions, Kick and Ban. This guide and `FRONTEND_CONTENT.md` still place the member list on this route.
+- Edit playlist is one calm column, 800px wide on desktop, centered. The title is 28px. A 160px cover sits beside the name and title color, with a compact Change cover button under it. The description box is about four lines. Public playlist is one compact row. Save changes (52px) and Cancel sit side by side at their natural width. Delete playlist is a small outlined button below a divider. Tablet uses the same layout.
 - The invite link is the invite code chip of the playlist page.
 - Country and color are always visible on review and edit song. There is no "Advanced details" fold.
 - Editable fields have a yellow border. Red marks only a wrong field.
