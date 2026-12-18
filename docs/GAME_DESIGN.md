@@ -138,11 +138,10 @@ The group admin chooses room mode in the lobby settings. Room mode has no audio 
 
 - The active player moves their card on their own phone with arrow buttons and taps Lock in. The TV never moves cards.
 - The TV shows every player's timeline, the active player, the turn timer, and the reveal. It never shows the song title, artist, release year, or placement result before the reveal.
-- A separate paired DJ device opens each song on the real YouTube page or app and plays it out loud for the room. No player holds a DJ role in room mode, so every member takes turns, guesses, and bets.
+- Each round has a DJ player, rotating by default or fixed. The DJ opens the song on the real YouTube page or app from their own phone and plays it out loud for the room. The DJ never places a card, guesses, or bets, and keeps the starting tokens unused. The DJ screen shows the link-out and no place, guess, bet, or Lock in controls. Room mode has no screen share, so the DJ only runs the song.
 - The active player enters title and artist guesses on their phone. Other players place bets from their phones during the 15-second betting window. Tokens, scoring, and the win condition are the same as online play.
-- The host screen shows a short pairing code. The TV and DJ device enter it and receive a token limited to the session. These devices are not members and need no account.
 - Room mode holds 2 to 8 players, the group limit.
-- A disconnected active player keeps their cards and turn order. After 90 seconds their turn skips without marking them `Left`, and they can rejoin their next turn. An explicit leave marks them `Left`, but a placement locked before leaving still scores. The TV and DJ device reconnect with their session token. If the DJ device is offline, the active player's phone also shows the YouTube link.
+- A disconnected active player keeps their cards and turn order. After 90 seconds their turn skips without marking them `Left`, and they can rejoin their next turn. An explicit leave marks them `Left`, but a placement locked before leaving still scores.
 
 ## Ads
 
