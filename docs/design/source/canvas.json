@@ -1450,6 +1450,564 @@
       "page": "page-1"
     },
     {
+      "file": "RebuildShellPlayDesktopDark.dc.html",
+      "x": 0,
+      "y": 49748,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: app frame, play menu, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellPlayMobileDark.dc.html",
+      "x": 1640,
+      "y": 49748,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: app frame, play sheet, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellAccountDesktopDark.dc.html",
+      "x": 2230,
+      "y": 49748,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: app frame, account menu, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellAccountMobileDark.dc.html",
+      "x": 3870,
+      "y": 49748,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: app frame, account sheet, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellHelpDesktopDark.dc.html",
+      "x": 4460,
+      "y": 49748,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: app frame, how to play, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellHelpMobileDark.dc.html",
+      "x": 6100,
+      "y": 49748,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: app frame, how to play, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellVoiceDesktopDark.dc.html",
+      "x": 0,
+      "y": 50848,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: app frame, voice rail and settings, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellVoiceMobileDark.dc.html",
+      "x": 1640,
+      "y": 50848,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: app frame, voice sheet, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellVoiceSettingsMobileDark.dc.html",
+      "x": 2230,
+      "y": 50848,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: app frame, voice settings, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellGameBarDesktopDark.dc.html",
+      "x": 2820,
+      "y": 50848,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: app frame, game in progress, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellGameBarTurnDesktopDark.dc.html",
+      "x": 4460,
+      "y": 50848,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: app frame, your turn, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellGameBarMobileDark.dc.html",
+      "x": 6100,
+      "y": 50848,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: app frame, game in progress, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellGameBarTurnMobileDark.dc.html",
+      "x": 6690,
+      "y": 50848,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: app frame, your turn, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildShellNoticesDesktopDark.dc.html",
+      "x": 0,
+      "y": 51948,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: app frame, import progress, reconnect, voice not joined, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildLibraryDesktopDark.dc.html",
+      "x": 1640,
+      "y": 51948,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: your playlists, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildLibraryMobileDark.dc.html",
+      "x": 3280,
+      "y": 51948,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: your playlists, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildLibraryTabletDark.dc.html",
+      "x": 3870,
+      "y": 51948,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: your playlists, tablet, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildLibraryEmptyDesktopDark.dc.html",
+      "x": 4838,
+      "y": 51948,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: your playlists, empty, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildLibraryEmptyMobileDark.dc.html",
+      "x": 6478,
+      "y": 51948,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: your playlists, empty, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildCreatePlaylistDesktopDark.dc.html",
+      "x": 0,
+      "y": 53172,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: create playlist dialog, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildCreatePlaylistMobileDark.dc.html",
+      "x": 1640,
+      "y": 53172,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: create playlist sheet, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildJoinPlaylistDesktopDark.dc.html",
+      "x": 2230,
+      "y": 53172,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: join playlist dialog, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildJoinPlaylistMobileDark.dc.html",
+      "x": 3870,
+      "y": 53172,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: join playlist sheet, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistDesktopDark.dc.html",
+      "x": 4460,
+      "y": 53172,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: playlist, owner, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistMembersDesktopDark.dc.html",
+      "x": 6100,
+      "y": 53172,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: playlist, member list open, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistMemberMenuDesktopDark.dc.html",
+      "x": 0,
+      "y": 54272,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: playlist, member permissions menu, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistCodeHoverDesktopDark.dc.html",
+      "x": 1640,
+      "y": 54272,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: playlist, invite code hovered, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistCodeCopiedDesktopDark.dc.html",
+      "x": 3280,
+      "y": 54272,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: playlist, invite link copied, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistLongTitleDesktopDark.dc.html",
+      "x": 4920,
+      "y": 54272,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: playlist, long title, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistMembersMobileDark.dc.html",
+      "x": 6560,
+      "y": 54272,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: playlist, member list open, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistMemberMenuMobileDark.dc.html",
+      "x": 7150,
+      "y": 54272,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: playlist, member permissions menu, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistMobileDark.dc.html",
+      "x": 0,
+      "y": 55372,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: playlist, owner, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistSongsMobileDark.dc.html",
+      "x": 590,
+      "y": 55372,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: playlist, page scrolled, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistFullMobileDark.dc.html",
+      "x": 1180,
+      "y": 55372,
+      "w": 390,
+      "h": 1177,
+      "title": "Rebuild: playlist, whole page, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistBanDesktopDark.dc.html",
+      "x": 1770,
+      "y": 55372,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: playlist, ban confirm, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistBanMobileDark.dc.html",
+      "x": 3410,
+      "y": 55372,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: playlist, ban confirm, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistTabletDark.dc.html",
+      "x": 4000,
+      "y": 55372,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: playlist, tablet, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistEmptyDesktopDark.dc.html",
+      "x": 4968,
+      "y": 55372,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: playlist, empty, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistEmptyMobileDark.dc.html",
+      "x": 6608,
+      "y": 55372,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: playlist, empty, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistExportDesktopDark.dc.html",
+      "x": 0,
+      "y": 56749,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: export cards, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistExportMobileDark.dc.html",
+      "x": 1640,
+      "y": 56749,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: export cards, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPlaylistConfirmsDesktopDark.dc.html",
+      "x": 2230,
+      "y": 56749,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: playlist confirm dialogs, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildSettingsDesktopDark.dc.html",
+      "x": 3870,
+      "y": 56749,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: settings, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildSettingsTabletDark.dc.html",
+      "x": 5510,
+      "y": 56749,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: settings, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildSettingsMobileDark.dc.html",
+      "x": 6478,
+      "y": 56749,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: settings, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildSettingsEmailDesktopDark.dc.html",
+      "x": 0,
+      "y": 57973,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: settings, email change, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildSettingsTwoFactorDesktopDark.dc.html",
+      "x": 1640,
+      "y": 57973,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: two-step sign-in setup, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildSettingsTwoFactorMobileDark.dc.html",
+      "x": 3280,
+      "y": 57973,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: two-step sign-in setup, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildSettingsBackupCodesDesktopDark.dc.html",
+      "x": 3870,
+      "y": 57973,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: backup codes, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildSettingsBackupCodesMobileDark.dc.html",
+      "x": 5510,
+      "y": 57973,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: backup codes, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildSettingsConfirmsDesktopDark.dc.html",
+      "x": 6100,
+      "y": 57973,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: turn off two-step sign-in and delete account, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildSettingsDisableMobileDark.dc.html",
+      "x": 0,
+      "y": 59073,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: turn off two-step sign-in, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildSettingsDeleteMobileDark.dc.html",
+      "x": 590,
+      "y": 59073,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: delete account, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildAvatarPickerDesktopDark.dc.html",
+      "x": 1180,
+      "y": 59073,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: choose a picture, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildAvatarPickerMobileDark.dc.html",
+      "x": 2820,
+      "y": 59073,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: choose a picture, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildAvatarCropDesktopDark.dc.html",
+      "x": 3410,
+      "y": 59073,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: crop a photo, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildAvatarCropMobileDark.dc.html",
+      "x": 5050,
+      "y": 59073,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: crop a photo, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildAvatarSetDesktopDark.dc.html",
+      "x": 5640,
+      "y": 59073,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: ready-made pictures, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildExploreDesktopDark.dc.html",
+      "x": 0,
+      "y": 60173,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: explore, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildExploreMobileDark.dc.html",
+      "x": 1640,
+      "y": 60173,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: explore, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildExploreEmptyDesktopDark.dc.html",
+      "x": 2230,
+      "y": 60173,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: explore, no results, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildExploreEmptyMobileDark.dc.html",
+      "x": 3870,
+      "y": 60173,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: explore, no results, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
       "file": "RebuildAddSongAddingDesktopDark.dc.html",
       "x": 0,
       "y": 61700,
@@ -5273,564 +5831,6 @@
       "h": 1080,
       "title": "Rebuild: party tv turn, TV, dark (proposed)",
       "page": "page-1"
-    },
-    {
-      "file": "RebuildShellPlayDesktopDark.dc.html",
-      "x": 0,
-      "y": 119133,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: app frame, play menu, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellPlayMobileDark.dc.html",
-      "x": 1640,
-      "y": 119133,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: app frame, play sheet, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellAccountDesktopDark.dc.html",
-      "x": 2230,
-      "y": 119133,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: app frame, account menu, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellAccountMobileDark.dc.html",
-      "x": 3870,
-      "y": 119133,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: app frame, account sheet, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellHelpDesktopDark.dc.html",
-      "x": 4460,
-      "y": 119133,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: app frame, how to play, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellHelpMobileDark.dc.html",
-      "x": 6100,
-      "y": 119133,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: app frame, how to play, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellVoiceDesktopDark.dc.html",
-      "x": 0,
-      "y": 120233,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: app frame, voice rail and settings, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellVoiceMobileDark.dc.html",
-      "x": 1640,
-      "y": 120233,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: app frame, voice sheet, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellVoiceSettingsMobileDark.dc.html",
-      "x": 2230,
-      "y": 120233,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: app frame, voice settings, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellGameBarDesktopDark.dc.html",
-      "x": 2820,
-      "y": 120233,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: app frame, game in progress, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellGameBarTurnDesktopDark.dc.html",
-      "x": 4460,
-      "y": 120233,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: app frame, your turn, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellGameBarMobileDark.dc.html",
-      "x": 6100,
-      "y": 120233,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: app frame, game in progress, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellGameBarTurnMobileDark.dc.html",
-      "x": 6690,
-      "y": 120233,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: app frame, your turn, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildShellNoticesDesktopDark.dc.html",
-      "x": 0,
-      "y": 121333,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: app frame, import progress, reconnect, voice not joined, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildLibraryDesktopDark.dc.html",
-      "x": 1640,
-      "y": 121333,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: your playlists, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildLibraryMobileDark.dc.html",
-      "x": 3280,
-      "y": 121333,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: your playlists, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildLibraryTabletDark.dc.html",
-      "x": 3870,
-      "y": 121333,
-      "w": 768,
-      "h": 1024,
-      "title": "Rebuild: your playlists, tablet, tablet, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildLibraryEmptyDesktopDark.dc.html",
-      "x": 4838,
-      "y": 121333,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: your playlists, empty, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildLibraryEmptyMobileDark.dc.html",
-      "x": 6478,
-      "y": 121333,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: your playlists, empty, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildCreatePlaylistDesktopDark.dc.html",
-      "x": 0,
-      "y": 122557,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: create playlist dialog, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildCreatePlaylistMobileDark.dc.html",
-      "x": 1640,
-      "y": 122557,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: create playlist sheet, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildJoinPlaylistDesktopDark.dc.html",
-      "x": 2230,
-      "y": 122557,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: join playlist dialog, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildJoinPlaylistMobileDark.dc.html",
-      "x": 3870,
-      "y": 122557,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: join playlist sheet, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistDesktopDark.dc.html",
-      "x": 4460,
-      "y": 122557,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: playlist, owner, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistMembersDesktopDark.dc.html",
-      "x": 6100,
-      "y": 122557,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: playlist, member list open, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistMemberMenuDesktopDark.dc.html",
-      "x": 0,
-      "y": 123657,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: playlist, member permissions menu, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistCodeHoverDesktopDark.dc.html",
-      "x": 1640,
-      "y": 123657,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: playlist, invite code hovered, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistCodeCopiedDesktopDark.dc.html",
-      "x": 3280,
-      "y": 123657,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: playlist, invite link copied, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistLongTitleDesktopDark.dc.html",
-      "x": 4920,
-      "y": 123657,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: playlist, long title, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistMembersMobileDark.dc.html",
-      "x": 6560,
-      "y": 123657,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: playlist, member list open, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistMemberMenuMobileDark.dc.html",
-      "x": 7150,
-      "y": 123657,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: playlist, member permissions menu, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistMobileDark.dc.html",
-      "x": 0,
-      "y": 124757,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: playlist, owner, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistSongsMobileDark.dc.html",
-      "x": 590,
-      "y": 124757,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: playlist, page scrolled, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistFullMobileDark.dc.html",
-      "x": 1180,
-      "y": 124757,
-      "w": 390,
-      "h": 1177,
-      "title": "Rebuild: playlist, whole page, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistBanDesktopDark.dc.html",
-      "x": 1770,
-      "y": 124757,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: playlist, ban confirm, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistBanMobileDark.dc.html",
-      "x": 3410,
-      "y": 124757,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: playlist, ban confirm, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistTabletDark.dc.html",
-      "x": 4000,
-      "y": 124757,
-      "w": 768,
-      "h": 1024,
-      "title": "Rebuild: playlist, tablet, tablet, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistEmptyDesktopDark.dc.html",
-      "x": 4968,
-      "y": 124757,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: playlist, empty, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistEmptyMobileDark.dc.html",
-      "x": 6608,
-      "y": 124757,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: playlist, empty, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistExportDesktopDark.dc.html",
-      "x": 0,
-      "y": 126134,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: export cards, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistExportMobileDark.dc.html",
-      "x": 1640,
-      "y": 126134,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: export cards, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPlaylistConfirmsDesktopDark.dc.html",
-      "x": 2230,
-      "y": 126134,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: playlist confirm dialogs, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildSettingsDesktopDark.dc.html",
-      "x": 3870,
-      "y": 126134,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: settings, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildSettingsTabletDark.dc.html",
-      "x": 5510,
-      "y": 126134,
-      "w": 768,
-      "h": 1024,
-      "title": "Rebuild: settings, tablet, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildSettingsMobileDark.dc.html",
-      "x": 6478,
-      "y": 126134,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: settings, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildSettingsEmailDesktopDark.dc.html",
-      "x": 0,
-      "y": 127358,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: settings, email change, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildSettingsTwoFactorDesktopDark.dc.html",
-      "x": 1640,
-      "y": 127358,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: two-step sign-in setup, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildSettingsTwoFactorMobileDark.dc.html",
-      "x": 3280,
-      "y": 127358,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: two-step sign-in setup, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildSettingsBackupCodesDesktopDark.dc.html",
-      "x": 3870,
-      "y": 127358,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: backup codes, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildSettingsBackupCodesMobileDark.dc.html",
-      "x": 5510,
-      "y": 127358,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: backup codes, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildSettingsConfirmsDesktopDark.dc.html",
-      "x": 6100,
-      "y": 127358,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: turn off two-step sign-in and delete account, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildSettingsDisableMobileDark.dc.html",
-      "x": 0,
-      "y": 128458,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: turn off two-step sign-in, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildSettingsDeleteMobileDark.dc.html",
-      "x": 590,
-      "y": 128458,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: delete account, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildAvatarPickerDesktopDark.dc.html",
-      "x": 1180,
-      "y": 128458,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: choose a picture, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildAvatarPickerMobileDark.dc.html",
-      "x": 2820,
-      "y": 128458,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: choose a picture, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildAvatarCropDesktopDark.dc.html",
-      "x": 3410,
-      "y": 128458,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: crop a photo, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildAvatarCropMobileDark.dc.html",
-      "x": 5050,
-      "y": 128458,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: crop a photo, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildAvatarSetDesktopDark.dc.html",
-      "x": 5640,
-      "y": 128458,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: ready-made pictures, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildExploreDesktopDark.dc.html",
-      "x": 0,
-      "y": 129558,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: explore, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildExploreMobileDark.dc.html",
-      "x": 1640,
-      "y": 129558,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: explore, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildExploreEmptyDesktopDark.dc.html",
-      "x": 2230,
-      "y": 129558,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: explore, no results, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildExploreEmptyMobileDark.dc.html",
-      "x": 3870,
-      "y": 129558,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: explore, no results, phone, dark (proposed)",
-      "page": "page-1"
     }
   ],
   "annotations": [
@@ -5939,6 +5939,14 @@
       "page": "page-1"
     },
     {
+      "id": "app-redesign-batch-1-note",
+      "x": 0,
+      "y": 49588,
+      "w": 1600,
+      "text": "App redesign, batch 1: app frame, playlists, playlist page, Explore and profile settings. Proposed, awaiting owner approval. Dark theme only.",
+      "page": "page-1"
+    },
+    {
       "id": "app-redesign-playlist-editing-note",
       "x": 0,
       "y": 61500,
@@ -5992,14 +6000,6 @@
       "y": 116173,
       "w": 1600,
       "text": "App redesign, party mode (story 59). Proposed, awaiting owner approval. Dark theme only.",
-      "page": "page-1"
-    },
-    {
-      "id": "app-redesign-batch-1-note",
-      "x": 0,
-      "y": 118973,
-      "w": 1600,
-      "text": "App redesign, batch 1: app frame, playlists, playlist page, Explore and profile settings. Proposed, awaiting owner approval. Dark theme only.",
       "page": "page-1"
     }
   ],
