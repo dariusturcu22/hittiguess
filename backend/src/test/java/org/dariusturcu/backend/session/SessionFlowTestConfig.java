@@ -25,6 +25,7 @@ import org.dariusturcu.backend.service.PlacementPreviewGate;
 import org.dariusturcu.backend.service.PlacementPreviewService;
 import org.dariusturcu.backend.service.PlayModePolicy;
 import org.dariusturcu.backend.service.PlaylistAccessService;
+import org.dariusturcu.backend.service.RemotePlayModeAllowlist;
 import org.dariusturcu.backend.service.RemotePlayModePolicy;
 import org.dariusturcu.backend.service.SessionAudioPauseService;
 import org.dariusturcu.backend.service.SessionGuessService;
@@ -166,7 +167,8 @@ public class SessionFlowTestConfig {
             GroupSessionStateService groupSessionStateService) {
         return new SessionStartService(gameSessionRepository, groupRepository, difficultySelector,
                 gameSongList, gameSessionRoundEngine, groupSessionStateService,
-                AdmissionGuards.unlimited(gameSessionRepository));
+                AdmissionGuards.unlimited(gameSessionRepository),
+                new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
     }
 
     @Bean
@@ -183,7 +185,8 @@ public class SessionFlowTestConfig {
         return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
                 groupMapper, eventPublisher, playlistAccessService,
                 AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator(),
-                groupSessionStateService, sessionStartService);
+                groupSessionStateService, sessionStartService,
+                new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
     }
 
     @Bean

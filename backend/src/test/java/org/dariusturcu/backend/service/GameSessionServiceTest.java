@@ -180,7 +180,8 @@ class GameSessionServiceTest {
         SessionStartService sessionStartService = new SessionStartService(
                 gameSessionRepository, groupRepository, difficultySelector,
                 new GameSongList(new Random(SHUFFLE_SEED)), gameSessionRoundEngine, groupSessionStateService,
-                AdmissionGuards.unlimited(gameSessionRepository));
+                AdmissionGuards.unlimited(gameSessionRepository),
+                new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
         gameSessionService = new GameSessionService(
                 sessionStartService, gameSessionRoundEngine, sessionPresenceService, sessionAudioPauseService,
                 sessionGuessService, gameSessionQueryService, placementPreviewService, sessionLifecycleService);

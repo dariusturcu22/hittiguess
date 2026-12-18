@@ -84,6 +84,12 @@ class GroupLifecycleIntegrationTest {
         }
 
         @Bean
+        org.dariusturcu.backend.service.RemotePlayModeAllowlist remotePlayModeAllowlist() {
+            return new org.dariusturcu.backend.service.RemotePlayModeAllowlist(
+                    org.dariusturcu.backend.service.RemotePlayModeAllowlist.ALL_ACCOUNTS);
+        }
+
+        @Bean
         PlaylistAccessService playlistAccessService(PlaylistMembershipRepository playlistMembershipRepository) {
             return new PlaylistAccessService(playlistMembershipRepository);
         }
@@ -101,7 +107,7 @@ class GroupLifecycleIntegrationTest {
                                    PlaylistRepository playlistRepository, GroupMapper groupMapper,
                                    ApplicationEventPublisher eventPublisher, PlaylistAccessService playlistAccessService,
                                    org.dariusturcu.backend.service.GroupSessionStateService groupSessionStateService) {
-            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator(), groupSessionStateService, org.mockito.Mockito.mock(org.dariusturcu.backend.service.SessionStartService.class));
+            return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository, groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator(), groupSessionStateService, org.mockito.Mockito.mock(org.dariusturcu.backend.service.SessionStartService.class), new org.dariusturcu.backend.service.RemotePlayModeAllowlist(org.dariusturcu.backend.service.RemotePlayModeAllowlist.ALL_ACCOUNTS));
         }
     }
 

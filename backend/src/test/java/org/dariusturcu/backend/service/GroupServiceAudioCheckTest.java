@@ -81,7 +81,8 @@ class GroupServiceAudioCheckTest {
         groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
                 groupMapper, eventPublisher, playlistAccessService, admissionGuard, new InviteCodeGenerator(),
                 new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard),
-                org.mockito.Mockito.mock(SessionStartService.class));
+                org.mockito.Mockito.mock(SessionStartService.class),
+                new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
         adminUser = user(ADMIN_USER_ID);
         otherUser = user(OTHER_USER_ID);
         group = new Group();
