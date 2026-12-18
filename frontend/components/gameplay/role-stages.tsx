@@ -6,7 +6,8 @@ import { ExternalLink, TriangleAlert, Volume2 } from "lucide-react";
 import type { RoundLinkOutDTO } from "@/hooks/models/roundLinkOutDTO";
 import { PLACEMENT_PREVIEW_DRAGGING_PHASE, type PlacementPreviewMessage } from "@/lib/placement-preview";
 import { YOUTUBE_LINK_OUT_REL, YOUTUBE_LINK_OUT_TARGET, youtubeLinkOutHref, youtubeMusicHref } from "@/lib/youtube-link-out";
-import { MysteryCard } from "./game-pieces";
+import type { AudioLevelsSource } from "@/hooks/use-audio-levels";
+import { MysteryCard, PlayerAvatar, SoundBars } from "./game-pieces";
 import { CARD_SIZE_VARIABLE, SongCard } from "./song-card";
 
 export const IDLE_CARD_LABEL = "Your card. Choose a timeline position.";
@@ -92,5 +93,42 @@ export function DjPlayInstructions({ linkOut, isCapturing, userAgent, cardSizePi
         ? <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[11px] font-bold text-warning"><Volume2 className="size-3.5" />Sharing your audio with the group</div>
         : <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[11px] font-bold text-warning"><TriangleAlert className="size-3.5" />Play it out loud for the room.</div>}
     </div>
+  </div>;
+}
+
+interface DjRoomStageProps {
+  linkOut: RoundLinkOutDTO | undefined;
+  userAgent: string;
+  activePlayerName?: string;
+  activePlayerColorIndex: number;
+  timeLeft?: string;
+  levelsSource: AudioLevelsSource;
+}
+
+// The room DJ never places or bets. The left panel opens the song, the right panel shows
+// which player is placing and the time left, matching the room DJ mockup.
+export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayerColorIndex, timeLeft, levelsSource }: DjRoomStageProps) {
+  const watchUrl = linkOut?.watchUrl;
+  const musicUrl = watchUrl ? youtubeMusicHref(watchUrl) : null;
+  const placingName = activePlayerName ?? "the player";
+  return <div className="grid w-full max-w-[1040px] gap-5 sm:grid-cols-2">
+    <section className="flex flex-col items-center justify-center gap-4 rounded-[20px] border-2 border-border bg-card p-8 text-center">
+      <span className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">Song</span>
+      {watchUrl
+        ? <a href={youtubeLinkOutHref(watchUrl, userAgent)} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className="inline-flex items-center gap-[9px] rounded-full bg-primary p-[13px_24px] font-display text-[13px] text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5">Open on YouTube to play<ExternalLink className="size-4" /></a>
+        : <span className="inline-flex items-center gap-[9px] rounded-full bg-primary p-[13px_24px] font-display text-[13px] text-primary-foreground opacity-55">Open on YouTube to play<ExternalLink className="size-4" /></span>}
+      {musicUrl
+        ? <a href={musicUrl} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className="inline-flex items-center gap-[9px] rounded-full border-2 border-border bg-background p-[11px_22px] font-display text-[13px] text-card-foreground transition-transform hover:-translate-y-0.5">Open in YouTube Music<ExternalLink className="size-4" /></a>
+        : null}
+      <p className="text-xs text-muted-foreground">Play it out loud for the room.</p>
+    </section>
+    <section className="flex flex-col items-center justify-center gap-4 rounded-[20px] border-2 border-border bg-card p-8 text-center">
+      <span className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">Now placing</span>
+      <PlayerAvatar name={activePlayerName} colorIndex={activePlayerColorIndex} className="size-16 text-xl" />
+      <span className="font-display text-xl text-card-foreground">{placingName}</span>
+      {timeLeft ? <span className="inline-flex items-center gap-2 rounded-full border-2 border-peach px-4 py-1.5 font-display text-[13px] text-primary">Time left<b className="font-sans tabular-nums text-foreground">{timeLeft}</b></span> : null}
+      <SoundBars levelsSource={levelsSource} widthClassName="w-12" heightClassName="h-10" />
+      <p className="text-xs text-muted-foreground">Waiting for {placingName} to lock in</p>
+    </section>
   </div>;
 }

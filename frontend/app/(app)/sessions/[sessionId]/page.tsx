@@ -63,7 +63,7 @@ import { TaggedName } from "@/components/gameplay/turn-tag";
 import { Coin, HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar, TokenPile, avatarColorClass, avatarForegroundColorClass } from "@/components/gameplay/game-pieces";
 import { CARD_SIZE_VARIABLE, QuestionCard } from "@/components/gameplay/song-card";
 import { GameplayTimeline, TIMELINE_CARD_SELECTOR, TIMELINE_FOCUS_SELECTOR } from "@/components/gameplay/gameplay-timeline";
-import { ActivePlacementHand, DjPlayInstructions, DraggedPlacementCard, PLACED_CARD_LABEL, SpectatorCardPreview } from "@/components/gameplay/role-stages";
+import { ActivePlacementHand, DjPlayInstructions, DjRoomStage, DraggedPlacementCard, PLACED_CARD_LABEL, SpectatorCardPreview } from "@/components/gameplay/role-stages";
 import { RoundIntro } from "@/components/gameplay/round-intro";
 import { computeDjCardSize, computeGameplayCardSize, computeHiddenCardSize } from "@/lib/gameplay-layout";
 import { useViewportSize } from "@/hooks/use-viewport-size";
@@ -950,6 +950,16 @@ export default function GameSessionPage({ params }: PageProps) {
   let aboveTimeline: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
     aboveTimeline = <ActivePlacementHand idleCardReference={idleCardReference} levelsSource={audioLevelsSource} onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} />;
+  } else if (isAwaitingPlacement && isDj && isRoomMode) {
+    const djTurnSecondsLeft = currentRound?.placementEndsAt ? secondsUntil(currentRound.placementEndsAt, now) : undefined;
+    aboveTimeline = <DjRoomStage
+      linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)}
+      userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent}
+      activePlayerName={activePlayer?.displayName}
+      activePlayerColorIndex={colorIndexOf(activePlayer)}
+      timeLeft={djTurnSecondsLeft !== undefined ? formatClock(djTurnSecondsLeft) : undefined}
+      levelsSource={audioLevelsSource}
+    />;
   } else if (isAwaitingPlacement && isDj) {
     aboveTimeline = <DjPlayInstructions cardSizePixels={djCardSizePixels} linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)} isCapturing={songMesh.isCapturing} userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent} />;
   } else if ((roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
