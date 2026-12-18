@@ -117,9 +117,40 @@ describe("guest restore on unauthorized", () => {
     vi.restoreAllMocks();
   });
 
-  it("restores the guest session and retries the request", async () => {
+  it("does not restore a guest when a real user's session can be refreshed", async () => {
     saveGuestRestoreToken("guest-token");
-    const post = vi.spyOn(axios, "post").mockResolvedValue({ data: { restoreToken: "new-token", groupId: 7 } });
+    const post = vi.spyOn(axios, "post").mockResolvedValue({ status: OK_STATUS });
+    let attempts = 0;
+    AXIOS_INSTANCE.defaults.adapter = (config) => {
+      attempts += 1;
+      if (attempts === 1) return respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
+      return respond(config, OK_STATUS, { ok: true });
+    };
+
+    const response = await AXIOS_INSTANCE.get("/api/sessions/9");
+
+    expect(post).toHaveBeenCalledWith(
+      expect.stringContaining("/auth/refresh"),
+      {},
+      { withCredentials: true },
+    );
+    expect(post).not.toHaveBeenCalledWith(
+      expect.stringContaining("/api/guest/restore"),
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(response.data).toEqual({ ok: true });
+    expect(readGuestRestoreToken()).toBe("guest-token");
+  });
+
+  it("restores the guest session and retries the request when no real user is signed in", async () => {
+    saveGuestRestoreToken("guest-token");
+    const post = vi.spyOn(axios, "post").mockImplementation((url) => {
+      if (String(url).includes("/auth/refresh")) {
+        return Promise.reject(new Error("No refresh token"));
+      }
+      return Promise.resolve({ data: { restoreToken: "new-token", groupId: 7 } });
+    });
     let attempts = 0;
     AXIOS_INSTANCE.defaults.adapter = (config) => {
       attempts += 1;
@@ -138,26 +169,22 @@ describe("guest restore on unauthorized", () => {
     expect(readGuestRestoreToken()).toBe("new-token");
   });
 
-  it("clears a gone guest token and falls back to the normal login refresh", async () => {
+  it("clears a gone guest token and rejects when neither session can be restored", async () => {
     saveGuestRestoreToken("gone-token");
-    const post = vi.spyOn(axios, "post").mockImplementation((url) => {
-      if (String(url).includes("/api/guest/restore")) return Promise.reject(new Error("not found"));
-      return Promise.resolve({ status: OK_STATUS });
-    });
-    let attempts = 0;
-    AXIOS_INSTANCE.defaults.adapter = (config) => {
-      attempts += 1;
-      if (attempts === 1) return respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
-      return respond(config, OK_STATUS, { ok: true });
-    };
+    const post = vi.spyOn(axios, "post").mockRejectedValue(new Error("No session"));
+    AXIOS_INSTANCE.defaults.adapter = (config) =>
+      respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
 
-    const response = await AXIOS_INSTANCE.get("/api/groups/active");
-
-    expect(response.data).toEqual({ ok: true });
+    await expect(AXIOS_INSTANCE.get("/api/groups/active")).rejects.toThrow();
     expect(readGuestRestoreToken()).toBeNull();
     expect(post).toHaveBeenCalledWith(
       expect.stringContaining("/auth/refresh"),
       {},
+      { withCredentials: true },
+    );
+    expect(post).toHaveBeenCalledWith(
+      expect.stringContaining("/api/guest/restore"),
+      { restoreToken: "gone-token" },
       { withCredentials: true },
     );
   });

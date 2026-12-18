@@ -66,26 +66,29 @@ AXIOS_INSTANCE.interceptors.response.use(
     ) {
       originalRequest._retry = true;
 
-      const guestRestoreToken = readGuestRestoreToken();
-      if (guestRestoreToken) {
-        try {
-          await restoreGuestSessionOnce(guestRestoreToken);
-          return AXIOS_INSTANCE(originalRequest);
-        } catch {
-          clearGuestRestoreToken();
-        }
-      }
-
+      // A real user's access token may have expired. Try rotating the refresh
+      // token first, so a signed-in user is never silently converted into a guest.
+      // Only fall back to guest restore when there is no real-user session.
       try {
         await refreshLoginOnce();
         return AXIOS_INSTANCE(originalRequest);
-      } catch (refreshError) {
-        // Outside React, use a hard redirect to clear memory on expiry; public probes opt out via skipAuthRedirect.
+      } catch {
+        // No real-user session to refresh. Try restoring a guest instead.
+        const guestRestoreToken = readGuestRestoreToken();
+        if (guestRestoreToken) {
+          try {
+            await restoreGuestSessionOnce(guestRestoreToken);
+            return AXIOS_INSTANCE(originalRequest);
+          } catch {
+            clearGuestRestoreToken();
+          }
+        }
+
         if (!originalRequest.skipAuthRedirect) {
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = "/login";
         }
-        return Promise.reject(refreshError);
+        return Promise.reject(error);
       }
     }
 
