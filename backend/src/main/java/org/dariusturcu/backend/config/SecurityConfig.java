@@ -71,6 +71,22 @@ public class SecurityConfig {
             "/error"
     );
 
+    // A guest plays one in-room game and nothing else. These routes stay closed to a guest:
+    // the account, playlists, song uploads and imports, and personal history and export.
+    // A guest plays one in-room game and nothing else. These routes stay closed to a guest:
+    // playlists and saved playlists, song uploads and imports, the avatar upload, and the
+    // account's playlists, saved playlists, export and deletion. A guest still reads its own
+    // identity through GET /api/users/me so the game can show the player.
+    public static final List<String> GUEST_DENIED_ENDPOINTS = List.of(
+            "/api/users/me/playlists/**",
+            "/api/users/me/saved-playlists/**",
+            "/api/users/me/avatar",
+            "/api/users/me/export",
+            "/api/playlists/**",
+            "/api/bulk-import/**",
+            "/api/songs/**"
+    );
+
     public static final List<String> CSRF_EXEMPT_ENDPOINTS = List.of(
             "/auth/register",
             "/auth/login",
@@ -193,6 +209,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(request -> managementServerPort > 0 && request.getLocalPort() == managementServerPort).permitAll()
                         .requestMatchers(PUBLIC_ALLOW_LIST.toArray(String[]::new)).permitAll()
+                        // Guests play one in-room game only: no account, playlist, history or upload routes.
+                        .requestMatchers(GUEST_DENIED_ENDPOINTS.toArray(String[]::new))
+                            .access(new org.springframework.security.web.access.expression.WebExpressionAuthorizationManager(
+                                    "isAuthenticated() and !hasRole('GUEST')"))
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session
