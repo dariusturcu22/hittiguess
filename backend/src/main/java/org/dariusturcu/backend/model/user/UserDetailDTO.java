@@ -12,6 +12,7 @@ public record UserDetailDTO(
         String provider,
         Role role,
         boolean twoFactorEnabled,
+        boolean remotePlayModeAllowed,
         List<PlaylistSummaryDTO> playlists
 ) {
 }

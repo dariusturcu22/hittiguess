@@ -16,6 +16,7 @@ import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerCard;
 import org.dariusturcu.backend.model.session.PlayerStatus;
 import org.dariusturcu.backend.model.session.SessionStatus;
+import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
@@ -46,10 +47,12 @@ public class SessionStartService {
     private final GameSessionRoundEngine gameSessionRoundEngine;
     private final GroupSessionStateService groupSessionStateService;
     private final GameSessionAdmissionGuard admissionGuard;
+    private final RemotePlayModeAllowlist remotePlayModeAllowlist;
 
     public GameSession startSession(Long groupId) {
         admissionGuard.requireAdmissionCapacity();
         Group group = findGroup(groupId);
+        remotePlayModeAllowlist.requireAllowed(group.getPlayMode(), groupAdminUser(group));
 
         List<Member> connectedMembers = connectedMembers(group);
         if (connectedMembers.size() < MINIMUM_PLAYERS) {
@@ -131,6 +134,7 @@ public class SessionStartService {
         Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
         requireGroupAdmin(group);
+        remotePlayModeAllowlist.requireAllowed(group.getPlayMode(), SecurityUtils.getCurrentUser());
         List<Member> connectedMembers = connectedMembers(group);
         if (connectedMembers.size() < MINIMUM_PLAYERS) {
             throw new ConflictException("Not enough connected members to start a session");
@@ -186,6 +190,12 @@ public class SessionStartService {
         if (!isAdmin) {
             throw new AccessDeniedException("Only the group admin can do this");
         }
+    }
+
+    private User groupAdminUser(Group group) {
+        return group.getAdmin()
+                .map(Member::getUser)
+                .orElse(null);
     }
 
     private Player fixedDjPlayer(Group group, List<Player> ordered) {

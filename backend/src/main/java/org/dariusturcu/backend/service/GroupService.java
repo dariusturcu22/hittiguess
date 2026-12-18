@@ -56,7 +56,6 @@ public class GroupService {
     static final Duration JOIN_CODE_ATTEMPT_WINDOW = Duration.ofMinutes(10);
 
     private static final DjMode DEFAULT_DJ_MODE = DjMode.ROTATING;
-    private static final PlayMode DEFAULT_PLAY_MODE = PlayMode.REMOTE;
     private static final int MIN_WIN_CONDITION_CARD_COUNT = 5;
     private static final int SMALL_GROUP_MAX_SIZE = 3;
     private static final int MAX_WIN_CONDITION_CARD_COUNT_SMALL_GROUP = 20;
@@ -73,6 +72,7 @@ public class GroupService {
     private final InviteCodeGenerator inviteCodeGenerator;
     private final GroupSessionStateService groupSessionStateService;
     private final SessionStartService sessionStartService;
+    private final RemotePlayModeAllowlist remotePlayModeAllowlist;
 
     public GroupService(GroupRepository groupRepository,
                         MemberRepository memberRepository,
@@ -84,7 +84,8 @@ public class GroupService {
                         GameSessionAdmissionGuard admissionGuard,
                         InviteCodeGenerator inviteCodeGenerator,
                         GroupSessionStateService groupSessionStateService,
-                        SessionStartService sessionStartService) {
+                        SessionStartService sessionStartService,
+                        RemotePlayModeAllowlist remotePlayModeAllowlist) {
         this.groupRepository = groupRepository;
         this.memberRepository = memberRepository;
         this.gameSessionRepository = gameSessionRepository;
@@ -96,6 +97,7 @@ public class GroupService {
         this.inviteCodeGenerator = inviteCodeGenerator;
         this.groupSessionStateService = groupSessionStateService;
         this.sessionStartService = sessionStartService;
+        this.remotePlayModeAllowlist = remotePlayModeAllowlist;
     }
 
     // Join codes are short enough to guess, so each user gets a few tries per window.
@@ -122,7 +124,7 @@ public class GroupService {
         group.setInviteCode(UUID.randomUUID().toString());
         group.setJoinCode(inviteCodeGenerator.groupJoinCode(groupRepository::existsByJoinCode));
         group.setStatus(GroupStatus.OPEN);
-        group.setPlayMode(DEFAULT_PLAY_MODE);
+        group.setPlayMode(remotePlayModeAllowlist.isAllowed(creator) ? PlayMode.REMOTE : PlayMode.ROOM);
         group.setDjMode(DEFAULT_DJ_MODE);
         group.setWinConditionCardCount(MIN_WIN_CONDITION_CARD_COUNT);
         group.setCreatedAt(now);
@@ -264,6 +266,9 @@ public class GroupService {
         }
         requireAdmin(group, SecurityUtils.getCurrentUser());
 
+        if (request.playMode() != null) {
+            remotePlayModeAllowlist.requireAllowed(request.playMode(), SecurityUtils.getCurrentUser());
+        }
         if (request.playlistIds() != null) {
             Set<Playlist> playlists = request.playlistIds().stream()
                     .map(this::findAccessiblePlaylist)
@@ -395,6 +400,7 @@ public class GroupService {
             throw new ConflictException("A session is already running for this group");
         }
         requireAdmin(group, SecurityUtils.getCurrentUser());
+        remotePlayModeAllowlist.requireAllowed(group.getPlayMode(), SecurityUtils.getCurrentUser());
 
         group.setStatus(GroupStatus.LOCKED);
         group.setExpiresAt(null);
