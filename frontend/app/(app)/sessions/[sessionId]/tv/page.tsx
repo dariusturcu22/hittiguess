@@ -10,7 +10,6 @@ import { formatClock } from "@/lib/format-clock";
 import { useServerNow } from "@/lib/server-clock";
 import { SongCard } from "@/components/gameplay/song-card";
 import { PlayerAvatar } from "@/components/gameplay/game-pieces";
-import { LogoIcon } from "@/components/logo";
 
 const AWAITING_PLACEMENT_STATUS = "AWAITING_PLACEMENT";
 const BETTING_STATUS = "BETTING";
@@ -46,9 +45,7 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
 
   return <main className="relative flex h-full min-h-0 flex-col overflow-hidden p-10">
     <header className="flex items-center justify-between gap-4">
-      <h1 className="flex items-center gap-3 font-display text-[32px] text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
-        <LogoIcon />Round {roundNumber}
-      </h1>
+      <h1 className="font-display text-[32px] text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">{`Round ${roundNumber}`}</h1>
       <div className="inline-flex items-center gap-3 rounded-full border-2 border-peach bg-card px-6 py-2.5 font-display text-[20px] text-primary">
         <span>{turnTitle}</span>
         {secondsLeft !== undefined ? <b className="font-sans tabular-nums text-foreground">{formatClock(secondsLeft)}</b> : null}
