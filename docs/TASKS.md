@@ -365,7 +365,7 @@ Approved approach (`DECISIONS.md`, 2026-12-18): guests join in-room (party) game
   - Where: core `controller`, `websocket`, `security`.
   - Depends on: the guest identity task.
   - Tests: integration tests for join, refresh restore, host removal, chat, and a refused request to a playlist, history and upload route with a guest token.
-- [ ] Build the guest join screens and the `/join` route from the `RebuildGuestJoin` mockups, with the landing page "Join with a code" entry
+- [x] Build the guest join screens and the `/join` route from the `RebuildGuestJoin` mockups, with the landing page "Join with a code" entry
   - Where: `frontend/app`, `frontend/app/(marketing)`.
   - Depends on: the guest endpoints task and the batch 5 approval.
   - Tests: Vitest for each state (code, wrong code, full, started, identity, name error, waiting), Playwright at 390 and 1440, and the screenshot check.
