@@ -185,7 +185,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 
 ## Story 58: UI rebuild
 
-Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and results) come first. Every other screen follows in the redesign batches below, each as mockups, owner approval, then the build with tests. The landing page keeps its look and gets improvements only (`DECISIONS.md`, 2026-12-17). The approved mockups are the `Rebuild*Dark` files in `docs/design/source`, listed in `FRONTEND_IMPLEMENTATION_GUIDE.md` under "Story 58 game screen mockups". Dark theme comes first and the light theme must keep working. Reduced motion stops or replaces every new animation. The logo, colors, fonts and flat offset shadow stay. Remote mode play stays desktop only. The phone controller is story 59. Screen details from the audit are in the local `.handoff/audit/ui.md`. Split the large page files as each screen is rebuilt (A-M11). Each batch is one pull request, cut from the previous batch.
+Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and results) come first. Every other screen follows in the redesign batches below, each as mockups, owner approval, then the build with tests. The landing page keeps its look and gets improvements only (`DECISIONS.md`, 2026-12-17). The approved mockups are the `Rebuild*Dark` files in `docs/design/source`, listed in `FRONTEND_IMPLEMENTATION_GUIDE.md` under "Story 58 game screen mockups". Dark theme comes first and the light theme must keep working. Reduced motion stops or replaces every new animation. The logo, colors, fonts and flat offset shadow stay. Remote mode play stays desktop only. The controller screens are story 59. Screen details from the audit are in the local `.handoff/audit/ui.md`. Split the large page files as each screen is rebuilt (A-M11). Each batch is one pull request, cut from the previous batch.
 
 - [x] Add a screenshot check for every route at 390, 768 and 1440 px in both themes that fails on horizontal overflow
   - Where: `frontend/e2e`.
@@ -261,7 +261,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
 - [x] Draw the mockups for redesign batch 1: app frame, playlists, create and join, playlist page, Explore, profile settings, the picture picker, photo cropping and 12 ready-made pictures, with new wording in `docs/design/UI_STRINGS.md`
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
-- [ ] Owner: approve the redesign batch 1 mockups
+- [x] Owner: approve the redesign batch 1 mockups. Approved 2026-12-18 in dark theme. The light theme pass is still open
   - Depends on: the batch 1 mockup task.
 - [ ] Define design tokens. Set the type sizes (`12px` minimum for UI text, `16px` mobile input floor, `16px` body copy in `rem`), unitless `line-height` scale (`1.15-1.2` display headings, `1.4+` wrapping text), descending heading sizes (`h1` > `h2` > `h3`), `em` letter spacing, `60ch-75ch` prose measure, `tabular-nums` on timers, counters, and tables, and true `--font-mono`. Resolve `kanit` font usage (drop unused or wire intentionally) and avoid synthetic bold or italic on Bungee and Space Grotesk. Set 4 px spacing steps, three radii, two shadows, three breakpoints, AA contrast in both themes (including placeholders, footer text, and light-theme buttons), and `--ease-out` / `--ease-drawer` motion tokens
   - Where: `frontend/app/globals.css`, `frontend/app/layout.tsx`, `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
@@ -296,7 +296,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.
-- [ ] Owner: approve the redesign batch 2 mockups
+- [x] Owner: approve the redesign batch 2 mockups. Approved 2026-12-18 in dark theme. The light theme pass is still open
   - Depends on: the batch 2 mockup task.
 - [ ] Rebuild edit playlist, add song, song detail and import on the library layout with one scroll per page. Fix `min-h-full` centering so tall song forms never top-clip. Make the Edit grid responsive, put `Save` before `Cancel` in DOM and visual order on Edit, bind labels and `aria-label`s on color, switch and member-grant controls, and add `role="progressbar"` on import
   - Where: `frontend/app/(app)/playlists/[playlistId]`.
@@ -309,7 +309,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.
-- [ ] Owner: approve the redesign batch 3 mockups
+- [x] Owner: approve the redesign batch 3 mockups. Approved 2026-12-18 in dark theme. The light theme pass is still open
   - Depends on: the batch 3 mockup task.
 - [ ] Rebuild history. Add `<caption>`, `text-end`, and `tabular-nums` on history columns
   - Where: `frontend/app/(app)/history`.
@@ -326,7 +326,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.
-- [ ] Owner: approve the redesign batch 4 mockups
+- [x] Owner: approve the redesign batch 4 mockups. Approved 2026-12-18 in dark theme. The light theme pass is still open
   - Depends on: the batch 4 mockup task.
 - [ ] Unify the public, auth, invite, 404, and error pages under one header and heading style. Use `min-h-dvh`, `70ch` prose cap, and `text-pretty` on `/about` and `/credits`. Use typographic punctuation and natural-case CSS headings, `<html dir="ltr">` and `<bdi>` around user names and URLs, `<Link>` navigation and bound labels on `(join)` pages, and fix `not-found.tsx` header spacing
   - Where: `frontend/app/(marketing)`, `app/(join)`, `app/layout.tsx`, `not-found.tsx`, `error.tsx`, `global-error.tsx`.
@@ -339,7 +339,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 4 approval.
-- [ ] Owner: approve the redesign batch 5 mockups
+- [x] Owner: approve the redesign batch 5 mockups. Approved 2026-12-18 in dark theme. The light theme pass is still open
   - Depends on: the batch 5 mockup task.
 - [ ] Improve the landing page from the approved mockups, keeping its look. Use `margin-inline-start` on `.hero-timeline` for RTL
   - Where: `frontend/app/(marketing)`.
@@ -347,7 +347,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 
 - [ ] Owner: define guest play by join code before any build (needs definition)
-  - Where: core guest sessions and join code limits, a `/join` route, the landing page and group invite pages, and `docs/legal/privacy-policy.md`. The proposed screens are the `RebuildGuestJoin` mockups.
+  - Where: core guest sessions and join code limits, a `/join` route, the landing page and group invite pages, and `docs/legal/privacy-policy.md`. A guest joins by the 4-letter code with no account and picks a ready-made picture, with no upload. The approved screens are the `RebuildGuestJoin` mockups.
   - Depends on: the batch 5 approval.
   - Tests: unit tests for guest sessions, integration tests for the join endpoints and their rate limits, Vitest for the screens and the screenshot check.
 
@@ -357,7 +357,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.
-- [ ] Owner: approve the redesign batch 6 mockups
+- [x] Owner: approve the redesign batch 6 mockups. Approved 2026-12-18 in dark theme. The light theme pass is still open
   - Depends on: the batch 6 mockup task.
 - [ ] Rebuild the admin pages with card rows on phones, `overflow-x-auto` on wide tables, `@max-3xl:contain-none` and `min-w-0` on reports, responsive stage grids on backfill queue, and `tabular-nums` on counts
   - Where: `frontend/app/(app)/admin`.
@@ -373,7 +373,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
 
 ## Story 59: Semi-remote play mode
 
-One room: a TV shows the timeline, phones are controllers with arrow buttons, and a separate device plays the music on YouTube (`DECISIONS.md`, 2026-12-14).
+One room: the device that starts the lobby is the TV and shows the timeline. Every other member joins by the 4-letter code on any device and uses a controller screen. The DJ is a player who plays the music on YouTube (`DECISIONS.md`, 2026-12-18).
 
 - [x] Owner: agree the rules of the semi-remote mode with an agent, then record them in `DECISIONS.md` and `GAME_DESIGN.md` and set story 59 to Ready. Open points: who moves the card, whether the DJ device belongs to a player, guesses and bets on phones, pairing, player limits, disconnects, and whether the unused game start routes stay (A-M10)
 - [x] Split `GameSessionService` into session start, round engine, presence and audio pause (behind a `PlayMode` policy), and guessing, remove `@Lazy self`, `GameSessionStartListener`, and pass-through `cancelAudioCheck`, and drop the test-only constructors (A-M9). No behavior change
@@ -384,12 +384,14 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
   - Where: core `controller/GroupController`, `service/GameSessionService`, `group_staged_songs`.
   - Depends on: the Owner rules task.
   - Tests: the start flow tests pass and the API client is regenerated.
-- [ ] Draw the presenter view, the phone controller and the DJ device view
+- [x] Draw the TV view, the controller screens for phone, tablet and desktop, and the DJ screens (`RebuildParty*` frames)
   - Where: `docs/design/source`, registered in the canvas.
   - Depends on: the Owner rules task.
   - Tests: each mockup renders at its width with no overflow.
-- [ ] Owner: approve those mockups
+- [x] Owner: approve those mockups. Approved 2026-12-18 in dark theme, with the changed in-room model in `DECISIONS.md` (2026-12-18)
   - Depends on: the mockup task above.
+- [ ] Owner: decide the open in-room play questions before the build. Does the host also play on their own device? Does the TV show the DJ? Does the DJ keep their starting tokens, and does a winning bettor's token come back? Where does Skip bet sit next to Lock in? Can a locked token be withdrawn?
+  - Depends on: the approved mockups.
 - [ ] Add a play mode to group and session. Room mode has no audio check, audio pause or screen sharing
   - Where: core models, `service/AudioCheckRules`, `SessionAudioRules`, a migration, the lobby settings.
   - Depends on: the Owner rules task and the service split.
@@ -398,23 +400,23 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
   - Where: core play mode policy and session start, frontend lobby settings.
   - Depends on: the play mode task.
   - Tests: a non-allowlisted account sees no remote option and the server refuses its remote start; an allowlisted account can start remote mode.
-- [ ] Pair presenter and DJ devices with a short code and a token limited to one session. They are not members, and the DJ player becomes optional
-  - Where: core `security`, `websocket`, `rounds.dj_player_id` migration.
-  - Depends on: the play mode task.
-  - Tests: pairing, expiry, and that a device token reaches nothing outside its session and role.
-- [ ] Build the presenter view for the TV: timelines, turn, timer and reveal, with no hidden song data
+- [ ] Add the TV role to a room lobby. The device that starts the lobby is the TV and sees no hidden song data. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. In room mode the DJ never places a card, guesses or bets
+  - Where: core `security`, `websocket`, session and round models, the lobby settings.
+  - Depends on: the play mode task and the open in-room questions task.
+  - Tests: the TV view reaches no hidden song data, the DJ cannot place, guess or bet, and rotating and fixed DJ modes both work in a room game.
+- [ ] Build the TV view: timelines, turn, timer and reveal, with no hidden song data. It uses the approved game screens with only the inapplicable controls removed
   - Where: `frontend/app`, core session topics.
-  - Depends on: the device pairing task and the approved mockups.
+  - Depends on: the TV role task and the approved mockups.
   - Tests: Vitest per phase and Playwright at 1920 px.
-- [ ] Build the phone controller with arrow buttons for the card, plus lock in, guess and bet
+- [ ] Build the controller screens for phone, tablet and desktop, with the same full-size timeline as online play (up to 20 cards), Lock in, guess and bet. Betting moves a token into a gap and then Lock in; the first player to lock a token into a gap takes it. On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom
   - Where: `frontend/app/(app)/sessions`.
-  - Depends on: the device pairing task and the approved mockups.
-  - Tests: Vitest for each action and Playwright at 390 px.
-- [ ] Build the DJ device view that opens the song on the real YouTube page or app
+  - Depends on: the TV role task and the approved mockups.
+  - Tests: Vitest for each action, the gap race between two bettors, and Playwright at 390 and 1440 px.
+- [ ] Build the DJ screens that open the song on the real YouTube page or app
   - Where: `frontend/app`, core link-out endpoint.
-  - Depends on: the device pairing task and the approved mockups.
-  - Tests: Vitest that no player is embedded and only the current round song shows.
-- [ ] Test a whole room game with a presenter, a DJ device and two phones, and update the docs
+  - Depends on: the TV role task and the approved mockups.
+  - Tests: Vitest that no player is embedded, only the current round song shows, and the DJ screen has no place, guess or bet controls.
+- [ ] Test a whole room game with a TV, a DJ and two controllers, and update the docs
   - Where: `frontend/e2e`, `docs`.
   - Depends on: the three view tasks.
   - Tests: the Playwright case itself.
