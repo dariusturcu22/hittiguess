@@ -135,13 +135,14 @@ At the public launch the app offers room mode to every group. The online remote 
 
 The group admin chooses room mode in the lobby settings. Room mode has no audio check, audio pause, or screen sharing. The rest of the app, including playlists, chat, and voice, works as before.
 
-- The active player moves their card on their own phone with arrow buttons and taps Lock in. The TV never moves cards.
-- The TV shows every player's timeline, the active player, the turn timer, and the reveal. It never shows the song title, artist, release year, or placement result before the reveal.
-- A separate paired DJ device opens each song on the real YouTube page or app and plays it out loud for the room. No player holds a DJ role in room mode, so every member takes turns, guesses, and bets.
-- The active player enters title and artist guesses on their phone. Other players place bets from their phones during the 15-second betting window. Tokens, scoring, and the win condition are the same as online play.
-- The host screen shows a short pairing code. The TV and DJ device enter it and receive a token limited to the session. These devices are not members and need no account.
+- The device that starts the lobby is the TV by default. The TV shows every player's timeline, the active player, the turn timer, and the reveal, with the same game screens as online play and only the inapplicable controls removed. It never shows the song title, artist, release year, or placement result before the reveal.
+- Every other member joins by the 4-letter code on any device: phone, tablet, or laptop. Controller screens exist for desktop too. There is no paired device and no pairing code.
+- The DJ is a player. The DJ rotates by default or stays fixed, set in the host's game settings exactly as in online play. The DJ opens each song on the real YouTube page or app and plays it out loud for the room. The DJ never places a card, never guesses, and never bets.
+- Every other player takes turns, guesses, and bets. The active player moves their card on the same full-size timeline as online play, up to 20 cards, with no miniature cards, and presses Lock in. The artist and title guess fields sit under the timeline. On a phone, Lock in sits directly under the timeline and the guess fields sit at the bottom of the page.
+- Betting uses the normal timeline. During the 15-second betting window a player moves a token into a gap and then presses Lock in. The first player to lock a token into a gap takes that gap, as in the board game. Tokens, scoring, and the win condition are the same as online play.
+- Open questions, listed in `TASKS.md` under story 59: whether the host also plays on their own device, whether the TV shows the DJ, whether the DJ keeps their starting tokens and a winning bettor's token comes back, where Skip bet sits next to Lock in, and whether a locked token can be withdrawn.
 - Room mode holds 2 to 8 players, the group limit.
-- A disconnected active player keeps their cards and turn order. After 90 seconds their turn skips without marking them `Left`, and they can rejoin their next turn. An explicit leave marks them `Left`, but a placement locked before leaving still scores. The TV and DJ device reconnect with their session token. If the DJ device is offline, the active player's phone also shows the YouTube link.
+- A disconnected active player keeps their cards and turn order. After 90 seconds their turn skips without marking them `Left`, and they can rejoin their next turn. An explicit leave marks them `Left`, but a placement locked before leaving still scores. If the DJ is offline, the active player's screen also shows the YouTube link.
 
 ## Ads
 
