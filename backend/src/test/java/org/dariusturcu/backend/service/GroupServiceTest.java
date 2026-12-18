@@ -98,7 +98,8 @@ class GroupServiceTest {
 
         groupMapper = new GroupMapper(new PlaylistMapper(null, null));
         GroupSessionStateService groupSessionStateService = new GroupSessionStateService(
-                groupRepository, groupMapper, eventPublisher, AdmissionGuards.unlimited(gameSessionRepository));
+                groupRepository, groupMapper, eventPublisher, AdmissionGuards.unlimited(gameSessionRepository),
+                org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class));
         groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
                 groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository),
                 new InviteCodeGenerator(), groupSessionStateService, sessionStartService);
