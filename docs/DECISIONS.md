@@ -2167,3 +2167,11 @@ Why: session rows are purged when a game ends, so the results must hold what the
 Decision: the core service drops `POST /api/groups/{groupId}/session/generate`, `session/start-with-songs`, `session/start-custom`, `disconnect`, and `reconnect`, with their request DTOs, staged song pools, and the second difficulty-selector path. `V68__drop_group_staged_songs.sql` drops `group_staged_songs`. Group settings choose the difficulty tier or playlists, and `start-session` with `audio-check/start` remains the only start flow.
 
 Why: no client calls these routes. The 2026-12-16 room mode rules chose removal. The group playlist and difficulty tier settings now cover every start.
+
+---
+
+## 2026-12-18 | Group and session store the room or remote play mode
+
+Decision: `Group` and `GameSession` store `PlayMode` (`ROOM` or `REMOTE`, default `REMOTE`) in `V69__add_play_mode.sql`. `GroupDetailDTO`, `GameSessionDTO`, and `UpdateGroupSettingsRequest` expose `playMode`. A room group starts through `start-session` without `AUDIO_CHECK`: the group locks and broadcasts `GAME_SESSION_STARTED`, and `SessionStartService` creates a `ROOM` session with `DjMode.ROTATING`, every player `canDj = false`, and no audio status or capture ID. `AudioCheckRules` requires no members and reports no blocker beyond the 2 connected players and song pool. `SessionAudioRules` returns no required or blocking sharers for `ROOM`, so no audio status or disconnect grace period pauses the game. The lobby hides the phone notice and audio share warning, the session page hides the DJ role, audio share warning, pause overlay, and audio capture mesh in room mode. Remote mode keeps the existing audio check, share rules, and pauses.
+
+Why: room mode plays the song on a separate DJ device, not through a player's browser share. Existing groups and session tests keep remote mode by default.

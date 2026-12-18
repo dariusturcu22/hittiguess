@@ -275,7 +275,7 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
   - Tests: each mockup renders at its width with no overflow.
 - [ ] Owner: approve those mockups
   - Depends on: the mockup task above.
-- [ ] Add a play mode to group and session. Room mode has no audio check, audio pause or screen sharing
+- [x] Add a play mode to group and session. Room mode has no audio check, audio pause or screen sharing
   - Where: core models, `service/AudioCheckRules`, `SessionAudioRules`, a migration, the lobby settings.
   - Depends on: the Owner rules task and the service split.
   - Tests: start and play a room game with no share; the remote mode tests stay unchanged.

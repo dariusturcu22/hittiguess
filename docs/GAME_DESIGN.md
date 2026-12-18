@@ -10,9 +10,9 @@ Anyone can create a group and becomes its admin. Groups are shared via an invite
 
 On joining, a player sets a per-group display name and avatar. Both default to their account profile, can be edited, and stay private to that group. Other members only see the per-group identity, never the player's real profile. There is no friends system.
 
-Text chat and voice chat open as soon as the group exists. Voice is a standing room anyone can join or leave freely, not a call someone starts. Chat and voice belong to the group and remain available between games. Only the admin configures game settings (playlists or difficulty, DJ mode, and win-condition card count). Other members see updates live but cannot edit them.
+Text chat and voice chat open as soon as the group exists. Voice is a standing room anyone can join or leave freely, not a call someone starts. Chat and voice belong to the group and remain available between games. Only the admin configures game settings (play mode, playlists or difficulty, DJ mode, and win-condition card count). Other members see updates live but cannot edit them.
 
-Only the admin can start a game session. Selecting Start game in the lobby opens an audio check first, and the game starts from there. Once a session starts, the group locks to new members. A group can play multiple sessions over its lifetime; the admin can start another after one finishes.
+Only the admin can start a game session. In remote mode, selecting Start game in the lobby opens an audio check first, and the game starts from there. In room mode, Start game begins the session directly (see Semi-remote play mode). Once a session starts, the group locks to new members. A group can play multiple sessions over its lifetime; the admin can start another after one finishes.
 
 The admin can remove another member while the group is open. Removal blocks that account from rejoining the same group and closes its sockets after commit. Admin transfer is separate from removal.
 
@@ -22,7 +22,8 @@ A group is deleted if the admin does not start a session within 30 minutes of cr
 
 - Each player starts with 1 card on their personal timeline as a starting anchor, plus 2 tokens.
 - The admin selects a difficulty tier (Easy, Medium, Hard) or Custom (one or more accessible playlists or a pasted playlist source).
-- DJ mode defaults to rotating, passing the role each round, or can be set to fixed so one player stays DJ all game. The admin can change this setting anytime before the session starts.
+- Play mode defaults to remote. The admin can switch between remote and room mode anytime before the session starts.
+- In remote mode, DJ mode defaults to rotating, passing the role each round, or can be set to fixed so one player stays DJ all game.
 - The admin sets the win-condition card count: minimum 5 always, maximum 20 for 2-3 players, maximum 15 for 4-8 players.
 
 Confirming a difficulty tier saves Easy, Medium, or Hard without picking songs yet. Starting the session builds a hidden pool of `connected players * target card count * 3` songs. Selection uses prepared global scores in the core service and requires `VERIFIED` songs with at least 5 Wikidata sitelinks. It prefers the saved difficulty tier, widens to the other tiers if short, and then widens to in-scope `VERIFIED` songs with no prepared score. The list is deduplicated by normalized primary artist and title, shuffled, held only for the session, and never saved as a playlist. If the catalog stays too small after widening, Start returns an error stating how many songs are available and how many are needed. Custom mode runs the selected playlists or pasted source through the same deduplication and shuffle.
@@ -108,13 +109,13 @@ Text chat renders as a semi-transparent overlay in the bottom-left corner, toggl
 | Safari on macOS | No, screen share has no audio track | [WebKit 186294](https://bugs.webkit.org/show_bug.cgi?id=186294), MDN data |
 | Phones and tablets (iOS, iPadOS including desktop mode, Android) | No | MDN data, `getDisplayMedia` is missing or has no audio |
 
-Chromium browsers on macOS and Linux can share a single tab's audio, which the app does not use. New groups start in rotating DJ mode. Voice and text chat remain available from group creation onward; see [ARCHITECTURE.md](ARCHITECTURE.md) for the technical implementation.
+Chromium browsers on macOS and Linux can share a single tab's audio, which the app does not use. New groups start in remote play mode with rotating DJ mode. Voice and text chat remain available from group creation onward; see [ARCHITECTURE.md](ARCHITECTURE.md) for the technical implementation.
 
 Online play needs a desktop browser. The DJ shares the song's audio through screen capture, which a phone browser cannot do, so online play is desktop only (`DECISIONS.md`, 2026-12-14). On a phone a visitor can set up a group and change settings, but cannot DJ or hear the song. The lobby and the group invite join page show a notice on phone-sized screens that names the supported desktop browsers.
 
 ## Audio check
 
-Selecting Start game in the lobby moves the group into an audio check visible to every member. Members can still join or leave, which updates who must share; game settings stay locked.
+Selecting Start game in the lobby in remote mode moves the group into an audio check visible to every member. Members can still join or leave, which updates who must share; game settings stay locked.
 
 - Rotating mode requires every connected player to share and pass the test, because everyone DJs equally often. Any player whose browser cannot share blocks start and sees instructions to open the game in Chrome or Edge on Windows or Mac.
 - Fixed mode requires only the selected DJ to share and pass; other players wait.

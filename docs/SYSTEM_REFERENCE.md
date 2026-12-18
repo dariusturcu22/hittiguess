@@ -77,10 +77,10 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/groups/join` | `GroupController`, join by invite link or join code; re-joining current group returns detail without broadcast; `replaceCurrentGroup` leaves active membership atomically after validating target; rejects already-joined, removed, started, or full groups with 409 |
 | GET | `/api/groups/active` | `GroupController`, caller's current active group, or 204 No Content when none. The frontend treats the resulting empty body as no membership and stops voice and song capture |
 | GET | `/api/groups/{groupId}` | `GroupController` |
-| PATCH | `/api/groups/{groupId}/settings` | `GroupController`, admin only |
-| POST | `/api/groups/{groupId}/start-session` | `GroupController`, admin only while open; checks active-game capacity (503 if full), requires 2 connected members and enough songs, then opens `AUDIO_CHECK`. `/audio-check/start` builds the session song list from the saved tier or the group's playlists, deduped by normalized artist/title and shuffled, widening across tiers if short |
+| PATCH | `/api/groups/{groupId}/settings` | `GroupController`, admin only; body `UpdateGroupSettingsRequest` accepts playlists or difficulty, `playMode` (`ROOM` or `REMOTE`), `djMode`, fixed DJ, and `winConditionCardCount` |
+| POST | `/api/groups/{groupId}/start-session` | `GroupController`, admin only while open; checks active-game capacity (503 if full), requires 2 connected members and enough songs. Remote groups open `AUDIO_CHECK`; room groups lock directly, broadcast `GAME_SESSION_STARTED`, and create the room session without an audio check. Session songs come from the saved tier or the group's playlists, deduped by normalized artist/title and shuffled, widening across tiers if short |
 | POST | `/api/groups/{groupId}/audio-check/status` | `GroupController`, member only during `AUDIO_CHECK`; body `AudioCheckStatusRequest` (`NOT_SHARED`, `TESTING`, `OK`, `FAILED`, plus optional `captureId` up to 128 chars; rejects `CANNOT_SHARE`), tracks the owning capture and ignores non-owning `NOT_SHARED`, stores status, broadcasts `AUDIO_CHECK_UPDATED`, returns `GroupDetailDTO` |
-| POST | `/api/groups/{groupId}/audio-check/start` | `GroupController`, admin only during `AUDIO_CHECK`; 503 if at capacity, 409 unless `AudioCheckRules` confirms all required shares passed; locks group and creates session with `GAME_SESSION_STARTED` |
+| POST | `/api/groups/{groupId}/audio-check/start` | `GroupController`, remote mode only, admin only during `AUDIO_CHECK`; 503 if at capacity, 409 unless `AudioCheckRules` confirms all required shares passed; locks group and creates session with `GAME_SESSION_STARTED` |
 | POST | `/api/groups/{groupId}/audio-check/fixed-dj` | `GroupController`, admin only during `AUDIO_CHECK`; body `SwitchToFixedDjRequest` (`memberId`), requires connected member with `OK` share, sets `djMode` `FIXED` and `fixedDjMemberId`, broadcasts `AUDIO_CHECK_UPDATED` |
 | POST | `/api/groups/{groupId}/audio-check/cancel` | `GroupController`, admin only during `AUDIO_CHECK`; returns group to `OPEN`, resets share statuses, broadcasts `AUDIO_CHECK_CANCELLED` |
 | POST | `/api/groups/{groupId}/leave` | `GroupController`, explicit leave; admin leave promotes earliest-joined member |
@@ -317,7 +317,7 @@ RefreshToken
   └── expiresAt (shortened to the reuse grace window when the token is rotated)
 ```
 
-`Group` also stores `joinCode` (unique 4-letter code) and nullable `fixedDjMemberId` (when `djMode` is `FIXED`, unset falls back to earliest-joined member; settings updates store it only when `djMode` is `FIXED`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the rest of `Group`.
+`Group` also stores `joinCode` (unique 4-letter code), `playMode` (`ROOM` or `REMOTE`, default `REMOTE`), and nullable `fixedDjMemberId` (when `djMode` is `FIXED`, unset falls back to earliest-joined member; settings updates store it only when `djMode` is `FIXED`). `GameSession` stores the group's play mode in `playMode`. See [ARCHITECTURE.md](ARCHITECTURE.md) for the rest of `Group`.
 
 ```
 PlaylistImportJob
@@ -336,7 +336,7 @@ Schema changes run through Flyway migrations in `backend/src/main/resources/db/m
 - `Playlist.description` and temporary `PlaylistImportJobItem` video-info fields (`videoTitle`, `channelTitle`).
 - Case-insensitive unique constraints on user email and username, plus a pending email change token column.
 - `game_session_song_queue`, written once at session start, and `game_sessions.next_queue_position`, the index of the next unplayed row (`V63`). A null index marks a session stored without it, whose queue holds only unplayed songs and is consumed from the front.
-- `members.audio_check_status` (not null, default `NOT_SHARED`), nullable `players.audio_status`, and nullable `game_sessions.paused_at`.
+- `members.audio_check_status` (not null, default `NOT_SHARED`), nullable `players.audio_status`, nullable `game_sessions.paused_at`, and `groups.play_mode` plus `game_sessions.play_mode` (`V69`, not null, default `REMOTE`).
 - Accepted two-factor time steps and login failures, betting skips, placement deadlines, session results, import quota usage, removed group users, full-pass round numbers, and pending-import origins with provisional and patient years.
 - `admin_audit_log` (`V67`), one append-only row per admin write action: `actor_user_id` (null on account deletion), `actor_username`, `action`, `target_type`, `target_id`, `detail`, `created_at`, indexed by `created_at` descending.
 - Foreign key cascades for user tokens, user deletions, and playlist ban deletions.
@@ -394,7 +394,8 @@ stateDiagram-v2
     [*] --> Lobby: group created, creator becomes admin
     Lobby --> Lobby: member joins/leaves, admin changes settings
     Lobby --> Deleted: 30 minutes pass with no game session started
-    Lobby --> AudioCheck: admin presses Start game (OPEN to AUDIO_CHECK)
+    Lobby --> AudioCheck: admin presses Start game in remote mode (OPEN to AUDIO_CHECK)
+    Lobby --> InSession: admin presses Start game in room mode (OPEN to LOCKED)
     AudioCheck --> AudioCheck: member joins/leaves or reports a share, host switches to a fixed DJ
     AudioCheck --> Lobby: host goes back to the lobby
     AudioCheck --> InSession: every required share passed and the host starts, group locks to new members
@@ -404,7 +405,7 @@ stateDiagram-v2
     Deleted --> [*]
 ```
 
-A group can cycle through `Lobby` → `AudioCheck` → `InSession` → `Lobby` any number of times before deletion.
+A remote group cycles through `Lobby` → `AudioCheck` → `InSession` → `Lobby`, and a room group cycles through `Lobby` → `InSession` → `Lobby`, any number of times before deletion. A room start checks admission capacity, the admin, 2 connected members, and enough songs, then locks the group and broadcasts `GAME_SESSION_STARTED` with no `AUDIO_CHECK` state.
 
 `GroupStatus` is `OPEN`, `AUDIO_CHECK`, or `LOCKED`. During `AUDIO_CHECK`:
 
@@ -415,9 +416,10 @@ A group can cycle through `Lobby` → `AudioCheck` → `InSession` → `Lobby` a
 - `GroupEventType` emits `AUDIO_CHECK_STARTED`, `AUDIO_CHECK_UPDATED`, and `AUDIO_CHECK_CANCELLED` on the membership topic.
 - Starting the session copies `OK` member statuses and their `audioCaptureId` values to `Player.audioStatus` and `Player.audioCaptureId`, and leaves other statuses and capture IDs null.
 
-During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerIds`, `pausedForPlayerIds` from `SessionAudioRules`, `difficultyTier` (null for a playlist game), and `PlayerDTO` includes `audioStatus`:
+During `InSession`, `GameSessionDTO` includes `playMode`, `pausedAt`, `audioRequiredPlayerIds`, `pausedForPlayerIds` from `SessionAudioRules`, `difficultyTier` (null for a playlist game), and `PlayerDTO` includes `audioStatus`:
 
 - Required sharers are remaining players who can DJ in rotating mode, or the fixed DJ in fixed mode. Any required sharer with a non-null status other than `OK` pauses the session.
+- A room session starts with `DjMode.ROTATING`, every player `canDj = false`, and null audio status and capture IDs. `SessionAudioRules` returns no required or blocking sharers, so audio status changes and disconnect grace periods never pause the game. Rounds keep a stored `djPlayer` id, while no member holds the DJ role and every member takes turns.
 - `AudioCheckStatusRequest.captureId` records which browser capture owns a share. When an owner is recorded, the server ignores `NOT_SHARED` reports without a matching `captureId`, ignores non-owning `FAILED` reports while `OK`, and ignores delayed `TESTING` reports for an already-`OK` capture. On the frontend, tabs report `NOT_SHARED` only after holding and losing capture, send a `keepalive` `NOT_SHARED` request on `pagehide`, and retry retryable failures (such as HTTP 429) on `OK` reports with backoff until the server leaves `TESTING`.
 - While `pausedAt` is set, the deadline dispatcher reads no round transitions, placing, betting, and skipping return 409, and restart recovery leaves round deadlines unchanged. On resume, the active phase receives a full deadline from the resume timestamp. A disconnected active player's `disconnectedAt` moves to the resume timestamp, which restarts the 90-second turn timeout.
 - The `DeadlineDispatcher` reads every round deadline from the database (`placementEndsAt`, `lockedInAt` plus 4 seconds, `bettingWindowEndsAt`, `scoredAt` plus 6 seconds, `disconnectedAt` plus 90 seconds for a mid-turn active-player disconnect, turn start plus 90 seconds for an active player already disconnected, `disconnectedAt` plus 10 seconds for a required sharer, `zeroConnectedSince` plus 10 minutes). It reruns a transition that failed after `game.deadlines.retry-interval-millis` (default 2000) until it commits. A skipped turn timeout discards the placement and leaves the player status unchanged. An explicit leave keeps a locked placement so the round resolves and scores normally.
@@ -428,7 +430,7 @@ During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerId
 - When a fixed DJ leaves, `fixedDjPlayerId` passes to a remaining eligible player who is not the active player, preferring an `OK` share; a replacement without `OK` gets `NOT_SHARED` and pauses the session.
 - `GameSession` rows are deleted when the session ends or is abandoned, while compact participant-only history survives both outcomes. The latest normal completion also stays available as the group results export.
 
-`GameSessionService` exposes the session operations to controllers and the deadline dispatcher and delegates each call to a focused service. `GameSessionStore` holds the shared row locking and event publication, `PlayModePolicy` controls required audio shares and pause rules, and `GroupSessionStateService` owns the group-side audio-check start and session-ended transitions. `GroupService` starts sessions through `SessionStartService`.
+`GameSessionService` exposes the session operations to controllers and the deadline dispatcher and delegates each call to a focused service. `GameSessionStore` holds the shared row locking and event publication, `PlayModePolicy` (implemented by `RemotePlayModePolicy`) controls required audio shares and pause rules, and `GroupSessionStateService` owns the group-side audio-check start, direct room start, and session-ended transitions. `SessionAudioRules` returns no sharers for room sessions. `GroupService` starts sessions through `SessionStartService`.
 
 ### Retained import history
 
