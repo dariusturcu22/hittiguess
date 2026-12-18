@@ -102,7 +102,7 @@ export function buildLobbyModel(group: GroupDetailDTO | undefined, currentUserId
     adminName: admin ? memberName(admin) : "The admin",
     playlist: summarizePlaylists(group),
     playModeSummary: isRoomMode ? "Play mode: Room" : "Play mode: Remote",
-    djModeSummary: isRoomMode ? undefined : group?.djMode === "ROTATING" ? "DJ: Rotating" : `DJ: Fixed, ${fixedDj?.displayName || "first to join"}`,
+    djModeSummary: group?.djMode === "ROTATING" ? "DJ: Rotating" : `DJ: Fixed, ${fixedDj?.displayName || "first to join"}`,
     maximumWinCards: maximumWinCondition(members.length),
     winCardCount: group?.winConditionCardCount ?? MINIMUM_WIN_CONDITION,
   };

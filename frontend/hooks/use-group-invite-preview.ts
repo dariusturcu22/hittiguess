@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { customInstance } from "@/lib/axios-instance";
+import type { GroupInvitePreviewDTOPlayMode } from "@/hooks/models/groupInvitePreviewDTOPlayMode";
 
 export interface GroupInviteMemberPreview {
   displayName?: string;
@@ -10,6 +11,7 @@ export interface GroupInviteMemberPreview {
 
 export interface GroupInvitePreview {
   memberCount?: number;
+  playMode?: GroupInvitePreviewDTOPlayMode;
   members?: GroupInviteMemberPreview[];
 }
 

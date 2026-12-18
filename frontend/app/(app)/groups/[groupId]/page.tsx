@@ -38,7 +38,7 @@ import { LeaveLobbyButton, MinimumPlayersDialog, PromoteMemberDialog, RemoveMemb
 import { useGroupRealtime } from "@/hooks/use-group-realtime";
 import { useIsPhoneLobby, useLobbyOrbit } from "@/hooks/use-lobby-orbit";
 import { MINIMUM_PLAYERS_TO_START, buildLobbyModel, clampWinCondition } from "@/lib/lobby-model";
-import { PLAY_MODE_REMOTE, isRoomPlayMode } from "@/lib/play-mode";
+import { PLAY_MODE_ROOM, isRoomPlayMode } from "@/lib/play-mode";
 
 const COPY_FEEDBACK_MILLISECONDS = 2_000;
 const UNREAD_BADGE_MAXIMUM = 99;
@@ -327,7 +327,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     const storedFixedDjMemberId = groupQuery.data?.fixedDjMemberId ?? undefined;
     const isStoredFixedDjStillMember = members.some((member) => member.id === storedFixedDjMemberId);
     return {
-      playMode: groupQuery.data?.playMode ?? PLAY_MODE_REMOTE,
+      playMode: groupQuery.data?.playMode ?? PLAY_MODE_ROOM,
       djMode: groupQuery.data?.djMode ?? "ROTATING",
       winConditionCardCount: clampWinCondition(lobby.winCardCount, lobby.maximumWinCards),
       fixedDjMemberId: isStoredFixedDjStillMember ? storedFixedDjMemberId : undefined,
