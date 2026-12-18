@@ -340,11 +340,17 @@ About and credits keep their current text. On a phone the last credits heading r
 
 ## Party mode (story 59)
 
+The frames of the deleted pairing, device code and host start screens are gone, and so are their strings (TV and DJ, Connect, device codes). Party mode has no pairing code. The device that starts the lobby is the TV, and members join by the 4-letter code.
+
 | Old | New |
 | --- | --- |
-| (new) | TV |
-| (new) | DJ |
-| (new) | TV and DJ |
-| (new) | Connect |
 | (new) | Play mode, Party, Online |
+| (new) | DJ mode, Rotating, Fixed, Fixed DJ, First to join, Cards to win, Choose 5 to 15 cards. (lobby settings, same as online play) |
+| (new) | Start game (TV lobby), Waiting for Darius (controller lobby), Darius picks the playlist |
+| (new) | DJ (tag on the TV frames) |
+| (new) | You're the DJ, Open on YouTube to play, Open on YouTube again, Play it out loud for the room., Now placing, Waiting for Darius to lock in, Darius locked in, The reveal comes next., You're the DJ. You don't place cards or bet. |
+| (new) | Bet against, Betting on, Lock in, Skip bet, Token locked in, Others are betting, You skipped, No tokens left, Ivo took that gap. Pick another. |
+| (new) | The DJ is offline, Open on YouTube |
+| (new) | Correct! You keep it., Your bet won. The card is yours., Your bet lost. Lost 1 token., Correct! Darius keeps it. (TV) |
+| (new) | Game over, Darius wins, Waiting for the host, Play again, Back to lobby |
 | (new) | Move left, Move right (accessible names) |

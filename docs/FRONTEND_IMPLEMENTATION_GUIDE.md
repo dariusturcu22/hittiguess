@@ -40,7 +40,7 @@ Lobby:
 - Tablet: the desktop layout, with the same 300 second turn. The code is 96px, the outline buttons are 44px high, Start game is 220x56 and the ellipse is 248px by 370px in radius.
 - A player menu (make admin, remove) opens from the player's avatar.
 - `frontend/lib/lobby-orbit.ts` shrinks the ellipse, then the names, then the avatars to keep the players clear of the controls. A window too small for any ellipse shows the still grid. A phone lobby scrolls when it is taller than the screen, and its rails open from a menu button and a voice button.
-- Phone: no orbit. The playlist button sits under the page title, then the code, then the players in a still grid of three columns with 72px avatars. A phone plays only the semi-remote mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. Leave lobby is a red outline button. A guest sees the playlist without the button action and a line that names the admin who picks it. The party mode rules are open in story 59.
+- Phone: no orbit. The playlist button sits under the page title, then the code, then the players in a still grid of three columns with 72px avatars. A phone plays only party mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. Leave lobby is a red outline button. A guest sees the playlist without the button action and a line that names the admin who picks it. The party mode rules are in `DECISIONS.md` (2026-12-18).
 
 Game screen, all widths:
 
@@ -74,7 +74,7 @@ Sizes by width:
 | Lock in | 180x48 | 180x52 | 180x48 |
 
 - Tablet: every target is at least 44px. The navigation rail collapses to a menu button on the game screen, and the voice rail stays. Four cards do not fit between the fades at 768px, so the two end cards pass under the fades and the arrows.
-- Phone: a phone plays party mode only, and story 59 defines its game screens. The phone game view of the prototype is a demo of the same layout, without a voice rail or a sound button.
+- Phone: a phone plays party mode only. The party mode controller screens are listed under "Party mode (story 59)" below. The phone game view of the prototype is a demo of the same layout, without a voice rail or a sound button.
 
 Results:
 
@@ -88,11 +88,11 @@ Open before the build:
 
 - The playlist name is not on the game screen mockups.
 - Phone mockups open the navigation from a menu button. The app shows the side rail on phones today.
-- Not drawn: the DJ view, round intro, audio check, pause, shared ranks, the settings, song picker and chat panels, and loading and error states. The presenter and phone controller views belong to story 59.
+- Not drawn: the DJ view, round intro, audio check, pause, shared ranks, the settings, song picker and chat panels, and loading and error states. The TV and controller views belong to story 59.
 
 ## App redesign mockups, batch 1
 
-These dark theme mockups cover the app frame, the playlist screens, Explore and profile settings. They are proposed and need owner approval before any app code. Once approved they replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail`, `ExplorePlaylists` and `AccountSettings` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`. The 12 ready-made profile pictures are in `docs/design/avatars`.
+These dark theme mockups cover the app frame, the playlist screens, Explore and profile settings. The owner approved them on 2026-12-18 (`DECISIONS.md`). They replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail`, `ExplorePlaylists` and `AccountSettings` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`. The 12 ready-made profile pictures are in `docs/design/avatars`.
 
 | Screen | Phone (390x844) | Desktop (1440x900) |
 | --- | --- | --- |
@@ -144,13 +144,17 @@ On a phone the page scrolls as a whole. The header, search and song actions scro
 
 ## App redesign mockups, batches 2 to 6 and party mode
 
-These dark theme mockups are proposals that await owner approval. No app code follows from them before that. All files are in `docs/design/source` and end in `Dark.dc.html`. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). Guest join and party mode also need a backend that does not exist.
+The owner approved these dark theme mockups on 2026-12-18 (`DECISIONS.md`), set by set in the order of the batches below. They replace the older files for the same screens. The light theme pass is still to do. All files are in `docs/design/source` and end in `Dark.dc.html`. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). Guest join and party mode also need a backend that does not exist.
+
+Density is the owner's call. A screen is not shrunk or made calmer without a before and after comparison that the owner approves.
 
 In the tables, a frame name is followed by its sizes. D is desktop (1440x900), P is phone (390x844), F is the whole phone page where it is taller than the screen, T is tablet (768x1024) and TV is 1920x1080. A file name is the frame name, then `Desktop`, `Mobile`, `FullMobile` or `Tablet`, then `Dark`. TV frames have no size word. Landing, about and credits are full page captures that scroll.
 
 App pages use the labelled rail of batch 1 on desktop and the bottom bar on phone. Lobby and game frames use the icon rail of the approved game screens. Sign in, invite, public and error pages have their own header.
 
 ### Batch 2: edit playlist, add song, song page and import
+
+Authoritative variants: add song uses the larger original frames, with the 520px song card. The song page and edit song use the larger original frames. Import uses the in-between density, a column of about 1016px with 28px titles. The import from playlist select and confirm frames are unchanged. The smaller redraws are not approved.
 
 | Route | Frames |
 | --- | --- |
@@ -216,18 +220,25 @@ App pages use the labelled rail of batch 1 on desktop and the bottom bar on phon
 
 ### Party mode (story 59)
 
-| Route | Frames |
+Party mode is in-room play. The device that starts the lobby is the TV by default. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. The DJ never places a card, guesses or bets. Every other member joins by the 4-letter code on any device, so the controller screens exist for desktop, tablet and phone. There is no paired device and no pairing code. The TV and controller game screens are the approved game screens with only the inapplicable controls removed, and the controllers use the same full-size timeline, up to 20 cards, with no miniature cards. See `DECISIONS.md` (2026-12-18).
+
+| Screen | Frames |
 | --- | --- |
-| `/groups/[groupId]` | `RebuildPartyHostPair` D P, `RebuildPartySettings` D |
-| DJ device | `RebuildPartyDjPlay` P, `RebuildPartyDjWait` P |
-| TV presenter | `RebuildPartyTvBetting` TV, `RebuildPartyTvCode` TV, `RebuildPartyTvLobby` TV, `RebuildPartyTvReveal` TV, `RebuildPartyTvTurn` TV |
-| device pairing | `RebuildPartyDeviceCode` P |
-| phone controller | `RebuildPartyPlayerBet` P, `RebuildPartyPlayerReveal` P, `RebuildPartyPlayerTurn` P, `RebuildPartyPlayerTurnDjOffline` P, `RebuildPartyPlayerWaiting` P |
+| Lobby game settings (play mode, DJ mode, cards to win) | `RebuildPartySettings` D, `RebuildPartySettingsFixed` D |
+| TV | `RebuildPartyTvLobby` TV, `RebuildPartyTvTurn` TV, `RebuildPartyTvBetting` TV, `RebuildPartyTvReveal` TV, `RebuildPartyTvGameOver` TV |
+| Controller lobby | `RebuildPartyPlayerLobby` D P T |
+| Controller, waiting for another player's turn | `RebuildPartyPlayerWaiting` D P |
+| Controller, your turn | `RebuildPartyPlayerTurn` D P T, `RebuildPartyPlayerTurnLong` D P, `RebuildPartyPlayerDropped` D P T, `RebuildPartyPlayerTurnDjOffline` D P |
+| Controller, betting | `RebuildPartyPlayerBet` D P T, `RebuildPartyPlayerBetLong` D P, `RebuildPartyPlayerBetPick` D P T, `RebuildPartyPlayerBetTaken` D P, `RebuildPartyPlayerBetLocked` D P, `RebuildPartyPlayerBetActive` D P, `RebuildPartyPlayerBetSkipped` D P, `RebuildPartyPlayerBetNoTokens` D P |
+| Controller, reveal and game over | `RebuildPartyPlayerReveal` D P T, `RebuildPartyPlayerRevealBetWon` D P, `RebuildPartyPlayerRevealBetLost` D P, `RebuildPartyPlayerGameOver` D P |
+| DJ screens | `RebuildPartyDjPlay` D P, `RebuildPartyDjWait` D P |
+
+Betting on a controller is the normal timeline. The player moves a token into a gap and then presses Lock in. The first player to lock a token into a gap takes that gap, as in the board game. A gap another player took shows "<name> took that gap. Pick another." On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom of the page.
 
 ### Design choices
 
-- Edit playlist has no members column. The picture stack in the header opens the same member list as the playlist page, with permissions, Kick and Ban. This guide and `FRONTEND_CONTENT.md` still place the member list on this route.
-- Edit playlist is one calm column, 800px wide on desktop, centered. The title is 28px. A 160px cover sits beside the name and title color, with a compact Change cover button under it. The description box is about four lines. Public playlist is one compact row. Save changes (52px) and Cancel sit side by side at their natural width. Delete playlist is a small outlined button below a divider. Tablet uses the same layout.
+- Edit playlist has no members column. The picture stack in the header opens the same member list as the playlist page, with permissions, Kick and Ban. `FRONTEND_CONTENT.md` follows this.
+- Edit playlist is one centered column, 800px wide on desktop. The title is 28px. A 160px cover sits beside the name and title color, with a compact Change cover button under it. The description box is about four lines. Public playlist is one compact row. Save changes (52px) and Cancel sit side by side at their natural width. Delete playlist is a small outlined button below a divider. Tablet uses the same layout.
 - The invite link is the invite code chip of the playlist page.
 - Country and color are always visible on review and edit song. There is no "Advanced details" fold.
 - Editable fields have a yellow border. Red marks only a wrong field.
@@ -252,7 +263,6 @@ App pages use the labelled rail of batch 1 on desktop and the bottom bar on phon
 - Lobby and game screens for a guest after the host starts.
 - Generated set review. The build has no such screen, and `GAME_DESIGN.md` keeps the song pool hidden.
 - Away widget and away turn banner. The batch 1 `RebuildShellGameBar` frames cover them.
-- Party mode game over, on the TV and the phone.
 - A tag on the song page for a verified song, and a message for a failed song removal. The code has neither.
 
 ### Open questions
@@ -262,14 +272,13 @@ App pages use the labelled rail of batch 1 on desktop and the bottom bar on phon
 - The invite preview returns only a member count. The full, started and removed states show before the join attempt in the mockups, and the app learns of them only after it.
 - Member avatar URLs accept Google profile images only. Ready-made pictures and uploads on an invite need backend support.
 - Two-step sign-in has six digit boxes and a separate backup code view. The page has one field for both.
-- `FRONTEND_CONTENT.md` says `MANUAL_ENTRY` songs offer confirmation and reports. The code sends them to the edit form, which has neither, and no Remove. The mockups follow the code.
+- `MANUAL_ENTRY` songs go to the edit form, which has no confirmation, report or Remove. The mockups and `FRONTEND_CONTENT.md` follow this.
 - A queue add that fails in part shows a toast on the playlist page. A started import with a finished job that cannot be read by id has no error state.
-- Should the admin rail keep five admin icons in place of one Admin item with tabs?
 - Should the Reports tab show the open report count? The layout does not fetch it.
 - Should the report detail panel list every open report in its free space? The page shows only the latest one.
 - Should the song drawer keep stored values collapsed?
-- Party mode: the DJ device shows a hidden card, while the online DJ view shows artist, title and year. The TV shows nothing about correctness before the reveal.
-- Party mode: room mode has no voice or chat rule for the TV and DJ device. The pairing code length (drawn as 4) and the TV remote input method are not decided.
+- Party mode: the open in-room questions are in `TASKS.md` under story 59. They are whether the host also plays on their own device, whether the TV shows the DJ (the TV frames show it), whether the DJ keeps their starting tokens and a winning bettor's token comes back, where Skip bet sits next to Lock in, and whether a locked token can be withdrawn.
+- Party mode: the TV shows nothing about correctness before the reveal. The TV and DJ chat and voice rule is not decided.
 - Party mode: the play mode switch is for allowlisted accounts only. Other accounts see party mode with no switch.
 
 ## Per-page workflow
