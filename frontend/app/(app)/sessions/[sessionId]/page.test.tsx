@@ -958,6 +958,19 @@ describe("GameSessionPage", () => {
     expect(screen.getByText("Sharing your audio with the group")).toBeVisible();
   });
 
+  it("shows the room DJ the link-out and the out-loud prompt without an audio share", async () => {
+    mockCurrentUserId = DJ_USER_ID;
+    mockSessionData = { ...MID_GAME_SESSION, playMode: "ROOM" } as MockGameSession;
+    await renderPage();
+
+    expect(screen.getByText("You're the DJ")).toBeVisible();
+    const link = await screen.findByRole("link", { name: "Open on YouTube to play" });
+    expect(link).toHaveAttribute("href", WATCH_URL);
+    expect(screen.getByText("Play it out loud for the room.")).toBeVisible();
+    expect(screen.queryByText("Sharing your audio with the group")).toBeNull();
+    expect(screen.queryByText(/can't share the song's audio/)).toBeNull();
+  });
+
   it("shows the DJ no song from an earlier round while the link-out for this round loads", async () => {
     mockCurrentUserId = DJ_USER_ID;
     mockIsCapturing = true;
