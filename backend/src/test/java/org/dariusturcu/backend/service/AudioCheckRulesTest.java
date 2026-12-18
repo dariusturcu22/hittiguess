@@ -24,6 +24,7 @@ class AudioCheckRulesTest {
         group.setId(10L);
         group.setStatus(GroupStatus.AUDIO_CHECK);
         group.setDjMode(djMode);
+        group.setPlayMode(PlayMode.REMOTE);
         return group;
     }
 

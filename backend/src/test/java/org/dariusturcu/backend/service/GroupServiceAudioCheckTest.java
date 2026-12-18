@@ -3,6 +3,7 @@ package org.dariusturcu.backend.service;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.GroupStatus;
@@ -90,6 +91,7 @@ class GroupServiceAudioCheckTest {
         group.setJoinCode("ABCD");
         group.setStatus(GroupStatus.OPEN);
         group.setDjMode(DjMode.ROTATING);
+        group.setPlayMode(PlayMode.REMOTE);
         group.setWinConditionCardCount(5);
         Instant joinedAt = Instant.now();
         adminMember = member(adminUser, true, joinedAt);

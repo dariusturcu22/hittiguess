@@ -234,6 +234,7 @@ class SessionStartServiceTest {
         Group group = new Group();
         group.setId(GROUP_ID);
         group.setDjMode(djMode);
+        group.setPlayMode(PlayMode.REMOTE);
         group.setWinConditionCardCount(WIN_CONDITION_CARD_COUNT);
         group.setStatus(GroupStatus.OPEN);
         Instant joinedAt = Instant.now().minusSeconds(60);

@@ -5,6 +5,7 @@ import org.dariusturcu.backend.exception.RateLimitExceededException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.model.group.CreateGroupRequest;
 import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.GroupInvitePreviewDTO;
@@ -172,6 +173,16 @@ class GroupServiceTest {
     }
 
     @Test
+    void createGroupDefaultsToRoomPlayMode() {
+        when(memberRepository.existsByUser(adminUser)).thenReturn(false);
+        when(groupRepository.existsByJoinCode(anyString())).thenReturn(false);
+
+        GroupDetailDTO result = groupService.createGroup(new CreateGroupRequest(null, null));
+
+        assertThat(result.playMode()).isEqualTo(PlayMode.ROOM);
+    }
+
+    @Test
     void createGroupUsesRequestedDisplayNameAndAvatarWhenGiven() {
         when(memberRepository.existsByUser(adminUser)).thenReturn(false);
         when(groupRepository.existsByJoinCode(anyString())).thenReturn(false);
@@ -244,6 +255,7 @@ class GroupServiceTest {
         GroupInvitePreviewDTO result = groupService.getInvitePreview("invite-code");
 
         assertThat(result.memberCount()).isEqualTo(1);
+        assertThat(result.playMode()).isEqualTo(PlayMode.ROOM);
         assertThat(result.members()).hasSize(1);
         assertThat(result.members().getFirst().displayName()).isEqualTo("admin-user");
         assertThat(result.members().getFirst().isAdmin()).isTrue();
