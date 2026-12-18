@@ -337,26 +337,16 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
   - Where: core play mode policy and session start, frontend lobby settings.
   - Depends on: the play mode task.
   - Tests: a non-allowlisted account sees no remote option and the server refuses its remote start; an allowlisted account can start remote mode.
-- [ ] Pair presenter and DJ devices with a short code and a token limited to one session. They are not members, and the DJ player becomes optional
-  - Where: core `security`, `websocket`, `rounds.dj_player_id` migration.
-  - Depends on: the play mode task.
-  - Tests: pairing, expiry, and that a device token reaches nothing outside its session and role.
-- [ ] Build the presenter view for the TV: timelines, turn, timer and reveal, with no hidden song data
-  - Where: `frontend/app`, core session topics.
-  - Depends on: the device pairing task and the approved mockups.
-  - Tests: Vitest per phase and Playwright at 1920 px.
+- [x] ~~Pair presenter and DJ devices with a short code and a token limited to one session. They are not members, and the DJ player becomes optional~~ Superseded 2026-12-18: no separate TV or DJ device and no pairing. The host device is a display only and joins to play from its own phone with the 4-letter code; the DJ is a rotating or fixed player. See `DECISIONS.md`.
+- [x] Build the presenter view for the TV: timelines, turn, timer and reveal, with no hidden song data. Done as the display-only TV route `/sessions/{sessionId}/tv`, no pairing
+  - Where: `frontend/app/(app)/sessions/[sessionId]/tv`.
+  - Tests: Vitest for the TV view; the room mode scripts at 390 and a TV viewport.
 - [ ] Build the phone controller with arrow buttons for the card, plus lock in, guess and bet
   - Where: `frontend/app/(app)/sessions`.
-  - Depends on: the device pairing task and the approved mockups.
+  - Depends on: the approved mockups.
   - Tests: Vitest for each action and Playwright at 390 px.
-- [ ] Build the DJ device view that opens the song on the real YouTube page or app
-  - Where: `frontend/app`, core link-out endpoint.
-  - Depends on: the device pairing task and the approved mockups.
-  - Tests: Vitest that no player is embedded and only the current round song shows.
-- [ ] Test a whole room game with a presenter, a DJ device and two phones, and update the docs
-  - Where: `frontend/e2e`, `docs`.
-  - Depends on: the three view tasks.
-  - Tests: the Playwright case itself.
+- [x] ~~Build the DJ device view that opens the song on the real YouTube page or app~~ Superseded 2026-12-18: there is no separate DJ device. The round's DJ is a player and sees the DJ screen with the YouTube and YouTube Music link-outs on their own phone. Done under the room DJ screen task above.
+- [x] ~~Test a whole room game with a presenter, a DJ device and two phones, and update the docs~~ Superseded 2026-12-18: no DJ device. The room game test runs a TV display plus player phones; covered by the room mode scripts.
 
 ## Story 55: Catalog accuracy
 
