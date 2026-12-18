@@ -112,6 +112,7 @@ public class GuestService {
     @Transactional(readOnly = true)
     public GuestSession restore(String restoreToken) {
         Guest guest = guestRepository.findByTokenHash(TokenHasher.hash(normalizeToken(restoreToken)))
+                .filter(candidate -> candidate.getRemovedAt() == null)
                 .orElseThrow(() -> new ResourceNotFoundException("This guest session is no longer available"));
         String accessToken = jwtUtil.generateToken(guest.getUser());
         return new GuestSession(accessToken, restoreToken, guest.getGroup().getId());
@@ -136,6 +137,24 @@ public class GuestService {
         guestRepository.deleteByGroupId(group.getId());
         guestRepository.flush();
         guests.forEach(guest -> userRepository.delete(guest.getUser()));
+    }
+
+    // Called when the host removes a guest. During an active game the record is kept so the
+    // game ending still deletes the guest user with the session rows, but its token stops
+    // restoring. In an open lobby there is nothing else to clean up, so delete it at once.
+    public void removeGuestOfRemovedMember(Long groupId, Long userId, boolean hasActiveSession) {
+        Guest guest = guestRepository.findByUserId(userId).orElse(null);
+        if (guest == null || !guest.getGroup().getId().equals(groupId)) {
+            return;
+        }
+        if (hasActiveSession) {
+            guest.setRemovedAt(Instant.now());
+            guestRepository.save(guest);
+            return;
+        }
+        guestRepository.delete(guest);
+        guestRepository.flush();
+        userRepository.delete(guest.getUser());
     }
 
     private String normalizeCode(String joinCode) {

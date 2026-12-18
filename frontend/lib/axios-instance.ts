@@ -1,4 +1,5 @@
 import axios, { AxiosRequestConfig, AxiosResponse } from "axios";
+import { clearGuestRestoreToken, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
 
 declare module "axios" {
   interface AxiosRequestConfig {
@@ -64,6 +65,16 @@ AXIOS_INSTANCE.interceptors.response.use(
       !originalRequest._retry
     ) {
       originalRequest._retry = true;
+
+      const guestRestoreToken = readGuestRestoreToken();
+      if (guestRestoreToken) {
+        try {
+          await restoreGuestSessionOnce(guestRestoreToken);
+          return AXIOS_INSTANCE(originalRequest);
+        } catch {
+          clearGuestRestoreToken();
+        }
+      }
 
       try {
         await refreshLoginOnce();

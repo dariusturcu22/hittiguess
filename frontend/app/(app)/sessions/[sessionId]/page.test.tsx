@@ -108,6 +108,12 @@ function withRound(round: Record<string, unknown>): MockGameSession {
   return { ...MID_GAME_SESSION, currentRound: { ...MID_GAME_SESSION.currentRound, ...round } };
 }
 
+const guestRestoreState = vi.hoisted(() => ({ isRestoring: false }));
+
+vi.mock("@/hooks/use-guest-join", () => ({
+  useGuestSessionRestore: () => ({ isRestoring: guestRestoreState.isRestoring }),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: routerReplace, push: routerPush }),
 }));
@@ -1773,5 +1779,32 @@ describe("GameSessionPage viewport layout", () => {
 
     expect(screen.getByRole("textbox", { name: "Guess the artist" })).toHaveValue("");
     expect(screen.getByRole("textbox", { name: "Guess the title" })).toHaveValue("Roses");
+  });
+});
+
+describe("GameSessionPage guest restore", () => {
+  beforeEach(() => {
+    guestRestoreState.isRestoring = false;
+    mockSessionData = MID_GAME_SESSION;
+    mockSessionIsLoading = false;
+    mockSessionError = undefined;
+    mockMembership = { id: 2 };
+    mockMembershipIsLoading = false;
+    mockCurrentUserId = ACTIVE_USER_ID;
+    mockGroupMembers = [];
+  });
+
+  it("waits for the guest restore before loading the session", async () => {
+    guestRestoreState.isRestoring = true;
+    const { container } = await renderPage();
+
+    expect(screen.getByLabelText("Loading game session")).toBeVisible();
+    expect(container.textContent).not.toContain("Round");
+  });
+
+  it("shows the game once the guest restore finishes", async () => {
+    const { container } = await renderPage();
+
+    await waitFor(() => expect(container.textContent).toContain("Round 3"));
   });
 });

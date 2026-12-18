@@ -70,6 +70,9 @@ public class GuestController {
     private ResponseEntity<GuestSessionResponse> respondWithSession(GuestSession session, HttpServletResponse response) {
         response.addHeader(HttpHeaders.SET_COOKIE,
                 cookieUtil.createAccessTokenCookie(session.accessToken(), jwtUtil.getExpirationSeconds()).toString());
+        // The Next.js proxy uses this hint cookie to let the guest reach the lobby and game routes.
+        response.addHeader(HttpHeaders.SET_COOKIE,
+                cookieUtil.createSessionHintCookie(jwtUtil.getRefreshExpirationSeconds()).toString());
         return ResponseEntity.ok(new GuestSessionResponse(session.restoreToken(), session.groupId()));
     }
 }

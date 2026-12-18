@@ -38,4 +38,8 @@ public class Guest {
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
+
+    // Set when the host removes a guest during an active game. Restore refuses the token,
+    // and the game ending still deletes the guest record and its guest user.
+    private Instant removedAt;
 }

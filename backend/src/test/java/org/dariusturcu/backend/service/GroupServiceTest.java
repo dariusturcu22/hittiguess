@@ -17,6 +17,7 @@ import org.dariusturcu.backend.model.group.UpdateGroupSettingsRequest;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.mapper.PlaylistMapper;
 import org.dariusturcu.backend.model.session.GameSession;
+import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.GameSessionRepository;
@@ -409,6 +410,21 @@ class GroupServiceTest {
                 .isInstanceOf(ConflictException.class);
         assertThat(group.getMembers()).hasSize(2);
         verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void removeMemberLetsTheAdminRemoveAGuestDuringAGameSession() {
+        Group group = groupWithAdmin();
+        otherUser.setAuthProvider(AuthProvider.GUEST);
+        Member guestMember = memberOf(group, otherUser, false, Instant.now());
+        group.setStatus(GroupStatus.LOCKED);
+        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+
+        GroupDetailDTO result = groupService.removeMember(10L, guestMember.getId());
+
+        assertThat(result.members()).extracting(MemberDTO::userId).containsExactly(adminUser.getId());
+        assertThat(group.getRemovedUserIds()).containsExactly(otherUser.getId());
+        verify(eventPublisher).publishEvent(new GroupMemberRemovedEvent(10L, otherUser.getId()));
     }
 
     @Test

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import axios, { type AxiosAdapter, type InternalAxiosRequestConfig } from "axios";
 import { AXIOS_INSTANCE, refreshLoginOnce } from "./axios-instance";
+import { readGuestRestoreToken, saveGuestRestoreToken } from "./guest-restore";
 
 const FORBIDDEN_STATUS = 403;
 const UNAUTHORIZED_STATUS = 401;
@@ -64,6 +65,7 @@ describe("refreshLoginOnce", () => {
 
   afterEach(() => {
     AXIOS_INSTANCE.defaults.adapter = originalAdapter;
+    window.localStorage.clear();
     vi.restoreAllMocks();
   });
 
@@ -103,5 +105,60 @@ describe("refreshLoginOnce", () => {
 
     expect(responses.map((response) => response.data)).toEqual([{ url: "/api/groups/active" }, { url: "/api/users/me" }]);
     expect(post).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("guest restore on unauthorized", () => {
+  const originalAdapter = AXIOS_INSTANCE.defaults.adapter;
+
+  afterEach(() => {
+    AXIOS_INSTANCE.defaults.adapter = originalAdapter;
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("restores the guest session and retries the request", async () => {
+    saveGuestRestoreToken("guest-token");
+    const post = vi.spyOn(axios, "post").mockResolvedValue({ data: { restoreToken: "new-token", groupId: 7 } });
+    let attempts = 0;
+    AXIOS_INSTANCE.defaults.adapter = (config) => {
+      attempts += 1;
+      if (attempts === 1) return respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
+      return respond(config, OK_STATUS, { restored: true });
+    };
+
+    const response = await AXIOS_INSTANCE.get("/api/sessions/9");
+
+    expect(post).toHaveBeenCalledWith(
+      expect.stringContaining("/api/guest/restore"),
+      { restoreToken: "guest-token" },
+      { withCredentials: true },
+    );
+    expect(response.data).toEqual({ restored: true });
+    expect(readGuestRestoreToken()).toBe("new-token");
+  });
+
+  it("clears a gone guest token and falls back to the normal login refresh", async () => {
+    saveGuestRestoreToken("gone-token");
+    const post = vi.spyOn(axios, "post").mockImplementation((url) => {
+      if (String(url).includes("/api/guest/restore")) return Promise.reject(new Error("not found"));
+      return Promise.resolve({ status: OK_STATUS });
+    });
+    let attempts = 0;
+    AXIOS_INSTANCE.defaults.adapter = (config) => {
+      attempts += 1;
+      if (attempts === 1) return respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
+      return respond(config, OK_STATUS, { ok: true });
+    };
+
+    const response = await AXIOS_INSTANCE.get("/api/groups/active");
+
+    expect(response.data).toEqual({ ok: true });
+    expect(readGuestRestoreToken()).toBeNull();
+    expect(post).toHaveBeenCalledWith(
+      expect.stringContaining("/auth/refresh"),
+      {},
+      { withCredentials: true },
+    );
   });
 });
