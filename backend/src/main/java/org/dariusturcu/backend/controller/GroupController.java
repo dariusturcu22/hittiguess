@@ -9,10 +9,6 @@ import org.dariusturcu.backend.model.group.GroupInvitePreviewDTO;
 import org.dariusturcu.backend.model.group.JoinGroupRequest;
 import org.dariusturcu.backend.model.group.SwitchToFixedDjRequest;
 import org.dariusturcu.backend.model.group.UpdateGroupSettingsRequest;
-import org.dariusturcu.backend.model.session.GenerateDifficultySetRequest;
-import org.dariusturcu.backend.model.session.GeneratedSongPreviewDTO;
-import org.dariusturcu.backend.model.session.StartCustomSessionRequest;
-import org.dariusturcu.backend.model.session.StartSessionWithSongsRequest;
 import org.dariusturcu.backend.model.voice.TurnCredentialsResponse;
 import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.service.GroupService;
@@ -23,8 +19,6 @@ import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/groups")
@@ -122,51 +116,11 @@ public class GroupController {
         return ResponseEntity.ok(groupService.cancelAudioCheck(groupId));
     }
 
-    @Operation(summary = "Generate a difficulty-tuned song set for review, admin only, starts nothing")
-    @PostMapping("/{groupId}/session/generate")
-    public ResponseEntity<List<GeneratedSongPreviewDTO>> generateDifficultySet(
-            @PathVariable Long groupId,
-            @Valid @RequestBody GenerateDifficultySetRequest request) {
-        return ResponseEntity.ok(gameSessionService.generateDifficultySet(groupId, request));
-    }
-
-    @Operation(summary = "Open the audio check for a game from reviewed song ids, admin only")
-    @PostMapping("/{groupId}/session/start-with-songs")
-    public ResponseEntity<GroupDetailDTO> startSessionWithSongs(
-            @PathVariable Long groupId,
-            @Valid @RequestBody StartSessionWithSongsRequest request) {
-        return ResponseEntity.ok(gameSessionService.startSessionWithSongs(groupId, request));
-    }
-
-    @Operation(summary = "Open the audio check for a game from a playlist or pasted playlist link, admin only")
-    @PostMapping("/{groupId}/session/start-custom")
-    public ResponseEntity<GroupDetailDTO> startCustomSession(
-            @PathVariable Long groupId,
-            @Valid @RequestBody StartCustomSessionRequest request) {
-        return ResponseEntity.ok(gameSessionService.startCustomSession(groupId, request));
-    }
-
     @Operation(summary = "Leave a group, removing the membership entirely")
     @PostMapping("/{groupId}/leave")
     public ResponseEntity<Void> leaveGroup(
             @PathVariable Long groupId) {
         groupService.leaveGroup(groupId);
-        return ResponseEntity.noContent().build();
-    }
-
-    @Operation(summary = "Mark the current member disconnected without ending their membership")
-    @PostMapping("/{groupId}/disconnect")
-    public ResponseEntity<Void> disconnect(
-            @PathVariable Long groupId) {
-        groupService.disconnect(groupId);
-        return ResponseEntity.noContent().build();
-    }
-
-    @Operation(summary = "Mark the current member reconnected")
-    @PostMapping("/{groupId}/reconnect")
-    public ResponseEntity<Void> reconnect(
-            @PathVariable Long groupId) {
-        groupService.reconnect(groupId);
         return ResponseEntity.noContent().build();
     }
 

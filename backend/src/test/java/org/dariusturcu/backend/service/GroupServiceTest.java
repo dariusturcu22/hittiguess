@@ -494,20 +494,6 @@ class GroupServiceTest {
     }
 
     @Test
-    void disconnectFlipsTheConnectionFlagWithoutRemovingMembership() {
-        Group group = groupWithAdmin();
-        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
-
-        groupService.disconnect(10L);
-
-        Member adminMember = group.getMembers().getFirst();
-        assertThat(adminMember.isConnected()).isFalse();
-        assertThat(group.getMembers()).contains(adminMember);
-        verify(groupRepository, never()).delete(any());
-        verify(groupRepository, never()).save(any());
-    }
-
-    @Test
     void updateGroupSettingsRejectsANonAdmin() {
         Group group = groupWithAdmin();
         memberOf(group, otherUser, false, Instant.now());
@@ -828,18 +814,6 @@ class GroupServiceTest {
         ArgumentCaptor<GroupBroadcastEvent> captor = ArgumentCaptor.forClass(GroupBroadcastEvent.class);
         verify(eventPublisher).publishEvent(captor.capture());
         assertThat(captor.getValue().type()).isEqualTo(GroupEventType.ADMIN_CHANGED);
-    }
-
-    @Test
-    void disconnectPublishesAMemberConnectionChangedEvent() {
-        Group group = groupWithAdmin();
-        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
-
-        groupService.disconnect(10L);
-
-        ArgumentCaptor<GroupBroadcastEvent> captor = ArgumentCaptor.forClass(GroupBroadcastEvent.class);
-        verify(eventPublisher).publishEvent(captor.capture());
-        assertThat(captor.getValue().type()).isEqualTo(GroupEventType.MEMBER_CONNECTION_CHANGED);
     }
 
     @Test

@@ -273,7 +273,7 @@ class GroupLifecycleIntegrationTest {
         authenticateAs(otherMember);
         groupService.joinGroup(new JoinGroupRequest(created.inviteCode(), null, null, null));
 
-        groupService.disconnect(created.id());
+        groupService.disconnectMember(created.id(), otherMember.getId());
         GroupDetailDTO afterDisconnect = groupService.getGroup(created.id());
         MemberDTO disconnectedMember = afterDisconnect.members().stream()
                 .filter(member -> !member.isAdmin())
@@ -300,11 +300,11 @@ class GroupLifecycleIntegrationTest {
         authenticateAs(staleMember);
         groupService.joinGroup(new JoinGroupRequest(created.inviteCode(), null, null, null));
         groupService.joinVoice(created.id());
-        groupService.disconnect(created.id());
+        groupService.disconnectMember(created.id(), staleMember.getId());
         authenticateAs(recentMember);
         groupService.joinGroup(new JoinGroupRequest(created.inviteCode(), null, null, null));
         groupService.joinVoice(created.id());
-        groupService.disconnect(created.id());
+        groupService.disconnectMember(created.id(), recentMember.getId());
 
         Member stale = memberRepository.findByUser(staleMember).orElseThrow();
         stale.setDisconnectedAt(Instant.now().minus(3, ChronoUnit.MINUTES));
@@ -343,7 +343,7 @@ class GroupLifecycleIntegrationTest {
         groupService.joinVoice(created.id());
         assertThat(groupService.hasVoiceMembersAwaitingGrace()).isFalse();
 
-        groupService.disconnect(created.id());
+        groupService.disconnectMember(created.id(), voiceMember.getId());
         assertThat(groupService.hasVoiceMembersAwaitingGrace()).isTrue();
 
         Member stale = memberRepository.findByUser(voiceMember).orElseThrow();

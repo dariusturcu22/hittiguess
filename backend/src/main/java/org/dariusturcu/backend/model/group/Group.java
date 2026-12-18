@@ -70,13 +70,6 @@ public class Group {
     @Column(name = "user_id")
     private Set<Long> removedUserIds = new HashSet<>();
 
-    // Staged song IDs for the next session; cleared on start or cancel.
-    @ElementCollection
-    @CollectionTable(name = "group_staged_songs", joinColumns = @JoinColumn(name = "group_id"))
-    @OrderColumn(name = "stage_position")
-    @Column(name = "song_id")
-    private List<Long> stagedSongIds = new ArrayList<>();
-
     @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 20)
     private List<Member> members = new ArrayList<>();

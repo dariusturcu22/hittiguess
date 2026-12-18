@@ -364,7 +364,6 @@ public class GroupService {
         }
         group.setStatus(GroupStatus.OPEN);
         resetAudioCheckStatuses(group);
-        group.getStagedSongIds().clear();
         return saveAndBroadcast(group, GroupEventType.AUDIO_CHECK_CANCELLED);
     }
 
@@ -498,14 +497,6 @@ public class GroupService {
         List<GroupBroadcastEvent> leaveEvents = leaveMembership(currentGroup, currentMember);
         groupRepository.flush();
         return leaveEvents;
-    }
-
-    public void disconnect(Long groupId) {
-        disconnectMember(groupId, SecurityUtils.getCurrentUser().getId());
-    }
-
-    public void reconnect(Long groupId) {
-        reconnectMember(groupId, SecurityUtils.getCurrentUser().getId());
     }
 
     // WebSocket listener entry point; resolves member by user ID without HTTP SecurityContext.

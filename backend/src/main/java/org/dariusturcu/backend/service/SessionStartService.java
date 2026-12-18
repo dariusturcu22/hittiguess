@@ -2,7 +2,6 @@ package org.dariusturcu.backend.service;
 
 import lombok.RequiredArgsConstructor;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
-import org.dariusturcu.backend.difficulty.ScoredSong;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.exception.ResourceType;
@@ -11,33 +10,22 @@ import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.Member;
-import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.session.GameSession;
-import org.dariusturcu.backend.model.session.GenerateDifficultySetRequest;
-import org.dariusturcu.backend.model.session.GeneratedSongPreviewDTO;
 import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerCard;
 import org.dariusturcu.backend.model.session.PlayerStatus;
 import org.dariusturcu.backend.model.session.SessionStatus;
-import org.dariusturcu.backend.model.session.StartCustomSessionRequest;
-import org.dariusturcu.backend.model.session.StartSessionWithSongsRequest;
 import org.dariusturcu.backend.model.song.Song;
-import org.dariusturcu.backend.model.song.SongArtist;
 import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
-import org.dariusturcu.backend.repository.PlaylistRepository;
-import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -52,10 +40,6 @@ public class SessionStartService {
 
     private final GameSessionRepository gameSessionRepository;
     private final GroupRepository groupRepository;
-    private final SongRepository songRepository;
-    private final PlaylistRepository playlistRepository;
-    private final PlaylistAccessService playlistAccessService;
-    private final PlaylistExpansionService playlistExpansionService;
     private final DifficultyTunedSongSelector difficultySelector;
     private final GameSongList gameSongList;
     private final GameSessionRoundEngine gameSessionRoundEngine;
@@ -71,11 +55,9 @@ public class SessionStartService {
             throw new ConflictException("Not enough connected members to start a session");
         }
 
-        List<Song> selectedPool = !group.getStagedSongIds().isEmpty()
-                ? resolvePoolSongs(group.getStagedSongIds())
-                : group.getDifficultyTier() == null ? defaultSongPool(group)
-                        : difficultySelector.selectPreparedInternational(group.getDifficultyTier(),
-                        connectedMembers.size() * group.getWinConditionCardCount() * DIFFICULTY_POOL_HEADROOM);
+        List<Song> selectedPool = group.getDifficultyTier() == null ? defaultSongPool(group)
+                : difficultySelector.selectPreparedInternational(group.getDifficultyTier(),
+                connectedMembers.size() * group.getWinConditionCardCount() * DIFFICULTY_POOL_HEADROOM);
         List<Song> songPool = gameSongList.build(selectedPool);
         requireEnoughSongs(songPool.size(), connectedMembers.size(), group.getWinConditionCardCount());
 
@@ -116,10 +98,6 @@ public class SessionStartService {
         session.setSongQueue(songQueue);
 
         GameSession savedSession = gameSessionRepository.save(session);
-        if (!group.getStagedSongIds().isEmpty()) {
-            group.getStagedSongIds().clear();
-            groupRepository.save(group);
-        }
 
         List<Player> ordered = savedSession.getPlayers().stream()
                 .sorted(Comparator.comparingInt(Player::getTurnOrder))
@@ -150,118 +128,11 @@ public class SessionStartService {
         if (connectedMembers.size() < MINIMUM_PLAYERS) {
             throw new ConflictException("Not enough connected members to start a session");
         }
-        if (!group.getStagedSongIds().isEmpty()) {
-            group.getStagedSongIds().clear();
-            groupRepository.save(group);
-        }
         List<Song> candidatePool = group.getDifficultyTier() == null ? defaultSongPool(group)
                 : difficultySelector.selectPreparedInternational(group.getDifficultyTier(),
                 connectedMembers.size() * group.getWinConditionCardCount() * DIFFICULTY_POOL_HEADROOM);
         requireEnoughSongs(gameSongList.distinct(candidatePool).size(), connectedMembers.size(), group.getWinConditionCardCount());
         return groupSessionStateService.beginAudioCheck(groupId);
-    }
-
-    public List<GeneratedSongPreviewDTO> generateDifficultySet(Long groupId, GenerateDifficultySetRequest request) {
-        Group group = findGroup(groupId);
-        requireGroupAdmin(group);
-        if (request == null || request.tier() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Difficulty generation needs a tier and a target card count");
-        }
-
-        List<Long> playerIds = connectedMembers(group).stream()
-                .map(member -> member.getUser().getId())
-                .toList();
-        List<ScoredSong> selected =
-                difficultySelector.selectInternationalForGroup(playerIds, request.tier(), request.targetCardCount());
-        if (selected.size() < request.targetCardCount()) {
-            throw new ConflictException("Not enough internationally known verified songs for a "
-                    + request.targetCardCount() + "-card " + request.tier() + " set");
-        }
-        return selected.stream().map(this::toPreviewDTO).toList();
-    }
-
-    public GroupDetailDTO startSessionWithSongs(Long groupId, StartSessionWithSongsRequest request) {
-        Group group = groupRepository.findByIdForUpdate(groupId)
-                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
-        requireGroupAdmin(group);
-        if (request == null || request.songIds() == null || request.songIds().isEmpty()
-                || request.songIds().stream().anyMatch(songId -> songId == null)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Starting with songs needs a non-empty list of song ids");
-        }
-
-        List<Long> songIds = request.songIds().stream().distinct().toList();
-        group.setDifficultyTier(null);
-        return startWithStagedPool(group, songIds);
-    }
-
-    public GroupDetailDTO startCustomSession(Long groupId, StartCustomSessionRequest request) {
-        Group group = groupRepository.findByIdForUpdate(groupId)
-                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
-        requireGroupAdmin(group);
-        boolean hasPlaylistId = request != null && request.playlistId() != null;
-        boolean hasPlaylistLink = request != null && request.playlistLink() != null && !request.playlistLink().isBlank();
-        if (hasPlaylistId == hasPlaylistLink) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Custom start needs exactly one of a playlist id or a pasted playlist link");
-        }
-
-        List<Long> songIds = hasPlaylistId
-                ? poolFromPlaylist(request.playlistId())
-                : poolFromPlaylistLink(request.playlistLink());
-        group.setDifficultyTier(null);
-        return startWithStagedPool(group, songIds);
-    }
-
-    private GroupDetailDTO startWithStagedPool(Group group, List<Long> songIds) {
-        List<Member> connectedMembers = connectedMembers(group);
-        if (connectedMembers.size() < MINIMUM_PLAYERS) {
-            throw new ConflictException("Not enough connected members to start a session");
-        }
-        List<Song> resolvedPool = gameSongList.distinct(resolvePoolSongs(songIds));
-        requireEnoughSongs(resolvedPool.size(), connectedMembers.size(), group.getWinConditionCardCount());
-
-        group.getStagedSongIds().clear();
-        group.getStagedSongIds().addAll(resolvedPool.stream().map(Song::getId).toList());
-        groupRepository.save(group);
-        try {
-            return groupSessionStateService.beginAudioCheck(group.getId());
-        } catch (RuntimeException startFailure) {
-            group.getStagedSongIds().clear();
-            groupRepository.save(group);
-            throw startFailure;
-        }
-    }
-
-    private List<Long> poolFromPlaylist(Long playlistId) {
-        Playlist playlist = playlistRepository.findById(playlistId)
-                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.PLAYLIST, playlistId));
-        playlistAccessService.requireRead(playlist, SecurityUtils.getCurrentUser());
-        return playlist.getSongs().stream().map(Song::getId).distinct().toList();
-    }
-
-    private List<Long> poolFromPlaylistLink(String playlistLink) {
-        List<String> videoIds = playlistExpansionService.expandPlaylist(playlistLink);
-        List<Long> songIds = videoIds.stream()
-                .map(videoId -> songRepository.findByYoutubeId(videoId).stream().findFirst())
-                .filter(Optional::isPresent)
-                .map(match -> match.get().getId())
-                .distinct()
-                .toList();
-        if (songIds.isEmpty()) {
-            throw new ConflictException("None of the pasted playlist's videos match a catalog song");
-        }
-        return songIds;
-    }
-
-    private GeneratedSongPreviewDTO toPreviewDTO(ScoredSong scoredSong) {
-        Song song = scoredSong.song();
-        List<String> artistNames = song.getArtists().stream()
-                .sorted(Comparator.comparingInt(SongArtist::getDisplayOrder))
-                .map(SongArtist::getName)
-                .toList();
-        return new GeneratedSongPreviewDTO(song.getId(), song.getTitle(), artistNames, song.getReleaseYear());
     }
 
     private void requireEnoughSongs(int songCount, int playerCount, int winConditionCardCount) {
@@ -288,13 +159,6 @@ public class SessionStartService {
         return group.getPlaylists().stream()
                 .flatMap(playlist -> playlist.getSongs().stream())
                 .distinct()
-                .collect(Collectors.toCollection(ArrayList::new));
-    }
-
-    private List<Song> resolvePoolSongs(List<Long> songIds) {
-        return songIds.stream()
-                .map(songId -> songRepository.findById(songId)
-                        .orElseThrow(() -> new ResourceNotFoundException(ResourceType.SONG, songId)))
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
