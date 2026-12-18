@@ -46,9 +46,11 @@ Goal: a playable in-room game by about 2026-12-21. Every player uses their own p
 - [ ] Owner: give the go-ahead for a production deploy once the room game is verified
 - [ ] Owner: play a real two-device test on real phones. Not covered by the scripts: the real iOS or Android keyboard, a real YouTube open in the app and in YouTube Music, several devices on one network, and the 90 second skip of a disconnected player. Confirm that moving the DJ role to another player when the DJ leaves the game is wanted
 - [ ] Owner: confirm the password reset email arrives in production from the real sender domain (also listed under Release 2)
-- [ ] Owner: decide the QR mode, described below. Do not build it before the decision
+- [x] Owner: decide the QR mode. Decided 2026-12-18: rejected, do not build it
 
-### QR mode (owner decision, undecided)
+### QR mode (owner decision: rejected 2026-12-18)
+
+Rejected because players still play on their phones, so scanning a code only moves them to the YouTube app, which the DJ link-out already does. The DJ still does not place cards or bet. The notes below stay for the record.
 
 Idea: the TV shows a QR code each turn. Any player scans it with their phone camera, which opens the song on the real YouTube app. They put the phone face down and the song plays out loud, so the scanner does not need to look at the screen. Goal: with 3 players the DJ can still play.
 
@@ -59,7 +61,7 @@ Idea: the TV shows a QR code each turn. Any player scans it with their phone cam
 - Anyone's camera can scan the code and spoil it.
 - Possible design: a DJ mode option "Honor system (QR)". The starter is a normal player who may bet and plays on trust, so 3 players all play. The current DJ mode, where the DJ never bets, stays for groups that want it strict.
 
-- [ ] Owner: decide whether to build the QR mode, and in which form (the honor system option, or not at all)
+- [x] Owner: decide whether to build the QR mode. Decided 2026-12-18: not at all
   - Depends on: the TV role task in Story 59.
 
 ## Audit fixes: bugs, security, uptime and cost
