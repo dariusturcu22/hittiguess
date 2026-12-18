@@ -951,15 +951,7 @@ export default function GameSessionPage({ params }: PageProps) {
   if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
     aboveTimeline = <ActivePlacementHand idleCardReference={idleCardReference} levelsSource={audioLevelsSource} onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} />;
   } else if (isAwaitingPlacement && isDj && isRoomMode) {
-    const djTurnSecondsLeft = currentRound?.placementEndsAt ? secondsUntil(currentRound.placementEndsAt, now) : undefined;
-    aboveTimeline = <DjRoomStage
-      linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)}
-      userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent}
-      activePlayerName={activePlayer?.displayName}
-      activePlayerColorIndex={colorIndexOf(activePlayer)}
-      timeLeft={djTurnSecondsLeft !== undefined ? formatClock(djTurnSecondsLeft) : undefined}
-      levelsSource={audioLevelsSource}
-    />;
+    // The room DJ stage is handled as a full stage below, not in the aboveTimeline slot.
   } else if (isAwaitingPlacement && isDj) {
     aboveTimeline = <DjPlayInstructions cardSizePixels={djCardSizePixels} linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)} isCapturing={songMesh.isCapturing} userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent} />;
   } else if ((roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
@@ -977,6 +969,17 @@ export default function GameSessionPage({ params }: PageProps) {
       />
     </div>;
   }
+
+  const showDjRoomStage = isAwaitingPlacement && isDj && isRoomMode;
+  const djRoomTurnSecondsLeft = currentRound?.placementEndsAt ? secondsUntil(currentRound.placementEndsAt, now) : undefined;
+  const djRoomStage = showDjRoomStage ? <DjRoomStage
+    linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)}
+    userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent}
+    activePlayerName={activePlayer?.displayName}
+    activePlayerColorIndex={colorIndexOf(activePlayer)}
+    timeLeft={djRoomTurnSecondsLeft !== undefined ? formatClock(djRoomTurnSecondsLeft) : undefined}
+    levelsSource={audioLevelsSource}
+  /> : null;
 
   const isArtistGuessClosed = Boolean(guessState?.artistGuessingClosed);
   const isTitleGuessClosed = Boolean(guessState?.titleGuessed);
@@ -1086,7 +1089,9 @@ export default function GameSessionPage({ params }: PageProps) {
       </div> : null}
       {songMesh.isPlaybackBlocked ? <button type="button" onClick={songMesh.resumePlayback} className="absolute left-4 top-[84px] z-30 inline-flex items-center gap-2 rounded-full border-2 border-primary bg-card px-4 py-2 text-xs font-semibold text-primary shadow-[3px_3px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5 xl:left-6"><Volume2 className="size-3.5" aria-hidden="true" />Click to enable sound</button> : null}
 
-      <section className="absolute inset-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] overflow-hidden px-1" aria-label="Game stage">
+      {djRoomStage ? <section className="absolute inset-x-0 bottom-0 top-[88px] flex items-center justify-center overflow-y-auto px-4 pb-4" aria-label="Game stage">
+        {djRoomStage}
+      </section> : <section className="absolute inset-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] overflow-hidden px-1" aria-label="Game stage">
         <div className="pointer-events-none relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1 *:pointer-events-auto [@media(max-height:780px)]:gap-1.5">
           {aboveTimeline}
         </div>
@@ -1109,7 +1114,7 @@ export default function GameSessionPage({ params }: PageProps) {
           </> : null}
           {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}
         </div>
-      </section>
+      </section>}
 
       <footer className="absolute inset-x-4 bottom-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
         <div ref={playersPanelReference} className="relative flex items-center">
