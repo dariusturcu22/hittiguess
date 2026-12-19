@@ -310,6 +310,13 @@ Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Pla
   - Where: `frontend/components/playlist-cover-mosaic.tsx`. No other change to the playlist screens.
   - Tests: Vitest for the sizing classes and a browser measurement of equal width and height at 390 and 1440.
 
+
+### Redesign batch 1: app shell
+
+- [x] Rebuild the app shell (F2). Add `<main id="main">` and a Skip to content link. Wrap primary nav in `<nav aria-label="Primary">` with `aria-current="page"`, export per-route `<title>` metadata (`title.absolute` on `/`), set `viewportFit: "cover"` and `scroll-padding-block-start`, and keep visible scroll cues on inner scroll boxes instead of global `scrollbar-width: none`. Replace `100vw` widgets, remove infinite `LogoBars` animation from persistent chrome, add a "How to play" help entry, and give phones a bottom bar instead of both side rails and voice in a sheet (`h-dvh`, one labeled icon set, slim away bar)
+  - Where: `frontend/app/(app)/layout.tsx`, `app/layout.tsx`, `app/globals.css`, `components/app-sidebar.tsx`, `app-voice-sidebar.tsx`, `active-session-widget.tsx`, `components/logo.tsx`, `components/nav-user.tsx`.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
 ## Story 59: Semi-remote play mode
 
 One room: a TV shows the timeline, phones are controllers with arrow buttons, and a separate device plays the music on YouTube (`DECISIONS.md`, 2026-12-14).
@@ -365,7 +372,7 @@ Approved approach (`DECISIONS.md`, 2026-12-18): guests join in-room (party) game
   - Where: core `controller`, `websocket`, `security`.
   - Depends on: the guest identity task.
   - Tests: integration tests for join, refresh restore, host removal, chat, and a refused request to a playlist, history and upload route with a guest token.
-- [ ] Build the guest join screens and the `/join` route from the `RebuildGuestJoin` mockups, with the landing page "Join with a code" entry
+- [x] Build the guest join screens and the `/join` route from the `RebuildGuestJoin` mockups, with the landing page "Join with a code" entry
   - Where: `frontend/app`, `frontend/app/(marketing)`.
   - Depends on: the guest endpoints task and the batch 5 approval.
   - Tests: Vitest for each state (code, wrong code, full, started, identity, name error, waiting), Playwright at 390 and 1440, and the screenshot check.

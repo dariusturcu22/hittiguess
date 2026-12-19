@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import axios, { type AxiosAdapter, type InternalAxiosRequestConfig } from "axios";
 import { AXIOS_INSTANCE, refreshLoginOnce } from "./axios-instance";
+import { readGuestRestoreToken, saveGuestRestoreToken } from "./guest-restore";
 
 const FORBIDDEN_STATUS = 403;
 const UNAUTHORIZED_STATUS = 401;
@@ -64,6 +65,7 @@ describe("refreshLoginOnce", () => {
 
   afterEach(() => {
     AXIOS_INSTANCE.defaults.adapter = originalAdapter;
+    window.localStorage.clear();
     vi.restoreAllMocks();
   });
 
@@ -103,5 +105,107 @@ describe("refreshLoginOnce", () => {
 
     expect(responses.map((response) => response.data)).toEqual([{ url: "/api/groups/active" }, { url: "/api/users/me" }]);
     expect(post).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("guest restore on unauthorized", () => {
+  const originalAdapter = AXIOS_INSTANCE.defaults.adapter;
+
+  afterEach(() => {
+    AXIOS_INSTANCE.defaults.adapter = originalAdapter;
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("does not restore a guest when a real user's session can be refreshed", async () => {
+    saveGuestRestoreToken("guest-token");
+    const post = vi.spyOn(axios, "post").mockResolvedValue({ status: OK_STATUS });
+    let attempts = 0;
+    AXIOS_INSTANCE.defaults.adapter = (config) => {
+      attempts += 1;
+      if (attempts === 1) return respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
+      return respond(config, OK_STATUS, { ok: true });
+    };
+
+    const response = await AXIOS_INSTANCE.get("/api/sessions/9");
+
+    expect(post).toHaveBeenCalledWith(
+      expect.stringContaining("/auth/refresh"),
+      {},
+      { withCredentials: true },
+    );
+    expect(post).not.toHaveBeenCalledWith(
+      expect.stringContaining("/api/guest/restore"),
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(response.data).toEqual({ ok: true });
+    expect(readGuestRestoreToken()).toBe("guest-token");
+  });
+
+  it("restores the guest session and retries the request when no real user is signed in", async () => {
+    saveGuestRestoreToken("guest-token");
+    const post = vi.spyOn(axios, "post").mockImplementation((url) => {
+      if (String(url).includes("/auth/refresh")) {
+        return Promise.reject(Object.assign(new Error("No refresh token"), { isAxiosError: true, response: { status: UNAUTHORIZED_STATUS } }));
+      }
+      return Promise.resolve({ data: { restoreToken: "new-token", groupId: 7 } });
+    });
+    let attempts = 0;
+    AXIOS_INSTANCE.defaults.adapter = (config) => {
+      attempts += 1;
+      if (attempts === 1) return respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
+      return respond(config, OK_STATUS, { restored: true });
+    };
+
+    const response = await AXIOS_INSTANCE.get("/api/sessions/9");
+
+    expect(post).toHaveBeenCalledWith(
+      expect.stringContaining("/api/guest/restore"),
+      { restoreToken: "guest-token" },
+      { withCredentials: true },
+    );
+    expect(response.data).toEqual({ restored: true });
+    expect(readGuestRestoreToken()).toBe("new-token");
+  });
+
+  it("does not restore a guest when the refresh fails for a non-auth reason", async () => {
+    saveGuestRestoreToken("guest-token");
+    const post = vi.spyOn(axios, "post").mockRejectedValue(
+      Object.assign(new Error("Server error"), { isAxiosError: true, response: { status: 500 } }),
+    );
+    AXIOS_INSTANCE.defaults.adapter = (config) =>
+      respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
+
+    await expect(AXIOS_INSTANCE.get("/api/sessions/9")).rejects.toThrow("Server error");
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).not.toHaveBeenCalledWith(
+      expect.stringContaining("/api/guest/restore"),
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(readGuestRestoreToken()).toBe("guest-token");
+  });
+
+  it("clears a gone guest token and rejects when neither session can be restored", async () => {
+    saveGuestRestoreToken("gone-token");
+    const post = vi.spyOn(axios, "post").mockRejectedValue(
+      Object.assign(new Error("No session"), { isAxiosError: true, response: { status: UNAUTHORIZED_STATUS } }),
+    );
+    AXIOS_INSTANCE.defaults.adapter = (config) =>
+      respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
+
+    await expect(AXIOS_INSTANCE.get("/api/groups/active")).rejects.toThrow();
+    expect(readGuestRestoreToken()).toBeNull();
+    expect(post).toHaveBeenCalledWith(
+      expect.stringContaining("/auth/refresh"),
+      {},
+      { withCredentials: true },
+    );
+    expect(post).toHaveBeenCalledWith(
+      expect.stringContaining("/api/guest/restore"),
+      { restoreToken: "gone-token" },
+      { withCredentials: true },
+    );
   });
 });

@@ -25,6 +25,7 @@ describe("LandingPage", () => {
     expect(registerLinks.length).toBeGreaterThan(0);
     registerLinks.forEach((link) => expect(link.getAttribute("href")).toBe("/register"));
     screen.getAllByRole("link", { name: /sign in/i }).forEach((link) => expect(link.getAttribute("href")).toBe("/login"));
+    screen.getAllByRole("link", { name: /join a game with a code/i }).forEach((link) => expect(link.getAttribute("href")).toBe("/join"));
   });
 
   it("renders both desktop and mobile structure variants for responsive viewports", () => {
