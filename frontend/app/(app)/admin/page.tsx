@@ -47,12 +47,12 @@ function StatTile({
         {label}
       </div>
       <div
-        className={`font-display text-[34px] leading-tight ${valueClassName}`}
+        className={`font-display text-[34px] leading-tight tabular-nums ${valueClassName}`}
         data-testid="stat-value"
       >
         {formatCount(value)}
       </div>
-      <div className="mt-1 text-[11px] text-icon-muted">{description}</div>
+      <div className="mt-1 text-[11px] text-icon-muted tabular-nums">{description}</div>
     </div>
   );
 }
@@ -74,11 +74,11 @@ function ProviderFigure({
         {label}
       </div>
       <div
-        className={`font-display text-[22px] leading-tight ${callsClassName}`}
+        className={`font-display text-[22px] leading-tight tabular-nums ${callsClassName}`}
       >
         {formatCallCount(usage?.today?.calls ?? 0)}
       </div>
-      <div className="mt-[3px] text-[11px] text-icon-muted">
+      <div className="mt-[3px] text-[11px] text-icon-muted tabular-nums">
         {formatTokenCount(todayTokens)} tokens today
       </div>
     </div>
@@ -148,9 +148,6 @@ export default function AdminDashboardPage() {
               ADMIN
             </span>
           </div>
-          <p className="text-[13px] text-muted-foreground">
-            How the catalog and its metadata pipeline are doing right now.
-          </p>
         </div>
         <UpdatedAgo
           updatedAt={dataUpdatedAt}
@@ -230,14 +227,14 @@ export default function AdminDashboardPage() {
                   </span>
                 ) : null}
               </div>
-              <div className="mb-2.5 flex items-baseline gap-2">
+              <div className="mb-2.5 flex flex-wrap items-baseline gap-2">
                 <span
-                  className="font-display text-[28px] leading-tight text-blue"
+                  className="font-display text-[28px] leading-tight text-blue tabular-nums"
                   data-testid="youtube-units-used"
                 >
                   {formatCount(youtubeUnitsUsed)}
                 </span>
-                <span className="text-[13px] text-icon-muted">
+                <span className="text-[13px] text-icon-muted tabular-nums">
                   / {formatCount(youtubeDailyLimit)} units today
                 </span>
               </div>
@@ -251,7 +248,7 @@ export default function AdminDashboardPage() {
                 />
               </div>
               {dashboard?.pipeline && (
-                <p className="mt-2 text-[11px] text-icon-muted">
+                <p className="mt-2 text-[11px] text-icon-muted tabular-nums">
                   Backfill stops below{" "}
                   {formatCount(dashboard.pipeline.youtubeReserveUnits ?? 0)}{" "}
                   units reserved for user imports.
@@ -287,12 +284,12 @@ export default function AdminDashboardPage() {
                     Estimated cost
                   </div>
                   <div
-                    className="font-display text-[22px] leading-tight text-green"
+                    className="font-display text-[22px] leading-tight text-green tabular-nums"
                     data-testid="estimated-cost-today"
                   >
                     {formatCostUsd(usage?.estimatedCostTodayUsd ?? 0)}
                   </div>
-                  <div className="mt-[3px] text-[11px] text-icon-muted">
+                  <div className="mt-[3px] text-[11px] text-icon-muted tabular-nums">
                     {formatCostUsd(usage?.estimatedCostMonthUsd ?? 0)} this
                     month
                   </div>

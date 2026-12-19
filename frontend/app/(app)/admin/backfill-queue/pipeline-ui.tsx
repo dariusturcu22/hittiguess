@@ -42,11 +42,11 @@ export const panelClass =
   "rounded-[16px] border-[3px] border-border-strong bg-card shadow-lg";
 // Minimum card heights preserve page scrolling on short screens.
 export const pageClass =
-  "@container relative flex h-full min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden scrollbar-thin-visible bg-dotted px-14 pt-10 pb-9 max-xl:px-4 sm:max-xl:px-8 short:pt-8 short:pb-7";
+  "@container relative flex h-full min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden scrollbar-thin-visible bg-dotted px-14 pt-6 pb-9 max-xl:px-4 sm:max-xl:px-8 max-md:h-auto max-md:overflow-visible max-md:pb-24 short:pt-6 short:pb-7";
 export const scrollingTableCardClass =
-  "flex min-h-[340px] flex-1 flex-col overflow-hidden";
+  "flex min-h-[340px] min-w-0 w-full flex-1 flex-col overflow-hidden max-md:min-h-0 max-md:flex-none";
 export const tableScrollAreaClass =
-  "min-h-0 flex-1 overflow-auto scrollbar-thin-visible contain-size";
+  "min-h-0 flex-1 overflow-auto scrollbar-thin-visible contain-size max-md:contain-none max-md:overflow-visible";
 export const stickyTableHeadClass =
   "sticky top-0 z-[1] bg-card text-[10px] uppercase text-icon-muted shadow-[inset_0_-2px_0_var(--color-border)]";
 export const inputClass =
@@ -175,7 +175,7 @@ export function PageHeader({
   children,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   children?: React.ReactNode;
 }) {
   return (
@@ -189,7 +189,9 @@ export function PageHeader({
             ADMIN
           </span>
         </div>
-        <p className="text-[13px] text-muted-foreground">{subtitle}</p>
+        {subtitle ? (
+          <p className="text-[13px] text-muted-foreground">{subtitle}</p>
+        ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-2.5">{children}</div>
     </header>
@@ -384,7 +386,7 @@ export function Pagination({
   const last = Math.min((page + 1) * PAGE_SIZE, total ?? 0);
   return (
     <footer className="mt-auto flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-2 border-background px-5 py-2.5 text-[11px] text-icon-muted">
-      <span>
+      <span className="tabular-nums">
         Showing {first} to {last} of {count(total ?? 0)}
       </span>
       <div className="flex gap-2.5">
@@ -446,7 +448,7 @@ const QUEUE_TABLE_COLUMNS = [
 ];
 export function QueueTable({ stages }: { stages: QueueStageDTO[] }) {
   return (
-    <section className={`${panelClass} mt-[18px] flex shrink-0 flex-col`}>
+    <section className={`${panelClass} mt-[18px] flex min-w-0 w-full shrink-0 flex-col overflow-hidden`}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
         <h2 className="font-display text-sm">Queues</h2>
         <Link
@@ -456,9 +458,9 @@ export function QueueTable({ stages }: { stages: QueueStageDTO[] }) {
           Open backfill queue →
         </Link>
       </div>
-      <div className="overflow-x-auto scrollbar-thin-visible">
-        <table className="w-full min-w-[620px] table-fixed text-left text-xs">
-          <thead className={stickyTableHeadClass}>
+      <div className="overflow-x-auto scrollbar-thin-visible max-md:overflow-visible">
+        <table className="w-full md:table-fixed lg:min-w-[620px] text-left text-xs max-md:block">
+          <thead className={`${stickyTableHeadClass} max-md:hidden`}>
             <tr>
               {QUEUE_TABLE_COLUMNS.map((column) => (
                 <th
@@ -470,15 +472,15 @@ export function QueueTable({ stages }: { stages: QueueStageDTO[] }) {
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-md:block">
             {STAGES.flatMap((definition) =>
               stages.filter((stage) => stage.stage === definition.id),
             ).map((stage) => (
               <tr
                 key={stage.stage}
-                className="border-b-2 border-background last:border-0"
+                className="border-b-2 border-background last:border-0 max-md:grid max-md:grid-cols-3 max-md:gap-x-3 max-md:gap-y-1.5 max-md:px-4 max-md:py-3"
               >
-                <td className={`${QUEUE_TABLE_CELL_CLASS} truncate font-semibold`}>
+                <td className={`${QUEUE_TABLE_CELL_CLASS} truncate font-semibold max-md:col-span-2 max-md:p-0`}>
                   <Link
                     className="rounded hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
                     href={`/admin/backfill-queue/${STAGES.find((item) => item.id === stage.stage)?.slug}`}
@@ -486,17 +488,22 @@ export function QueueTable({ stages }: { stages: QueueStageDTO[] }) {
                     {stageLabel(stage.stage)}
                   </Link>
                 </td>
-                <td className={QUEUE_TABLE_CELL_CLASS}>
+                <td className={`${QUEUE_TABLE_CELL_CLASS} max-md:col-span-1 max-md:p-0 max-md:justify-self-end`}>
                   <StatePill state={stage.state} />
                 </td>
-                <td className={QUEUE_TABLE_CELL_CLASS}>{count(stage.waiting)}</td>
-                <td className={`${QUEUE_TABLE_CELL_CLASS} text-blue`}>
+                <td className={`${QUEUE_TABLE_CELL_CLASS} tabular-nums max-md:p-0`}>
+                  <span className="mr-1 text-[10px] font-semibold uppercase text-muted-foreground md:hidden">Wait</span>
+                  {count(stage.waiting)}
+                </td>
+                <td className={`${QUEUE_TABLE_CELL_CLASS} text-blue tabular-nums max-md:p-0`}>
+                  <span className="mr-1 text-[10px] font-semibold uppercase text-muted-foreground md:hidden">Run</span>
                   {count(stage.inProgress)}
                 </td>
-                <td className={`${QUEUE_TABLE_CELL_CLASS} text-destructive`}>
+                <td className={`${QUEUE_TABLE_CELL_CLASS} text-destructive tabular-nums max-md:p-0`}>
+                  <span className="mr-1 text-[10px] font-semibold uppercase text-muted-foreground md:hidden">Fail</span>
                   {count(stage.failed)}
                 </td>
-                <td className={`${QUEUE_TABLE_CELL_CLASS} truncate text-muted-foreground`}>
+                <td className={`${QUEUE_TABLE_CELL_CLASS} truncate text-muted-foreground tabular-nums max-md:col-span-3 max-md:p-0 max-md:whitespace-normal`}>
                   {responseTime(stage.currentDelayMs)} interval,{" "}
                   {responseTime(stage.averageResponseMs)} avg
                 </td>

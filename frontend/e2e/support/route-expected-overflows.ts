@@ -15,10 +15,4 @@ export interface ExpectedOverflow {
 export const EXPECTED_OVERFLOWS: readonly ExpectedOverflow[] = [
   // The TV board is laid out for the TV viewport.
   { route: "session-tv", width: 390, themes: BOTH_THEMES },
-  // Admin tables are wider than the page.
-  { route: "admin-dashboard", width: 390, themes: BOTH_THEMES },
-  { route: "admin-queue-stage", width: 390, themes: BOTH_THEMES },
-  { route: "admin-queue-stage", width: 768, themes: BOTH_THEMES },
-  { route: "admin-songs", width: 390, themes: BOTH_THEMES },
-  { route: "admin-audit", width: 390, themes: BOTH_THEMES },
 ];

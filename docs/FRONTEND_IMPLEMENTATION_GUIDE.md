@@ -262,7 +262,7 @@ The TV is a display and not a player. The host plays from their own phone or lap
 - The sign in, invite and error pages have no centred card.
 - "Start a session" signs a visitor in first when needed, then opens a new group lobby.
 - The footer keeps the current links. The phone footer hides the same links the app hides today.
-- The admin rail has one Admin item. The admin screens are built last, and the five current admin rail links stay reachable until then. The five sections are tabs at the top of each admin page, in the order and with the icons of `lib/admin-navigation.ts`. Phone tabs are Dashboard, Queue, Songs, Reports and Audit, and they scroll with the page. On phone, Admin opens from the Account sheet, so Account is active in the bottom bar. Recheck belongs to Songs, and a queue stage belongs to Queue.
+- The admin rail has one Admin item. The five sections are tabs at the top of each admin page, in the order and with the icons of `lib/admin-navigation.ts`. Phone tabs are Dashboard, Queue, Songs, Reports and Audit, and they scroll with the page. On phone, Admin opens from the Account sheet, so Account is active in the bottom bar. Recheck belongs to Songs, and a queue stage belongs to Queue.
 - Admin page subtitles are removed on the dashboard, song catalog, backfill queue, recheck and queue stage pages. Song detail is a 920px drawer in two columns on desktop and a full page on phone. Stored values are open. Tables become stacked rows on phone. The recheck action bar is docked.
 
 ### Not drawn

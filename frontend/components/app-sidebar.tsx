@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useQueryClient } from "@tanstack/react-query";
-import { CircleHelp, History, Menu, Moon, Sun, X } from "lucide-react";
+import { CircleHelp, History, Menu, Moon, Shield, Sun, X } from "lucide-react";
 
 import { LogoBars } from "@/components/logo";
 import { NavUser } from "@/components/nav-user";
@@ -17,7 +17,7 @@ import { getGetPlaylistQueryKey } from "@/hooks/generated/playlist-management/pl
 import { useActiveImport } from "@/hooks/generated/playlist-import-jobs/playlist-import-jobs";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { type GroupDetailDTO, UserDetailDTORole } from "@/hooks/models";
-import { ADMIN_NAVIGATION_ITEMS, isAdminNavigationItemActive } from "@/lib/admin-navigation";
+import { ADMIN_ROOT_HREF, isAdminRoute } from "@/lib/admin-navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   clearActiveImportJob,
@@ -49,14 +49,12 @@ const ADMIN_RAIL_DIVIDER_CLASSES =
 
 const RAIL_GROUP_GAP_CLASSES = "gap-6 short:gap-5 very-short:gap-3.5";
 
-const ADMIN_RAIL_GROUP_GAP_CLASSES = "gap-2.5 short:gap-1.5 very-short:gap-1";
-
 const ADMIN_RAIL_ICON_BASE_CLASSES =
-  "flex h-[42px] w-[42px] short:size-[38px] very-short:size-9 shrink-0 items-center justify-center rounded-[14px] text-destructive transition-opacity";
+  "flex h-[46px] w-[62px] short:h-10 short:w-[56px] very-short:h-[38px] very-short:w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] text-destructive transition-opacity";
 
 const ADMIN_RAIL_ICON_ACTIVE_CLASSES = "bg-destructive/15 ring-2 ring-destructive";
 
-const ADMIN_RAIL_ICON_INACTIVE_CLASSES = "opacity-70 hover:opacity-100";
+const ADMIN_RAIL_ICON_INACTIVE_CLASSES = "opacity-75 hover:opacity-100";
 
 const RAIL_ICON_BASE_CLASSES =
   "flex h-[46px] w-[62px] short:h-10 short:w-[56px] very-short:h-[38px] very-short:w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px]";
@@ -415,26 +413,20 @@ export function AppSidebar() {
           {isAdmin ? (
             <>
               <div className={ADMIN_RAIL_DIVIDER_CLASSES} />
-              <div className="mb-2 short:mb-1.5 font-display text-[8px] tracking-[1px] text-destructive very-short:hidden">ADMIN</div>
-              <nav aria-label="Admin" className={`flex flex-col ${ADMIN_RAIL_GROUP_GAP_CLASSES}`}>
-                {ADMIN_NAVIGATION_ITEMS.map((item) => {
-                  const isActive = isAdminNavigationItemActive(item, pathname);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-label={`Admin: ${item.label}`}
-                      aria-current={isActive ? "page" : undefined}
-                      title={`Admin: ${item.label}`}
-                      className={`${ADMIN_RAIL_ICON_BASE_CLASSES} ${
-                        isActive ? ADMIN_RAIL_ICON_ACTIVE_CLASSES : ADMIN_RAIL_ICON_INACTIVE_CLASSES
-                      }`}
-                    >
-                      <item.icon className="size-5" aria-hidden="true" />
-                    </Link>
-                  );
-                })}
-              </nav>
+              <Link
+                href={ADMIN_ROOT_HREF}
+                aria-label="Admin"
+                aria-current={isAdminRoute(pathname) ? "page" : undefined}
+                title="Admin"
+                className={`${ADMIN_RAIL_ICON_BASE_CLASSES} ${
+                  isAdminRoute(pathname)
+                    ? ADMIN_RAIL_ICON_ACTIVE_CLASSES
+                    : ADMIN_RAIL_ICON_INACTIVE_CLASSES
+                }`}
+              >
+                <Shield className="size-5" aria-hidden="true" />
+                <span className={RAIL_LABEL_CLASSES}>Admin</span>
+              </Link>
             </>
           ) : null}
         </div>

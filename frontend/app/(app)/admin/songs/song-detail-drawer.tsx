@@ -63,7 +63,7 @@ function StoredValueRow({
   return (
     <div className="flex items-center justify-between gap-3 py-1">
       <span className="text-muted-foreground">{label}</span>
-      <span className="min-w-0 truncate font-semibold text-card-foreground">
+      <span className="min-w-0 truncate font-semibold text-card-foreground tabular-nums">
         {value}
       </span>
     </div>
@@ -147,70 +147,72 @@ function DetailBody({
         </div>
       )}
 
-      <SourceFindings
-        sources={detail.sourceFindings}
-        reason={detail.reviewReason}
-        releaseYear={detail.releaseYear}
-      />
-      <details className="mb-4 text-xs">
-        <summary className="cursor-pointer text-muted-foreground">
-          Stored values
-        </summary>
-        <div className="mb-2 font-display text-xs text-card-foreground">
-          Stored values
-        </div>
-        <div className="mb-4 rounded-[12px] bg-background px-3.5 dark:bg-card py-2.5 text-xs">
-          <StoredValueRow label="Stored year" value={detail.releaseYear ?? "pending"} />
-          {detail.proposedReleaseYear != null && (
-            <StoredValueRow label="Proposed year" value={detail.proposedReleaseYear} />
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <div className="min-w-0">
+          <SourceFindings
+            sources={detail.sourceFindings}
+            reason={detail.reviewReason}
+            releaseYear={detail.releaseYear}
+          />
+          <div className="mb-2 font-display text-xs text-card-foreground">
+            History
+          </div>
+          {queueHistory.length === 0 ? (
+            <div className="mb-4 text-[11px] leading-[1.9] text-muted-foreground">
+              No queue history for this YouTube ID.
+            </div>
+          ) : (
+            <ol
+              className="mb-4 text-[11px] leading-[1.9] text-muted-foreground tabular-nums"
+              aria-label="Queue history"
+            >
+              {queueHistory.map((entry) => (
+                <li key={`${entry.origin}:${entry.id}:${entry.enqueuedAt}`}>
+                  <span className="mr-2.5">
+                    {formatHistoryTime(entry.enqueuedAt)}
+                  </span>
+                  {historyEntryText(entry)}
+                </li>
+              ))}
+            </ol>
           )}
-          <StoredValueRow label="YouTube ID" value={detail.youtubeId} />
-          <StoredValueRow
-            label="Verification status"
-            value={detail.verificationStatus}
-          />
-          <StoredValueRow
-            label="Confidence"
-            value={detail.confidence ?? "none"}
-          />
-          <StoredValueRow
-            label="Wikidata sitelinks"
-            value={
-              detail.wikidataSitelinksCount != null
-                ? formatCount(detail.wikidataSitelinksCount)
-                : "none"
-            }
-          />
-          <StoredValueRow
-            label="Open reports"
-            value={formatCount(detail.openReportCount)}
-          />
         </div>
-      </details>
-
-      <div className="mb-2 font-display text-xs text-card-foreground">
-        History
+        <div className="min-w-0">
+          <details open className="mb-4 text-xs">
+            <summary className="mb-2 cursor-pointer font-display text-xs text-card-foreground">
+              Stored values
+            </summary>
+            <div className="rounded-[12px] bg-background px-3.5 py-2.5 text-xs dark:bg-card">
+              <StoredValueRow label="Stored year" value={detail.releaseYear ?? "pending"} />
+              {detail.proposedReleaseYear != null && (
+                <StoredValueRow label="Proposed year" value={detail.proposedReleaseYear} />
+              )}
+              <StoredValueRow label="YouTube ID" value={detail.youtubeId} />
+              <StoredValueRow
+                label="Verification status"
+                value={detail.verificationStatus}
+              />
+              <StoredValueRow
+                label="Confidence"
+                value={detail.confidence ?? "none"}
+              />
+              <StoredValueRow
+                label="Wikidata sitelinks"
+                value={
+                  detail.wikidataSitelinksCount != null
+                    ? formatCount(detail.wikidataSitelinksCount)
+                    : "none"
+                }
+              />
+              <StoredValueRow
+                label="Open reports"
+                value={formatCount(detail.openReportCount)}
+              />
+            </div>
+          </details>
+          <SongPipelineActions detail={detail} onDelete={onDelete} />
+        </div>
       </div>
-      {queueHistory.length === 0 ? (
-        <div className="text-[11px] leading-[1.9] text-muted-foreground">
-          No queue history for this YouTube ID.
-        </div>
-      ) : (
-        <ol
-          className="text-[11px] leading-[1.9] text-muted-foreground"
-          aria-label="Queue history"
-        >
-          {queueHistory.map((entry) => (
-            <li key={`${entry.origin}:${entry.id}:${entry.enqueuedAt}`}>
-              <span className="mr-2.5">
-                {formatHistoryTime(entry.enqueuedAt)}
-              </span>
-              {historyEntryText(entry)}
-            </li>
-          ))}
-        </ol>
-      )}
-      <SongPipelineActions detail={detail} onDelete={onDelete} />
     </>
   );
 }
@@ -247,7 +249,7 @@ export function SongDetailDrawer({
     <aside
       role="dialog"
       aria-label="Song detail"
-      className="absolute inset-y-0 right-0 z-10 box-border flex w-[min(520px,100%)] flex-col overflow-y-auto overflow-x-hidden scrollbar-thin-visible border-l-[3px] border-border-strong bg-surface-sunken px-7 pt-7 pb-6 shadow-[-8px_0_0_var(--shadow-color)] short:pt-6 short:pb-5 max-xl:px-6"
+      className="absolute inset-y-0 right-0 z-10 box-border flex w-[min(920px,100%)] flex-col overflow-y-auto overflow-x-hidden scrollbar-thin-visible border-l-[3px] border-border-strong bg-surface-sunken px-7 pt-7 pb-6 shadow-[-8px_0_0_var(--shadow-color)] short:pt-6 short:pb-5 max-xl:px-6 max-md:fixed max-md:inset-0 max-md:z-50 max-md:w-full max-md:border-l-0 max-md:pb-24"
     >
       <button
         ref={closeButton}
