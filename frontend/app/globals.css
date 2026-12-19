@@ -219,7 +219,7 @@ html.theme-transition .theme-toggle-thumb {
   --popover: #ffffff;
   --popover-foreground: #4c4f69;
 
-  --primary: #ed6f27;
+  --primary: #b84308;
   --primary-foreground: #ffffff;
 
   --secondary: #ccd0da;
@@ -227,38 +227,38 @@ html.theme-transition .theme-toggle-thumb {
   --muted: #e6e9ef;
   --muted-foreground: #5c5f77;
 
-  --accent: #8f4fe3;
+  --accent: #7c3aed;
   --accent-foreground: #ffffff;
 
   --warning: #df8e1d;
-  --warning-foreground: #ffffff;
+  --warning-foreground: #1e1e2e;
 
   --destructive: #d20f39;
   --destructive-foreground: #ffffff;
   --border: #ccd0da;
   --border-strong: #4c4f69;
   --input: #ccd0da;
-  --ring: #ed6f27;
+  --ring: #b84308;
 
   /* Player and message colors cycled by index across avatars, cards, and chat. */
-  --blue: #3772e6;
+  --blue: #2563eb;
   --blue-foreground: #ffffff;
-  --teal: #179299;
+  --teal: #0f766e;
   --teal-foreground: #ffffff;
   --pink: #e387cb;
-  --pink-foreground: #ffffff;
-  --green: #499f36;
+  --pink-foreground: #1e1e2e;
+  --green: #2f7d24;
   --green-foreground: #ffffff;
   --peach: #d49032;
-  --peach-foreground: #ffffff;
+  --peach-foreground: #1e1e2e;
 
   --sidebar-foreground: #4c4f69;
-  --sidebar-primary: #8f4fe3;
+  --sidebar-primary: #7c3aed;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #ccd0da;
   --sidebar-accent-foreground: #4c4f69;
   --sidebar-border: #ccd0da;
-  --sidebar-ring: #ed6f27;
+  --sidebar-ring: #b84308;
 
   --shadow-color: rgba(76, 79, 105, 0.25);
   --dot-color: rgba(76, 79, 105, 0.2);
@@ -271,10 +271,10 @@ html.theme-transition .theme-toggle-thumb {
   --surface-sunken: #ffffff;
 
   /* Muted icon color tuned for --sidebar instead of body text. */
-  --icon-muted: #9ca0b0;
+  --icon-muted: #5c5f77;
 
   /* Marketing headline accent diverges from --accent in dark mode. */
-  --marketing-accent: #8f4fe3;
+  --marketing-accent: #7c3aed;
 
   --radius: 1.125rem;
   --spacing: 0.25rem;
@@ -337,7 +337,7 @@ html.theme-transition .theme-toggle-thumb {
 
   --surface-sunken: #181825;
 
-  --icon-muted: #6c7086;
+  --icon-muted: #9aa0b8;
 
   --marketing-accent: #f5c2e7;
 }
@@ -389,7 +389,7 @@ html.theme-transition .theme-toggle-thumb {
 
   /* Declared directly here instead of aliasing :root so fonts do not self-reference. */
   --font-sans: var(--font-space-grotesk), "Space Grotesk", sans-serif;
-  --font-mono: var(--font-space-grotesk), "Space Grotesk", monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --font-serif: var(--font-space-grotesk), "Space Grotesk", serif;
   --font-display: var(--font-bungee), "Bungee", sans-serif;
   --font-wordmark: var(--font-baloo-2), "Baloo 2", sans-serif;

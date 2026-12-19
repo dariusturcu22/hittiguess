@@ -1,12 +1,12 @@
 .landing-page {
-  --landing-green: #499f36;
-  --landing-blue: #3772e6;
+  --landing-green: #2f7d24;
+  --landing-blue: #2563eb;
   --landing-yellow: #d49032;
   --landing-pink: #e387cb;
   --landing-lavender: #cba6f7;
   --landing-peach: #fab387;
   --landing-teal: #94e2d5;
-  --landing-soft: #6c6f85;
+  --landing-soft: #5c5f77;
   --landing-dot: rgba(76,79,105,.22);
   --landing-overlay: rgba(255,255,255,.78);
   --landing-highlight-shadow: #fff;
