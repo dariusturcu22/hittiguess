@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NavUser } from "./nav-user";
 
@@ -13,6 +13,11 @@ vi.mock("@/hooks/game-history", async (importOriginal) => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/playlists",
+}));
+
+vi.mock("next-themes", () => ({
+  useTheme: () => ({ resolvedTheme: "dark", setTheme: vi.fn() }),
 }));
 
 vi.mock("@tanstack/react-query", async (importOriginal) => {
@@ -109,7 +114,7 @@ describe("NavUser avatar upload", () => {
   it("renders a link to the account settings route", () => {
     render(<NavUser />);
     openMenu();
-    const settingsLink = screen.getByRole("link", { name: "Settings" });
+    const settingsLink = screen.getByRole("link", { name: "Profile settings" });
     expect(settingsLink).toBeVisible();
     expect(settingsLink).toHaveAttribute("href", "/settings");
   });
@@ -119,6 +124,62 @@ describe("NavUser avatar upload", () => {
     openMenu();
 
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+
+    expect(logoutMocks.stopSongCapture).toHaveBeenCalledOnce();
+  });
+});
+
+describe("NavUser phone account sheet", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  beforeEach(() => {
+    uploadAvatarMutate.mockReset();
+    logoutMocks.stopSongCapture.mockClear();
+    statistics.mockReturnValue({ data: { gamesPlayed: 12, wins: 5 } });
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("767"),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+  });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("opens the account sheet with stats, profile settings, help, theme and log out", () => {
+    render(<NavUser />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+
+    expect(screen.getByRole("dialog", { name: "alex" })).toBeVisible();
+    expect(screen.getByText("12")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Profile settings" })).toHaveAttribute("href", "/settings");
+    expect(screen.getByRole("button", { name: /How to play/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Light theme/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Log out/ })).toBeVisible();
+  });
+
+  it("opens How to play from the account sheet", () => {
+    render(<NavUser />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    fireEvent.click(screen.getByRole("button", { name: /How to play/ }));
+
+    expect(screen.getByRole("dialog", { name: "How to play" })).toBeVisible();
+    expect(screen.getByText("The DJ plays a song on YouTube.")).toBeVisible();
+  });
+
+  it("logs out from the account sheet", () => {
+    render(<NavUser />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    fireEvent.click(screen.getByRole("button", { name: /Log out/ }));
 
     expect(logoutMocks.stopSongCapture).toHaveBeenCalledOnce();
   });

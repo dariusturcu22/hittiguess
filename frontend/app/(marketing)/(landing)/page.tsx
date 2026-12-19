@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "hittiguess | Multiplayer Music Guessing Game",
+  title: { absolute: "hittiguess | Multiplayer Music Guessing Game" },
   description:
     "A multiplayer music guessing game inspired by Hitster. Hear a song, guess when it was released, and build a chronological timeline with friends.",
   alternates: {
