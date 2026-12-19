@@ -388,9 +388,9 @@ These component-variant exploration boards (flat gray canvas, not themed app pag
 
 | Route | Mockup files |
 | --- | --- |
-| `/settings` | `AccountSettingsDark.dc.html`, `AccountSettingsLight.dc.html` |
+| `/settings` | `RebuildSettingsMobileDark`, `RebuildSettingsTabletDark`, `RebuildSettingsDesktopDark`, `RebuildSettingsEmailDesktopDark`, `RebuildSettingsTwoFactorMobileDark`, `RebuildSettingsTwoFactorDesktopDark`, `RebuildSettingsBackupCodesMobileDark`, `RebuildSettingsBackupCodesDesktopDark`, `RebuildSettingsDisableMobileDark`, `RebuildSettingsConfirmsDesktopDark`, `RebuildSettingsDeleteMobileDark` |
 
-The `/settings` route covers profile management, GDPR personal data export, and account deletion. Its layout uses the desktop application shell, centered inside a max-width container with vertical spacing between cards. Form controls use the Catppuccin surface and border palette with distinct focus states and error summaries. Deletion requires explicit typed confirmation matching the current username.
+The `/settings` route covers profile management, personal data export, two-step sign-in setup and disable, and account deletion. Its layout is one centered group inside the application shell with Delete account below, as `RebuildSettingsDesktopDark` shows. The earlier `AccountSettingsDark.dc.html` and `AccountSettingsLight.dc.html` four-card layout is superseded. Deletion requires explicit typed confirmation matching the current username.
 
 ## Game history
 
