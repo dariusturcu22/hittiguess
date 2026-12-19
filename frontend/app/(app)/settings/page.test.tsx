@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +16,7 @@ const deleteUserMutate = vi.fn();
 const setupTwoFactorMutate = vi.fn();
 const confirmTwoFactorMutate = vi.fn();
 const disableTwoFactorMutate = vi.fn();
+const uploadOwnAvatarMutate = vi.fn();
 const exportPersonalDataMock = vi.fn();
 const queryClientClear = vi.fn();
 const queryClientInvalidateQueries = vi.fn();
@@ -24,11 +25,13 @@ let mockCurrentUser: {
   id: number;
   username: string;
   email: string;
+  provider?: string;
   twoFactorEnabled?: boolean;
 } = {
   id: 42,
   username: "melody_master",
   email: "melody@example.com",
+  provider: "LOCAL",
   twoFactorEnabled: false,
 };
 
@@ -89,6 +92,17 @@ vi.mock("@/hooks/generated/authentication-management/authentication-management",
   }),
 }));
 
+vi.mock("@/hooks/generated/pixel-art-images/pixel-art-images", () => ({
+  useUploadOwnAvatar: () => ({
+    mutate: uploadOwnAvatarMutate,
+    isPending: false,
+  }),
+}));
+
+vi.mock("@/lib/pixelate", () => ({
+  pixelizeImage: vi.fn(async () => new Blob(["pixels"], { type: "image/png" })),
+}));
+
 function renderWithClient(component: ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -100,6 +114,19 @@ function renderWithClient(component: ReactNode) {
   );
 }
 
+function startTwoFactorSetup() {
+  setupTwoFactorMutate.mockImplementation((variables, callbacks) => {
+    callbacks?.onSuccess?.({
+      secret: "JBSWY3DPEHPK3PXP",
+      provisioningUri: "otpauth://totp/hittiguess:melody_master?secret=JBSWY3DPEHPK3PXP&issuer=hittiguess",
+    });
+  });
+  renderWithClient(<AccountSettingsPage />);
+  return act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /^Set up$/ }));
+  });
+}
+
 describe("AccountSettingsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -107,6 +134,7 @@ describe("AccountSettingsPage", () => {
       id: 42,
       username: "melody_master",
       email: "melody@example.com",
+      provider: "LOCAL",
       twoFactorEnabled: false,
     };
     document.cookie = "session_hint=active; path=/";
@@ -119,17 +147,32 @@ describe("AccountSettingsPage", () => {
     });
   });
 
-  it("initializes form inputs with current user credentials", () => {
+  it("initializes form inputs with current user credentials and form attributes", () => {
     renderWithClient(<AccountSettingsPage />);
 
     const usernameInput = screen.getByLabelText("Username");
-    const emailInput = screen.getByLabelText("Email address");
+    const emailInput = screen.getByLabelText("Email");
 
     expect(usernameInput).toHaveValue(mockCurrentUser.username);
     expect(emailInput).toHaveValue(mockCurrentUser.email);
+    expect(usernameInput).toHaveAttribute("autocomplete", "username");
+    expect(usernameInput).toHaveAttribute("inputmode", "text");
+    expect(emailInput).toHaveAttribute("autocomplete", "email");
+    expect(emailInput).toHaveAttribute("inputmode", "email");
+    expect(usernameInput.closest("form")).toHaveAttribute("novalidate");
+    expect(usernameInput).toHaveAttribute("aria-invalid", "false");
+    expect(emailInput).toHaveAttribute("aria-invalid", "false");
   });
 
-  it("validates username length before submitting profile update", async () => {
+  it("keeps email read-only for accounts managed by another provider", () => {
+    mockCurrentUser.provider = "GOOGLE";
+
+    renderWithClient(<AccountSettingsPage />);
+
+    expect(screen.getByLabelText("Email")).toBeDisabled();
+  });
+
+  it("validates username length before submitting profile update", () => {
     renderWithClient(<AccountSettingsPage />);
 
     const usernameInput = screen.getByLabelText("Username");
@@ -139,25 +182,27 @@ describe("AccountSettingsPage", () => {
     fireEvent.click(submitButton);
 
     expect(updateUserMutate).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("Username must be between 3 and 20 characters long.");
-    expect(toastMocks.error).toHaveBeenCalledWith("Username must be between 3 and 20 characters long.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Use 3 to 20 characters.");
+    expect(toastMocks.error).toHaveBeenCalledWith("Use 3 to 20 characters.");
+    expect(usernameInput).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("validates email format before submitting profile update", async () => {
+  it("validates email format before submitting profile update", () => {
     renderWithClient(<AccountSettingsPage />);
 
-    const emailInput = screen.getByLabelText("Email address");
+    const emailInput = screen.getByLabelText("Email");
     fireEvent.change(emailInput, { target: { value: "not-an-email" } });
 
     const submitButton = screen.getByRole("button", { name: "Save changes" });
     fireEvent.click(submitButton);
 
     expect(updateUserMutate).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("Email must be a valid email address.");
-    expect(toastMocks.error).toHaveBeenCalledWith("Email must be a valid email address.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid email.");
+    expect(toastMocks.error).toHaveBeenCalledWith("Enter a valid email.");
+    expect(emailInput).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("submits valid profile changes and handles success", async () => {
+  it("submits valid profile changes and handles success", () => {
     updateUserMutate.mockImplementation((variables, callbacks) => {
       callbacks?.onSuccess?.();
     });
@@ -180,12 +225,54 @@ describe("AccountSettingsPage", () => {
       expect.anything(),
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent("Profile updated successfully.");
-    expect(toastMocks.success).toHaveBeenCalledWith("Profile updated successfully.");
+    expect(screen.getByRole("status")).toHaveTextContent("Saved");
+    expect(toastMocks.success).toHaveBeenCalledWith("Saved");
     expect(queryClientInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["/api/users/me"] });
   });
 
-  it("displays server error message on failed profile update", async () => {
+  it("requires the current password to change email and confirms with a saved message", () => {
+    updateUserMutate.mockImplementation((variables, callbacks) => {
+      callbacks?.onSuccess?.();
+    });
+
+    renderWithClient(<AccountSettingsPage />);
+
+    const emailInput = screen.getByLabelText("Email");
+    fireEvent.change(emailInput, { target: { value: "sam.new@example.com" } });
+
+    expect(screen.getByLabelText("Current password")).toHaveAttribute("autocomplete", "current-password");
+    expect(screen.getByText("We send a link to the new address. Open it, then sign in again.")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(updateUserMutate).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter your password to change your email.");
+    expect(screen.getByLabelText("Current password")).toHaveAttribute("aria-invalid", "true");
+
+    fireEvent.change(screen.getByLabelText("Current password"), {
+      target: { value: "CurrentPassword1!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(updateUserMutate).toHaveBeenCalledWith(
+      {
+        data: {
+          username: "melody_master",
+          email: "sam.new@example.com",
+          currentPassword: "CurrentPassword1!",
+        },
+      },
+      expect.anything(),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Saved. Open the link we sent to sam.new@example.com.",
+    );
+    expect(toastMocks.success).toHaveBeenCalledWith(
+      "Saved. Open the link we sent to sam.new@example.com.",
+    );
+  });
+
+  it("displays server error message on failed profile update", () => {
     updateUserMutate.mockImplementation((variables, callbacks) => {
       callbacks?.onError?.({
         response: {
@@ -205,53 +292,94 @@ describe("AccountSettingsPage", () => {
     expect(toastMocks.error).toHaveBeenCalledWith("Username or email already in use");
   });
 
-  it("starts two-factor setup and displays QR code and secret", async () => {
-    setupTwoFactorMutate.mockImplementation((variables, callbacks) => {
-      callbacks?.onSuccess?.({
-        secret: "JBSWY3DPEHPK3PXP",
-        provisioningUri: "otpauth://totp/hittiguess:melody_master?secret=JBSWY3DPEHPK3PXP&issuer=hittiguess",
-      });
+  it("shows the fallback profile error when the server sends no message", () => {
+    updateUserMutate.mockImplementation((variables, callbacks) => {
+      callbacks?.onError?.(new Error(""));
     });
 
     renderWithClient(<AccountSettingsPage />);
 
-    const setupButton = screen.getByRole("button", { name: "Set up two-factor authentication" });
-    await act(async () => {
-      fireEvent.click(setupButton);
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(setupTwoFactorMutate).toHaveBeenCalled();
-    expect(screen.getByRole("heading", { name: "Set up authenticator" })).toBeVisible();
-    expect(screen.getByAltText("Two-factor authentication QR code")).toBeVisible();
-    expect(screen.getByText("JBSWY3DPEHPK3PXP")).toBeVisible();
-    expect(screen.getByLabelText("Enter 6-digit verification code")).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save. Try again.");
+    expect(toastMocks.error).toHaveBeenCalledWith("Couldn't save. Try again.");
   });
 
-  it("confirms two-factor setup and displays one-time backup codes", async () => {
-    setupTwoFactorMutate.mockImplementation((variables, callbacks) => {
-      callbacks?.onSuccess?.({
-        secret: "JBSWY3DPEHPK3PXP",
-        provisioningUri: "otpauth://totp/hittiguess:melody_master?secret=JBSWY3DPEHPK3PXP&issuer=hittiguess",
+  it("uploads a pixelized profile picture from Change picture", async () => {
+    uploadOwnAvatarMutate.mockImplementation((variables, callbacks) => {
+      callbacks?.onSuccess?.();
+    });
+
+    renderWithClient(<AccountSettingsPage />);
+
+    const fileInput = document.querySelector('input[type="file"]');
+    expect(fileInput).not.toBeNull();
+
+    await act(async () => {
+      fireEvent.change(fileInput as HTMLInputElement, {
+        target: { files: [new File(["source"], "avatar.jpg", { type: "image/jpeg" })] },
       });
     });
 
+    await waitFor(() =>
+      expect(uploadOwnAvatarMutate).toHaveBeenCalledWith(
+        { data: { avatar: expect.any(Blob) } },
+        expect.anything(),
+      ),
+    );
+    expect(queryClientInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["/api/users/me"] });
+  });
+
+  it("starts two-step setup and displays the QR code, key and code field", async () => {
+    await startTwoFactorSetup();
+
+    expect(setupTwoFactorMutate).toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Set up two-step sign-in" })).toBeVisible();
+    expect(screen.getByText("Scan this with an authenticator app.")).toBeVisible();
+    expect(screen.getByAltText("Two-factor authentication QR code")).toBeVisible();
+    expect(screen.getByText("Or type this key")).toBeVisible();
+    expect(screen.getByText("JBSW Y3DP EHPK 3PXP")).toBeVisible();
+
+    const codeInput = screen.getByLabelText("6-digit code");
+    expect(codeInput).toHaveAttribute("autocomplete", "one-time-code");
+    expect(codeInput).toHaveAttribute("inputmode", "numeric");
+    expect(codeInput.closest("form")).toHaveAttribute("novalidate");
+    expect(codeInput).toHaveAttribute("aria-invalid", "false");
+  });
+
+  it("shows code validation in the two-step setup form when the code is empty", async () => {
+    await startTwoFactorSetup();
+
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+
+    expect(confirmTwoFactorMutate).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter the code from your app.");
+    expect(screen.getByLabelText("6-digit code")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("copies the two-step key", async () => {
+    await startTwoFactorSetup();
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy key" }));
+
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith("JBSWY3DPEHPK3PXP");
+    expect(toastMocks.success).toHaveBeenCalledWith("Key copied");
+  });
+
+  it("confirms two-step setup and displays one-time backup codes", async () => {
     confirmTwoFactorMutate.mockImplementation((variables, callbacks) => {
       callbacks?.onSuccess?.({
         backupCodes: ["CODE111111", "CODE222222", "CODE333333"],
       });
     });
 
-    renderWithClient(<AccountSettingsPage />);
+    await startTwoFactorSetup();
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Set up two-factor authentication" }));
-    });
-
-    const codeInput = screen.getByLabelText("Enter 6-digit verification code");
+    const codeInput = screen.getByLabelText("6-digit code");
     fireEvent.change(codeInput, { target: { value: "123456" } });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Confirm and enable" }));
+      fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     });
 
     expect(confirmTwoFactorMutate).toHaveBeenCalledWith(
@@ -259,54 +387,45 @@ describe("AccountSettingsPage", () => {
       expect.anything(),
     );
 
-    expect(screen.getByText("Two-factor authentication is now active")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Save your backup codes" })).toBeVisible();
+    expect(screen.getByText("Each code works once if you lose your phone. You see them only now.")).toBeVisible();
     expect(screen.getByText("CODE111111")).toBeVisible();
     expect(screen.getByText("CODE222222")).toBeVisible();
     expect(screen.getByText("CODE333333")).toBeVisible();
+    expect(toastMocks.success).toHaveBeenCalledWith("Two-step sign-in is on");
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy codes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith("CODE111111\nCODE222222\nCODE333333");
-    expect(toastMocks.success).toHaveBeenCalledWith("Backup codes copied to clipboard.");
+    expect(toastMocks.success).toHaveBeenCalledWith("Codes copied");
 
-    fireEvent.click(screen.getByRole("button", { name: "Download (.txt)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
     expect(URL.createObjectURL).toHaveBeenCalled();
-    expect(toastMocks.success).toHaveBeenCalledWith("Backup codes downloaded.");
+    expect(toastMocks.success).toHaveBeenCalledWith("Codes downloaded");
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByText("CODE111111")).not.toBeInTheDocument();
   });
 
-  it("displays error when two-factor setup confirmation fails", async () => {
-    setupTwoFactorMutate.mockImplementation((variables, callbacks) => {
-      callbacks?.onSuccess?.({
-        secret: "JBSWY3DPEHPK3PXP",
-        provisioningUri: "otpauth://totp/hittiguess:melody_master?secret=JBSWY3DPEHPK3PXP&issuer=hittiguess",
-      });
-    });
-
+  it("displays error when two-step setup confirmation fails", async () => {
     confirmTwoFactorMutate.mockImplementation((variables, callbacks) => {
       callbacks?.onError?.({
         response: { data: { message: "Invalid verification code" } },
       });
     });
 
-    renderWithClient(<AccountSettingsPage />);
+    await startTwoFactorSetup();
+
+    fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value: "000000" } });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Set up two-factor authentication" }));
-    });
-
-    fireEvent.change(screen.getByLabelText("Enter 6-digit verification code"), { target: { value: "000000" } });
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Confirm and enable" }));
+      fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent("Invalid verification code");
     expect(toastMocks.error).toHaveBeenCalledWith("Invalid verification code");
   });
 
-  it("opens disable dialog and disables two-factor authentication with proof", async () => {
+  it("opens the turn off dialog, validates empty input and turns off two-step sign-in", async () => {
     mockCurrentUser.twoFactorEnabled = true;
 
     disableTwoFactorMutate.mockImplementation((variables, callbacks) => {
@@ -315,17 +434,27 @@ describe("AccountSettingsPage", () => {
 
     renderWithClient(<AccountSettingsPage />);
 
-    expect(screen.getByText("Active")).toBeVisible();
-    const disableButton = screen.getByRole("button", { name: "Disable two-factor authentication" });
-    fireEvent.click(disableButton);
+    expect(screen.getByText("On")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
 
-    expect(screen.getByRole("heading", { name: "Disable two-factor authentication" })).toBeVisible();
+    const dialog = screen.getByRole("dialog");
+    expect(screen.getByRole("heading", { name: "Turn off two-step sign-in?" })).toBeVisible();
+    expect(within(dialog).getByText("Enter your password or a code.")).toBeVisible();
 
-    const passwordInput = screen.getByLabelText(/Current password/i);
+    const passwordInput = within(dialog).getByLabelText("Password");
+    const codeInput = within(dialog).getByLabelText("Code");
+    expect(passwordInput).toHaveAttribute("autocomplete", "current-password");
+    expect(codeInput).toHaveAttribute("autocomplete", "one-time-code");
+    expect(codeInput.closest("form")).toHaveAttribute("novalidate");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Turn off" }));
+    expect(disableTwoFactorMutate).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Enter your password or a code.");
+    expect(passwordInput).toHaveAttribute("aria-invalid", "true");
+    expect(codeInput).toHaveAttribute("aria-invalid", "true");
+
     fireEvent.change(passwordInput, { target: { value: "MySecretPassword1!" } });
-
-    const confirmDisableButton = screen.getByRole("button", { name: "Confirm disable" });
-    fireEvent.click(confirmDisableButton);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Turn off" }));
 
     expect(disableTwoFactorMutate).toHaveBeenCalledWith(
       {
@@ -337,11 +466,11 @@ describe("AccountSettingsPage", () => {
       expect.anything(),
     );
 
-    expect(toastMocks.success).toHaveBeenCalledWith("Two-factor authentication disabled.");
+    expect(toastMocks.success).toHaveBeenCalledWith("Two-step sign-in is off");
     expect(queryClientInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["/api/users/me"] });
   });
 
-  it("displays error inside dialog when disabling two-factor authentication fails", async () => {
+  it("displays error inside dialog when turning off two-step sign-in fails", async () => {
     mockCurrentUser.twoFactorEnabled = true;
 
     disableTwoFactorMutate.mockImplementation((variables, callbacks) => {
@@ -356,18 +485,21 @@ describe("AccountSettingsPage", () => {
 
     renderWithClient(<AccountSettingsPage />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Disable two-factor authentication" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
 
-    const codeInput = screen.getByLabelText(/Authentication code or backup code/i);
+    const dialog = screen.getByRole("dialog");
+    const codeInput = within(dialog).getByLabelText("Code");
     fireEvent.change(codeInput, { target: { value: "999999" } });
 
-    fireEvent.click(screen.getByRole("button", { name: "Confirm disable" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Turn off" }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Current password or a valid authentication code is required");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      "Current password or a valid authentication code is required",
+    );
     expect(toastMocks.error).not.toHaveBeenCalled();
   });
 
-  it("downloads personal data export on clicking export button", async () => {
+  it("downloads personal data export on clicking Download", async () => {
     const sampleExport = {
       user: { id: 42, username: "melody_master" },
       playlists: [],
@@ -377,7 +509,7 @@ describe("AccountSettingsPage", () => {
 
     renderWithClient(<AccountSettingsPage />);
 
-    const exportButton = screen.getByRole("button", { name: "Download personal data (.json)" });
+    const exportButton = screen.getByRole("button", { name: "Download" });
     await act(async () => {
       fireEvent.click(exportButton);
     });
@@ -385,7 +517,7 @@ describe("AccountSettingsPage", () => {
     expect(exportPersonalDataMock).toHaveBeenCalled();
     expect(URL.createObjectURL).toHaveBeenCalled();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:export-url");
-    expect(toastMocks.success).toHaveBeenCalledWith("Personal data export downloaded.");
+    expect(toastMocks.success).toHaveBeenCalledWith("Downloaded");
   });
 
   it("displays error when personal data export fails", async () => {
@@ -393,7 +525,7 @@ describe("AccountSettingsPage", () => {
 
     renderWithClient(<AccountSettingsPage />);
 
-    const exportButton = screen.getByRole("button", { name: "Download personal data (.json)" });
+    const exportButton = screen.getByRole("button", { name: "Download" });
     await act(async () => {
       fireEvent.click(exportButton);
     });
@@ -402,24 +534,32 @@ describe("AccountSettingsPage", () => {
     expect(toastMocks.error).toHaveBeenCalledWith("Network export error");
   });
 
-  it("requires exact username typing to confirm account deletion", async () => {
+  it("requires exact username typing to confirm account deletion", () => {
     renderWithClient(<AccountSettingsPage />);
 
     const initialDeleteButton = screen.getByRole("button", { name: "Delete account" });
     fireEvent.click(initialDeleteButton);
 
-    const confirmActionButton = screen.getByRole("button", { name: "Permanently delete account" });
+    const dialog = screen.getByRole("dialog");
+    expect(screen.getByRole("heading", { name: "Delete account" })).toBeVisible();
+    expect(
+      within(dialog).getByText(/Removes your playlists, songs and game history for good\./),
+    ).toBeVisible();
+
+    const confirmActionButton = within(dialog).getByRole("button", { name: "Delete account" });
     expect(confirmActionButton).toBeDisabled();
 
     const confirmationInput = screen.getByLabelText("Confirm username to delete account");
     fireEvent.change(confirmationInput, { target: { value: "wrong_username" } });
     expect(confirmActionButton).toBeDisabled();
+    expect(confirmationInput).toHaveAttribute("aria-invalid", "true");
 
     fireEvent.change(confirmationInput, { target: { value: mockCurrentUser.username } });
     expect(confirmActionButton).not.toBeDisabled();
+    expect(confirmationInput).toHaveAttribute("aria-invalid", "false");
   });
 
-  it("executes account deletion, clears session, and redirects to landing page on confirm", async () => {
+  it("executes account deletion, clears session, and redirects to landing page on confirm", () => {
     deleteUserMutate.mockImplementation((variables, callbacks) => {
       callbacks?.onSuccess?.();
     });
@@ -429,19 +569,21 @@ describe("AccountSettingsPage", () => {
     const initialDeleteButton = screen.getByRole("button", { name: "Delete account" });
     fireEvent.click(initialDeleteButton);
 
+    const dialog = screen.getByRole("dialog");
     const confirmationInput = screen.getByLabelText("Confirm username to delete account");
     fireEvent.change(confirmationInput, { target: { value: mockCurrentUser.username } });
 
-    const confirmActionButton = screen.getByRole("button", { name: "Permanently delete account" });
+    const confirmActionButton = within(dialog).getByRole("button", { name: "Delete account" });
     fireEvent.click(confirmActionButton);
 
     expect(deleteUserMutate).toHaveBeenCalled();
     expect(queryClientClear).toHaveBeenCalled();
-    expect(toastMocks.success).toHaveBeenCalledWith("Account deleted.");
+    expect(toastMocks.success).toHaveBeenCalledWith("Account deleted");
     expect(routerPush).toHaveBeenCalledWith("/");
+    expect(document.cookie).not.toContain("session_hint");
   });
 
-  it("displays error inside dialog when account deletion fails", async () => {
+  it("displays error inside dialog when account deletion fails", () => {
     deleteUserMutate.mockImplementation((variables, callbacks) => {
       callbacks?.onError?.({
         response: {
@@ -457,13 +599,16 @@ describe("AccountSettingsPage", () => {
     const initialDeleteButton = screen.getByRole("button", { name: "Delete account" });
     fireEvent.click(initialDeleteButton);
 
+    const dialog = screen.getByRole("dialog");
     const confirmationInput = screen.getByLabelText("Confirm username to delete account");
     fireEvent.change(confirmationInput, { target: { value: mockCurrentUser.username } });
 
-    const confirmActionButton = screen.getByRole("button", { name: "Permanently delete account" });
+    const confirmActionButton = within(dialog).getByRole("button", { name: "Delete account" });
     fireEvent.click(confirmActionButton);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Cannot delete account while host of active match");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      "Cannot delete account while host of active match",
+    );
     expect(toastMocks.error).not.toHaveBeenCalled();
     expect(routerPush).not.toHaveBeenCalled();
   });
