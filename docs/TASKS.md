@@ -428,7 +428,7 @@ Guest play by join code is implemented under story 59. The security reviewer che
 
 The light theme needs no mockups and no approval step. It maps color for color from the dark theme (`DECISIONS.md`, 2026-12-18). The waveform on public pages and the 12 ready-made pictures are deferred with no date and block nothing.
 
-- [ ] Map the light theme color for color from the dark theme on every redesigned screen and check contrast in both themes
+- [x] Map the light theme color for color from the dark theme on every redesigned screen and check contrast in both themes
   - Where: `frontend/app/globals.css`.
   - Depends on: redesign batches 1 to 5.
 
