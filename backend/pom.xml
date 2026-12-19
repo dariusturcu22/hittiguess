@@ -30,7 +30,7 @@
         <java.version>25</java.version>
         <opentelemetry-instrumentation-bom.version>2.33.0</opentelemetry-instrumentation-bom.version>
         <!-- Overrides the version resend-java declares, for GHSA-ghc9-756g-vrcv. -->
-        <org-json.version>20260719</org-json.version>
+        <org-json.version>20261213</org-json.version>
         <sentry-spring-boot.version>8.68.0</sentry-spring-boot.version>
     </properties>
     <dependencyManagement>
