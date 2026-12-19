@@ -217,6 +217,17 @@ describe("SessionResultsPage podium and leaderboards", () => {
     expect(winnerTagText(tied.cards)).toBe("3-way tie");
   });
 
+  it("keeps podium bars tall enough for card labels on a phone three-way tie", async () => {
+    matchMedia(PHONE_VIEWPORT);
+    await renderResults(resultsFor([2, 2, 2]));
+
+    const bars = podiumItems().map((item) => item.querySelector("div.rounded-t-\\[22px\\]"));
+    for (const bar of bars) {
+      expect(bar).toHaveStyle({ height: "max(58px, calc(var(--podium-unit) * 118))" });
+      expect(bar).toHaveTextContent("2 cards");
+    }
+  });
+
   it("says that nobody guessed instead of ranking zeros", async () => {
     await renderResults(resultsFor([5, 3], 0));
 

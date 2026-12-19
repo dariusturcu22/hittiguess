@@ -80,12 +80,12 @@ export function ResultsPodium({ rows, isPhone, unit, isAnimated }: {
             />
             <strong className="mt-0.5 w-full truncate text-center text-[15px] font-medium leading-[18px] text-foreground" title={row.name}>{row.name}</strong>
             <div
-              className={`flex w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-t-[22px] border-[5px] border-b-0 bg-card ${style.borderClass} ${isAnimated ? "results-rise" : ""}`}
-              style={{ height: scaled(style.height) }}
+              className={`flex w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-t-[22px] border-[5px] border-b-0 bg-card py-1.5 ${style.borderClass} ${isAnimated ? "results-rise" : ""}`}
+              style={{ height: `max(58px, ${scaled(style.height)})` }}
             >
               <span aria-hidden="true" className={`font-display leading-none [text-shadow:3px_3px_0_var(--shadow-color)] ${style.textClass}`} style={{ fontSize: `max(20px, ${scaled(style.rankSize)})` }}>{row.rank}</span>
               <span className="sr-only">Place {row.rank},</span>
-              <span className={`text-sm font-bold leading-tight tabular-nums ${style.textClass}`}>{pluralize(row.value, "card")}</span>
+              <span className={`text-xs font-bold leading-tight tabular-nums sm:text-sm ${style.textClass}`}>{pluralize(row.value, "card")}</span>
             </div>
           </li>
         );

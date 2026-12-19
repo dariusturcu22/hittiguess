@@ -391,7 +391,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `frontend/app/(app)/history`.
   - Depends on: the batch 3 approval and the batch 1 build.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Rebuild the DJ view, round intro, audio check and pause screens
+- [x] Rebuild the DJ view, round intro, audio check and pause screens
   - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/components/gameplay`, `components/audio-check`.
   - Depends on: the batch 3 approval and the batch 1 build.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
