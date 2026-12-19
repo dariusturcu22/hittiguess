@@ -2301,3 +2301,13 @@ Decision: a guest leaves or is removed with immediate revocation. A voluntary le
 The guest results snapshot saves the `SESSION_ENDED` payload into `sessionStorage` under `hittiguess-guest-results-<sessionId>` before the guest is deleted. The results page renders that snapshot with no API call and shows a `Join another game` link, and the 401 handler keeps a guest on a saved results path instead of redirecting to login. The security reviewer checklist for denied routes, lobby-bound tokens, removal revocation and deletion is in `TASKS.md` under story 59.
 
 Why: a removed or departed guest must not keep access, and a guest has no account to reload results after game-end cleanup deletes the rows.
+
+---
+
+## 2026-12-19 | Playlist create takes two requests and the palette has eight presets
+
+Decision: the library Create playlist dialog asks for a name and one of eight preset colors: mauve, peach, pink, green, blue, yellow, teal and red. `POST /api/users/me/playlists` stays bodyless and creates the default `New playlist` with the default color, and the dialog follows it with `PATCH /api/playlists/{playlistId}` with the chosen name and color before it opens the playlist. If the create request fails the dialog shows `Couldn't create the playlist. Try again.`; if the update fails it shows `Couldn't save the playlist name. Try again.` and stays open. `UpdatePlaylistRequest` accepts the eight preset colors, and the frontend preset list uses the same order.
+
+The playlist, playlist detail and Explore screens share the `.lib-*` styles in `frontend/app/globals.css` and one `ModalSurface` that renders a dialog on desktop and a sheet on a phone. The cards use the existing `components/shadcn/*` wrappers and hooks until the design tokens and shared components tasks are built.
+
+Why: the mockups show eight color swatches in one create dialog, while the existing create endpoint keeps its bodyless contract.
