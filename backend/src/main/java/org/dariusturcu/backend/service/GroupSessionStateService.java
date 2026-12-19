@@ -84,6 +84,10 @@ public class GroupSessionStateService {
         guestService.removeGuestsOfGroup(group);
     }
 
+    public void removeGuestOfRemovedMember(Long groupId, Long userId, boolean hasActiveSession) {
+        guestService.removeGuestOfRemovedMember(groupId, userId, hasActiveSession);
+    }
+
     private void resetAudioCheckStatuses(Group group) {
         group.getMembers().forEach(member -> {
             member.setAudioCheckStatus(AudioCheckStatus.NOT_SHARED);
