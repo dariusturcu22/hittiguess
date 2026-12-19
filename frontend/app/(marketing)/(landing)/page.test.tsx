@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -44,5 +46,24 @@ describe("LandingPage", () => {
     expect(screen.getByText(/YOUR MUSIC/)).toBeVisible();
     expect(screen.getByText(/BET IT/)).toBeVisible();
     expect(screen.getByText(/PLAY TOGETHER/)).toBeVisible();
+  });
+
+  it("renders the playlist, betting, and chat showcase cards", () => {
+    render(<LandingPage />);
+
+    expect(screen.getByText("Road trip")).toBeInTheDocument();
+    expect(screen.getByText("90s night")).toBeInTheDocument();
+    expect(screen.getByText("Wedding")).toBeInTheDocument();
+    expect(screen.getByText("NIRVANA")).toBeInTheDocument();
+    expect(screen.getByText("Voice chat live")).toBeInTheDocument();
+  });
+
+  it("uses margin-inline-start on .hero-timeline for RTL support", () => {
+    const cssPath = path.join(process.cwd(), "app/(marketing)/(landing)/landing.css");
+    const cssContent = readFileSync(cssPath, "utf8");
+    const heroTimelineRule = cssContent.match(/\.hero-timeline\s*\{[^}]*\}/)?.[0] ?? "";
+
+    expect(heroTimelineRule).toContain("margin-inline-start: auto;");
+    expect(heroTimelineRule).not.toContain("margin-left:");
   });
 });

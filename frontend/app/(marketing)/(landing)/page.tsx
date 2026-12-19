@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Mic, Music } from "lucide-react";
 
 export const metadata: Metadata = {
   title: { absolute: "hittiguess | Multiplayer Music Guessing Game" },
@@ -22,21 +23,43 @@ const ROUND_STEPS = [
   { key: "reveal", title: "Reveal", body: "Artist, title, year, truth.", icon: <><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" /><circle cx="12" cy="12" r="3" /></> },
 ];
 
+const SHOWCASE_PLAYLISTS = [
+  {
+    name: "Road trip",
+    tiltClass: "playlist-tilt-left",
+    colors: ["var(--landing-lavender)", "var(--landing-peach)", "var(--landing-pink)", "var(--landing-green)"],
+  },
+  {
+    name: "90s night",
+    tiltClass: "playlist-tilt-center",
+    colors: ["var(--landing-blue)", "var(--landing-yellow)", "var(--landing-green)", "var(--landing-pink)"],
+  },
+  {
+    name: "Wedding",
+    tiltClass: "playlist-tilt-right",
+    colors: ["var(--landing-peach)", "var(--landing-teal)", "var(--landing-lavender)", "var(--landing-blue)"],
+  },
+];
+
 function StartAction() {
   return <Button asChild className="landing-action"><Link href="/register">Start a session</Link></Button>;
 }
+
 export default function LandingPage() {
   return (
-    <div className="landing-page">
+    <div className="landing-page min-h-dvh">
       <LandingAuthRedirect />
       <section className="landing-hero landing-dots">
         <div className="hero-circle" aria-hidden="true" />
         <LandingHeader />
         <div className="hero-copy">
           <h1>PLACE IT.<br />GUESS IT.<br />WIN IT.</h1>
-          <p>Hear a song, guess the year, place it on your own timeline. Bring your own playlist or import one, either way it just works.</p>
-          <div className="hero-actions"><StartAction /><span>or <Link href="/login">sign in</Link></span></div>
-          <p className="hero-join"><Link href="/join">Join a game with a code</Link></p>
+          <p className="text-pretty">Hear a song, guess the year, place it on your own timeline. Bring your own playlist or import one, either way it just works.</p>
+          <div className="hero-actions">
+            <StartAction />
+            <Link href="/join" className="landing-join-pill">Join a game with a code</Link>
+          </div>
+          <p className="hero-signin">or <Link href="/login">sign in</Link></p>
         </div>
         <div className="hero-timeline" aria-label="A music timeline with a missing year">
           <div className="timeline-card timeline-first"><div className="artist">RADIOHEAD</div><div className="year">1994</div><div className="title">Creep</div></div>
@@ -44,6 +67,7 @@ export default function LandingPage() {
           <div className="timeline-card timeline-last"><div className="artist">SNOW PATROL</div><div className="year">2006</div><div className="title">Chasing Cars</div></div>
         </div>
       </section>
+
       <section id="how-it-works" className="landing-round landing-dots">
         <div className="round-circle" aria-hidden="true" /><div className="round-square" aria-hidden="true" />
         <h2 className="section-title">How a round works</h2>
@@ -56,21 +80,82 @@ export default function LandingPage() {
           </div>)}
         </div>
       </section>
+
       <section className="landing-highlight highlight-music landing-dots">
         <div className="highlight-circle" aria-hidden="true" /><div className="highlight-square" aria-hidden="true" />
-        <div className="highlight-copy"><h2>YOUR MUSIC.<br />YOUR RULES.</h2><p>Build your <span>own playlist</span>. Import one. Play someone else&apos;s, or let us generate one for you.</p></div>
+        <div className="highlight-grid">
+          <div className="highlight-visual playlist-showcase" aria-hidden="true">
+            {SHOWCASE_PLAYLISTS.map((playlist) => (
+              <div key={playlist.name} className={`mini-playlist ${playlist.tiltClass}`}>
+                <div className="mini-playlist-grid">
+                  {playlist.colors.map((tileColor, tileIndex) => (
+                    <span key={tileIndex} style={{ background: tileColor }}>
+                      <Music className="size-5" aria-hidden="true" />
+                    </span>
+                  ))}
+                </div>
+                <div className="mini-playlist-name">{playlist.name}</div>
+              </div>
+            ))}
+          </div>
+          <div className="highlight-copy">
+            <h2>YOUR MUSIC.<br />YOUR RULES.</h2>
+            <p className="text-pretty">Build your <span>own playlist</span>. Import one. Play someone else&apos;s, or let us generate one for you.</p>
+          </div>
+        </div>
       </section>
+
       <section className="landing-highlight highlight-betting landing-dots">
         <div className="highlight-circle" aria-hidden="true" /><div className="highlight-square" aria-hidden="true" />
-        <div className="highlight-copy"><h2>GUESS IT.<br />BET IT.</h2><p>Name the artist and title for a token. Save it to bet someone<span className="desktop-only"> else</span> got their placement wrong, and <span>steal the card</span> if you&apos;re right.</p></div>
+        <div className="highlight-grid highlight-grid-reverse">
+          <div className="highlight-copy">
+            <h2>GUESS IT.<br />BET IT.</h2>
+            <p className="text-pretty">Name the artist and title for a token. Save it to bet someone<span className="desktop-only"> else</span> got their placement wrong, and <span>steal the card</span> if you&apos;re right.</p>
+          </div>
+          <div className="highlight-visual bet-showcase" aria-hidden="true">
+            <div className="bet-card bet-card-revealed">
+              <div className="artist">NIRVANA</div>
+              <div className="year">1991</div>
+              <div className="title">Lithium</div>
+            </div>
+            <div className="bet-token-badge">1</div>
+            <div className="bet-card bet-card-hidden">
+              <div className="year">?</div>
+            </div>
+          </div>
+        </div>
       </section>
+
       <section className="landing-highlight highlight-together landing-dots">
         <div className="highlight-circle" aria-hidden="true" /><div className="highlight-square" aria-hidden="true" />
-        <div className="highlight-copy"><h2>PLAY TOGETHER.<br />TRUST BUILT IN.</h2><p>Voice and text chat built in, no separate app needed. Official APIs only, GDPR-minded, <span>no ads, no tracking</span>, ever.</p></div>
+        <div className="highlight-grid">
+          <div className="highlight-visual chat-showcase" aria-hidden="true">
+            <div className="chat-bubble chat-bubble-start">No way that is 1984</div>
+            <div className="chat-bubble chat-bubble-end">Bet it then</div>
+            <div className="voice-indicator">
+              <span className="voice-mic-circle"><Mic className="size-4" aria-hidden="true" /></span>
+              <span>Voice chat live</span>
+            </div>
+          </div>
+          <div className="highlight-copy">
+            <h2>PLAY TOGETHER.<br />TRUST BUILT IN.</h2>
+            <p className="text-pretty">Voice and text chat built in, no separate app needed. Official APIs only, GDPR-minded, <span>no ads, no tracking</span>, ever.</p>
+          </div>
+        </div>
       </section>
+
       <section className="landing-ready landing-dots">
         <div className="ready-circle" aria-hidden="true" /><div className="ready-square" aria-hidden="true" />
-        <div className="ready-card"><h2 className="section-title">Ready?</h2><p>Start a session and find out who actually knows their music.</p><StartAction /></div>
+        <div className="ready-card">
+          <div className="ready-copy">
+            <h2 className="section-title">Ready?</h2>
+            <p className="text-pretty">Start a session and find out who actually knows their music.</p>
+          </div>
+          <div className="ready-actions">
+            <StartAction />
+            <Link href="/join" className="landing-join-pill">Join a game with a code</Link>
+          </div>
+        </div>
       </section>
       <PublicFooter />
     </div>
