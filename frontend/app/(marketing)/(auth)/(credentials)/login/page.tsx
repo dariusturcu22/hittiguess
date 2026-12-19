@@ -29,6 +29,7 @@ import { LoginBody } from "@/hooks/zod/authentication-management/authentication-
 import { isEmailNotVerifiedError, loginErrorMessage, resendVerificationErrorMessage } from "@/lib/login-error";
 import { safeReturnToPath } from "@/lib/return-to";
 import { useRouter, useSearchParams } from "next/navigation";
+import { clearGuestRestoreToken } from "@/hooks/use-guest-join";
 
 const LoginFormSchema = LoginBody;
 
@@ -117,6 +118,7 @@ export default function LoginPage() {
           setTwoFactorErrorMessage(null);
           return;
         }
+        clearGuestRestoreToken();
         router.push(returnTo ?? "/playlists");
       },
       onError: (error, variables) => {
@@ -130,6 +132,7 @@ export default function LoginPage() {
     mutation: {
       onSuccess: () => {
         toast.success("Logged in successfully.");
+        clearGuestRestoreToken();
         router.push(returnTo ?? "/playlists");
       },
       onError: (error) => {

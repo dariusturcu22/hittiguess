@@ -99,6 +99,7 @@ public class SessionMapper {
                 session.getId(),
                 session.getGroupId(),
                 session.getStatus(),
+                session.getPlayMode(),
                 session.getDjMode(),
                 session.getWinConditionCardCount(),
                 session.getCurrentGameRoundNumber(),

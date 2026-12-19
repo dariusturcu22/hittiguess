@@ -10,6 +10,7 @@ public record GroupDetailDTO(
         String inviteCode,
         String joinCode,
         GroupStatus status,
+        PlayMode playMode,
         DjMode djMode,
         Long fixedDjMemberId,
         int winConditionCardCount,
@@ -18,4 +19,12 @@ public record GroupDetailDTO(
         Instant expiresAt,
         org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier,
         AudioCheckDTO audioCheck) {
+
+    public GroupDetailDTO(Long id, String inviteCode, String joinCode, GroupStatus status, DjMode djMode,
+            Long fixedDjMemberId, int winConditionCardCount, List<PlaylistSummaryDTO> playlists,
+            List<MemberDTO> members, Instant expiresAt,
+            org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier, AudioCheckDTO audioCheck) {
+        this(id, inviteCode, joinCode, status, PlayMode.REMOTE, djMode, fixedDjMemberId, winConditionCardCount,
+                playlists, members, expiresAt, difficultyTier, audioCheck);
+    }
 }

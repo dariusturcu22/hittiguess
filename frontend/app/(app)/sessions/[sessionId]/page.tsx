@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { getGetGuessStateQueryKey, getGetResultsQueryKey, getGetSessionQueryKey, useGetCurrentRoundLinkOut, useGetGuessState, useGetSession, useLeaveSession } from "@/hooks/generated/game-session/game-session";
 import { getGetActiveMembershipQueryKey, getGetGroupQueryKey, useGetActiveMembership, useGetGroup } from "@/hooks/generated/group-management/group-management";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
+import { useGuestSessionRestore } from "@/hooks/use-guest-join";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/shadcn/alert-dialog";
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import type { PlayerDTO } from "@/hooks/models/playerDTO";
@@ -26,6 +27,7 @@ import { useSongMesh } from "@/hooks/use-song-mesh";
 import { useWindowPointerDrag } from "@/hooks/use-window-pointer-drag";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useSessionAudioShare } from "@/hooks/use-session-audio-share";
+import { isRoomPlayMode } from "@/lib/play-mode";
 import { AudioPauseOverlay } from "@/components/audio-check/audio-pause-overlay";
 import { shouldSilenceDjForActivePlayer } from "@/hooks/use-voice-mesh";
 import { canShareSongAudio } from "@/lib/youtube-link-out";
@@ -62,7 +64,7 @@ import { TaggedName } from "@/components/gameplay/turn-tag";
 import { Coin, HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar, TokenPile, avatarColorClass, avatarForegroundColorClass } from "@/components/gameplay/game-pieces";
 import { CARD_SIZE_VARIABLE, QuestionCard } from "@/components/gameplay/song-card";
 import { GameplayTimeline, TIMELINE_CARD_SELECTOR, TIMELINE_FOCUS_SELECTOR } from "@/components/gameplay/gameplay-timeline";
-import { ActivePlacementHand, DjPlayInstructions, DraggedPlacementCard, PLACED_CARD_LABEL, SpectatorCardPreview } from "@/components/gameplay/role-stages";
+import { ActivePlacementHand, DjPlayInstructions, DjRoomStage, DraggedPlacementCard, PLACED_CARD_LABEL, SpectatorCardPreview } from "@/components/gameplay/role-stages";
 import { RoundIntro } from "@/components/gameplay/round-intro";
 import { computeDjCardSize, computeGameplayCardSize, computeHiddenCardSize } from "@/lib/gameplay-layout";
 import { useViewportSize } from "@/hooks/use-viewport-size";
@@ -227,10 +229,12 @@ export default function GameSessionPage({ params }: PageProps) {
   const djCardSizePixels = computeDjCardSize(viewportSize.height, cardSizePixels);
   const prefersReducedMotion = usePrefersReducedMotion();
   const router = useRouter();
-  const sessionQuery = useGetSession(sessionId, { query: { retry: false, select: recordSessionClockOffset } });
-  const currentUserQuery = useGetCurrentUser();
+  const guestRestore = useGuestSessionRestore();
+  const isAuthReady = !guestRestore.isRestoring;
+  const sessionQuery = useGetSession(sessionId, { query: { enabled: isAuthReady, retry: false, select: recordSessionClockOffset } });
+  const currentUserQuery = useGetCurrentUser({ query: { enabled: isAuthReady } });
   const queryClient = useQueryClient();
-  const activeMembershipQuery = useGetActiveMembership({ query: { retry: false } });
+  const activeMembershipQuery = useGetActiveMembership({ query: { enabled: isAuthReady, retry: false } });
   const leaveSession = useLeaveSession();
   const session = sessionQuery.data;
   const knownGroupIdReference = useRef<number | undefined>(undefined);
@@ -239,8 +243,9 @@ export default function GameSessionPage({ params }: PageProps) {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isVolumeOpen, setIsVolumeOpen] = useState(false);
   const [isPlayersPanelOpen, setIsPlayersPanelOpen] = useState(false);
-  const groupRealtime = useGroupRealtime(session?.groupId ?? 0, true, isChatOpen);
+  const groupRealtime = useGroupRealtime(session?.groupId ?? 0, isAuthReady && Boolean(session?.groupId), isChatOpen);
   const groupQuery = useGetGroup(session?.groupId ?? 0, { query: { enabled: Boolean(session?.groupId), retry: false } });
+  const isRoomMode = isRoomPlayMode(session?.playMode);
   const board = buildSessionBoardModel({ session, currentUserId: currentUserQuery.data?.id });
   const {
     currentRound,
@@ -266,9 +271,9 @@ export default function GameSessionPage({ params }: PageProps) {
     isLocked,
     isRevealed,
   } = board;
-  const guessStateQuery = useGetGuessState(sessionId, { query: { enabled: Boolean(currentRound) && !isDj, retry: false } });
+  const guessStateQuery = useGetGuessState(sessionId, { query: { enabled: isAuthReady && Boolean(currentRound) && !isDj, retry: false } });
   const guessState = guessStateQuery.data?.roundId === currentRound?.id ? guessStateQuery.data : undefined;
-  const linkOutQuery = useGetCurrentRoundLinkOut(sessionId, { query: { enabled: isDj && !isRoundRevealed(roundStatus), retry: false } });
+  const linkOutQuery = useGetCurrentRoundLinkOut(sessionId, { query: { enabled: isAuthReady && isDj && !isRoundRevealed(roundStatus), retry: false } });
   const isSharingTabAudioSupported = typeof navigator !== "undefined" && canShareSongAudio(navigator.userAgent, navigator.maxTouchPoints);
   const { songVolume, setSongVolume } = useAudioDevices();
   // Ended sessions are purged and return 404, so 404 with a known group means game over.
@@ -286,7 +291,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const isPlayerInSession = sessionQuery.isLoading || currentUserQuery.isLoading ? undefined : currentPlayer !== undefined;
   // An empty `/api/groups/active` answer (HTTP 204) resolves to "", which counts as no membership.
   const hasGroupMembership = activeMembershipQuery.isLoading ? undefined : Boolean(activeMembershipQuery.data);
-  const isPaused = Boolean(session?.pausedAt);
+  const isPaused = !isRoomMode && Boolean(session?.pausedAt);
   const songMesh = useSongMesh({
     sessionId,
     groupId: session?.groupId,
@@ -297,6 +302,7 @@ export default function GameSessionPage({ params }: PageProps) {
     songVolume,
     isSongSilenced: shouldSilenceDjForActivePlayer(currentRound, currentPlayer?.id),
     isSongPaused: isPaused,
+    isRoomMode,
     hasSessionEnded: hasEnded,
     isPlayerInSession,
     hasGroupMembership,
@@ -485,7 +491,7 @@ export default function GameSessionPage({ params }: PageProps) {
     setGuessFeedbackSequence((sequence) => sequence + 1);
     setFeedbackMessage(message);
   }, []);
-  const realtime = useGameSessionRealtime(sessionId, handleRoundEvent, handleGuessResult, handleSessionEnded, sessionGroupId, handleActionError, handleSessionResync);
+  const realtime = useGameSessionRealtime(isAuthReady ? sessionId : 0, handleRoundEvent, handleGuessResult, handleSessionEnded, sessionGroupId, handleActionError, handleSessionResync);
   const { placeBet, previewPlacement, connectionState } = realtime;
 
   useEffect(() => {
@@ -692,7 +698,7 @@ export default function GameSessionPage({ params }: PageProps) {
   }, [sessionId]);
 
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
-  if (sessionQuery.isLoading || (!session && sessionQuery.isError && activeMembershipQuery.isLoading)) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
+  if (guestRestore.isRestoring || sessionQuery.isLoading || (!session && sessionQuery.isError && activeMembershipQuery.isLoading)) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
   if ((hasEnded && sessionGroupId !== undefined && !hasLeftGame) || (hasLeftGame && (isSessionGone || isSessionForbidden || !session))) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
   if (isSessionGone) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
     <p className="text-sm text-muted-foreground">This game has ended.</p>
@@ -940,13 +946,15 @@ export default function GameSessionPage({ params }: PageProps) {
     tagBorderClassName = "border-border";
     statusLabel = <>
       <span>Next</span><TaggedName name={nextTurn.nextActive?.displayName} colorIndex={colorIndexOf(nextTurn.nextActive)} />
-      {nextTurn.nextDj ? <><span aria-hidden="true" className="h-6 w-px bg-border" /><span>DJ</span><TaggedName name={nextTurn.nextDj.displayName} colorIndex={colorIndexOf(nextTurn.nextDj)} /></> : null}
+      {!isRoomMode && nextTurn.nextDj ? <><span aria-hidden="true" className="h-6 w-px bg-border" /><span>DJ</span><TaggedName name={nextTurn.nextDj.displayName} colorIndex={colorIndexOf(nextTurn.nextDj)} /></> : null}
     </>;
   }
 
   let aboveTimeline: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
     aboveTimeline = <ActivePlacementHand idleCardReference={idleCardReference} levelsSource={audioLevelsSource} onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} />;
+  } else if (isAwaitingPlacement && isDj && isRoomMode) {
+    // The room DJ stage is handled as a full stage below, not in the aboveTimeline slot.
   } else if (isAwaitingPlacement && isDj) {
     aboveTimeline = <DjPlayInstructions cardSizePixels={djCardSizePixels} linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)} isCapturing={songMesh.isCapturing} userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent} />;
   } else if ((roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
@@ -964,6 +972,17 @@ export default function GameSessionPage({ params }: PageProps) {
       />
     </div>;
   }
+
+  const showDjRoomStage = isAwaitingPlacement && isDj && isRoomMode;
+  const djRoomTurnSecondsLeft = currentRound?.placementEndsAt ? secondsUntil(currentRound.placementEndsAt, now) : undefined;
+  const djRoomStage = showDjRoomStage ? <DjRoomStage
+    linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)}
+    userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent}
+    activePlayerName={activePlayer?.displayName}
+    activePlayerColorIndex={colorIndexOf(activePlayer)}
+    timeLeft={djRoomTurnSecondsLeft !== undefined ? formatClock(djRoomTurnSecondsLeft) : undefined}
+    levelsSource={audioLevelsSource}
+  /> : null;
 
   const isArtistGuessClosed = Boolean(guessState?.artistGuessingClosed);
   const isTitleGuessClosed = Boolean(guessState?.titleGuessed);
@@ -1016,17 +1035,17 @@ export default function GameSessionPage({ params }: PageProps) {
 
   return <main style={{ [CARD_SIZE_VARIABLE]: `${cardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${hiddenCardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:780px)]:gap-2 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:780px)]:pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] [@media(max-height:780px)]:pt-[max(0.75rem,env(safe-area-inset-top))]">
     <div className="contents" inert={isPaused}>
-      {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, colorIndex: colorIndexOf(djPlayer) }} activePlayer={{ name: activePlayer?.displayName, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
+      {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, colorIndex: colorIndexOf(djPlayer) }} showDj={!isRoomMode} activePlayer={{ name: activePlayer?.displayName, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
       <header className="absolute inset-x-4 top-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
         <div className="relative z-10 ml-[60px] min-w-0 xl:ml-0">
           <h1 className="font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] [@media(max-height:480px)]:text-xl">Round {roundNumber}</h1>
           {realtime.connectionState !== "connected" ? <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground" role="img" aria-label={`Session connection ${realtime.connectionState}`}><span className="size-2 rounded-full bg-muted-foreground" />Reconnecting</div> : null}
-          {currentPlayer ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
+          {currentPlayer && !isRoomMode ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
         </div>
-        <div className={`pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 ${isLocked ? "max-lg:translate-y-[60px]" : ""}`}>
-          <div data-turn-tag="" className={`pointer-events-auto inline-flex h-12 items-center gap-3 whitespace-nowrap rounded-full border-2 bg-card px-6 font-display text-[17px] ${tagBorderClassName} ${statusClassName}`}>
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 max-md:translate-y-[60px]">
+          <div data-turn-tag="" className={`pointer-events-auto inline-flex h-12 max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap rounded-full border-2 bg-card px-6 font-display text-[17px] ${tagBorderClassName} ${statusClassName}`}>
             <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
-            <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(300px,34vw)] truncate"}`}>{statusLabel}</span>
+            <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"}`}>{statusLabel}</span>
             {turnSecondsLeft !== undefined && !isPaused ? <b className="font-sans text-xl font-bold tabular-nums text-foreground">{formatClock(turnSecondsLeft)}</b> : null}
           </div>
         </div>
@@ -1073,7 +1092,9 @@ export default function GameSessionPage({ params }: PageProps) {
       </div> : null}
       {songMesh.isPlaybackBlocked ? <button type="button" onClick={songMesh.resumePlayback} className="absolute left-4 top-[84px] z-30 inline-flex items-center gap-2 rounded-full border-2 border-primary bg-card px-4 py-2 text-xs font-semibold text-primary shadow-[3px_3px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5 xl:left-6"><Volume2 className="size-3.5" aria-hidden="true" />Click to enable sound</button> : null}
 
-      <section className="absolute inset-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] overflow-hidden px-1" aria-label="Game stage">
+      {djRoomStage ? <section className="absolute inset-x-0 bottom-0 top-[88px] flex items-center justify-center overflow-y-auto px-4 pb-4" aria-label="Game stage">
+        {djRoomStage}
+      </section> : <section className="absolute inset-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] overflow-hidden px-1" aria-label="Game stage">
         <div className="pointer-events-none relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1 *:pointer-events-auto [@media(max-height:780px)]:gap-1.5">
           {aboveTimeline}
         </div>
@@ -1096,7 +1117,7 @@ export default function GameSessionPage({ params }: PageProps) {
           </> : null}
           {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}
         </div>
-      </section>
+      </section>}
 
       <footer className="absolute inset-x-4 bottom-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
         <div ref={playersPanelReference} className="relative flex items-center">
@@ -1118,7 +1139,7 @@ export default function GameSessionPage({ params }: PageProps) {
                 <span className="truncate">{player.displayName}</span>
                 {isGroupAdmin(player) ? <span title="Group admin" aria-label="Group admin" role="img" className="flex shrink-0 text-peach"><Crown className="size-3.5" aria-hidden="true" /></span> : null}
                 {player.id === activePlayer?.id ? <span className="shrink-0 rounded-full bg-peach px-[7px] py-px text-xs font-bold text-peach-foreground">Turn</span> : null}
-                {player.id === djPlayer?.id ? <span className={`shrink-0 rounded-full px-[7px] py-px text-xs font-bold ${avatarForegroundColorClass(colorIndexOf(player))} ${avatarColorClass(colorIndexOf(player))}`}>DJ</span> : null}
+                {!isRoomMode && player.id === djPlayer?.id ? <span className={`shrink-0 rounded-full px-[7px] py-px text-xs font-bold ${avatarForegroundColorClass(colorIndexOf(player))} ${avatarColorClass(colorIndexOf(player))}`}>DJ</span> : null}
               </span>
               <span className="font-display text-xl tabular-nums text-card-foreground">{player.timeline?.length ?? 0}</span>
               <span className="font-display text-base tabular-nums text-green">{player.totalArtistsGuessed ?? 0}</span>

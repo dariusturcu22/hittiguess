@@ -31,6 +31,20 @@ describe("buildLobbyModel", () => {
     expect(playlist.songCount).toBe(songCount);
   });
 
+  it("summarizes room mode with the stored DJ mode", () => {
+    const model = buildLobbyModel({ playMode: "ROOM", djMode: "ROTATING", members: MEMBERS }, 12);
+
+    expect(model.playModeSummary).toBe("Play mode: Room");
+    expect(model.djModeSummary).toBe("DJ: Rotating");
+  });
+
+  it("summarizes remote mode with the stored DJ mode", () => {
+    const model = buildLobbyModel({ playMode: "REMOTE", djMode: "FIXED", members: MEMBERS, fixedDjMemberId: 2 }, 12);
+
+    expect(model.playModeSummary).toBe("Play mode: Remote");
+    expect(model.djModeSummary).toBe("DJ: Fixed, Sam");
+  });
+
   it("keeps a typed win condition inside the limits", () => {
     expect(parseWinConditionDraft("", 20)).toBe(5);
     expect(parseWinConditionDraft("99", 15)).toBe(15);

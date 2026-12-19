@@ -5,6 +5,7 @@
  * OpenAPI spec version: v0
  */
 import type { GameSessionDTODifficultyTier } from './gameSessionDTODifficultyTier';
+import type { GameSessionDTOPlayMode } from './gameSessionDTOPlayMode';
 import type { GameSessionDTODjMode } from './gameSessionDTODjMode';
 import type { GameSessionDTOStatus } from './gameSessionDTOStatus';
 import type { PlayerDTO } from './playerDTO';
@@ -14,6 +15,7 @@ export interface GameSessionDTO {
   id?: number;
   groupId?: number;
   status?: GameSessionDTOStatus;
+  playMode?: GameSessionDTOPlayMode;
   djMode?: GameSessionDTODjMode;
   winConditionCardCount?: number;
   currentRoundNumber?: number;
