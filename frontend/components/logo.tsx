@@ -32,32 +32,34 @@ type LogoBarsProps = {
   barWidthPx?: number;
   colorClassName?: string;
   containerClassName?: string;
+  animated?: boolean;
 };
 
 export const LogoBars = ({
   barWidthPx = 5,
   colorClassName = "bg-[#499f36] dark:bg-[#a6e3a1]",
   containerClassName = "h-6",
+  animated = true,
 }: LogoBarsProps = {}) => {
   const [bars, setBars] = useState<WaveformBar[]>(STATIC_BARS);
 
   useEffect(() => {
     // Randomize after mount to avoid SSR hydration mismatch.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setBars(randomWaveformBars());
-  }, []);
+    if (animated) setBars(randomWaveformBars());
+  }, [animated]);
 
   return (
     <div className={`flex items-center gap-[3px] shrink-0 ${containerClassName}`}>
       {bars.map((bar, index) => (
         <span
           key={index}
-          className={`origin-center rounded-full animate-waveform-bar ${colorClassName}`}
+          className={`origin-center rounded-full ${animated ? "animate-waveform-bar" : ""} ${colorClassName}`}
           style={{
             width: `${barWidthPx}px`,
             height: `${bar.heightPercent}%`,
-            animationDuration: `${bar.durationMs}ms`,
-            animationDelay: `${bar.delayMs}ms`,
+            animationDuration: animated ? `${bar.durationMs}ms` : undefined,
+            animationDelay: animated ? `${bar.delayMs}ms` : undefined,
           }}
         />
       ))}

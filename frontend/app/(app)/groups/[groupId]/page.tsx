@@ -39,6 +39,7 @@ import { useGroupRealtime } from "@/hooks/use-group-realtime";
 import { useIsPhoneLobby, useLobbyOrbit } from "@/hooks/use-lobby-orbit";
 import { MINIMUM_PLAYERS_TO_START, buildLobbyModel, clampWinCondition } from "@/lib/lobby-model";
 import { PLAY_MODE_ROOM, isRoomPlayMode } from "@/lib/play-mode";
+import { useGuestSessionRestore } from "@/hooks/use-guest-join";
 
 const COPY_FEEDBACK_MILLISECONDS = 2_000;
 const UNREAD_BADGE_MAXIMUM = 99;
@@ -102,11 +103,17 @@ export default function GroupLobbyPage({ params }: PageProps) {
   const { groupId: groupIdParam } = use(params);
   const groupId = Number(groupIdParam);
   const hasValidGroupId = Number.isInteger(groupId) && groupId > 0;
-  const groupQuery = useLobbyGroup(groupId, hasValidGroupId);
+  const guestRestore = useGuestSessionRestore();
+  const groupQuery = useLobbyGroup(groupId, hasValidGroupId && !guestRestore.isRestoring);
   const groupStatus = groupQuery.data?.status;
   useEffect(() => {
     if (groupStatus === "OPEN") stopSongCapture();
   }, [groupStatus]);
+  if (guestRestore.isRestoring) return (
+    <main data-lobby-screen="" className="flex h-full min-h-0 flex-col overflow-hidden">
+      <LobbyLoadingState />
+    </main>
+  );
   if (groupStatus === AUDIO_CHECK_GROUP_STATUS) return <AudioCheckRoute groupId={groupId} />;
   return <GroupLobbyScreen groupId={groupId} groupQuery={groupQuery} />;
 }

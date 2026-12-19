@@ -36,6 +36,8 @@
 .hero-actions { display: flex; align-items: center; gap: 20px; margin-top: 8px; }
 .landing-page .landing-action { height: auto; padding: 16px 32px; font-size: 15px; line-height: normal; letter-spacing: normal; box-shadow: 6px 6px 0 var(--shadow-color); }
 .hero-actions > span { font-family: var(--font-bungee), sans-serif; font-size: 13px; color: var(--muted-foreground); }
+.hero-join { margin-top: 4px; font-size: 15px; }
+.hero-join a { color: var(--marketing-accent); text-decoration: underline; text-underline-offset: 3px; }
 .hero-actions a:not(.landing-action) { color: var(--marketing-accent); text-decoration: underline; text-underline-offset: 3px; }
 .hero-timeline { position: relative; z-index: 1; margin-left: auto; margin-top: -190px; display: flex; align-items: center; gap: 8px; }
 .timeline-card { width: 216px; height: 216px; flex-shrink: 0; border: 5px solid var(--border-strong); border-radius: 26px; box-shadow: 8px 8px 0 var(--shadow-color); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; text-align: center; color: var(--background); }
