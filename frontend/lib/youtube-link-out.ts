@@ -17,6 +17,20 @@ export function youtubeLinkOutHref(watchUrl: string, userAgent: string): string 
   return `intent://${intentPath}#Intent;package=${YOUTUBE_ANDROID_PACKAGE};scheme=https;S.browser_fallback_url=${fallbackUrl};end`;
 }
 
+const YOUTUBE_MUSIC_WATCH_BASE = "https://music.youtube.com/watch?v=";
+const YOUTUBE_VIDEO_ID_PARAMETER = "v";
+
+// Builds a YouTube Music watch link from a standard watch URL, so the OS can open the
+// YouTube Music app or site. Plain https only, no app scheme, so the OS decides.
+export function youtubeMusicHref(watchUrl: string): string | null {
+  try {
+    const videoId = new URL(watchUrl).searchParams.get(YOUTUBE_VIDEO_ID_PARAMETER);
+    return videoId ? `${YOUTUBE_MUSIC_WATCH_BASE}${videoId}` : null;
+  } catch {
+    return null;
+  }
+}
+
 // Chromium reports its major version in the Chrome/ token, including Edge, Opera, and Brave.
 const CHROMIUM_VERSION_PATTERN = /Chrome\/(\d+)/;
 const CHROME_OS_USER_AGENT_PATTERN = /CrOS/;

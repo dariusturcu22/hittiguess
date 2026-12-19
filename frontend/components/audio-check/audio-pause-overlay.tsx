@@ -18,7 +18,7 @@ export function stoppedSharingMessage(waitingForNames: string[]): string {
 }
 
 export function AudioPauseOverlay({ waitingForNames, isWaitingForCurrentPlayer, shareTest }: AudioPauseOverlayProps) {
-  return <div className="absolute inset-0 z-40 overflow-y-auto bg-background/90 px-4 py-8 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="audio-pause-title">
+  return <div className="absolute inset-0 z-40 overflow-y-auto bg-background px-4 py-8" role="dialog" aria-modal="true" aria-labelledby="audio-pause-title">
     <div className="mx-auto flex max-w-[680px] flex-col items-center text-center">
       <span className="flex size-12 items-center justify-center rounded-full border-[3px] border-warning bg-card"><Pause className="size-5 fill-warning text-warning" /></span>
       <h2 id="audio-pause-title" className="mt-4 font-display text-2xl text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] sm:text-[32px]">{isWaitingForCurrentPlayer ? "Share your audio again" : "Game paused"}</h2>

@@ -48,6 +48,12 @@ describe("GroupChatOverlay", () => {
     historyState.isLoading = false;
   });
 
+  it("announces new messages through a log", () => {
+    render(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={vi.fn()} sendChat={vi.fn(() => true)} />);
+
+    expect(screen.getByRole("log", { name: "Chat messages" })).toBeInTheDocument();
+  });
+
   it("does not claim the chat is empty while the history loads", () => {
     historyState.isLoading = true;
     render(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={vi.fn()} sendChat={vi.fn(() => true)} />);
@@ -296,5 +302,13 @@ describe("GroupChatOverlay", () => {
 
     expect(oldestRenderedMessage).toContain(OLDEST_MESSAGE_TEXT);
     expect(newestRenderedMessage).toContain(NEWEST_MESSAGE_TEXT);
+  });
+
+  it("opens towards the left of a button at the right edge of the screen", () => {
+    render(<GroupChatOverlay floating floatingAlign="right" groupId={GROUP_IDENTIFIER} connectionState="connected" sendChat={() => true} onClose={() => {}} />);
+
+    const panel = screen.getByRole("complementary");
+    expect(panel?.className).toContain("right-0");
+    expect(panel?.className).not.toContain("left-0");
   });
 });

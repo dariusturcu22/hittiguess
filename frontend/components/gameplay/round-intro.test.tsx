@@ -18,6 +18,55 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("RoundIntro", () => {
+  it("finishes once when the deadline passes and not before", () => {
+    const endsAt = new Date(CLIENT_NOW + INTRO_SECONDS * MILLISECONDS_PER_SECOND).toISOString();
+    const onFinished = vi.fn();
+
+    render(<RoundIntro winConditionCardCount={8} roundNumber={1} countdownSeconds={INTRO_SECONDS} endsAt={endsAt} onFinished={onFinished} />);
+
+    act(() => vi.advanceTimersByTime(INTRO_SECONDS * MILLISECONDS_PER_SECOND - 1));
+    expect(onFinished).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(onFinished).toHaveBeenCalledOnce();
+
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(onFinished).toHaveBeenCalledOnce();
+  });
+
+  it("finishes on the first render when the deadline has passed", () => {
+    const onFinished = vi.fn();
+    const endsAt = new Date(CLIENT_NOW - MILLISECONDS_PER_SECOND).toISOString();
+
+    render(<RoundIntro winConditionCardCount={8} roundNumber={1} countdownSeconds={INTRO_SECONDS} endsAt={endsAt} onFinished={onFinished} />);
+
+    expect(onFinished).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the ring and the tick outside the status region", () => {
+    recordServerTime(new Date(CLIENT_NOW + SERVER_AHEAD_MILLISECONDS).toISOString());
+    const endsAt = new Date(CLIENT_NOW + SERVER_AHEAD_MILLISECONDS + INTRO_SECONDS * MILLISECONDS_PER_SECOND).toISOString();
+
+    render(<RoundIntro winConditionCardCount={8} roundNumber={1} countdownSeconds={INTRO_SECONDS} endsAt={endsAt} onFinished={vi.fn()} />);
+
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Target: 8 cards");
+    expect(status).toHaveTextContent("Round 1");
+    const tick = screen.getByText(String(INTRO_SECONDS));
+    expect(status).not.toContainElement(tick);
+    expect(status.querySelector("svg")).toBeNull();
+  });
+
+  it("starts the ring from the elapsed time when the intro appears late", () => {
+    const endsAt = new Date(CLIENT_NOW + INTRO_SECONDS * MILLISECONDS_PER_SECOND).toISOString();
+
+    render(<RoundIntro winConditionCardCount={8} roundNumber={1} countdownSeconds={INTRO_SECONDS} endsAt={endsAt} onFinished={vi.fn()} />);
+    act(() => vi.advanceTimersByTime(MILLISECONDS_PER_SECOND));
+
+    const ring = document.querySelector('circle[class*="stroke-primary"]');
+    expect(ring?.getAttribute("style")).toContain("animation-delay: -1000ms");
+  });
+
   it("counts the intro against the server clock when the browser clock is behind", () => {
     recordServerTime(new Date(CLIENT_NOW + SERVER_AHEAD_MILLISECONDS).toISOString());
     const endsAt = new Date(CLIENT_NOW + SERVER_AHEAD_MILLISECONDS + INTRO_SECONDS * MILLISECONDS_PER_SECOND).toISOString();

@@ -38,6 +38,27 @@ interface SharedGroupConnection {
 
 const sharedConnections = new Map<number, SharedGroupConnection>();
 const connectionListeners = new Set<() => void>();
+const unreadChatCounts = new Map<number, number>();
+const openChatGroups = new Set<number>();
+const chatUnreadListeners = new Set<() => void>();
+
+function notifyChatUnreadListeners() {
+  chatUnreadListeners.forEach((listener) => listener());
+}
+
+function setUnreadChatCount(groupId: number, count: number) {
+  if ((unreadChatCounts.get(groupId) ?? 0) === count) return;
+  if (count <= 0) unreadChatCounts.delete(groupId);
+  else unreadChatCounts.set(groupId, count);
+  notifyChatUnreadListeners();
+}
+
+function subscribeToChatUnread(listener: () => void) {
+  chatUnreadListeners.add(listener);
+  return () => {
+    chatUnreadListeners.delete(listener);
+  };
+}
 
 function notifyConnectionListeners() {
   connectionListeners.forEach((listener) => listener());
@@ -77,18 +98,28 @@ function applyGroupSnapshot(queryClient: QueryClient, groupId: number, snapshot:
   writeSnapshot(queryClient, getGetActiveMembershipQueryKey(), mergedSnapshot);
 }
 
-function applyChatMessage(queryClient: QueryClient, groupId: number, message: ChatMessageDTO) {
+function applyChatMessage(queryClient: QueryClient, groupId: number, message: ChatMessageDTO): boolean {
+  let isDuplicate = false;
   // A cache that was never loaded is not created from one message, the first open loads the history.
   queryClient.setQueryData<ChatMessageDTO[]>(getGetHistoryQueryKey(groupId), (history) => {
-    if (!history || history.some((existing) => existing.id !== undefined && existing.id === message.id)) return history;
+    if (!history) return history;
+    if (history.some((existing) => existing.id !== undefined && existing.id === message.id)) {
+      isDuplicate = true;
+      return history;
+    }
     return [message, ...history].slice(0, CHAT_HISTORY_LIMIT);
   });
+  return !isDuplicate;
 }
 
 function handleTopicMessage(queryClient: QueryClient, groupId: number, topic: string, body: string) {
   try {
     if (topic === CHAT_TOPIC) {
-      applyChatMessage(queryClient, groupId, parsePayload(body, chatMessageSchema));
+      const chatMessage = parsePayload(body, chatMessageSchema);
+      const isNewMessage = applyChatMessage(queryClient, groupId, chatMessage);
+      const currentUserId = queryClient.getQueryData<UserDetailDTO>(getGetCurrentUserQueryKey())?.id;
+      const isOwnMessage = chatMessage.senderId !== undefined && chatMessage.senderId === currentUserId;
+      if (isNewMessage && !isOwnMessage && !openChatGroups.has(groupId)) setUnreadChatCount(groupId, (unreadChatCounts.get(groupId) ?? 0) + 1);
       return;
     }
     const { group } = parsePayload(body, groupSnapshotEventSchema);
@@ -117,7 +148,10 @@ function openConnection(groupId: number, queryClient: QueryClient): SharedGroupC
 
 function closeConnection(groupId: number, connection: SharedGroupConnection) {
   clearTimeout(connection.releaseTimer);
-  if (sharedConnections.get(groupId) === connection) sharedConnections.delete(groupId);
+  if (sharedConnections.get(groupId) === connection) {
+    sharedConnections.delete(groupId);
+    setUnreadChatCount(groupId, 0);
+  }
   void connection.transport.close();
   notifyConnectionListeners();
 }
@@ -146,7 +180,7 @@ function releaseConnection(groupId: number, connection: SharedGroupConnection) {
 }
 
 // All callers of one group share a single socket. A loading screen passes isEnabled false to stay offline.
-export function useGroupRealtime(groupId: number, isEnabled = true) {
+export function useGroupRealtime(groupId: number, isEnabled = true, isChatOpen = false) {
   const queryClient = useQueryClient();
   const hasValidGroupId = Number.isInteger(groupId) && groupId > 0;
   const isActive = hasValidGroupId && isEnabled;
@@ -157,11 +191,29 @@ export function useGroupRealtime(groupId: number, isEnabled = true) {
     return () => releaseConnection(groupId, connection);
   }, [groupId, isActive, queryClient]);
 
+  useEffect(() => {
+    if (!hasValidGroupId || !isChatOpen) return;
+    openChatGroups.add(groupId);
+    setUnreadChatCount(groupId, 0);
+    return () => {
+      openChatGroups.delete(groupId);
+    };
+  }, [groupId, hasValidGroupId, isChatOpen]);
+
   const connectionState = useSyncExternalStore<ConnectionState>(
     subscribeToConnections,
     () => (isActive ? sharedConnections.get(groupId)?.transport.getConnectionState() ?? "connecting" : "disconnected"),
     () => "disconnected",
   );
+  const unreadChatCount = useSyncExternalStore<number>(
+    subscribeToChatUnread,
+    () => unreadChatCounts.get(groupId) ?? 0,
+    () => 0,
+  );
+
+  const markChatRead = useCallback(() => {
+    if (hasValidGroupId) setUnreadChatCount(groupId, 0);
+  }, [groupId, hasValidGroupId]);
 
   const sendChat = useCallback((content: string) => {
     const transport = sharedConnections.get(groupId)?.transport;
@@ -169,5 +221,5 @@ export function useGroupRealtime(groupId: number, isEnabled = true) {
     return transport.publish(`${GROUP_APP_PREFIX}/${groupId}/chat`, JSON.stringify({ content: content.trim() }));
   }, [groupId]);
 
-  return { connectionState, sendChat };
+  return { connectionState, sendChat, unreadChatCount, markChatRead };
 }

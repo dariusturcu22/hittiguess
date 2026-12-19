@@ -46,7 +46,7 @@ vi.mock("@/hooks/use-group-invite-preview", () => ({
   useGroupInvitePreview: () => groupPreviewState,
 }));
 
-let groupPreviewState: { data?: { memberCount: number; members: never[] }; isError: boolean } = {
+let groupPreviewState: { data?: { memberCount: number; members: never[]; playMode?: string }; isError: boolean } = {
   data: { memberCount: 3, members: [] },
   isError: false,
 };
@@ -191,5 +191,19 @@ describe("JoinGroupPage", () => {
     await renderPage();
 
     expect(screen.getByText("1 member · Join this group to play together")).toBeVisible();
+  });
+
+  it("hides the desktop-only notice for a room invite", async () => {
+    groupPreviewState = { data: { memberCount: 3, members: [], playMode: "ROOM" }, isError: false };
+    await renderPage();
+
+    expect(screen.queryByTestId("phone-remote-notice")).toBeNull();
+  });
+
+  it("shows the desktop-only notice for a remote invite", async () => {
+    groupPreviewState = { data: { memberCount: 3, members: [], playMode: "REMOTE" }, isError: false };
+    await renderPage();
+
+    expect(screen.getByTestId("phone-remote-notice")).toBeVisible();
   });
 });

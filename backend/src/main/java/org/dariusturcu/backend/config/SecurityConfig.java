@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -62,12 +63,34 @@ public class SecurityConfig {
             "/api/enums/**",
             "/api/playlists/invites/*/preview",
             "/api/groups/invites/*/preview",
+            "/api/guest/join",
+            "/api/guest/restore",
             "/api/users/*/avatar",
             "/api/ground-truth/**",
             "/actuator/health/**",
             "/health",
             "/error"
     );
+
+    // A guest plays one in-room game and nothing else. These routes stay closed to a guest:
+    // playlists and saved playlists, song uploads and imports, the avatar upload, metadata
+    // lookups, and the account's playlists, saved playlists, history, statistics, and export.
+    // A guest still reads its own identity through GET /api/users/me so the game can show the player.
+    public static final List<String> GUEST_DENIED_ENDPOINTS = List.of(
+            "/api/users/me/playlists/**",
+            "/api/users/me/saved-playlists/**",
+            "/api/users/me/avatar",
+            "/api/users/me/export",
+            "/api/users/me/history/**",
+            "/api/users/me/statistics",
+            "/api/metadata/**",
+            "/api/playlists/**",
+            "/api/bulk-import/**",
+            "/api/songs/**"
+    );
+
+    private static final String NON_GUEST_AUTHENTICATED_EXPRESSION =
+            "isAuthenticated() and !hasRole('GUEST')";
 
     public static final List<String> CSRF_EXEMPT_ENDPOINTS = List.of(
             "/auth/register",
@@ -77,6 +100,8 @@ public class SecurityConfig {
             "/auth/resend-verification",
             "/auth/password-reset/**",
             "/auth/refresh",
+            "/api/guest/join",
+            "/api/guest/restore",
             "/error",
             "/oauth2/**",
             "/login/oauth2/**"
@@ -184,13 +209,25 @@ public class SecurityConfig {
                         .ignoringRequestMatchers(CSRF_EXEMPT_ENDPOINTS.toArray(String[]::new))
                 )
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(AUTHENTICATED_AUTH_ENDPOINTS.toArray(String[]::new)).authenticated()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers(request -> managementServerPort > 0 && request.getLocalPort() == managementServerPort).permitAll()
-                        .requestMatchers(PUBLIC_ALLOW_LIST.toArray(String[]::new)).permitAll()
-                        .anyRequest().authenticated()
-                )
+                .authorizeHttpRequests(auth -> {
+                    var nonGuestAuthenticated =
+                            new org.springframework.security.web.access.expression.WebExpressionAuthorizationManager(
+                                    NON_GUEST_AUTHENTICATED_EXPRESSION);
+                    auth
+                            .requestMatchers(AUTHENTICATED_AUTH_ENDPOINTS.toArray(String[]::new))
+                                .access(nonGuestAuthenticated)
+                            .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                            .requestMatchers(request -> managementServerPort > 0 && request.getLocalPort() == managementServerPort).permitAll()
+                            .requestMatchers(PUBLIC_ALLOW_LIST.toArray(String[]::new)).permitAll()
+                            .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
+                            .requestMatchers(HttpMethod.PATCH, "/api/users/me").access(nonGuestAuthenticated)
+                            .requestMatchers(HttpMethod.DELETE, "/api/users/me").access(nonGuestAuthenticated)
+                            .requestMatchers(HttpMethod.GET, "/api/users/*").access(nonGuestAuthenticated)
+                            .requestMatchers(HttpMethod.POST, "/api/groups", "/api/groups/join").access(nonGuestAuthenticated)
+                            .requestMatchers(GUEST_DENIED_ENDPOINTS.toArray(String[]::new))
+                                .access(nonGuestAuthenticated)
+                            .anyRequest().authenticated();
+                })
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )

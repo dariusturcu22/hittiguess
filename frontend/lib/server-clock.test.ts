@@ -1,6 +1,7 @@
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { recordServerTime, resetServerClock, serverNow } from "./server-clock";
+import { recordServerTime, resetServerClock, serverNow, useServerNow } from "./server-clock";
 
 const CLIENT_NOW = Date.parse("2026-10-09T12:00:00Z");
 const MILLISECONDS_PER_SECOND = 1_000;
@@ -49,5 +50,25 @@ describe("serverNow", () => {
     recordServerTime("not a time");
 
     expect(serverNow()).toBe(CLIENT_NOW + MILLISECONDS_PER_SECOND + 15 * MILLISECONDS_PER_SECOND);
+  });
+});
+
+describe("useServerNow", () => {
+  const TICK_MILLISECONDS = 250;
+
+  it("updates while running and stops ticking while paused", () => {
+    const { result, rerender } = renderHook(
+      ({ isPaused }) => useServerNow(TICK_MILLISECONDS, isPaused),
+      { initialProps: { isPaused: false } },
+    );
+    expect(result.current).toBe(CLIENT_NOW);
+
+    act(() => vi.advanceTimersByTime(MILLISECONDS_PER_SECOND));
+    expect(result.current).toBe(CLIENT_NOW + MILLISECONDS_PER_SECOND);
+
+    rerender({ isPaused: true });
+    const pausedTime = result.current;
+    act(() => vi.advanceTimersByTime(MILLISECONDS_PER_SECOND * 5));
+    expect(result.current).toBe(pausedTime);
   });
 });

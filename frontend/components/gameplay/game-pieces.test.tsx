@@ -1,7 +1,7 @@
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { drawSoundBars, SoundBars } from "./game-pieces";
+import { drawSoundBars, SoundBars, TokenPile } from "./game-pieces";
 
 const CANVAS_WIDTH_PIXELS = 64;
 const CANVAS_HEIGHT_PIXELS = 60;
@@ -190,5 +190,16 @@ describe("SoundBars and drawSoundBars", () => {
     });
 
     expect(drawnBars.length).toBeGreaterThan(barCountBeforeChange);
+  });
+});
+
+const MAXIMUM_VISIBLE_COINS = 4;
+const TOKEN_COUNTS_WITH_VISIBLE_COINS = [[1, 1], [3, 3], [6, MAXIMUM_VISIBLE_COINS]];
+
+describe("TokenPile", () => {
+  it.each(TOKEN_COUNTS_WITH_VISIBLE_COINS)("draws %i tokens as %i coins", (tokenCount, coinCount) => {
+    render(<TokenPile tokenCount={tokenCount} label="Your tokens" />);
+
+    expect(screen.getByLabelText(`Your tokens: ${tokenCount}`).textContent?.match(/\$/g)).toHaveLength(coinCount);
   });
 });

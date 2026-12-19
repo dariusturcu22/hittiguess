@@ -46,6 +46,6 @@ export function SongCard({ artist, title, year, color, className = "", style }: 
   </article>;
 }
 
-export function QuestionCard({ className = "" }: { className?: string }) {
-  return <div className={`flex items-center justify-center border-border bg-card font-display leading-none text-primary ${CARD_FRAME_CLASSES} ${className}`} style={{ fontSize: fontSizeFor(LOCKED_MARK_FONT_SIZE_RATIO) }} role="img" aria-label="Locked card">?</div>;
+export function QuestionCard({ className = "", label = "Locked card" }: { className?: string; label?: string }) {
+  return <div className={`flex items-center justify-center border-border bg-card font-display leading-none text-primary ${CARD_FRAME_CLASSES} ${className}`} style={{ fontSize: fontSizeFor(LOCKED_MARK_FONT_SIZE_RATIO) }} role="img" aria-label={label}>?</div>;
 }

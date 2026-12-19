@@ -4193,6 +4193,14 @@ Why: shrinking each element on its own schedule made some text and cards smaller
 
 ---
 
+## 2026-10-28 | Game screens keep their design size and scale to the window
+
+Decision: the group lobby, round intro, and all game phases render inside a fixed 1288x900 stage (artboard minus two 76px rails). The stage centers, scales uniformly up to 1.25x, never scrolls, and rounds scale down to 6 decimal places to prevent subpixel overflow. `short:` and `very-short:` height variants are removed. A stage context converts pointer coordinates to stage units for drag-and-drop; portaled dialogs stay outside and unscaled.
+
+Why: element-by-element shrinking broke visual proportions at laptop heights, and scaling pointer math keeps dragged cards under the cursor.
+
+---
+
 ## 2026-10-28 | Duration refresh treats a missing lookup time as due
 
 Decision: the six-hour duration refresh selects every song with a YouTube id whose duration was never fetched or whose fetch time is older than the 29-day retention, and returns never-fetched songs first. A song whose video no longer exists records the check time with a null duration, so the next check waits for the retention window instead of running every six hours. A batch that updates no rows stops the sweep and logs a warning. A song imported without a duration keeps an empty fetch time and is due on the next sweep, and changing a song's video clears both its duration and its fetch time.
@@ -4634,3 +4642,14 @@ Story 58 covers the game screens only. These tasks were planned for the full UI 
   - Where: `frontend/app/(app)/admin`.
   - Depends on: the shared components and app shell tasks.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+
+## 2026-12-16 | Semi-remote mode rules (superseded 2026-12-18)
+
+Moved from DECISIONS.md unchanged. Superseded by the host-as-TV model: no separate TV or DJ device and no pairing; the host device is a display only and joins to play from its own phone; the DJ is a rotating or fixed player.
+
+## 2026-12-16 | Semi-remote mode rules
+
+Decision: room mode is a per-group play mode in the lobby. It has no audio check, audio pause, or screen sharing. The active player moves the card with arrow buttons on their own phone and taps Lock in; the presenter device never moves cards. The presenter on the TV shows timelines, the active player, the timer, and the reveal, and never hidden title, artist, year, or placement result before reveal. The DJ device is a separate paired screen, not a member; room mode has no DJ player role, so every member takes turns, guesses, and bets. The active player types the title and artist guesses on their phone. Other players bet from their phones during the 15-second window. Tokens, scoring, and win condition stay the same. The host screen shows a short pairing code; presenter and DJ devices enter it and receive a session-scoped token without an account. Room mode supports 2 to 8 players. The unused game start and presence routes (`session/generate`, `session/start-with-songs`, `session/start-custom`, `disconnect`, `reconnect`) are removed. Disconnects follow the A-M5 rule; if the DJ device is offline, the active player's phone also shows the YouTube link. Story 59 is Ready.
+
+Why: one shared screen shows the timeline while phones act as private controllers and the music plays from a separate paired device. Arrow buttons avoid the phone back gesture.

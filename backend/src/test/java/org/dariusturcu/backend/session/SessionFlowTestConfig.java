@@ -25,7 +25,6 @@ import org.dariusturcu.backend.service.PlacementPreviewGate;
 import org.dariusturcu.backend.service.PlacementPreviewService;
 import org.dariusturcu.backend.service.PlayModePolicy;
 import org.dariusturcu.backend.service.PlaylistAccessService;
-import org.dariusturcu.backend.service.PlaylistExpansionService;
 import org.dariusturcu.backend.service.RemotePlayModePolicy;
 import org.dariusturcu.backend.service.SessionAudioPauseService;
 import org.dariusturcu.backend.service.SessionGuessService;
@@ -62,7 +61,8 @@ public class SessionFlowTestConfig {
             ApplicationEventPublisher eventPublisher,
             GameSessionRepository gameSessionRepository) {
         return new GroupSessionStateService(groupRepository, groupMapper, eventPublisher,
-                AdmissionGuards.unlimited(gameSessionRepository));
+                AdmissionGuards.unlimited(gameSessionRepository),
+                org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class));
     }
 
     @Bean
@@ -160,18 +160,12 @@ public class SessionFlowTestConfig {
     @Bean
     public SessionStartService sessionStartService(
             GameSessionRepository gameSessionRepository,
-            PlayerRepository playerRepository,
             GroupRepository groupRepository,
-            SongRepository songRepository,
-            PlaylistRepository playlistRepository,
-            PlaylistAccessService playlistAccessService,
-            PlaylistExpansionService playlistExpansionService,
             DifficultyTunedSongSelector difficultySelector,
             GameSongList gameSongList,
             GameSessionRoundEngine gameSessionRoundEngine,
             GroupSessionStateService groupSessionStateService) {
-        return new SessionStartService(gameSessionRepository, groupRepository, songRepository,
-                playlistRepository, playlistAccessService, playlistExpansionService, difficultySelector,
+        return new SessionStartService(gameSessionRepository, groupRepository, difficultySelector,
                 gameSongList, gameSessionRoundEngine, groupSessionStateService,
                 AdmissionGuards.unlimited(gameSessionRepository));
     }

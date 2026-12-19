@@ -42,6 +42,7 @@ public class GroupMapper {
     public GroupInvitePreviewDTO toInvitePreviewDTO(Group group) {
         return new GroupInvitePreviewDTO(
                 group.getMembers().size(),
+                group.getPlayMode(),
                 group.getMembers().stream()
                         .map(this::toInvitePreviewMemberDTO)
                         .toList());
@@ -67,6 +68,7 @@ public class GroupMapper {
                 group.getInviteCode(),
                 group.getJoinCode(),
                 group.getStatus(),
+                group.getPlayMode(),
                 group.getDjMode(),
                 group.getFixedDjMemberId(),
                 group.getWinConditionCardCount(),

@@ -1,13 +1,12 @@
 package org.dariusturcu.backend.service;
 
 import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.mapper.SessionMapper;
 import org.dariusturcu.backend.model.session.Bet;
 import org.dariusturcu.backend.model.session.GameSession;
-import org.dariusturcu.backend.model.session.GenerateDifficultySetRequest;
-import org.dariusturcu.backend.model.session.GeneratedSongPreviewDTO;
 import org.dariusturcu.backend.model.session.PlaceCardRequest;
 import org.dariusturcu.backend.model.session.PlacementPreviewDTO;
 import org.dariusturcu.backend.model.session.PlacementPreviewPhase;
@@ -27,8 +26,6 @@ import org.dariusturcu.backend.model.session.SessionResultsDTO;
 import org.dariusturcu.backend.model.session.RoundStatus;
 import org.dariusturcu.backend.model.session.RoundTiming;
 import org.dariusturcu.backend.model.session.SessionStatus;
-import org.dariusturcu.backend.model.session.StartCustomSessionRequest;
-import org.dariusturcu.backend.model.session.StartSessionWithSongsRequest;
 import org.dariusturcu.backend.model.session.TitleArtistGuessRequest;
 import org.dariusturcu.backend.model.song.ArtistRole;
 import org.dariusturcu.backend.model.song.Song;
@@ -38,7 +35,6 @@ import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.difficulty.DifficultyTier;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
-import org.dariusturcu.backend.difficulty.ScoredSong;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.repository.BetRepository;
@@ -85,6 +81,7 @@ import java.util.Random;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -182,8 +179,7 @@ class GameSessionServiceTest {
                 gameSessionStore, gameSessionRepository, playerRepository, roundRepository,
                 gameSessionRoundEngine, sessionLifecycleService, sessionAudioPauseService, groupService);
         SessionStartService sessionStartService = new SessionStartService(
-                gameSessionRepository, groupRepository, songRepository, playlistRepository,
-                playlistAccessService, playlistExpansionService, difficultySelector,
+                gameSessionRepository, groupRepository, difficultySelector,
                 new GameSongList(new Random(SHUFFLE_SEED)), gameSessionRoundEngine, groupSessionStateService,
                 AdmissionGuards.unlimited(gameSessionRepository));
         gameSessionService = new GameSessionService(
@@ -1218,7 +1214,7 @@ class GameSessionServiceTest {
     void aRoundStartPopulatesThePreviewGateSoABurstOfFramesNeverQueriesTheDatabase() {
         Group group = groupWithTwoConnectedMembers();
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        group.getStagedSongIds().addAll(catalogPool(STARTABLE_POOL_SIZE));
+        usePlaylistPool(group, catalogPool(STARTABLE_POOL_SIZE));
         lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
             GameSession saved = invocation.getArgument(0);
             if (saved.getId() == null) {
@@ -1553,6 +1549,29 @@ class GameSessionServiceTest {
         assertThat(session.getStatus()).isEqualTo(SessionStatus.IN_PROGRESS);
         assertThat(savedRounds().getLast().getActivePlayer()).isEqualTo(playerB);
         verify(groupSessionStateService, never()).recordGameSessionEnded(anyLong());
+    }
+
+    @Test
+    void resultRowsCarryEachPlayersAvatarAndTurnOrder() {
+        String avatarUrl = "https://example.com/avatar.png";
+        GameSession session = session(DjMode.ROTATING, 2);
+        Player playerA = player(session, 1L, 0, PlayerStatus.ACTIVE);
+        Player playerB = player(session, 2L, 1, PlayerStatus.ACTIVE);
+        playerB.setAvatarUrl(avatarUrl);
+        anchorCard(playerA, song(100, "Anchor A", 1990));
+        anchorCard(playerB, song(101, "Anchor B", 1990));
+        anchorCard(playerB, song(102, "Anchor B Two", 1995));
+        Round finishedTurn = scoredTurnAfter(session, List.of(playerA, playerB), playerA);
+
+        gameSessionService.advanceRoundEffect(finishedTurn.getId());
+
+        SessionResultsDTO results = resultsStore.get(session.getGroupId()).orElseThrow().results();
+        assertThat(results.cardCountRanking())
+                .extracting(PlayerResultDTO::playerId, PlayerResultDTO::turnOrder, PlayerResultDTO::avatarUrl)
+                .containsExactly(tuple(2L, 1, avatarUrl), tuple(1L, 0, null));
+        assertThat(results.mostArtistsGuessed())
+                .extracting(LeaderboardEntryDTO::playerId, LeaderboardEntryDTO::turnOrder, LeaderboardEntryDTO::avatarUrl)
+                .containsExactlyInAnyOrder(tuple(1L, 0, null), tuple(2L, 1, avatarUrl));
     }
 
     @Test
@@ -1960,7 +1979,7 @@ class GameSessionServiceTest {
                 new TitleArtistGuessRequest("Queen", ""));
 
         verify(eventPublisher).publishEvent(new SessionBroadcastEvent(SessionEventType.GUESS_CORRECT, session.getId(),
-                new CorrectGuessDTO(round.getId(), bystander.getId(), bystander.getDisplayName(), true, false)));
+                new CorrectGuessDTO(round.getId(), bystander.getId(), bystander.getDisplayName(), true, false, 1, 0, bystander.getTokenCount())));
     }
 
     @Test
@@ -2050,7 +2069,7 @@ class GameSessionServiceTest {
     }
 
     @AfterEach
-    void clearAuthenticationAndStagedPools() {
+    void clearAuthentication() {
         SecurityContextHolder.clearContext();
     }
 
@@ -2084,6 +2103,7 @@ class GameSessionServiceTest {
         Group group = new Group();
         group.setId(GROUP_ID);
         group.setDjMode(DjMode.ROTATING);
+        group.setPlayMode(PlayMode.REMOTE);
         group.setWinConditionCardCount(5);
         Instant joinedAt = Instant.now();
         memberOf(group, user(ADMIN_ID, "admin-user"), true, joinedAt);
@@ -2099,6 +2119,12 @@ class GameSessionServiceTest {
             songIds.add(songId);
         }
         return songIds;
+    }
+
+    private void usePlaylistPool(Group group, List<Long> songIds) {
+        Playlist playlist = new Playlist();
+        songIds.forEach(songId -> playlist.getSongs().add(songsById.get(songId)));
+        group.getPlaylists().add(playlist);
     }
 
     private Song catalogSong(long id, String youtubeId) {
@@ -2137,105 +2163,6 @@ class GameSessionServiceTest {
     }
 
     @Test
-    void generateDifficultySetMapsScoredSongsToPreviews() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        Song song = song(11L, "Song 11", 1999, artist("Artist 11", ArtistRole.MAIN, 0));
-        ScoredSong scored = new ScoredSong(song, 0.2, DifficultyTier.EASY);
-        when(difficultySelector.selectInternationalForGroup(List.of(ADMIN_ID, OTHER_ID), DifficultyTier.EASY, 1))
-                .thenReturn(List.of(scored));
-
-        List<GeneratedSongPreviewDTO> previews =
-                gameSessionService.generateDifficultySet(GROUP_ID, new GenerateDifficultySetRequest(DifficultyTier.EASY, 1));
-
-        assertThat(previews)
-                .containsExactly(new GeneratedSongPreviewDTO(11L, "Song 11", List.of("Artist 11"), 1999));
-    }
-
-    @Test
-    void generateDifficultySetRejectsNonAdmin() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        authenticateAs(user(OTHER_ID, "other-user"));
-
-        assertThatThrownBy(() -> gameSessionService.generateDifficultySet(
-                        GROUP_ID, new GenerateDifficultySetRequest(DifficultyTier.EASY, 3)))
-                .isInstanceOf(AccessDeniedException.class);
-    }
-
-    @Test
-    void generateDifficultySetConflictsWhenTheCatalogFallsShort() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        Song song = song(11L, "Song 11", 1999, artist("Artist 11", ArtistRole.MAIN, 0));
-        when(difficultySelector.selectInternationalForGroup(List.of(ADMIN_ID, OTHER_ID), DifficultyTier.EASY, 3))
-                .thenReturn(List.of(new ScoredSong(song, 0.2, DifficultyTier.EASY)));
-
-        assertThatThrownBy(() -> gameSessionService.generateDifficultySet(
-                        GROUP_ID, new GenerateDifficultySetRequest(DifficultyTier.EASY, 3)))
-                .isInstanceOf(ConflictException.class);
-    }
-
-    @Test
-    void startSessionWithSongsStagesThePoolAndDelegatesLocking() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-        List<Long> songIds = catalogPool(STARTABLE_POOL_SIZE);
-
-        gameSessionService.startSessionWithSongs(GROUP_ID, new StartSessionWithSongsRequest(songIds));
-
-        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
-        assertThat(group.getStagedSongIds()).containsExactlyElementsOf(songIds);
-    }
-
-    @Test
-    void startSessionWithSongsRejectsUnknownSongIds() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-
-        assertThatThrownBy(() -> gameSessionService.startSessionWithSongs(
-                        GROUP_ID, new StartSessionWithSongsRequest(List.of(99L))))
-                .isInstanceOf(ResourceNotFoundException.class);
-        assertThat(group.getStagedSongIds()).isEmpty();
-    }
-
-    @Test
-    void startSessionWithSongsRejectsAShortPool() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-        List<Long> oneSongShort = catalogPool(STARTABLE_POOL_SIZE - 1);
-
-        assertThatThrownBy(() -> gameSessionService.startSessionWithSongs(
-                        GROUP_ID, new StartSessionWithSongsRequest(oneSongShort)))
-                .isInstanceOf(ConflictException.class);
-        assertThat(group.getStagedSongIds()).isEmpty();
-    }
-
-    @Test
-    void startSessionWithSongsRejectsNonAdmin() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-        authenticateAs(user(OTHER_ID, "other-user"));
-
-        assertThatThrownBy(() -> gameSessionService.startSessionWithSongs(
-                        GROUP_ID, new StartSessionWithSongsRequest(List.of(11L, 12L, 13L))))
-                .isInstanceOf(AccessDeniedException.class);
-    }
-
-    @Test
-    void startSessionWithSongsDiscardsThePoolWhenLockingFails() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-        List<Long> songIds = catalogPool(STARTABLE_POOL_SIZE);
-        doThrow(new ConflictException("Group already locked")).when(groupSessionStateService).beginAudioCheck(GROUP_ID);
-
-        assertThatThrownBy(() -> gameSessionService.startSessionWithSongs(
-                        GROUP_ID, new StartSessionWithSongsRequest(songIds)))
-                .isInstanceOf(ConflictException.class);
-        assertThat(group.getStagedSongIds()).isEmpty();
-    }
-
-    @Test
     void fixedModeStartsWithTheChosenDjAndTheNextPlayerActive() {
         Group group = groupWithTwoConnectedMembers();
         group.setDjMode(DjMode.FIXED);
@@ -2246,7 +2173,7 @@ class GameSessionServiceTest {
                 .orElseThrow();
         group.setFixedDjMemberId(otherMemberId);
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        group.getStagedSongIds().addAll(catalogPool(STARTABLE_POOL_SIZE));
+        usePlaylistPool(group, catalogPool(STARTABLE_POOL_SIZE));
 
         GameSession session = gameSessionService.startSession(GROUP_ID);
 
@@ -2263,7 +2190,7 @@ class GameSessionServiceTest {
         Group group = groupWithTwoConnectedMembers();
         group.setDjMode(DjMode.FIXED);
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        group.getStagedSongIds().addAll(catalogPool(STARTABLE_POOL_SIZE));
+        usePlaylistPool(group, catalogPool(STARTABLE_POOL_SIZE));
 
         GameSession session = gameSessionService.startSession(GROUP_ID);
 
@@ -2292,107 +2219,6 @@ class GameSessionServiceTest {
     }
 
     @Test
-    void startSessionUsesAStagedPoolInsteadOfGroupPlaylists() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        group.getStagedSongIds().addAll(catalogPool(STARTABLE_POOL_SIZE));
-
-        GameSession session = gameSessionService.startSession(GROUP_ID);
-
-        assertThat(session.getPlayers()).hasSize(2);
-        assertThat(session.getPlayers().get(0).getTimeline()).hasSize(1);
-        assertThat(remainingQueue(session)).hasSize(STARTABLE_POOL_SIZE - 3);
-        assertThat(session.getCurrentRoundNumber()).isEqualTo(1);
-        assertThat(session.getCurrentGameRoundNumber()).isEqualTo(1);
-        assertThat(session.getPlayers()).allSatisfy(player -> assertThat(player.getTokenCount()).isEqualTo(2));
-    }
-
-    @Test
-    void startCustomSessionFromPlaylistUsesAccessibleSongs() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-        Playlist playlist = new Playlist();
-        List<Long> songIds = catalogPool(STARTABLE_POOL_SIZE);
-        songIds.forEach(songId -> playlist.getSongs().add(songsById.get(songId)));
-        when(playlistRepository.findById(CUSTOM_PLAYLIST_ID)).thenReturn(Optional.of(playlist));
-
-        gameSessionService.startCustomSession(GROUP_ID, new StartCustomSessionRequest(CUSTOM_PLAYLIST_ID, null));
-
-        verify(playlistAccessService).requireRead(eq(playlist), any(User.class));
-        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
-        assertThat(group.getStagedSongIds()).containsExactlyElementsOf(songIds);
-    }
-
-    @Test
-    void startCustomSessionRejectsBothSourcesAtOnce() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-
-        assertThatThrownBy(() -> gameSessionService.startCustomSession(
-                        GROUP_ID, new StartCustomSessionRequest(CUSTOM_PLAYLIST_ID, PASTED_PLAYLIST_LINK)))
-                .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
-                        assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
-    }
-
-    @Test
-    void startCustomSessionRejectsMissingSources() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-
-        assertThatThrownBy(() -> gameSessionService.startCustomSession(
-                        GROUP_ID, new StartCustomSessionRequest(null, "  ")))
-                .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
-                        assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
-    }
-
-    @Test
-    void startCustomSessionFromLinkSkipsVideosWithNoCatalogSong() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-        lenient().when(songRepository.findByYoutubeId(anyString())).thenReturn(List.of());
-        List<Long> songIds = catalogPool(STARTABLE_POOL_SIZE);
-        List<String> pastedVideoIds = new ArrayList<>();
-        for (Long songId : songIds) {
-            when(songRepository.findByYoutubeId("video-" + songId)).thenReturn(List.of(songsById.get(songId)));
-            pastedVideoIds.add("video-" + songId);
-        }
-        pastedVideoIds.add("unknown-video");
-        when(playlistExpansionService.expandPlaylist(PASTED_PLAYLIST_LINK)).thenReturn(pastedVideoIds);
-
-        gameSessionService.startCustomSession(GROUP_ID, new StartCustomSessionRequest(null, PASTED_PLAYLIST_LINK));
-
-        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
-        assertThat(group.getStagedSongIds()).containsExactlyElementsOf(songIds);
-    }
-
-    @Test
-    void startCustomSessionFromLinkConflictsWhenNothingMatchesTheCatalog() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-        lenient().when(songRepository.findByYoutubeId(anyString())).thenReturn(List.of());
-        when(playlistExpansionService.expandPlaylist(PASTED_PLAYLIST_LINK)).thenReturn(List.of("unknown-video"));
-
-        assertThatThrownBy(() -> gameSessionService.startCustomSession(
-                        GROUP_ID, new StartCustomSessionRequest(null, PASTED_PLAYLIST_LINK)))
-                .isInstanceOf(ConflictException.class);
-        assertThat(group.getStagedSongIds()).isEmpty();
-    }
-
-    @Test
-    void startSessionDeduplicatesTheStagedCustomPool() {
-        Group group = groupWithTwoConnectedMembers();
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        List<Long> songIds = catalogPool(STARTABLE_POOL_SIZE);
-        songIds.add(duplicateOfFirstCatalogSong().getId());
-        group.getStagedSongIds().addAll(songIds);
-
-        GameSession session = gameSessionService.startSession(GROUP_ID);
-
-        assertThat(remainingQueue(session)).hasSize(STARTABLE_POOL_SIZE - 3);
-        assertThat(playedSongIds(session)).doesNotContain(DUPLICATE_CATALOG_SONG_ID);
-    }
-
-    @Test
     void startSessionDeduplicatesThePreparedDifficultyPool() {
         Group group = groupWithTwoConnectedMembers();
         group.setDifficultyTier(DifficultyTier.HARD);
@@ -2412,11 +2238,9 @@ class GameSessionServiceTest {
         Group group = groupWithTwoConnectedMembers();
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         List<Long> songIds = catalogPool(STARTABLE_POOL_SIZE);
-
-        group.getStagedSongIds().addAll(songIds);
+        usePlaylistPool(group, songIds);
         List<Long> firstOrder = playedOrder(gameSessionService.startSession(GROUP_ID));
 
-        group.getStagedSongIds().addAll(songIds);
         List<Long> secondOrder = playedOrder(gameSessionService.startSession(GROUP_ID));
 
         assertThat(firstOrder).isNotEqualTo(secondOrder);
@@ -2426,7 +2250,7 @@ class GameSessionServiceTest {
     void startingASessionWritesNoPlaylist() {
         Group group = groupWithTwoConnectedMembers();
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        group.getStagedSongIds().addAll(catalogPool(STARTABLE_POOL_SIZE));
+        usePlaylistPool(group, catalogPool(STARTABLE_POOL_SIZE));
 
         gameSessionService.startSession(GROUP_ID);
 

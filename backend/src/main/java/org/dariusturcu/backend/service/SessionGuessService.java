@@ -116,7 +116,8 @@ public class SessionGuessService {
         if (isArtistCorrect || isTitleCorrect) {
             eventPublisher.publishEvent(new SessionBroadcastEvent(SessionEventType.GUESS_CORRECT, sessionId,
                     new CorrectGuessDTO(round.getId(), player.getId(), player.getDisplayName(),
-                            isArtistCorrect, isTitleCorrect)));
+                            isArtistCorrect, isTitleCorrect, player.getTotalArtistsGuessed(),
+                            player.getTotalTitlesGuessed(), player.getTokenCount())));
         }
     }
 

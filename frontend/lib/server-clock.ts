@@ -31,14 +31,14 @@ export function serverNow(): number {
   return Date.now() + medianClockOffset();
 }
 
-export function useServerNow(tickMilliseconds: number): number {
+export function useServerNow(tickMilliseconds: number, isPaused = false): number {
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    if (tickMilliseconds <= HOOK_DISABLED_TICK_MILLISECONDS) return;
+    if (tickMilliseconds <= HOOK_DISABLED_TICK_MILLISECONDS || isPaused) return;
     const interval = window.setInterval(() => setTick((tick) => tick + 1), tickMilliseconds);
     return () => window.clearInterval(interval);
-  }, [tickMilliseconds]);
+  }, [isPaused, tickMilliseconds]);
 
   return serverNow();
 }

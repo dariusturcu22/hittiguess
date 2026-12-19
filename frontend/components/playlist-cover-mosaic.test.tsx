@@ -49,6 +49,15 @@ describe("PlaylistCoverMosaic", () => {
     expect(container.querySelectorAll("img")).toHaveLength(4);
   });
 
+  it("stays square in a grid and in a stretching row", () => {
+    const { container } = render(<PlaylistCoverMosaic previewYoutubeIds={["abc12345678"]} />);
+
+    const mosaic = container.firstElementChild;
+    expect(mosaic).toHaveClass("aspect-square", "h-auto", "self-start");
+    expect(mosaic).toHaveClass("grid-cols-[repeat(2,minmax(0,1fr))]", "grid-rows-[repeat(2,minmax(0,1fr))]");
+    for (const tile of mosaic?.children ?? []) expect(tile).toHaveClass("min-h-0", "min-w-0");
+  });
+
   it("falls back to the mosaic when the custom cover fails and retries a new cover URL", () => {
     const { container, rerender } = render(
       <PlaylistCoverMosaic previewYoutubeIds={[]} customCoverUrl="https://example.com/broken.png" />,

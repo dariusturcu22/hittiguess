@@ -1,0 +1,125 @@
+"use client";
+
+import { useState, type CSSProperties } from "react";
+import { Crown } from "lucide-react";
+
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/shadcn/dropdown-menu";
+import type { MemberDTO } from "@/hooks/models/memberDTO";
+import type { LobbyArrangement } from "@/hooks/use-lobby-orbit";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { MAXIMUM_GROUP_MEMBERS, memberColorClass, memberInitial, memberName, memberNumber } from "@/lib/lobby-model";
+import { COMPACT_SEAT, seatFraction } from "@/lib/lobby-orbit";
+
+const INITIAL_SIZE_SHARE_OF_AVATAR = 0.36;
+
+interface LobbyPlayersProps {
+  members: MemberDTO[];
+  currentUserId: number | undefined;
+  arrangement: LobbyArrangement;
+  /** Present only for the admin, whose avatars of other players open a menu. */
+  onRemove?: (member: MemberDTO) => void;
+  onPromote?: (member: MemberDTO) => void;
+}
+
+function Avatar({ member }: { member: MemberDTO }) {
+  const ringClass = member.isConnected
+    ? "shadow-[0_0_0_3px_var(--background),0_0_0_5px_var(--green)]"
+    : "shadow-[0_0_0_3px_var(--background),0_0_0_5px_var(--border)] opacity-45";
+  return (
+    <>
+      {member.avatarUrl ? (
+        <img src={member.avatarUrl} alt="" className={`size-full rounded-full object-cover ${ringClass}`} />
+      ) : (
+        <span aria-hidden="true" className={`avatar-initial flex size-full items-center justify-center rounded-full font-display ${memberColorClass(member)} ${ringClass}`}>
+          {memberInitial(member)}
+        </span>
+      )}
+      {member.isAdmin ? <Crown aria-hidden="true" className="absolute -right-[3px] -top-[9px] size-6 fill-warning text-warning" /> : null}
+    </>
+  );
+}
+
+function memberFacts(member: MemberDTO): string {
+  return [member.isAdmin ? "admin" : null, member.isConnected ? null : "away"].filter(Boolean).join(", ");
+}
+
+export function LobbyPlayers({ members, currentUserId, arrangement, onRemove, onPromote }: LobbyPlayersProps) {
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const [openMenuMemberNumber, setOpenMenuMemberNumber] = useState<number | null>(null);
+  const isOrbit = arrangement.kind === "orbit";
+  const avatarSize = isOrbit ? arrangement.orbit.seat.avatar : null;
+  const isCompact = avatarSize === COMPACT_SEAT.avatar;
+  const freeSeatCount = isOrbit ? 0 : Math.max(0, MAXIMUM_GROUP_MEMBERS - members.length);
+  const avatarStyle: CSSProperties | undefined = avatarSize === null
+    ? undefined
+    : { width: avatarSize, height: avatarSize, fontSize: Math.round(avatarSize * INITIAL_SIZE_SHARE_OF_AVATAR) };
+  const avatarSizeClass = isOrbit ? "" : "size-[72px] text-[26px] very-short:size-14 very-short:text-xl";
+
+  return (
+    <ul
+      aria-label={`Players, ${members.length} of ${MAXIMUM_GROUP_MEMBERS}`}
+      data-arrangement={arrangement.kind}
+      data-paused={openMenuMemberNumber !== null || undefined}
+      className={isOrbit
+        ? `pointer-events-none absolute inset-0 z-10 ${prefersReducedMotion ? "" : "lobby-orbit-turning"}`
+        : "grid w-full max-w-[420px] shrink-0 grid-cols-3 content-start gap-y-3 px-4 pt-5"}
+    >
+      {members.map((member, memberIndex) => {
+        const name = memberName(member);
+        const number = memberNumber(member);
+        const isCurrentUser = member.userId === currentUserId;
+        const facts = memberFacts(member);
+        const hasMenu = !isCurrentUser && Boolean(onRemove && onPromote);
+        const seatStyle: CSSProperties | undefined = arrangement.kind === "orbit"
+          ? {
+            width: arrangement.orbit.seat.nameWidth,
+            offsetPath: `path('${arrangement.path}')`,
+            offsetRotate: "0deg",
+            offsetAnchor: `${arrangement.orbit.seat.nameWidth / 2}px ${arrangement.orbit.seat.avatar / 2}px`,
+            ["--lobby-seat-offset" as string]: `${(seatFraction(memberIndex, members.length) * 100).toFixed(3)}%`,
+          }
+          : undefined;
+        return (
+          <li
+            key={member.id ?? number}
+            style={seatStyle}
+            className={`flex min-w-0 flex-col items-center ${isOrbit ? "lobby-seat absolute left-0 top-0" : "px-1"} ${isCompact ? "gap-2" : "gap-3 max-md:gap-2"}`}
+          >
+            {hasMenu ? (
+              <DropdownMenu open={openMenuMemberNumber === number} onOpenChange={(isOpen) => setOpenMenuMemberNumber(isOpen ? number : null)}>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={[name, facts, "options"].filter(Boolean).join(", ")}
+                    style={avatarStyle}
+                    className={`pointer-events-auto relative cursor-pointer rounded-full outline-none focus-visible:ring-4 focus-visible:ring-ring ${avatarSizeClass}`}
+                  >
+                    <Avatar member={member} />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="min-w-[190px] rounded-2xl border-2 border-border p-1.5">
+                  <DropdownMenuItem className="min-h-11 rounded-xl px-3 font-semibold" onSelect={() => onPromote?.(member)}>Make group admin</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" className="min-h-11 rounded-xl px-3 font-semibold" onSelect={() => onRemove?.(member)}>Remove</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <span style={avatarStyle} className={`pointer-events-auto relative block rounded-full ${avatarSizeClass}`}>
+                <Avatar member={member} />
+              </span>
+            )}
+            <strong title={name} className="pointer-events-auto block max-w-full truncate text-[15px] font-medium leading-[18px] text-foreground">
+              {name}
+              {isCurrentUser ? <span className={isOrbit ? "sr-only" : "text-primary"}> (you)</span> : null}
+              {facts ? <span className="sr-only">, {facts}</span> : null}
+            </strong>
+          </li>
+        );
+      })}
+      {Array.from({ length: freeSeatCount }, (_, seatIndex) => (
+        <li key={`free-${seatIndex}`} aria-hidden="true" className="flex justify-center">
+          <span className="size-[72px] rounded-full border-2 border-dashed border-border very-short:size-14" />
+        </li>
+      ))}
+    </ul>
+  );
+}
