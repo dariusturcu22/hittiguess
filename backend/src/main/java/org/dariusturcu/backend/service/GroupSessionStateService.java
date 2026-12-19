@@ -80,6 +80,10 @@ public class GroupSessionStateService {
         return result;
     }
 
+    public void removeGuestsOfGroup(Group group) {
+        guestService.removeGuestsOfGroup(group);
+    }
+
     private void resetAudioCheckStatuses(Group group) {
         group.getMembers().forEach(member -> {
             member.setAudioCheckStatus(AudioCheckStatus.NOT_SHARED);
