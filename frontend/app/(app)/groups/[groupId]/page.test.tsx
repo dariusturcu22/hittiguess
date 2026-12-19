@@ -369,7 +369,7 @@ describe("GroupLobbyPage start options", () => {
     );
   });
 
-  it("saves room play mode and hides DJ mode controls", async () => {
+  it("saves room play mode and keeps the DJ mode controls", async () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
@@ -377,7 +377,7 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.click(screen.getByRole("combobox", { name: "Play mode" }));
     fireEvent.click(screen.getByRole("option", { name: "Room" }));
 
-    expect(screen.queryByRole("combobox", { name: "DJ mode" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "DJ mode" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(updateSettingsMutate).toHaveBeenCalledWith(
@@ -389,7 +389,7 @@ describe("GroupLobbyPage start options", () => {
     );
   });
 
-  it("shows room mode to guests without a DJ mode line", async () => {
+  it("shows room mode to guests with the DJ mode line", async () => {
     lobbyState.playMode = "ROOM";
     lobbyState.djMode = "FIXED";
     lobbyMembers = lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 }));
@@ -399,7 +399,7 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const settings = screen.getByLabelText("Group settings");
     expect(within(settings).getByText("Play mode: Room")).toBeVisible();
-    expect(within(settings).queryByText(/^DJ:/)).toBeNull();
+    expect(within(settings).getByText(/^DJ:/)).toBeVisible();
   });
 
   it("hides the desktop-only notice and audio share warning in room mode", async () => {

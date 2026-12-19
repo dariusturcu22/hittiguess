@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canShareSongAudio, youtubeLinkOutHref } from "./youtube-link-out";
+import { canShareSongAudio, youtubeLinkOutHref, youtubeMusicHref } from "./youtube-link-out";
 
 const WATCH_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 const DESKTOP_USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64)";
@@ -20,6 +20,20 @@ describe("youtubeLinkOutHref", () => {
 
   it("uses the universal YouTube link on iOS so the app can claim it", () => {
     expect(youtubeLinkOutHref(WATCH_URL, IOS_USER_AGENT)).toBe(WATCH_URL);
+  });
+});
+
+describe("youtubeMusicHref", () => {
+  it("builds a plain https YouTube Music watch link from the video id", () => {
+    expect(youtubeMusicHref(WATCH_URL)).toBe("https://music.youtube.com/watch?v=dQw4w9WgXcQ");
+  });
+
+  it("reads the video id when other query parameters come first", () => {
+    expect(youtubeMusicHref("https://www.youtube.com/watch?t=30&v=abc123")).toBe("https://music.youtube.com/watch?v=abc123");
+  });
+
+  it("returns null when the url carries no video id", () => {
+    expect(youtubeMusicHref("https://www.youtube.com/")).toBeNull();
   });
 });
 

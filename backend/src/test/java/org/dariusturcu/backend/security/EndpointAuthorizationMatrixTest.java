@@ -78,6 +78,8 @@ class EndpointAuthorizationMatrixTest {
             "/api/enums/**",
             "/api/playlists/invites/*/preview",
             "/api/groups/invites/*/preview",
+            "/api/guest/join",
+            "/api/guest/restore",
             "/api/users/*/avatar",
             "/api/ground-truth/**",
             "/actuator/health/**",
