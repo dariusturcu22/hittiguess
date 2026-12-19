@@ -221,13 +221,17 @@ export function useGameSessionRealtime(
       const endedGroupId = endedPayload?.groupId ?? undefined;
       const isGuestSession = readGuestRestoreToken() !== null;
       const hasResultsSnapshot = endedGroupId !== undefined && Array.isArray(endedPayload?.cardCountRanking);
-      queryClient.removeQueries({ queryKey: sessionKey });
+      if (isGuestSession && hasResultsSnapshot && endedPayload) {
+        saveGuestSessionResults(sessionId, endedPayload);
+        clearGuestRestoreToken();
+      }
+      if (isGuestSession && hasResultsSnapshot) {
+        void queryClient.cancelQueries({ queryKey: sessionKey });
+      } else {
+        queryClient.removeQueries({ queryKey: sessionKey });
+      }
       if (hasResultsSnapshot && endedPayload) {
         queryClient.setQueryData(getGetResultsQueryKey(endedGroupId), endedPayload);
-        if (isGuestSession) {
-          saveGuestSessionResults(sessionId, endedPayload);
-          clearGuestRestoreToken();
-        }
       }
       if (endedGroupId !== undefined) {
         queryClient.removeQueries({ queryKey: getGetActiveSessionForGroupQueryKey(endedGroupId) });
