@@ -111,9 +111,9 @@ export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayer
   const watchUrl = linkOut?.watchUrl;
   const musicUrl = watchUrl ? youtubeMusicHref(watchUrl) : null;
   const placingName = activePlayerName ?? "the player";
-  return <div className="flex w-full max-w-[1040px] flex-col items-center gap-4">
-    <div className="grid w-full gap-5 sm:grid-cols-2">
-    <section className="flex flex-col items-center justify-center gap-4 rounded-[20px] border-2 border-border bg-card p-8 text-center">
+  return <div className="flex w-full max-w-[1040px] flex-col items-center gap-3 sm:gap-4">
+    <div className="grid w-full gap-3 sm:grid-cols-2 sm:gap-5">
+    <section className="flex flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-border bg-card p-5 text-center sm:gap-4 sm:p-8">
       <span className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">Song</span>
       {watchUrl
         ? <a href={youtubeLinkOutHref(watchUrl, userAgent)} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className="inline-flex items-center gap-[9px] rounded-full bg-primary p-[13px_24px] font-display text-[13px] text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5">Open on YouTube to play<ExternalLink className="size-4" /></a>
@@ -123,12 +123,12 @@ export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayer
         : null}
       <p className="text-xs text-muted-foreground">Play it out loud for the room.</p>
     </section>
-    <section className="flex flex-col items-center justify-center gap-4 rounded-[20px] border-2 border-border bg-card p-8 text-center">
+    <section className="flex flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-border bg-card p-5 text-center sm:gap-4 sm:p-8">
       <span className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">Now placing</span>
-      <PlayerAvatar name={activePlayerName} colorIndex={activePlayerColorIndex} className="size-16 text-xl" />
-      <span className="font-display text-xl text-card-foreground">{placingName}</span>
+      <PlayerAvatar name={activePlayerName} colorIndex={activePlayerColorIndex} className="size-14 text-lg sm:size-16 sm:text-xl" />
+      <span className="max-w-full truncate font-display text-xl text-card-foreground">{placingName}</span>
       {timeLeft ? <span className="inline-flex items-center gap-2 rounded-full border-2 border-peach px-4 py-1.5 font-display text-[13px] text-primary">Time left<b className="font-sans tabular-nums text-foreground">{timeLeft}</b></span> : null}
-      <SoundBars levelsSource={levelsSource} widthClassName="w-12" heightClassName="h-10" />
+      <SoundBars levelsSource={levelsSource} widthClassName="w-12" heightClassName="h-8 sm:h-10" />
       <p className="text-xs text-muted-foreground">Waiting for {placingName} to lock in</p>
     </section>
     </div>
