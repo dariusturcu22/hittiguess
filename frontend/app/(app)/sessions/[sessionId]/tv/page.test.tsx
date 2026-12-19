@@ -83,4 +83,33 @@ describe("SessionTvPage", () => {
     expect(screen.queryByRole("button", { name: /lock in/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /open on youtube/i })).toBeNull();
   });
+
+  it("shows the hidden mystery card during an unrevealed turn and hides it after reveal", async () => {
+    const { container, rerender } = await renderTv();
+
+    await screen.findByText("Darius's turn");
+    expect(container.querySelector("canvas")).not.toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+
+    mockSessionData = {
+      ...turnSession(),
+      currentRound: {
+        ...turnSession().currentRound,
+        status: "REVEALED",
+        placementCorrect: true,
+      },
+    } as GameSessionDTO;
+    await act(async () => {
+      rerender(
+        <Suspense fallback={null}>
+          <SessionTvPage params={SESSION_PARAMS} />
+        </Suspense>,
+      );
+    });
+
+    expect(container.querySelector("canvas")).toBeNull();
+    expect(screen.getByText("Correct")).toBeVisible();
+  });
 });

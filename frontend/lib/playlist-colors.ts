@@ -1,4 +1,24 @@
-export const PLAYLIST_COLOR_PRESETS = ["cba6f7", "fab387", "a6e3a1", "89b4fa", "f5c2e7", "f9e2af"] as const;
+export const PLAYLIST_COLOR_PRESETS = [
+  "cba6f7",
+  "fab387",
+  "f5c2e7",
+  "a6e3a1",
+  "89b4fa",
+  "f9e2af",
+  "94e2d5",
+  "e78284",
+] as const;
+
+export const PLAYLIST_COLOR_NAMES: Record<(typeof PLAYLIST_COLOR_PRESETS)[number], string> = {
+  cba6f7: "Mauve",
+  fab387: "Peach",
+  f5c2e7: "Pink",
+  a6e3a1: "Green",
+  "89b4fa": "Blue",
+  f9e2af: "Yellow",
+  "94e2d5": "Teal",
+  e78284: "Red",
+};
 
 export const DEFAULT_PLAYLIST_COLOR = PLAYLIST_COLOR_PRESETS[0];
 
@@ -12,6 +32,8 @@ const LIGHT_TITLE_COLORS: Record<string, string> = {
   "89b4fa": "1d4ed8",
   f5c2e7: "be185d",
   f9e2af: "854d0e",
+  "94e2d5": "0f766e",
+  e78284: "b91c1c",
 };
 
 function normalizeColor(color: string | null | undefined): string {

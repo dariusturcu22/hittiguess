@@ -77,4 +77,23 @@ describe("GameplayTimeline", () => {
 
     expect(scrollBy).toHaveBeenCalledWith({ left: TRACK_CLIENT_WIDTH_PIXELS * ARROW_STEP_VIEWPORT_RATIO, behavior: "smooth" });
   });
+
+  it("hides scroll arrows for a small overhang on a locked timeline", () => {
+    const trackReference = { current: null };
+    const { container } = render(<GameplayTimeline cards={[TORN]} slots={new Map()} trackReference={trackReference} isLockedStage />);
+    const track = container.querySelector<HTMLElement>("[data-timeline-track]");
+    if (!track) throw new Error("timeline track is missing");
+
+    Object.defineProperty(track, "clientWidth", { configurable: true, value: 390 });
+    Object.defineProperty(track, "scrollWidth", { configurable: true, value: 406 });
+    fireEvent.scroll(track);
+
+    expect(screen.queryByRole("button", { name: "View earlier timeline cards" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "View later timeline cards" })).toBeNull();
+
+    Object.defineProperty(track, "scrollWidth", { configurable: true, value: 450 });
+    fireEvent.scroll(track);
+
+    expect(screen.getByRole("button", { name: "View later timeline cards" })).toBeEnabled();
+  });
 });

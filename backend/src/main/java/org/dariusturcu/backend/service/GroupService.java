@@ -479,24 +479,39 @@ public class GroupService {
 
     private List<GroupBroadcastEvent> leaveMembership(Group group, Member member) {
         boolean wasAdmin = member.isAdmin();
+        User leavingUser = member.getUser();
+        boolean isGuest = leavingUser.getAuthProvider() == AuthProvider.GUEST;
+        boolean hasActiveSession = gameSessionRepository.findByGroupId(group.getId()).isPresent();
 
         group.removeMember(member);
 
         if (!wasAdmin) {
             Group savedGroup = groupRepository.save(group);
+            if (isGuest && !hasActiveSession) {
+                groupRepository.flush();
+                groupSessionStateService.removeGuestOfRemovedMember(group.getId(), leavingUser.getId(), false);
+            }
             return List.of(new GroupBroadcastEvent(
                     GroupEventType.MEMBER_LEFT, groupMapper.toDetailDTO(savedGroup)));
         }
 
         if (promoteEarliestMember(group).isPresent()) {
             Group savedGroup = groupRepository.save(group);
+            if (isGuest && !hasActiveSession) {
+                groupRepository.flush();
+                groupSessionStateService.removeGuestOfRemovedMember(group.getId(), leavingUser.getId(), false);
+            }
             GroupDetailDTO result = groupMapper.toDetailDTO(savedGroup);
             return List.of(
                     new GroupBroadcastEvent(GroupEventType.MEMBER_LEFT, result),
                     new GroupBroadcastEvent(GroupEventType.ADMIN_CHANGED, result));
         }
 
-        if (gameSessionRepository.findByGroupId(group.getId()).isEmpty()) {
+        if (!hasActiveSession) {
+            if (isGuest) {
+                groupRepository.flush();
+                groupSessionStateService.removeGuestOfRemovedMember(group.getId(), leavingUser.getId(), false);
+            }
             groupRepository.delete(group);
         }
         // Keep the empty group while a session exists to satisfy its foreign key;

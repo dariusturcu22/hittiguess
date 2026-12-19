@@ -153,21 +153,21 @@ test.describe("Two-factor authentication flows", () => {
 
     await page.goto("/settings");
 
-    await expect(page.getByRole("heading", { name: "Account settings" })).toBeVisible();
-    await expect(page.getByText("Disabled", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await expect(page.getByText("Off", { exact: true })).toBeVisible();
 
     // Start setup
-    await page.getByRole("button", { name: "Set up two-factor authentication" }).click();
-    await expect(page.getByRole("heading", { name: "Set up authenticator" })).toBeVisible();
+    await page.getByRole("button", { name: "Set up", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Set up two-step sign-in" })).toBeVisible();
     await expect(page.getByAltText("Two-factor authentication QR code")).toBeVisible();
-    await expect(page.getByText("JBSWY3DPEHPK3PXP")).toBeVisible();
+    await expect(page.getByText("JBSW Y3DP EHPK 3PXP")).toBeVisible();
 
     // Confirm with code
-    await page.getByLabel("Enter 6-digit verification code").fill("123456");
-    await page.getByRole("button", { name: "Confirm and enable" }).click();
+    await page.getByLabel("6-digit code").fill("123456");
+    await page.getByRole("button", { name: "Turn on" }).click();
 
     // Backup codes should appear
-    await expect(page.getByText("Two-factor authentication is now active")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Save your backup codes" })).toBeVisible();
     await expect(page.getByText("BKUP000001")).toBeVisible();
     await expect(page.getByText("BKUP000002")).toBeVisible();
     await expect(page.getByText("BKUP000003")).toBeVisible();
@@ -175,15 +175,15 @@ test.describe("Two-factor authentication flows", () => {
     // Dismiss backup codes view
     await page.getByRole("button", { name: "Done" }).click();
 
-    // Active status and disable button should now be visible
-    await expect(page.getByText("Active")).toBeVisible();
-    await page.getByRole("button", { name: "Disable two-factor authentication" }).click();
+    // Active status and turn off button should now be visible
+    await expect(page.getByText("On", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Turn off", exact: true }).click();
 
     // Disable dialog should appear
-    await expect(page.getByRole("heading", { name: "Disable two-factor authentication" })).toBeVisible();
-    await page.getByLabel("Current password (optional if code is entered)").fill("SecretPass1!");
-    await page.getByRole("button", { name: "Confirm disable" }).click();
+    await expect(page.getByRole("heading", { name: "Turn off two-step sign-in?" })).toBeVisible();
+    await page.getByLabel("Password", { exact: true }).fill("SecretPass1!");
+    await page.getByRole("dialog").getByRole("button", { name: "Turn off", exact: true }).click();
 
-    await expect(page.getByText("Disabled", { exact: true })).toBeVisible();
+    await expect(page.getByText("Off", { exact: true })).toBeVisible();
   });
 });

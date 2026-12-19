@@ -43,6 +43,7 @@ async function fixture(page: Page, theme: string) {
     else if (path.endsWith("/session/generate")) body = [{ id: 31, title: "Sample track", artists: ["Sample artist"], releaseYear: 1999 }];
     else if (path === "/api/playlists/public") body = { items: [{ ...OWNED_PLAYLIST, owner: { id: OWNER_USER_ID, username: "Alex" } }, SAVED_PLAYLIST], page: 0, size: 24, totalElements: 2, hasMore: false };
     else if (path === `/api/playlists/${PLAYLIST_ID}`) body = { ...OWNED_PLAYLIST, ownerId: OWNER_USER_ID, inviteCode: "MIDNIGHT", createdAt: "2026-10-09T10:00:00Z", members: [{ userId: OWNER_USER_ID, username: "Alex", displayName: "Alex", owner: true }, { userId: MEMBER_USER_ID, username: "Sam", displayName: "Sam", owner: false }], previewYoutubeIds: ["video-one", "video-two"], needsReviewCount: 0 };
+    else if (path === `/api/playlists/${PLAYLIST_ID}/members`) body = [{ userId: OWNER_USER_ID, username: "Alex", displayName: "Alex", owner: true }, { userId: MEMBER_USER_ID, username: "Sam", displayName: "Sam", owner: false, canRead: true, canWrite: true, canDelete: false, joinedAt: "2026-11-01T10:00:00Z" }];
     else if (path === `/api/playlists/${PLAYLIST_ID}/songs`) body = { page: 0, size: 50, totalElements: 2, hasMore: false, items: [
       { id: 31, title: "Sample track", artists: [{ name: "Sample artist", role: "MAIN" }], releaseYear: 1999, youtubeId: "video-one", verificationStatus: "VERIFIED", durationSeconds: 210 },
       { id: 32, title: "Legacy track", artists: [{ name: "Another artist", role: "MAIN" }], releaseYear: 2001, youtubeId: "video-two", verificationStatus: "UNVERIFIED" },
@@ -61,24 +62,25 @@ for (const theme of THEMES) {
       await page.goto("/playlists");
       await expect(page.getByRole("heading", { name: "Your playlists" })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath("library.png"), animations: "disabled" });
-      for (const tab of ["All", "Owned", "Joined", "Saved"]) await page.getByRole("button", { name: tab, exact: true }).click();
+      for (const tab of ["All", "Owned", "Joined", "Saved"]) await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).click();
       await expect(page.getByText("Weekend classics", { exact: true })).toBeVisible();
       await page.goto("/explore");
       await expect(page.getByText("Midnight Radio", { exact: true })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath("explore.png"), animations: "disabled" });
-      for (const tab of ["All", "Saved", "Not saved"]) await page.getByRole("button", { name: tab, exact: true }).and(page.locator(":enabled")).click();
+      for (const tab of ["All", "Saved", "Not saved"]) await page.getByRole("tab", { name: tab, exact: true }).click();
       await expect(page.getByText("Midnight Radio", { exact: true })).toBeVisible();
       await page.goto(`/playlists/${PLAYLIST_ID}`);
-      await expect(page.getByText("Created 9 Oct 2026")).toBeVisible();
+      await expect(page.getByText("9 Oct 2026")).toBeVisible();
       await expect(page.getByText("3:30", { exact: true }).filter({ visible: true })).toBeVisible();
       await page.getByRole("button", { name: "Members (2)" }).click();
       await expect(page.getByText("Sam", { exact: true })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath("playlist-members.png"), animations: "disabled" });
       await page.getByRole("button", { name: "Members (2)" }).click();
-      await page.getByRole("button", { name: "Add song", exact: true }).click();
-      await expect(page.getByRole("menuitem", { name: "Add a new song" })).toBeVisible();
-      await expect(page.getByRole("menuitem", { name: "Import playlist" })).toHaveAttribute("href", `/playlists/${PLAYLIST_ID}/import`);
-      await page.screenshot({ path: testInfo.outputPath("playlist-add-menu.png"), animations: "disabled" });
+      await expect(page.getByRole("link", { name: "Add a song", exact: true })).toHaveAttribute("href", `/playlists/${PLAYLIST_ID}/songs/add`);
+      await expect(page.getByRole("link", { name: "Import", exact: true })).toHaveAttribute("href", `/playlists/${PLAYLIST_ID}/import`);
+      await page.getByRole("link", { name: "Add a song", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Add songs" })).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath("playlist-add-page.png"), animations: "disabled" });
       await page.goto(`/groups/${GROUP_ID}`);
       await page.getByRole("button", { name: /Choose your playlist/ }).click();
       await expect(page.getByRole("button", { name: "Confirm", exact: true })).toBeVisible();

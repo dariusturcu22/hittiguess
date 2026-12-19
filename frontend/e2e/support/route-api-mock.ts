@@ -178,6 +178,7 @@ function apiResponses(sessionState: SessionState, timelineCardCount?: number): R
 
   return {
     "/api/users/me": { id: USER_ID, username: PLAYER_NAME, email: "alex@example.test", provider: "LOCAL", role: "ADMIN", twoFactorEnabled: true },
+    [`/api/users/${USER_ID}/avatar`]: undefined,
     "/api/users/me/statistics": STATISTICS,
     "/api/users/me/history": { items: [SUMMARY], page: 0, pageSize: 20, total: 1 },
     [`/api/users/me/history/${SUMMARY_ID}`]: SUMMARY,

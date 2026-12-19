@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
 
-import { playlistColorHex, playlistTitleColor } from "./playlist-colors";
+import { PLAYLIST_COLOR_NAMES, PLAYLIST_COLOR_PRESETS, playlistColorHex, playlistTitleColor } from "./playlist-colors";
 
 describe("playlist colors", () => {
   it("maps saved preset colors to theme-aware title variables", () => {
     expect(playlistTitleColor("cba6f7")).toBe("var(--playlist-title-cba6f7, #cba6f7)");
     expect(playlistTitleColor("#FAB387")).toBe("var(--playlist-title-fab387, #fab387)");
+    expect(playlistTitleColor("94e2d5")).toBe("var(--playlist-title-94e2d5, #94e2d5)");
+    expect(playlistTitleColor("e78284")).toBe("var(--playlist-title-e78284, #e78284)");
+  });
+
+  it("offers eight named presets in palette order", () => {
+    expect(PLAYLIST_COLOR_PRESETS).toHaveLength(8);
+    expect(PLAYLIST_COLOR_PRESETS.map((preset) => PLAYLIST_COLOR_NAMES[preset])).toEqual([
+      "Mauve",
+      "Peach",
+      "Pink",
+      "Green",
+      "Blue",
+      "Yellow",
+      "Teal",
+      "Red",
+    ]);
   });
 
   it("keeps the raw hex for tile backgrounds", () => {

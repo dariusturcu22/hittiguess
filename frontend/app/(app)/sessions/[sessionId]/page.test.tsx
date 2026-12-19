@@ -981,8 +981,28 @@ describe("GameSessionPage", () => {
     const musicLink = screen.getByRole("link", { name: "Open in YouTube Music" });
     expect(musicLink).toHaveAttribute("href", "https://music.youtube.com/watch?v=dQw4w9WgXcQ");
     expect(screen.getByText("Play it out loud for the room.")).toBeVisible();
+    expect(screen.getByText("You're the DJ. You don't place cards or bet.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Song volume" })).toBeNull();
+    expect(screen.queryByLabelText(/Your tokens/)).toBeNull();
     expect(screen.queryByText("Sharing your audio with the group")).toBeNull();
     expect(screen.queryByText(/can't share the song's audio/)).toBeNull();
+  });
+
+  it("hides the song volume control for a room player while keeping tokens", async () => {
+    mockCurrentUserId = ACTIVE_USER_ID;
+    mockSessionData = { ...MID_GAME_SESSION, playMode: "ROOM" } as MockGameSession;
+    await renderPage();
+
+    expect(screen.queryByRole("button", { name: "Song volume" })).toBeNull();
+    expect(screen.getByLabelText(/Your tokens/)).toBeVisible();
+  });
+
+  it("keeps the song volume control in remote mode", async () => {
+    mockCurrentUserId = ACTIVE_USER_ID;
+    mockSessionData = { ...MID_GAME_SESSION, playMode: "REMOTE" } as MockGameSession;
+    await renderPage();
+
+    expect(screen.getByRole("button", { name: "Song volume" })).toBeVisible();
   });
 
   it("shows the DJ no song from an earlier round while the link-out for this round loads", async () => {

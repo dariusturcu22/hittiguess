@@ -2297,3 +2297,23 @@ Why: the family game lets relatives join on their own phones with no sign-up. A 
 ## 2026-12-18 | Phones use a bottom bar, sheets and one labeled icon set
 
 Decision: below 768px the app shell replaces both 76px side rails with a fixed bottom bar of five items: Play, Playlists, Explore, History and Account. Play opens a bottom sheet with New lobby and a join code. Account opens a bottom sheet with the user card, games, wins, win rate, Profile settings, How to play, theme switch, Admin when allowed, and Log out. How to play opens a bottom sheet on phones and a right drawer on wider screens, and the desktop left rail keeps visible labels under each icon with How to play, theme and Profile at the bottom. Remote voice on a phone becomes a top-right headphones pill that opens a Voice sheet with the member list, Mute, Deafen, Voice settings and Leave voice; voice settings open in a second sheet. The away game bar is slim above the bottom bar on phones. Full-screen lobby and game routes keep their menu drawer and the shell uses `h-dvh`.
+
+---
+
+## 2026-12-19 | Guest removal, voluntary leave and results snapshot
+
+Decision: a guest leaves or is removed with immediate revocation. A voluntary leave in an open lobby deletes the guest row and guest user at once. Host removal during an active game sets `guests.removed_at` and increments the guest user's token version, so the issued access token is refused on the next request and restore is refused; `GuestMemberRemovalListener` marks the player `LEFT` and keeps the rows for game-end cleanup. Open-lobby removal deletes the guest row and user at once, and a voluntary leave during an active game keeps the row for game-end cleanup. Game end and group expiry call `removeGuestsOfGroup`, which removes the member slot, the guest rows and the guest users, and deleting a group cascades to its guest rows.
+
+The guest results snapshot saves the `SESSION_ENDED` payload into `sessionStorage` under `hittiguess-guest-results-<sessionId>` before the guest is deleted. The results page renders that snapshot with no API call and shows a `Join another game` link, and the 401 handler keeps a guest on a saved results path instead of redirecting to login. The security reviewer checklist for denied routes, lobby-bound tokens, removal revocation and deletion is in `TASKS.md` under story 59.
+
+Why: a removed or departed guest must not keep access, and a guest has no account to reload results after game-end cleanup deletes the rows.
+
+---
+
+## 2026-12-19 | Playlist create takes two requests and the palette has eight presets
+
+Decision: the library Create playlist dialog asks for a name and one of eight preset colors: mauve, peach, pink, green, blue, yellow, teal and red. `POST /api/users/me/playlists` stays bodyless and creates the default `New playlist` with the default color, and the dialog follows it with `PATCH /api/playlists/{playlistId}` with the chosen name and color before it opens the playlist. If the create request fails the dialog shows `Couldn't create the playlist. Try again.`; if the update fails it shows `Couldn't save the playlist name. Try again.` and stays open. `UpdatePlaylistRequest` accepts the eight preset colors, and the frontend preset list uses the same order.
+
+The playlist, playlist detail and Explore screens share the `.lib-*` styles in `frontend/app/globals.css` and one `ModalSurface` that renders a dialog on desktop and a sheet on a phone. The cards use the existing `components/shadcn/*` wrappers and hooks until the design tokens and shared components tasks are built.
+
+Why: the mockups show eight color swatches in one create dialog, while the existing create endpoint keeps its bodyless contract.

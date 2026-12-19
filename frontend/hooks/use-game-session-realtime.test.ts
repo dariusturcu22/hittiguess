@@ -416,4 +416,37 @@ describe("useGameSessionRealtime link-out requests", () => {
     expect(linkOutRequests).toEqual([EARLIER_ROUND_ID, ROUND_ID]);
     expect(queryClient.getQueryData(["round-link-out", SESSION_ID])).toEqual({ roundId: ROUND_ID });
   });
+
+  it("saves guest results and cancels the session query instead of removing it on ended", () => {
+    window.localStorage.setItem("hittiguess-guest-restore-token", "guest-token");
+    window.sessionStorage.clear();
+    try {
+      const queryClient = new QueryClient();
+      const cancelQueries = vi.spyOn(queryClient, "cancelQueries");
+      const removeQueries = vi.spyOn(queryClient, "removeQueries");
+      const onSessionEnded = vi.fn();
+      const results = {
+        groupId: 4,
+        cardCountRanking: [{ playerId: 1, displayName: "Guesty", cardCount: 2, rank: 1 }],
+        mostArtistsGuessed: [],
+        mostTitlesGuessed: [],
+      };
+
+      renderHook(() => useGameSessionRealtime(1, undefined, undefined, onSessionEnded, 4), {
+        wrapper: wrapperFor(queryClient),
+      });
+      act(() => {
+        endedMessageHandler?.({ body: JSON.stringify({ type: "SESSION_ENDED", payload: results }) });
+      });
+
+      expect(cancelQueries).toHaveBeenCalledWith({ queryKey: ["session", 1] });
+      expect(removeQueries).not.toHaveBeenCalledWith({ queryKey: ["session", 1] });
+      expect(window.localStorage.getItem("hittiguess-guest-restore-token")).toBeNull();
+      expect(JSON.parse(window.sessionStorage.getItem("hittiguess-guest-results-1") ?? "null")).toEqual(results);
+      expect(onSessionEnded).toHaveBeenCalledWith({ groupId: 4 });
+    } finally {
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+    }
+  });
 });

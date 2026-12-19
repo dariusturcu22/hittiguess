@@ -8,7 +8,10 @@ import { getGetActiveMembershipQueryKey, getGetGroupQueryKey } from "@/hooks/gen
 import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
 import type { RoundDTO } from "@/hooks/models/roundDTO";
 import type { RoundLinkOutDTO } from "@/hooks/models/roundLinkOutDTO";
+import type { SessionResultsDTO } from "@/hooks/models/sessionResultsDTO";
 import { HISTORY_QUERY_KEY } from "@/hooks/game-history";
+import { clearGuestRestoreToken, readGuestRestoreToken } from "@/lib/guest-restore";
+import { saveGuestSessionResults } from "@/lib/guest-results";
 import type { SessionActionError } from "@/lib/game-actions";
 import type { PlacementPreviewMessage, PlacementPreviewPhase } from "@/lib/placement-preview";
 import { AWAITING_PLACEMENT_STATUS, isRoundRevealed } from "@/lib/gameplay-round";
@@ -68,7 +71,7 @@ export interface SessionEnded {
 }
 
 export interface SessionEndedEvent {
-  payload?: { groupId?: number } | null;
+  payload?: SessionResultsDTO | null;
 }
 
 function sessionDestination(sessionId: number, action: string): string {
@@ -209,22 +212,42 @@ export function useGameSessionRealtime(
       }
     });
     transport.subscribe(`${SESSION_ROUND_TOPIC}/${sessionId}/ended`, (message) => {
-      let endedGroupId: number | undefined;
+      let endedPayload: SessionResultsDTO | undefined;
       try {
-        endedGroupId = parsePayload(message.body, sessionEndedEventSchema).payload?.groupId ?? undefined;
+        endedPayload = parsePayload(message.body, sessionEndedEventSchema).payload ?? undefined;
       } catch (parseError) {
         console.warn(SESSION_ENDED_PARSE_FAILURE_MESSAGE, parseError);
       }
-      queryClient.removeQueries({ queryKey: sessionKey });
+      const endedGroupId = endedPayload?.groupId ?? undefined;
+      const isGuestSession = readGuestRestoreToken() !== null;
+      const hasResultsSnapshot = endedGroupId !== undefined && Array.isArray(endedPayload?.cardCountRanking);
+      if (isGuestSession && hasResultsSnapshot && endedPayload) {
+        saveGuestSessionResults(sessionId, endedPayload);
+        clearGuestRestoreToken();
+      }
+      if (isGuestSession && hasResultsSnapshot) {
+        void queryClient.cancelQueries({ queryKey: sessionKey });
+      } else {
+        queryClient.removeQueries({ queryKey: sessionKey });
+      }
+      if (hasResultsSnapshot && endedPayload) {
+        queryClient.setQueryData(getGetResultsQueryKey(endedGroupId), endedPayload);
+      }
       if (endedGroupId !== undefined) {
         queryClient.removeQueries({ queryKey: getGetActiveSessionForGroupQueryKey(endedGroupId) });
-        void queryClient.invalidateQueries({ queryKey: getGetResultsQueryKey(endedGroupId) });
-        void queryClient.invalidateQueries({ queryKey: getGetGroupQueryKey(endedGroupId) });
+        if (!isGuestSession) {
+          if (!hasResultsSnapshot) {
+            void queryClient.invalidateQueries({ queryKey: getGetResultsQueryKey(endedGroupId) });
+          }
+          void queryClient.invalidateQueries({ queryKey: getGetGroupQueryKey(endedGroupId) });
+        }
       } else {
         queryClient.removeQueries({ predicate: (query) => ACTIVE_SESSION_QUERY_PATTERN.test(String(query.queryKey.at(0) ?? "")) });
       }
-      void queryClient.invalidateQueries({ queryKey: getGetActiveMembershipQueryKey() });
-      void queryClient.invalidateQueries({ queryKey: HISTORY_QUERY_KEY });
+      if (!isGuestSession) {
+        void queryClient.invalidateQueries({ queryKey: getGetActiveMembershipQueryKey() });
+        void queryClient.invalidateQueries({ queryKey: HISTORY_QUERY_KEY });
+      }
       onSessionEndedReference.current?.({ groupId: endedGroupId });
     });
 

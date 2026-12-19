@@ -2,93 +2,82 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import {
-  Play,
-  Pencil,
-  UserPlus,
-  FileDown,
-  LogOut,
-  ListMusic,
-  Plus,
-  Search,
-  Eye,
-  Trash2,
   AlertTriangle,
-  HelpCircle,
   Check,
-  Link2,
-  Hash,
-  Crown,
-  ChevronDown,
+  ChevronLeft,
+  Copy,
+  Download,
+  Eye,
+  FileDown,
+  HelpCircle,
   LoaderCircle,
+  LogOut,
+  Pencil,
+  Play,
+  Plus,
+  Printer,
+  Search,
+  Trash2,
+  Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/shadcn/button";
-import { Input } from "@/components/shadcn/input";
-import { Badge } from "@/components/shadcn/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-} from "@/components/shadcn/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/shadcn/alert-dialog";
-import { SongDTO, SongDTOVerificationStatus } from "@/hooks/models";
+import { ModalSurface } from "@/components/modal-surface";
+import { PhantomTrio } from "@/components/phantom-empty-state";
+import { PlaylistCoverMosaic } from "@/components/playlist-cover-mosaic";
+import { PlaylistMembers } from "@/components/playlist-members";
+import type { SongDTO } from "@/hooks/models";
+import { SongDTOVerificationStatus } from "@/hooks/models";
 import { needsUserAttention } from "@/lib/song-attention";
 import {
   getGetPlaylistQueryKey,
   useDeleteSong,
+  useGetMembers,
   useGetPlaylist,
 } from "@/hooks/generated/playlist-management/playlist-management";
-import { useLeavePlaylist } from "@/hooks/generated/user-management/user-management";
-import { getGetUserPlaylistsQueryKey } from "@/hooks/generated/user-management/user-management";
-import { useGetActiveMembership } from "@/hooks/generated/group-management/group-management";
-import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { PlaylistCoverMosaic } from "@/components/playlist-cover-mosaic";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/shadcn/popover";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/shadcn/select";
+  getGetUserPlaylistsQueryKey,
+  useGetCurrentUser,
+  useLeavePlaylist,
+} from "@/hooks/generated/user-management/user-management";
+import { useGetActiveMembership } from "@/hooks/generated/group-management/group-management";
 import { useActiveImport } from "@/hooks/generated/playlist-import-jobs/playlist-import-jobs";
 import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
-import { playlistTitleColor } from "@/lib/playlist-colors";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { usePlaylistSongs } from "@/hooks/use-playlist-songs";
 import { copyText } from "@/lib/clipboard";
+import { playlistTitleColor } from "@/lib/playlist-colors";
 import { countImportItems } from "@/lib/playlist-import-job";
 import { formatPlaylistCreation, formatSongDuration } from "@/lib/playlist-metadata";
-import { PhantomEmptyState } from "@/components/phantom-empty-state";
 import { pluralize } from "@/lib/pluralize";
-import { usePlaylistSongs } from "@/hooks/use-playlist-songs";
 
 const ACTIVE_IMPORT_REFRESH_MILLISECONDS = 5_000;
 const GROUP_LOCKED_STATUS = "LOCKED";
+const COPY_CONFIRM_MILLISECONDS = 2_000;
+const EXPORT_DIALOG_WIDTH = 520;
+const CONFIRM_DIALOG_WIDTH = 384;
+const EXPORT_ERROR_MESSAGE = "Couldn't export the cards. Try again.";
+const COPY_ERROR_MESSAGE = "Couldn't copy the link. Try again.";
 
-const MEMBER_STACK_VISIBLE_COUNT = 3;
-const MEMBER_STACK_TRIGGER_AVATAR_SIZE = 34;
-const MEMBER_AVATAR_COLORS = [
-  "var(--primary)",
-  "#89b4fa",
-  "#f9e2af",
-  "#f5c2e7",
-  "#a6e3a1",
-  "#cba6f7",
+type ExportContent = "info" | "qr" | "duplex";
+type PaperSize = "A4" | "LETTER" | "LEGAL" | "A3" | "A5" | "TABLOID";
+
+const EXPORT_CONTENT_OPTIONS: Array<{ value: ExportContent; label: string }> = [
+  { value: "info", label: "Answer side only" },
+  { value: "qr", label: "QR side only" },
+  { value: "duplex", label: "Both sides, two-sided printer" },
+];
+
+const PAPER_SIZE_OPTIONS: Array<{ value: PaperSize; label: string }> = [
+  { value: "A4", label: "A4" },
+  { value: "LETTER", label: "Letter" },
+  { value: "LEGAL", label: "Legal" },
+  { value: "A3", label: "A3" },
+  { value: "A5", label: "A5" },
+  { value: "TABLOID", label: "Tabloid" },
 ];
 
 interface PlaylistContentProps {
@@ -99,39 +88,34 @@ export function buildInviteMessage(playlistName: string, inviteCode: string, inv
   return `Hey, join my playlist "${playlistName}" on hittiguess! Invite code: ${inviteCode}. Open ${inviteLink} to join.`;
 }
 
-function MemberAvatar({
-  initial,
-  color,
-  size = 34,
-  isOwner = false,
-}: {
-  initial: string;
-  color: string;
-  size?: number;
-  isOwner?: boolean;
-}) {
-  return (
-    <div
-      className="avatar-initial flex shrink-0 items-center justify-center rounded-full border-[3px] border-card font-display text-accent-foreground"
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: color,
-        fontSize: size * 0.35,
-      }}
-    >
-      {isOwner ? <Crown className="size-3.5" /> : initial}
-    </div>
-  );
+function reviewBannerText(count: number): string {
+  return count === 1 ? "1 song needs review" : `${count} songs need review`;
 }
 
-export default function PlaylistContent({
-  playlistId,
-}: PlaylistContentProps) {
+function metaLineParts(
+  songCount: number,
+  ownerName: string | undefined,
+  createdAt: string | undefined,
+): string {
+  const parts = [pluralize(songCount, "song")];
+  if (ownerName) {
+    parts.push(`by ${ownerName}`);
+  }
+  const creationDate = formatPlaylistCreation(createdAt);
+  if (creationDate) {
+    parts.push(creationDate);
+  }
+  return parts.join(" · ");
+}
+
+export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const isMobile = useIsMobile();
 
-  const { data: playlist, isLoading } = useGetPlaylist(playlistId, { includeSongs: false });
+  const { data: playlist, isLoading, isError } = useGetPlaylist(playlistId, { includeSongs: false });
+  const membersQuery = useGetMembers(playlistId);
+  const currentUserQuery = useGetCurrentUser();
   const activeMembershipQuery = useGetActiveMembership({ query: { retry: false } });
   const activeImportQuery = useActiveImport(playlistId, {
     query: { retry: false, refetchInterval: ACTIVE_IMPORT_REFRESH_MILLISECONDS },
@@ -171,21 +155,17 @@ export default function PlaylistContent({
   const songsQuery = usePlaylistSongs(playlistId, searchQuery);
   const songs = songsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const [linkCopied, setLinkCopied] = React.useState(false);
-  const [codeCopied, setCodeCopied] = React.useState(false);
   const [isExportOpen, setIsExportOpen] = React.useState(false);
-  const [exportContent, setExportContent] = React.useState<"info" | "qr" | "duplex">("info");
-  const [exportPaperSize, setExportPaperSize] = React.useState<"A4" | "LETTER" | "LEGAL" | "A3" | "A5" | "TABLOID">("A4");
+  const [exportContent, setExportContent] = React.useState<ExportContent>("info");
+  const [exportPaperSize, setExportPaperSize] = React.useState<PaperSize>("A4");
   const [isExporting, setIsExporting] = React.useState(false);
   const [exportError, setExportError] = React.useState("");
-  const exportContentLabel = exportContent === "info"
-    ? "Info cards"
-    : exportContent === "qr"
-      ? "QR cards (manual duplex)"
-      : "Single file (auto duplex)";
+  const [isLeaveOpen, setIsLeaveOpen] = React.useState(false);
+  const [songToRemove, setSongToRemove] = React.useState<SongDTO | null>(null);
 
   function openExportDialog() {
     if ((playlist?.songCount ?? 0) === 0) {
-      toast.error("Can't export an empty playlist");
+      toast.error("Add a song first.");
       return;
     }
     setExportError("");
@@ -197,7 +177,8 @@ export default function PlaylistContent({
       { playlistId, songId },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({
+          setSongToRemove(null);
+          void queryClient.invalidateQueries({
             queryKey: getGetPlaylistQueryKey(playlistId),
           });
         },
@@ -210,7 +191,8 @@ export default function PlaylistContent({
       { playlistId },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({
+          setIsLeaveOpen(false);
+          void queryClient.invalidateQueries({
             queryKey: getGetUserPlaylistsQueryKey(),
           });
           router.push("/playlists");
@@ -228,7 +210,7 @@ export default function PlaylistContent({
         { credentials: "include" },
       );
       if (!response.ok) {
-        setExportError("Couldn't export the cards. Try again.");
+        setExportError(EXPORT_ERROR_MESSAGE);
         return;
       }
       const blob = await response.blob();
@@ -244,7 +226,7 @@ export default function PlaylistContent({
       }
       setIsExportOpen(false);
     } catch {
-      setExportError("Couldn't export the cards. Try again.");
+      setExportError(EXPORT_ERROR_MESSAGE);
     } finally {
       setIsExporting(false);
     }
@@ -255,22 +237,11 @@ export default function PlaylistContent({
     const inviteLink = `${window.location.origin}/playlists/join/${playlist.inviteCode}`;
     const copied = await copyText(inviteLink);
     if (!copied) {
-      toast.error("Couldn't copy the link. Try again.");
+      toast.error(COPY_ERROR_MESSAGE);
       return;
     }
     setLinkCopied(true);
-    setTimeout(() => setLinkCopied(false), 2000);
-  };
-
-  const handleCopyCode = async () => {
-    if (!playlist?.inviteCode) return;
-    const copied = await copyText(playlist.inviteCode);
-    if (!copied) {
-      toast.error("Couldn't copy the code. Try again.");
-      return;
-    }
-    setCodeCopied(true);
-    setTimeout(() => setCodeCopied(false), 2000);
+    setTimeout(() => setLinkCopied(false), COPY_CONFIRM_MILLISECONDS);
   };
 
   const handleStartSession = () => {
@@ -281,413 +252,405 @@ export default function PlaylistContent({
     setIsGroupChoiceOpen(true);
   };
 
-  if (isLoading || !playlist) {
+  if (isLoading) {
     return (
-      <div className="flex min-h-full flex-col p-3 sm:p-6 md:p-11">
-        <p className="text-sm text-muted-foreground">Loading playlist...</p>
+      <div className={`lib-page lib-page-wide ${isMobile ? "lib-page-phone" : ""}`}>
+        <p className="lib-muted">Loading...</p>
       </div>
     );
   }
 
-  const owner = playlist.members.find((member) => member.owner);
+  if (isError || !playlist) {
+    return (
+      <div className={`lib-page lib-page-wide ${isMobile ? "lib-page-phone" : ""}`}>
+        <p className="lib-error" role="alert">Couldn&apos;t load this playlist.</p>
+      </div>
+    );
+  }
+
+  const members = membersQuery.data && membersQuery.data.length > 0 ? membersQuery.data : playlist.members ?? [];
+  const owner = members.find((member) => member.owner);
+  const ownerName = owner ? owner.displayName || owner.username : undefined;
+  const currentUserId = currentUserQuery.data?.id;
+  const isOwnerViewer =
+    currentUserId !== undefined &&
+    (playlist.ownerId === currentUserId || members.some((member) => member.owner && member.userId === currentUserId));
   const hasSongs = playlist.songCount > 0;
   const needsReviewCount = playlist.needsReviewCount ?? 0;
+  const description = playlist.description?.trim();
 
   return (
-    <div className="flex min-h-full flex-col p-3 sm:p-6 md:p-11">
-      <div className="mb-5 sm:mb-9 flex flex-col gap-3 sm:gap-7 md:flex-row md:items-start md:justify-between">
-        <div className="flex flex-col gap-3 sm:gap-7 md:flex-row">
-          <PlaylistCoverMosaic
-            previewYoutubeIds={playlist.previewYoutubeIds ?? []}
-            className="w-[120px] sm:w-[180px] shrink-0"
-          />
+    <div className={`lib-page lib-page-wide ${isMobile ? "lib-page-phone" : ""}`}>
+      <div className="lib-detail-head">
+        <Link
+          href="/playlists"
+          className="lib-breadcrumb lib-detail-crumb"
+          aria-label={isMobile ? "Back to playlists" : undefined}
+        >
+          <span className="lib-breadcrumb-icon">
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </span>
+          <span className="lib-breadcrumb-text">Playlists</span>
+        </Link>
 
-          <div className="flex flex-col justify-center gap-2.5">
-            <h1
-              className="font-display text-[26px] sm:text-[32px]"
-              style={{
-                color: playlistTitleColor(playlist.color),
-                textShadow: "3px 3px 0 var(--text-shadow-on-page)",
-              }}
+        <PlaylistCoverMosaic
+          previewYoutubeIds={playlist.previewYoutubeIds ?? []}
+          className="lib-detail-mosaic"
+        />
+
+        <div className="lib-detail-title-block">
+          <h1 className="lib-playlist-title" style={{ color: playlistTitleColor(playlist.color) }}>
+            {playlist.name}
+          </h1>
+          {playlist.inviteCode ? (
+            <button
+              type="button"
+              className={`lib-invite-code ${linkCopied ? "is-copied" : ""}`}
+              aria-label={`Copy invite link, code ${playlist.inviteCode}`}
+              onClick={handleCopyLink}
             >
-              {playlist.name}
-            </h1>
-
-            <div className="text-[13px] text-muted-foreground">
-              {pluralize(playlist.songCount ?? 0, "song")}
-              <span className="ml-3">{formatPlaylistCreation(playlist.createdAt)}</span>
-              {owner && (
-                <>
-                  {" "}
-                  &nbsp;•&nbsp; owned by{" "}
-                  {owner.displayName ?? owner.username}
-                </>
+              <span className="lib-invite-code-text">{playlist.inviteCode}</span>
+              {linkCopied ? (
+                <Check className="size-4" aria-hidden="true" />
+              ) : (
+                <Copy className="size-4" aria-hidden="true" />
               )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                className="gap-2"
-                onClick={handleStartSession}
-                disabled={isCreatingGroup}
-              >
-                {isCreatingGroup ? <LoaderCircle className="size-3.5 animate-spin" /> : <Play className="size-3.5 fill-current" />}
-                {isCreatingGroup ? "Creating group..." : "Start session"}
-              </Button>
-
-              <Button
-                variant="outline"
-                size="icon"
-                className="size-[46px] rounded-[13px]"
-                title="Edit playlist"
-                asChild
-              >
-                <Link href={`/playlists/${playlistId}/edit`}>
-                  <Pencil className="size-4" />
-                </Link>
-              </Button>
-
-              {playlist.inviteCode && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="size-[46px] rounded-[13px]"
-                      title="Invite"
-                    >
-                      <UserPlus className="size-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" collisionPadding={8}>
-                    <DropdownMenuLabel>Invite people</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={handleCopyLink}>
-                      {linkCopied ? (
-                        <Check className="size-4 text-primary" />
-                      ) : (
-                        <Link2 className="size-4" />
-                      )}
-                      {linkCopied ? "Link copied" : "Copy invite link"}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={handleCopyCode}>
-                      {codeCopied ? (
-                        <Check className="size-4 text-primary" />
-                      ) : (
-                        <Hash className="size-4" />
-                      )}
-                      {codeCopied ? "Code copied" : "Copy invite code"}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-
-              <AlertDialog open={isExportOpen} onOpenChange={setIsExportOpen}>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="size-[46px] rounded-[13px]"
-                  title="Export cards"
-                  onClick={openExportDialog}
-                >
-                  <FileDown className="size-4" />
-                </Button>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Export cards</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      {pluralize(playlist.songCount, "song")} · {exportContentLabel} · {exportPaperSize}
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <div className="flex flex-wrap items-center gap-4">
-                    <div className="flex w-full min-w-0 flex-col gap-1.5 text-[13px] text-muted-foreground sm:w-auto sm:flex-row sm:items-center sm:gap-2">
-                      <span id="export-cards-label">Cards</span>
-                      <Select value={exportContent} onValueChange={(value) => setExportContent(value as "info" | "qr" | "duplex")}>
-                        <SelectTrigger aria-labelledby="export-cards-label" className="w-full min-w-0 rounded-full border-2 border-border bg-background sm:w-[240px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="info">Info cards</SelectItem>
-                          <SelectItem value="qr">QR cards (manual duplex)</SelectItem>
-                          <SelectItem value="duplex">Single file (auto duplex)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="flex w-full min-w-0 flex-col gap-1.5 text-[13px] text-muted-foreground sm:w-auto sm:flex-row sm:items-center sm:gap-2">
-                      <span id="export-paper-label">Paper</span>
-                      <Select value={exportPaperSize} onValueChange={(value) => setExportPaperSize(value as "A4" | "LETTER" | "LEGAL" | "A3" | "A5" | "TABLOID")}>
-                        <SelectTrigger aria-labelledby="export-paper-label" className="w-full min-w-0 rounded-full border-2 border-border bg-background sm:w-[140px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="A4">A4</SelectItem>
-                          <SelectItem value="LETTER">Letter</SelectItem>
-                          <SelectItem value="LEGAL">Legal</SelectItem>
-                          <SelectItem value="A3">A3</SelectItem>
-                          <SelectItem value="A5">A5</SelectItem>
-                          <SelectItem value="TABLOID">Tabloid</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  {exportError ? <p role="alert" className="text-sm text-destructive">{exportError}</p> : null}
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Close</AlertDialogCancel>
-                    <button type="button" onClick={() => exportPdf(true)} disabled={isExporting} className="rounded-full border-2 border-border px-4 py-2 text-xs font-semibold text-card-foreground disabled:opacity-60">
-                      Print
-                    </button>
-                    <button type="button" onClick={() => exportPdf(false)} disabled={isExporting} className="rounded-full bg-primary px-4 py-2 font-display text-xs text-primary-foreground disabled:opacity-60">
-                      {isExporting ? "Exporting..." : "Download PDF"}
-                    </button>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="size-[46px] rounded-[13px] text-destructive hover:text-destructive"
-                    title="Leave playlist"
-                  >
-                    <LogOut className="size-4" />
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Leave playlist?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      You&apos;ll lose access to this playlist. You can rejoin
-                      later with an invite link.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                      onClick={handleLeavePlaylist}
-                    >
-                      Leave
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-
-              <AlertDialog open={isGroupChoiceOpen} onOpenChange={setIsGroupChoiceOpen}>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>You&apos;re already in a group</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Start this playlist in your current group, or leave it and
-                      create a new one.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  {isCurrentGroupInGame ? (
-                    <p role="status" className="text-sm text-muted-foreground">
-                      Your group is in a game right now.
-                    </p>
-                  ) : null}
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => openGroup(currentGroup?.id, playlistId)}>
-                      Use it in my group
-                    </AlertDialogAction>
-                    <button
-                      type="button"
-                      disabled={isCurrentGroupInGame || isLeavingGroup}
-                      onClick={() => {
-                        setIsGroupChoiceOpen(false);
-                        leaveGroupAndCreateGroup(playlistId);
-                      }}
-                      className="rounded-full border-2 border-border px-4 py-2 text-xs font-semibold text-card-foreground disabled:opacity-50"
-                    >
-                      {isLeavingGroup ? "Leaving..." : "Leave and create a new group"}
-                    </button>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
-          </div>
+              <span className="lib-hint" aria-hidden="true">
+                {linkCopied ? "Link copied" : "Copy link"}
+              </span>
+            </button>
+          ) : null}
         </div>
 
-        <aside className="shrink-0">
-          <Popover>
-            <PopoverTrigger
-              aria-label={`Members (${playlist.members.length})`}
-              className="flex cursor-pointer items-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="flex -space-x-2">
-                {playlist.members.slice(0, MEMBER_STACK_VISIBLE_COUNT).map((member, index) => (
-                  <MemberAvatar
-                    key={member.userId ?? index}
-                    initial={(member.displayName ?? member.username ?? "?").charAt(0).toUpperCase()}
-                    color={MEMBER_AVATAR_COLORS[index % MEMBER_AVATAR_COLORS.length]}
-                    size={MEMBER_STACK_TRIGGER_AVATAR_SIZE}
-                  />
-                ))}
-                {playlist.members.length > MEMBER_STACK_VISIBLE_COUNT ? (
-                  <span
-                    className="avatar-initial flex shrink-0 items-center justify-center rounded-full border-[3px] border-card bg-muted font-display text-[10px] text-muted-foreground"
-                    style={{ width: MEMBER_STACK_TRIGGER_AVATAR_SIZE, height: MEMBER_STACK_TRIGGER_AVATAR_SIZE }}
-                  >
-                    +{playlist.members.length - MEMBER_STACK_VISIBLE_COUNT}
-                  </span>
-                ) : null}
-              </span>
-            </PopoverTrigger>
-            <PopoverContent align="end" collisionPadding={8} className="w-[min(20rem,calc(100vw-96px))] max-h-[360px] overflow-y-auto p-0">
-              <div className="border-b-2 border-background px-4 py-3 font-display text-[11px] text-muted-foreground">Members ({playlist.members.length})</div>
-              <div>
-            {playlist.members.map((member, index) => (
-              <div
-                key={member.userId ?? index}
-                className="flex items-center gap-2.5 border-b border-background px-4 py-2.5 last:border-b-0"
-              >
-                <MemberAvatar
-                  initial={(member.displayName ?? member.username ?? "?")
-                    .charAt(0)
-                    .toUpperCase()}
-                  color={MEMBER_AVATAR_COLORS[index % MEMBER_AVATAR_COLORS.length]}
-                  size={26}
-                />
-                <span className="flex-1 truncate text-sm">
-                  {member.displayName ?? member.username}
-                </span>
-                {member.owner && (
-                  <Crown className="size-3.5 shrink-0 text-primary" />
-                )}
-              </div>
-            ))}
-              </div>
-            </PopoverContent>
-          </Popover>
-        </aside>
+        <div className="lib-detail-copy">
+          <p className="lib-muted">
+            {metaLineParts(playlist.songCount ?? 0, ownerName, playlist.createdAt)}
+          </p>
+          {description ? <p className="lib-detail-description">{description}</p> : null}
+        </div>
+
+        <div className="lib-detail-actions">
+          <button
+            type="button"
+            className="lib-btn lib-btn-primary lib-btn-large"
+            onClick={handleStartSession}
+            disabled={isCreatingGroup}
+          >
+            {isCreatingGroup ? (
+              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Play className="size-4 fill-current" aria-hidden="true" />
+            )}
+            {isCreatingGroup ? "Opening lobby..." : "Play"}
+          </button>
+
+          <Link href={`/playlists/${playlistId}/edit`} className="lib-btn lib-btn-secondary">
+            <Pencil className="size-4" aria-hidden="true" />
+            {isMobile ? "Edit" : "Edit playlist"}
+          </Link>
+
+          <button type="button" className="lib-btn lib-btn-secondary" onClick={openExportDialog}>
+            <FileDown className="size-4" aria-hidden="true" />
+            {isMobile ? "Export" : "Export cards"}
+          </button>
+
+          <button
+            type="button"
+            className="lib-btn lib-btn-danger"
+            onClick={() => setIsLeaveOpen(true)}
+          >
+            <LogOut className="size-4" aria-hidden="true" />
+            {isMobile ? "Leave" : "Leave playlist"}
+          </button>
+        </div>
+
+        {members.length > 0 ? (
+          <PlaylistMembers playlistId={playlistId} members={members} isOwnerViewer={isOwnerViewer} />
+        ) : null}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="font-display text-base">Songs</div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          {hasSongs ? (
-            <div className="relative w-full sm:w-auto">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search songs..."
+      {hasSongs ? (
+        <>
+          <div className="lib-songs-toolbar">
+            <h2>Songs</h2>
+            <label className="lib-field lib-songs-search">
+              <Search className="size-4 shrink-0" aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Search songs"
+                placeholder="Search songs"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                className="h-9 w-full rounded-full pl-9 sm:w-[340px]"
               />
+            </label>
+            <Link href={`/playlists/${playlistId}/songs/add`} className="lib-btn lib-btn-secondary">
+              <Plus className="size-4" aria-hidden="true" />
+              Add a song
+            </Link>
+            <Link href={`/playlists/${playlistId}/import`} className="lib-btn lib-btn-secondary">
+              <Upload className="size-4" aria-hidden="true" />
+              Import
+            </Link>
+          </div>
+
+          {needsReviewCount > 0 ? (
+            <div className="lib-banner">
+              <AlertTriangle className="size-4 shrink-0" style={{ color: "var(--warning)" }} aria-hidden="true" />
+              <strong>{reviewBannerText(needsReviewCount)}</strong>
+              <Link
+                href={`/playlists/${playlistId}/songs/${playlist.firstNeedsReviewSongId ?? ""}`}
+                className="lib-btn lib-btn-secondary lib-btn-small"
+              >
+                Review
+              </Link>
             </div>
           ) : null}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" className="cursor-pointer gap-1.5">
-                <Plus className="size-3" />
-                Add song
-                <ChevronDown className="size-3" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/playlists/${playlistId}/songs/add`}><Plus className="size-3.5" />Add a new song</Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href={`/playlists/${playlistId}/import`}><ListMusic className="size-3.5" />Import playlist</Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
 
-      {needsReviewCount > 0 && (
-        <div className="mb-3.5 flex items-center justify-between gap-3 rounded-[13px] border-2 border-warning bg-warning/8 px-4.5 py-3">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="size-4 shrink-0 text-warning" />
-            <div className="text-[13px]">
-              <strong>
-                {needsReviewCount} song{needsReviewCount === 1 ? "" : "s"} need
-                {needsReviewCount === 1 ? "s" : ""} review.
-              </strong>{" "}
-              Their details weren&apos;t fully confirmed when they were added.
-            </div>
-          </div>
-          <Link
-            href={`/playlists/${playlistId}/songs/${playlist.firstNeedsReviewSongId ?? ""}`}
-            className="flex shrink-0 items-center gap-1 font-semibold text-[12px] text-warning whitespace-nowrap"
-          >
-            Review now
-            <ChevronDown className="size-3.5 -rotate-90" />
-          </Link>
-        </div>
+          {pendingImportItems.length > 0 ? (
+            <Link
+              href={`/playlists/${playlistId}/import/youtube`}
+              className="lib-banner lib-banner-busy"
+              title={`${finishedImportCount} of ${pluralize(activeImportItems.length, "song")} imported so far.`}
+            >
+              <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+              <strong>Importing {pluralize(pendingImportItems.length, "song")}</strong>
+              <span className="lib-btn lib-btn-secondary lib-btn-small">View</span>
+            </Link>
+          ) : null}
+        </>
+      ) : (
+        <h2 className="lib-songs-heading">Songs</h2>
       )}
 
-      {pendingImportItems.length > 0 ? (
-        <Link
-          href={`/playlists/${playlistId}/import/youtube`}
-          className="mb-3.5 flex items-center gap-2.5 rounded-[13px] border-2 border-dashed border-border bg-card px-4 py-3"
-          title={`${finishedImportCount} of ${pluralize(activeImportItems.length, "song")} imported so far.`}
-        >
-          <LoaderCircle className="size-4 shrink-0 animate-spin text-primary" />
-          <span className="text-[13px] text-card-foreground">
-            <strong>
-              Importing {pluralize(pendingImportItems.length, "song")} in the background...
-            </strong>{" "}
-            <span className="text-muted-foreground underline underline-offset-4">Follow progress</span>
-          </span>
-        </Link>
-      ) : null}
-
-      <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border-[3px] border-border-strong bg-card shadow-lg">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-          {!hasSongs ? (
-            <div className="flex flex-1 items-center justify-center p-8">
-              <PhantomEmptyState
-                title="No songs yet"
-                message="Add songs to start building this playlist."
-              />
+      {!hasSongs ? (
+        <div className="lib-panel lib-empty-panel">
+          <div className="lib-center">
+            <PhantomTrio />
+            <h2 className="lib-center-title">No songs yet</h2>
+            <div className={`lib-center-actions ${isMobile ? "lib-center-actions-phone" : ""}`}>
+              <Link
+                href={`/playlists/${playlistId}/songs/add`}
+                className="lib-btn lib-btn-primary lib-btn-large"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                Add a song
+              </Link>
+              <Link
+                href={`/playlists/${playlistId}/import`}
+                className="lib-btn lib-btn-secondary lib-btn-large"
+              >
+                <Upload className="size-4" aria-hidden="true" />
+                Import a playlist
+              </Link>
             </div>
-          ) : songsQuery.isPending ? (
-            <p role="status" className="p-8 text-center text-sm text-muted-foreground">
-              Loading songs...
-            </p>
-          ) : songsQuery.isError && !songsQuery.data ? (
-            <div role="alert" className="flex flex-col items-center gap-3 p-8 text-center">
-              <p className="text-sm text-muted-foreground">Couldn&apos;t load the songs.</p>
-              <Button size="sm" variant="outline" onClick={() => void songsQuery.refetch()}>
-                Try again
-              </Button>
-            </div>
-          ) : songs.length === 0 ? (
-            <p className="p-8 text-center text-sm text-muted-foreground">
-              No songs match your search.
-            </p>
-          ) : (
-            <>
-              {songs.map((song, index) => (
-                <SongRow
-                  key={song.id}
-                  song={song}
-                  index={index + 1}
-                  playlistId={playlistId}
-                  onDelete={handleDeleteSong}
-                />
-              ))}
-              {songsQuery.hasNextPage ? (
-                <div className="flex justify-center border-t-2 border-background p-3">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={songsQuery.isFetchingNextPage}
-                    onClick={() => void songsQuery.fetchNextPage()}
-                  >
-                    {songsQuery.isFetchingNextPage ? "Loading..." : "Load more songs"}
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          )}
+          </div>
         </div>
-      </div>
+      ) : songsQuery.isPending ? (
+        <p role="status" className="lib-muted">Loading songs...</p>
+      ) : songsQuery.isError && !songsQuery.data ? (
+        <div role="alert" className="lib-panel lib-list-state">
+          <p className="lib-muted">Couldn&apos;t load the songs.</p>
+          <button type="button" className="lib-btn lib-btn-secondary lib-btn-small" onClick={() => void songsQuery.refetch()}>
+            Try again
+          </button>
+        </div>
+      ) : songs.length === 0 ? (
+        <div className="lib-panel lib-list-state">
+          <p className="lib-muted">No matches</p>
+        </div>
+      ) : (
+        <>
+          <div className="lib-list">
+            {songs.map((song, index) => (
+              <SongRow
+                key={song.id}
+                song={song}
+                index={index + 1}
+                playlistId={playlistId}
+                onRemoveRequest={() => setSongToRemove(song)}
+              />
+            ))}
+          </div>
+          {songsQuery.hasNextPage ? (
+            <button
+              type="button"
+              className="lib-btn lib-btn-secondary lib-load-more"
+              disabled={songsQuery.isFetchingNextPage}
+              onClick={() => void songsQuery.fetchNextPage()}
+            >
+              {songsQuery.isFetchingNextPage ? "Loading..." : "Load more"}
+            </button>
+          ) : null}
+        </>
+      )}
+
+      <ModalSurface
+        open={isExportOpen}
+        onOpenChange={(open) => setIsExportOpen(open)}
+        title="Export cards"
+        width={EXPORT_DIALOG_WIDTH}
+        showCloseOnPhone
+        footer={
+          <>
+            {!isMobile ? (
+              <button type="button" className="lib-btn lib-btn-secondary" onClick={() => setIsExportOpen(false)}>
+                Close
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="lib-btn lib-btn-secondary"
+              onClick={() => exportPdf(true)}
+              disabled={isExporting}
+            >
+              <Printer className="size-4" aria-hidden="true" />
+              Print
+            </button>
+            <button
+              type="button"
+              className="lib-btn lib-btn-primary"
+              onClick={() => exportPdf(false)}
+              disabled={isExporting}
+            >
+              <Download className="size-4" aria-hidden="true" />
+              {isExporting ? "Exporting..." : "Download PDF"}
+            </button>
+          </>
+        }
+      >
+        <p className="lib-muted lib-export-count">{pluralize(playlist.songCount ?? 0, "song")}</p>
+        <div className="lib-label" role="radiogroup" aria-label="Cards">
+          Cards
+          {EXPORT_CONTENT_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={exportContent === option.value}
+              className="lib-choice"
+              onClick={() => setExportContent(option.value)}
+            >
+              <span className="lib-choice-dot" aria-hidden="true" />
+              <span>{option.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="lib-label" role="radiogroup" aria-label="Paper">
+          Paper
+          <div className="lib-chips">
+            {PAPER_SIZE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={exportPaperSize === option.value}
+                className="lib-choice"
+                onClick={() => setExportPaperSize(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {exportError ? (
+          <p role="alert" className="lib-error">
+            {exportError}
+          </p>
+        ) : null}
+      </ModalSurface>
+
+      <ModalSurface
+        open={isLeaveOpen}
+        onOpenChange={setIsLeaveOpen}
+        title="Leave this playlist?"
+        width={CONFIRM_DIALOG_WIDTH}
+        footer={
+          <>
+            <button type="button" className="lib-btn lib-btn-secondary" onClick={() => setIsLeaveOpen(false)}>
+              Cancel
+            </button>
+            <button type="button" className="lib-btn lib-btn-danger-solid" onClick={handleLeavePlaylist}>
+              Leave
+            </button>
+          </>
+        }
+      >
+        <p className="lib-dialog-text">You can come back with an invite link.</p>
+      </ModalSurface>
+
+      <ModalSurface
+        open={songToRemove !== null}
+        onOpenChange={(open) => {
+          if (!open) setSongToRemove(null);
+        }}
+        title="Remove this song?"
+        width={CONFIRM_DIALOG_WIDTH}
+        footer={
+          <>
+            <button type="button" className="lib-btn lib-btn-secondary" onClick={() => setSongToRemove(null)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="lib-btn lib-btn-danger-solid"
+              onClick={() => {
+                if (songToRemove) {
+                  handleDeleteSong(songToRemove.id);
+                }
+              }}
+            >
+              Remove
+            </button>
+          </>
+        }
+      >
+        <p className="lib-dialog-text">
+          {songToRemove ? `“${songToRemove.title}” leaves this playlist.` : ""}
+        </p>
+      </ModalSurface>
+
+      <ModalSurface
+        open={isGroupChoiceOpen}
+        onOpenChange={setIsGroupChoiceOpen}
+        title="You're in a lobby"
+        width={CONFIRM_DIALOG_WIDTH}
+      >
+        {isCurrentGroupInGame ? (
+          <p role="status" className="lib-dialog-text">
+            Your lobby is mid-game.
+          </p>
+        ) : null}
+        <div className="lib-stack-actions">
+          <button
+            type="button"
+            className="lib-btn lib-btn-primary"
+            onClick={() => {
+              setIsGroupChoiceOpen(false);
+              openGroup(currentGroup?.id, playlistId);
+            }}
+          >
+            Play it there
+          </button>
+          <button
+            type="button"
+            className="lib-btn lib-btn-secondary"
+            disabled={isCurrentGroupInGame || isLeavingGroup}
+            onClick={() => {
+              setIsGroupChoiceOpen(false);
+              leaveGroupAndCreateGroup(playlistId);
+            }}
+          >
+            {isLeavingGroup ? "Opening lobby..." : "Open a new lobby"}
+          </button>
+          <button
+            type="button"
+            className="lib-btn lib-btn-quiet"
+            onClick={() => setIsGroupChoiceOpen(false)}
+          >
+            Cancel
+          </button>
+        </div>
+      </ModalSurface>
     </div>
   );
 }
@@ -696,101 +659,73 @@ function SongRow({
   song,
   index,
   playlistId,
-  onDelete,
+  onRemoveRequest,
 }: {
   song: SongDTO;
   index: number;
   playlistId: number;
-  onDelete: (songId: number) => void;
+  onRemoveRequest: () => void;
 }) {
-  const isManualEntry =
-    song.verificationStatus === SongDTOVerificationStatus.MANUAL_ENTRY;
+  const isManualEntry = song.verificationStatus === SongDTOVerificationStatus.MANUAL_ENTRY;
   const isNeedsReview = needsUserAttention(song);
+  const artistNames = song.artists.map((artist) => artist.name).join(", ");
+  const duration = formatSongDuration(song.durationSeconds);
 
   return (
-    <div
-      className={`flex w-full min-w-0 items-center gap-1.5 border-b-2 border-background px-2.5 py-3.5 last:border-b-0 sm:gap-4.5 sm:px-5.5 ${
-        isNeedsReview
-          ? "bg-warning/6"
-          : isManualEntry
-            ? "bg-destructive/6"
-            : ""
-      }`}
-    >
-      <div className="hidden w-5.5 shrink-0 text-center text-[13px] text-muted-foreground sm:block">
+    <div className={`lib-song-row ${isNeedsReview ? "is-needs-review" : ""}`}>
+      <span className="lib-song-index lib-num" aria-hidden="true">
         {index}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <div className="truncate text-sm">{song.title}</div>
-          {isNeedsReview && (
-            <Badge variant="warning" className="hidden gap-1 sm:inline-flex">
-              <AlertTriangle className="size-2.5" />
-              Needs review
-            </Badge>
-          )}
-          {isManualEntry && (
-            <Badge
-              variant="destructive"
-              className="hidden gap-1 sm:inline-flex"
-            >
-              <HelpCircle className="size-2.5" />
-              Manual entry
-            </Badge>
-          )}
-        </div>
-        <div className="truncate text-xs text-muted-foreground">
-          {song.artists.map((artist) => artist.name).join(", ")}
-        </div>
-      </div>
-      <div className="w-8 shrink-0 text-right text-xs text-muted-foreground sm:w-[50px] sm:text-[13px]">
-        {song.releaseYear}
-      </div>
-      <span className="hidden shrink-0 text-right text-xs tabular-nums text-muted-foreground sm:block sm:w-20" aria-label={`Duration: ${formatSongDuration(song.durationSeconds)}`}>
-        {formatSongDuration(song.durationSeconds)}
       </span>
-      <Link
-        href={`/playlists/${playlistId}/songs/${song.id}`}
-        title={isManualEntry ? "Edit song details" : "View song details"}
-        className={`flex size-7 shrink-0 items-center justify-center rounded-md sm:size-8 ${
-          isManualEntry ? "text-destructive" : "text-muted-foreground"
-        } hover:bg-secondary`}
-      >
-        {isManualEntry ? (
-          <Pencil className="size-4" />
-        ) : (
-          <Eye className="size-4" />
-        )}
-      </Link>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <button
-            type="button"
-            title="Remove from playlist"
-            className="flex size-7 shrink-0 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 sm:size-8"
-          >
-            <Trash2 className="size-4" />
-          </button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete song?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently remove &quot;{song.title}&quot; from the
-              playlist.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => onDelete(song.id)}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <div className="lib-song-main">
+        <strong className="lib-song-title lib-one-line">{song.title}</strong>
+        <span className="lib-song-artist lib-one-line">{artistNames}</span>
+        <span className="lib-song-mobile-meta lib-one-line">
+          {song.releaseYear} ·{" "}
+          {isNeedsReview ? (
+            <b className="lib-song-tag-inline lib-tag-warn">Needs review</b>
+          ) : isManualEntry ? (
+            <b className="lib-song-tag-inline lib-tag-typed">Manual entry</b>
+          ) : (
+            artistNames
+          )}
+        </span>
+      </div>
+      {isNeedsReview ? (
+        <span className="lib-tag lib-tag-warn lib-song-tag-desktop">
+          <AlertTriangle className="size-3" aria-hidden="true" />
+          Needs review
+        </span>
+      ) : isManualEntry ? (
+        <span className="lib-tag lib-tag-typed lib-song-tag-desktop">
+          <HelpCircle className="size-3" aria-hidden="true" />
+          Manual entry
+        </span>
+      ) : (
+        <span className="lib-song-tag-desktop" aria-hidden="true" />
+      )}
+      <span className="lib-song-year lib-num">{song.releaseYear}</span>
+      <span className="lib-song-length lib-num">{duration}</span>
+      <div className="lib-song-actions">
+        <Link
+          href={`/playlists/${playlistId}/songs/${song.id}`}
+          aria-label={isManualEntry ? "Edit song details" : "View song details"}
+          className="lib-row-btn"
+        >
+          {isManualEntry ? (
+            <Pencil className="size-4" aria-hidden="true" />
+          ) : (
+            <Eye className="size-4" aria-hidden="true" />
+          )}
+        </Link>
+        <button
+          type="button"
+          className="lib-row-btn lib-row-btn-danger"
+          aria-label="Remove from playlist"
+          onClick={onRemoveRequest}
+        >
+          <Trash2 className="size-4" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

@@ -10,6 +10,8 @@ import type { ChatMessageDTO } from "@/hooks/models/chatMessageDTO";
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { UserDetailDTO } from "@/hooks/models/userDetailDTO";
 import { refetchOnce, writeSnapshot } from "@/lib/query-snapshot";
+import { readGuestRestoreToken } from "@/lib/guest-restore";
+import { hasGuestSessionResultsForPath } from "@/lib/guest-results";
 import { chatMessageSchema, groupSnapshotEventSchema, parsePayload } from "@/lib/realtime-payloads";
 import { createRealtimeTransport, type ConnectionState, type RealtimeTransport } from "@/lib/realtime-transport";
 
@@ -18,6 +20,7 @@ const GROUP_APP_PREFIX = "/app/groups";
 // Page changes unmount one hook and mount the next. The socket outlives the gap.
 const RELEASE_DELAY_MILLISECONDS = 5_000;
 const CHAT_HISTORY_LIMIT = 50;
+const GAME_SESSION_ENDED_EVENT = "GAME_SESSION_ENDED";
 const CHAT_TOPIC = "chat";
 const GROUP_STATE_TOPICS = ["membership", "settings", "voice"];
 const WARNING_PARSE_FAILURE = "Unable to parse group event";
@@ -122,7 +125,13 @@ function handleTopicMessage(queryClient: QueryClient, groupId: number, topic: st
       if (isNewMessage && !isOwnMessage && !openChatGroups.has(groupId)) setUnreadChatCount(groupId, (unreadChatCounts.get(groupId) ?? 0) + 1);
       return;
     }
-    const { group } = parsePayload(body, groupSnapshotEventSchema);
+    const { type, group } = parsePayload(body, groupSnapshotEventSchema);
+    if (
+      type === GAME_SESSION_ENDED_EVENT &&
+      (readGuestRestoreToken() !== null || (typeof window !== "undefined" && hasGuestSessionResultsForPath(window.location.pathname)))
+    ) {
+      return;
+    }
     if (group) applyGroupSnapshot(queryClient, groupId, group);
     else refetchGroupState(queryClient, groupId);
   } catch (parseError) {
