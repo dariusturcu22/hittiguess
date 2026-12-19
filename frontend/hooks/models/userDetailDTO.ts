@@ -15,5 +15,6 @@ export interface UserDetailDTO {
   provider?: string;
   role?: UserDetailDTORole;
   twoFactorEnabled?: boolean;
+  remotePlayModeAllowed?: boolean;
   playlists?: PlaylistSummaryDTO[];
 }

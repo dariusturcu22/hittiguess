@@ -450,7 +450,7 @@ One room: the device that starts the lobby is the TV and shows the timeline. Eve
   - Where: core models, `service/AudioCheckRules`, `SessionAudioRules`, a migration, the lobby settings.
   - Depends on: the Owner rules task and the service split.
   - Tests: start and play a room game with no share; the remote mode tests stay unchanged.
-- [ ] Gate remote mode behind a server-side account allowlist for the public launch. Only allowlisted accounts can select or start remote mode; the lobby offers in-room mode to other accounts
+- [x] Gate remote mode behind a server-side account allowlist for the public launch. Only allowlisted accounts can select or start remote mode; the lobby offers in-room mode to other accounts
   - Where: core play mode policy and session start, frontend lobby settings.
   - Depends on: the play mode task.
   - Tests: a non-allowlisted account sees no remote option and the server refuses its remote start; an allowlisted account can start remote mode.

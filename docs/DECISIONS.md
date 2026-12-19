@@ -2256,6 +2256,12 @@ Decision: `Group` and `GameSession` store `PlayMode` (`ROOM` or `REMOTE`, defaul
 
 Why: room mode plays the song on a separate DJ device, not through a player's browser share. Existing groups and session tests keep remote mode by default.
 
+## 2026-12-18 | Remote play mode sits behind a server-side account allowlist
+
+Decision: `RemotePlayModeAllowlist` gates remote play by account email. The `play-mode.remote-allowlist` property holds a comma list of emails, `*` opens remote mode to every account, and an empty list closes it. Production reads the list from `REMOTE_MODE_ALLOWLIST` and defaults to empty. Development defaults to `*` in `application-dev.properties`. `GroupService` and `SessionStartService` call `requireAllowed` before a remote group creation, a remote settings change, an audio check, and a session start. A null play mode resolves to `ROOM` before the gate runs, so only an explicit `REMOTE` choice needs an allowlisted account. `UserDetailDTO.remotePlayModeAllowed` carries the result to the client, and the lobby settings panel hides the Remote option and defaults to Room for an account that is not allowed.
+
+Why: remote mode reaches external audio sharing and is for the public launch, not the family in-room game. The server stays the source of truth, and the lobby matches it so an unallowed account never offers remote play.
+
 ## 2026-12-18 | Room mode shows a rotating DJ player who runs the song and never bets
 
 Decision: room mode keeps the per-round DJ player that core already assigns. `buildSessionBoardModel` marks the round DJ `isDj` in room mode, not only in remote mode, so the DJ phone shows the DJ screen with the `"Open on YouTube to play"` link-out. The DJ screen has no place, guess, bet, or Lock in controls. Room mode has no audio share, so the DJ screen shows `"Play it out loud for the room."` instead of a sharing chip, and no audio share warning. `GameSessionRoundEngine.eligibleBettors` already excludes the round DJ, so the UI now matches the server and the DJ keeps the starting tokens unused.

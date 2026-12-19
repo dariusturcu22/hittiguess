@@ -532,6 +532,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
             maximumWinCards={lobby.maximumWinCards}
             isSaving={updateSettings.isPending}
             error={settingsError}
+            remotePlayModeAllowed={currentUser?.remotePlayModeAllowed ?? false}
             onSave={saveSettings}
             onClose={closePanel}
           />
