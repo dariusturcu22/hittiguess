@@ -282,87 +282,48 @@ describe("AppSidebar admin group", () => {
     activeImportResponse = { isError: false, data: undefined };
   });
 
-  it("hides the admin group for a regular account", () => {
+  it("hides the admin link for a regular account", () => {
     currentUserRole = "USER";
     renderSidebar();
 
-    expect(screen.queryByText("ADMIN")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Admin: Dashboard")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Admin: Backfill queue")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Admin: Song catalog")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Admin: Reports")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Admin: Audit log")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
   });
 
-  it("hides the admin group while the account is unknown", () => {
+  it("hides the admin link while the account is unknown", () => {
     renderSidebar();
 
-    expect(screen.queryByText("ADMIN")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
   });
 
-  it("shows the label and every admin link for an admin account", () => {
+  it("shows one Admin link pointing to the dashboard for an admin account", () => {
     currentUserRole = "ADMIN";
     renderSidebar();
 
-    expect(screen.getByText("ADMIN")).toBeInTheDocument();
-    expect(screen.getByLabelText("Admin: Dashboard")).toHaveAttribute("href", "/admin");
-    expect(screen.getByLabelText("Admin: Backfill queue")).toHaveAttribute("href", "/admin/backfill-queue");
-    expect(screen.getByLabelText("Admin: Song catalog")).toHaveAttribute("href", "/admin/songs");
-    expect(screen.getByLabelText("Admin: Reports")).toHaveAttribute("href", "/admin/reports");
-    expect(screen.getByLabelText("Admin: Audit log")).toHaveAttribute("href", "/admin/audit");
-    expect(screen.getByTitle("Admin: Reports")).toBeInTheDocument();
+    const adminLink = screen.getByRole("link", { name: "Admin" });
+    expect(adminLink).toHaveAttribute("href", "/admin");
+    expect(adminLink).toHaveAttribute("title", "Admin");
   });
 
-  it("marks only the link matching the pathname as active", () => {
+  it.each([
+    "/admin",
+    "/admin/reports",
+    "/admin/songs",
+    "/admin/songs/recheck",
+    "/admin/backfill-queue/youtube",
+  ])("marks the Admin link active on %s", (adminPath) => {
     currentUserRole = "ADMIN";
-    currentPathname = "/admin/reports";
+    currentPathname = adminPath;
     renderSidebar();
 
-    expect(screen.getByLabelText("Admin: Reports")).toHaveAttribute("aria-current", "page");
-    expect(screen.getByLabelText("Admin: Backfill queue")).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("marks the song catalog link active on its route", () => {
+  it("marks the Admin link inactive outside admin routes", () => {
     currentUserRole = "ADMIN";
-    currentPathname = "/admin/songs";
+    currentPathname = "/playlists";
     renderSidebar();
 
-    expect(screen.getByLabelText("Admin: Song catalog")).toHaveAttribute("aria-current", "page");
-    expect(screen.getByLabelText("Admin: Reports")).not.toHaveAttribute("aria-current");
-    expect(screen.getByLabelText("Admin: Dashboard")).not.toHaveAttribute("aria-current");
-  });
-
-  it("marks the dashboard link active on the admin root only", () => {
-    currentUserRole = "ADMIN";
-    currentPathname = "/admin";
-    renderSidebar();
-
-    expect(screen.getByLabelText("Admin: Dashboard")).toHaveAttribute("aria-current", "page");
-    expect(screen.getByLabelText("Admin: Song catalog")).not.toHaveAttribute("aria-current");
-  });
-
-  it("keeps the admin links in their configured order", () => {
-    currentUserRole = "ADMIN";
-    renderSidebar();
-
-    const adminLinks = screen.getAllByRole("link", { name: /^Admin: / });
-    expect(adminLinks.map((link) => link.getAttribute("aria-label"))).toEqual([
-      "Admin: Dashboard",
-      "Admin: Backfill queue",
-      "Admin: Song catalog",
-      "Admin: Reports",
-      "Admin: Audit log",
-    ]);
-  });
-
-  it("marks nothing active outside the admin routes", () => {
-    currentUserRole = "ADMIN";
-    renderSidebar();
-
-    expect(screen.getByLabelText("Admin: Reports")).not.toHaveAttribute("aria-current");
-    expect(screen.getByLabelText("Admin: Backfill queue")).not.toHaveAttribute("aria-current");
-    expect(screen.getByLabelText("Admin: Song catalog")).not.toHaveAttribute("aria-current");
-    expect(screen.getByLabelText("Admin: Dashboard")).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Admin" })).not.toHaveAttribute("aria-current");
   });
 });
 
@@ -396,7 +357,7 @@ describe("AppSidebar on short screens", () => {
     expect(scrollArea.className).toContain("rail-scroll-area");
     expect(scrollArea.className).not.toContain("scrollbar-hidden");
     expect(scrollArea).toContainElement(screen.getByTitle("Your playlists"));
-    expect(scrollArea).toContainElement(screen.getByLabelText("Admin: Reports"));
+    expect(scrollArea).toContainElement(screen.getByRole("link", { name: "Admin" }));
     expect(scrollArea).not.toContainElement(screen.getByTitle("Open group lobby"));
     expect(scrollArea).not.toContainElement(screen.getByTitle("Toggle theme"));
   });
@@ -417,7 +378,7 @@ describe("AppSidebar on short screens", () => {
       screen.getByTitle("Your playlists"),
       screen.getByTitle("Game history"),
       screen.getByTitle("Group lobby (active session)"),
-      screen.getByLabelText("Admin: Dashboard"),
+      screen.getByRole("link", { name: "Admin" }),
       screen.getByTitle("Toggle theme"),
     ];
 
@@ -427,13 +388,12 @@ describe("AppSidebar on short screens", () => {
     }
   });
 
-  it("keeps the admin group distinct and hides only its label on very short screens", () => {
+  it("keeps the admin link visually distinct", () => {
     renderSidebar();
 
-    expect(screen.getByText("ADMIN").className).toContain("very-short:hidden");
-    expect(screen.getByText("ADMIN").className).toContain("text-destructive");
-    expect(screen.getByLabelText("Admin: Dashboard").className).toContain("text-destructive");
-    expect(screen.getByLabelText("Admin: Dashboard").className).toContain("ring-destructive");
+    const adminLink = screen.getByRole("link", { name: "Admin" });
+    expect(adminLink.className).toContain("text-destructive");
+    expect(adminLink.className).toContain("ring-destructive");
   });
 });
 
