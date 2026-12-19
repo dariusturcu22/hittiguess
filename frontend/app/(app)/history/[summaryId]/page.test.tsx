@@ -37,6 +37,12 @@ describe("Game history detail", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("unavailable or was not played by your account");
     expect(screen.queryByText("Deleted player")).toBeNull();
   });
+  it("uses tabular-nums and text-end on numeric standing values", async () => {
+    await show();
+    const placementsValue = screen.getByText("7 / 9");
+    expect(placementsValue).toHaveClass("tabular-nums", "text-end");
+  });
+
   it("handles malformed history links", async () => {
     mocks.detail.mockReturnValue({});
     await show("invalid");
