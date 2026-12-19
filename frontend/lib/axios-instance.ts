@@ -1,5 +1,6 @@
 import axios, { AxiosRequestConfig, AxiosResponse, isAxiosError } from "axios";
 import { clearGuestRestoreToken, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
+import { hasGuestSessionResultsForPath } from "@/lib/guest-results";
 
 declare module "axios" {
   interface AxiosRequestConfig {
@@ -94,7 +95,7 @@ AXIOS_INSTANCE.interceptors.response.use(
           }
         }
 
-        if (!originalRequest.skipAuthRedirect) {
+        if (!originalRequest.skipAuthRedirect && !hasGuestSessionResultsForPath(window.location.pathname)) {
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = "/login";
         }

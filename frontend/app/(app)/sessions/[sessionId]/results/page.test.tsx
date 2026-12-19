@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { saveGuestSessionResults } from "@/lib/guest-results";
 import SessionResultsPage from "./page";
 import { csvCell, escapeHtml } from "./results-export";
 import { buildBoards, winnerTagText } from "./results-model";
@@ -97,7 +98,10 @@ beforeEach(() => {
   matchMedia(WIDE_VIEWPORT);
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  window.sessionStorage.clear();
+  vi.unstubAllGlobals();
+});
 
 describe("SessionResultsPage download options", () => {
   it("neutralizes spreadsheet formula prefixes in CSV cells", () => {
@@ -278,5 +282,20 @@ describe("SessionResultsPage podium and leaderboards", () => {
 
     expect(screen.getByRole("link", { name: "Play again" })).toHaveAttribute("href", "/groups/4");
     expect(screen.getByRole("link", { name: "Back to lobby" })).toHaveAttribute("href", "/groups/4");
+  });
+
+  it("renders saved guest results without calling session or results queries", async () => {
+    useGetResultsMock.mockClear();
+    useGetSessionMock.mockClear();
+    saveGuestSessionResults(9, resultsFor([5, 3]));
+    await act(async () => {
+      renderPage();
+    });
+
+    expect(screen.getByRole("heading", { name: "Game over" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Join another game" })).toHaveAttribute("href", "/join");
+    expect(screen.queryByRole("link", { name: "Play again" })).toBeNull();
+    expect(useGetResultsMock).toHaveBeenCalledWith(4, expect.objectContaining({ query: expect.objectContaining({ enabled: false }) }));
+    expect(useGetSessionMock).toHaveBeenCalledWith(9, expect.objectContaining({ query: expect.objectContaining({ enabled: false }) }));
   });
 });
