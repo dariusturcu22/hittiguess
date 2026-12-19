@@ -3,6 +3,7 @@ package org.dariusturcu.backend.service;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.GroupStatus;
@@ -80,7 +81,7 @@ class GroupServiceAudioCheckTest {
         GameSessionAdmissionGuard admissionGuard = AdmissionGuards.unlimited(gameSessionRepository);
         groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
                 groupMapper, eventPublisher, playlistAccessService, admissionGuard, new InviteCodeGenerator(),
-                new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard),
+                new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard, org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class)),
                 org.mockito.Mockito.mock(SessionStartService.class));
         adminUser = user(ADMIN_USER_ID);
         otherUser = user(OTHER_USER_ID);
@@ -90,6 +91,7 @@ class GroupServiceAudioCheckTest {
         group.setJoinCode("ABCD");
         group.setStatus(GroupStatus.OPEN);
         group.setDjMode(DjMode.ROTATING);
+        group.setPlayMode(PlayMode.REMOTE);
         group.setWinConditionCardCount(5);
         Instant joinedAt = Instant.now();
         adminMember = member(adminUser, true, joinedAt);

@@ -1,6 +1,7 @@
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { pluralize } from "@/lib/pluralize";
+import { isRoomPlayMode } from "@/lib/play-mode";
 
 export const MAXIMUM_GROUP_MEMBERS = 8;
 export const MINIMUM_PLAYERS_TO_START = 2;
@@ -82,7 +83,8 @@ export interface LobbyModel {
   isCurrentUserAdmin: boolean;
   adminName: string;
   playlist: LobbyPlaylistSummary;
-  djModeSummary: string;
+  playModeSummary: string;
+  djModeSummary?: string;
   maximumWinCards: number;
   winCardCount: number;
 }
@@ -92,12 +94,14 @@ export function buildLobbyModel(group: GroupDetailDTO | undefined, currentUserId
   const currentMember = members.find((member) => member.userId !== undefined && member.userId === currentUserId);
   const admin = members.find((member) => member.isAdmin);
   const fixedDj = members.find((member) => member.id === group?.fixedDjMemberId);
+  const isRoomMode = isRoomPlayMode(group?.playMode);
   return {
     members,
     currentMember,
     isCurrentUserAdmin: Boolean(currentMember?.isAdmin),
     adminName: admin ? memberName(admin) : "The admin",
     playlist: summarizePlaylists(group),
+    playModeSummary: isRoomMode ? "Play mode: Room" : "Play mode: Remote",
     djModeSummary: group?.djMode === "ROTATING" ? "DJ: Rotating" : `DJ: Fixed, ${fixedDj?.displayName || "first to join"}`,
     maximumWinCards: maximumWinCondition(members.length),
     winCardCount: group?.winConditionCardCount ?? MINIMUM_WIN_CONDITION,

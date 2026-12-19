@@ -47,6 +47,8 @@ export function buildSessionBoardModel({
   const currentRound = session?.currentRound;
   const roundStatus = currentRound?.status;
   const currentPlayer = players.find((player) => player.userId === currentUserId);
+  // The round's DJ takes the DJ stage in both modes. Room mode has no audio share,
+  // so the DJ opens the song on YouTube and plays it out loud for the room.
   const isDj = currentPlayer?.id !== undefined && currentPlayer.id === currentRound?.djPlayerId;
   const isActivePlayer = currentPlayer?.id !== undefined && currentPlayer.id === currentRound?.activePlayerId;
   const role: SessionRole = isActivePlayer ? "active" : isDj ? "dj" : "spectator";

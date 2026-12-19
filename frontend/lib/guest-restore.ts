@@ -1,0 +1,51 @@
+import axios from "axios";
+
+export interface GuestSessionResponse {
+  restoreToken?: string;
+  groupId?: number;
+}
+
+const GUEST_RESTORE_TOKEN_KEY = "hittiguess-guest-restore-token";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
+let guestRestoreInFlight: Promise<GuestSessionResponse> | null = null;
+
+export function saveGuestRestoreToken(restoreToken: string) {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(GUEST_RESTORE_TOKEN_KEY, restoreToken);
+  }
+}
+
+export function readGuestRestoreToken(): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  return window.localStorage.getItem(GUEST_RESTORE_TOKEN_KEY);
+}
+
+export function clearGuestRestoreToken() {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(GUEST_RESTORE_TOKEN_KEY);
+  }
+}
+
+export function restoreGuestSession(restoreToken: string) {
+  return axios
+    .post<GuestSessionResponse>(`${API_BASE_URL}/api/guest/restore`, { restoreToken }, { withCredentials: true })
+    .then((response) => response.data);
+}
+
+// Shares one restore request across the shell queries and the session page after a reload.
+export function restoreGuestSessionOnce(restoreToken: string): Promise<GuestSessionResponse> {
+  if (guestRestoreInFlight === null) {
+    guestRestoreInFlight = restoreGuestSession(restoreToken)
+      .then((session) => {
+        if (session.restoreToken) saveGuestRestoreToken(session.restoreToken);
+        return session;
+      })
+      .finally(() => {
+        guestRestoreInFlight = null;
+      });
+  }
+  return guestRestoreInFlight;
+}

@@ -2,11 +2,9 @@ package org.dariusturcu.backend.session;
 
 import org.dariusturcu.backend.service.AdmissionGuards;
 import org.dariusturcu.backend.service.InviteCodeGenerator;
-import org.dariusturcu.backend.difficulty.AggregateBaselinePredictor;
 import org.dariusturcu.backend.difficulty.DifficultyBand;
 import org.dariusturcu.backend.difficulty.DifficultyTier;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
-import org.dariusturcu.backend.difficulty.GroupDifficultyStrategy;
 import org.dariusturcu.backend.difficulty.SongDifficultyScorer;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.model.group.CreateGroupRequest;
@@ -155,10 +153,9 @@ class GameSongListStartIntegrationTest {
         }
 
         @Bean
-        DifficultyTunedSongSelector difficultySelector(SongRepository songRepository, RoundRepository roundRepository,
+        DifficultyTunedSongSelector difficultySelector(
                 org.dariusturcu.backend.difficulty.PreparedDifficultyService prepared) {
-            return new DifficultyTunedSongSelector(prepared, songRepository, roundRepository, new SongDifficultyScorer(),
-                    new DifficultyBand(), new GroupDifficultyStrategy(), new AggregateBaselinePredictor());
+            return new DifficultyTunedSongSelector(prepared);
         }
 
 

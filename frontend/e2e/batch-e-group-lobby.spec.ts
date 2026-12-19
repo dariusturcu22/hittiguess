@@ -127,7 +127,7 @@ async function leaveActiveGroup(page: Page): Promise<void> {
 async function createGroupFromSidebar(page: Page): Promise<GroupResponse> {
   await leaveActiveGroup(page);
   await page.getByTitle("Start or join a lobby").click();
-  await page.getByRole("button", { name: "Create a lobby" }).click();
+  await page.getByRole("button", { name: "New lobby" }).click();
   await page.waitForURL(/\/groups\/\d+/);
   const response = await page.request.get(apiUrl(`${GROUPS_PATH}/active`));
   expect(response.ok(), `${response.status()} ${await response.text()}`).toBeTruthy();
@@ -310,8 +310,10 @@ test("results screen exports the final ranking", async ({ browser }) => {
     await page.route(`**${SESSION_API_PATH}`, (route) => route.fulfill({ json: session }));
     await page.route(`**${RESULTS_API_PATH}`, (route) => route.fulfill({ json: results }));
     await page.goto(`/sessions/${RESULTS_SESSION_ID}/results`);
+    // The development badge sits over the top right corner, where the download button is.
+    await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
 
-    await expect(page.getByRole("heading", { name: "Game Over" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Game over" })).toBeVisible();
     await page.getByRole("button", { name: "Download results" }).click();
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download CSV" }).click();
