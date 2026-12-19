@@ -6,6 +6,7 @@ const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || PRODUCTION_URL;
 const LANDING_PRIORITY = 1.0;
 const ABOUT_PRIORITY = 0.8;
 const CREDITS_PRIORITY = 0.7;
+const CONTACT_PRIORITY = 0.7;
 const AUTH_PAGE_PRIORITY = 0.5;
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -29,6 +30,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: currentDate,
       changeFrequency: "monthly",
       priority: CREDITS_PRIORITY,
+    },
+    {
+      url: `${appBaseUrl}/contact`,
+      lastModified: currentDate,
+      changeFrequency: "monthly",
+      priority: CONTACT_PRIORITY,
     },
     {
       url: `${appBaseUrl}/login`,

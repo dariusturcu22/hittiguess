@@ -160,10 +160,16 @@ Authenticated and user-scoped. The page is titled `Settings`. On desktop, the Tw
 - **Your data**: `Download` saves a structured JSON attachment (`hittiguess-data-export-YYYY-MM-DD.json`) from `GET /api/users/me/export`. The export contains the account profile, owned playlists, contributed songs and game history.
 - **Delete account**: the danger action below the seats opens a confirmation and calls `DELETE /api/users/me` only after the exact username is typed. Success clears active query caches and auth session cookies and redirects to `/`. A failed deletion keeps the dialog open and shows the reason inside it.
 
+## Public contact
+
+### Contact (`/contact`)
+
+Public and reachable without signing in. Shows the project mailbox (`contact@hittiguess.com`), links to the GitHub repository and issues page, and explains how to report abuse or a wrong song release year. Shares the public header and footer.
+
 ## Scope boundaries
 
 Colors, typography, spacing, component styling, and layout belong to the design mockups and `FRONTEND_IMPLEMENTATION_GUIDE.md`. Exact UI copy not fixed by `DECISIONS.md` or `GAME_DESIGN.md` is authored during design and implementation.
 
 ## Deferred legal views
 
-The privacy, terms, legal index, copyright, and contact routes are not built yet. Their copy must reflect the actual providers, stored data, retention, and export scope documented in `docs/legal`.
+The privacy, terms, legal index, and copyright routes are not built yet. Their copy must reflect the actual providers, stored data, retention, and export scope documented in `docs/legal`.
