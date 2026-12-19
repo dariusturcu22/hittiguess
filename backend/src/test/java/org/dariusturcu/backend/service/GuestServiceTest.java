@@ -1,8 +1,11 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.model.group.Group;
+import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Guest;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.GuestRepository;
@@ -40,6 +43,21 @@ class GuestServiceTest {
     @BeforeEach
     void setUp() {
         guestService = new GuestService(groupRepository, userRepository, guestRepository, jwtUtil);
+    }
+
+    @Test
+    void joinRefusesARemoteModeGroup() {
+        Group group = new Group();
+        group.setId(9L);
+        group.setStatus(GroupStatus.OPEN);
+        group.setPlayMode(PlayMode.REMOTE);
+        when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
+
+        assertThatThrownBy(() -> guestService.join("abcd", "Sam", "fox", "127.0.0.1"))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("room-mode");
+        verify(userRepository, never()).save(org.mockito.ArgumentMatchers.any());
+        verify(guestRepository, never()).save(org.mockito.ArgumentMatchers.any());
     }
 
     @Test

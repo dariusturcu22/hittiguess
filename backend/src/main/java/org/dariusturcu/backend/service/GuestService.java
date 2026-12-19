@@ -9,6 +9,7 @@ import org.dariusturcu.backend.model.group.Guest;
 import org.dariusturcu.backend.model.group.GuestNameFilter;
 import org.dariusturcu.backend.model.group.GuestPictures;
 import org.dariusturcu.backend.model.group.Member;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
@@ -67,6 +68,9 @@ public class GuestService {
         }
         Group group = groupRepository.findByJoinCodeForUpdate(normalizeCode(joinCode))
                 .orElseThrow(() -> new ResourceNotFoundException("Join code {" + joinCode + "} not found"));
+        if (group.getPlayMode() != PlayMode.ROOM) {
+            throw new ConflictException("Guests can join room-mode games only");
+        }
         if (group.getStatus() != GroupStatus.OPEN) {
             throw new ConflictException("This game has already started");
         }
