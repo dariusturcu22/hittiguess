@@ -55,7 +55,7 @@ export function RunList() {
           <SmallButton
             key={filter.label}
             aria-pressed={state === filter.state}
-            className={`border-2 border-input px-3.5 py-1.5 font-sans text-xs font-semibold dark:border-transparent ${state === filter.state ? "bg-card text-accent ring-2 ring-accent" : "bg-card"}`}
+            className={`border-2 border-input px-3.5 py-1.5 font-sans text-xs font-semibold tabular-nums dark:border-transparent ${state === filter.state ? "bg-card text-accent ring-2 ring-accent" : "bg-card"}`}
             onClick={() => {
               setState(filter.state);
               setPage(0);
@@ -73,8 +73,8 @@ export function RunList() {
 
       <section className={`${panelClass} ${scrollingTableCardClass}`}>
         <div className={tableScrollAreaClass}>
-          <table className="w-full min-w-[720px] table-fixed text-left text-xs">
-            <thead className={stickyTableHeadClass}>
+          <table className="w-full md:table-fixed lg:min-w-[720px] text-left text-xs max-md:block">
+            <thead className={`${stickyTableHeadClass} max-md:hidden`}>
               <tr>
                 <th className="px-5 py-2.5">Song</th>
                 <th className="w-[15%] px-2 py-2.5 @max-5xl:hidden">Batch</th>
@@ -83,7 +83,7 @@ export function RunList() {
                 <th className="w-[160px] px-5 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {query.data?.items?.map((run) => {
                 const failure = run.jobs?.find((job) =>
                   visibleFailureReason(job),
@@ -93,8 +93,11 @@ export function RunList() {
                 );
                 const songTitle = run.title ?? run.youtubeId;
                 return (
-                  <tr key={run.id} className="border-b-2 border-background">
-                    <td className="px-5 py-[9px]">
+                  <tr
+                    key={run.id}
+                    className="border-b-2 border-background max-md:flex max-md:flex-col max-md:gap-2 max-md:px-4 max-md:py-3"
+                  >
+                    <td className="px-5 py-[9px] max-md:p-0">
                       <div
                         className="truncate text-[13px] font-semibold"
                         title={songTitle}
@@ -105,16 +108,16 @@ export function RunList() {
                         {run.artists?.join(", ")} · {run.youtubeId}
                       </div>
                     </td>
-                    <td className="truncate px-2 py-[9px] text-[11px] text-muted-foreground @max-5xl:hidden">
+                    <td className="truncate px-2 py-[9px] text-[11px] text-muted-foreground @max-5xl:hidden max-md:p-0">
                       {run.batchLabel ??
                         (run.lane === "USER_IMPORT"
                           ? "User import"
                           : "Single video")}
                     </td>
-                    <td className="px-2 py-[9px]">
+                    <td className="px-2 py-[9px] max-md:p-0 max-md:overflow-x-auto">
                       <StageChips jobs={run.jobs} />
                     </td>
-                    <td className="px-2 py-[9px] text-[11px] text-muted-foreground">
+                    <td className="px-2 py-[9px] text-[11px] text-muted-foreground tabular-nums max-md:p-0">
                       {failure ? (
                         <>
                           <div
@@ -141,7 +144,7 @@ export function RunList() {
                         "Waiting for required stages"
                       )}
                     </td>
-                    <td className="px-5 py-[9px]">
+                    <td className="px-5 py-[9px] max-md:p-0">
                       <RunActions
                         id={run.id}
                         status={run.status}

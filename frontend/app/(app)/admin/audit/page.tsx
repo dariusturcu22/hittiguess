@@ -20,17 +20,17 @@ const EMPTY_TARGET_LABEL = "None";
 function AuditRow({ entry }: { entry: AdminAuditLogDTO }) {
   const target = presentAuditTarget(entry.targetType, entry.targetId);
   return (
-    <tr className="border-b border-secondary last:border-b-0">
-      <td className="px-4 py-3 align-top text-[13px] text-card-foreground whitespace-nowrap tabular-nums">
+    <tr className="border-b border-secondary last:border-b-0 max-md:flex max-md:flex-col max-md:gap-1 max-md:px-4 max-md:py-3">
+      <td className="px-4 py-3 align-top text-[13px] text-card-foreground whitespace-nowrap tabular-nums max-md:p-0 max-md:text-xs max-md:text-muted-foreground max-md:whitespace-normal">
         {presentAuditTime(entry.createdAt)}
       </td>
-      <td className="px-4 py-3 align-top text-[13px] font-semibold text-card-foreground">
+      <td className="px-4 py-3 align-top text-[13px] font-semibold text-card-foreground max-md:p-0">
         {entry.actorUsername}
       </td>
-      <td className="px-4 py-3 align-top text-[13px] text-card-foreground">
+      <td className="px-4 py-3 align-top text-[13px] text-card-foreground max-md:p-0">
         {presentAuditAction(entry.action)}
       </td>
-      <td className="px-4 py-3 align-top text-[13px] text-muted-foreground break-words">
+      <td className="px-4 py-3 align-top text-[13px] text-muted-foreground break-words max-md:p-0">
         {target || EMPTY_TARGET_LABEL}
         {entry.detail ? <span className="block text-xs">{entry.detail}</span> : null}
       </td>
@@ -47,7 +47,7 @@ export default function AuditLogPage() {
   const totalElements = data?.totalElements ?? 0;
 
   return (
-    <div className="@container relative flex h-full min-w-0 flex-1 flex-col box-border overflow-y-auto overflow-x-hidden scrollbar-thin-visible bg-dotted px-14 pt-11 pb-10 max-xl:px-4 sm:max-xl:px-8 short:pt-8 short:pb-7">
+    <div className="@container relative flex h-full min-w-0 flex-1 flex-col box-border overflow-y-auto overflow-x-hidden scrollbar-thin-visible bg-dotted px-14 pt-6 pb-10 max-xl:px-4 sm:max-xl:px-8 max-md:h-auto max-md:overflow-visible max-md:pb-24 short:pt-6 short:pb-7">
       <div className="flex flex-wrap items-center gap-[10px] mb-1">
         <h1 className="font-display text-2xl text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)] sm:text-3xl">
           Admin audit log
@@ -73,10 +73,10 @@ export default function AuditLogPage() {
           No admin actions are recorded yet.
         </div>
       ) : (
-        <div className="bg-card border-[3px] border-border-strong rounded-xl shadow-lg box-border overflow-x-auto">
-          <table className="w-full border-collapse text-left">
+        <div className="min-w-0 w-full bg-card border-[3px] border-border-strong rounded-xl shadow-lg box-border overflow-x-auto max-md:overflow-visible">
+          <table className="w-full border-collapse text-left max-md:block">
             <caption className="sr-only">Recorded admin write actions, newest first</caption>
-            <thead>
+            <thead className="max-md:hidden">
               <tr className="border-b-2 border-background">
                 <th scope="col" className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.5px] text-muted-foreground">
                   Time
@@ -92,7 +92,7 @@ export default function AuditLogPage() {
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {items.map((entry) => (
                 <AuditRow key={entry.id} entry={entry} />
               ))}

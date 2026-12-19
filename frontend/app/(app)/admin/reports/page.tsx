@@ -86,7 +86,7 @@ function SignalRow({
   return (
     <div className="flex flex-col items-start gap-0.5 py-[9px] border-b border-secondary text-[12.5px] last:border-b-0 @sm:flex-row @sm:items-center @sm:justify-between @sm:gap-3">
       <span className="text-muted-foreground">{label}</span>
-      <span className={`break-words text-left font-bold text-card-foreground @sm:text-right ${emphasisClassName ?? ""}`}>
+      <span className={`break-words text-left font-bold text-card-foreground tabular-nums @sm:text-right ${emphasisClassName ?? ""}`}>
         {value}
       </span>
     </div>
@@ -277,7 +277,7 @@ export default function ReportQueuePage() {
     items.find((item) => item.songId === selectedSongId) ?? items[0] ?? null;
 
   return (
-    <div className="@container relative flex h-full min-w-0 flex-1 flex-col box-border overflow-y-auto overflow-x-hidden scrollbar-thin-visible bg-dotted px-14 pt-11 pb-10 max-xl:px-4 sm:max-xl:px-8 short:pt-8 short:pb-7">
+    <div className="@container relative flex h-full min-w-0 flex-1 flex-col box-border overflow-y-auto overflow-x-hidden scrollbar-thin-visible bg-dotted px-14 pt-6 pb-10 max-xl:px-4 sm:max-xl:px-8 max-md:h-auto max-md:overflow-visible max-md:pb-24 short:pt-6 short:pb-7">
       <div className="flex flex-wrap items-center gap-[10px] mb-1">
         <h1 className="font-display text-2xl text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)] sm:text-3xl">
           Report review queue
@@ -303,8 +303,8 @@ export default function ReportQueuePage() {
           The review queue is empty. Nothing needs attention right now.
         </div>
       ) : (
-        <div className="flex gap-6 flex-1 min-h-[440px] animate-in fade-in-0 duration-200 @max-3xl:flex-col">
-          <div className="w-[clamp(320px,42%,500px)] shrink-0 bg-card border-[3px] border-border-strong rounded-xl shadow-lg box-border overflow-hidden flex flex-col @max-3xl:max-h-[360px] @max-3xl:w-full">
+        <div className="flex gap-6 flex-1 min-h-[440px] min-w-0 animate-in fade-in-0 duration-200 @max-3xl:flex-col @max-3xl:min-h-0">
+          <div className="w-[clamp(320px,42%,500px)] shrink-0 min-w-0 bg-card border-[3px] border-border-strong rounded-xl shadow-lg box-border overflow-hidden flex flex-col @max-3xl:max-h-[360px] @max-3xl:w-full">
             <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin-visible contain-size @max-3xl:contain-none">
               {items.map((item) => (
                 <QueueRow

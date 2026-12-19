@@ -35,9 +35,9 @@ import {
 
 const SKELETON_ROW_COUNT = 8;
 
-const SELECTABLE_ROW_CLASSES = "flex w-full min-w-0 flex-1 items-center gap-[14px] pr-5 py-2.5 text-left @max-4xl:gap-2.5 @max-4xl:pr-4";
+const SELECTABLE_ROW_CLASSES = "flex w-full min-w-0 flex-1 items-center gap-[14px] pr-5 py-2.5 text-left @max-4xl:gap-2.5 @max-4xl:pr-4 max-md:flex-wrap max-md:items-start max-md:gap-x-3 max-md:gap-y-1.5 max-md:py-3";
 
-const ROW_CLASSES = "flex w-full items-center gap-[14px] px-5 py-2.5 border-b-2 border-background last:border-b-0 text-left @max-4xl:gap-2.5 @max-4xl:px-4";
+const ROW_CLASSES = "flex w-full items-center gap-[14px] px-5 py-2.5 border-b-2 border-background last:border-b-0 text-left @max-4xl:gap-2.5 @max-4xl:px-4 max-md:flex-wrap max-md:items-start max-md:gap-x-3 max-md:gap-y-1.5 max-md:py-3";
 
 function StatusPill({ status }: { status: AdminCatalogSongDTO["status"] }) {
   const { label, pillClassName } = presentStatus(status);
@@ -73,7 +73,7 @@ function CatalogRowCells({ song }: { song: AdminCatalogSongDTO }) {
   const hasTitle = Boolean(song.title);
   return (
     <>
-      <span className={catalogColumnClassName("title")}>
+      <span className={`${catalogColumnClassName("title")} max-md:w-full max-md:flex-none`}>
         {hasTitle ? (
           <span className="block truncate text-[13px] font-semibold text-card-foreground" title={song.title}>
             {song.title}
@@ -86,26 +86,26 @@ function CatalogRowCells({ song }: { song: AdminCatalogSongDTO }) {
         )}
       </span>
       <span
-        className={`${catalogColumnClassName("artist")} truncate text-[13px] text-muted-foreground`}
+        className={`${catalogColumnClassName("artist")} truncate text-[13px] text-muted-foreground max-md:w-full max-md:flex-none`}
         title={song.artists.join(", ") || undefined}
       >
         {song.artists.length > 0 ? song.artists.join(", ") : "unknown"}
       </span>
-      <span className={`${catalogColumnClassName("year")} text-[13px] text-card-foreground`}>
+      <span className={`${catalogColumnClassName("year")} text-[13px] text-card-foreground tabular-nums max-md:w-auto max-md:shrink-0`}>
         {song.releaseYear ?? <span className="text-icon-muted">pending</span>}
       </span>
-      <span className={`${catalogColumnClassName("proposedYear")} text-[13px] text-card-foreground`}>
+      <span className={`${catalogColumnClassName("proposedYear")} text-[13px] text-card-foreground tabular-nums max-md:w-auto max-md:shrink-0 ${song.proposedReleaseYear == null ? "max-md:hidden" : ""}`}>
         {song.proposedReleaseYear != null ? (
           <span className="font-semibold text-accent">{song.proposedReleaseYear}</span>
         ) : null}
       </span>
-      <span className={catalogColumnClassName("status")}>
+      <span className={`${catalogColumnClassName("status")} max-md:w-auto max-md:shrink-0`}>
         <StatusPill status={song.status} />
       </span>
       <span className={`${catalogColumnClassName("pipeline")} text-xs text-muted-foreground`}>
         {pipelineLabel(song.pipeline)}
       </span>
-      <span className={`${catalogColumnClassName("added")} text-xs text-muted-foreground`}>
+      <span className={`${catalogColumnClassName("added")} text-xs text-muted-foreground tabular-nums max-md:w-auto max-md:shrink-0`}>
         {formatCatalogDate(song.createdAt)}
       </span>
       <span className={`${catalogColumnClassName("addedBy")} truncate text-xs text-muted-foreground`}>
@@ -249,7 +249,7 @@ export default function SongCatalogPage() {
   return (
     <div className="relative flex h-full min-w-0 flex-1">
     <div className={`${pageClass} box-border`}>
-      <div className="mb-5 flex shrink-0 items-start justify-between gap-4">
+      <div className="mb-5 flex shrink-0 flex-wrap items-start justify-between gap-4">
         <div>
         <div className="mb-1 flex items-center gap-2.5">
           <h1 className="font-display text-[30px] text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
@@ -259,7 +259,6 @@ export default function SongCatalogPage() {
             ADMIN
           </span>
         </div>
-        <p className="text-[13px] text-muted-foreground">Every song with its status, pipeline, and who added it.</p>
         </div>
         <Link
           href="/admin/songs/recheck"
@@ -297,7 +296,7 @@ export default function SongCatalogPage() {
               type="button"
               aria-pressed={isActive}
               onClick={() => selectFilter(filter)}
-              className={`whitespace-nowrap rounded-full border-2 px-3.5 py-[7px] text-xs font-semibold ${
+              className={`whitespace-nowrap rounded-full border-2 px-3.5 py-[7px] text-xs font-semibold tabular-nums ${
                 isActive
                   ? "border-accent bg-accent/12 text-accent dark:bg-accent/16"
                   : "border-secondary bg-card text-muted-foreground dark:border-transparent"
@@ -318,7 +317,11 @@ export default function SongCatalogPage() {
       ) : null}
 
       <div className={`${scrollingTableCardClass} rounded-[16px] border-[3px] border-border-strong bg-card shadow-lg box-border`}>
-        <div className="flex shrink-0 items-center gap-[14px] border-b-2 border-background px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.5px] text-icon-muted @max-4xl:gap-2.5 @max-4xl:px-4">
+        <div
+          className={`shrink-0 items-center gap-[14px] border-b-2 border-background px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.5px] text-icon-muted @max-4xl:gap-2.5 @max-4xl:px-4 ${
+            bulkSelectionEnabled ? "flex" : "hidden md:flex"
+          }`}
+        >
           {bulkSelectionEnabled ? (
             <Checkbox
               checked={allOnPageChecked}
@@ -328,13 +331,13 @@ export default function SongCatalogPage() {
             />
           ) : null}
           {CATALOG_COLUMNS.map((column) => (
-            <span key={column.key} className={catalogColumnClassName(column.key)}>
+            <span key={column.key} className={`${catalogColumnClassName(column.key)} max-md:hidden`}>
               {column.label}
             </span>
           ))}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin-visible contain-size">
+        <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin-visible contain-size max-md:contain-none max-md:overflow-visible">
           {isLoading ? (
             <div data-testid="song-catalog-skeleton" className="flex flex-col gap-2 px-5 py-3">
               {Array.from({ length: SKELETON_ROW_COUNT }, (_unused, rowIndex) => (
@@ -369,7 +372,7 @@ export default function SongCatalogPage() {
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-2 border-background px-5 py-2.5 text-[11px] text-icon-muted">
-          <span>{showingRangeText(shownPage, items.length, totalElements)}</span>
+          <span className="tabular-nums">{showingRangeText(shownPage, items.length, totalElements)}</span>
           <span className="flex gap-2.5">
             <button
               type="button"

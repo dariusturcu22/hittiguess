@@ -54,7 +54,7 @@ function StageCard({ stage }: { stage: QueueStageDTO }) {
       <div className="mt-3 text-[11px] uppercase tracking-wide text-icon-muted">
         Waiting
       </div>
-      <div className="mb-2 font-display text-2xl leading-tight">
+      <div className="mb-2 font-display text-2xl leading-tight tabular-nums">
         {count(stage.waiting)}
       </div>
       <dl className="text-[11px] leading-[1.75] text-muted-foreground">
@@ -69,7 +69,7 @@ function StageCard({ stage }: { stage: QueueStageDTO }) {
             <dt className="min-w-0 truncate" title={label}>
               {label}
             </dt>
-            <dd className={`whitespace-nowrap ${color}`}>{value}</dd>
+            <dd className={`whitespace-nowrap tabular-nums ${color}`}>{value}</dd>
           </div>
         ))}
       </dl>
@@ -141,7 +141,7 @@ function BatchList() {
                       : `${duration(batch.estimatedDrainSeconds)} to drain`}
                   </p>
                 </div>
-                <span className="whitespace-nowrap text-xs">
+                <span className="whitespace-nowrap text-xs tabular-nums">
                   {count(batch.done ?? 0)} / {count(batch.total ?? 0)}
                 </span>
                 {!batch.cancelledAt &&
@@ -278,10 +278,7 @@ export default function BackfillQueuePage() {
     query.data.stages.every((stage) => stage.state === "PAUSED");
   return (
     <div className={pageClass}>
-      <PageHeader
-        title="Backfill queue"
-        subtitle="Each stage runs at its own pace. User imports go first."
-      >
+      <PageHeader title="Backfill queue">
         <UpdatedAgo
           updatedAt={query.dataUpdatedAt}
           refreshFailed={query.isError && Boolean(query.data)}

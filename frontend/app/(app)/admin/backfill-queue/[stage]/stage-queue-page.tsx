@@ -62,7 +62,7 @@ function PaceCard({ queue }: { queue: QueueStageDTO }) {
   const maximum = Math.max(...samples, MINIMUM_CHART_SCALE_MS);
   return (
     <div
-      className={`${panelClass} w-[410px] shrink-0 px-[18px] py-3.5 @max-6xl:w-[340px] @max-5xl:w-full`}
+      className={`${panelClass} min-w-0 w-full shrink-0 px-[18px] py-3.5 @5xl:w-[340px] @6xl:w-[410px]`}
     >
       <div className="mb-2 text-[11px] font-semibold uppercase text-muted-foreground">
         Pace, this visit
@@ -86,7 +86,7 @@ function PaceCard({ queue }: { queue: QueueStageDTO }) {
           </p>
         )}
       </div>
-      <div className="mt-2 text-[11px] text-muted-foreground">
+      <div className="mt-2 text-[11px] text-muted-foreground tabular-nums">
         {responseTime(queue.averageResponseMs)} avg response ·{" "}
         {responseTime(queue.currentDelayMs)} interval ·{" "}
         {duration(queue.estimatedDrainSeconds)} to drain
@@ -123,10 +123,7 @@ export function StageQueuePage({ stage }: { stage: string }) {
       >
         Backfill queue / {definition.label}
       </Link>
-      <PageHeader
-        title={`${definition.label} queue`}
-        subtitle="Jobs in this stage, in processing order within each lane."
-      >
+      <PageHeader title={`${definition.label} queue`}>
         <UpdatedAgo
           updatedAt={Math.min(overview.dataUpdatedAt, jobs.dataUpdatedAt) || undefined}
           refreshFailed={
@@ -152,7 +149,7 @@ export function StageQueuePage({ stage }: { stage: string }) {
       />
       {queue && (
         <div className="mb-[18px] flex shrink-0 flex-wrap gap-5 @max-6xl:gap-3.5">
-          <div className={`${panelClass} w-[150px] shrink-0 px-[18px] py-3.5`}>
+          <div className={`${panelClass} w-full shrink-0 px-[18px] py-3.5 sm:w-[150px]`}>
             <div className="mb-3 text-[11px] font-semibold uppercase text-muted-foreground">
               State
             </div>
@@ -171,13 +168,13 @@ export function StageQueuePage({ stage }: { stage: string }) {
           ].map(([label, value, color]) => (
             <div
               key={label}
-              className={`${panelClass} min-w-[110px] flex-1 px-[18px] py-3.5`}
+              className={`${panelClass} min-w-0 flex-1 basis-[120px] px-[18px] py-3.5`}
             >
               <div className="mb-2 truncate text-[11px] font-semibold uppercase text-muted-foreground">
                 {label}
               </div>
               <div
-                className={`font-display ${typeof value === "number" ? "text-[26px]" : "text-sm"} ${color}`}
+                className={`font-display tabular-nums ${typeof value === "number" ? "text-[26px]" : "text-sm"} ${color}`}
               >
                 {count(typeof value === "number" ? value : null)}
               </div>
@@ -216,27 +213,32 @@ export function StageQueuePage({ stage }: { stage: string }) {
       )}
       <section className={`${panelClass} ${scrollingTableCardClass}`}>
         <div className={tableScrollAreaClass}>
-          <table className="w-full min-w-[720px] table-fixed text-left text-xs">
-            <thead className={stickyTableHeadClass}>
+          <table className="w-full md:table-fixed lg:min-w-[720px] text-left text-xs max-md:block">
+            <thead className={`${stickyTableHeadClass} max-md:hidden`}>
               <tr>
-                <th className="w-[64px] px-3 py-2.5">Priority</th>
-                <th className="w-[26%] px-5 py-2.5 @max-5xl:px-3">Song</th>
-                <th className="w-[110px] px-2 py-2.5">Lane</th>
+                <th className="w-[64px] px-2 py-2.5 lg:px-3">Priority</th>
+                <th className="w-[26%] px-3 py-2.5 lg:px-5">Song</th>
+                <th className="w-[96px] px-2 py-2.5 lg:w-[110px]">Lane</th>
                 <th className="w-[120px] px-2 py-2.5 @max-5xl:hidden">
                   Queued
                 </th>
-                <th className="w-[110px] px-2 py-2.5">Tries</th>
+                <th className="w-[78px] px-2 py-2.5 lg:w-[110px]">Tries</th>
                 <th className="px-2 py-2.5">Status</th>
-                <th className="w-[160px] px-5 py-2.5 text-right">Actions</th>
+                <th className="w-[106px] px-3 py-2.5 text-right lg:w-[160px] lg:px-5">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {jobs.data?.items?.map((job) => (
-                <tr key={job.id} className="border-b-2 border-background">
-                  <td className="px-3 py-[9px] text-accent">
-                    {job.priority ? "↑" : ""}
+                <tr
+                  key={job.id}
+                  className="border-b-2 border-background max-md:flex max-md:flex-col max-md:gap-1.5 max-md:px-4 max-md:py-3"
+                >
+                  <td
+                    className={`px-2 py-[9px] text-accent lg:px-3 max-md:p-0 ${job.priority ? "" : "max-md:hidden"}`}
+                  >
+                    {job.priority ? "↑ Priority" : ""}
                   </td>
-                  <td className="px-5 py-[9px] @max-5xl:px-3">
+                  <td className="px-3 py-[9px] lg:px-5 max-md:p-0">
                     <div
                       className="truncate text-[13px] font-semibold"
                       title={job.title ?? job.youtubeId}
@@ -247,9 +249,9 @@ export function StageQueuePage({ stage }: { stage: string }) {
                       {job.artists?.join(", ")} · {job.youtubeId}
                     </div>
                   </td>
-                  <td className="px-2 py-[9px]">
+                  <td className="px-2 py-[9px] max-md:p-0">
                     <span
-                      className={`rounded-full px-2 py-1 text-[10px] font-semibold ${job.lane === "USER_IMPORT" ? "bg-pink/20 text-pink" : "bg-secondary text-muted-foreground"}`}
+                      className={`inline-block rounded-full px-2 py-1 text-[10px] font-semibold ${job.lane === "USER_IMPORT" ? "bg-pink/20 text-pink" : "bg-secondary text-muted-foreground"}`}
                     >
                       {job.lane === "USER_IMPORT"
                         ? "User import"
@@ -258,13 +260,13 @@ export function StageQueuePage({ stage }: { stage: string }) {
                           : "Unavailable"}
                     </span>
                   </td>
-                  <td className="px-2 py-[9px] text-[11px] text-muted-foreground @max-5xl:hidden">
+                  <td className="px-2 py-[9px] text-[11px] text-muted-foreground tabular-nums @max-5xl:hidden max-md:p-0">
                     {dateTime(job.queuedAt)}
                   </td>
-                  <td className="px-2 py-[9px] text-[11px]">
+                  <td className="px-2 py-[9px] text-[11px] tabular-nums max-md:p-0">
                     {jobTriesText(job)}
                   </td>
-                  <td className="px-2 py-[9px] text-[11px] text-muted-foreground">
+                  <td className="px-2 py-[9px] text-[11px] text-muted-foreground tabular-nums max-md:p-0">
                     <div
                       className="line-clamp-2"
                       title={visibleFailureReason(job)}
@@ -276,7 +278,7 @@ export function StageQueuePage({ stage }: { stage: string }) {
                       <div>Next try {dateTime(job.nextAttemptAt)}</div>
                     )}
                   </td>
-                  <td className="px-5 py-[9px]">
+                  <td className="px-3 py-[9px] lg:px-5 max-md:p-0">
                     <RunActions
                       id={job.runId}
                       status={

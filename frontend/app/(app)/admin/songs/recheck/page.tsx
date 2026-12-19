@@ -130,7 +130,7 @@ function SongRow({
       >
         {artists}
       </span>
-      <span className={`shrink-0 text-xs @5xl:w-[70px] @5xl:text-[13px] ${locked ? "opacity-45" : ""}`}>
+      <span className={`shrink-0 text-xs tabular-nums @5xl:w-[70px] @5xl:text-[13px] ${locked ? "opacity-45" : ""}`}>
         {song.releaseYear ?? <span className="text-icon-muted">pending</span>}
       </span>
       <span className="shrink-0 @5xl:w-[130px]">
@@ -245,7 +245,7 @@ function MonthSection({
             <ChevronRightIcon className="size-4 text-muted-foreground" />
           )}
           <span className="font-display text-[13px] text-card-foreground">{label}</span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {selected.toLocaleString()} of {selectable.toLocaleString()} selected
             {month.lockedCount > 0 ? (
               <span className="text-peach">, {month.lockedCount.toLocaleString()} in an active game</span>
@@ -325,9 +325,6 @@ export default function RecheckSongsPage() {
                 ADMIN
               </span>
             </div>
-            <p className="text-[13px] text-muted-foreground">
-              Choose which songs go back through the metadata pipeline.
-            </p>
           </div>
           <Link
             href="/admin/songs"
@@ -346,7 +343,7 @@ export default function RecheckSongsPage() {
               onChange={(next) => setSelection((current) => setMonths(current, months, next))}
             />
             <span className="text-[13px] font-semibold">Select all</span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground tabular-nums">
               {chosenCount.toLocaleString()} of {totalSelectable.toLocaleString()} selected
             </span>
           </label>
@@ -369,7 +366,7 @@ export default function RecheckSongsPage() {
             <span className="w-[130px] shrink-0">Status</span>
             <span className="min-w-0 flex-1 text-right">Last checked</span>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto pb-24 scrollbar-thin-visible contain-size">
+          <div className="min-h-0 flex-1 overflow-y-auto pb-6 scrollbar-thin-visible contain-size max-md:contain-none max-md:overflow-visible">
             {isLoading ? (
               <LoadingRows />
             ) : isError ? (
@@ -394,7 +391,7 @@ export default function RecheckSongsPage() {
         {chosenCount > 0 ? (
           <div
             data-testid="recheck-action-bar"
-            className="absolute right-14 bottom-[22px] left-14 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border-[3px] border-border-strong bg-card px-5 py-3.5 shadow-lg max-xl:right-8 max-xl:left-8 max-sm:right-4 max-sm:left-4"
+            className="sticky bottom-0 z-10 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border-[3px] border-border-strong bg-card px-5 py-3.5 shadow-lg max-md:bottom-20"
           >
             <div>
               <div className="font-display text-sm text-card-foreground">

@@ -34,11 +34,11 @@ const COLUMN_VISIBILITY_CLASS: Record<CatalogColumnPriority, string> = {
 export const CATALOG_COLUMNS: CatalogColumn[] = [
   { key: "title", label: "Title", priority: "essential", sizeClassName: "min-w-0 flex-[3] @6xl:w-[270px] @6xl:flex-none" },
   { key: "artist", label: "Artist", priority: "essential", sizeClassName: "min-w-0 flex-[2] @6xl:w-[210px] @6xl:flex-none" },
-  { key: "year", label: "Year", priority: "essential", sizeClassName: "w-[70px] shrink-0 @max-4xl:w-[56px]" },
-  { key: "proposedYear", label: "Proposed year", priority: "essential", sizeClassName: "w-[100px] shrink-0 @max-4xl:w-[84px]" },
-  { key: "status", label: "Status", priority: "essential", sizeClassName: "w-[130px] shrink-0" },
+  { key: "year", label: "Year", priority: "essential", sizeClassName: "w-[70px] shrink-0 @max-4xl:w-[50px]" },
+  { key: "proposedYear", label: "Proposed year", priority: "essential", sizeClassName: "w-[100px] shrink-0 @max-4xl:w-[70px]" },
+  { key: "status", label: "Status", priority: "essential", sizeClassName: "w-[130px] shrink-0 @max-4xl:w-[108px]" },
   { key: "pipeline", label: "Pipeline", priority: "medium", sizeClassName: "w-[90px] shrink-0" },
-  { key: "added", label: "Added", priority: "essential", sizeClassName: "w-[120px] shrink-0 @max-4xl:w-[96px]" },
+  { key: "added", label: "Added", priority: "essential", sizeClassName: "w-[120px] shrink-0 @max-4xl:w-[88px]" },
   { key: "addedBy", label: "Added by", priority: "low", sizeClassName: "min-w-0 flex-1" },
 ];
 
