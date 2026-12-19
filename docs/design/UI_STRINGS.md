@@ -302,7 +302,6 @@ New with profile pictures: Change picture, Your picture, Upload a photo, Save, C
 | Avatar URL (optional) | Ready-made pictures, Upload a photo |
 | Leave your current group and join this one | Leave it and join this one |
 | Playing online needs a desktop browser. Use Chrome or Edge... | Playing online needs a computer. |
-| (new) | Play as guest |
 | The playlist may have been deleted or the link revoked... | Ask the owner for a new link. |
 | The group may have ended or the link revoked... | Ask the host for a new link. |
 | Something went wrong loading this page. Try again, or go back home. | This page didn't load. |
@@ -340,11 +339,20 @@ About and credits keep their current text. On a phone the last credits heading r
 
 ## Party mode (story 59)
 
+The frames of the deleted pairing, device code and host start screens are gone, and so are their strings (TV and DJ, Connect, device codes). Party mode has no pairing code. The device that starts the lobby is the TV, and members join by the 4-letter code.
+
 | Old | New |
 | --- | --- |
-| (new) | TV |
-| (new) | DJ |
-| (new) | TV and DJ |
-| (new) | Connect |
 | (new) | Play mode, Party, Online |
+| (new) | DJ mode, Rotating, Fixed, Fixed DJ, First to join, Cards to win, Choose 5 to 15 cards. (lobby settings, same as online play) |
+| (new) | Start game (TV lobby), Waiting for Darius (controller lobby), Darius picks the playlist |
+| (new) | DJ (tag on the TV frames) |
+| (new) | You're the DJ, Open on YouTube to play, Open on YouTube again, Play it out loud for the room., Now placing, Waiting for Darius to lock in, Darius locked in, The reveal comes next., You're the DJ. You don't place cards or bet. |
+| (new) | Bet against, Betting on, Lock in, Skip bet, Token locked in, Others are betting, You skipped, No tokens left, Ivo took that gap. Pick another. |
+| (new) | The DJ is offline, Open on YouTube |
+| (new) | Correct! You keep it., Your bet won. The card is yours., Your bet lost. Lost 1 token., Correct! Darius keeps it. (TV) |
+| (new) | Game over, Darius wins, Waiting for the host, Play again, Back to lobby |
 | (new) | Move left, Move right (accessible names) |
+| (new) | Skip song, 2 skips left, No skips left. (DJ screen) |
+| (new) | Skip this song?, The same player gets a new song. This song will not come back in this game. Other players will not see its title or year., Why skip?, Broken link, Not suitable, Song was leaked, The song is reported to the admins so they can fix it. You have 2 skips left in this game., Skip song, Keep playing. (confirm sheet) |
+| (new) | Song skipped. New song coming up. (notice to other players) |

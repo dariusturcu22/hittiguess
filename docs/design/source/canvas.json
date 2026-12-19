@@ -5689,107 +5689,8 @@
       "page": "page-1"
     },
     {
-      "file": "RebuildPartyDeviceCodeMobileDark.dc.html",
-      "x": 0,
-      "y": 116373,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: party device code, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPartyDjPlayMobileDark.dc.html",
-      "x": 590,
-      "y": 116373,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: party dj play, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPartyDjWaitMobileDark.dc.html",
-      "x": 1180,
-      "y": 116373,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: party dj wait, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPartyHostPairDesktopDark.dc.html",
-      "x": 1770,
-      "y": 116373,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: party host pair, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPartyHostPairMobileDark.dc.html",
-      "x": 3410,
-      "y": 116373,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: party host pair, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPartyPlayerBetMobileDark.dc.html",
-      "x": 4000,
-      "y": 116373,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: party player bet, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPartyPlayerRevealMobileDark.dc.html",
-      "x": 4590,
-      "y": 116373,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: party player reveal, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPartyPlayerTurnDjOfflineMobileDark.dc.html",
-      "x": 5180,
-      "y": 116373,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: party player turn dj offline, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPartyPlayerTurnMobileDark.dc.html",
-      "x": 5770,
-      "y": 116373,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: party player turn, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPartyPlayerWaitingMobileDark.dc.html",
-      "x": 6360,
-      "y": 116373,
-      "w": 390,
-      "h": 844,
-      "title": "Rebuild: party player waiting, phone, dark (proposed)",
-      "page": "page-1"
-    },
-    {
-      "file": "RebuildPartySettingsDesktopDark.dc.html",
-      "x": 6950,
-      "y": 116373,
-      "w": 1440,
-      "h": 900,
-      "title": "Rebuild: party settings, desktop, dark (proposed)",
-      "page": "page-1"
-    },
-    {
       "file": "RebuildPartyTvBettingDark.dc.html",
-      "x": 8590,
+      "x": 0,
       "y": 116373,
       "w": 1920,
       "h": 1080,
@@ -5797,18 +5698,18 @@
       "page": "page-1"
     },
     {
-      "file": "RebuildPartyTvCodeDark.dc.html",
-      "x": 0,
-      "y": 117653,
+      "file": "RebuildPartyTvGameOverDark.dc.html",
+      "x": 2120,
+      "y": 116373,
       "w": 1920,
       "h": 1080,
-      "title": "Rebuild: party tv code, TV, dark (proposed)",
+      "title": "Rebuild: party tv game over, TV, dark (proposed)",
       "page": "page-1"
     },
     {
       "file": "RebuildPartyTvLobbyDark.dc.html",
-      "x": 2120,
-      "y": 117653,
+      "x": 4240,
+      "y": 116373,
       "w": 1920,
       "h": 1080,
       "title": "Rebuild: party tv lobby, TV, dark (proposed)",
@@ -5816,8 +5717,8 @@
     },
     {
       "file": "RebuildPartyTvRevealDark.dc.html",
-      "x": 4240,
-      "y": 117653,
+      "x": 6360,
+      "y": 116373,
       "w": 1920,
       "h": 1080,
       "title": "Rebuild: party tv reveal, TV, dark (proposed)",
@@ -5825,11 +5726,515 @@
     },
     {
       "file": "RebuildPartyTvTurnDark.dc.html",
-      "x": 6360,
+      "x": 0,
       "y": 117653,
       "w": 1920,
       "h": 1080,
       "title": "Rebuild: party tv turn, TV, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyDjPlayDesktopDark.dc.html",
+      "x": 0,
+      "y": 118933,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party dj play, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyDjWaitDesktopDark.dc.html",
+      "x": 1640,
+      "y": 118933,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party dj wait, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetActiveDesktopDark.dc.html",
+      "x": 3280,
+      "y": 118933,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player bet active, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetDesktopDark.dc.html",
+      "x": 4920,
+      "y": 118933,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player bet, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetLockedDesktopDark.dc.html",
+      "x": 6560,
+      "y": 118933,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player bet locked, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetLongDesktopDark.dc.html",
+      "x": 0,
+      "y": 120033,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player bet long, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetNoTokensDesktopDark.dc.html",
+      "x": 1640,
+      "y": 120033,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player bet no tokens, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetPickDesktopDark.dc.html",
+      "x": 3280,
+      "y": 120033,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player bet pick, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetSkippedDesktopDark.dc.html",
+      "x": 4920,
+      "y": 120033,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player bet skipped, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetTakenDesktopDark.dc.html",
+      "x": 6560,
+      "y": 120033,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player bet taken, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerDroppedDesktopDark.dc.html",
+      "x": 0,
+      "y": 121133,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player dropped, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerGameOverDesktopDark.dc.html",
+      "x": 1640,
+      "y": 121133,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player game over, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerLobbyDesktopDark.dc.html",
+      "x": 3280,
+      "y": 121133,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player lobby, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerRevealBetLostDesktopDark.dc.html",
+      "x": 4920,
+      "y": 121133,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player reveal bet lost, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerRevealBetWonDesktopDark.dc.html",
+      "x": 6560,
+      "y": 121133,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player reveal bet won, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerRevealDesktopDark.dc.html",
+      "x": 0,
+      "y": 122233,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player reveal, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerTurnDesktopDark.dc.html",
+      "x": 1640,
+      "y": 122233,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player turn, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerTurnDjOfflineDesktopDark.dc.html",
+      "x": 3280,
+      "y": 122233,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player turn dj offline, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerTurnLongDesktopDark.dc.html",
+      "x": 4920,
+      "y": 122233,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player turn long, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerWaitingDesktopDark.dc.html",
+      "x": 6560,
+      "y": 122233,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party player waiting, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartySettingsDesktopDark.dc.html",
+      "x": 0,
+      "y": 123333,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party settings, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartySettingsFixedDesktopDark.dc.html",
+      "x": 1640,
+      "y": 123333,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: party settings fixed, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyDjPlayMobileDark.dc.html",
+      "x": 0,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party dj play, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyDjWaitMobileDark.dc.html",
+      "x": 590,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party dj wait, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetActiveMobileDark.dc.html",
+      "x": 1180,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player bet active, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetLockedMobileDark.dc.html",
+      "x": 1770,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player bet locked, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetLongMobileDark.dc.html",
+      "x": 2360,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player bet long, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetMobileDark.dc.html",
+      "x": 2950,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player bet, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetNoTokensMobileDark.dc.html",
+      "x": 3540,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player bet no tokens, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetPickMobileDark.dc.html",
+      "x": 4130,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player bet pick, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetSkippedMobileDark.dc.html",
+      "x": 4720,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player bet skipped, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetTakenMobileDark.dc.html",
+      "x": 5310,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player bet taken, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerDroppedMobileDark.dc.html",
+      "x": 5900,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player dropped, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerGameOverMobileDark.dc.html",
+      "x": 6490,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player game over, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerLobbyMobileDark.dc.html",
+      "x": 7080,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player lobby, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerRevealBetLostMobileDark.dc.html",
+      "x": 7670,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player reveal bet lost, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerRevealBetWonMobileDark.dc.html",
+      "x": 8260,
+      "y": 124433,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player reveal bet won, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerRevealMobileDark.dc.html",
+      "x": 0,
+      "y": 125477,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player reveal, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerTurnDjOfflineMobileDark.dc.html",
+      "x": 590,
+      "y": 125477,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player turn dj offline, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerTurnLongMobileDark.dc.html",
+      "x": 1180,
+      "y": 125477,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player turn long, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerTurnMobileDark.dc.html",
+      "x": 1770,
+      "y": 125477,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player turn, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerWaitingMobileDark.dc.html",
+      "x": 2360,
+      "y": 125477,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: party player waiting, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetPickTabletDark.dc.html",
+      "x": 0,
+      "y": 126521,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: party player bet pick, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerBetTabletDark.dc.html",
+      "x": 968,
+      "y": 126521,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: party player bet, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerDroppedTabletDark.dc.html",
+      "x": 1936,
+      "y": 126521,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: party player dropped, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerLobbyTabletDark.dc.html",
+      "x": 2904,
+      "y": 126521,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: party player lobby, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerRevealTabletDark.dc.html",
+      "x": 3872,
+      "y": 126521,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: party player reveal, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildPartyPlayerTurnTabletDark.dc.html",
+      "x": 4840,
+      "y": 126521,
+      "w": 768,
+      "h": 1024,
+      "title": "Rebuild: party player turn, tablet, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipPlayMobileDark.dc.html",
+      "x": 0,
+      "y": 128000,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: dj skip, play, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipConfirmMobileDark.dc.html",
+      "x": 590,
+      "y": 128000,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: dj skip, confirm sheet, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipNoticeMobileDark.dc.html",
+      "x": 1180,
+      "y": 128000,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: dj skip, notice to others, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipNoneMobileDark.dc.html",
+      "x": 1770,
+      "y": 128000,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: dj skip, no skips left, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipPlayDesktopDark.dc.html",
+      "x": 0,
+      "y": 129100,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: dj skip, play, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipConfirmDesktopDark.dc.html",
+      "x": 1640,
+      "y": 129100,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: dj skip, confirm sheet, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipNoticeDesktopDark.dc.html",
+      "x": 3280,
+      "y": 129100,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: dj skip, notice to others, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipNoneDesktopDark.dc.html",
+      "x": 4920,
+      "y": 129100,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: dj skip, no skips left, desktop, dark (proposed)",
       "page": "page-1"
     }
   ],

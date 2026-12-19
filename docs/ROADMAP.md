@@ -13,11 +13,13 @@ The next milestone is the public launch, when the owner announces `hittiguess` p
 ## Order
 
 1. Audit fixes: serious bugs, security, uptime, and cost.
-2. UI rebuild (story 58): shared game card, gameplay, betting and reveal, lobby, results, then every other screen in the redesign batches in [TASKS.md](TASKS.md).
-3. Semi-remote play mode (story 59).
+2. UI rebuild (story 58): shared game card, gameplay, betting and reveal, lobby, results, then every user-facing screen in redesign batches 1 to 5 in [TASKS.md](TASKS.md). The light theme maps color for color from the dark theme and needs no mockups.
+3. Semi-remote play mode (story 59), also called in-room play or party mode.
 4. Catalog accuracy (story 55): production recheck and acceptance of proposed years, merging the known duplicate songs, and uniqueness constraints.
 5. Production operations (stories 7, 8): cost alerts and shutdown, Neon backups and restore, and the owner's two-window and TURN checks.
-6. Release 1 to 6 (story 56): legal pages and compliance, site basics, security audit (input validation, secrets, scanning, remaining security headers and WebSocket items, moderation, admin hardening, ZAP scan), reliability and operations, product polish, and launch tasks. These sections run in order; the legal rewrites use the owner decisions recorded 2026-12-16, and launch tasks come last.
+6. Release 1 to 5 (story 56): legal basics and compliance work, site basics, security audit (input validation, secrets, scanning, remaining security headers and WebSocket items, moderation, admin hardening, ZAP scan), reliability and operations, and product polish.
+7. Last: the admin screen rebuild (redesign batch 6) and the legal pages (privacy policy and terms rewrites, their approval, the published pages and the sign-up consent). The five current admin rail links stay reachable until then.
+8. Release 6: launch tasks. The legal rewrites use the owner decisions recorded 2026-12-16.
 
 Items under "Deferred from the Nov 2026 audit" in [TASKS.md](TASKS.md) run alongside Release 3 and Release 4.
 

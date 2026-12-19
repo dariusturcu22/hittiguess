@@ -1594,9 +1594,9 @@ Why: stops multi-megabyte JSON memory pressure, `%` wildcard catalog dumps, 255-
 
 ## 2026-12-14 | Semi-remote play mode for one room, and native apps as a mobile option
 
-Decision: a new semi-remote play mode serves people in one room. A presenter device on a TV shows the timeline. Phones are controllers that move the card with arrow buttons instead of dragging. A separate DJ device plays the music on YouTube. There is no screen or audio sharing. The existing remote mode stays desktop only for playing. Phones must support everything else, such as finding and joining playlists and adding songs. Native mobile apps are an option instead of Flutter.
+Decision: a new semi-remote play mode serves people in one room. A TV shows the timeline. There is no screen or audio sharing. The existing remote mode stays desktop only for playing. Phones must support everything else, such as finding and joining playlists and adding songs. Native mobile apps are an option instead of Flutter. The device model is replaced by the 2026-12-18 entry "In-room play model"; the original wording is in `ARCHIVE.md`.
 
-Why: the players share one room, so one screen shows the timeline for everyone and one device plays the music for everyone. Arrow buttons avoid triggering the phone back gesture, which dragging can do.
+Why: the players share one room, so one screen shows the timeline for everyone and one device plays the music for everyone.
 
 ---
 
@@ -2018,9 +2018,7 @@ Why: the policy must name the controller and a contact route. A domain mailbox k
 
 ## 2026-12-16 | Semi-remote mode rules
 
-Decision: room mode is a per-group play mode in the lobby. It has no audio check, audio pause, or screen sharing. The active player moves the card with arrow buttons on their own phone and taps Lock in; the presenter device never moves cards. The presenter on the TV shows timelines, the active player, the timer, and the reveal, and never hidden title, artist, year, or placement result before reveal. The DJ device is a separate paired screen, not a member; room mode has no DJ player role, so every member takes turns, guesses, and bets. The active player types the title and artist guesses on their phone. Other players bet from their phones during the 15-second window. Tokens, scoring, and win condition stay the same. The host screen shows a short pairing code; presenter and DJ devices enter it and receive a session-scoped token without an account. Room mode supports 2 to 8 players. The unused game start and presence routes (`session/generate`, `session/start-with-songs`, `session/start-custom`, `disconnect`, `reconnect`) are removed. Disconnects follow the A-M5 rule; if the DJ device is offline, the active player's phone also shows the YouTube link. Story 59 is Ready.
-
-Why: one shared screen shows the timeline while phones act as private controllers and the music plays from a separate paired device. Arrow buttons avoid the phone back gesture.
+Superseded by the 2026-12-18 entry "In-room play model". The original wording is in `ARCHIVE.md`.
 
 ---
 
@@ -2185,3 +2183,57 @@ Why: the owner chose this layout over a player card and a row of setting cards, 
 Decision: on a phone the page scrolls as a whole, with no separately scrolling list, and only the bottom bar and the game bar stay fixed. Banning a playlist member needs a short confirmation.
 
 Why: the owner found that a song list scrolling under a fixed header had too little room. A ban cannot be undone by rejoining.
+
+---
+
+## 2026-12-18 | Redesign mockups approved
+
+Decision: the owner approved all redesign mockups in dark theme, set by set in this order: app frame and menus; playlists, playlist page and Explore; profile settings with two-step sign-in, account deletion and the picture picker and crop; edit playlist; add song; song page and edit song; import; landing and guest join; sign in, invites, public and error pages; game history; the remaining game views and lobby panels; party mode; admin. The playlist page has outlined 44px Edit playlist, Export cards and Leave playlist buttons, a stacked member picture group that opens a popup, and an invite code beside the title that copies the link on click. Profile settings use the centered layout. Edit playlist is a centered 800px column. Add song, song page and edit song use the larger original frames, with the 520px song card. Import uses the in-between density, a column of about 1016px with 28px titles, and the import from playlist select and confirm frames stay unchanged. Admin has tabs along the top of each page and one Admin item in the rail. Guest play by join code with ready-made pictures and no upload is drawn in the guest join mockups and still needs a backend definition. Where the docs and mockups differed in small ways, the docs follow the mockups: `MANUAL_ENTRY` songs have no confirmation, report or Remove, and edit playlist has no members column.
+
+Why: the owner reviewed every set and approved it. The build follows the approved frames.
+
+---
+
+## 2026-12-18 | Density is the owner's call
+
+Decision: a screen is not shrunk or made calmer without a before and after comparison that the owner approves. The larger original frames of add song, song page and edit song stay authoritative over the smaller redraws.
+
+Why: the owner rejected smaller redraws that changed density without being asked.
+
+---
+
+## 2026-12-18 | In-room play model
+
+Decision: this replaces the 2026-12-16 entry "Semi-remote mode rules" and the separate DJ device of the 2026-12-14 entry. The device that starts the lobby is the TV by default. There is no paired TV or DJ device and no pairing code. The DJ is a player. The DJ rotates by default or stays fixed, set in the host's game settings exactly as in online play. The DJ never places a card, never guesses and never bets. Every other member joins by the 4-letter code on any device, and controller screens exist for phone, tablet and desktop. The TV and controller game screens are the approved game screens with only the inapplicable controls removed. Controllers use the same full-size timeline, up to 20 cards, with no miniature cards. Betting is the normal timeline: the player moves a token into a gap and then presses Lock in, and the first player to lock a token into a gap takes it, as in the board game. On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom. Room mode has no audio check, audio pause or screen sharing, supports 2 to 8 players, keeps the 90-second disconnect rule, and removes the unused game start and presence routes as before. The TV is a display and not a player, and it is not counted as a member. The host plays by joining with the code from their own phone or laptop with their account, so the same account on two devices causes no conflict. The TV shows the DJ as a small tag. The DJ cannot bet, in remote and in room mode, because the DJ sees the track and knows the release year. The server already enforces this (`eligibleBettors` in `GameSessionRoundEngine` excludes the active player and the DJ). The DJ starts with the same tokens as everyone, and they stay unused while the player is DJ. Remote betting stays as approved: a token is placed the moment it is dropped. Only the party controllers add the Lock in step. A token moves freely before locking and a locked token is final. A winning bettor's token is spent and the winner gets only the card. Skip bet sits under Lock in on the controllers.
+
+Why: the owner rejected a separate paired device. Room play should look and work like online play, with fewer controls, and any laptop or phone should be able to play.
+
+---
+
+## 2026-12-18 | The light theme maps from the dark theme
+
+Decision: no light theme mockups are drawn. The light theme maps color for color from the dark theme and needs no approval step. The moving waveform on public pages and the 12 ready-made pictures are deferred with no date and block nothing.
+
+Why: the owner does not use the light theme and wants effort on the dark theme.
+
+---
+
+## 2026-12-18 | User-facing quality comes first
+
+Decision: less important screens and work are deprioritized in favor of user-facing quality. The admin screen rebuild and the legal pages (privacy policy and terms rewrites, their approval, the published pages and the sign-up consent) run last, together, after Release 5. The admin screens need no fancy redesign. The five current admin rail links stay reachable until the admin rebuild.
+
+Why: the owner needs the user-facing screens to be good, and an admin UI that only works is enough.
+
+---
+
+## 2026-12-18 | Guest play by join code
+
+Decision: guests join in-room (party) games only. A guest joins by the 4-letter code with no account, chooses a name and a ready-made picture with no upload, and gets a temporary token bound to that one lobby. A page refresh restores the guest, and the guest record is deleted shortly after the game ends. Code guessing is rate limited per address, a code works only while its lobby is open, a lobby holds 8 players at most, the host can remove anyone, and names are filtered. Guests cannot use playlists, history or uploads, and can use chat. The server stores only the name and the picture choice. The privacy policy needs a guest line, and the owner approves its wording. The task breakdown in `TASKS.md` under story 59 is a draft that the owner checks before any build.
+
+Why: a visitor should be able to play at a party without an account, with the smallest amount of stored data.
+
+## 2026-12-18 | The DJ can skip the song
+
+Decision: the DJ can skip the current song during a turn, before the reveal, when the song is broken, unsuitable or leaked. The same player keeps the turn and guesses a new song. A skipped song never returns in that game. Each game allows 3 skips, a cap the owner can still change. Each skip reports the song to the admin queue with the reason the DJ picks: Broken link, Not suitable or Song was leaked. Only the DJ can skip. The timer restarts for the new song, bets placed on the old song are cancelled, and the tokens return. Other players see a short Song skipped notice with no title and no year. The DJ still never places a card, guesses or bets, and the DJ screen never embeds a YouTube player. The mockups are `RebuildDjSkip*` in `docs/design/source`, and the task breakdown in `TASKS.md` is a draft until the owner approves them.
+
+Why: a broken or unsuitable song, or a song that leaked its answer, should not end the turn or force a bad round. The report sends broken songs to the admin queue so they get fixed.

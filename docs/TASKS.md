@@ -4,11 +4,81 @@ Only unfinished work belongs here. [PROJECT_STATE.md](PROJECT_STATE.md) defines 
 
 ## How to pick the next task
 
-Read sections top to bottom. Pick the first unticked `- [ ]` item that is not skipped. Skip items starting with `Owner:` (they need a decision, account, or manual step from the owner), sections headed `In progress` (another session owns that branch), and items whose `Depends on:` line names unticked work. Tick the item in the same pull request as the work. Sections run in dependency order: audit fixes, game screen rebuild, semi-remote mode, catalog accuracy, gameplay checks, production operations, and the Release sections that gate the public launch. Native apps follow launch.
+Read sections top to bottom. Pick the first unticked `- [ ]` item that is not skipped. Skip items starting with `Owner:` (they need a decision, account, or manual step from the owner), sections headed `In progress` (another session owns that branch), and items whose `Depends on:` line names unticked work. Tick the item in the same pull request as the work. Sections run in dependency order: the playable in-room game (priority 1), then audit fixes, game screen rebuild, semi-remote mode, catalog accuracy, gameplay checks, production operations, and the Release sections that gate the public launch. Native apps follow launch.
 
 Sub-bullets (`Where`, `Done when`, `Depends on`, `Tests`) belong to their task and are not separate tasks. Every task must be doable by one agent alone from its text; fix unclear task text first.
 
 Feature work requires a Ready story and tasks checked against current code. Story 34 replaces existing abuse-event log stubs with analytics writes without changing enforcement.
+
+## Playable in-room game (priority 1)
+
+Goal: a playable in-room game by about 2026-12-21. Every player uses their own phone or laptop, and one device shows the TV. Work this section before any redesign batch, audit fix or release task. The decisions are in `DECISIONS.md` (2026-12-18): the DJ never bets, in remote and in room mode, and the host's device is the TV. The ordered plan for all agents is in the local `.handoff/PRIORITIES.md`. A phone test of room mode on 2026-12-18 (PR 498, four players, one full game) found the failures below. Evidence is in the local `.handoff/verify/evidence/20261218-room-mode-phone`. The room mode test scripts are in the local `.handoff/verify/room-mode-scripts`. New branches stack on `feature/room-play-mode` (PR 498).
+
+- [ ] Show the DJ role in room mode. `frontend/lib/session-board-model.ts` sets `isDj` to false in room mode, so nobody sees the Open on YouTube link-out, although core still picks a DJ each round and the link-out route answers 200. Show the DJ screen with the link-out to the round's DJ on their phone, as in remote mode, with no screen share. The DJ screen has no place, guess, bet or Lock in controls
+  - Where: `frontend/lib/session-board-model.ts`, `frontend/lib/round-link-out.ts`, `frontend/app/(app)/sessions/[sessionId]`, core `GameSessionController` link-out route. Mockups: `RebuildPartyDjPlay*` and `DjWait*` in `docs/design/source`.
+  - Depends on: the play mode task (PR 498).
+  - Tests: Vitest that the room mode DJ gets the DJ screen and the link, a non-DJ player does not get the link, and no player is embedded; Playwright at 390x844 with touch that the round's DJ phone shows Open on YouTube and the other three phones show the controller; run the room mode scripts `room.mjs` and `room2.mjs`.
+- [ ] Remove the DJ bet failure. `GameSessionRoundEngine.eligibleBettors` excludes the round's DJ, but the UI shows the DJ a token and Skip bet, and both calls fail. The DJ never bets and keeps the starting tokens unused
+  - Where: `frontend/lib/session-board-model.ts`, the betting components in `frontend/app/(app)/sessions/[sessionId]`, core `GameSessionRoundEngine`.
+  - Depends on: the DJ role task above.
+  - Tests: Vitest that the DJ screen shows no token and no Skip bet in the betting phase; a core unit test that the DJ is not an eligible bettor and a bet from the DJ is refused; Playwright at 390x844 that the DJ phone never shows a bet control; `room.mjs` shows no refused bet.
+- [ ] Make Room the default play mode for new groups and clean the lobby for Room groups. Stop showing the needs-a-desktop warning on the invite page and the lobby when the group is in Room mode. Show the DJ mode setting (rotating or fixed) in Room mode
+  - Where: core group creation default and `service/GroupService`, frontend invite page and lobby settings. If the remote allowlist task is built, a missing play mode resolves to Room first, and only an explicit remote choice goes through the allowlist.
+  - Depends on: the play mode task (PR 498).
+  - Tests: a core test that a new group has play mode Room; Vitest that a Room lobby and invite page show no desktop warning and show the DJ mode setting; Playwright at 390x844 that a phone host creates a group and starts it with no warning; `room.mjs`.
+- [ ] Fix the phone game layout in room mode. Hide the 76 px voice rail in room mode (room mode has no voice). Fix the ROUND n title that wraps over the turn tag, the get-ready phase that hides the tag, the artist and title fields that touch the left edge, the outer bet gap that sits behind the fade and the arrow (with 18 cards, about 12 swipes reach gap 0), the truncated reveal tag, and the hand card that overlaps the turn tag at small heights. On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom of the page, as in the approved `RebuildPartyPlayer*` mockups
+  - Where: `frontend/app/(app)/sessions/[sessionId]`, the game header, timeline and hand card components.
+  - Depends on: the DJ role task, so the controller and the DJ screen are laid out together.
+  - Tests: Vitest for each phase; Playwright at 390x844 with touch and at a 504 px high viewport: no horizontal overflow, no overlap between title, turn tag and hand card, every gap including gap 0 and the last gap reachable by a drag or an arrow without an off-screen swipe, tap targets of at least 44 px; run `room.mjs`, `room2.mjs` (19 cards) and `mini3.mjs` and compare the screenshots with the mockups.
+- [ ] On a phone, open the song in the YouTube app or YouTube Music. Keep the https `youtube.com/watch?v=ID` link, which the OS normally opens in the installed YouTube app, and add a second button, Open in YouTube Music, for `https://music.youtube.com/watch?v=ID`. The OS decides which app opens; do not use Android intent URLs or the `youtube://` scheme. Official links only, no embedded player, no downloaded audio
+  - Where: `frontend/lib/round-link-out.ts`, the DJ screen, `frontend/lib/youtube-link-out.test.ts`.
+  - Depends on: the DJ role task.
+  - Tests: Vitest that both links carry the same video id, use https and the two official hosts, and that no iframe or audio element exists; Playwright at 390x844 that both buttons show only for the round's DJ.
+- [ ] Fix the minor room mode defects: the reveal tag shows the next turn's DJ name in room mode, the invite page Join group button looks disabled but works, and test player names truncate to the same prefix
+  - Where: the reveal components, the invite page, `frontend/app/(app)/sessions/[sessionId]`.
+  - Depends on: the layout task above.
+  - Tests: Vitest for the reveal tag text and the Join group button states; a Playwright check at 390x844 that four players with similar names are told apart.
+- [ ] Verify the whole room game after the tasks above. Antigravity runs `room.mjs`, `room2.mjs`, `mini3.mjs`, `mini4.mjs` and the full-game script against the last branch, reads the screenshots, compares them with the mockups and lists every difference. It records the result in the pull request
+  - Where: `.handoff/verify/room-mode-scripts` (local), `frontend/e2e`.
+  - Depends on: all tasks above.
+  - Tests: the scripts themselves; every finding of the 2026-12-18 report is fixed or listed as open.
+- [ ] Owner: merge the open pull requests in this order: 487, 489, 490, 491, 492, 494, 495, 496, 498, then 493
+- [ ] Owner: give the go-ahead for a production deploy once the room game is verified
+- [ ] Owner: play a real two-device test on real phones. Not covered by the scripts: the real iOS or Android keyboard, a real YouTube open in the app and in YouTube Music, several devices on one network, and the 90 second skip of a disconnected player. Confirm that moving the DJ role to another player when the DJ leaves the game is wanted
+- [ ] Owner: confirm the password reset email arrives in production from the real sender domain (also listed under Release 2)
+- [x] Owner: decide the QR mode. Decided 2026-12-18: rejected, do not build it
+
+### DJ skips the song (draft until the owner approves the `RebuildDjSkip*` mockups)
+
+Draft only. The tasks below are not ready for work until the owner approves the mockups and checks the breakdown against the code. The decision is in `DECISIONS.md` (2026-12-18).
+
+- [ ] Draft: add the skip endpoint and game rule in core. The round's DJ can skip the hidden song once per call. The same player keeps the turn and gets a new song from the unused pool. The skipped song is marked used for that game. The timer restarts, bets on the old song are cancelled and the tokens return. The cap is 3 skips per game. Only the DJ can skip, and only before the reveal. A refused skip returns a clear error. When no unused song remains, the game ends as it does at the end of the pool
+  - Where: core `GameSessionController`, `GameSessionService`, `GameSessionRoundEngine`, the STOMP topic that tells players the song changed.
+  - Tests: unit tests for the cap, the non-DJ refusal, the after-reveal refusal, the used-song exclusion, bet cancellation with token return and the timer restart; an integration test for the endpoint and the broadcast.
+- [ ] Draft: report each skipped song to the admin queue with the DJ's reason (Broken link, Not suitable, Song was leaked). Reuse the song report path so the song shows in the admin report queue
+  - Where: core `SongReportController` service layer, `AdminSongReportController` queue, the schema if a reason column is needed.
+  - Tests: integration test that a skip creates one report with the reason and that the report shows in the admin queue.
+- [ ] Draft: write the skip rule into `docs/GAME_DESIGN.md` (Roles and Each turn) and the endpoint into `docs/SYSTEM_REFERENCE.md`.
+- [ ] Draft: add the DJ Skip song button, the confirm sheet and the Song skipped notice, as in `RebuildDjSkipPlay*`, `RebuildDjSkipConfirm*`, `RebuildDjSkipNotice*` and `RebuildDjSkipNone*`. The button shows the skips left and is disabled with No skips left at the cap. Other players see no title and no year, and their timeline stays unchanged
+  - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/lib/session-board-model.ts`.
+  - Depends on: the skip endpoint task above and the DJ role task.
+  - Tests: Vitest for the button states, the sheet reasons and the notice; Playwright at 390x844 that only the DJ sees the button, the sheet opens and closes, a confirmed skip shows the notice on other phones with no song data, and the tap targets are at least 44 px.
+
+### QR mode (owner decision: rejected 2026-12-18)
+
+Rejected because players still play on their phones, so scanning a code only moves them to the YouTube app, which the DJ link-out already does. The DJ still does not place cards or bet. The notes below stay for the record.
+
+Idea: the TV shows a QR code each turn. Any player scans it with their phone camera, which opens the song on the real YouTube app. They put the phone face down and the song plays out loud, so the scanner does not need to look at the screen. Goal: with 3 players the DJ can still play.
+
+- It fits the rules: real YouTube app, no embedded player, official links only. It is cheap, because the TV renders a QR code of the song link.
+- A face-down phone stops playing when the screen auto-locks (iOS default 30 seconds, Android similar), unless the player has YouTube Premium background play or sets auto-lock to never.
+- The scanner sees the title, channel and date for a moment, so the game relies on trust, as the rotating DJ already does.
+- Ads play unmodified and may need a tap.
+- Anyone's camera can scan the code and spoil it.
+- Possible design: a DJ mode option "Honor system (QR)". The starter is a normal player who may bet and plays on trust, so 3 players all play. The current DJ mode, where the DJ never bets, stays for groups that want it strict.
+
+- [x] Owner: decide whether to build the QR mode. Decided 2026-12-18: not at all
+  - Depends on: the TV role task in Story 59.
 
 ## Audit fixes: bugs, security, uptime and cost
 
@@ -185,7 +255,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 
 ## Story 58: UI rebuild
 
-Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and results) come first. Every other screen follows in the redesign batches below, each as mockups, owner approval, then the build with tests. The landing page keeps its look and gets improvements only (`DECISIONS.md`, 2026-12-17). The approved mockups are the `Rebuild*Dark` files in `docs/design/source`, listed in `FRONTEND_IMPLEMENTATION_GUIDE.md` under "Story 58 game screen mockups". Dark theme comes first and the light theme must keep working. Reduced motion stops or replaces every new animation. The logo, colors, fonts and flat offset shadow stay. Remote mode play stays desktop only. The phone controller is story 59. Screen details from the audit are in the local `.handoff/audit/ui.md`. Split the large page files as each screen is rebuilt (A-M11). Each batch is one pull request, cut from the previous batch.
+Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and results) come first. Every other screen follows in the redesign batches below, each as mockups, owner approval, then the build with tests. The landing page keeps its look and gets improvements only (`DECISIONS.md`, 2026-12-17). The approved mockups are the `Rebuild*Dark` files in `docs/design/source`, listed in `FRONTEND_IMPLEMENTATION_GUIDE.md` under "Story 58 game screen mockups". Dark theme comes first and the light theme must keep working. Reduced motion stops or replaces every new animation. The logo, colors, fonts and flat offset shadow stay. Remote mode play stays desktop only. The controller screens are story 59. Screen details from the audit are in the local `.handoff/audit/ui.md`. Split the large page files as each screen is rebuilt (A-M11). Each batch is one pull request, cut from the previous batch.
 
 - [x] Add a screenshot check for every route at 390, 768 and 1440 px in both themes that fails on horizontal overflow
   - Where: `frontend/e2e`.
@@ -261,7 +331,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
 - [x] Draw the mockups for redesign batch 1: app frame, playlists, create and join, playlist page, Explore, profile settings, the picture picker, photo cropping and 12 ready-made pictures, with new wording in `docs/design/UI_STRINGS.md`
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
-- [ ] Owner: approve the redesign batch 1 mockups
+- [x] Owner: approve the redesign batch 1 mockups. Approved 2026-12-18 in dark theme
   - Depends on: the batch 1 mockup task.
 - [ ] Define design tokens. Set the type sizes (`12px` minimum for UI text, `16px` mobile input floor, `16px` body copy in `rem`), unitless `line-height` scale (`1.15-1.2` display headings, `1.4+` wrapping text), descending heading sizes (`h1` > `h2` > `h3`), `em` letter spacing, `60ch-75ch` prose measure, `tabular-nums` on timers, counters, and tables, and true `--font-mono`. Resolve `kanit` font usage (drop unused or wire intentionally) and avoid synthetic bold or italic on Bungee and Space Grotesk. Set 4 px spacing steps, three radii, two shadows, three breakpoints, AA contrast in both themes (including placeholders, footer text, and light-theme buttons), and `--ease-out` / `--ease-drawer` motion tokens
   - Where: `frontend/app/globals.css`, `frontend/app/layout.tsx`, `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
@@ -296,7 +366,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.
-- [ ] Owner: approve the redesign batch 2 mockups
+- [x] Owner: approve the redesign batch 2 mockups. Approved 2026-12-18 in dark theme
   - Depends on: the batch 2 mockup task.
 - [ ] Rebuild edit playlist, add song, song detail and import on the library layout with one scroll per page. Fix `min-h-full` centering so tall song forms never top-clip. Make the Edit grid responsive, put `Save` before `Cancel` in DOM and visual order on Edit, bind labels and `aria-label`s on color, switch and member-grant controls, and add `role="progressbar"` on import
   - Where: `frontend/app/(app)/playlists/[playlistId]`.
@@ -309,7 +379,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.
-- [ ] Owner: approve the redesign batch 3 mockups
+- [x] Owner: approve the redesign batch 3 mockups. Approved 2026-12-18 in dark theme
   - Depends on: the batch 3 mockup task.
 - [ ] Rebuild history. Add `<caption>`, `text-end`, and `tabular-nums` on history columns
   - Where: `frontend/app/(app)/history`.
@@ -326,7 +396,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 1 approval.
-- [ ] Owner: approve the redesign batch 4 mockups
+- [x] Owner: approve the redesign batch 4 mockups. Approved 2026-12-18 in dark theme
   - Depends on: the batch 4 mockup task.
 - [ ] Unify the public, auth, invite, 404, and error pages under one header and heading style. Use `min-h-dvh`, `70ch` prose cap, and `text-pretty` on `/about` and `/credits`. Use typographic punctuation and natural-case CSS headings, `<html dir="ltr">` and `<bdi>` around user names and URLs, `<Link>` navigation and bound labels on `(join)` pages, and fix `not-found.tsx` header spacing
   - Where: `frontend/app/(marketing)`, `app/(join)`, `app/layout.tsx`, `not-found.tsx`, `error.tsx`, `global-error.tsx`.
@@ -339,41 +409,27 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
   - Tests: each mockup renders at its width with no overflow.
   - Depends on: the batch 4 approval.
-- [ ] Owner: approve the redesign batch 5 mockups
+- [x] Owner: approve the redesign batch 5 mockups. Approved 2026-12-18 in dark theme
   - Depends on: the batch 5 mockup task.
 - [ ] Improve the landing page from the approved mockups, keeping its look. Use `margin-inline-start` on `.hero-timeline` for RTL
   - Where: `frontend/app/(marketing)`.
   - Depends on: the batch 5 approval.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 
-- [ ] Owner: define guest play by join code before any build (needs definition)
-  - Where: core guest sessions and join code limits, a `/join` route, the landing page and group invite pages, and `docs/legal/privacy-policy.md`. The proposed screens are the `RebuildGuestJoin` mockups.
-  - Depends on: the batch 5 approval.
-  - Tests: unit tests for guest sessions, integration tests for the join endpoints and their rate limits, Vitest for the screens and the screenshot check.
+Guest play by join code is a draft task breakdown under story 59.
 
-### Redesign batch 6: admin
+### Redesign: light theme
 
-- [x] Draw the mockups for redesign batch 6: the admin pages
-  - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
-  - Tests: each mockup renders at its width with no overflow.
-  - Depends on: the batch 1 approval.
-- [ ] Owner: approve the redesign batch 6 mockups
-  - Depends on: the batch 6 mockup task.
-- [ ] Rebuild the admin pages with card rows on phones, `overflow-x-auto` on wide tables, `@max-3xl:contain-none` and `min-w-0` on reports, responsive stage grids on backfill queue, and `tabular-nums` on counts
-  - Where: `frontend/app/(app)/admin`.
-  - Depends on: the batch 6 approval and the batch 1 build.
-  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+The light theme needs no mockups and no approval step. It maps color for color from the dark theme (`DECISIONS.md`, 2026-12-18). The waveform on public pages and the 12 ready-made pictures are deferred with no date and block nothing.
 
-### Redesign: light theme and contrast pass
-
-- [ ] Bring the light theme to every redesigned screen and check contrast in both themes
-  - Where: `frontend/app/globals.css`, `docs/design/source`.
-  - Depends on: redesign batches 1 to 6.
+- [ ] Map the light theme color for color from the dark theme on every redesigned screen and check contrast in both themes
+  - Where: `frontend/app/globals.css`.
+  - Depends on: redesign batches 1 to 5.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 
 ## Story 59: Semi-remote play mode
 
-One room: a TV shows the timeline, phones are controllers with arrow buttons, and a separate device plays the music on YouTube (`DECISIONS.md`, 2026-12-14).
+One room: the device that starts the lobby is the TV and shows the timeline. Every other member joins by the 4-letter code on any device and uses a controller screen. The DJ is a player who plays the music on YouTube (`DECISIONS.md`, 2026-12-18).
 
 - [x] Owner: agree the rules of the semi-remote mode with an agent, then record them in `DECISIONS.md` and `GAME_DESIGN.md` and set story 59 to Ready. Open points: who moves the card, whether the DJ device belongs to a player, guesses and bets on phones, pairing, player limits, disconnects, and whether the unused game start routes stay (A-M10)
 - [x] Split `GameSessionService` into session start, round engine, presence and audio pause (behind a `PlayMode` policy), and guessing, remove `@Lazy self`, `GameSessionStartListener`, and pass-through `cancelAudioCheck`, and drop the test-only constructors (A-M9). No behavior change
@@ -384,12 +440,14 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
   - Where: core `controller/GroupController`, `service/GameSessionService`, `group_staged_songs`.
   - Depends on: the Owner rules task.
   - Tests: the start flow tests pass and the API client is regenerated.
-- [x] Draw the presenter view, the phone controller and the DJ device view
+- [x] Draw the TV view, the controller screens for phone, tablet and desktop, and the DJ screens (`RebuildParty*` frames)
   - Where: `docs/design/source`, registered in the canvas.
   - Depends on: the Owner rules task.
   - Tests: each mockup renders at its width with no overflow.
-- [ ] Owner: approve those mockups
+- [x] Owner: approve those mockups. Approved 2026-12-18 in dark theme, with the changed in-room model in `DECISIONS.md` (2026-12-18)
   - Depends on: the mockup task above.
+- [x] Owner: decide the open in-room play questions before the build. Decided 2026-12-18 (`DECISIONS.md`): the host's device is the TV, a display that is not a player, and the host plays from their own phone or laptop with the code. The TV shows the DJ as a small tag. The DJ cannot bet, in remote and in room mode, and keeps the starting tokens unused. A locked token is final and moves freely before locking. A winning bettor's token is spent and the winner gets only the card. Skip bet sits under Lock in
+  - Depends on: the approved mockups.
 - [ ] Add a play mode to group and session. Room mode has no audio check, audio pause or screen sharing
   - Where: core models, `service/AudioCheckRules`, `SessionAudioRules`, a migration, the lobby settings.
   - Depends on: the Owner rules task and the service split.
@@ -398,26 +456,55 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
   - Where: core play mode policy and session start, frontend lobby settings.
   - Depends on: the play mode task.
   - Tests: a non-allowlisted account sees no remote option and the server refuses its remote start; an allowlisted account can start remote mode.
-- [ ] Pair presenter and DJ devices with a short code and a token limited to one session. They are not members, and the DJ player becomes optional
-  - Where: core `security`, `websocket`, `rounds.dj_player_id` migration.
-  - Depends on: the play mode task.
-  - Tests: pairing, expiry, and that a device token reaches nothing outside its session and role.
-- [ ] Build the presenter view for the TV: timelines, turn, timer and reveal, with no hidden song data
+- [ ] Add the TV role to a room lobby. The device that starts the lobby is the TV, a display that is not a member or a player, and sees no hidden song data. The host plays by joining with the code from their own device. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. In room mode the DJ never places a card, guesses or bets
+  - Where: core `security`, `websocket`, session and round models, the lobby settings.
+  - Depends on: the play mode task and the in-room questions task.
+  - Tests: the TV view reaches no hidden song data, the DJ cannot place, guess or bet, and rotating and fixed DJ modes both work in a room game.
+- [ ] Build the TV view: timelines, turn, timer and reveal, with no hidden song data. It uses the approved game screens with only the inapplicable controls removed
   - Where: `frontend/app`, core session topics.
-  - Depends on: the device pairing task and the approved mockups.
+  - Depends on: the TV role task and the approved mockups.
   - Tests: Vitest per phase and Playwright at 1920 px.
-- [ ] Build the phone controller with arrow buttons for the card, plus lock in, guess and bet
+- [ ] Build the controller screens for phone, tablet and desktop, with the same full-size timeline as online play (up to 20 cards), Lock in, guess and bet. Betting moves a token into a gap and then Lock in; the first player to lock a token into a gap takes it. On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom
   - Where: `frontend/app/(app)/sessions`.
-  - Depends on: the device pairing task and the approved mockups.
-  - Tests: Vitest for each action and Playwright at 390 px.
-- [ ] Build the DJ device view that opens the song on the real YouTube page or app
+  - Depends on: the TV role task and the approved mockups.
+  - Tests: Vitest for each action, the gap race between two bettors, and Playwright at 390 and 1440 px.
+- [ ] Build the DJ screens that open the song on the real YouTube page or app
   - Where: `frontend/app`, core link-out endpoint.
-  - Depends on: the device pairing task and the approved mockups.
-  - Tests: Vitest that no player is embedded and only the current round song shows.
-- [ ] Test a whole room game with a presenter, a DJ device and two phones, and update the docs
+  - Depends on: the TV role task and the approved mockups.
+  - Tests: Vitest that no player is embedded, only the current round song shows, and the DJ screen has no place, guess or bet controls.
+- [ ] Test a whole room game with a TV, a DJ and two controllers, and update the docs
   - Where: `frontend/e2e`, `docs`.
   - Depends on: the three view tasks.
   - Tests: the Playwright case itself.
+
+### Guest play by join code (draft, the owner checks it against the code before any build)
+
+Approved approach (`DECISIONS.md`, 2026-12-18): guests join in-room (party) games only. A guest joins by the 4-letter code with no account, chooses a name and a ready-made picture (no upload), and gets a temporary token bound to that one lobby. A page refresh restores the guest. The guest record is deleted shortly after the game ends. Code guessing is rate limited per address, a code works only while its lobby is open, a lobby holds 8 players at most, the host can remove anyone, and names are filtered. Guests cannot use playlists, history or uploads, and can use chat. The server stores only the name and the picture choice. The screens are the `RebuildGuestJoin` mockups. This section stays a draft until the owner checks every task against the real code. Decided: guests join by the 4-letter code only, so the group invite page has no "Play as guest" button.
+
+- [ ] Add guest identity: a guest record with name and ready-made picture id, a token bound to one lobby, deletion shortly after the game ends, and name filtering
+  - Where: core `model`, `security`, a Flyway migration, `service`.
+  - Depends on: the play mode task.
+  - Proposed contract: `POST /api/guest/join` takes `code`, `name` and `pictureId` and returns the guest token and the lobby snapshot. `POST /api/guest/restore` returns the same snapshot for a valid token. The contract is a proposal and is fixed when the owner approves this section.
+  - Tests: unit tests for guest identity creation, the lobby binding of the token, name filtering, the 8 player limit and deletion after the game ends.
+- [ ] Rate limit code guesses per address and accept a code only while its lobby is open
+  - Where: core rate limiting, the guest join service.
+  - Depends on: the guest identity task.
+  - Tests: unit tests for the limiter and the closed lobby rule, and an integration test that the limit returns 429.
+- [ ] Join and refresh endpoints for guests, with removal by the host and chat access, and no access to playlists, history or uploads
+  - Where: core `controller`, `websocket`, `security`.
+  - Depends on: the guest identity task.
+  - Tests: integration tests for join, refresh restore, host removal, chat, and a refused request to a playlist, history and upload route with a guest token.
+- [ ] Build the guest join screens and the `/join` route from the `RebuildGuestJoin` mockups, with the landing page "Join with a code" entry
+  - Where: `frontend/app`, `frontend/app/(marketing)`.
+  - Depends on: the guest endpoints task and the batch 5 approval.
+  - Tests: Vitest for each state (code, wrong code, full, started, identity, name error, waiting), Playwright at 390 and 1440, and the screenshot check.
+- [ ] Add test infrastructure for guest sessions: a helper that creates a lobby, joins guests and expires them, for core and Playwright tests
+  - Where: `backend/src/test`, `frontend/e2e`.
+  - Depends on: the guest identity task.
+  - Tests: the helper is used by the tests above.
+- [ ] Add one neutral factual sentence about guests to `docs/legal/privacy-policy.md`, marked for owner approval, that guests store only a name and a picture choice and are deleted after the game. Owner: approve the wording
+  - Where: `docs/legal/privacy-policy.md`.
+  - Depends on: the guest identity task.
 
 ## Story 55: Catalog accuracy
 
@@ -489,24 +576,11 @@ Both Neon projects are provisioned. Core owns schema migrations; AI connects onl
 
 ## Release 1: Legal and compliance
 
+The privacy policy and terms rewrites, their approval, the legal pages and the sign-up consent run last, in the section "Last: admin screens and legal pages" before Release 6.
+
 Story 56 covers the six Release sections for public launch readiness. The app is already open to anyone (closed-beta gate removed; see `DECISIONS.md`), so these items gate public marketing rather than access. Drafts in `docs/legal` describe the app as of 2026-10-31 and remain drafts until the rewrite tasks replace them using the owner decisions recorded 2026-12-16. None of this is legal advice; Owner items require a person to decide or sign off.
 
 - [x] Owner: decide the legal basics the other tasks in this section depend on and record them in `DECISIONS.md`: the person or entity named as data controller, a contact mailbox on the project's own domain (the drafts use a personal address), the minimum age (13 or 16, 16 being the EU default), the governing law, and whether a lawyer reviews the final texts
-- [ ] Rewrite `docs/legal/privacy-policy.md` to match what the app does today, as plain statements of fact.
-  - Where: `docs/legal/privacy-policy.md`; facts come from the entities in `backend/src/main/java/org/dariusturcu/backend/model`, `analytics`, `history`, `research`, and the auth and email config.
-  - Must cover: account data (username, email, password hash, Google identifier, two-factor secret and backup codes), per-group display names and avatars, playlists and songs, group chat messages, voice (peer to peer, not recorded or stored by the server, relayed by Cloudflare TURN only when a direct link fails), remote-mode song audio (captured from the DJ's device and relayed peer to peer to session players, never recorded or stored by the server), game history and statistics, internal analytics events, IP addresses used for rate limiting and server logs, and error reports.
-  - Must list the processors and what each receives: Vercel (frontend hosting), Microsoft Azure Container Apps (backend hosting), Neon (databases), Cloudflare (TURN relay), Resend (transactional email), Sentry and Grafana Cloud (error reports, traces, metrics, logs), Google (sign-in and the YouTube API), DeepInfra and OpenAI (song metadata only, never account data), and YouTube (playback on its own site; link to the Google Privacy Policy as the YouTube API Services terms require).
-  - Done when: it states retention for every data category (see the retention task below), international transfers, the rights to access, correct, export and delete with the real routes, the age rule, and the cookie facts; the Supabase statement is gone.
-  - Depends on: the Owner decision task above.
-- [ ] Rewrite `docs/legal/terms-of-service.md`: acceptable use including chat and voice conduct, the licence users grant for names, playlists and avatars they publish, the copyright and takedown route (see the copyright task), suspension and termination, age, governing law, the YouTube Terms of Service reference, and a clear statement that song data comes from third parties and years can be wrong. The public terms cover the public features only and leave the private allowlisted remote mode out. Depends on: the Owner decision task above.
-- [ ] Owner: approve the final privacy policy and terms (no lawyer review is planned for now)
-- [ ] Publish the policies as pages: `/privacy`, `/terms`, and a `/legal` index, rendered from the markdown in `docs/legal` (read at build time, so the repo files stay the single source), reachable without login.
-  - Where: `frontend/app/(marketing)`, `PUBLIC_ROUTES` in `frontend/proxy.ts`, the landing footer in `frontend/app/(marketing)/(landing)/page.tsx` (its Legal links are plain text today), the user menu.
-  - Done when: both pages render in both themes, show the last-updated date, are linked from the landing footer, the register page, and the user menu, and have tests for rendering and for being public.
-  - Depends on: the two rewrite tasks above (publish placeholders only if the Owner approves).
-- [ ] Ask for consent at sign-up: a required checkbox "I am at least N years old and accept the Terms and Privacy Policy" on `/register`, and the same acceptance for a first Google sign-in; store the accepted terms version and time on the user (new Flyway migration, `User` entity, `AuthController` registration request and the OAuth success handler), and re-prompt when the version changes.
-  - Done when: registration without the box is rejected by the API, not only by the form; existing users are asked on next login; backend and frontend tests cover both.
-  - Depends on: the Owner decision task (age) and the page publishing task (links).
 - [x] Data retention: define a period for each data category in the privacy policy and implement what is missing. Known gaps: no purge of accounts that never verified their email, and unclear lifetimes for expired refresh tokens, password-reset tokens, finished pipeline jobs, and chat history of deleted groups. Existing: analytics events 365 days (`AnalyticsRetentionSweeper`), group expiry (`GroupExpirySweeper`), Log Analytics 30 days.
   - Done when: a scheduled sweeper removes each category past its period, each sweeper has an integration test, and the policy states the same numbers.
 - [x] Account deletion and export completeness: an integration test that creates a user with playlists, group membership, chat messages, history rows, a two-factor secret and an avatar, runs `DELETE /api/users/me`, and asserts that no personal data remains anywhere (including the history database via `AccountHistoryDeleted`); another that asserts the export (`PersonalDataExportService`) contains every category the privacy policy promises. Fix every gap found.
@@ -610,6 +684,41 @@ Story 7 holds the cost alerts and the cost-control test; the load test, admissio
 - [ ] Accessibility pass: run a keyboard-only walkthrough of sign-up, playlist creation, lobby, a full game, and results. Provide a keyboard alternative for card drag placement, focus trapping and return in dialogs, live regions for phase changes, countdowns, and results, AA contrast in both themes, reduced-motion support everywhere, and names and roles on icon-only buttons. Add axe checks to the Playwright specs for every route and fix findings.
 - [ ] Performance budget: record Lighthouse results for the landing page and lobby on a throttled mobile profile and desktop, set targets (landing LCP under 2.5 s, no layout shift, a JavaScript budget per route), lazy-load the noise filter WebAssembly and Sentry replay code if not already lazy-loaded, and add a bundle-size check to the frontend CI build. Tests: the CI check fails when a budget is exceeded.
 - [ ] Browser support notice: detect unsupported browsers for voice and screen share (Safari, Firefox, phones) and show the same kind of dismissible note the audio warning uses on sign-up and the lobby, with the supported list from `GAME_DESIGN.md`. Depends on: the mobile decision.
+
+## Last: admin screens and legal pages
+
+The user-facing screens come first. Admin screens and the legal pages are deprioritized and run after Release 5, together (`DECISIONS.md`, 2026-12-18). The admin screens need no fancy redesign.
+
+### Admin screens
+
+- [x] Draw the mockups for redesign batch 6: the admin pages
+  - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Tests: each mockup renders at its width with no overflow.
+  - Depends on: the batch 1 approval.
+- [x] Owner: approve the redesign batch 6 mockups. Approved 2026-12-18 in dark theme
+  - Depends on: the batch 6 mockup task.
+- [ ] Rebuild the admin pages with card rows on phones, `overflow-x-auto` on wide tables, `@max-3xl:contain-none` and `min-w-0` on reports, responsive stage grids on backfill queue, and `tabular-nums` on counts
+  - Where: `frontend/app/(app)/admin`.
+  - Depends on: the batch 6 approval, the batch 1 build and the shared components. Until this task, the five current admin rail links stay reachable, and the one Admin item with tabs of the mockups arrives with it.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+### Legal pages
+
+- [ ] Rewrite `docs/legal/privacy-policy.md` to match what the app does today, as plain statements of fact.
+  - Where: `docs/legal/privacy-policy.md`; facts come from the entities in `backend/src/main/java/org/dariusturcu/backend/model`, `analytics`, `history`, `research`, and the auth and email config.
+  - Must cover: account data (username, email, password hash, Google identifier, two-factor secret and backup codes), per-group display names and avatars, playlists and songs, group chat messages, voice (peer to peer, not recorded or stored by the server, relayed by Cloudflare TURN only when a direct link fails), remote-mode song audio (captured from the DJ's device and relayed peer to peer to session players, never recorded or stored by the server), game history and statistics, internal analytics events, IP addresses used for rate limiting and server logs, and error reports.
+  - Must list the processors and what each receives: Vercel (frontend hosting), Microsoft Azure Container Apps (backend hosting), Neon (databases), Cloudflare (TURN relay), Resend (transactional email), Sentry and Grafana Cloud (error reports, traces, metrics, logs), Google (sign-in and the YouTube API), DeepInfra and OpenAI (song metadata only, never account data), and YouTube (playback on its own site; link to the Google Privacy Policy as the YouTube API Services terms require).
+  - Done when: it states retention for every data category (see the retention task below), international transfers, the rights to access, correct, export and delete with the real routes, the age rule, and the cookie facts; the Supabase statement is gone.
+  - Depends on: the Owner decision task above.
+- [ ] Rewrite `docs/legal/terms-of-service.md`: acceptable use including chat and voice conduct, the licence users grant for names, playlists and avatars they publish, the copyright and takedown route (see the copyright task), suspension and termination, age, governing law, the YouTube Terms of Service reference, and a clear statement that song data comes from third parties and years can be wrong. The public terms cover the public features only and leave the private allowlisted remote mode out. Depends on: the Owner decision task above.
+- [ ] Owner: approve the final privacy policy and terms (no lawyer review is planned for now)
+- [ ] Publish the policies as pages: `/privacy`, `/terms`, and a `/legal` index, rendered from the markdown in `docs/legal` (read at build time, so the repo files stay the single source), reachable without login.
+  - Where: `frontend/app/(marketing)`, `PUBLIC_ROUTES` in `frontend/proxy.ts`, the landing footer in `frontend/app/(marketing)/(landing)/page.tsx` (its Legal links are plain text today), the user menu.
+  - Done when: both pages render in both themes, show the last-updated date, are linked from the landing footer, the register page, and the user menu, and have tests for rendering and for being public.
+  - Depends on: the two rewrite tasks above (publish placeholders only if the Owner approves).
+- [ ] Ask for consent at sign-up: a required checkbox "I am at least N years old and accept the Terms and Privacy Policy" on `/register`, and the same acceptance for a first Google sign-in; store the accepted terms version and time on the user (new Flyway migration, `User` entity, `AuthController` registration request and the OAuth success handler), and re-prompt when the version changes.
+  - Done when: registration without the box is rejected by the API, not only by the form; existing users are asked on next login; backend and frontend tests cover both.
+  - Depends on: the Owner decision task (age) and the page publishing task (links).
 
 ## Release 6: Launch
 
