@@ -105,7 +105,7 @@ async function readActiveGroup(page: Page): Promise<GroupResponse | null> {
 async function createGroup(page: Page): Promise<GroupResponse> {
   await leaveActiveGroup(page);
   await page.getByTitle("Start or join a lobby").click();
-  await page.getByRole("button", { name: "Create a lobby" }).click();
+  await page.getByRole("button", { name: "New lobby" }).click();
   await page.waitForURL(/\/groups\/\d+/);
   const response = await page.request.get(apiUrl(`${GROUPS_PATH}/active`));
   expect(response.ok(), `${response.status()} ${await response.text()}`).toBeTruthy();
@@ -254,7 +254,7 @@ test("two players complete a full round to the reveal", async ({ browser }) => {
     await activePage.getByRole("button", { name: "Your card. Choose a timeline position." }).focus();
     await activePage.keyboard.press("Enter");
     await activePage.getByRole("button", { name: "Lock in answer" }).click();
-    await expect(activePage.getByText("Card locked in")).toBeVisible();
+    await expect(activePage.getByLabel("You placed the card here")).toBeVisible();
 
     await waitForRoundTwo(adminPage, sessionId);
 

@@ -18,6 +18,7 @@ const PUBLIC_ROUTES_WITHOUT_A_SESSION = [
   "/about",
   "/contact",
   "/legal",
+  "/join",
   "/playlists/join/abc123",
   "/groups/join/abc123",
 ];

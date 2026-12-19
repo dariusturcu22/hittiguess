@@ -19,6 +19,13 @@ public class UserPrincipal implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        // A guest keeps ROLE_USER for the endpoints a player needs, plus ROLE_GUEST so the
+        // security config can deny guests the account, playlist, history and upload routes.
+        if (user.getAuthProvider() == org.dariusturcu.backend.model.user.AuthProvider.GUEST) {
+            return List.of(
+                    new SimpleGrantedAuthority("ROLE_" + user.getRole().name()),
+                    new SimpleGrantedAuthority("ROLE_GUEST"));
+        }
         return List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
     }
 

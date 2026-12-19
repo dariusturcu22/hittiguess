@@ -6,6 +6,7 @@ import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Member;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.user.User;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +24,7 @@ class AudioCheckRulesTest {
         group.setId(10L);
         group.setStatus(GroupStatus.AUDIO_CHECK);
         group.setDjMode(djMode);
+        group.setPlayMode(PlayMode.REMOTE);
         return group;
     }
 
@@ -112,6 +114,30 @@ class AudioCheckRulesTest {
 
         assertThat(AudioCheckRules.nobodyCanShare(group)).isTrue();
         assertThat(AudioCheckRules.blockingReason(group)).contains("Nobody");
+    }
+
+    @Test
+    void aRoomGroupNeedsNoAudioCheckEvenWhenNobodyCanShare() {
+        Group group = group(DjMode.ROTATING);
+        group.setPlayMode(PlayMode.ROOM);
+        member(group, FIRST_USER_ID, AudioCheckStatus.NOT_SHARED).setCanShareAudio(false);
+        member(group, 2L, AudioCheckStatus.FAILED).setCanShareAudio(false);
+
+        assertThat(AudioCheckRules.requiredMembers(group)).isEmpty();
+        assertThat(AudioCheckRules.nobodyCanShare(group)).isFalse();
+        assertThat(AudioCheckRules.blockingReason(group)).isNull();
+        AudioCheckDTO summary = AudioCheckRules.toDTO(group);
+        assertThat(summary.requiredMemberIds()).isEmpty();
+        assertThat(summary.canStart()).isTrue();
+    }
+
+    @Test
+    void aRoomGroupStillNeedsTwoConnectedMembers() {
+        Group group = group(DjMode.ROTATING);
+        group.setPlayMode(PlayMode.ROOM);
+        member(group, FIRST_USER_ID, AudioCheckStatus.NOT_SHARED);
+
+        assertThat(AudioCheckRules.blockingReason(group)).contains("Not enough");
     }
 
     @Test

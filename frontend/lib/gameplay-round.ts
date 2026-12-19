@@ -8,6 +8,7 @@ export const BETTING_STATUS = "BETTING";
 export const REVEALED_STATUS = "REVEALED";
 export const SCORED_STATUS = "SCORED";
 export const LOCK_IN_COUNTDOWN_MILLISECONDS = 4_000;
+export const BETTING_WINDOW_MILLISECONDS = 15_000;
 export const REVEAL_HOLD_MILLISECONDS = 6_000;
 export const ACTIVE_PLAYER_STATUS = "ACTIVE";
 export const FIXED_DJ_MODE = "FIXED";
@@ -79,17 +80,17 @@ export function describeGap(cards: PlayerCardDTO[], gapIndex: number): { before?
   return { before: before?.title, beforeYear: before?.releaseYear, after: after?.title, afterYear: after?.releaseYear };
 }
 
-const TILT_DEGREES_BY_DISTANCE = [1.5, 3, 5, 7, 9];
-const SHIFT_PIXELS_BY_DISTANCE = [2, 5, 11, 18, 26];
+const SWAY_DEGREES_BY_DISTANCE = [2, 1, 0.5];
 
-export function cardTiltAwayFromGap(cardIndex: number, gapIndex: number): { rotateDegrees: number; shiftPixels: number } {
+// Cards part by half a card and gap on each side of the landing gap, opening room for the dragged card.
+export function cardTiltAwayFromGap(cardIndex: number, gapIndex: number, cardSizePixels: number, gapPixels: number): { rotateDegrees: number; shiftPixels: number } {
   const isBeforeGap = cardIndex < gapIndex;
   const distance = isBeforeGap ? gapIndex - cardIndex : cardIndex - gapIndex + 1;
-  const tableIndex = Math.min(distance, TILT_DEGREES_BY_DISTANCE.length) - 1;
+  const tableIndex = Math.min(distance, SWAY_DEGREES_BY_DISTANCE.length) - 1;
   const direction = isBeforeGap ? -1 : 1;
   return {
-    rotateDegrees: direction * (TILT_DEGREES_BY_DISTANCE.at(tableIndex) ?? 0),
-    shiftPixels: direction * (SHIFT_PIXELS_BY_DISTANCE.at(tableIndex) ?? 0),
+    rotateDegrees: direction * (SWAY_DEGREES_BY_DISTANCE.at(tableIndex) ?? 0),
+    shiftPixels: direction * ((cardSizePixels + gapPixels) / 2),
   };
 }
 

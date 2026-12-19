@@ -12,7 +12,11 @@ describe("AudioPauseOverlay", () => {
   it("tells everyone else who stopped sharing", () => {
     render(<AudioPauseOverlay waitingForNames={["Mara"]} isWaitingForCurrentPlayer={false} shareTest={shareTest()} />);
 
-    expect(screen.getByRole("dialog", { name: "Game paused" })).toBeVisible();
+    const dialog = screen.getByRole("dialog", { name: "Game paused" });
+    expect(dialog).toBeVisible();
+    expect(dialog.className).toContain("bg-background");
+    expect(dialog.className).not.toContain("bg-background/");
+    expect(dialog.className).not.toContain("backdrop-blur");
     expect(screen.getByRole("status")).toHaveTextContent("Mara stopped sharing, waiting for them to share again");
     expect(screen.queryByRole("button", { name: "Share your audio" })).toBeNull();
   });

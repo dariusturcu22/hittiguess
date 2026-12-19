@@ -1,0 +1,1 @@
+ALTER TABLE groups ALTER COLUMN play_mode SET DEFAULT 'ROOM';

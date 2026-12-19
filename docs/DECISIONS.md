@@ -1177,14 +1177,6 @@ Why: gap indices alone hid pre-drag movement, fractions scale across phone and 1
 
 ---
 
-## 2026-10-28 | Game screens keep their design size and scale to the window
-
-Decision: the group lobby, round intro, and all game phases render inside a fixed 1288x900 stage (artboard minus two 76px rails). The stage centers, scales uniformly up to 1.25x, never scrolls, and rounds scale down to 6 decimal places to prevent subpixel overflow. `short:` and `very-short:` height variants are removed. A stage context converts pointer coordinates to stage units for drag-and-drop; portaled dialogs stay outside and unscaled.
-
-Why: element-by-element shrinking broke visual proportions at laptop heights, and scaling pointer math keeps dragged cards under the cursor.
-
----
-
 ## 2026-10-28 | Duration refresh treats a missing lookup time as due
 
 Decision: the 6-hour duration refresh queries songs with a YouTube ID whose fetch time is null (returned first) or older than 29 days. Missing videos record the check timestamp with a null duration so they wait 29 days before retrying. Sweeps stop with a warning if a batch updates zero rows. Imports without durations keep null fetch times, and editing a song's video clears both duration and fetch time.
@@ -2022,13 +2014,6 @@ Decision: the data controller is Darius Turcu as an individual. The contact emai
 
 Why: the policy must name the controller and a contact route. A domain mailbox keeps the owner's personal mailbox private. Age 16 is the EU default.
 
----
-
-## 2026-12-16 | Semi-remote mode rules
-
-Decision: room mode is a per-group play mode in the lobby. It has no audio check, audio pause, or screen sharing. The active player moves the card with arrow buttons on their own phone and taps Lock in; the presenter device never moves cards. The presenter on the TV shows timelines, the active player, the timer, and the reveal, and never hidden title, artist, year, or placement result before reveal. The DJ device is a separate paired screen, not a member; room mode has no DJ player role, so every member takes turns, guesses, and bets. The active player types the title and artist guesses on their phone. Other players bet from their phones during the 15-second window. Tokens, scoring, and win condition stay the same. The host screen shows a short pairing code; presenter and DJ devices enter it and receive a session-scoped token without an account. Room mode supports 2 to 8 players. The unused game start and presence routes (`session/generate`, `session/start-with-songs`, `session/start-custom`, `disconnect`, `reconnect`) are removed. Disconnects follow the A-M5 rule; if the DJ device is offline, the active player's phone also shows the YouTube link. Story 59 is Ready.
-
-Why: one shared screen shows the timeline while phones act as private controllers and the music plays from a separate paired device. Arrow buttons avoid the phone back gesture.
 
 ---
 
@@ -2113,3 +2098,109 @@ Why: `GAME_DESIGN.md` and the approved mockups have a separate lock step.
 Decision: the owner approved the desktop lobby and gameplay design in the `Rebuild*Dark` mockups. The tablet and phone screens, betting, reveal, the players panel and results follow the same design.
 
 Why: one approved reference keeps card style, sizes and controls the same on every game screen.
+
+---
+
+## 2026-12-17 | Story 58 covers the game screens only
+
+Decision: the owner approved the game screen mockups on 2026-12-17. Story 58 builds the lobby, gameplay, betting, reveal and results screens from them, plus square four-tile playlist covers. Playlists, Explore, History, Settings, admin and the public pages keep their current design. The full redesign tasks for the app shell, the shared component set, the design tokens and those screens are dropped (`ARCHIVE.md`).
+
+Why: the owner wants the game screens to feel like a game and keeps the other screens.
+
+## 2026-12-17 | Timeline card sizes follow the screen width
+
+Decision: gameplay cards are 132px on phones, 168px on tablets, 260px on desktops from 1280px wide, and 340px from 1600px wide. The window decides the class, not the panel between the rails. A card never takes more than 37% of the window height, so the rows above and below it keep their room. The guess fields, Lock in and the hints flow under the timeline and are not placed at fixed heights. The timeline gap is 8, 10 and 12px, and the edge fades are 48, 72 and 110px. A timeline row starts in its middle, scrolls with a swipe, the wheel, a card dragged near an edge or its round arrows, and the arrows appear only when the row does not fit.
+
+Why: the timeline must be the largest element on every game screen, and one fixed card size cannot serve both a tablet and a wide desktop.
+
+## 2026-12-17 | Placement keeps a separate placed and locked state
+
+Decision: the hidden card waits small above the timeline and grows to card size while dragged. A drag parts the neighbors by half a card and gap and shows a thin peach landing line. Releasing the card on a gap places it without locking it. A placed card sits 14px higher, tilts by 3deg, has a peach border and wobbles. The player can drag it again, move it with the arrow keys, or return it with Escape or a release away from the timeline. A gap click places the card too. Only Lock in sends the placement, and the locked card lies flat on the timeline.
+
+Why: the approved mockups expect a separate lock step, a clear placed state and a gap target that also works without a drag.
+
+## 2026-12-17 | Game controls announce once and pause with the game
+
+Decision: the game screen keeps one persistent polite status region in the center turn tag. It carries the phase, turn and guess feedback messages. The visible feedback toast and the correct guess toast are decorative copies with `aria-hidden`, because the status region announces the same text. Unread chat counts are tracked in the client from live chat events for messages from other players while chat is closed, and they clear when chat opens or the connection closes. The round intro and the phase timers run from their server deadlines on a 250ms tick, stop while the game is paused, and use linear animations with a reduced motion fallback. The pause dialog is opaque and the game behind it is inert. On tablet widths the navigation rail moves behind a 48px menu button while the voice rail stays visible. The round intro keeps its ring and tick outside the status element.
+
+Why: repeated announcements interrupt screen reader users, timers that run during a pause mislead every player, and the tablet screen needs the width for the timeline.
+
+## 2026-12-17 | The game screen shows no explanation text
+
+Decision: the game screen drops the line under the turn tag (the win condition and the hint to drag again), the guessing rules under Lock in, and the placement caption. The status region carries the turn, the win condition and the dragged or placed gap for screen readers.
+
+Why: the owner asked for little text on screen. The card position and the turn tag already show the same facts.
+
+## 2026-12-17 | Betting and reveal mark the gaps and the result on the timeline
+
+Decision: betting targets are buttons on the timeline gaps and show only to a player who can still bet. The countdown and betting clocks sit above the timeline, and the turn tag carries the player to bet against and, at the reveal, the next player and DJ. The reveal result is a card outline and a short toast. A locked row fades a side only when the row continues past it.
+
+Why: the approved mockups carry these facts on the timeline and the tag with very little text, and an outer gap must stay visible when the row fits the screen.
+
+---
+
+## 2026-12-17 | The lobby lays out against the window, not a scaled stage
+
+Decision: the group lobby drops the scaled 1288x900 `GameStage`, which no screen uses now. Desktop and tablet players move along an ellipse that `frontend/lib/lobby-orbit.ts` sizes from the rendered controls, up to the approved 460 by 300 radius (248 by 370 on a tablet). Names get shorter and then avatars get smaller when the space is tight, and the players become a still grid when no ellipse fits. A phone shows the grid, opens both rails from buttons and scrolls when the content is taller than the screen. A guest opens Settings to read the DJ mode and the cards to win.
+
+Why: the scaled stage shrank the join code and the touch targets on small screens. A fixed ellipse overlapped the controls at 1280x720 and on tablets.
+
+---
+
+## 2026-12-17 | Results rows carry the avatar and turn order of the game
+
+Decision: the results ranking and leaderboards store each player's avatar URL and turn order. The client takes the player color from the turn order, the same color the game screen uses. Below 1024px the three leaderboards share one column with tabs.
+
+Why: session rows are purged when a game ends, so the results must hold what the screen draws. Three columns do not fit a tablet beside the voice rail.
+
+---
+
+## 2026-12-18 | Unused game start and presence routes are removed
+
+Decision: the core service drops `POST /api/groups/{groupId}/session/generate`, `session/start-with-songs`, `session/start-custom`, `disconnect`, and `reconnect`, with their request DTOs, staged song pools, and the second difficulty-selector path. `V68__drop_group_staged_songs.sql` drops `group_staged_songs`. Group settings choose the difficulty tier or playlists, and `start-session` with `audio-check/start` remains the only start flow.
+
+Why: no client calls these routes. The 2026-12-16 room mode rules chose removal. The group playlist and difficulty tier settings now cover every start.
+
+---
+
+## 2026-12-18 | Group and session store the room or remote play mode
+
+Decision: `Group` and `GameSession` store `PlayMode` (`ROOM` or `REMOTE`, default `REMOTE`) in `V69__add_play_mode.sql`. `GroupDetailDTO`, `GameSessionDTO`, and `UpdateGroupSettingsRequest` expose `playMode`. A room group starts through `start-session` without `AUDIO_CHECK`: the group locks and broadcasts `GAME_SESSION_STARTED`, and `SessionStartService` creates a `ROOM` session with `DjMode.ROTATING`, every player `canDj = false`, and no audio status or capture ID. `AudioCheckRules` requires no members and reports no blocker beyond the 2 connected players and song pool. `SessionAudioRules` returns no required or blocking sharers for `ROOM`, so no audio status or disconnect grace period pauses the game. The lobby hides the phone notice and audio share warning, the session page hides the DJ role, audio share warning, pause overlay, and audio capture mesh in room mode. Remote mode keeps the existing audio check, share rules, and pauses.
+
+Why: room mode plays the song on a separate DJ device, not through a player's browser share. Existing groups and session tests keep remote mode by default.
+
+## 2026-12-18 | Room mode shows a rotating DJ player who runs the song and never bets
+
+Decision: room mode keeps the per-round DJ player that core already assigns. `buildSessionBoardModel` marks the round DJ `isDj` in room mode, not only in remote mode, so the DJ phone shows the DJ screen with the `"Open on YouTube to play"` link-out. The DJ screen has no place, guess, bet, or Lock in controls. Room mode has no audio share, so the DJ screen shows `"Play it out loud for the room."` instead of a sharing chip, and no audio share warning. `GameSessionRoundEngine.eligibleBettors` already excludes the round DJ, so the UI now matches the server and the DJ keeps the starting tokens unused.
+
+Why: the earlier room mode hid the DJ role and no device ran the song, although core still picked a DJ each round and the link-out route answered 200. The owner rule is that the DJ is a rotating or fixed player who runs the song and never bets, the same as remote mode, with no separate DJ device and no screen share.
+
+## 2026-12-18 | Room is the default play mode for new groups
+
+Decision: a new group starts in `ROOM`. `GroupService` sets the default, the `Group` entity field defaults to `ROOM`, and `V70` sets the `groups.play_mode` column default to `ROOM`. The lobby and the invite join page show no desktop-only notice for a room group: `GroupInvitePreviewDTO` now carries `playMode`, and the join page reads it. The lobby settings panel shows the DJ mode setting, rotating or fixed, in room mode as well, and defaults a group with no stored play mode to Room. Remote mode stays a deliberate choice behind the allowlist.
+
+Why: the family in-room game is the launch target, so the common case is room play on each person's own phone. Room mode never shares audio, so the desktop-only warning does not apply to it. Room mode has a rotating or fixed DJ, so the DJ mode setting belongs in room mode too.
+
+## 2026-12-18 | Room mode hides the voice rail
+
+Decision: the voice sidebar returns null for a room-mode group, so the 76px voice rail never shows in a room lobby or game. Players in one room talk in person. Remote mode keeps the voice rail.
+
+Why: room mode has no in-app audio, and the rail took width that the phone game layout needs.
+
+## 2026-12-18 | The room TV is a display-only route, not a paired device
+
+Decision: the room TV is a display-only frontend route at `/sessions/{sessionId}/tv`, not a separate paired device. The device that starts the lobby opens this route to act as the TV. It reads the live session like any player screen and shows the round, the active player's turn and timer, the DJ name, the active player's placed timeline, the betting countdown, and the reveal, with no controls, no guess fields, no link-out, and never the hidden song of the current turn. The TV is not a member and not a player. The person running the TV joins to play with the 4-letter code from their own phone. The earlier paired presenter and DJ device model with a pairing code is dropped (its 2026-12-16 decision is in ARCHIVE.md).
+
+Why: the family game needs no extra device or pairing. One screen opens a URL and shows the board; everyone plays on their own phone. Keeping the host-can-also-join behavior means nothing that already works breaks.
+
+## 2026-12-18 | Guests join an in-room game by code as a lightweight guest user
+
+Decision: a person can play one in-room game with no account, by the group's 4-letter join code. A guest joins as a lightweight guest user (`AuthProvider.GUEST`, no email or password) that fills a normal member and player slot, so the 8 player limit and host removal work unchanged. `POST /api/guest/join` takes the code, a name and a ready-made picture id; it rate limits code guesses per caller address, accepts a code only while the lobby is `OPEN` and not full, filters the name with the member display-name rules, checks the picture id against a fixed set of eight, and returns the access token as a cookie plus a durable restore token. `POST /api/guest/restore` swaps the restore token for a fresh access token while the guest record exists, so a page refresh keeps the guest in the game. A guest carries `ROLE_GUEST`, which the security config denies the account, playlist, saved playlist, upload, import and export routes; a guest still reads its own identity and plays. The game ending removes every guest, its member slot and its guest user, and the guests foreign key cascades on group delete. Guests cannot upload a picture and the server stores only the chosen name and picture id.
+
+Why: the family game lets relatives join on their own phones with no sign-up. A lightweight guest user reuses the existing member, player, chat and session machinery instead of a parallel identity, so guests take real slots and the host can remove them like any player.
+
+---
+
+## 2026-12-18 | Phones use a bottom bar, sheets and one labeled icon set
+
+Decision: below 768px the app shell replaces both 76px side rails with a fixed bottom bar of five items: Play, Playlists, Explore, History and Account. Play opens a bottom sheet with New lobby and a join code. Account opens a bottom sheet with the user card, games, wins, win rate, Profile settings, How to play, theme switch, Admin when allowed, and Log out. How to play opens a bottom sheet on phones and a right drawer on wider screens, and the desktop left rail keeps visible labels under each icon with How to play, theme and Profile at the bottom. Remote voice on a phone becomes a top-right headphones pill that opens a Voice sheet with the member list, Mute, Deafen, Voice settings and Leave voice; voice settings open in a second sheet. The away game bar is slim above the bottom bar on phones. Full-screen lobby and game routes keep their menu drawer and the shell uses `h-dvh`.

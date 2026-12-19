@@ -1,0 +1,109 @@
+import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
+import type { MemberDTO } from "@/hooks/models/memberDTO";
+import { pluralize } from "@/lib/pluralize";
+import { isRoomPlayMode } from "@/lib/play-mode";
+
+export const MAXIMUM_GROUP_MEMBERS = 8;
+export const MINIMUM_PLAYERS_TO_START = 2;
+export const MINIMUM_WIN_CONDITION = 5;
+const SMALL_GROUP_MAX_SIZE = 3;
+const MAX_WIN_CONDITION_SMALL_GROUP = 20;
+const MAX_WIN_CONDITION_LARGE_GROUP = 15;
+const UNNAMED_PLAYER = "Player";
+
+const MEMBER_COLOR_CLASSES = [
+  "bg-primary text-primary-foreground",
+  "bg-blue text-blue-foreground",
+  "bg-warning text-warning-foreground",
+  "bg-pink text-pink-foreground",
+  "bg-green text-green-foreground",
+  "bg-accent text-accent-foreground",
+];
+
+export function maximumWinCondition(memberCount: number): number {
+  return memberCount <= SMALL_GROUP_MAX_SIZE ? MAX_WIN_CONDITION_SMALL_GROUP : MAX_WIN_CONDITION_LARGE_GROUP;
+}
+
+export function clampWinCondition(value: number, maximum: number): number {
+  if (!Number.isFinite(value)) return MINIMUM_WIN_CONDITION;
+  return Math.min(maximum, Math.max(MINIMUM_WIN_CONDITION, Math.trunc(value)));
+}
+
+export function parseWinConditionDraft(draft: string, maximum: number): number {
+  const parsedDraft = Number(draft);
+  if (draft.trim() === "" || Number.isNaN(parsedDraft)) return MINIMUM_WIN_CONDITION;
+  return clampWinCondition(parsedDraft, maximum);
+}
+
+export function memberNumber(member: MemberDTO): number {
+  return member.userId ?? member.id ?? 0;
+}
+
+export function memberName(member: MemberDTO): string {
+  return member.displayName?.trim() || UNNAMED_PLAYER;
+}
+
+export function memberInitial(member: MemberDTO): string {
+  return member.displayName?.trim().charAt(0).toUpperCase() || "?";
+}
+
+export function memberColorClass(member: MemberDTO): string {
+  return MEMBER_COLOR_CLASSES[Math.abs(memberNumber(member)) % MEMBER_COLOR_CLASSES.length] ?? "";
+}
+
+function compareMembers(firstMember: MemberDTO, secondMember: MemberDTO): number {
+  const joinedAtComparison = (firstMember.joinedAt ?? "").localeCompare(secondMember.joinedAt ?? "");
+  return joinedAtComparison === 0 ? memberNumber(firstMember) - memberNumber(secondMember) : joinedAtComparison;
+}
+
+export interface LobbyPlaylistSummary {
+  label: string;
+  /** Null when the label stands for no fixed list of songs. */
+  songCount: number | null;
+  color: string | null;
+}
+
+function summarizePlaylists(group: GroupDetailDTO | undefined): LobbyPlaylistSummary {
+  const playlists = group?.playlists ?? [];
+  const [featuredPlaylist] = playlists;
+  const color = featuredPlaylist?.color ?? null;
+  const savedTier = group?.difficultyTier;
+  if (savedTier) {
+    return { label: `${savedTier.charAt(0)}${savedTier.slice(1).toLowerCase()} difficulty`, songCount: null, color };
+  }
+  if (!featuredPlaylist) return { label: "No playlist selected", songCount: null, color: null };
+  const songCount = playlists.reduce((total, playlist) => total + (playlist.songCount ?? 0), 0);
+  const label = playlists.length === 1 ? (featuredPlaylist.name ?? "Playlist") : pluralize(playlists.length, "playlist");
+  return { label, songCount, color };
+}
+
+export interface LobbyModel {
+  members: MemberDTO[];
+  currentMember: MemberDTO | undefined;
+  isCurrentUserAdmin: boolean;
+  adminName: string;
+  playlist: LobbyPlaylistSummary;
+  playModeSummary: string;
+  djModeSummary?: string;
+  maximumWinCards: number;
+  winCardCount: number;
+}
+
+export function buildLobbyModel(group: GroupDetailDTO | undefined, currentUserId: number | undefined): LobbyModel {
+  const members = [...(group?.members ?? [])].sort(compareMembers);
+  const currentMember = members.find((member) => member.userId !== undefined && member.userId === currentUserId);
+  const admin = members.find((member) => member.isAdmin);
+  const fixedDj = members.find((member) => member.id === group?.fixedDjMemberId);
+  const isRoomMode = isRoomPlayMode(group?.playMode);
+  return {
+    members,
+    currentMember,
+    isCurrentUserAdmin: Boolean(currentMember?.isAdmin),
+    adminName: admin ? memberName(admin) : "The admin",
+    playlist: summarizePlaylists(group),
+    playModeSummary: isRoomMode ? "Play mode: Room" : "Play mode: Remote",
+    djModeSummary: group?.djMode === "ROTATING" ? "DJ: Rotating" : `DJ: Fixed, ${fixedDj?.displayName || "first to join"}`,
+    maximumWinCards: maximumWinCondition(members.length),
+    winCardCount: group?.winConditionCardCount ?? MINIMUM_WIN_CONDITION,
+  };
+}

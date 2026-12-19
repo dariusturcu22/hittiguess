@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement, type ReactNode } from "react";
 
@@ -73,8 +73,8 @@ function groupSnapshot(memberUserIds: number[], extra: Record<string, unknown> =
   };
 }
 
-function sendEvent(topic: string, body: unknown) {
-  topicHandlers.get(`/topic/groups/${TEST_GROUP_ID}/${topic}`)?.({ body: JSON.stringify(body) });
+function sendEvent(topic: string, body: unknown, groupId = TEST_GROUP_ID) {
+  topicHandlers.get(`/topic/groups/${groupId}/${topic}`)?.({ body: JSON.stringify(body) });
 }
 
 describe("useGroupRealtime", () => {
@@ -241,5 +241,67 @@ describe("useGroupRealtime", () => {
       destination: `/app/groups/${TEST_GROUP_ID}/chat`,
       body: JSON.stringify({ content: "Hello group!" }),
     });
+  });
+
+  it("counts unread messages from other players while chat is closed", () => {
+    const queryClient = createQueryClientWithMember();
+    queryClient.setQueryData(["chat-history", TEST_GROUP_ID], []);
+    const hookResult = renderHook(() => useGroupRealtime(TEST_GROUP_ID), { wrapper: createTestWrapper(queryClient) });
+
+    act(() => {
+      sendEvent("chat", { id: 2, content: "newest", senderId: OTHER_USER_ID });
+      sendEvent("chat", { id: 2, content: "newest", senderId: OTHER_USER_ID });
+      sendEvent("chat", { id: 3, content: "mine", senderId: CURRENT_USER_ID });
+    });
+
+    expect(hookResult.result.current.unreadChatCount).toBe(1);
+  });
+
+  it("clears the unread count when chat opens and does not count while it is open", () => {
+    const queryClient = createQueryClientWithMember();
+    queryClient.setQueryData(["chat-history", TEST_GROUP_ID], []);
+    const hookResult = renderHook(
+      ({ isChatOpen }) => useGroupRealtime(TEST_GROUP_ID, true, isChatOpen),
+      { initialProps: { isChatOpen: false }, wrapper: createTestWrapper(queryClient) },
+    );
+
+    act(() => {
+      sendEvent("chat", { id: 2, content: "first", senderId: OTHER_USER_ID });
+    });
+    expect(hookResult.result.current.unreadChatCount).toBe(1);
+
+    hookResult.rerender({ isChatOpen: true });
+    expect(hookResult.result.current.unreadChatCount).toBe(0);
+    act(() => {
+      sendEvent("chat", { id: 3, content: "seen", senderId: OTHER_USER_ID });
+    });
+    expect(hookResult.result.current.unreadChatCount).toBe(0);
+
+    hookResult.rerender({ isChatOpen: false });
+    act(() => {
+      sendEvent("chat", { id: 4, content: "unseen", senderId: OTHER_USER_ID });
+    });
+    expect(hookResult.result.current.unreadChatCount).toBe(1);
+
+    act(() => hookResult.result.current.markChatRead());
+    expect(hookResult.result.current.unreadChatCount).toBe(0);
+  });
+
+  it("resets the unread count when the shared connection closes", () => {
+    vi.useFakeTimers();
+    const queryClient = createQueryClientWithMember();
+    const wrapper = createTestWrapper(queryClient);
+    const first = renderHook(() => useGroupRealtime(TEST_GROUP_ID), { wrapper });
+    act(() => {
+      sendEvent("chat", { id: 2, content: "unseen", senderId: OTHER_USER_ID });
+    });
+    expect(first.result.current.unreadChatCount).toBe(1);
+
+    first.unmount();
+    act(() => vi.advanceTimersByTime(60_000));
+    vi.useRealTimers();
+
+    const second = renderHook(() => useGroupRealtime(TEST_GROUP_ID), { wrapper });
+    expect(second.result.current.unreadChatCount).toBe(0);
   });
 });

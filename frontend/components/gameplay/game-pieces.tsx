@@ -1,11 +1,8 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
 import { SILENCE_FLOOR_LEVEL, type AudioLevelsSource } from "@/hooks/use-audio-levels";
-import { readableCardColor } from "@/lib/card-color";
-import { FitText } from "./fit-text";
+import { CARD_SIZE_CLASSES } from "./song-card";
 
-const CARD_TEXT_COLOR = "#1e1e2e";
-const DEFAULT_CARD_COLOR = "#cba6f7";
 const VISUALIZER_RESTING_PATTERN = [0.35, 0.75, 0.5, 0.9, 0.45];
 const VISUALIZER_QUIET_PERCENT = 22;
 const VISUALIZER_RANGE_PERCENT = 78;
@@ -18,21 +15,24 @@ const VISUALIZER_FALLBACK_COLOR = "#499f36";
 const REDUCED_MOTION_MEDIA_QUERY = "(prefers-reduced-motion: reduce)";
 const CSS_PERCENT_SCALE = 100;
 const DEVICE_PIXEL_RATIO_FALLBACK = 1;
-const AVATAR_COLOR_CLASSES = ["bg-green", "bg-blue", "bg-warning", "bg-pink", "bg-accent", "bg-teal", "bg-primary", "bg-destructive"];
+const AVATAR_COLORS = [
+  { backgroundColorClass: "bg-green", foregroundColorClass: "text-green-foreground" },
+  { backgroundColorClass: "bg-blue", foregroundColorClass: "text-blue-foreground" },
+  { backgroundColorClass: "bg-warning", foregroundColorClass: "text-warning-foreground" },
+  { backgroundColorClass: "bg-pink", foregroundColorClass: "text-pink-foreground" },
+  { backgroundColorClass: "bg-accent", foregroundColorClass: "text-accent-foreground" },
+  { backgroundColorClass: "bg-teal", foregroundColorClass: "text-teal-foreground" },
+  { backgroundColorClass: "bg-primary", foregroundColorClass: "text-primary-foreground" },
+  { backgroundColorClass: "bg-destructive", foregroundColorClass: "text-destructive-foreground" },
+];
 const TOKEN_PILE_MAXIMUM_COINS = 4;
-const TOKEN_PILE_COIN_OFFSET_PIXELS = 8;
-const TOKEN_PILE_COIN_ROTATIONS = [7, -9, 4, -5];
+const TOKEN_PILE_COIN_STEP_PIXELS = 8;
+const TOKEN_PILE_BASE_WIDTH_PIXELS = 52;
+const TOKEN_PILE_COIN_PLACEMENTS = [{ top: 4, rotation: 7 }, { top: 0, rotation: -9 }, { top: 4, rotation: 4 }, { top: 0, rotation: -5 }];
 
-export const CARD_SIZE_VARIABLE = "--card-size";
-const CARD_SIZE_VALUE = "var(--card-size,168px)";
-const YEAR_FONT_SIZE_RATIO = 0.22;
-export const CARD_SIZE_CLASSES = "size-[var(--card-size,168px)]";
 const SMALL_CARD_SIZE_CLASSES = "size-[calc(var(--card-size,168px)*0.76)]";
-
-function cardColor(color: string | undefined): string {
-  if (!color) return DEFAULT_CARD_COLOR;
-  return readableCardColor(color.startsWith("#") ? color : `#${color}`);
-}
+export const HIDDEN_CARD_SIZE_VARIABLE = "--hidden-card-size";
+export const HIDDEN_CARD_SIZE_CLASSES = "size-[var(--hidden-card-size,112px)]";
 
 const VISUALIZER_RESTING_LEVELS = VISUALIZER_RESTING_PATTERN;
 
@@ -78,14 +78,6 @@ export function drawSoundBars(canvas: HTMLCanvasElement | null, levels: number[]
     context.roundRect(barLeft, barTop, VISUALIZER_BAR_WIDTH_PIXELS, barHeight, cornerRadius);
     context.fill();
   });
-}
-
-export function SongCard({ artist, title, year, color, className = "", style }: { artist?: string; title?: string; year?: number | string; color?: string; className?: string; style?: CSSProperties }) {
-  return <article style={{ background: cardColor(color), color: CARD_TEXT_COLOR, ...style }} className={`grid shrink-0 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-[3%] rounded-[22px] border-[5px] border-background px-[7%] py-[6%] text-center ${CARD_SIZE_CLASSES} ${className}`}>
-    <FitText text={artist || "Unknown artist"} className="items-end font-bold uppercase" />
-    <strong className="font-display leading-none" style={{ fontSize: `calc(${CARD_SIZE_VALUE}*${YEAR_FONT_SIZE_RATIO})` }}>{year ?? "?"}</strong>
-    <FitText text={title || "Untitled"} className="items-start font-medium opacity-80" />
-  </article>;
 }
 
 export function SoundBars({ levels, levelsSource, widthClassName = "w-16", heightClassName = "h-[60px]" }: { levels?: number[]; levelsSource?: AudioLevelsSource; widthClassName?: string; heightClassName?: string }) {
@@ -135,24 +127,21 @@ export function SoundBars({ levels, levelsSource, widthClassName = "w-16", heigh
 interface MysteryCardProps {
   levels?: number[];
   levelsSource?: AudioLevelsSource;
-  size?: "small" | "timeline";
+  size?: "small" | "hidden" | "timeline";
   label?: string;
   isInteractive?: boolean;
   className?: string;
+  style?: CSSProperties;
   onPointerDown?: (event: PointerEvent<HTMLElement>) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
-export function MysteryCard({ levels, levelsSource, size = "timeline", label, isInteractive = false, className = "", onPointerDown, onKeyDown }: MysteryCardProps) {
-  const sizeClasses = size === "small" ? `${SMALL_CARD_SIZE_CLASSES} rounded-[20px]` : `${CARD_SIZE_CLASSES} rounded-[22px]`;
-  const content = <SoundBars levels={levels} levelsSource={levelsSource} widthClassName={size === "small" ? "w-[59px]" : "w-16"} heightClassName={size === "small" ? "h-[46px]" : "h-[60px]"} />;
+export function MysteryCard({ levels, levelsSource, size = "timeline", label, isInteractive = false, className = "", style, onPointerDown, onKeyDown }: MysteryCardProps) {
+  const sizeClasses = size === "hidden" ? `${HIDDEN_CARD_SIZE_CLASSES} rounded-[22px]` : size === "small" ? `${SMALL_CARD_SIZE_CLASSES} rounded-[20px]` : `${CARD_SIZE_CLASSES} rounded-[22px]`;
+  const content = <SoundBars levels={levels} levelsSource={levelsSource} widthClassName={size === "timeline" ? "w-16" : "w-[59px]"} heightClassName={size === "timeline" ? "h-[60px]" : size === "hidden" ? "h-[38px]" : "h-[46px]"} />;
   const classes = `flex shrink-0 items-center justify-center border-[5px] border-border bg-card shadow-[5px_5px_0_var(--shadow-color)] ${sizeClasses} ${className}`;
-  if (!isInteractive) return <div className={classes} aria-hidden="true">{content}</div>;
+  if (!isInteractive) return <div className={classes} style={style} aria-hidden="true">{content}</div>;
   return <button type="button" aria-label={label} onPointerDown={onPointerDown} onKeyDown={onKeyDown} className={`${classes} cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring`}>{content}</button>;
-}
-
-export function QuestionCard({ className = "" }: { className?: string }) {
-  return <div className={`flex shrink-0 items-center justify-center rounded-[22px] border-[5px] border-border bg-card font-display text-5xl text-muted-foreground/50 shadow-[5px_5px_0_var(--shadow-color)] ${CARD_SIZE_CLASSES} ${className}`} aria-label="Locked card">?</div>;
 }
 
 export function Coin({ size = "medium", className = "", style }: { size?: "small" | "medium" | "large"; className?: string; style?: CSSProperties }) {
@@ -160,19 +149,29 @@ export function Coin({ size = "medium", className = "", style }: { size?: "small
   return <div style={style} className={`flex items-center justify-center rounded-full border-foreground bg-peach font-display text-white shadow-[3px_3px_0_var(--shadow-color)] dark:border-background dark:bg-warning dark:text-[#1e1e2e] ${sizeClasses} ${className}`} aria-hidden="true">$</div>;
 }
 
+export function avatarColorClass(colorIndex: number): string {
+  return AVATAR_COLORS[colorIndex % AVATAR_COLORS.length].backgroundColorClass;
+}
+
+export function avatarForegroundColorClass(colorIndex: number): string {
+  return AVATAR_COLORS[colorIndex % AVATAR_COLORS.length].foregroundColorClass;
+}
+
 export function PlayerAvatar({ name, colorIndex, className = "size-8 text-xs" }: { name?: string; colorIndex: number; className?: string }) {
-  const colorClass = AVATAR_COLOR_CLASSES[colorIndex % AVATAR_COLOR_CLASSES.length];
-  return <div className={`flex shrink-0 items-center justify-center rounded-full font-display text-[#11111b] ${colorClass} ${className}`} aria-hidden="true">{name?.charAt(0).toUpperCase() ?? "?"}</div>;
+  const backgroundColorClass = avatarColorClass(colorIndex);
+  const foregroundColorClass = avatarForegroundColorClass(colorIndex);
+  return <div className={`flex shrink-0 items-center justify-center rounded-full font-display ${foregroundColorClass} ${backgroundColorClass} ${className}`} aria-hidden="true">{name?.charAt(0).toUpperCase() ?? "?"}</div>;
 }
 
 export function TokenPile({ tokenCount, label, isDimmed = false, earnedTokenRoundId }: { tokenCount: number; label: string; isDimmed?: boolean; earnedTokenRoundId?: number }) {
   const visibleCoins = Math.min(tokenCount, TOKEN_PILE_MAXIMUM_COINS);
-  return <div className={`flex flex-col items-center gap-2.5 transition-opacity ${isDimmed ? "opacity-50" : ""}`} aria-label={`${label}: ${tokenCount}`}>
-    <div className="relative h-[60px] w-[70px]">
-      {earnedTokenRoundId !== undefined ? <Coin key={earnedTokenRoundId} className="token-earned-drop absolute left-3 top-1.5 z-10" /> : null}
-      {visibleCoins === 0 ? <div className="absolute left-3 top-1.5 size-[46px] rounded-full border-2 border-dashed border-muted-foreground/60" /> : null}
-      {Array.from({ length: visibleCoins }, (_, coinIndex) => <Coin key={coinIndex} className="absolute" style={{ left: (visibleCoins - 1 - coinIndex) * TOKEN_PILE_COIN_OFFSET_PIXELS, top: (visibleCoins - 1 - coinIndex) * (TOKEN_PILE_COIN_OFFSET_PIXELS / 2), transform: `rotate(${TOKEN_PILE_COIN_ROTATIONS.at(coinIndex) ?? 0}deg)` }} />)}
+  const pileWidthPixels = TOKEN_PILE_BASE_WIDTH_PIXELS + Math.max(0, visibleCoins - 2) * TOKEN_PILE_COIN_STEP_PIXELS;
+  return <div className={`inline-flex items-center gap-2.5 transition-opacity ${isDimmed ? "opacity-50" : ""}`} aria-label={`${label}: ${tokenCount}`}>
+    <div className="relative h-[52px] shrink-0" style={{ width: pileWidthPixels }}>
+      {earnedTokenRoundId !== undefined ? <Coin key={earnedTokenRoundId} size="medium" className="token-earned-drop absolute left-1 top-1 z-10" /> : null}
+      {visibleCoins === 0 ? <div className="absolute left-1 top-1 size-11 rounded-full border-2 border-dashed border-muted-foreground/60" /> : null}
+      {TOKEN_PILE_COIN_PLACEMENTS.slice(0, visibleCoins).map((placement, coinIndex) => <Coin key={coinIndex} size="medium" className="absolute" style={{ left: coinIndex * TOKEN_PILE_COIN_STEP_PIXELS, top: placement.top, transform: `rotate(${placement.rotation}deg)` }} />)}
     </div>
-    <span className="text-[11px] font-bold uppercase tracking-[2px] text-muted-foreground">{label}</span>
+    {isDimmed ? <span className="text-[11px] font-bold uppercase tracking-[2px] text-muted-foreground">{label}</span> : <span className="sr-only">{label}</span>}
   </div>;
 }

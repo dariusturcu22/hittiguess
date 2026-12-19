@@ -34,7 +34,7 @@ test.describe("Reconnect recovery", () => {
     ).toBe(true);
 
     // On reconnect, the session query was refetched and reflects the BETTING phase
-    await expect(page.getByText("Betting window")).toBeVisible();
+    await expect(page.getByRole("timer", { name: /Betting closes in/ })).toBeVisible();
   });
 
   test("sends player to results when game completed while offline", async ({ page }) => {
