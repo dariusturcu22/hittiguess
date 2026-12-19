@@ -21,6 +21,8 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/auth/register` | `AuthController`, rate-limited |
 | POST | `/auth/login` | `AuthController`, rate-limited; returns a pending token instead of session tokens when `twoFactorEnabled` is true; repeated wrong passwords lock sign-in for that account and client address |
 | POST | `/auth/refresh` | `AuthController`, rotates only the refresh token it receives; the old token works for a short grace window and then returns 401 |
+| POST | `/api/guest/join` | `GuestController`, public, no account; body `{code, name, pictureId}`. Rate limits code guesses per caller address, accepts a code only while the lobby is `OPEN` and not full, filters the name and the ready-made picture id, creates a guest user (`AuthProvider.GUEST`) in a member slot, sets the access cookie, and returns `{restoreToken, groupId}` |
+| POST | `/api/guest/restore` | `GuestController`, public; body `{restoreToken}`. Returns a fresh access cookie and `{restoreToken, groupId}` while the guest record still exists, so a refresh keeps the guest in the game; a missing record means the game ended |
 | POST | `/auth/logout` | `AuthController`, deletes only the refresh token of this device, raises the token version, and closes the user's open sockets; other devices renew their access token |
 | POST | `/auth/verify-email` | `AuthController`; the emailed link carries the token as `#token=` |
 | POST | `/auth/resend-verification` | `AuthController`, rate-limited |
@@ -77,25 +79,20 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/groups/join` | `GroupController`, join by invite link or join code; re-joining current group returns detail without broadcast; `replaceCurrentGroup` leaves active membership atomically after validating target; rejects already-joined, removed, started, or full groups with 409 |
 | GET | `/api/groups/active` | `GroupController`, caller's current active group, or 204 No Content when none. The frontend treats the resulting empty body as no membership and stops voice and song capture |
 | GET | `/api/groups/{groupId}` | `GroupController` |
-| PATCH | `/api/groups/{groupId}/settings` | `GroupController`, admin only |
-| POST | `/api/groups/{groupId}/start-session` | `GroupController`, admin only while open; checks active-game capacity (503 if full), requires 2 connected members and enough songs, then opens `AUDIO_CHECK`. `/audio-check/start` builds the session song list from the saved tier or Custom playlists, deduped by normalized artist/title and shuffled, widening across tiers if short |
-| POST | `/api/groups/{groupId}/session/generate` | `GroupController`, admin only, generates a difficulty-tuned song set for review without starting |
-| POST | `/api/groups/{groupId}/session/start-with-songs` | `GroupController`, admin only, stages reviewed song IDs and opens audio check |
-| POST | `/api/groups/{groupId}/session/start-custom` | `GroupController`, admin only, stages songs from an accessible playlist or pasted playlist link and opens audio check |
+| PATCH | `/api/groups/{groupId}/settings` | `GroupController`, admin only; body `UpdateGroupSettingsRequest` accepts playlists or difficulty, `playMode` (`ROOM` or `REMOTE`), `djMode`, fixed DJ, and `winConditionCardCount` |
+| POST | `/api/groups/{groupId}/start-session` | `GroupController`, admin only while open; checks active-game capacity (503 if full), requires 2 connected members and enough songs. Remote groups open `AUDIO_CHECK`; room groups lock directly, broadcast `GAME_SESSION_STARTED`, and create the room session without an audio check. Session songs come from the saved tier or the group's playlists, deduped by normalized artist/title and shuffled, widening across tiers if short |
 | POST | `/api/groups/{groupId}/audio-check/status` | `GroupController`, member only during `AUDIO_CHECK`; body `AudioCheckStatusRequest` (`NOT_SHARED`, `TESTING`, `OK`, `FAILED`, plus optional `captureId` up to 128 chars; rejects `CANNOT_SHARE`), tracks the owning capture and ignores non-owning `NOT_SHARED`, stores status, broadcasts `AUDIO_CHECK_UPDATED`, returns `GroupDetailDTO` |
-| POST | `/api/groups/{groupId}/audio-check/start` | `GroupController`, admin only during `AUDIO_CHECK`; 503 if at capacity, 409 unless `AudioCheckRules` confirms all required shares passed; locks group and creates session with `GAME_SESSION_STARTED` |
+| POST | `/api/groups/{groupId}/audio-check/start` | `GroupController`, remote mode only, admin only during `AUDIO_CHECK`; 503 if at capacity, 409 unless `AudioCheckRules` confirms all required shares passed; locks group and creates session with `GAME_SESSION_STARTED` |
 | POST | `/api/groups/{groupId}/audio-check/fixed-dj` | `GroupController`, admin only during `AUDIO_CHECK`; body `SwitchToFixedDjRequest` (`memberId`), requires connected member with `OK` share, sets `djMode` `FIXED` and `fixedDjMemberId`, broadcasts `AUDIO_CHECK_UPDATED` |
-| POST | `/api/groups/{groupId}/audio-check/cancel` | `GroupController`, admin only during `AUDIO_CHECK`; returns group to `OPEN`, resets share statuses, clears staged songs, broadcasts `AUDIO_CHECK_CANCELLED` |
+| POST | `/api/groups/{groupId}/audio-check/cancel` | `GroupController`, admin only during `AUDIO_CHECK`; returns group to `OPEN`, resets share statuses, broadcasts `AUDIO_CHECK_CANCELLED` |
 | POST | `/api/groups/{groupId}/leave` | `GroupController`, explicit leave; admin leave promotes earliest-joined member |
-| POST | `/api/groups/{groupId}/disconnect` | `GroupController`, marks caller disconnected without ending membership |
-| POST | `/api/groups/{groupId}/reconnect` | `GroupController` |
 | POST | `/api/groups/{groupId}/members/{memberId}/promote` | `GroupController`, admin only, transfers group admin |
 | POST | `/api/groups/{groupId}/voice/join` | `GroupController`, sets `isInVoice` and broadcasts on voice topic |
 | POST | `/api/groups/{groupId}/voice/leave` | `GroupController`, clears `isInVoice` and broadcasts voice presence |
 | POST | `/api/groups/{groupId}/audio-capability` | `GroupController`, records browser audio-capture support (`canShareAudio`) on member and `Player.canDj`; during audio check, unsupported browsers report `CANNOT_SHARE` and broadcast `AUDIO_CHECK_UPDATED` |
 | GET | `/api/groups/{groupId}/voice/turn-credentials` | `GroupController`, member only (checked with existence queries, without loading the group), returns `RTCPeerConnection` ICE servers (always STUN, plus Cloudflare TURN when configured) |
 | GET | `/api/sessions/groups/{groupId}/active` | Group member, returns active session if present |
-| GET | `/api/groups/invites/{inviteCode}/preview` | Invite preview with group-specific member names and avatars |
+| GET | `/api/groups/invites/{inviteCode}/preview` | Invite preview with group-specific member names and avatars, and the group `playMode` so the join page hides the desktop-only notice for a room group |
 | POST | `/api/groups/{groupId}/members/{memberId}/remove` | Admin only while open; blocks rejoin and closes removed member sockets |
 | GET | `/api/groups/{groupId}/chat/messages` | Group member only; bounded recent chat history |
 | GET | `/api/playlists/{playlistId}/export/duplex` | Requires read access; alternating info and QR pages for duplex printing |
@@ -110,7 +107,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/users/me/statistics` | Core history totals; interrupted games count separately and never as wins |
 | POST | `/api/admin/catalog-seeding/enqueue` | `AdminCatalogSeedingController`, admin only (`AdminAccessGuard`), body `AdminCatalogSeedingRequest` (`playlistLink`, `youtubeIds`, both nullable), expands playlist via AI and merges IDs/links before enqueueing new videos |
 | GET | `/api/admin/admission` | `AdminAdmissionController`, admin only (`AdminAccessGuard`), returns `AdmissionStatusDTO`: `draining` and `maxActiveGames` |
-| PUT | `/api/admin/admission` | `AdminAdmissionController`, admin only, body `AdmissionDrainRequest` (`draining`, required). Turns the in-memory drain switch on or off and returns `AdmissionStatusDTO`. While on, `start-session`, `session/start-with-songs`, `session/start-custom`, and `audio-check/start` answer 503 with `{status: 503, message: "New games are paused while the service updates. Please try again in a few minutes."}`; the capacity limit answers 503 with its own message |
+| PUT | `/api/admin/admission` | `AdminAdmissionController`, admin only, body `AdmissionDrainRequest` (`draining`, required). Turns the in-memory drain switch on or off and returns `AdmissionStatusDTO`. While on, `start-session` and `audio-check/start` answer 503 with `{status: 503, message: "New games are paused while the service updates. Please try again in a few minutes."}`; the capacity limit answers 503 with its own message |
 | GET | `/api/admin/registration` | `AdminRegistrationController`, admin only (`AdminAccessGuard`), returns `RegistrationStatusDTO`: `waitlistEnabled` |
 | PUT | `/api/admin/registration` | `AdminRegistrationController`, admin only, body `RegistrationWaitlistRequest` (`waitlistEnabled`, required). Turns the in-memory waitlist on or off and records `REGISTRATION_WAITLIST_SET`. While on, `POST /auth/register` answers 503 with the waitlist message and a first-time Google sign-in redirects with `error=registration_paused` |
 | GET | `/api/admin/usage` | `AdminUsageController`, admin only (`AdminAccessGuard`), returns `AdminUsageDTO`: `youtube` (`unitsUsedToday`, `dailyLimit`, `unitsRemaining`, `quotaDay`, `resetsAt` next midnight Pacific), `deepInfra` and `openAi` (`today` and `month` with `calls`, `inputTokens`, `outputTokens`, `estimatedCostUsd`), `estimatedCostTodayUsd`, `estimatedCostMonthUsd`, `pricesVerifiedOn`; default daily limit 10,000 via `usage.youtube.daily-quota-units` |
@@ -322,7 +319,7 @@ RefreshToken
   └── expiresAt (shortened to the reuse grace window when the token is rotated)
 ```
 
-`Group` also stores `joinCode` (unique 4-letter code) and nullable `fixedDjMemberId` (when `djMode` is `FIXED`, unset falls back to earliest-joined member; settings updates store it only when `djMode` is `FIXED`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the rest of `Group`.
+`Group` also stores `joinCode` (unique 4-letter code), `playMode` (`ROOM` or `REMOTE`, default `ROOM`), and nullable `fixedDjMemberId` (when `djMode` is `FIXED`, unset falls back to earliest-joined member; settings updates store it only when `djMode` is `FIXED`). `GameSession` stores the group's play mode in `playMode`. See [ARCHITECTURE.md](ARCHITECTURE.md) for the rest of `Group`.
 
 ```
 PlaylistImportJob
@@ -338,11 +335,10 @@ PlaylistImportJobItem
 
 Schema changes run through Flyway migrations in `backend/src/main/resources/db/migration/`, with Hibernate `ddl-auto` set to `validate`. Additional core tables and columns include:
 
-- `group_staged_songs` for staged song IDs ordered by position during `AUDIO_CHECK`.
 - `Playlist.description` and temporary `PlaylistImportJobItem` video-info fields (`videoTitle`, `channelTitle`).
 - Case-insensitive unique constraints on user email and username, plus a pending email change token column.
 - `game_session_song_queue`, written once at session start, and `game_sessions.next_queue_position`, the index of the next unplayed row (`V63`). A null index marks a session stored without it, whose queue holds only unplayed songs and is consumed from the front.
-- `members.audio_check_status` (not null, default `NOT_SHARED`), nullable `players.audio_status`, and nullable `game_sessions.paused_at`.
+- `members.audio_check_status` (not null, default `NOT_SHARED`), nullable `players.audio_status`, nullable `game_sessions.paused_at`, and `groups.play_mode` plus `game_sessions.play_mode` (`V69`, not null, default `REMOTE`; `V70` sets the `groups.play_mode` default to `ROOM`).
 - Accepted two-factor time steps and login failures, betting skips, placement deadlines, session results, import quota usage, removed group users, full-pass round numbers, and pending-import origins with provisional and patient years.
 - `admin_audit_log` (`V67`), one append-only row per admin write action: `actor_user_id` (null on account deletion), `actor_username`, `action`, `target_type`, `target_id`, `detail`, `created_at`, indexed by `created_at` descending.
 - Foreign key cascades for user tokens, user deletions, and playlist ban deletions.
@@ -400,7 +396,8 @@ stateDiagram-v2
     [*] --> Lobby: group created, creator becomes admin
     Lobby --> Lobby: member joins/leaves, admin changes settings
     Lobby --> Deleted: 30 minutes pass with no game session started
-    Lobby --> AudioCheck: admin presses Start game (OPEN to AUDIO_CHECK)
+    Lobby --> AudioCheck: admin presses Start game in remote mode (OPEN to AUDIO_CHECK)
+    Lobby --> InSession: admin presses Start game in room mode (OPEN to LOCKED)
     AudioCheck --> AudioCheck: member joins/leaves or reports a share, host switches to a fixed DJ
     AudioCheck --> Lobby: host goes back to the lobby
     AudioCheck --> InSession: every required share passed and the host starts, group locks to new members
@@ -410,7 +407,7 @@ stateDiagram-v2
     Deleted --> [*]
 ```
 
-A group can cycle through `Lobby` → `AudioCheck` → `InSession` → `Lobby` any number of times before deletion.
+A remote group cycles through `Lobby` → `AudioCheck` → `InSession` → `Lobby`, and a room group cycles through `Lobby` → `InSession` → `Lobby`, any number of times before deletion. A room start checks admission capacity, the admin, 2 connected members, and enough songs, then locks the group and broadcasts `GAME_SESSION_STARTED` with no `AUDIO_CHECK` state.
 
 `GroupStatus` is `OPEN`, `AUDIO_CHECK`, or `LOCKED`. During `AUDIO_CHECK`:
 
@@ -421,9 +418,10 @@ A group can cycle through `Lobby` → `AudioCheck` → `InSession` → `Lobby` a
 - `GroupEventType` emits `AUDIO_CHECK_STARTED`, `AUDIO_CHECK_UPDATED`, and `AUDIO_CHECK_CANCELLED` on the membership topic.
 - Starting the session copies `OK` member statuses and their `audioCaptureId` values to `Player.audioStatus` and `Player.audioCaptureId`, and leaves other statuses and capture IDs null.
 
-During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerIds`, `pausedForPlayerIds` from `SessionAudioRules`, `difficultyTier` (null for a custom playlist game), and `PlayerDTO` includes `audioStatus`:
+During `InSession`, `GameSessionDTO` includes `playMode`, `pausedAt`, `audioRequiredPlayerIds`, `pausedForPlayerIds` from `SessionAudioRules`, `difficultyTier` (null for a playlist game), and `PlayerDTO` includes `audioStatus`:
 
 - Required sharers are remaining players who can DJ in rotating mode, or the fixed DJ in fixed mode. Any required sharer with a non-null status other than `OK` pauses the session.
+- A room session starts with `DjMode.ROTATING`, every player `canDj = false`, and null audio status and capture IDs. `SessionAudioRules` returns no required or blocking sharers, so audio status changes and disconnect grace periods never pause the game. Each round still stores a `djPlayer` id, and that player holds the DJ role: `buildSessionBoardModel` marks the round DJ `isDj` in room mode too, so the DJ phone shows the link-out and no place, guess, bet, or Lock in controls. The DJ never bets, so `eligibleBettors` keeps excluding the round DJ. Room mode shows no audio share, so the DJ only opens the song and plays it out loud.
 - `AudioCheckStatusRequest.captureId` records which browser capture owns a share. When an owner is recorded, the server ignores `NOT_SHARED` reports without a matching `captureId`, ignores non-owning `FAILED` reports while `OK`, and ignores delayed `TESTING` reports for an already-`OK` capture. On the frontend, tabs report `NOT_SHARED` only after holding and losing capture, send a `keepalive` `NOT_SHARED` request on `pagehide`, and retry retryable failures (such as HTTP 429) on `OK` reports with backoff until the server leaves `TESTING`.
 - While `pausedAt` is set, the deadline dispatcher reads no round transitions, placing, betting, and skipping return 409, and restart recovery leaves round deadlines unchanged. On resume, the active phase receives a full deadline from the resume timestamp. A disconnected active player's `disconnectedAt` moves to the resume timestamp, which restarts the 90-second turn timeout.
 - The `DeadlineDispatcher` reads every round deadline from the database (`placementEndsAt`, `lockedInAt` plus 4 seconds, `bettingWindowEndsAt`, `scoredAt` plus 6 seconds, `disconnectedAt` plus 90 seconds for a mid-turn active-player disconnect, turn start plus 90 seconds for an active player already disconnected, `disconnectedAt` plus 10 seconds for a required sharer, `zeroConnectedSince` plus 10 minutes). It reruns a transition that failed after `game.deadlines.retry-interval-millis` (default 2000) until it commits. A skipped turn timeout discards the placement and leaves the player status unchanged. An explicit leave keeps a locked placement so the round resolves and scores normally.
@@ -434,7 +432,7 @@ During `InSession`, `GameSessionDTO` includes `pausedAt`, `audioRequiredPlayerId
 - When a fixed DJ leaves, `fixedDjPlayerId` passes to a remaining eligible player who is not the active player, preferring an `OK` share; a replacement without `OK` gets `NOT_SHARED` and pauses the session.
 - `GameSession` rows are deleted when the session ends or is abandoned, while compact participant-only history survives both outcomes. The latest normal completion also stays available as the group results export.
 
-`GameSessionService` exposes the session operations to controllers and the deadline dispatcher and delegates each call to a focused service. `GameSessionStore` holds the shared row locking and event publication, `PlayModePolicy` controls required audio shares and pause rules, and `GroupSessionStateService` owns the group-side audio-check start and session-ended transitions. `GroupService` starts sessions through `SessionStartService`.
+`GameSessionService` exposes the session operations to controllers and the deadline dispatcher and delegates each call to a focused service. `GameSessionStore` holds the shared row locking and event publication, `PlayModePolicy` (implemented by `RemotePlayModePolicy`) controls required audio shares and pause rules, and `GroupSessionStateService` owns the group-side audio-check start, direct room start, and session-ended transitions. `SessionAudioRules` returns no sharers for room sessions. `GroupService` starts sessions through `SessionStartService`.
 
 ### Retained import history
 
@@ -477,7 +475,7 @@ Playlist invites are 8 uppercase letters with collision checks (older rows may k
 
 Transport turns and full-pass rounds are separate: `RoundDTO.turnNumber` increments each player turn, while `roundNumber` increments after a full pass. `RoundDTO` carries placement, countdown, betting, and reveal deadlines, `serverTime`, accepted bets, eligible skip-voter IDs, and reveal-only artist, title, year, color, and `placementCorrect`. `placementCorrect` is null in the `GUESS_LOCKED` event, in the betting window, and in `GET /api/sessions/{id}` until the round is `REVEALED` or `SCORED`. Clients compute clock offset from `serverTime` and count deadlines against the corrected clock so browsers with skewed system clocks show accurate countdowns. Live drag previews (`PLACEMENT_PREVIEW` on the round topic) send card phase (`IDLE`, `DRAGGING`, `DROPPED`), hovered gap, and position fractions. `PlacementPreviewGate` caches active player and timeline size in memory from committed round events, reading the database only on cache miss. `GuessStateDTO` exposes progressive artist state and one-shot title state; guess feedback stays private while song metadata becomes public at reveal.
 
-`PlayerCard` stores a player's timeline card during an active session. `StoredSessionResults` keeps the latest normal result per group with participant IDs for access control. `GameSummary` and `GameParticipantSummary` retain compact history independently of temporary rows and group membership. `group_staged_songs` stores ordered song IDs for a group during `AUDIO_CHECK` until the session starts or cancels.
+`PlayerCard` stores a player's timeline card during an active session. `StoredSessionResults` keeps the latest normal result per group with participant IDs for access control. Each ranking and leaderboard row carries `playerId`, `displayName`, `rank`, the card count or value, and the player's `avatarUrl` and `turnOrder`. The last two are null in results stored without them, and the client then colors a player by their place in the card ranking. `GameSummary` and `GameParticipantSummary` retain compact history independently of temporary rows and group membership.
 
 ## Verified catalog embedding indexing
 

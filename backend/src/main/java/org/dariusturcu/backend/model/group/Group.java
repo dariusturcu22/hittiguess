@@ -42,6 +42,10 @@ public class Group {
     private GroupStatus status;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "play_mode", nullable = false)
+    private PlayMode playMode = PlayMode.ROOM;
+
+    @Enumerated(EnumType.STRING)
     @Column(name = "dj_mode", nullable = false)
     private DjMode djMode;
 
@@ -69,13 +73,6 @@ public class Group {
     @CollectionTable(name = "group_removed_users", joinColumns = @JoinColumn(name = "group_id"))
     @Column(name = "user_id")
     private Set<Long> removedUserIds = new HashSet<>();
-
-    // Staged song IDs for the next session; cleared on start or cancel.
-    @ElementCollection
-    @CollectionTable(name = "group_staged_songs", joinColumns = @JoinColumn(name = "group_id"))
-    @OrderColumn(name = "stage_position")
-    @Column(name = "song_id")
-    private List<Long> stagedSongIds = new ArrayList<>();
 
     @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 20)

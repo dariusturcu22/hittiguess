@@ -73,7 +73,7 @@ for (const theme of THEMES) {
     await expect(page.getByText("7 / 9", { exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("history-detail.png"), animations: "disabled" });
     await page.goto(`/groups/${GROUP_ID}`);
-    await page.getByRole("button", { name: "Choose playlists" }).click();
+    await page.getByRole("button", { name: /Choose your playlist/ }).click();
     await page.getByRole("button", { name: "Hard", exact: true }).click();
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByText("Hard difficulty", { exact: true })).toBeVisible();
@@ -87,11 +87,11 @@ for (const theme of THEMES) {
 test("desktop: Custom selection persists without starting a game", async ({ page }) => {
   const requests = await fixture(page, "dark");
   await page.goto(`/groups/${GROUP_ID}`);
-  await page.getByRole("button", { name: "Choose playlists" }).click();
+  await page.getByRole("button", { name: /Choose your playlist/ }).click();
   await page.getByRole("button", { name: "Custom", exact: true }).click();
   await page.getByRole("button", { name: "Road Trip 32 songs" }).click();
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Choose playlists" }).getByText("Road Trip")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Choose your playlist/ }).getByText("Road Trip")).toBeVisible();
   expect(requests.some((request) => request.includes("/start-session"))).toBe(false);
   await page.getByRole("button", { name: "Start game", exact: true }).click();
   await expect.poll(() => requests.includes(`POST /api/groups/${GROUP_ID}/start-session`)).toBe(true);

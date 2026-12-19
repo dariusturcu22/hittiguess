@@ -253,10 +253,10 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         await page.getByRole("button", { name: "Settings", exact: true }).click();
         await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath(`lobby-settings-popup-${configurationLabel}.png`) });
-        await page.getByRole("button", { name: "Close settings" }).click();
+        await page.getByRole("region", { name: "Group settings" }).getByRole("button", { name: "Close" }).first().click();
 
         // Lobby popup 2: difficulty tier popup
-        await page.getByRole("button", { name: "Choose playlists" }).click();
+        await page.getByRole("button", { name: /Choose your playlist/ }).click();
         await expect(page.getByRole("region", { name: "Start options" })).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath(`lobby-tier-popup-${configurationLabel}.png`) });
 
@@ -272,7 +272,7 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         await page.screenshot({ path: testInfo.outputPath(`lobby-chat-popup-${configurationLabel}.png`) });
       });
 
-      test(`gameplay placement and subtitle non-overlap at ${configurationLabel}`, async ({ page }, testInfo) => {
+      test(`gameplay placement and round title non-overlap at ${configurationLabel}`, async ({ page }, testInfo) => {
         await page.setViewportSize(viewport);
         await setupBaseMockRoutes(page, ADMIN_USER_ID);
 
@@ -289,17 +289,17 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         const card = page.getByRole("button", { name: "Your card. Choose a timeline position." });
         await expect(card).toBeVisible();
 
-        const subtitle = page.locator("header .text-\\[12px\\]").first();
-        await expect(subtitle).toBeVisible();
+        const roundTitle = page.getByRole("heading", { name: /^Round \d+$/ });
+        await expect(roundTitle).toBeVisible();
 
         const cardBox = await card.boundingBox();
-        const subtitleBox = await subtitle.boundingBox();
+        const roundTitleBox = await roundTitle.boundingBox();
 
         expect(cardBox).not.toBeNull();
-        expect(subtitleBox).not.toBeNull();
+        expect(roundTitleBox).not.toBeNull();
 
-        if (cardBox && subtitleBox) {
-          expect(cardBox.y).toBeGreaterThanOrEqual(subtitleBox.y + subtitleBox.height);
+        if (cardBox && roundTitleBox) {
+          expect(cardBox.y).toBeGreaterThanOrEqual(roundTitleBox.y + roundTitleBox.height);
         }
 
         await page.screenshot({ path: testInfo.outputPath(`gameplay-placement-${configurationLabel}.png`) });
@@ -386,8 +386,9 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
         await applyZoom(page, zoom);
 
-        await expect(page.getByRole("heading", { name: "Game Over" })).toBeVisible();
-        await expect(page.getByText("Admin Alex wins with 8 cards")).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Game over" })).toBeVisible();
+        await expect(page.getByText("Admin Alex wins with 8 cards")).toBeAttached();
+        await expect(page.locator("[data-winner-tag]")).toHaveText("Admin Alex wins");
         await expect(page.getByRole("button", { name: "Download results" })).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath(`game-over-${configurationLabel}.png`) });
       });

@@ -474,17 +474,136 @@ html.theme-transition .theme-toggle-thumb {
   }
 }
 
-@keyframes lobby-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+/* Set only while the seat ellipse is measured, within one task. */
+[data-lobby-stage][data-measuring] {
+  padding-block: 0;
 }
 
-.lobby-float {
-  animation: lobby-float 5s ease-in-out infinite;
+[data-lobby-stage][data-measuring] > ul {
+  position: absolute;
+  top: 0;
+}
+
+/* One clock on the list turns every lobby seat together. */
+@property --lobby-orbit-turn {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+@keyframes lobby-orbit {
+  to { --lobby-orbit-turn: 100%; }
+}
+
+.lobby-seat {
+  offset-distance: calc(var(--lobby-orbit-turn) + var(--lobby-seat-offset));
+}
+
+.lobby-orbit-turning {
+  animation: lobby-orbit 300s linear infinite;
+}
+
+.lobby-orbit-turning:has(button:hover, button:focus-visible),
+.lobby-orbit-turning[data-paused] {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lobby-float { animation: none; }
+  .lobby-orbit-turning { animation: none; }
+}
+
+/* On phones the bottom bar replaces the side rails, so scrolling content clears it. */
+@media (max-width: 767px) {
+  [data-app-shell]:has(> nav[aria-label="Primary"]) #main {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  [data-app-shell] > aside[data-lobby-rail="end"] {
+    display: none;
+  }
+}
+
+/* On a phone the lobby and the results take the full width, so the rails open from a button. */
+.lobby-rail-toggle {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  [data-app-shell]:has([data-lobby-screen], [data-results-screen]) .lobby-rail-toggle {
+    display: flex;
+  }
+
+  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail],
+  [data-app-shell]:has([data-results-screen]) [data-lobby-rail="end"] {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 50;
+    padding-top: 80px;
+    visibility: hidden;
+  }
+
+  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail="start"] {
+    left: 0;
+    transform: translateX(-100%);
+  }
+
+  [data-app-shell]:has([data-lobby-screen], [data-results-screen]) [data-lobby-rail="end"] {
+    right: 0;
+    transform: translateX(100%);
+  }
+
+  [data-app-shell]:has([data-lobby-screen], [data-results-screen]) [data-lobby-rail][data-open="true"] {
+    visibility: visible;
+    transform: none;
+  }
+
+  [data-app-shell]:has([data-voice-toggle]) [data-results-footer] {
+    padding-left: 66px;
+  }
+}
+
+@keyframes results-confetti-fall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(100dvh) rotate(360deg); opacity: 0; }
+}
+
+@keyframes results-crown-bob {
+  50% { transform: translateY(-6px) rotate(6deg); }
+}
+
+@keyframes results-winner-glow {
+  50% { box-shadow: 0 0 0 3px var(--background), 0 0 24px 10px color-mix(in srgb, var(--warning) 55%, transparent); }
+}
+
+@keyframes results-rise {
+  from { transform: scaleY(0.2); }
+}
+
+.results-confetti {
+  animation: results-confetti-fall 5s linear infinite;
+}
+
+.results-crown-bob {
+  animation: results-crown-bob 2.4s ease-in-out infinite;
+}
+
+.results-winner-glow {
+  animation: results-winner-glow 1.8s ease-in-out infinite;
+}
+
+.results-rise {
+  animation: results-rise 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-confetti { display: none; }
+  .results-crown-bob,
+  .results-winner-glow,
+  .results-rise { animation: none; }
 }
 @keyframes waveform-bar {
   0%, 100% { transform: scaleY(0.45); }
