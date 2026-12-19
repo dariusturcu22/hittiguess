@@ -74,6 +74,7 @@ public class GroupService {
     private final InviteCodeGenerator inviteCodeGenerator;
     private final GroupSessionStateService groupSessionStateService;
     private final SessionStartService sessionStartService;
+    private final RemotePlayModeAllowlist remotePlayModeAllowlist;
 
     public GroupService(GroupRepository groupRepository,
                         MemberRepository memberRepository,
@@ -85,7 +86,8 @@ public class GroupService {
                         GameSessionAdmissionGuard admissionGuard,
                         InviteCodeGenerator inviteCodeGenerator,
                         GroupSessionStateService groupSessionStateService,
-                        SessionStartService sessionStartService) {
+                        SessionStartService sessionStartService,
+                        RemotePlayModeAllowlist remotePlayModeAllowlist) {
         this.groupRepository = groupRepository;
         this.memberRepository = memberRepository;
         this.gameSessionRepository = gameSessionRepository;
@@ -97,6 +99,7 @@ public class GroupService {
         this.inviteCodeGenerator = inviteCodeGenerator;
         this.groupSessionStateService = groupSessionStateService;
         this.sessionStartService = sessionStartService;
+        this.remotePlayModeAllowlist = remotePlayModeAllowlist;
     }
 
     // Join codes are short enough to guess, so each user gets a few tries per window.
@@ -265,6 +268,9 @@ public class GroupService {
         }
         requireAdmin(group, SecurityUtils.getCurrentUser());
 
+        if (request.playMode() != null) {
+            remotePlayModeAllowlist.requireAllowed(request.playMode(), SecurityUtils.getCurrentUser());
+        }
         if (request.playlistIds() != null) {
             Set<Playlist> playlists = request.playlistIds().stream()
                     .map(this::findAccessiblePlaylist)
@@ -396,6 +402,7 @@ public class GroupService {
             throw new ConflictException("A session is already running for this group");
         }
         requireAdmin(group, SecurityUtils.getCurrentUser());
+        remotePlayModeAllowlist.requireAllowed(group.getPlayMode(), SecurityUtils.getCurrentUser());
 
         group.setStatus(GroupStatus.LOCKED);
         group.setExpiresAt(null);

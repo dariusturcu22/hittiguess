@@ -83,7 +83,7 @@ class UserAccountDeletionIntegrationTest {
 
         @Bean
         UserMapper userMapper() {
-            return new UserMapper();
+            return new UserMapper(new org.dariusturcu.backend.service.RemotePlayModeAllowlist(org.dariusturcu.backend.service.RemotePlayModeAllowlist.ALL_ACCOUNTS));
         }
 
         @Bean
@@ -143,7 +143,7 @@ class UserAccountDeletionIntegrationTest {
                 org.springframework.context.ApplicationEventPublisher eventPublisher) {
             return new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
                     org.mockito.Mockito.mock(org.dariusturcu.backend.model.mapper.GroupMapper.class), eventPublisher,
-                    playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator(), org.mockito.Mockito.mock(org.dariusturcu.backend.service.GroupSessionStateService.class), org.mockito.Mockito.mock(org.dariusturcu.backend.service.SessionStartService.class));
+                    playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository), new InviteCodeGenerator(), org.mockito.Mockito.mock(org.dariusturcu.backend.service.GroupSessionStateService.class), org.mockito.Mockito.mock(org.dariusturcu.backend.service.SessionStartService.class), new org.dariusturcu.backend.service.RemotePlayModeAllowlist(org.dariusturcu.backend.service.RemotePlayModeAllowlist.ALL_ACCOUNTS));
         }
 
         @Bean

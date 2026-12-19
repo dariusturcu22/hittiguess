@@ -78,7 +78,7 @@ class PlaylistImportIntegrationTest {
 
         @Bean
         UserMapper userMapper() {
-            return new UserMapper();
+            return new UserMapper(new org.dariusturcu.backend.service.RemotePlayModeAllowlist(org.dariusturcu.backend.service.RemotePlayModeAllowlist.ALL_ACCOUNTS));
         }
 
         @Bean

@@ -77,7 +77,7 @@ class SessionStartServiceTest {
     void setUp() {
         service = new SessionStartService(gameSessionRepository, groupRepository, difficultySelector,
                 new GameSongList(new Random(SHUFFLE_SEED)), gameSessionRoundEngine, groupSessionStateService,
-                admissionGuard);
+                admissionGuard, new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
         lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
             GameSession savedSession = invocation.getArgument(0);
             for (Player player : savedSession.getPlayers()) {
