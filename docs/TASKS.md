@@ -310,6 +310,13 @@ Rebuild the game screens only: lobby, gameplay, betting, reveal and results. Pla
   - Where: `frontend/components/playlist-cover-mosaic.tsx`. No other change to the playlist screens.
   - Tests: Vitest for the sizing classes and a browser measurement of equal width and height at 390 and 1440.
 
+
+### Redesign batch 1: app shell
+
+- [x] Rebuild the app shell (F2). Add `<main id="main">` and a Skip to content link. Wrap primary nav in `<nav aria-label="Primary">` with `aria-current="page"`, export per-route `<title>` metadata (`title.absolute` on `/`), set `viewportFit: "cover"` and `scroll-padding-block-start`, and keep visible scroll cues on inner scroll boxes instead of global `scrollbar-width: none`. Replace `100vw` widgets, remove infinite `LogoBars` animation from persistent chrome, add a "How to play" help entry, and give phones a bottom bar instead of both side rails and voice in a sheet (`h-dvh`, one labeled icon set, slim away bar)
+  - Where: `frontend/app/(app)/layout.tsx`, `app/layout.tsx`, `app/globals.css`, `components/app-sidebar.tsx`, `app-voice-sidebar.tsx`, `active-session-widget.tsx`, `components/logo.tsx`, `components/nav-user.tsx`.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
 ## Story 59: Semi-remote play mode
 
 One room: a TV shows the timeline, phones are controllers with arrow buttons, and a separate device plays the music on YouTube (`DECISIONS.md`, 2026-12-14).
@@ -323,7 +330,7 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
   - Where: core `controller/GroupController`, `service/GameSessionService`, `group_staged_songs`.
   - Depends on: the Owner rules task.
   - Tests: the start flow tests pass and the API client is regenerated.
-- [ ] Draw the presenter view, the phone controller and the DJ device view
+- [x] Draw the presenter view, the phone controller and the DJ device view
   - Where: `docs/design/source`, registered in the canvas.
   - Depends on: the Owner rules task.
   - Tests: each mockup renders at its width with no overflow.
@@ -341,12 +348,41 @@ One room: a TV shows the timeline, phones are controllers with arrow buttons, an
 - [x] Build the presenter view for the TV: timelines, turn, timer and reveal, with no hidden song data. Done as the display-only TV route `/sessions/{sessionId}/tv`, no pairing
   - Where: `frontend/app/(app)/sessions/[sessionId]/tv`.
   - Tests: Vitest for the TV view; the room mode scripts at 390 and a TV viewport.
-- [ ] Build the phone controller with arrow buttons for the card, plus lock in, guess and bet
+- [x] Build the phone controller with arrow buttons for the card, plus lock in, guess and bet
   - Where: `frontend/app/(app)/sessions`.
   - Depends on: the approved mockups.
   - Tests: Vitest for each action and Playwright at 390 px.
 - [x] ~~Build the DJ device view that opens the song on the real YouTube page or app~~ Superseded 2026-12-18: there is no separate DJ device. The round's DJ is a player and sees the DJ screen with the YouTube and YouTube Music link-outs on their own phone. Done under the room DJ screen task above.
 - [x] ~~Test a whole room game with a presenter, a DJ device and two phones, and update the docs~~ Superseded 2026-12-18: no DJ device. The room game test runs a TV display plus player phones; covered by the room mode scripts.
+
+### Guest play by join code (draft, the owner checks it against the code before any build)
+
+Approved approach (`DECISIONS.md`, 2026-12-18): guests join in-room (party) games only. A guest joins by the 4-letter code with no account, chooses a name and a ready-made picture (no upload), and gets a temporary token bound to that one lobby. A page refresh restores the guest. The guest record is deleted shortly after the game ends. Code guessing is rate limited per address, a code works only while its lobby is open, a lobby holds 8 players at most, the host can remove anyone, and names are filtered. Guests cannot use playlists, history or uploads, and can use chat. The server stores only the name and the picture choice. The screens are the `RebuildGuestJoin` mockups. Owner approved this section and the contract on 2026-12-18, so it is no longer a draft. Decided: guests join by the 4-letter code only, so the group invite page has no "Play as guest" button.
+
+- [x] Add guest identity: a guest record with name and ready-made picture id, a token bound to one lobby, deletion shortly after the game ends, and name filtering
+  - Where: core `model`, `security`, a Flyway migration, `service`.
+  - Depends on: the play mode task.
+  - Proposed contract: `POST /api/guest/join` takes `code`, `name` and `pictureId` and returns the guest token and the lobby snapshot. `POST /api/guest/restore` returns the same snapshot for a valid token. The contract is a proposal and is fixed when the owner approves this section.
+  - Tests: unit tests for guest identity creation, the lobby binding of the token, name filtering, the 8 player limit and deletion after the game ends.
+- [x] Rate limit code guesses per address and accept a code only while its lobby is open
+  - Where: core rate limiting, the guest join service.
+  - Depends on: the guest identity task.
+  - Tests: unit tests for the limiter and the closed lobby rule, and an integration test that the limit returns 429.
+- [x] Join and refresh endpoints for guests, with removal by the host and chat access, and no access to playlists, history or uploads
+  - Where: core `controller`, `websocket`, `security`.
+  - Depends on: the guest identity task.
+  - Tests: integration tests for join, refresh restore, host removal, chat, and a refused request to a playlist, history and upload route with a guest token.
+- [x] Build the guest join screens and the `/join` route from the `RebuildGuestJoin` mockups, with the landing page "Join with a code" entry
+  - Where: `frontend/app`, `frontend/app/(marketing)`.
+  - Depends on: the guest endpoints task and the batch 5 approval.
+  - Tests: Vitest for each state (code, wrong code, full, started, identity, name error, waiting), Playwright at 390 and 1440, and the screenshot check.
+- [x] Add test infrastructure for guest sessions: a helper that creates a lobby, joins guests and expires them, for core and Playwright tests
+  - Where: `backend/src/test`, `frontend/e2e`.
+  - Depends on: the guest identity task.
+  - Tests: the helper is used by the tests above.
+- [ ] Owner: approve the guest privacy sentence, then an agent adds it to `docs/legal/privacy-policy.md`. Proposed wording: "A guest who joins a game by code has no account. We store only the name and the picture the guest picks, and we delete the guest once the game ends." Do not edit `docs/legal` until the owner approves this wording.
+  - Where: `docs/legal/privacy-policy.md`.
+  - Depends on: the guest identity task.
 
 ## Story 55: Catalog accuracy
 

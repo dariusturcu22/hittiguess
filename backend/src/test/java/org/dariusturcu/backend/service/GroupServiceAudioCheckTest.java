@@ -81,7 +81,7 @@ class GroupServiceAudioCheckTest {
         GameSessionAdmissionGuard admissionGuard = AdmissionGuards.unlimited(gameSessionRepository);
         groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
                 groupMapper, eventPublisher, playlistAccessService, admissionGuard, new InviteCodeGenerator(),
-                new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard),
+                new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard, org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class)),
                 org.mockito.Mockito.mock(SessionStartService.class));
         adminUser = user(ADMIN_USER_ID);
         otherUser = user(OTHER_USER_ID);
