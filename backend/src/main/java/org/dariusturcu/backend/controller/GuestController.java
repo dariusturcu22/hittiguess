@@ -3,6 +3,7 @@ package org.dariusturcu.backend.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.dariusturcu.backend.ratelimit.ClientAddressKey;
 import org.dariusturcu.backend.security.util.JwtUtil;
@@ -49,7 +50,7 @@ public class GuestController {
     @Operation(summary = "Join an in-room game as a guest with a 4-letter code")
     @PostMapping("/join")
     public ResponseEntity<GuestSessionResponse> join(
-            @RequestBody GuestJoinRequest request,
+            @Valid @RequestBody GuestJoinRequest request,
             HttpServletRequest servletRequest,
             HttpServletResponse response) {
         GuestSession session = guestService.join(
@@ -61,7 +62,7 @@ public class GuestController {
     @Operation(summary = "Restore a guest session from its restore token after a refresh")
     @PostMapping("/restore")
     public ResponseEntity<GuestSessionResponse> restore(
-            @RequestBody GuestRestoreRequest request,
+            @Valid @RequestBody GuestRestoreRequest request,
             HttpServletResponse response) {
         GuestSession session = guestService.restore(request.restoreToken());
         return respondWithSession(session, response);

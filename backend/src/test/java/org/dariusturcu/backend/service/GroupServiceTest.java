@@ -79,6 +79,7 @@ class GroupServiceTest {
     private GroupMapper groupMapper;
 
     private GroupService groupService;
+    private GuestService guestService;
 
     private User adminUser;
     private User otherUser;
@@ -98,9 +99,10 @@ class GroupServiceTest {
         otherUser.setRole(Role.USER);
 
         groupMapper = new GroupMapper(new PlaylistMapper(null, null));
+        guestService = org.mockito.Mockito.mock(GuestService.class);
         GroupSessionStateService groupSessionStateService = new GroupSessionStateService(
                 groupRepository, groupMapper, eventPublisher, AdmissionGuards.unlimited(gameSessionRepository),
-                org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class));
+                guestService);
         groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
                 groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository),
                 new InviteCodeGenerator(), groupSessionStateService, sessionStartService);
@@ -498,6 +500,25 @@ class GroupServiceTest {
     }
 
     @Test
+    void leaveGroupPromotesANonGuestOverAnEarlierGuestWhenTheAdminLeaves() {
+        Group group = groupWithAdmin();
+        Instant earlier = Instant.now().minus(10, ChronoUnit.MINUTES);
+        Instant later = Instant.now().minus(1, ChronoUnit.MINUTES);
+        User guestUser = new User();
+        guestUser.setId(3L);
+        guestUser.setUsername("guest-user");
+        guestUser.setAuthProvider(org.dariusturcu.backend.model.user.AuthProvider.GUEST);
+        Member guestMember = memberOf(group, guestUser, false, earlier);
+        Member accountMember = memberOf(group, otherUser, false, later);
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+
+        groupService.leaveGroup(10L);
+
+        assertThat(accountMember.isAdmin()).isTrue();
+        assertThat(guestMember.isAdmin()).isFalse();
+    }
+
+    @Test
     void leaveGroupDeletesTheGroupWhenTheAdminLeavesAndNoMembersRemain() {
         Group group = groupWithAdmin();
         when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
@@ -678,6 +699,7 @@ class GroupServiceTest {
         groupService.deleteExpiredGroups();
 
         ArgumentCaptor<List<Group>> captor = ArgumentCaptor.forClass(List.class);
+        verify(guestService).removeGuestsOfGroup(expiredGroup);
         verify(groupRepository).deleteAll(captor.capture());
         assertThat(captor.getValue()).containsExactly(expiredGroup);
     }

@@ -462,7 +462,10 @@ public class GroupService {
 
     private Optional<Member> promoteEarliestMember(Group group) {
         Optional<Member> nextAdmin = group.getMembers().stream()
-                .min(Comparator.comparing(Member::getJoinedAt));
+                .filter(member -> member.getUser().getAuthProvider() != AuthProvider.GUEST)
+                .min(Comparator.comparing(Member::getJoinedAt))
+                .or(() -> group.getMembers().stream()
+                        .min(Comparator.comparing(Member::getJoinedAt)));
         nextAdmin.ifPresent(member -> member.setAdmin(true));
         return nextAdmin;
     }
@@ -650,6 +653,7 @@ public class GroupService {
 
     public void deleteExpiredGroups() {
         List<Group> expiredGroups = groupRepository.findByExpiresAtBefore(Instant.now());
+        expiredGroups.forEach(groupSessionStateService::removeGuestsOfGroup);
         groupRepository.deleteAll(expiredGroups);
     }
 

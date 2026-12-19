@@ -243,7 +243,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isVolumeOpen, setIsVolumeOpen] = useState(false);
   const [isPlayersPanelOpen, setIsPlayersPanelOpen] = useState(false);
-  const groupRealtime = useGroupRealtime(session?.groupId ?? 0, true, isChatOpen);
+  const groupRealtime = useGroupRealtime(session?.groupId ?? 0, isAuthReady && Boolean(session?.groupId), isChatOpen);
   const groupQuery = useGetGroup(session?.groupId ?? 0, { query: { enabled: Boolean(session?.groupId), retry: false } });
   const isRoomMode = isRoomPlayMode(session?.playMode);
   const board = buildSessionBoardModel({ session, currentUserId: currentUserQuery.data?.id });
@@ -491,7 +491,7 @@ export default function GameSessionPage({ params }: PageProps) {
     setGuessFeedbackSequence((sequence) => sequence + 1);
     setFeedbackMessage(message);
   }, []);
-  const realtime = useGameSessionRealtime(sessionId, handleRoundEvent, handleGuessResult, handleSessionEnded, sessionGroupId, handleActionError, handleSessionResync);
+  const realtime = useGameSessionRealtime(isAuthReady ? sessionId : 0, handleRoundEvent, handleGuessResult, handleSessionEnded, sessionGroupId, handleActionError, handleSessionResync);
   const { placeBet, previewPlacement, connectionState } = realtime;
 
   useEffect(() => {
