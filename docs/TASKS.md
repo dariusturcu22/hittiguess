@@ -415,7 +415,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Depends on: the batch 5 approval.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 
-Guest play by join code is a draft task breakdown under story 59.
+Guest play by join code is implemented under story 59. The security reviewer checklist is in that section.
 
 ### Redesign: light theme
 
@@ -465,34 +465,47 @@ One room: the device that starts the lobby is the TV and shows the timeline. Eve
 - [x] ~~Build the DJ device view that opens the song on the real YouTube page or app~~ Superseded 2026-12-18: there is no separate DJ device. The round's DJ is a player and sees the DJ screen with the YouTube and YouTube Music link-outs on their own phone. Done under the room DJ screen task above.
 - [x] ~~Test a whole room game with a presenter, a DJ device and two phones, and update the docs~~ Superseded 2026-12-18: no DJ device. The room game test runs a TV display plus player phones; covered by the room mode scripts.
 
-### Guest play by join code (draft, the owner checks it against the code before any build)
+### Guest play by join code
 
-Approved approach (`DECISIONS.md`, 2026-12-18): guests join in-room (party) games only. A guest joins by the 4-letter code with no account, chooses a name and a ready-made picture (no upload), and gets a temporary token bound to that one lobby. A page refresh restores the guest. The guest record is deleted shortly after the game ends. Code guessing is rate limited per address, a code works only while its lobby is open, a lobby holds 8 players at most, the host can remove anyone, and names are filtered. Guests cannot use playlists, history or uploads, and can use chat. The server stores only the name and the picture choice. The screens are the `RebuildGuestJoin` mockups. Owner approved this section and the contract on 2026-12-18, so it is no longer a draft. Decided: guests join by the 4-letter code only, so the group invite page has no "Play as guest" button.
+Implemented 2026-12-18 to 2026-12-19 (`DECISIONS.md`, 2026-12-18 and 2026-12-19). Guests join in-room (party) games only. A guest joins by the 4-letter code with no account, chooses a name and one of 8 ready-made pictures (no upload), and gets a temporary token bound to that one lobby. A page refresh restores the guest. The guest record is deleted on voluntary leave from an open lobby, on host removal from an open lobby, and when the game ends. Code guessing is rate limited per caller address (10 attempts in 10 minutes), a code works only while its lobby is `OPEN` in room mode and not full, a lobby holds 8 players at most, the host can remove anyone, and names pass `GuestNameFilter`. Guests cannot use playlists, history, statistics, metadata, uploads, imports or export, and can use chat. The server stores only the chosen name, picture id, lobby, hashed restore token and removal time. The screens are the `RebuildGuestJoin` mockups. Guests join by the 4-letter code only, so the group invite page has no "Play as guest" button.
 
 - [x] Add guest identity: a guest record with name and ready-made picture id, a token bound to one lobby, deletion shortly after the game ends, and name filtering
-  - Where: core `model`, `security`, a Flyway migration, `service`.
+  - Where: core `model/group/Guest`, `model/group/GuestNameFilter`, `model/group/GuestPictures`, `security/UserPrincipal`, `service/GuestService`, migrations `V71__add_guests.sql`, `V72__guests_group_fk_cascade.sql` and `V73__guest_removed_at.sql`.
   - Depends on: the play mode task.
-  - Proposed contract: `POST /api/guest/join` takes `code`, `name` and `pictureId` and returns the guest token and the lobby snapshot. `POST /api/guest/restore` returns the same snapshot for a valid token. The contract is a proposal and is fixed when the owner approves this section.
-  - Tests: unit tests for guest identity creation, the lobby binding of the token, name filtering, the 8 player limit and deletion after the game ends.
+  - Contract: `POST /api/guest/join` takes `code`, `name` and `pictureId` and returns `{restoreToken, groupId}` with the guest access token set as the access cookie and the session hint cookie. `POST /api/guest/restore` takes `restoreToken` and returns the same response with a fresh access cookie while the guest record exists and `removedAt` is null. Both routes are public and CSRF exempt. A guest is a lightweight `User` (`AuthProvider.GUEST`, `Role.USER`) in a normal member and player slot, plus one `guests` row with a unique `user_id` and hashed restore token.
+  - Tests: `GuestIdentityTest`, `GuestServiceTest`, `GuestControllerTest`, `GroupSessionStateServiceTest`.
 - [x] Rate limit code guesses per address and accept a code only while its lobby is open
-  - Where: core rate limiting, the guest join service.
+  - Where: core `service/GuestService` (`RateLimiterRegistry`, 10 attempts in a 10 minute window per caller address), `model/group/GroupStatus`.
   - Depends on: the guest identity task.
-  - Tests: unit tests for the limiter and the closed lobby rule, and an integration test that the limit returns 429.
+  - Tests: `GuestServiceTest` covers the limit, the closed lobby rule, the room mode rule and the full lobby rule; `GuestControllerTest` checks 429.
 - [x] Join and refresh endpoints for guests, with removal by the host and chat access, and no access to playlists, history or uploads
-  - Where: core `controller`, `websocket`, `security`.
+  - Where: core `controller/GuestController`, `config/SecurityConfig`, `service/GuestService`, `service/GuestMemberRemovalListener`, `service/GroupService`.
   - Depends on: the guest identity task.
-  - Tests: integration tests for join, refresh restore, host removal, chat, and a refused request to a playlist, history and upload route with a guest token.
+  - Tests: integration tests for join, refresh restore, host removal, chat, and a refused request to a playlist, history and upload route with a guest token (`GuestControllerTest`, `SecurityConfigTest`, `EndpointAuthorizationMatrixTest`).
 - [x] Build the guest join screens and the `/join` route from the `RebuildGuestJoin` mockups, with the landing page "Join with a code" entry
-  - Where: `frontend/app`, `frontend/app/(marketing)`.
+  - Where: `frontend/app/(join)/join`, `frontend/hooks/use-guest-join.ts`, `frontend/lib/guest-pictures.ts`, `frontend/lib/guest-restore.ts`, `frontend/app/(marketing)`.
   - Depends on: the guest endpoints task and the batch 5 approval.
-  - Tests: Vitest for each state (code, wrong code, full, started, identity, name error, waiting), Playwright at 390 and 1440, and the screenshot check.
+  - Tests: Vitest for each state (code, wrong code, full, started, identity, name error, waiting), `frontend/app/(join)/join/page.test.tsx`, Playwright at 390 and 1440, and the screenshot check.
 - [x] Add test infrastructure for guest sessions: a helper that creates a lobby, joins guests and expires them, for core and Playwright tests
-  - Where: `backend/src/test`, `frontend/e2e`.
+  - Where: `backend/src/test`, `frontend/e2e`, local `.handoff/verify/room-mode-scripts/guest.mjs`.
   - Depends on: the guest identity task.
   - Tests: the helper is used by the tests above.
+- [x] Delete guest rows when a guest leaves an open lobby. A voluntary leave with no active session removes the guest row and guest user at once; a leave during an active game keeps the row for game-end cleanup
+  - Where: core `service/GroupService` (`leaveMembership`), `service/GroupSessionStateService`, `service/GuestService.removeGuestOfRemovedMember`.
+  - Tests: `GroupServiceTest` and `GuestServiceTest` cover voluntary leave cleanup in an open lobby and the active-session case.
+- [x] Keep guest results visible after the game ends. The `SESSION_ENDED` realtime event saves the results into `sessionStorage` under `hittiguess-guest-results-<sessionId>` before the guest is deleted. The results page renders the saved snapshot with no API call after the guest is gone, and shows a `Join another game` link. The 401 handler does not redirect a guest on a saved results path
+  - Where: `frontend/lib/guest-results.ts`, `frontend/lib/guest-results.test.ts`, `frontend/hooks/use-game-session-realtime.ts`, `frontend/hooks/use-group-realtime.ts`, `frontend/lib/axios-instance.ts`, `frontend/app/(app)/sessions/[sessionId]/results/page.tsx`.
+  - Tests: Vitest in `frontend/lib/guest-results.test.ts`, `frontend/lib/axios-instance.test.ts`, `frontend/hooks/use-game-session-realtime.test.ts`, `frontend/hooks/use-group-realtime.test.ts` and `frontend/app/(app)/sessions/[sessionId]/results/page.test.tsx`.
 - [ ] Owner: approve the guest privacy sentence, then an agent adds it to `docs/legal/privacy-policy.md`. Proposed wording: "A guest who joins a game by code has no account. We store only the name and the picture the guest picks, and we delete the guest once the game ends." Do not edit `docs/legal` until the owner approves this wording.
   - Where: `docs/legal/privacy-policy.md`.
   - Depends on: the guest identity task.
+
+#### Security reviewer checklist for guest play
+
+- [ ] Security reviewer: confirm every route denied to `ROLE_GUEST`. `UserPrincipal` adds `ROLE_GUEST` to a guest next to `ROLE_USER`. `SecurityConfig.GUEST_DENIED_ENDPOINTS` denies `/api/users/me/playlists/**`, `/api/users/me/saved-playlists/**`, `/api/users/me/avatar`, `/api/users/me/export`, `/api/users/me/history/**`, `/api/users/me/statistics`, `/api/metadata/**`, `/api/playlists/**`, `/api/bulk-import/**` and `/api/songs/**`. The `AUTHENTICATED_AUTH_ENDPOINTS` list, `PATCH` and `DELETE /api/users/me`, `GET /api/users/*`, `POST /api/groups` and `POST /api/groups/join` require non-guest access (`isAuthenticated() and !hasRole('GUEST')`). A guest keeps `GET /api/users/me` and its own player, chat and session routes. Only `POST /api/guest/join` and `POST /api/guest/restore` are public and CSRF exempt; the guest access cookie is accepted by the auth filter and the WebSocket handshake
+- [ ] Security reviewer: confirm the token is bound to one lobby. Each `guests` row belongs to one `group_id` (`V71`, cascade on group delete in `V72`), one `user_id` (unique) and one `token_hash` (unique). `POST /api/guest/restore` hashes the presented restore token, finds the single guest row, refuses it when `removedAt` is set or the row is gone, and issues an access token only for that guest user. Join accepts a code only while the lobby is `OPEN`, in room mode, and not full, and rate limits code attempts per caller address. Guests cannot change their stored name or picture after join and cannot upload a picture
+- [ ] Security reviewer: confirm removal revokes access at once. Host removal during an active game sets `guests.removed_at` and increments the guest user's token version, so the issued access token is refused on the next request and restore is refused. The `GuestMemberRemovalListener` runs after the removal commits, marks the player `LEFT` in the active session, and keeps the rows so game-end cleanup still deletes them. Host removal in an open lobby deletes the guest row and guest user at once
+- [ ] Security reviewer: confirm deletion on leave and game end. A voluntary leave in an open lobby deletes the guest row and guest user at once; a leave during an active game keeps the row for game-end cleanup. Game end `removeGuestsOfGroup` removes the member slot, every guest row of the group and the guest user rows. Group expiry cleanup calls the same method, and deleting a group cascades to its guest rows. Guest users have `AuthProvider.GUEST`, no email or password, and cannot be used for account login
 
 ## Story 55: Catalog accuracy
 
