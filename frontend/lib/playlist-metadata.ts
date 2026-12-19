@@ -3,7 +3,7 @@ const DURATION_DIGIT_WIDTH = 2;
 
 export function formatSongDuration(durationSeconds?: number | null): string {
   if (durationSeconds == null || !Number.isFinite(durationSeconds) || durationSeconds <= 0) {
-    return "Unavailable";
+    return "";
   }
   const wholeSeconds = Math.floor(durationSeconds);
   const minutes = Math.floor(wholeSeconds / SECONDS_PER_MINUTE);
@@ -13,7 +13,7 @@ export function formatSongDuration(durationSeconds?: number | null): string {
 
 export function formatPlaylistCreation(createdAt?: string | null): string {
   if (!createdAt || Number.isNaN(Date.parse(createdAt))) {
-    return "Creation date unavailable";
+    return "";
   }
-  return `Created ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(createdAt))}`;
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(createdAt));
 }
