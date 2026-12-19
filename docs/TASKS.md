@@ -374,7 +374,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Depends on: the batch 1 approval.
 - [x] Owner: approve the redesign batch 2 mockups. Approved 2026-12-18 in dark theme
   - Depends on: the batch 2 mockup task.
-- [ ] Rebuild edit playlist, add song, song detail and import on the library layout with one scroll per page. Fix `min-h-full` centering so tall song forms never top-clip. Make the Edit grid responsive, put `Save` before `Cancel` in DOM and visual order on Edit, bind labels and `aria-label`s on color, switch and member-grant controls, and add `role="progressbar"` on import
+- [x] Rebuild edit playlist, add song, song detail and import on the library layout with one scroll per page. Fix `min-h-full` centering so tall song forms never top-clip. Make the Edit grid responsive, put `Save` before `Cancel` in DOM and visual order on Edit, bind labels and `aria-label`s on color, switch and member-grant controls, and add `role="progressbar"` on import
   - Where: `frontend/app/(app)/playlists/[playlistId]`.
   - Depends on: the batch 2 approval and the batch 1 build.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
