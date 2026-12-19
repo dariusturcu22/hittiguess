@@ -428,6 +428,9 @@ html.theme-transition .theme-toggle-thumb {
   }
   /* Apply font-sans on body because next/font variables live on body, not html. */
   body {
+    --font-sans: var(--font-space-grotesk), "Space Grotesk", sans-serif;
+    --font-display: var(--font-bungee), "Bungee", sans-serif;
+    --font-wordmark: var(--font-baloo-2), "Baloo 2", sans-serif;
     @apply bg-background text-foreground font-sans transition-colors duration-300;
   }
 
