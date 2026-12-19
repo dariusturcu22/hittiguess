@@ -64,23 +64,23 @@ export function RoundIntro({ winConditionCardCount, roundNumber, countdownSecond
       };
 
   return (
-    <div className="absolute inset-0 z-40 flex flex-col items-center justify-center overflow-hidden bg-background bg-dotted px-6 text-center">
-      <div role="status" aria-live="polite" className="flex flex-col items-center">
-        <p className="mb-[18px] text-[13px] font-bold uppercase tracking-[4px] text-muted-foreground">Target: {pluralize(winConditionCardCount, "card")}. Everyone finishes the round.</p>
-        <h2 className="mb-[44px] font-display text-[72px] text-foreground [text-shadow:5px_5px_0_var(--text-shadow-on-page)]">Round {roundNumber}</h2>
+    <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-8 overflow-hidden bg-background bg-dotted px-6 text-center lg:gap-14">
+      <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 lg:gap-4">
+        <p className="text-[12px] font-bold uppercase tracking-[3px] text-muted-foreground sm:text-[13px] sm:tracking-[4px]">Target: {pluralize(winConditionCardCount, "card")}. Everyone finishes the round.</p>
+        <h2 className="font-display text-[48px] leading-none text-foreground [text-shadow:5px_5px_0_var(--text-shadow-on-page)] sm:text-[72px] lg:text-[80px]">Round {roundNumber}</h2>
       </div>
-      <div className="relative mb-[48px] size-[140px]">
+      <div className="relative size-[140px] shrink-0 lg:size-[180px]">
         <svg viewBox={`0 0 ${RING_VIEWBOX_SIZE} ${RING_VIEWBOX_SIZE}`} className="size-full -rotate-90" aria-hidden="true">
           <circle cx={RING_CENTER} cy={RING_CENTER} r={RING_RADIUS} fill="none" strokeWidth="10" className="stroke-card" />
           <circle cx={RING_CENTER} cy={RING_CENTER} r={RING_RADIUS} fill="none" strokeWidth="10" strokeLinecap="round" strokeDasharray={RING_CIRCUMFERENCE} className="stroke-primary" style={ringStyle} />
         </svg>
-        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-display text-[48px] tabular-nums text-foreground">{Math.max(secondsLeft, MINIMUM_VISIBLE_SECONDS)}</span>
+        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-display text-[40px] tabular-nums text-foreground lg:text-[48px]">{Math.max(secondsLeft, MINIMUM_VISIBLE_SECONDS)}</span>
       </div>
-      <div className="flex items-center gap-[56px]">
+      <div className="flex items-center gap-8 sm:gap-14">
         {showDj ? (
           <>
             <RoleAnnouncement label="First DJ" labelClassName="text-accent" ringClassName="shadow-[0_0_0_4px_var(--background),0_0_0_9px_var(--accent)]" player={dj} />
-            <span className="h-[90px] w-[2px] bg-border" />
+            <span className="h-[90px] w-[2px] bg-border lg:h-[140px]" />
           </>
         ) : null}
         <RoleAnnouncement label="First turn" labelClassName="text-primary" ringClassName="shadow-[0_0_0_4px_var(--background),0_0_0_9px_var(--primary)]" player={activePlayer} animationDelay="-1.5s" />
@@ -103,12 +103,12 @@ function RoleAnnouncement({
   animationDelay?: string;
 }) {
   return (
-    <div className="gameplay-role-float flex flex-col items-center gap-[22px]" style={animationDelay ? { animationDelay } : undefined}>
+    <div className="gameplay-role-float flex flex-col items-center gap-4 lg:gap-5" style={animationDelay ? { animationDelay } : undefined}>
       <span className={`text-[12px] font-bold uppercase tracking-[3px] ${labelClassName}`}>{label}</span>
       <div className={`rounded-full ${ringClassName}`}>
-        <PlayerAvatar name={player?.name} colorIndex={player?.colorIndex ?? 0} className="size-[88px] text-[28px]" />
+        <PlayerAvatar name={player?.name} colorIndex={player?.colorIndex ?? 0} className="size-[88px] text-[28px] lg:size-[140px] lg:text-[50px]" />
       </div>
-      <span className="font-display text-[20px] text-foreground">{player?.name ?? "Player"}</span>
+      <span className="font-display text-[18px] text-foreground lg:text-[20px]">{player?.name ?? "Player"}</span>
     </div>
   );
 }

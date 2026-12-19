@@ -112,7 +112,7 @@ export function AudioCheckScreen({ group, currentMemberId, ownBrowserName, share
     footnote = isDjReady ? `${djName} is ready.${isHost ? "" : " The host starts the game."}` : `The host starts the game once ${djName} is ready.`;
   }
 
-  return <main className="h-full min-h-0 overflow-y-auto">
+  return <main className="h-full min-h-0 overflow-y-auto bg-dotted">
     <div className="flex min-h-full flex-col px-4 pt-10 sm:px-8 sm:pt-14">
       <AudioCheckHeader title={title} subtitle={subtitle} />
       {body}
