@@ -19,6 +19,7 @@ import {
   useJoinGroup,
 } from "@/hooks/generated/group-management/group-management";
 import { pluralize } from "@/lib/pluralize";
+import { safeAvatarPreviewUrl } from "@/lib/safe-avatar-url";
 
 interface PageProps {
   params: Promise<{ inviteCode: string }>;
@@ -92,6 +93,7 @@ export default function JoinGroupPage({ params }: PageProps) {
   const [avatarUrlDraft, setAvatarUrlDraft] = useState<string | null>(null);
   const displayName = displayNameDraft ?? currentUser?.username ?? "";
   const avatarUrl = avatarUrlDraft ?? currentUser?.imageUrl ?? "";
+  const previewAvatarUrl = safeAvatarPreviewUrl(avatarUrl);
   const [isEditingIdentity, setIsEditingIdentity] = useState(false);
   const [joinFailure, setJoinFailure] = useState<JoinFailure | null>(null);
 
@@ -243,10 +245,10 @@ export default function JoinGroupPage({ params }: PageProps) {
                 title="Customize how you appear in this group"
                 className="relative flex size-[72px] shrink-0 items-center justify-center rounded-full border-[3px] border-border-strong bg-primary"
               >
-                {avatarUrl ? (
+                {previewAvatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={avatarUrl}
+                    src={previewAvatarUrl}
                     alt=""
                     className="size-full rounded-full object-cover"
                   />

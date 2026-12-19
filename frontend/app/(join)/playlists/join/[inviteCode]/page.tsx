@@ -18,6 +18,7 @@ import {
 import { useGetInvitePreview } from "@/hooks/generated/playlist-management/playlist-management";
 import { playlistTitleColor } from "@/lib/playlist-colors";
 import { pluralize } from "@/lib/pluralize";
+import { safeAvatarPreviewUrl } from "@/lib/safe-avatar-url";
 
 interface PageProps {
   params: Promise<{ inviteCode: string }>;
@@ -39,6 +40,7 @@ export default function JoinPlaylistPage({ params }: PageProps) {
   const [avatarUrlDraft, setAvatarUrlDraft] = useState<string | null>(null);
   const displayName = displayNameDraft ?? currentUser?.username ?? "";
   const avatarUrl = avatarUrlDraft ?? currentUser?.imageUrl ?? "";
+  const previewAvatarUrl = safeAvatarPreviewUrl(avatarUrl);
   const [isEditingIdentity, setIsEditingIdentity] = useState(false);
   const [error, setError] = useState("");
 
@@ -179,10 +181,10 @@ export default function JoinPlaylistPage({ params }: PageProps) {
                 title="Customize how you appear in this playlist"
                 className="relative flex size-[72px] shrink-0 items-center justify-center rounded-full border-[3px] border-border-strong bg-primary"
               >
-                {avatarUrl ? (
+                {previewAvatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={avatarUrl}
+                    src={previewAvatarUrl}
                     alt=""
                     className="size-full rounded-full object-cover"
                   />
