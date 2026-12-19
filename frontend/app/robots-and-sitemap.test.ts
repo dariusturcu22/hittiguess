@@ -25,6 +25,7 @@ describe("robots.ts and sitemap.ts", () => {
     expect(allowedPaths).toContain("/");
     expect(allowedPaths).toContain("/about");
     expect(allowedPaths).toContain("/credits");
+    expect(allowedPaths).toContain("/contact");
     expect(allowedPaths).toContain("/login");
     expect(allowedPaths).toContain("/register");
   });
@@ -38,6 +39,7 @@ describe("robots.ts and sitemap.ts", () => {
     expect(urls).toContain("https://hittiguess.com/");
     expect(urls).toContain("https://hittiguess.com/about");
     expect(urls).toContain("https://hittiguess.com/credits");
+    expect(urls).toContain("https://hittiguess.com/contact");
     expect(urls).toContain("https://hittiguess.com/login");
     expect(urls).toContain("https://hittiguess.com/register");
 
