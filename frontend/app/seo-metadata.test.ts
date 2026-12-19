@@ -36,7 +36,7 @@ describe("SEO Metadata Configuration", () => {
   });
 
   it("configures marketing landing page metadata", () => {
-    expect(landingMetadata.title).toBe("hittiguess | Multiplayer Music Guessing Game");
+    expect(landingMetadata.title).toEqual({ absolute: "hittiguess | Multiplayer Music Guessing Game" });
     expect(landingMetadata.description).toBeDefined();
     expect(landingMetadata.alternates?.canonical).toBe("/");
   });

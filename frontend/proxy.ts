@@ -20,6 +20,7 @@ const PUBLIC_ROUTES = [
   "/about",
   "/contact",
   "/legal",
+  "/join",
 ];
 
 // Invite links carry their own context and render a logged-out state with a

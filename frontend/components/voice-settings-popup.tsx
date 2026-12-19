@@ -62,7 +62,7 @@ function VolumeSlider({ label, value, maximum, minimum = 0, onChange }: { label:
   );
 }
 
-export function VoiceSettingsPopup({ onClose }: { onClose: () => void }) {
+export function VoiceSettingsPopup({ onClose, variant = "popup" }: { onClose: () => void; variant?: "popup" | "sheet" }) {
   const {
     microphones,
     speakers,
@@ -187,24 +187,28 @@ export function VoiceSettingsPopup({ onClose }: { onClose: () => void }) {
     }
   }
 
+  const isSheet = variant === "sheet";
+
   return (
     <section
       aria-label="Voice settings"
-      className="absolute bottom-24 right-full z-30 mr-3 w-64 rounded-2xl border-[3px] border-border-strong bg-card p-5 shadow-lg"
+      className={isSheet ? "flex flex-col" : "absolute bottom-24 right-full z-30 mr-3 w-64 rounded-2xl border-[3px] border-border-strong bg-card p-5 shadow-lg"}
     >
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="font-display text-sm text-card-foreground">Voice settings</h2>
-        <button
-          type="button"
-          onClick={() => {
-            stopMicrophoneTest();
-            onClose();
-          }}
-          className="text-muted-foreground hover:text-card-foreground"
-        >
-          Close
-        </button>
-      </div>
+      {isSheet ? null : (
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-display text-sm text-card-foreground">Voice settings</h2>
+          <button
+            type="button"
+            onClick={() => {
+              stopMicrophoneTest();
+              onClose();
+            }}
+            className="text-muted-foreground hover:text-card-foreground"
+          >
+            Close
+          </button>
+        </div>
+      )}
       <div className="space-y-4">
         <label className="flex flex-col gap-1.5 text-[13px] text-muted-foreground">
           Microphone

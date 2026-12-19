@@ -277,7 +277,7 @@ export default function JoinGroupPage({ params }: PageProps) {
           <Button
             className="mb-4 w-full"
             onClick={handleJoin}
-            disabled={isPending || isCurrentUserLoading || isLeavingGroup}
+            disabled={isPending || isLeavingGroup}
           >
             {isPending ? "Joining..." : "Join group"}
           </Button>
