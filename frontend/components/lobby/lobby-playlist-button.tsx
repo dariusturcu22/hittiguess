@@ -2,12 +2,12 @@
 
 import { ArrowUp, Gauge, SlidersHorizontal } from "lucide-react";
 
-import type { GenerateDifficultySetRequestTier } from "@/hooks/models/generateDifficultySetRequestTier";
+import type { UpdateGroupSettingsRequestDifficultyTier } from "@/hooks/models/updateGroupSettingsRequestDifficultyTier";
 import type { LobbyPlaylistSummary } from "@/lib/lobby-model";
 import { playlistColorHex } from "@/lib/playlist-colors";
 import { pluralize } from "@/lib/pluralize";
 
-const DIFFICULTY_TIERS: GenerateDifficultySetRequestTier[] = ["EASY", "MEDIUM", "HARD"];
+const DIFFICULTY_TIERS: UpdateGroupSettingsRequestDifficultyTier[] = ["EASY", "MEDIUM", "HARD"];
 const PICKER_LABEL = "Choose your playlist";
 
 const PILL_CLASSES = "inline-flex h-[46px] max-w-[min(320px,calc(100vw-3rem))] items-center gap-2.5 rounded-full border border-border px-5 text-base font-medium text-muted-foreground md:max-xl:h-12";
@@ -61,11 +61,11 @@ export function AdminPlaylistButton({ playlist, onOpen }: { playlist: LobbyPlayl
 }
 
 interface TierPanelProps {
-  selectedTier: GenerateDifficultySetRequestTier;
+  selectedTier: UpdateGroupSettingsRequestDifficultyTier;
   isTierSource: boolean;
   isSaving: boolean;
   error: string;
-  onSelectTier: (tier: GenerateDifficultySetRequestTier) => void;
+  onSelectTier: (tier: UpdateGroupSettingsRequestDifficultyTier) => void;
   onOpenCustom: () => void;
   onConfirm: () => void;
   onClose: () => void;

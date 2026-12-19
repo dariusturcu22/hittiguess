@@ -2,6 +2,7 @@ package org.dariusturcu.backend.service;
 
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerStatus;
@@ -58,6 +59,24 @@ class RemotePlayModePolicyTest {
 
         fixedDj.setAudioStatus(null);
         assertThat(policy.pausesForAudio(session)).isFalse();
+    }
+
+    @Test
+    void aRoomSessionRequiresNoAudioSharesAndNeverPauses() {
+        GameSession session = new GameSession();
+        session.setPlayMode(PlayMode.ROOM);
+        session.setDjMode(DjMode.FIXED);
+        session.setFixedDjPlayerId(FIXED_DJ_ID);
+        Player fixedDj = player(session, FIXED_DJ_ID, 0, true, PlayerStatus.ACTIVE);
+        Player otherSharer = player(session, 3L, 1, true, PlayerStatus.ACTIVE);
+        fixedDj.setAudioStatus(AudioCheckStatus.NOT_SHARED);
+        otherSharer.setAudioStatus(AudioCheckStatus.FAILED);
+
+        assertThat(policy.requiresAudioShare(session, fixedDj)).isFalse();
+        assertThat(policy.requiresAudioShare(session, otherSharer)).isFalse();
+        assertThat(policy.pausesForAudio(session)).isFalse();
+        assertThat(SessionAudioRules.requiredSharers(session)).isEmpty();
+        assertThat(SessionAudioRules.blockingSharers(session)).isEmpty();
     }
 
     private Player player(GameSession session, long id, int turnOrder, boolean canDj, PlayerStatus status) {

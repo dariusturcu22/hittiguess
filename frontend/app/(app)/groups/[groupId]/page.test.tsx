@@ -12,8 +12,6 @@ import GroupLobbyPage from "./page";
 
 const GROUP_PARAMS = Promise.resolve({ groupId: "1" });
 
-const generateMutate = vi.fn();
-const startWithSongsMutate = vi.fn();
 const startSessionMutate = vi.fn();
 let lobbySearchParams = new URLSearchParams();
 
@@ -32,6 +30,7 @@ const routerMock = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const lobbyState = vi.hoisted(() => ({
   status: "OPEN",
   cachedSessionId: undefined as number | undefined,
+  playMode: "REMOTE",
   djMode: "ROTATING",
   fixedDjMemberId: undefined as number | undefined,
   unreadChatCount: 0,
@@ -56,6 +55,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
     data: lobbyQueryState.isLoading || (lobbyQueryState.isError && !lobbyQueryState.hasCachedData) ? undefined : {
       id: 1,
       status: lobbyState.status,
+      playMode: lobbyState.playMode,
       djMode: lobbyState.djMode,
       fixedDjMemberId: lobbyState.fixedDjMemberId,
       winConditionCardCount: 5,
@@ -73,8 +73,6 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
   usePromoteMember1: () => ({ mutate: promoteMemberMutate, isPending: false }),
   useStartGameSession: () => ({ mutate: startSessionMutate, isPending: false }),
   useUpdateGroupSettings: () => ({ mutate: updateSettingsMutate, isPending: false }),
-  useGenerateDifficultySet: () => ({ mutate: generateMutate, isPending: false }),
-  useStartSessionWithSongs: () => ({ mutate: startWithSongsMutate, isPending: false }),
 }));
 
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
@@ -103,11 +101,6 @@ vi.mock("@/components/audio-check/audio-check-route", () => ({
 }));
 
 vi.mock("@/lib/song-capture", () => ({ stopSongCapture }));
-
-const previews = [
-  { id: 31, title: "Song One", artists: ["Artist One"], releaseYear: 1999 },
-  { id: 32, title: "Song Two", artists: ["Artist Two"], releaseYear: 2001 },
-];
 
 async function renderPage() {
   const queryClient = new QueryClient();
@@ -174,11 +167,10 @@ describe("GroupLobbyPage start options", () => {
   beforeEach(() => {
     lobbyState.status = "OPEN";
     lobbyState.cachedSessionId = undefined;
+    lobbyState.playMode = "REMOTE";
     lobbyState.djMode = "ROTATING";
     lobbyState.fixedDjMemberId = undefined;
     routerMock.replace.mockClear();
-    generateMutate.mockReset();
-    startWithSongsMutate.mockReset();
     startSessionMutate.mockReset();
     updateSettingsMutate.mockReset();
     leaveMutate.mockReset();
@@ -188,8 +180,6 @@ describe("GroupLobbyPage start options", () => {
       { id: 1, userId: 11, displayName: "Admin", isAdmin: true, isConnected: true },
       { id: 2, userId: 12, displayName: "Sam", isAdmin: false, isConnected: true },
     ];
-    generateMutate.mockImplementation((_args, options) => options?.onSuccess?.(previews));
-    startWithSongsMutate.mockImplementation((_args, options) => options?.onSuccess?.({}));
     updateSettingsMutate.mockImplementation((_args, options) => options?.onSuccess?.({}));
     toastMocks.success.mockReset();
     toastMocks.error.mockReset();
@@ -229,15 +219,13 @@ describe("GroupLobbyPage start options", () => {
     expect(screen.queryByRole("button", PLAYLIST_BUTTON)).toBeNull();
   });
 
-  it("saves the difficulty on Confirm without generating or starting", async () => {
+  it("saves the difficulty on Confirm without starting", async () => {
     await renderPage();
     fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       { groupId: 1, data: { difficultyTier: "MEDIUM" } }, expect.anything(),
     );
-    expect(generateMutate).not.toHaveBeenCalled();
-    expect(startWithSongsMutate).not.toHaveBeenCalled();
     expect(startSessionMutate).not.toHaveBeenCalled();
     expect(screen.queryByText("Song One")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Start game" }));
@@ -252,7 +240,6 @@ describe("GroupLobbyPage start options", () => {
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       { groupId: 1, data: { difficultyTier: "HARD" } }, expect.anything(),
     );
-    expect(generateMutate).not.toHaveBeenCalled();
   });
 
   it("opens the fullscreen custom picker with a back path to the tiers", async () => {
@@ -362,7 +349,7 @@ describe("GroupLobbyPage start options", () => {
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       {
         groupId: 1,
-        data: { djMode: "FIXED", winConditionCardCount: 5, fixedDjMemberId: 2 },
+        data: { playMode: "REMOTE", djMode: "FIXED", winConditionCardCount: 5, fixedDjMemberId: 2 },
       },
       expect.anything(),
     );
@@ -377,9 +364,56 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined } },
       expect.anything(),
     );
+  });
+
+  it("saves room play mode and keeps the DJ mode controls", async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(screen.getByRole("combobox", { name: "DJ mode" })).toBeVisible();
+    fireEvent.click(screen.getByRole("combobox", { name: "Play mode" }));
+    fireEvent.click(screen.getByRole("option", { name: "Room" }));
+
+    expect(screen.getByRole("combobox", { name: "DJ mode" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(updateSettingsMutate).toHaveBeenCalledWith(
+      {
+        groupId: 1,
+        data: { playMode: "ROOM", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined },
+      },
+      expect.anything(),
+    );
+  });
+
+  it("shows room mode to guests with the DJ mode line", async () => {
+    lobbyState.playMode = "ROOM";
+    lobbyState.djMode = "FIXED";
+    lobbyMembers = lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 }));
+    await renderPage();
+
+    expect(screen.getByText("Play mode: Room")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const settings = screen.getByLabelText("Group settings");
+    expect(within(settings).getByText("Play mode: Room")).toBeVisible();
+    expect(within(settings).getByText(/^DJ:/)).toBeVisible();
+  });
+
+  it("hides the desktop-only notice and audio share warning in room mode", async () => {
+    const originalWidth = window.innerWidth;
+    lobbyState.playMode = "ROOM";
+    window.innerWidth = PHONE_WIDTH_PIXELS;
+    try {
+      await renderPage();
+
+      expect(screen.queryByTestId("phone-remote-notice")).toBeNull();
+      expect(screen.queryByText(/can't share the song's audio/)).toBeNull();
+    } finally {
+      window.innerWidth = originalWidth;
+    }
   });
 
   it("shows the min-players popup only when starting below the minimum", async () => {
@@ -413,7 +447,7 @@ describe("GroupLobbyPage start options", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { djMode: "ROTATING", winConditionCardCount: 20, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 20, fixedDjMemberId: undefined } },
       expect.anything(),
     );
   });
@@ -437,7 +471,7 @@ describe("GroupLobbyPage start options", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { djMode: "ROTATING", winConditionCardCount: 12, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 12, fixedDjMemberId: undefined } },
       expect.anything(),
     );
   });
@@ -740,6 +774,7 @@ describe("GroupLobbyPage host and guest controls", () => {
   beforeEach(() => {
     lobbyState.status = "OPEN";
     lobbyState.cachedSessionId = undefined;
+    lobbyState.playMode = "REMOTE";
     lobbyState.djMode = "ROTATING";
     lobbyState.fixedDjMemberId = undefined;
     lobbyState.unreadChatCount = 0;

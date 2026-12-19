@@ -15,7 +15,6 @@ import org.dariusturcu.backend.model.group.SendChatMessageRequest;
 import org.dariusturcu.backend.model.playlist.JoinPlaylistRequest;
 import org.dariusturcu.backend.model.playlist.StartPlaylistImportRequest;
 import org.dariusturcu.backend.model.playlist.UpdatePlaylistRequest;
-import org.dariusturcu.backend.model.session.StartSessionWithSongsRequest;
 import org.dariusturcu.backend.model.session.TitleArtistGuessRequest;
 import org.dariusturcu.backend.model.song.BulkImportRequest;
 import org.dariusturcu.backend.model.song.CreateSongRequest;
@@ -251,15 +250,6 @@ class RequestDtoValidationTest {
                 .anyMatch(violation -> violation.getPropertyPath().toString().equals("videoIdsOrLinks"));
         assertThat(validator.validate(overlongEntry))
                 .anyMatch(violation -> violation.getPropertyPath().toString().startsWith("videoIdsOrLinks["));
-    }
-
-    @Test
-    void startSessionWithSongsRequestEnforcesListBounds() {
-        StartSessionWithSongsRequest empty = new StartSessionWithSongsRequest(List.of());
-        StartSessionWithSongsRequest tooMany = new StartSessionWithSongsRequest(Collections.nCopies(201, 1L));
-
-        assertThat(validator.validate(empty)).isNotEmpty();
-        assertThat(validator.validate(tooMany)).isNotEmpty();
     }
 
     @Test

@@ -36,6 +36,8 @@ export interface SongMeshOptions {
   songVolume?: number;
   isSongSilenced?: boolean;
   isSongPaused?: boolean;
+  // Room mode plays the song on a separate DJ device, never through a player share.
+  isRoomMode?: boolean;
   // Undefined membership flags mean still loading and must not trigger teardown.
   hasSessionEnded: boolean;
   isPlayerInSession?: boolean;
@@ -140,6 +142,7 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
     songVolume = DEFAULT_SONG_VOLUME_PERCENT,
     isSongSilenced = false,
     isSongPaused = false,
+    isRoomMode = false,
     hasSessionEnded,
     isPlayerInSession,
     hasGroupMembership,
@@ -152,7 +155,7 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
 
   const capturedStream = useSyncExternalStore(subscribeSongCapture, getSongCaptureStream, () => null);
   const [capturedTrack] = capturedStream?.getAudioTracks() ?? [];
-  const shouldSendSong = isDjForCurrentRound && !isSongRevealed && !isSongPaused;
+  const shouldSendSong = !isRoomMode && isDjForCurrentRound && !isSongRevealed && !isSongPaused;
 
   const meshReference = useRef<PeerAudioMesh | null>(null);
   const activeRemoteUserIdReference = useRef<number | undefined>(undefined);
@@ -182,7 +185,7 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
 
   const hasValidSessionId = Number.isInteger(sessionId) && sessionId > 0;
   const isSessionOpen = !hasSessionEnded && isPlayerInSession !== false && hasGroupMembership !== false;
-  const isMeshActive = hasValidSessionId && currentUserId !== undefined && isSessionOpen;
+  const isMeshActive = hasValidSessionId && currentUserId !== undefined && isSessionOpen && !isRoomMode;
 
   const turnCredentialsQuery = useGetVoiceTurnCredentials(groupId ?? 0, {
     query: { enabled: Boolean(groupId) && isMeshActive, retry: false },
@@ -271,11 +274,10 @@ export function useSongMesh(options: SongMeshOptions): SongMesh {
     meshReference.current?.refreshOutgoingTracks();
   }, [capturedTrack, shouldSendSong]);
 
-  // Stop screen capture only when the session closes, not on component unmount during navigation.
+  // Stop screen capture only when the session closes or plays in room mode, not on navigation.
   useEffect(() => {
-    if (isSessionOpen) return;
-    stopSongCapture();
-  }, [isSessionOpen]);
+    if (isRoomMode || !isSessionOpen) stopSongCapture();
+  }, [isRoomMode, isSessionOpen]);
 
   const resumePlayback = useCallback(() => {
     const remoteAudio: HTMLAudioElement[] = [];

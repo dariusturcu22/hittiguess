@@ -17,6 +17,7 @@ import type { RoundDTO } from "@/hooks/models/roundDTO";
 import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
 import { GameSessionDTOStatus } from "@/hooks/models/gameSessionDTOStatus";
 import { recordServerTime, useServerNow } from "@/lib/server-clock";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const LOCKED_GROUP_STATUS = "LOCKED";
 const CLOCK_INTERVAL_MILLISECONDS = 1_000;
@@ -39,6 +40,7 @@ function phaseDescription(round: RoundDTO | undefined, playerName: string): stri
 
 export function ActiveSessionWidget() {
   const pathname = usePathname();
+  const isMobile = useIsMobile();
   const membershipQuery = useGetActiveMembership({ query: { retry: false } });
   const currentUserQuery = useGetCurrentUser();
   const groupId = membershipQuery.data?.id ?? 0;
@@ -99,6 +101,19 @@ export function ActiveSessionWidget() {
 
   if (!isAway || !sessionId) return null;
   const sessionPath = `/sessions/${sessionId}`;
+  if (isMobile) {
+    return <>
+      {isOwnTurn ? <div role="status" aria-live="polite"><Link href={sessionPath} aria-label="Your turn. Return to game" className="fixed left-1/2 top-5 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border-[3px] border-border bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)]">Your turn! <span className="text-[10px]">Return to game</span><ArrowRight className="size-4" /></Link></div> : null}
+      <Link href={sessionPath} aria-label="Return to game in progress" className="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 border-t-2 border-primary bg-card px-4 py-2.5">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary font-display text-sm text-primary-foreground">{ownPlayer?.displayName?.trim().charAt(0).toUpperCase() ?? "?"}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[12px] font-bold text-card-foreground">{isOwnTurn ? "Your turn" : "Game in progress"}</span>
+          <span className="block truncate text-[11px] text-muted-foreground">{phaseDescription(currentRound, activePlayer?.displayName ?? "A player")} · {ownPlayer?.tokenCount ?? 0} tokens{deadline ? ` · ${secondsUntil(deadline, now)}s` : ""}</span>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 font-display text-[11px] text-primary-foreground">Return</span>
+      </Link>
+    </>;
+  }
   return <>
     {isOwnTurn ? <div role="status" aria-live="polite"><Link href={sessionPath} aria-label="Your turn. Return to game" className="fixed left-1/2 top-5 z-50 flex -translate-x-1/2 items-center gap-4 rounded-full border-[3px] border-border bg-primary px-6 py-3 font-display text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)]">Your turn! <span className="text-xs">Return to game</span><ArrowRight className="size-4" /></Link></div> : null}
     <Link href={sessionPath} aria-label="Return to game in progress" className="fixed bottom-4 right-4 z-40 w-[min(310px,calc(100vw-2rem))] rounded-[16px] border-[3px] border-border bg-card p-5 shadow-[6px_6px_0_rgba(0,0,0,0.3)] transition-transform hover:-translate-y-1 sm:bottom-10 sm:right-10">
