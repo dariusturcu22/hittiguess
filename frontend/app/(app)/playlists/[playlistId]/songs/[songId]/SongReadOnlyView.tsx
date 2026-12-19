@@ -1,26 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, ExternalLink, Flag, ShieldCheck, Trash2 } from "lucide-react";
-
-import { Button } from "@/components/shadcn/button";
-import { Badge } from "@/components/shadcn/badge";
-import { Input } from "@/components/shadcn/input";
-import { Label } from "@/components/shadcn/label";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/shadcn/alert-dialog";
+  AlertTriangle,
+  ChevronLeft,
+  ExternalLink,
+  Flag,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
+
+import { ModalSurface } from "@/components/modal-surface";
 import { SongDTO } from "@/hooks/models";
 import {
   getGetPlaylistQueryKey,
@@ -31,19 +25,43 @@ import {
   useSubmitConfirmation,
   useSubmitReport,
 } from "@/hooks/generated/community-song-reports/community-song-reports";
-import { GameCard } from "@/components/game-card";
 import { needsUserAttention } from "@/lib/song-attention";
 
 const REPORT_MESSAGE_MIN_LENGTH = 10;
 const REPORT_YEAR_MIN = 1000;
+const DEFAULT_PREVIEW_COLOR = "#8B5CF6";
+const LUMINANCE_THRESHOLD_FOR_DARK_TEXT = 150;
+const DARK_TEXT_COLOR = "#1e1e2e";
+const LIGHT_TEXT_COLOR = "#ffffff";
+const HEX_RADIX = 16;
+const HEX_LENGTH = 6;
+const RED_WEIGHT = 0.299;
+const GREEN_WEIGHT = 0.587;
+const BLUE_WEIGHT = 0.114;
+
+function readableTextColorFor(hexColor: string): string {
+  const hex = hexColor.replace("#", "");
+  if (hex.length !== HEX_LENGTH) {
+    return LIGHT_TEXT_COLOR;
+  }
+  const red = parseInt(hex.slice(0, 2), HEX_RADIX);
+  const green = parseInt(hex.slice(2, 4), HEX_RADIX);
+  const blue = parseInt(hex.slice(4, 6), HEX_RADIX);
+  const luminance = RED_WEIGHT * red + GREEN_WEIGHT * green + BLUE_WEIGHT * blue;
+  return luminance > LUMINANCE_THRESHOLD_FOR_DARK_TEXT ? DARK_TEXT_COLOR : LIGHT_TEXT_COLOR;
+}
 
 export function validateReportFields(message: string, yearInput: string): string | null {
   if (message.trim().length < REPORT_MESSAGE_MIN_LENGTH) {
     return `Describe what's wrong in a little more detail (at least ${REPORT_MESSAGE_MIN_LENGTH} characters).`;
   }
   if (yearInput) {
-    const parsedYear = parseInt(yearInput);
-    if (Number.isNaN(parsedYear) || parsedYear < REPORT_YEAR_MIN || parsedYear > new Date().getFullYear()) {
+    const parsedYear = parseInt(yearInput, 10);
+    if (
+      Number.isNaN(parsedYear) ||
+      parsedYear < REPORT_YEAR_MIN ||
+      parsedYear > new Date().getFullYear()
+    ) {
       return "Enter a plausible year for the correction.";
     }
   }
@@ -53,22 +71,24 @@ export function validateReportFields(message: string, yearInput: string): string
 interface SongReadOnlyViewProps {
   song: SongDTO;
   playlistId: number;
+  playlistName?: string;
   backPath: string;
 }
 
 export function SongReadOnlyView({
   song,
   playlistId,
+  playlistName,
   backPath,
 }: SongReadOnlyViewProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { mutate: removeSong, isPending: isRemoving } = useDeleteSong();
-  const { mutate: confirmSong, isPending: isConfirming } =
-    useSubmitConfirmation();
+  const { mutate: confirmSong, isPending: isConfirming } = useSubmitConfirmation();
   const { mutate: submitReport, isPending: isReporting } = useSubmitReport();
 
   const [reportOpen, setReportOpen] = useState(false);
+  const [removeOpen, setRemoveOpen] = useState(false);
   const [reportMessage, setReportMessage] = useState("");
   const [reportYear, setReportYear] = useState("");
   const [reportSources, setReportSources] = useState("");
@@ -76,6 +96,10 @@ export function SongReadOnlyView({
 
   const artistNames = song.artists.map((artist) => artist.name).join(", ");
   const isNeedsReview = needsUserAttention(song);
+  const rawColor = song.color ? song.color.replace("#", "") : "";
+  const fillColor = rawColor.length === HEX_LENGTH ? `#${rawColor}` : DEFAULT_PREVIEW_COLOR;
+  const cardTextColor = readableTextColorFor(fillColor);
+  const backLabel = playlistName || "Back to playlist";
 
   const invalidateSong = () => {
     queryClient.invalidateQueries({
@@ -91,6 +115,7 @@ export function SongReadOnlyView({
       { playlistId, songId: song.id },
       {
         onSuccess: () => {
+          setRemoveOpen(false);
           queryClient.invalidateQueries({
             queryKey: getGetPlaylistQueryKey(playlistId),
           });
@@ -122,7 +147,7 @@ export function SongReadOnlyView({
       setReportError(validationError);
       return;
     }
-    const parsedYear = reportYear ? parseInt(reportYear) : undefined;
+    const parsedYear = reportYear ? parseInt(reportYear, 10) : undefined;
 
     submitReport(
       {
@@ -148,175 +173,208 @@ export function SongReadOnlyView({
     );
   };
 
-  const reportDialog = (
-    <AlertDialog open={reportOpen} onOpenChange={setReportOpen}>
-      <AlertDialogTrigger asChild>
-        <Button variant="outline" className="min-w-0 flex-1 gap-2">
-          <Flag className="size-3.5" />
-          Report
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Report this song</AlertDialogTitle>
-          <AlertDialogDescription>
-            Flag &quot;{song.title}&quot; if its metadata looks wrong. An
-            admin reviews every report.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+  return (
+    <div className="song-stage-wrap">
+      <Link href={backPath} className="edit-back-link">
+        <span className="edit-back-icon" aria-hidden="true">
+          <ChevronLeft className="size-[18px]" />
+        </span>
+        <span className="hidden sm:inline">{backLabel}</span>
+      </Link>
+
+      <div className="song-stage">
+        <div className="song-card-slot">
+          <div
+            className="song-card-preview"
+            style={{ backgroundColor: fillColor, color: cardTextColor }}
+            aria-label="Song card preview"
+          >
+            <span>{artistNames || "Artist"}</span>
+            <strong>{song.releaseYear || "?"}</strong>
+            <em>{song.title || "Title"}</em>
+          </div>
+        </div>
+
+        <div className="song-side">
+          {isNeedsReview && (
+            <span className="song-state-tag is-warn">
+              <AlertTriangle className="size-4" aria-hidden="true" />
+              Needs review
+            </span>
+          )}
+
+          <h1 className="song-hero">{song.title}</h1>
+          <p className="song-note">
+            {artistNames}
+            {song.releaseYear ? ` (${song.releaseYear})` : ""}
+          </p>
+
+          <a
+            href={`https://www.youtube.com/watch?v=${song.youtubeId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="lib-btn lib-btn-primary lib-btn-large w-full"
+          >
+            <ExternalLink className="size-4" aria-hidden="true" />
+            Open on YouTube
+          </a>
+
+          {isNeedsReview && (
+            <>
+              <p className="song-note">
+                Sources disagreed on this song, so it is not locked yet. Confirm it if it looks right, or report it if something is wrong.
+              </p>
+              <button
+                type="button"
+                onClick={handleConfirm}
+                disabled={isConfirming}
+                className="lib-btn lib-btn-secondary lib-btn-large w-full"
+              >
+                <ShieldCheck className="size-4" aria-hidden="true" />
+                {isConfirming ? "Confirming..." : "Is this correct?"}
+              </button>
+            </>
+          )}
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setReportError("");
+                setReportOpen(true);
+              }}
+              className="lib-btn lib-btn-secondary flex-1"
+            >
+              <Flag className="size-4" aria-hidden="true" />
+              Report
+            </button>
+            <button
+              type="button"
+              onClick={() => setRemoveOpen(true)}
+              disabled={isRemoving}
+              className="lib-btn lib-btn-danger flex-1"
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              Remove from playlist
+            </button>
+          </div>
+
+          <div className="h-px w-full bg-border" />
+
+          <p className="song-note">
+            {song.addedBy
+              ? `Added by ${song.addedBy.username}`
+              : "Added by a deleted account"}
+          </p>
+        </div>
+      </div>
+
+      <ModalSurface
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        title="Report this song"
+        showCloseOnPhone
+        footer={
+          <>
+            <button
+              type="button"
+              className="lib-btn lib-btn-primary"
+              onClick={handleSubmitReport}
+              disabled={isReporting}
+            >
+              {isReporting ? "Submitting..." : "Submit report"}
+            </button>
+            <button
+              type="button"
+              className="lib-btn lib-btn-secondary"
+              onClick={() => setReportOpen(false)}
+            >
+              Cancel
+            </button>
+          </>
+        }
+      >
+        <p className="lib-dialog-text">
+          Flag &quot;{song.title}&quot; if its details look wrong. An admin reviews every report.
+        </p>
         <div className="flex flex-col gap-3">
-          <div className="grid gap-1.5">
-            <Label htmlFor="reportMessage">What&apos;s wrong</Label>
-            <Input
+          <div className="song-field">
+            <label htmlFor="reportMessage" className="song-label">
+              What&apos;s wrong
+            </label>
+            <input
               id="reportMessage"
+              type="text"
               value={reportMessage}
               onChange={(event) => setReportMessage(event.target.value)}
               placeholder="The release year looks off"
+              className="song-input"
             />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="reportYear">Suggested correct year (optional)</Label>
-            <Input
+          <div className="song-field">
+            <label htmlFor="reportYear" className="song-label">
+              Suggested correct year (optional)
+            </label>
+            <input
               id="reportYear"
               type="number"
               min={REPORT_YEAR_MIN}
               max={new Date().getFullYear()}
               value={reportYear}
               onChange={(event) => setReportYear(event.target.value)}
+              className="song-input"
             />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="reportSources">Sources (optional)</Label>
-            <Input
+          <div className="song-field">
+            <label htmlFor="reportSources" className="song-label">
+              Sources (optional)
+            </label>
+            <input
               id="reportSources"
+              type="text"
               value={reportSources}
               onChange={(event) => setReportSources(event.target.value)}
               placeholder="A link backing up the correction"
+              className="song-input"
             />
           </div>
           {reportError && (
-            <p role="alert" className="text-sm text-destructive">{reportError}</p>
+            <p role="alert" className="edit-error">
+              {reportError}
+            </p>
           )}
         </div>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(event) => {
-              event.preventDefault();
-              handleSubmitReport();
-            }}
-            disabled={isReporting}
-          >
-            {isReporting ? "Submitting..." : "Submit report"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
+      </ModalSurface>
 
-  const removeDialog = (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button
-          variant="outline"
-          disabled={isRemoving}
-          className={`gap-2 text-destructive hover:text-destructive ${
-            isNeedsReview ? "w-full" : "min-w-0 flex-1"
-          }`}
-        >
-          <Trash2 className="size-3.5" />
-          Remove from playlist
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete song?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This will permanently remove &quot;{song.title}&quot; from the
-            playlist.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            onClick={handleRemove}
-          >
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-
-  return (
-    <div className="flex w-full max-w-[640px] flex-col items-center">
-      {isNeedsReview && (
-        <Badge variant="warning" className="mb-5 gap-1.5 py-2 text-[11px]">
-          <AlertTriangle className="size-3" />
-          Needs review
-        </Badge>
-      )}
-
-      <div className="mb-6">
-        <GameCard
-          artist={artistNames}
-          year={song.releaseYear}
-          title={song.title}
-          color={song.color}
-        />
-      </div>
-
-      <Button asChild className="mb-4 w-full gap-2">
-        <a
-          href={`https://www.youtube.com/watch?v=${song.youtubeId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <ExternalLink className="size-4" />
-          Open on YouTube
-        </a>
-      </Button>
-
-      {isNeedsReview && (
-        <p className="mb-4 max-w-[460px] text-center text-xs leading-relaxed text-muted-foreground">
-          The sources on this one didn&apos;t fully agree, so it&apos;s not
-          locked yet. If it looks right, confirm it. If something&apos;s
-          actually wrong, report it instead of editing it directly.
-        </p>
-      )}
-
-      {isNeedsReview ? (
-        <>
-          <div className="mb-3.5 flex w-full flex-col gap-2.5 sm:flex-row sm:gap-3.5">
-            <Button
-              variant="outline"
-              onClick={handleConfirm}
-              disabled={isConfirming}
-              className="min-w-0 flex-1 gap-2 border-primary text-primary"
+      <ModalSurface
+        open={removeOpen}
+        onOpenChange={setRemoveOpen}
+        title="Delete song?"
+        showCloseOnPhone
+        footer={
+          <>
+            <button
+              type="button"
+              className="lib-btn lib-btn-danger-solid"
+              onClick={handleRemove}
+              disabled={isRemoving}
             >
-              <ShieldCheck className="size-3.5 shrink-0" />
-              {isConfirming ? "Confirming..." : "Is this correct?"}
-            </Button>
-            {reportDialog}
-          </div>
-          <div className="mb-6 w-full">{removeDialog}</div>
-        </>
-      ) : (
-        <div className="mb-6 flex w-full flex-col gap-2.5 sm:flex-row sm:gap-3.5">
-          {reportDialog}
-          {removeDialog}
-        </div>
-      )}
-
-      <div className="mb-4.5 h-0.5 w-full bg-border" />
-
-      <div className="text-xs text-muted-foreground">
-        {song.addedBy
-          ? `Added by ${song.addedBy.username}`
-          : "Added by a deleted account"}
-      </div>
-
+              Delete
+            </button>
+            <button
+              type="button"
+              className="lib-btn lib-btn-secondary"
+              onClick={() => setRemoveOpen(false)}
+            >
+              Cancel
+            </button>
+          </>
+        }
+      >
+        <p className="lib-dialog-text">
+          This will permanently remove &quot;{song.title}&quot; from the playlist.
+        </p>
+      </ModalSurface>
     </div>
   );
 }

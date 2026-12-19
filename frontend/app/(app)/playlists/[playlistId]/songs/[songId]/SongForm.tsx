@@ -5,33 +5,41 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
-import { ChevronDown, ExternalLink, HelpCircle } from "lucide-react";
+import { ChevronLeft, ExternalLink, HelpCircle } from "lucide-react";
 
-import { Input } from "@/components/shadcn/input";
-import { Label } from "@/components/shadcn/label";
-import { Button } from "@/components/shadcn/button";
-import { Badge } from "@/components/shadcn/badge";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/shadcn/collapsible";
 import { CreateSongRequestCountry, SongDTO, SongDTOVerificationStatus } from "@/hooks/models";
 import {
   getGetPlaylistQueryKey,
   getGetSongQueryKey,
   useUpdateSong,
 } from "@/hooks/generated/playlist-management/playlist-management";
-import { GameCard } from "@/components/game-card";
 
 const YOUTUBE_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const MIN_RELEASE_YEAR = 1000;
 const CONFLICT_STATUS = 409;
+const DEFAULT_PREVIEW_COLOR = "#8B5CF6";
+const LUMINANCE_THRESHOLD_FOR_DARK_TEXT = 150;
+const DARK_TEXT_COLOR = "#1e1e2e";
+const LIGHT_TEXT_COLOR = "#ffffff";
 const SAVE_FAILED_MESSAGE = "Couldn't save changes. Try again.";
+const HEX_RADIX = 16;
+const HEX_LENGTH = 6;
+const RED_WEIGHT = 0.299;
+const GREEN_WEIGHT = 0.587;
+const BLUE_WEIGHT = 0.114;
 
-const EDIT_FIELD_CLASSES =
-  "border-2 border-destructive/70 bg-background focus-visible:border-destructive focus-visible:ring-destructive/20";
+function readableTextColorFor(hexColor: string): string {
+  const hex = hexColor.replace("#", "");
+  if (hex.length !== HEX_LENGTH) {
+    return LIGHT_TEXT_COLOR;
+  }
+  const red = parseInt(hex.slice(0, 2), HEX_RADIX);
+  const green = parseInt(hex.slice(2, 4), HEX_RADIX);
+  const blue = parseInt(hex.slice(4, 6), HEX_RADIX);
+  const luminance = RED_WEIGHT * red + GREEN_WEIGHT * green + BLUE_WEIGHT * blue;
+  return luminance > LUMINANCE_THRESHOLD_FOR_DARK_TEXT ? DARK_TEXT_COLOR : LIGHT_TEXT_COLOR;
+}
 
 interface SongFormProps {
   song: SongDTO;
@@ -59,24 +67,23 @@ export function SongForm({
   const queryClient = useQueryClient();
   const { mutate: updateSong, isPending } = useUpdateSong();
   const [submitError, setSubmitError] = useState("");
-  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const [formData, setFormData] = useState<SongFormData>({
     youtubeId: song.youtubeId,
     title: song.title,
     artist: song.artists[0]?.name ?? "",
     releaseYear: song.releaseYear,
-    color: song.color ? `#${song.color}` : "#8B5CF6",
+    color: song.color ? `#${song.color}` : DEFAULT_PREVIEW_COLOR,
     country: song.country ?? CreateSongRequestCountry.NONE,
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { id, value } = e.target;
-    setFormData((prev: SongFormData) => ({ ...prev, [id]: value }));
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const { id, value } = event.target;
+    setFormData((previous) => ({ ...previous, [id]: value }));
   };
 
-  const handleColorChange = (id: string, value: string) => {
-    setFormData((prev: SongFormData) => ({ ...prev, [id]: value }));
+  const handleColorChange = (value: string) => {
+    setFormData((previous) => ({ ...previous, color: value }));
   };
 
   const handleSubmit = () => {
@@ -84,7 +91,7 @@ export function SongForm({
 
     const releaseYear =
       typeof formData.releaseYear === "string"
-        ? parseInt(formData.releaseYear)
+        ? parseInt(formData.releaseYear, 10)
         : formData.releaseYear;
     const currentYear = new Date().getFullYear();
 
@@ -135,10 +142,12 @@ export function SongForm({
           router.push(backPath);
         },
         onError: (error) => {
-          // A 409 explains why the edit can't happen directly, such as a song shared with
-          // playlists this user can't edit.
           const response = (error as AxiosError<{ message?: string }>).response;
-          setSubmitError(response?.status === CONFLICT_STATUS && response.data?.message ? response.data.message : SAVE_FAILED_MESSAGE);
+          setSubmitError(
+            response?.status === CONFLICT_STATUS && response.data?.message
+              ? response.data.message
+              : SAVE_FAILED_MESSAGE,
+          );
         },
       },
     );
@@ -146,207 +155,192 @@ export function SongForm({
 
   const isManualEntry =
     song.verificationStatus === SongDTOVerificationStatus.MANUAL_ENTRY;
+  const fillColor = HEX_COLOR_PATTERN.test(formData.color)
+    ? formData.color
+    : DEFAULT_PREVIEW_COLOR;
+  const cardTextColor = readableTextColorFor(fillColor);
+  const backLabel = playlistName || "Back to playlist";
 
   return (
-    <div className="flex w-full max-w-[640px] flex-col items-center">
-      <h1
-        className="mb-1.5 w-full text-center font-display text-2xl text-accent"
-        style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-      >
-        Edit song details
-      </h1>
-      {playlistName && (
-        <div className="mb-4 text-center text-xs text-muted-foreground">
-          From {playlistName}
-        </div>
-      )}
+    <div className="song-stage-wrap">
+      <Link href={backPath} className="edit-back-link">
+        <span className="edit-back-icon" aria-hidden="true">
+          <ChevronLeft className="size-[18px]" />
+        </span>
+        <span className="hidden sm:inline">{backLabel}</span>
+      </Link>
 
-      {isManualEntry && (
-        <Badge variant="destructive" className="mb-5 gap-1.5 py-2 text-[11px]">
-          <HelpCircle className="size-3" />
-          Manual entry
-        </Badge>
-      )}
-
-      <div className="mb-6 w-[160px]">
-        <GameCard
-          size="sm"
-          artist={formData.artist}
-          year={formData.releaseYear}
-          title={formData.title}
-          color={formData.color}
-        />
-      </div>
-
-      <div className="w-full">
-        <div className="mb-4 grid gap-1.5">
-          <Label
-            htmlFor="title"
-            className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
+      <div className="song-stage">
+        <div className="song-card-slot">
+          <div
+            className="song-card-preview"
+            style={{ backgroundColor: fillColor, color: cardTextColor }}
+            aria-label="Song card preview"
           >
-            Title
-          </Label>
-          <Input
-            id="title"
-            value={formData.title}
-            onChange={handleChange}
-            className={EDIT_FIELD_CLASSES}
-          />
+            <span>{formData.artist || "Artist"}</span>
+            <strong>{formData.releaseYear || "?"}</strong>
+            <em>{formData.title || "Title"}</em>
+          </div>
         </div>
-        <div className="mb-4 grid gap-1.5">
-          <Label
-            htmlFor="artist"
-            className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
-          >
-            Artist
-          </Label>
-          <Input
-            id="artist"
-            value={formData.artist}
-            onChange={handleChange}
-            className={EDIT_FIELD_CLASSES}
-          />
-        </div>
-        <div className="mb-5 grid gap-1.5">
-          <Label
-            htmlFor="releaseYear"
-            className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
-          >
-            Release year
-          </Label>
-          <Input
-            id="releaseYear"
-            type="number"
-            min={MIN_RELEASE_YEAR}
-            max={new Date().getFullYear()}
-            value={formData.releaseYear}
-            onChange={handleChange}
-            className={EDIT_FIELD_CLASSES}
-          />
-        </div>
-      </div>
 
-      <p className="mb-6 text-center text-xs leading-relaxed text-muted-foreground">
-        {isManualEntry
-          ? "No source had any data on this one, not even Wikipedia. These are the details entered by hand. Check them, fix anything that's wrong, then save."
-          : "This song hasn't been verified yet. Check the details below, fix anything that's wrong, then save."}
-      </p>
+        <div className="song-side">
+          <h1 className="song-hero">Edit song details</h1>
 
-      <Collapsible
-        open={advancedOpen}
-        onOpenChange={setAdvancedOpen}
-        className="mb-5 w-full"
-      >
-        <CollapsibleTrigger asChild>
-          <button
-            type="button"
-            className="flex w-full items-center justify-between text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
-          >
-            Advanced details
-            <ChevronDown
-              className={`size-3.5 transition-transform ${advancedOpen ? "rotate-180" : ""}`}
-            />
-          </button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className="mt-4 flex flex-col gap-4">
-          <div className="grid gap-1.5">
-            <Label
-              htmlFor="youtubeId"
-              className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
-            >
-              YouTube ID
-            </Label>
-            <div className="flex gap-2">
-              <Input
-                id="youtubeId"
-                value={formData.youtubeId}
+          {isManualEntry && (
+            <span className="song-state-tag is-warn">
+              <HelpCircle className="size-4" aria-hidden="true" />
+              Manual entry
+            </span>
+          )}
+
+          <p className="song-note">
+            {isManualEntry
+              ? "No source had data on this song. Check the details entered by hand, fix anything wrong, and save."
+              : "This song is not verified yet. Check the details below, fix anything wrong, and save."}
+          </p>
+
+          <div className="flex flex-col gap-4">
+            <div className="song-field">
+              <label htmlFor="title" className="song-label">
+                Title
+              </label>
+              <input
+                id="title"
+                type="text"
+                value={formData.title}
                 onChange={handleChange}
+                className="song-input is-warn"
               />
-              <Button variant="outline" size="icon" asChild>
+            </div>
+
+            <div className="song-field">
+              <label htmlFor="artist" className="song-label">
+                Artist
+              </label>
+              <input
+                id="artist"
+                type="text"
+                value={formData.artist}
+                onChange={handleChange}
+                className="song-input is-warn"
+              />
+            </div>
+
+            <div className="song-field">
+              <label htmlFor="releaseYear" className="song-label">
+                Release year
+              </label>
+              <input
+                id="releaseYear"
+                type="number"
+                min={MIN_RELEASE_YEAR}
+                max={new Date().getFullYear()}
+                value={formData.releaseYear}
+                onChange={handleChange}
+                className="song-input is-warn"
+              />
+            </div>
+
+            <div className="song-field">
+              <label htmlFor="youtubeId" className="song-label">
+                YouTube ID
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="youtubeId"
+                  type="text"
+                  value={formData.youtubeId}
+                  onChange={handleChange}
+                  className="song-input flex-1"
+                />
                 <a
                   href={`https://www.youtube.com/watch?v=${formData.youtubeId}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="Open on YouTube"
+                  className="lib-icon-btn shrink-0"
                 >
-                  <ExternalLink className="size-4" />
+                  <ExternalLink className="size-4" aria-hidden="true" />
                 </a>
-              </Button>
+              </div>
             </div>
-          </div>
 
-          <div className="grid gap-1.5">
-            <Label className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-              Country
-            </Label>
-            <div className="flex flex-wrap gap-3">
-              {Object.values(CreateSongRequestCountry).map((country) => (
-                <label
-                  key={country}
-                  className="flex cursor-pointer items-center gap-1.5"
-                >
-                  <input
-                    type="radio"
-                    name="country"
-                    value={country}
-                    checked={formData.country === country}
-                    onChange={() =>
-                      setFormData((prev) => ({ ...prev, country }))
-                    }
-                  />
-                  <span className="text-sm">{country}</span>
+            <div className="song-inline-options">
+              <fieldset className="song-field">
+                <legend className="song-label mb-2">Country</legend>
+                <div className="song-radios">
+                  {Object.values(CreateSongRequestCountry).map((country) => {
+                    const isSelected = formData.country === country;
+                    return (
+                      <label
+                        key={country}
+                        className={`song-choice ${isSelected ? "is-selected" : ""}`}
+                      >
+                        <input
+                          type="radio"
+                          name="country"
+                          value={country}
+                          checked={isSelected}
+                          onChange={() =>
+                            setFormData((previous) => ({ ...previous, country }))
+                          }
+                        />
+                        <span>{country}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <div className="song-field">
+                <label htmlFor="color" className="song-label">
+                  Color
                 </label>
-              ))}
+                <div className="song-color-row">
+                  <input
+                    type="color"
+                    aria-label="Pick card color"
+                    value={fillColor}
+                    onChange={(event) => handleColorChange(event.target.value)}
+                    className="song-color-picker"
+                  />
+                  <input
+                    id="color"
+                    type="text"
+                    value={formData.color}
+                    onChange={(event) => handleColorChange(event.target.value)}
+                    className="song-input song-color-hex"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Input
-              type="color"
-              value={formData.color}
-              onChange={(event) => handleColorChange("color", event.target.value)}
-              className="size-8 shrink-0 cursor-pointer overflow-hidden rounded-md border-none p-0 shadow-sm"
-            />
-            <div className="grid w-full gap-1">
-              <Label className="text-[10px] uppercase">Color</Label>
-              <Input
-                value={formData.color}
-                onChange={(event) => handleColorChange("color", event.target.value)}
-                className="h-8 font-mono text-xs"
-              />
-            </div>
+          {submitError && (
+            <p role="alert" className="edit-error">
+              {submitError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              className="lib-btn lib-btn-primary lib-btn-large flex-1"
+              onClick={handleSubmit}
+              disabled={isPending}
+            >
+              {isPending ? "Saving..." : "Save changes"}
+            </button>
+            <button
+              type="button"
+              className="lib-btn lib-btn-secondary lib-btn-large flex-1"
+              onClick={() => router.push(backPath)}
+            >
+              Cancel
+            </button>
           </div>
-        </CollapsibleContent>
-      </Collapsible>
-
-      {submitError && (
-        <p className="mb-4 text-center text-sm text-destructive">
-          {submitError}
-        </p>
-      )}
-
-      <div className="mb-4.5 flex w-full gap-3">
-        <Button
-          variant="outline"
-          className="flex-1"
-          onClick={() => router.push(backPath)}
-        >
-          Cancel
-        </Button>
-        <Button
-          className="flex-1"
-          onClick={handleSubmit}
-          disabled={isPending}
-        >
-          {isPending ? "Saving..." : "Save changes"}
-        </Button>
+        </div>
       </div>
-
-      <Link
-        href={backPath}
-        className="text-xs text-muted-foreground hover:text-foreground"
-      >
-        ‹ Back to playlist
-      </Link>
     </div>
   );
 }
