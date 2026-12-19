@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AXIOS_INSTANCE } from "@/lib/axios-instance";
+import { PLAYLIST_COLOR_NAMES, PLAYLIST_COLOR_PRESETS } from "@/lib/playlist-colors";
 import EditPlaylistPage from "./page";
 
 const EDIT_PARAMS = Promise.resolve({ playlistId: "7" });
@@ -23,9 +25,16 @@ const LOADED_PLAYLIST = {
   songs: [],
   members: [],
 };
+
+const LOADED_MEMBERS = [
+  { userId: 1, displayName: "Alex", username: "alex", owner: true, canRead: true, canWrite: true, canDelete: true },
+  { userId: 2, displayName: "Sam", username: "sam", owner: false, canRead: true, canWrite: false, canDelete: false },
+];
+
 const getPlaylistMock = vi.fn<() => { data: typeof LOADED_PLAYLIST | undefined; isLoading: boolean }>(
   () => ({ data: LOADED_PLAYLIST, isLoading: false }),
 );
+const getMembersMock = vi.fn<() => { data: typeof LOADED_MEMBERS }>(() => ({ data: [] }));
 
 vi.mock("@/hooks/generated/pixel-art-images/pixel-art-images", () => ({
   useUploadPlaylistCover: () => ({ mutate: uploadCoverMutate, isPending: false }),
@@ -36,8 +45,10 @@ vi.mock("@/lib/pixelate", () => ({
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ children, href }: { children: ReactNode; href: string }) => (
-    <a href={typeof href === "string" ? href : "#"}>{children}</a>
+  default: ({ children, href, ...props }: { children: ReactNode; href: string; [key: string]: unknown }) => (
+    <a href={typeof href === "string" ? href : "#"} {...props}>
+      {children}
+    </a>
   ),
 }));
 
@@ -57,11 +68,11 @@ vi.mock("@/hooks/generated/playlist-management/playlist-management", () => ({
   getGetMembersQueryKey: (playlistId: number) => ["members", playlistId],
   getGetPlaylistQueryKey: (playlistId: number) => ["playlist", playlistId],
   useGetPlaylist: () => getPlaylistMock(),
-  useGetMembers: () => ({ data: [] }),
+  useGetMembers: () => getMembersMock(),
   useUpdatePlaylist: () => ({ mutate: updatePlaylistMutate, isPending: false }),
-  useUpdateMemberGrants: () => ({ mutate: vi.fn() }),
-  useKickMember: () => ({ mutate: vi.fn() }),
-  useBanMember: () => ({ mutate: vi.fn() }),
+  useUpdateMemberGrants: () => ({ mutate: vi.fn(), isPending: false }),
+  useKickMember: () => ({ mutate: vi.fn(), isPending: false }),
+  useBanMember: () => ({ mutate: vi.fn(), isPending: false }),
   usePublishPlaylist: () => ({ mutate: publishMutate, isPending: false }),
   useUnpublishPlaylist: () => ({ mutate: unpublishMutate, isPending: false }),
 }));
@@ -96,9 +107,21 @@ describe("EditPlaylistPage", () => {
     unpublishMutate.mockReset();
     getPlaylistMock.mockReset();
     getPlaylistMock.mockReturnValue({ data: LOADED_PLAYLIST, isLoading: false });
+    getMembersMock.mockReset();
+    getMembersMock.mockReturnValue({ data: [] });
     routerPush.mockReset();
     toastMocks.success.mockReset();
     toastMocks.error.mockReset();
+    vi.restoreAllMocks();
+  });
+
+  it("places Save changes before Cancel in DOM order", async () => {
+    await renderPage();
+
+    const saveButton = screen.getByRole("button", { name: "Save changes" });
+    const cancelButton = screen.getByRole("button", { name: "Cancel" });
+    const position = saveButton.compareDocumentPosition(cancelButton);
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("copies the invite link for the current origin", async () => {
@@ -111,6 +134,7 @@ describe("EditPlaylistPage", () => {
         `${window.location.origin}/playlists/join/ABCD1234`,
       ),
     );
+    expect(toastMocks.success).toHaveBeenCalledWith("Invite link copied");
   });
 
   it("saves a changed name with a toast and returns to the detail page", async () => {
@@ -138,10 +162,14 @@ describe("EditPlaylistPage", () => {
     expect(routerPush).toHaveBeenCalledWith("/playlists/7");
   });
 
-  it("hydrates the description field from the loaded playlist", async () => {
+  it("hydrates the description field and updates the character counter", async () => {
     await renderPage();
 
     expect(screen.getByLabelText("Description")).toHaveValue("Late-night driving songs");
+    expect(screen.getByText("24 / 300")).toBeVisible();
+
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Short note" } });
+    expect(screen.getByText("10 / 300")).toBeVisible();
   });
 
   it("saves a description-only change with the unchanged name", async () => {
@@ -158,6 +186,25 @@ describe("EditPlaylistPage", () => {
     await waitFor(() => expect(toastMocks.success).toHaveBeenCalledWith("Changes saved"));
   });
 
+  it("renders all eight color swatches with accessible names and updates the selected color", async () => {
+    updatePlaylistMutate.mockImplementation((_args, options) => options?.onSuccess?.());
+    await renderPage();
+
+    const colorGroup = screen.getByRole("group", { name: "Title color" });
+    for (const color of PLAYLIST_COLOR_PRESETS) {
+      const button = within(colorGroup).getByRole("button", { name: PLAYLIST_COLOR_NAMES[color] });
+      expect(button).toHaveAttribute("aria-pressed", color === "cba6f7" ? "true" : "false");
+    }
+
+    fireEvent.click(within(colorGroup).getByRole("button", { name: "Teal" }));
+
+    expect(updatePlaylistMutate).toHaveBeenCalledWith(
+      { playlistId: 7, data: { color: "94e2d5" } },
+      expect.anything(),
+    );
+    await waitFor(() => expect(toastMocks.success).toHaveBeenCalledWith("Title color updated"));
+  });
+
   it("shows an error when saving fails", async () => {
     updatePlaylistMutate.mockImplementation((_args, options) => options?.onError?.());
     await renderPage();
@@ -169,12 +216,32 @@ describe("EditPlaylistPage", () => {
     expect(routerPush).not.toHaveBeenCalled();
   });
 
-  it("asks for confirmation before deleting", async () => {
+  it("opens the member stack popover from the header", async () => {
+    getMembersMock.mockReturnValue({ data: LOADED_MEMBERS });
     await renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Members (2)" }));
 
-    expect(await screen.findByText("Delete this playlist?")).toBeVisible();
+    expect(await screen.findByText("Sam")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Permissions for Sam" })).toBeVisible();
+  });
+
+  it("confirms playlist deletion and shows an error when deletion fails", async () => {
+    const deleteSpy = vi.spyOn(AXIOS_INSTANCE, "delete").mockRejectedValueOnce(new Error("Network error"));
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete playlist" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete this playlist?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete playlist" }));
+
+    await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent("Couldn't delete this playlist"));
+    expect(deleteSpy).toHaveBeenCalledWith("/api/playlists/7");
+    expect(routerPush).not.toHaveBeenCalled();
+
+    deleteSpy.mockResolvedValueOnce({ data: {} });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete playlist" }));
+
+    await waitFor(() => expect(routerPush).toHaveBeenCalledWith("/playlists"));
   });
 
   it("uploads the pixelized file as the playlist cover", async () => {
@@ -204,11 +271,11 @@ describe("EditPlaylistPage", () => {
     expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
   });
 
-  it("toasts on a successful publish toggle", async () => {
+  it("toasts on a successful publish toggle with an accessible label", async () => {
     publishMutate.mockImplementation((_args, options) => options?.onSuccess?.());
     await renderPage();
 
-    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(screen.getByRole("switch", { name: "Public playlist" }));
 
     expect(publishMutate).toHaveBeenCalledWith({ playlistId: 7 }, expect.anything());
     await waitFor(() => expect(toastMocks.success).toHaveBeenCalledWith("Playlist published"));
@@ -218,18 +285,10 @@ describe("EditPlaylistPage", () => {
     publishMutate.mockImplementation((_args, options) => options?.onError?.());
     await renderPage();
 
-    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(screen.getByRole("switch", { name: "Public playlist" }));
 
     await waitFor(() =>
       expect(toastMocks.error).toHaveBeenCalledWith("Couldn't change the playlist's public status. Try again."),
     );
-  });
-
-  it("toasts on copying the invite link", async () => {
-    await renderPage();
-
-    fireEvent.click(screen.getByRole("button", { name: "Copy invite link" }));
-
-    await waitFor(() => expect(toastMocks.success).toHaveBeenCalledWith("Invite link copied"));
   });
 });
