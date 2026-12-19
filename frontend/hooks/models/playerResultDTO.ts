@@ -10,4 +10,6 @@ export interface PlayerResultDTO {
   displayName?: string;
   cardCount?: number;
   rank?: number;
+  avatarUrl?: string;
+  turnOrder?: number;
 }

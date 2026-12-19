@@ -22,4 +22,5 @@ export const EXPECTED_OVERFLOWS: readonly ExpectedOverflow[] = [
   { route: "admin-queue-stage", width: 390, themes: BOTH_THEMES },
   { route: "admin-queue-stage", width: 768, themes: BOTH_THEMES },
   { route: "admin-songs", width: 390, themes: BOTH_THEMES },
+  { route: "admin-audit", width: 390, themes: BOTH_THEMES },
 ];

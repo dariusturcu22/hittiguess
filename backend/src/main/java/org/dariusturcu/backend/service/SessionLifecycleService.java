@@ -154,7 +154,8 @@ public class SessionLifecycleService {
                 .toList();
         List<PlayerResultDTO> ranking = byCardCountDescending.stream()
                 .map(player -> new PlayerResultDTO(player.getId(), player.getDisplayName(), player.getTimeline().size(),
-                        competitionRank(byCardCountDescending, candidate -> candidate.getTimeline().size(), player)))
+                        competitionRank(byCardCountDescending, candidate -> candidate.getTimeline().size(), player),
+                        player.getAvatarUrl(), player.getTurnOrder()))
                 .toList();
 
         return new SessionResultsDTO(session.getGroupId(), ranking,
@@ -168,7 +169,7 @@ public class SessionLifecycleService {
                 .toList();
         return byValueDescending.stream()
                 .map(player -> new LeaderboardEntryDTO(player.getId(), player.getDisplayName(), value.applyAsInt(player),
-                        competitionRank(byValueDescending, value, player)))
+                        competitionRank(byValueDescending, value, player), player.getAvatarUrl(), player.getTurnOrder()))
                 .toList();
     }
 

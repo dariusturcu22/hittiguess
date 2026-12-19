@@ -1,6 +1,7 @@
 package org.dariusturcu.backend.model.session;
 
 import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.group.PlayMode;
 
 import org.dariusturcu.backend.scheduling.GameActivityWakeListener;
 
@@ -33,6 +34,10 @@ public class GameSession {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private SessionStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "play_mode", nullable = false)
+    private PlayMode playMode = PlayMode.REMOTE;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "dj_mode", nullable = false)

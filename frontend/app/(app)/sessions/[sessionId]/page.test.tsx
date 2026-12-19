@@ -37,6 +37,7 @@ const EARLIER_ROUND_ID = 29;
 const shareAudio = vi.fn(async () => {});
 const changeSharedScreen = vi.fn(async () => {});
 const useSessionAudioShareSpy = vi.fn();
+const useSongMeshSpy = vi.fn();
 const resumePlayback = vi.fn();
 const setSongVolume = vi.fn();
 const useAudioLevelsSpy = vi.fn<(stream: MediaStream | null) => number[] | undefined>(() => []);
@@ -107,6 +108,14 @@ function withRound(round: Record<string, unknown>): MockGameSession {
   return { ...MID_GAME_SESSION, currentRound: { ...MID_GAME_SESSION.currentRound, ...round } };
 }
 
+const guestRestoreState = vi.hoisted(() => ({ isRestoring: false }));
+const useGroupRealtimeSpy = vi.hoisted(() => vi.fn());
+const useGameSessionRealtimeSpy = vi.hoisted(() => vi.fn());
+
+vi.mock("@/hooks/use-guest-join", () => ({
+  useGuestSessionRestore: () => ({ isRestoring: guestRestoreState.isRestoring }),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: routerReplace, push: routerPush }),
 }));
@@ -152,17 +161,23 @@ vi.mock("@/hooks/generated/user-management/user-management", () => ({
 }));
 
 vi.mock("@/hooks/use-group-realtime", () => ({
-  useGroupRealtime: () => ({ connectionState: "connected", sendChat: vi.fn(() => true), unreadChatCount: mockUnreadChatCount, markChatRead }),
+  useGroupRealtime: (...args: unknown[]) => {
+    useGroupRealtimeSpy(...args);
+    return { connectionState: "connected", sendChat: vi.fn(() => true), unreadChatCount: mockUnreadChatCount, markChatRead };
+  },
 }));
 
 vi.mock("@/hooks/use-song-mesh", () => ({
-  useSongMesh: () => ({
-    isCapturing: mockIsCapturing,
-    isPlaybackBlocked: mockIsPlaybackBlocked,
-    resumePlayback,
-    visualizerStream: mockVisualizerStream,
-    isSignalConnected: true,
-  }),
+  useSongMesh: (options: Record<string, unknown>) => {
+    useSongMeshSpy(options);
+    return {
+      isCapturing: mockIsCapturing,
+      isPlaybackBlocked: mockIsPlaybackBlocked,
+      resumePlayback,
+      visualizerStream: mockVisualizerStream,
+      isSignalConnected: true,
+    };
+  },
 }));
 
 vi.mock("@/hooks/use-session-audio-share", () => ({
@@ -208,13 +223,14 @@ vi.mock("@/hooks/use-game-session-realtime", () => ({
   PLACEMENT_PREVIEW_EVENT: "PLACEMENT_PREVIEW",
   GUESS_CORRECT_EVENT: "GUESS_CORRECT",
   useGameSessionRealtime: (
-    _sessionId: number,
+    sessionIdArg: number,
     handler: (event: { type: string }) => void,
     onGuessResult: (result: MockGuessResult) => void,
     onSessionEnded: (ended: { groupId?: number }) => void,
-    _groupId?: number,
+    groupIdArg?: number,
     onActionError?: (error: { action?: string; message?: string }) => void,
   ) => {
+    useGameSessionRealtimeSpy(sessionIdArg, groupIdArg);
     roundEventHandler = handler;
     guessResultHandler = onGuessResult;
     sessionEndedHandler = onSessionEnded;
@@ -311,6 +327,7 @@ describe("GameSessionPage", () => {
     shareAudio.mockClear();
     changeSharedScreen.mockClear();
     useSessionAudioShareSpy.mockClear();
+    useSongMeshSpy.mockClear();
     resumePlayback.mockClear();
     setSongVolume.mockClear();
     useAudioLevelsSpy.mockClear();
@@ -357,7 +374,7 @@ describe("GameSessionPage", () => {
   it("announces the phase in the status region", async () => {
     await renderPage();
 
-    expect(screen.getAllByRole("status").some((region) => region.textContent === "Place your card.")).toBe(true);
+    expect(screen.getAllByRole("status").some((region) => region.textContent === "Place your card. Target: 8 cards. Everyone finishes the round.")).toBe(true);
   });
 
   it("counts the turn timer down while the card is being placed", async () => {
@@ -411,7 +428,8 @@ describe("GameSessionPage", () => {
       expect(await screen.findByRole("button", { name: "Lock in answer" })).toBeVisible();
       expect(placeCard).not.toHaveBeenCalled();
       expect(screen.getByText("Your turn")).toBeVisible();
-      expect(screen.getByRole("region", { name: "Game stage" }).textContent).toContain("Placed between Torn (1998) and Hey Ya! (2003)");
+      expect(screen.getByRole("status")).toHaveTextContent("Placed between Torn (1998) and Hey Ya! (2003). You can still drag it to a different spot.");
+      expect(screen.getByRole("region", { name: "Game stage" }).textContent).not.toContain("Placed between");
       expect(screen.getByRole("button", { name: PLACED_CARD_NAME })).toBeVisible();
       await waitFor(() => expect(previewPlacement).toHaveBeenLastCalledWith({ position: 1, phase: "DROPPED" }));
 
@@ -756,6 +774,24 @@ describe("GameSessionPage", () => {
     expect(routerReplace).toHaveBeenCalledWith("/groups/2");
   });
 
+  it("stays on the way to the lobby when an abandoned session then becomes missing", async () => {
+    let view: ReturnType<typeof render> | undefined;
+    await act(async () => {
+      view = render(<GameSessionPage params={SESSION_PARAMS} />);
+    });
+
+    act(() => {
+      sessionEndedHandler?.({});
+    });
+    mockSessionError = NOT_FOUND_ERROR;
+    await act(async () => {
+      view?.rerender(<GameSessionPage params={SESSION_PARAMS} />);
+    });
+
+    expect(routerReplace).toHaveBeenCalledTimes(1);
+    expect(routerReplace).toHaveBeenCalledWith("/groups/2");
+  });
+
   it("keeps the game on screen when a background refetch fails with a transient error", async () => {
     mockSessionError = TRANSIENT_ERROR;
     await renderPage();
@@ -876,6 +912,24 @@ describe("GameSessionPage", () => {
     expect(await screen.findByRole("link", { name: "Open on YouTube to play" })).toHaveAttribute("href", WATCH_URL);
   });
 
+  it("hides audio share warnings and pauses in room mode", async () => {
+    mockCurrentUserId = ACTIVE_USER_ID;
+    mockSessionData = { ...MID_GAME_SESSION, playMode: "ROOM", pausedAt: "2026-10-30T12:00:00Z", audioRequiredPlayerIds: [7, 8, 9], pausedForPlayerIds: [8] } as MockGameSession;
+    const userAgent = vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1");
+    try {
+      await renderPage();
+
+      expect(screen.queryByText(/can't share the song's audio/)).toBeNull();
+      expect(screen.queryByText("You're the DJ")).toBeNull();
+      expect(screen.queryByText("First DJ")).toBeNull();
+      expect(screen.queryByRole("dialog", { name: /Game paused|Share your audio again/ })).toBeNull();
+      expect(useSessionAudioShareSpy).toHaveBeenLastCalledWith(expect.objectContaining({ isPausedForCurrentPlayer: false }));
+      expect(useSongMeshSpy).toHaveBeenLastCalledWith(expect.objectContaining({ isRoomMode: true, isSongPaused: false }));
+    } finally {
+      userAgent.mockRestore();
+    }
+  });
+
   it("pauses the game for everyone and names the DJ whose share stopped", async () => {
     mockSessionData = { ...MID_GAME_SESSION, pausedAt: "2026-10-30T12:00:00Z", audioRequiredPlayerIds: [7, 8, 9], pausedForPlayerIds: [8] } as MockGameSession;
     mockCurrentUserId = SPECTATOR_USER_ID;
@@ -914,6 +968,21 @@ describe("GameSessionPage", () => {
     expect(link).toHaveAttribute("href", WATCH_URL);
     expect(link).toHaveAttribute("target", "_blank");
     expect(screen.getByText("Sharing your audio with the group")).toBeVisible();
+  });
+
+  it("shows the room DJ the link-out and the out-loud prompt without an audio share", async () => {
+    mockCurrentUserId = DJ_USER_ID;
+    mockSessionData = { ...MID_GAME_SESSION, playMode: "ROOM" } as MockGameSession;
+    await renderPage();
+
+    expect(screen.getByText("You're the DJ")).toBeVisible();
+    const link = await screen.findByRole("link", { name: "Open on YouTube to play" });
+    expect(link).toHaveAttribute("href", WATCH_URL);
+    const musicLink = screen.getByRole("link", { name: "Open in YouTube Music" });
+    expect(musicLink).toHaveAttribute("href", "https://music.youtube.com/watch?v=dQw4w9WgXcQ");
+    expect(screen.getByText("Play it out loud for the room.")).toBeVisible();
+    expect(screen.queryByText("Sharing your audio with the group")).toBeNull();
+    expect(screen.queryByText(/can't share the song's audio/)).toBeNull();
   });
 
   it("shows the DJ no song from an earlier round while the link-out for this round loads", async () => {
@@ -1075,7 +1144,7 @@ describe("GameSessionPage", () => {
     useAudioLevelsSpy.mockReturnValue([0.1, 0.2, 0.3, 0.4, 0.5]);
     await renderPage();
 
-    expect(screen.getByText("Watching live. It's not your turn to place a card.")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Waiting for Alex to place a card.");
     expect(document.querySelector("[data-spectator-card-preview]")).toBeNull();
 
     act(() => {
@@ -1113,10 +1182,9 @@ describe("GameSessionPage", () => {
     mockSessionData = withRound({ status: "COUNTDOWN", placedPosition: 1 });
     await renderPage();
 
-    expect(screen.getByText("Card locked in")).toBeVisible();
-    expect(screen.getByText("Audio stopped")).toBeVisible();
-    expect(screen.getByText("Guessing is closed for this card")).toBeVisible();
-    expect(screen.getByLabelText("Locked card")).toBeVisible();
+    expect(screen.getByText("locked in")).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Guess the artist" })).toBeNull();
+    expect(screen.getByLabelText("You placed the card here")).toBeVisible();
     expect(screen.getByText("Sitting out")).toBeVisible();
   });
 
@@ -1155,7 +1223,7 @@ describe("GameSessionPage", () => {
     mockCurrentUserId = SPECTATOR_USER_ID;
     await renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Skip betting" }));
+    fireEvent.click(screen.getByRole("button", { name: "Skip bet" }));
     expect(screen.getByRole("button", { name: "Skipping…" })).toBeDisabled();
 
     act(() => {
@@ -1163,7 +1231,7 @@ describe("GameSessionPage", () => {
     });
 
     expect(screen.getByRole("status")).toHaveTextContent("Only a player who can still bet this round can skip betting");
-    expect(screen.getByRole("button", { name: "Skip betting" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Skip bet" })).toBeEnabled();
   });
 
   it("retries a staged bet when the connection returns and clears it when the server rejects it", async () => {
@@ -1206,43 +1274,126 @@ describe("GameSessionPage", () => {
     }
   });
 
-  it("gives a token holder the betting timer and the skip action", async () => {
-    mockSessionData = withRound({ status: "BETTING", placedPosition: 1, bettingWindowEndsAt: new Date(Date.now() + BETTING_WINDOW_REMAINING_MILLISECONDS).toISOString() });
+  function bettingSession(round: Record<string, unknown> = {}) {
+    return withRound({ status: "BETTING", placedPosition: 1, bettingWindowEndsAt: new Date(Date.now() + BETTING_WINDOW_REMAINING_MILLISECONDS).toISOString(), ...round });
+  }
+
+  function betTargetLabels(): (string | null)[] {
+    return Array.from(document.querySelectorAll("[data-bet-target]")).map((target) => target.getAttribute("aria-label"));
+  }
+
+  it("gives a token holder the betting timer, the open gaps and the skip action", async () => {
+    mockSessionData = bettingSession();
     mockCurrentUserId = SPECTATOR_USER_ID;
     await renderPage();
 
-    expect(screen.getByText("Betting closes")).toBeVisible();
-    expect(screen.getByText("Drag a token into a gap you think is right")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Skip betting" }));
+    expect(screen.getByRole("timer", { name: /Betting closes in/ })).toHaveTextContent("0:09");
+    expect(screen.getByText("Bet against")).toBeVisible();
+    expect(screen.getByLabelText("Alex placed the card here")).toBeVisible();
+    expect(betTargetLabels()).toEqual(["Bet before 1998", "Bet after 2003"]);
+    fireEvent.click(screen.getByRole("button", { name: "Skip bet" }));
     expect(skipBetting).toHaveBeenCalledOnce();
   });
 
-  it("replaces the skip action with a waiting note once the viewer has skipped", async () => {
-    mockSessionData = withRound({ status: "BETTING", placedPosition: 1, bettingSkippedPlayerIds: [9], bettingWindowEndsAt: new Date(Date.now() + BETTING_WINDOW_REMAINING_MILLISECONDS).toISOString() });
+  it("places a bet by clicking an open gap", async () => {
+    mockSessionData = bettingSession();
     mockCurrentUserId = SPECTATOR_USER_ID;
     await renderPage();
 
-    expect(screen.getByText("Skipped. Waiting for the others.")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Skip betting" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Bet before 1998" }));
+
+    expect(placeBet).toHaveBeenCalledExactlyOnceWith(0);
+    expect(screen.getByLabelText("Jo's bet")).toBeVisible();
+    expect(betTargetLabels()).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Skip bet" })).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Bet before 1998: your token is in.");
   });
 
-  it("doesn't offer the active player a skip action", async () => {
-    mockSessionData = withRound({ status: "BETTING", placedPosition: 1, bettingWindowEndsAt: new Date(Date.now() + BETTING_WINDOW_REMAINING_MILLISECONDS).toISOString() });
+  it("makes every open gap a focusable button for keyboard bets", async () => {
+    mockSessionData = bettingSession();
+    mockCurrentUserId = SPECTATOR_USER_ID;
     await renderPage();
 
-    expect(screen.queryByRole("button", { name: "Skip betting" })).toBeNull();
+    const target = screen.getByRole("button", { name: "Bet after 2003" });
+    target.focus();
+
+    expect(target).toHaveFocus();
+    expect(target.tagName).toBe("BUTTON");
   });
 
-  it("shows placed bets as coins on the timeline", async () => {
-    mockSessionData = withRound({ status: "BETTING", placedPosition: 1, bets: [{ playerId: 9, position: 0 }] });
+  it("leaves a taken gap out of the targets and shows its bettor", async () => {
+    mockSessionData = bettingSession({ bets: [{ playerId: 8, position: 0 }] });
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    await renderPage();
+
+    expect(screen.getByLabelText("Sam's bet")).toBeVisible();
+    expect(betTargetLabels()).toEqual(["Bet after 2003"]);
+  });
+
+  it("shows the open gaps during the countdown only while a token is dragged", async () => {
+    mockSessionData = withRound({ status: "COUNTDOWN", placedPosition: 1, countdownEndsAt: new Date(Date.now() + 3_000).toISOString() });
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    const rectSpy = mockTimelineTrackBounds();
+    try {
+      await renderPage();
+      expect(betTargetLabels()).toEqual([]);
+
+      fireEvent.pointerDown(screen.getByTitle("Drag a token onto the timeline to bet"), { clientX: 300, clientY: 300 });
+      expect(betTargetLabels()).toHaveLength(2);
+
+      fireEvent.pointerUp(window, { clientX: 300, clientY: 300 });
+      expect(placeBet).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Jo's bet")).toBeVisible();
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it("replaces the skip action and the gaps once the viewer has skipped", async () => {
+    mockSessionData = bettingSession({ bettingSkippedPlayerIds: [9] });
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    await renderPage();
+
+    expect(screen.getByRole("button", { name: "Skipped" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Skip bet" })).toBeNull();
+    expect(betTargetLabels()).toEqual([]);
+  });
+
+  it("offers the active player and the DJ no bet", async () => {
+    mockSessionData = bettingSession();
+    const view = await renderPage();
+    expect(screen.queryByRole("button", { name: "Skip bet" })).toBeNull();
+    expect(betTargetLabels()).toEqual([]);
+    expect(screen.getByText("Betting on")).toBeVisible();
+
+    mockCurrentUserId = DJ_USER_ID;
+    await act(async () => {
+      view.rerender(<GameSessionPage params={SESSION_PARAMS} />);
+    });
+    expect(screen.queryByRole("button", { name: "Skip bet" })).toBeNull();
+    expect(betTargetLabels()).toEqual([]);
+  });
+
+  it("offers a player without tokens no bet", async () => {
+    mockSessionData = bettingSession();
+    mockSessionData = { ...mockSessionData, players: mockSessionData.players.map((player) => ({ ...player, tokenCount: 0 })) };
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    await renderPage();
+
+    expect(betTargetLabels()).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Skip bet" })).toBeNull();
+    expect(screen.getByText("Betting on")).toBeVisible();
+  });
+
+  it("shows placed bets as marked tokens on the timeline", async () => {
+    mockSessionData = bettingSession({ bets: [{ playerId: 9, position: 0 }] });
     await renderPage();
 
     expect(screen.getByLabelText("Jo's bet")).toBeVisible();
-    expect(screen.getByText("One token is staked on this card.")).toBeVisible();
   });
 
-  it("reveals the card, who took it, and who plays next", async () => {
-    mockSessionData = withRound({
+  function revealedSession(round: Record<string, unknown>) {
+    return withRound({
       status: "SCORED",
       placedPosition: 2,
       placementCorrect: true,
@@ -1251,13 +1402,76 @@ describe("GameSessionPage", () => {
       revealedYear: 2020,
       revealedColor: "74c7ec",
       nextRoundStartsAt: new Date(Date.now() + REVEAL_HOLD_REMAINING_MILLISECONDS).toISOString(),
+      ...round,
     });
+  }
+
+  it("lifts a correct card with a green outline and sparkles and names the next turn", async () => {
+    mockSessionData = revealedSession({});
     await renderPage();
 
-    expect(screen.getByText("Correct! Card locked in")).toBeVisible();
-    expect(screen.getByText("Levitating")).toBeVisible();
-    expect(screen.getByText("Next turn starts in")).toBeVisible();
-    expect(screen.getByText(/takes the card/)).toBeVisible();
+    const card = screen.getByText("Levitating").closest("article");
+    expect(card?.className).toContain("gameplay-revealed-correct");
+    expect(document.querySelectorAll("[data-reveal-sparkle]")).toHaveLength(3);
+    expect(screen.getByText("Correct! It's yours.")).toBeVisible();
+    expect(screen.getByText("Next")).toBeVisible();
+    expect(screen.getByText("DJ")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("The card is revealed. Correct! It's yours.");
+  });
+
+  it("outlines a wrong card in red without sparkles when nobody wins it", async () => {
+    mockSessionData = revealedSession({ placedPosition: 0, placementCorrect: false });
+    await renderPage();
+
+    expect(screen.getByText("Levitating").closest("article")?.className).toContain("gameplay-revealed-wrong");
+    expect(document.querySelector("[data-reveal-sparkle]")).toBeNull();
+    expect(screen.getByText("Wrong. Card discarded.")).toBeVisible();
+  });
+
+  it("says who steals a wrongly placed card", async () => {
+    mockSessionData = revealedSession({ placedPosition: 0, placementCorrect: false, bets: [{ playerId: 9, position: 2 }] });
+    const view = await renderPage();
+    expect(screen.getByText("Wrong. Jo steals it.")).toBeVisible();
+
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    await act(async () => {
+      view.rerender(<GameSessionPage params={SESSION_PARAMS} />);
+    });
+    expect(screen.getByText("Wrong. You steal it!")).toBeVisible();
+  });
+
+  it("drains the countdown bar from the elapsed time, and steps it for reduced motion", async () => {
+    mockSessionData = withRound({ status: "COUNTDOWN", placedPosition: 1, countdownEndsAt: new Date(Date.now() + 3_000).toISOString() });
+    const view = await renderPage();
+    const animatedBar = document.querySelector("[data-phase-bar]");
+    expect(animatedBar?.getAttribute("style")).toContain("gameplay-progress-drain 4000ms linear forwards");
+    view.unmount();
+
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn((query: string) => ({ matches: query.includes("reduced-motion"), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList);
+    try {
+      await renderPage();
+      const steppedBar = document.querySelector("[data-phase-bar]");
+      expect(steppedBar?.getAttribute("style")).not.toContain("animation");
+      expect(steppedBar?.getAttribute("style")).toContain("scaleX");
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it("shows no explanation text during placement and keeps the turn facts in the status region", async () => {
+    mockCurrentUserId = DJ_USER_ID;
+    const view = await renderPage();
+    expect(screen.getByRole("status")).toHaveTextContent("You're the DJ. Waiting for Alex to place a card once the song starts. Target: 8 cards. Everyone finishes the round.");
+
+    for (const userId of [ACTIVE_USER_ID, SPECTATOR_USER_ID, DJ_USER_ID]) {
+      mockCurrentUserId = userId;
+      await act(async () => {
+        view.rerender(<GameSessionPage params={SESSION_PARAMS} />);
+      });
+      const visibleText = Array.from(document.querySelectorAll("p, span:not(.sr-only)")).map((element) => element.textContent).join(" ");
+      expect(visibleText).not.toMatch(/Target:|One title guess|Anyone can guess|Watching live|drag it to a different|is placing their card/);
+    }
   });
 
   it("opens the first round with the round intro", async () => {
@@ -1420,8 +1634,8 @@ describe("GameSessionPage viewport layout", () => {
       fireEvent.pointerUp(window, { clientX: 300, clientY: 300 });
 
       expect(placeBet).toHaveBeenCalledWith(2);
-      expect(screen.getByText("You staked your token")).toBeVisible();
-      expect(screen.queryByText("No tokens to bet this round")).toBeNull();
+      expect(screen.getByLabelText("Jo's bet")).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Skip bet" })).toBeNull();
     } finally {
       rectSpy.mockRestore();
     }
@@ -1529,15 +1743,6 @@ describe("GameSessionPage viewport layout", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
-  it("draws the lock countdown with a linear ring drain", async () => {
-    mockSessionData = withRound({ status: "COUNTDOWN", placedPosition: 1, countdownEndsAt: new Date(Date.now() + 5_000).toISOString() });
-    await renderPage();
-
-    const countdown = screen.getByLabelText(/Betting opens in/);
-    const ring = countdown.querySelector("circle:last-of-type");
-    expect(ring?.getAttribute("style")).toContain("gameplay-ring-drain 4000ms linear forwards");
-  });
-
   it("hides the countdowns while the game is paused and makes the background inert", async () => {
     vi.useFakeTimers();
     try {
@@ -1547,7 +1752,7 @@ describe("GameSessionPage viewport layout", () => {
       const view = await renderPage();
 
       expect(screen.getAllByText("0:09").length).toBeGreaterThan(0);
-      expect(screen.getByRole("button", { name: "Skip betting" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Skip bet" })).toBeVisible();
 
       mockSessionData = { ...mockSessionData, pausedAt: new Date().toISOString(), audioRequiredPlayerIds: [7, 8, 9], pausedForPlayerIds: [8] } as MockGameSession;
       await act(async () => {
@@ -1556,7 +1761,7 @@ describe("GameSessionPage viewport layout", () => {
 
       expect(screen.getByRole("dialog", { name: "Game paused" })).toBeVisible();
       expect(screen.queryByText("0:09")).toBeNull();
-      expect(screen.queryByRole("button", { name: "Skip betting" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Skip bet" })).toBeNull();
       const background = screen.getByRole("heading", { name: "Round 3" }).closest("header")?.parentElement;
       expect(background).toHaveAttribute("inert");
       expect(background).not.toContainElement(screen.getByRole("dialog", { name: "Game paused" }));
@@ -1580,5 +1785,38 @@ describe("GameSessionPage viewport layout", () => {
 
     expect(screen.getByRole("textbox", { name: "Guess the artist" })).toHaveValue("");
     expect(screen.getByRole("textbox", { name: "Guess the title" })).toHaveValue("Roses");
+  });
+});
+
+describe("GameSessionPage guest restore", () => {
+  beforeEach(() => {
+    guestRestoreState.isRestoring = false;
+    useGroupRealtimeSpy.mockClear();
+    useGameSessionRealtimeSpy.mockClear();
+    mockSessionData = MID_GAME_SESSION;
+    mockSessionIsLoading = false;
+    mockSessionError = undefined;
+    mockMembership = { id: 2 };
+    mockMembershipIsLoading = false;
+    mockCurrentUserId = ACTIVE_USER_ID;
+    mockGroupMembers = [];
+  });
+
+  it("waits for the guest restore before loading the session", async () => {
+    guestRestoreState.isRestoring = true;
+    const { container } = await renderPage();
+
+    expect(screen.getByLabelText("Loading game session")).toBeVisible();
+    expect(container.textContent).not.toContain("Round");
+    expect(useGroupRealtimeSpy).toHaveBeenCalledWith(MID_GAME_SESSION.groupId, false, false);
+    expect(useGameSessionRealtimeSpy).toHaveBeenCalledWith(0, MID_GAME_SESSION.groupId);
+  });
+
+  it("shows the game once the guest restore finishes", async () => {
+    const { container } = await renderPage();
+
+    await waitFor(() => expect(container.textContent).toContain("Round 3"));
+    expect(useGroupRealtimeSpy).toHaveBeenCalledWith(MID_GAME_SESSION.groupId, true, false);
+    expect(useGameSessionRealtimeSpy).toHaveBeenCalledWith(1, MID_GAME_SESSION.groupId);
   });
 });

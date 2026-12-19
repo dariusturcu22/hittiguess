@@ -143,7 +143,7 @@ hittiguess integrates with YouTube API Services under Google Developer Policies 
 
 1. **Privacy Policy notification**: The privacy policy states that hittiguess uses YouTube API Services and links to the Google Privacy Policy (https://www.google.com/policies/privacy). Implemented in `docs/legal/privacy-policy.md`.
 2. **Terms of Service binding**: The terms of service state that users agree to be bound by the YouTube Terms of Service (https://www.youtube.com/t/terms). Implemented in `docs/legal/terms-of-service.md`.
-3. **Player and playback rules**: No embedded or hidden iframe player is used. Playback happens on the official YouTube site or official YouTube mobile app via direct link-out. Implemented in `frontend/lib/youtube-link-out.ts`, `frontend/app/(app)/sessions/[sessionId]/page.tsx`, and `backend/src/main/java/org/dariusturcu/backend/controller/GameSessionController.java`.
+3. **Player and playback rules**: No embedded or hidden iframe player is used. Playback happens on the official YouTube site or official YouTube mobile app via direct link-out. Implemented in `frontend/lib/youtube-link-out.ts`, `frontend/app/(app)/sessions/[sessionId]/page.tsx`, and `backend/src/main/java/org/dariusturcu/backend/controller/GameSessionController.java`. The room TV is a display-only route at `frontend/app/(app)/sessions/[sessionId]/tv/page.tsx`: it reads the live session read-only and shows the round, turn, timer, DJ name, the active player's placed timeline, betting countdown, and reveal, with no controls and never the hidden song.
 4. **Data storage and refresh limits**:
    - **Song durations**: Stored durations follow a 29-day refresh cycle and clear if not refreshed within 29 days. Implemented in `backend/src/main/java/org/dariusturcu/backend/service/SongDurationRefreshService.java` (`RETENTION = Duration.ofDays(29)`) and `backend/src/main/java/org/dariusturcu/backend/repository/SongRepository.java`.
    - **Video thumbnails**: Thumbnails are never stored or cached in the database. Clients build URLs against YouTube's public image CDN (`https://i.ytimg.com/vi/{id}/hqdefault.jpg`). Implemented in `frontend/components/playlist-cover-mosaic.tsx`.
@@ -155,7 +155,7 @@ hittiguess integrates with YouTube API Services under Google Developer Policies 
 
 A group is the persistent wrapper around game sessions. Any user can create a group and become its admin. Membership uses invite links or join codes, caps at 8 members, and allows at most one active group per user.
 
-The admin sets game options (playlists, DJ mode, win-condition card count), which update live as read-only for other members. Chat and voice work as soon as the group exists. Only the admin can start a game session. Starting opens an audio check first, where members can still join and required DJs share and test their audio. Once the session starts, the group locks to new members.
+The admin sets game options (play mode, playlists, DJ mode, win-condition card count), which update live as read-only for other members. Chat and voice work as soon as the group exists. Only the admin can start a game session. In remote mode, starting opens an audio check first, where members can still join and required DJs share and test their audio. In room mode, starting locks the group and creates the session directly with no audio check. Once the session starts, the group locks to new members.
 
 Group lifecycle uses fixed timers rather than activity tracking:
 
@@ -167,7 +167,7 @@ Disconnects, closed tabs, and network drops never end membership; only an explic
 
 ```
 Group
-  ├── id, adminUserId, inviteLink, status, settings (playlist(s), djMode, winConditionCards)
+  ├── id, adminUserId, inviteLink, status, settings (playlist(s), playMode, djMode, winConditionCards)
   ├── members[] → Member (userId, isConnected)
   └── gameSessions[] → GameSession (see below)
 ```
@@ -176,11 +176,11 @@ Group
 
 A game session holds round-by-round gameplay, started by the group admin. Temporary gameplay rows are purged when the session ends. Compact participant-only history saves first, and the latest normal result per group stays available for export. `game.session.max-active-games` (default 50) limits concurrent sessions in the single-replica container; starting above that limit returns HTTP 503 Service Unavailable.
 
-`GameSessionService` is the session facade for controllers and the deadline dispatcher. It delegates to focused services: `SessionStartService` for audio check, pool selection, and round one; `GameSessionRoundEngine` for round creation, placement, betting, reveal, scoring, and rotation; `SessionLifecycleService` for completion, abandonment, and recovery; `SessionPresenceService` for socket presence and leave; `SessionAudioPauseService` for audio shares and pause state; `SessionGuessService` for title and artist guesses; `GameSessionQueryService` for reads and link-out; and `PlacementPreviewService` for live drag previews. `GameSessionStore` owns shared session row locking, lookups, and broadcast publication. `PlayModePolicy` decides which audio shares matter and when audio state pauses play. `RemotePlayModePolicy` keeps the current `SessionAudioRules` behavior, and room play can supply another implementation. `GroupService` calls `SessionStartService` to start the session and delegates group audio-check state changes to `GroupSessionStateService`, which removes the listener cycle.
+`GameSessionService` is the session facade for controllers and the deadline dispatcher. It delegates to focused services: `SessionStartService` for audio check, pool selection, and round one; `GameSessionRoundEngine` for round creation, placement, betting, reveal, scoring, and rotation; `SessionLifecycleService` for completion, abandonment, and recovery; `SessionPresenceService` for socket presence and leave; `SessionAudioPauseService` for audio shares and pause state; `SessionGuessService` for title and artist guesses; `GameSessionQueryService` for reads and link-out; and `PlacementPreviewService` for live drag previews. `GameSessionStore` owns shared session row locking, lookups, and broadcast publication. `PlayModePolicy`, implemented by `RemotePlayModePolicy`, decides which audio shares matter and when audio state pauses play. `SessionAudioRules` returns no required or blocking sharers for room sessions, so room mode never requires a share or pauses. `GroupService` calls `SessionStartService` to start the session and delegates group audio-check state changes to `GroupSessionStateService`, which removes the listener cycle.
 
 ```
 GameSession
-  ├── id, groupId, status, difficultyTier, currentRoundNumber, currentGameRoundNumber
+  ├── id, groupId, status, playMode, difficultyTier, currentRoundNumber, currentGameRoundNumber
   ├── players[] → Player (userId, timeline[], tokenCount, isConnected)
   ├── currentRound → Round
   │     ├── activePlayerId (rotates each turn)
@@ -210,6 +210,7 @@ Every frontend socket comes from one `RealtimeTransport` module (`frontend/lib/r
 The DJ never sees an embedded YouTube player.
 
 - Remote sessions: Each DJ shares their entire screen with system audio once during the pre-game audio check, where an analyser confirms the track carries sound. On their turn, the DJ opens the real YouTube page in a new browser tab. Captured audio travels on dedicated session-scoped peer connections, one per listener, separate from the voice mesh so players hear songs without joining voice. The capture module persists across the match and swaps its track into song senders with `replaceTrack` only from a DJ's turn start until reveal, keeping peer connections open across DJ changes without renegotiation. If a share stops, the client notifies the server, which pauses the session until a new share passes the check. Capture requests `restrictOwnAudio` so other players' voices from the game tab stay out of the song stream. Player card bars animate from a song-stream analyser that never reads the microphone. Only Chromium browsers on Windows, ChromeOS, and macOS from Chrome 141 offer audio sharing (`canShareSongAudio` in `frontend/lib/youtube-link-out.ts`; support matrix in [GAME_DESIGN.md](GAME_DESIGN.md)). Browsers report this capability on group join (`POST /api/groups/{groupId}/audio-capability`), and DJ rotation skips players who cannot share whenever another player can. A dismissible `AudioShareWarning` banner notifies unsupported browsers and notifies listeners when the active DJ cannot share.
+- Room sessions: No player shares audio through the app and the session never pauses for audio. The lobby and session page hide audio capture and share warnings. Each round still has a rotating DJ player who opens the song on YouTube and plays it out loud for the room. The DJ phone shows the link-out and no place, guess, bet, or Lock in controls, and the DJ never bets.
 - In-person sessions: The DJ opens the real YouTube app via deep link (Android intent, iOS universal link, or plain browser fallback) and plays audio through the device speaker.
 - Physical cards: Each QR code encodes a YouTube video ID directly. Scanning opens the real YouTube app or site.
 - Manual control: Playback stays manual on the DJ's device, with no remote play or pause. "Open YouTube Link" is the DJ's only in-app playback action.

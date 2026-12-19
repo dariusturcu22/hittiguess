@@ -1,80 +1,47 @@
 "use client";
 
-import { use, useState } from "react";
+import { use } from "react";
 import Link from "next/link";
-import { Check, Copy, Download, Loader2, Printer, RotateCcw, Trophy } from "lucide-react";
+import { Loader2, RotateCcw, Trophy, Users } from "lucide-react";
 
 import { useGetResults, useGetSession } from "@/hooks/generated/game-session/game-session";
 import { useGetActiveMembership } from "@/hooks/generated/group-management/group-management";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { RESULTS_GROUP_SEARCH_PARAM } from "@/lib/gameplay-round";
-import { copyText } from "@/lib/clipboard";
-import type { LeaderboardEntryDTO } from "@/hooks/models/leaderboardEntryDTO";
-import type { PlayerResultDTO } from "@/hooks/models/playerResultDTO";
-import { pluralize } from "@/lib/pluralize";
-import { csvCell, escapeHtml } from "./results-export";
+import { ResultsConfetti } from "./results-confetti";
+import { ResultsDownload } from "./results-download";
+import { CROWDED_PLAYER_COUNT, ResultsBoardColumns, ResultsBoardTabs } from "./results-leaderboards";
+import { buildBoards, winnerSentence, winnerTagText } from "./results-model";
+import { ResultsPodium } from "./results-podium";
+import { useMediaQuery } from "./use-media-query";
 
-const FIRST_PLACE = 1;
-const PLAYER_COLORS = ["bg-peach", "bg-blue", "bg-warning", "bg-pink", "bg-green", "bg-accent"];
-const RESULTS_FILE_PREFIX = "hittiguess-results";
-const CSV_MEDIA_TYPE = "text/csv;charset=utf-8";
+const PHONE_MEDIA_QUERY = "(max-width: 767px)";
+const COLUMNS_MEDIA_QUERY = "(min-width: 1024px)";
+
+interface PodiumFit {
+  chromeHeight: number;
+  rowHeight: number;
+  crowdedRowHeight: number;
+  scaledHeight: number;
+  minimumUnit: number;
+  maximumUnit: number;
+}
+
+// The podium takes the height that the rest of the screen leaves. Heights are in pixels.
+const COLUMN_FIT: PodiumFit = { chromeHeight: 326, rowHeight: 52, crowdedRowHeight: 44, scaledHeight: 332, minimumUnit: 0.56, maximumUnit: 1 };
+const TABLET_FIT: PodiumFit = { ...COLUMN_FIT, chromeHeight: 402 };
+const PHONE_FIT: PodiumFit = { chromeHeight: 282, rowHeight: 56, crowdedRowHeight: 48, scaledHeight: 238, minimumUnit: 0.6, maximumUnit: 1 };
+const VISIBLE_PHONE_ROWS = 4;
+
+function podiumUnit(fit: PodiumFit, playerCount: number, maximumRows: number): string {
+  const rowHeight = playerCount >= CROWDED_PLAYER_COUNT ? fit.crowdedRowHeight : fit.rowHeight;
+  const reservedHeight = fit.chromeHeight + Math.min(playerCount, maximumRows) * rowHeight;
+  return `clamp(${fit.minimumUnit}px, calc((100dvh - ${reservedHeight}px) / ${fit.scaledHeight}), ${fit.maximumUnit}px)`;
+}
 
 interface PageProps {
   params: Promise<{ sessionId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}
-
-function initial(name?: string): string { return name?.trim().charAt(0).toUpperCase() || "?"; }
-
-function RankingRow({ player, index }: { player: PlayerResultDTO; index: number }) {
-  return <div className="flex items-center gap-3 border-b border-border/70 py-3 last:border-0"><span className="w-5 font-display text-sm text-muted-foreground">{player.rank ?? index + 1}</span><span className={`avatar-initial flex size-8 items-center justify-center rounded-full font-display text-xs text-primary-foreground ${PLAYER_COLORS[index % PLAYER_COLORS.length]}`}>{initial(player.displayName)}</span><span className="flex-1 text-sm font-semibold text-card-foreground">{player.displayName ?? "Player"}</span><span className="font-display text-base text-card-foreground">{player.cardCount ?? 0}</span></div>;
-}
-
-function StatBoard({ title, entries, colorClass }: { title: string; entries: LeaderboardEntryDTO[]; colorClass: string }) {
-  return <section className="w-full max-w-[280px]"><h2 className={`font-display text-[11px] tracking-wide ${colorClass}`}>{title}</h2><div className={`mt-2 h-0.5 w-9 ${colorClass.replace("text-", "bg-")}`} />{entries.map((entry, index) => <div key={`${entry.playerId}-${entry.displayName}`} className="flex items-center gap-2 border-b border-border/70 py-2.5 last:border-0"><span className="w-4 font-display text-xs text-muted-foreground">{entry.rank ?? index + 1}</span><span className={`avatar-initial flex size-7 items-center justify-center rounded-full font-display text-[10px] text-primary-foreground ${PLAYER_COLORS[index % PLAYER_COLORS.length]}`}>{initial(entry.displayName)}</span><span className="flex-1 text-sm text-card-foreground">{entry.displayName ?? "Player"}</span><strong className={colorClass}>{entry.value ?? 0}</strong></div>)}</section>;
-}
-
-interface ResultsSummary {
-  winnerLine: string;
-  rankingLines: string[];
-  artistsLines: string[];
-  titlesLines: string[];
-}
-
-function winners(ranking: PlayerResultDTO[]): PlayerResultDTO[] {
-  const firstPlace = ranking.filter((player) => player.rank === FIRST_PLACE);
-  return firstPlace.length > 0 ? firstPlace : ranking.slice(0, 1);
-}
-
-function joinNames(names: string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-}
-
-function winnerHeadline(ranking: PlayerResultDTO[]): string {
-  const winningPlayers = winners(ranking);
-  const cardCount = winningPlayers.at(0)?.cardCount ?? 0;
-  const names = joinNames(winningPlayers.map((player) => player.displayName ?? "Player"));
-  return winningPlayers.length > 1 ? `${names} tie for first with ${pluralize(cardCount, "card")}` : `${names || "The winner"} wins with ${pluralize(cardCount, "card")}`;
-}
-
-function summarizeResults(
-  ranking: PlayerResultDTO[],
-  mostArtistsGuessed: LeaderboardEntryDTO[],
-  mostTitlesGuessed: LeaderboardEntryDTO[],
-): ResultsSummary {
-  const nameOf = (displayName?: string | null) => displayName ?? "Player";
-  return {
-    winnerLine: winnerHeadline(ranking),
-    rankingLines: ranking.map(
-      (player, index) => `${player.rank ?? index + 1}. ${nameOf(player.displayName)}: ${pluralize(player.cardCount ?? 0, "card")}`,
-    ),
-    artistsLines: mostArtistsGuessed.map(
-      (entry, index) => `${entry.rank ?? index + 1}. ${nameOf(entry.displayName)}: ${entry.value ?? 0}`,
-    ),
-    titlesLines: mostTitlesGuessed.map(
-      (entry, index) => `${entry.rank ?? index + 1}. ${nameOf(entry.displayName)}: ${entry.value ?? 0}`,
-    ),
-  };
 }
 
 export default function SessionResultsPage({ params, searchParams }: PageProps) {
@@ -87,11 +54,12 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
   const activeMembershipQuery = useGetActiveMembership({ query: { retry: false } });
   const groupId = hasGroupFromUrl ? groupFromUrl : sessionQuery.data?.groupId ?? 0;
   const resultsQuery = useGetResults(groupId, { query: { enabled: groupId > 0, retry: false } });
-  const [isDownloadOpen, setIsDownloadOpen] = useState(false);
-  const [copiedFeedback, setCopiedFeedback] = useState(false);
+  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
+  const hasColumns = useMediaQuery(COLUMNS_MEDIA_QUERY);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
-  if (sessionQuery.isLoading || resultsQuery.isLoading) return <main className="flex h-full min-h-[720px] items-center justify-center"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading results" /></main>;
+  if (sessionQuery.isLoading || resultsQuery.isLoading) return <main className="flex h-full items-center justify-center"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading results" /></main>;
   if (resultsQuery.isError || !resultsQuery.data) {
     const lobbyGroupId = activeMembershipQuery.data?.id;
     return <main className="flex h-full flex-col items-center justify-center gap-4 p-10 text-center">
@@ -101,77 +69,44 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
   }
 
   const results = resultsQuery.data;
-  const ranking = results.cardCountRanking ?? [];
+  const boards = buildBoards(results.cardCountRanking ?? [], results.mostArtistsGuessed ?? [], results.mostTitlesGuessed ?? []);
+  const lobbyHref = `/groups/${results.groupId}`;
+  const unit = isPhone
+    ? podiumUnit(PHONE_FIT, boards.cards.length, VISIBLE_PHONE_ROWS)
+    : podiumUnit(hasColumns ? COLUMN_FIT : TABLET_FIT, boards.cards.length, boards.cards.length);
+  const winnerTag = (
+    <span data-winner-tag="" aria-hidden="true" className="inline-flex h-12 min-w-0 max-w-full items-center gap-3 rounded-full border-2 border-warning bg-card px-6 font-display text-[17px] text-warning">
+      <Trophy className="size-5 shrink-0" />
+      <span className="truncate">{winnerTagText(boards.cards)}</span>
+    </span>
+  );
 
-  function downloadCsv() {
-    const header = ["Rank", "Player", "Cards"];
-    const rows = ranking.map((player, index) => [
-      player.rank ?? index + 1,
-      player.displayName ?? "Player",
-      player.cardCount ?? 0,
-    ]);
-    const csv = [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
-    const file = new Blob([csv], { type: CSV_MEDIA_TYPE });
-    const downloadUrl = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = downloadUrl;
-    link.download = `${RESULTS_FILE_PREFIX}-${sessionId}.csv`;
-    link.click();
-    URL.revokeObjectURL(downloadUrl);
-    setIsDownloadOpen(false);
-  }
-
-  function resultsText(): string {
-    const summary = summarizeResults(ranking, results.mostArtistsGuessed ?? [], results.mostTitlesGuessed ?? []);
-    const section = (title: string, lines: string[]) =>
-      lines.length > 0 ? `${title}\n${lines.join("\n")}` : null;
-    return [
-      "hittiguess results",
-      summary.winnerLine,
-      "",
-      section(
-        "Ranking",
-        summary.rankingLines,
-      ),
-      section(
-        "Most artists guessed",
-        summary.artistsLines,
-      ),
-      section(
-        "Most titles guessed",
-        summary.titlesLines,
-      ),
-    ]
-      .filter((part) => part !== null)
-      .join("\n");
-  }
-
-  async function copyResultsText() {
-    await copyText(resultsText());
-    setCopiedFeedback(true);
-    window.setTimeout(() => setCopiedFeedback(false), 2000);
-  }
-
-  function printResults() {
-    const summary = summarizeResults(ranking, results.mostArtistsGuessed ?? [], results.mostTitlesGuessed ?? []);
-    const listItems = (lines: string[]) => lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("");
-    const printWindow = window.open("", "_blank", "width=800,height=600");
-    if (!printWindow) {
-      return;
-    }
-    printWindow.document.write(
-      `<html><head><title>hittiguess results</title></head><body style="font-family:sans-serif">`
-        + `<h1>hittiguess results</h1><p>${escapeHtml(summary.winnerLine)}</p>`
-        + `<h2>Ranking</h2><ol>${listItems(summary.rankingLines)}</ol>`
-        + `<h2>Most artists guessed</h2><ol>${listItems(summary.artistsLines)}</ol>`
-        + `<h2>Most titles guessed</h2><ol>${listItems(summary.titlesLines)}</ol>`
-        + `</body></html>`,
-    );
-    printWindow.document.close();
-    printWindow.focus();
-    printWindow.print();
-    setIsDownloadOpen(false);
-  }
-
-  return <main className="relative flex min-h-[720px] flex-col items-center overflow-hidden px-6 py-8 sm:px-14 sm:py-7"><header className="text-center"><Trophy className="mx-auto size-8 fill-warning text-warning" /><h1 className="mt-2 font-display text-[30px] text-foreground drop-shadow-sm">Game Over</h1><p className="mt-2 text-sm text-muted-foreground">{winnerHeadline(ranking)}</p></header><section className="flex flex-1 flex-col items-center justify-center gap-10 py-10"><div className="flex items-end justify-center gap-5 sm:gap-10">{ranking.slice(0, 3).map((player, index) => { const isWinner = player.rank === FIRST_PLACE; return <div key={player.playerId} className="flex flex-col items-center"><Trophy className={`mb-1 size-5 ${isWinner ? "fill-warning text-warning" : "fill-muted-foreground text-muted-foreground"}`} /><div className={`avatar-initial flex items-center justify-center rounded-full font-display text-2xl text-primary-foreground ${PLAYER_COLORS[index % PLAYER_COLORS.length]} ${isWinner ? "size-[76px] ring-[3px] ring-warning" : "size-[62px]"}`}>{initial(player.displayName)}</div><strong className="mt-2 text-sm text-foreground">{player.displayName ?? "Player"}</strong><div className={`mt-2 flex w-[120px] flex-col items-center justify-center rounded-t-[18px] border-[3px] ${isWinner ? "h-[120px] border-warning bg-card" : "h-[90px] border-border bg-card"}`}><span className={`font-display text-3xl ${isWinner ? "text-warning" : "text-muted-foreground"}`}>{player.rank ?? index + 1}</span><span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{pluralize(player.cardCount ?? 0, "card")}</span></div></div>; })}</div><div className="flex w-full max-w-[940px] flex-col items-start justify-center gap-8 lg:flex-row lg:gap-14"><StatBoard title="MOST ARTISTS GUESSED" entries={results.mostArtistsGuessed ?? []} colorClass="text-green" /><section className="w-full max-w-[280px]"><h2 className="text-center font-display text-[11px] tracking-wide text-warning">FINAL RANKING</h2><div className="mx-auto mt-2 h-0.5 w-9 bg-warning" />{ranking.map((player, index) => <RankingRow key={player.playerId} player={player} index={index} />)}</section><StatBoard title="MOST TITLES GUESSED" entries={results.mostTitlesGuessed ?? []} colorClass="text-blue" /></div></section><footer className="flex flex-wrap items-center justify-center gap-3"><button type="button" onClick={() => setIsDownloadOpen((currentValue) => !currentValue)} className="inline-flex items-center gap-2 rounded-full border-2 border-border bg-card px-4 py-3 text-xs font-semibold text-card-foreground"><Download className="size-4" />Download results</button><Link href={`/groups/${results.groupId}`} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 font-display text-xs text-primary-foreground"><RotateCcw className="size-4" />Play again</Link><Link href={`/groups/${results.groupId}`} className="rounded-full border-2 border-border bg-card px-4 py-3 text-xs font-semibold text-card-foreground">Back to lobby</Link></footer>{isDownloadOpen ? (<><button type="button" aria-label="Close download options" onClick={() => setIsDownloadOpen(false)} className="fixed inset-0 z-10 cursor-default" /><section aria-label="Download options" className="absolute bottom-24 left-1/2 z-20 w-full max-w-[320px] -translate-x-1/2 rounded-[18px] border-[3px] border-border bg-card p-5 shadow-[6px_6px_0_rgba(0,0,0,0.35)]"><div className="mb-4 flex items-center justify-between"><h2 className="font-display text-sm text-card-foreground">Download results</h2><button type="button" onClick={() => setIsDownloadOpen(false)} className="text-muted-foreground hover:text-card-foreground">Close</button></div><div className="grid gap-2"><button type="button" onClick={printResults} className="inline-flex items-center gap-2 rounded-full border-2 border-border bg-background px-4 py-2.5 text-xs font-semibold text-card-foreground hover:border-primary/60"><Printer className="size-4" />Download PDF</button><button type="button" onClick={copyResultsText} className="inline-flex items-center gap-2 rounded-full border-2 border-border bg-background px-4 py-2.5 text-xs font-semibold text-card-foreground hover:border-primary/60">{copiedFeedback ? <Check className="size-4 text-primary" /> : <Copy className="size-4" />}{copiedFeedback ? "Copied" : "Copy as text"}</button><button type="button" onClick={downloadCsv} className="inline-flex items-center gap-2 rounded-full border-2 border-border bg-background px-4 py-2.5 text-xs font-semibold text-card-foreground hover:border-primary/60"><Download className="size-4" />Download CSV</button></div></section></>) : null}</main>;
+  return (
+    <main data-results-screen="" className="relative flex h-full min-h-0 flex-col items-center gap-4 overflow-y-auto overflow-x-hidden px-4 pb-6 pt-6 xl:px-6 max-md:gap-3 max-md:pb-3.5 max-md:pt-3.5">
+      {prefersReducedMotion ? null : <ResultsConfetti />}
+      <header className="relative flex w-full shrink-0 flex-col gap-3">
+        <div className="relative flex h-12 items-center justify-between gap-3">
+          <h1 className="shrink-0 whitespace-nowrap font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] max-xl:ml-[60px] max-md:absolute max-md:inset-x-14 max-md:ml-0 max-md:text-center max-md:text-[clamp(20px,6vw,24px)]">Game over</h1>
+          <p className="sr-only">{winnerSentence(boards.cards)}</p>
+          <div className="relative z-10 ml-auto"><ResultsDownload boards={boards} sessionId={sessionId} /></div>
+          {hasColumns ? <div className="pointer-events-none absolute inset-x-[290px] top-0 flex justify-center xl:inset-x-[260px]">{winnerTag}</div> : null}
+        </div>
+        {!hasColumns && !isPhone ? <div className="flex min-w-0 justify-center">{winnerTag}</div> : null}
+      </header>
+      <div className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-between gap-4 max-md:justify-start max-md:gap-3">
+        <ResultsPodium rows={boards.cards} isPhone={isPhone} unit={unit} isAnimated={!prefersReducedMotion} />
+        <div className="flex min-h-[9.5rem] w-full shrink justify-center">
+          {hasColumns ? <ResultsBoardColumns boards={boards} /> : <ResultsBoardTabs boards={boards} />}
+        </div>
+        <footer data-results-footer="" className="flex shrink-0 flex-col items-center gap-3 max-md:mt-auto max-md:w-full max-md:flex-row-reverse max-md:gap-2.5">
+          <Link href={lobbyHref} className="inline-flex h-12 w-[200px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary font-display text-base text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring max-md:h-14 max-md:w-auto max-md:flex-1">
+            <RotateCcw aria-hidden="true" className="size-[18px]" />Play again
+          </Link>
+          <Link href={lobbyHref} aria-label="Back to lobby" className="inline-flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3.5 text-[13px] font-medium text-foreground hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-xl:h-11 max-md:h-14 max-md:px-5 max-md:text-sm">
+            <Users aria-hidden="true" className="size-3.5 max-md:size-4" />{isPhone ? "Lobby" : "Back to lobby"}
+          </Link>
+        </footer>
+      </div>
+    </main>
+  );
 }

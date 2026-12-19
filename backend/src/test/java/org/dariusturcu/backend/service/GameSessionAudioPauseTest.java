@@ -4,9 +4,11 @@ import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.mapper.SessionMapper;
+import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.GameSessionDTO;
 import org.dariusturcu.backend.model.session.PlaceCardRequest;
@@ -138,8 +140,7 @@ class GameSessionAudioPauseTest {
                 gameSessionStore, gameSessionRepository, playerRepository, roundRepository,
                 gameSessionRoundEngine, sessionLifecycleService, sessionAudioPauseService, groupService);
         SessionStartService sessionStartService = new SessionStartService(
-                gameSessionRepository, groupRepository, songRepository, playlistRepository,
-                playlistAccessService, playlistExpansionService, difficultySelector,
+                gameSessionRepository, groupRepository, difficultySelector,
                 new GameSongList(new Random(1L)), gameSessionRoundEngine, groupSessionStateService,
                 AdmissionGuards.unlimited(gameSessionRepository));
         gameSessionService = new GameSessionService(
@@ -588,18 +589,18 @@ class GameSessionAudioPauseTest {
         Group group = new Group();
         group.setId(GROUP_ID);
         group.setDjMode(DjMode.ROTATING);
+        group.setPlayMode(PlayMode.REMOTE);
         group.setWinConditionCardCount(WIN_CONDITION_CARD_COUNT);
         Member passed = member(group, 1L, AudioCheckStatus.OK);
         passed.setAudioCaptureId(FIRST_CAPTURE_ID);
         Member untested = member(group, 2L, AudioCheckStatus.TESTING);
         untested.setAudioCaptureId(SECOND_CAPTURE_ID);
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        List<Long> songIds = new ArrayList<>();
+        Playlist playlist = new Playlist();
         for (long songId = FIRST_SONG_ID; songId < FIRST_SONG_ID + STARTABLE_SONG_COUNT; songId++) {
-            song(songId, 2000);
-            songIds.add(songId);
+            playlist.getSongs().add(song(songId, 2000));
         }
-        group.getStagedSongIds().addAll(songIds);
+        group.getPlaylists().add(playlist);
         when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
             GameSession saved = invocation.getArgument(0);
             saved.setId(SESSION_ID);
@@ -618,7 +619,6 @@ class GameSessionAudioPauseTest {
         assertThat(started.getPlayers()).extracting(Player::getAudioStatus).containsExactly(AudioCheckStatus.OK, null);
         assertThat(started.getPlayers()).extracting(Player::getAudioCaptureId).containsExactly(FIRST_CAPTURE_ID, null);
         assertThat(started.getPlayers().getFirst().getUser()).isEqualTo(passed.getUser());
-        assertThat(group.getStagedSongIds()).isEmpty();
     }
 
     @Test
@@ -626,6 +626,7 @@ class GameSessionAudioPauseTest {
         Group group = new Group();
         group.setId(GROUP_ID);
         group.setDjMode(DjMode.ROTATING);
+        group.setPlayMode(PlayMode.REMOTE);
         group.setWinConditionCardCount(WIN_CONDITION_CARD_COUNT);
         member(group, 1L, AudioCheckStatus.NOT_SHARED).setAdmin(true);
         member(group, 2L, AudioCheckStatus.NOT_SHARED);

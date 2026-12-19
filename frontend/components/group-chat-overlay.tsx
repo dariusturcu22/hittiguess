@@ -83,6 +83,8 @@ export function GroupChatOverlay({
         </header>
         <div
           ref={messageListReference}
+          role="log"
+          aria-label="Chat messages"
           onScroll={handleMessageListScroll}
           className="flex-1 space-y-[13px] overflow-y-auto px-5 py-4 max-h-[440px]"
         >

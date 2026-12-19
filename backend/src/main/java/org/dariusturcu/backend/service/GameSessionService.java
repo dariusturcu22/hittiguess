@@ -4,21 +4,16 @@ import lombok.RequiredArgsConstructor;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.session.GameSession;
-import org.dariusturcu.backend.model.session.GenerateDifficultySetRequest;
-import org.dariusturcu.backend.model.session.GeneratedSongPreviewDTO;
 import org.dariusturcu.backend.model.session.GuessStateDTO;
 import org.dariusturcu.backend.model.session.PlaceCardRequest;
 import org.dariusturcu.backend.model.session.PlacementPreviewRequest;
 import org.dariusturcu.backend.model.session.Round;
 import org.dariusturcu.backend.model.session.RoundLinkOutDTO;
 import org.dariusturcu.backend.model.session.SessionResultsDTO;
-import org.dariusturcu.backend.model.session.StartCustomSessionRequest;
-import org.dariusturcu.backend.model.session.StartSessionWithSongsRequest;
 import org.dariusturcu.backend.model.session.TitleArtistGuessRequest;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
@@ -41,18 +36,6 @@ public class GameSessionService {
 
     public GroupDetailDTO beginAudioCheck(Long groupId) {
         return sessionStartService.beginAudioCheck(groupId);
-    }
-
-    public List<GeneratedSongPreviewDTO> generateDifficultySet(Long groupId, GenerateDifficultySetRequest request) {
-        return sessionStartService.generateDifficultySet(groupId, request);
-    }
-
-    public GroupDetailDTO startSessionWithSongs(Long groupId, StartSessionWithSongsRequest request) {
-        return sessionStartService.startSessionWithSongs(groupId, request);
-    }
-
-    public GroupDetailDTO startCustomSession(Long groupId, StartCustomSessionRequest request) {
-        return sessionStartService.startCustomSession(groupId, request);
     }
 
     public SessionResultsDTO completeSession(Long sessionId) {

@@ -5,6 +5,7 @@ import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.Member;
+import org.dariusturcu.backend.model.group.PlayMode;
 
 import java.util.Comparator;
 import java.util.List;
@@ -38,6 +39,9 @@ public final class AudioCheckRules {
     }
 
     public static List<Member> requiredMembers(Group group) {
+        if (group.getPlayMode() == PlayMode.ROOM) {
+            return List.of();
+        }
         if (group.getDjMode() == DjMode.FIXED) {
             return resolvedFixedDj(group).map(List::of).orElse(List.of());
         }
@@ -45,6 +49,9 @@ public final class AudioCheckRules {
     }
 
     public static boolean nobodyCanShare(Group group) {
+        if (group.getPlayMode() == PlayMode.ROOM) {
+            return false;
+        }
         List<Member> candidates = candidates(group);
         return !candidates.isEmpty() && candidates.stream().noneMatch(Member::isCanShareAudio);
     }
@@ -54,6 +61,9 @@ public final class AudioCheckRules {
         List<Member> candidates = candidates(group);
         if (candidates.size() < MINIMUM_PLAYERS) {
             return "Not enough connected members to start a session";
+        }
+        if (group.getPlayMode() == PlayMode.ROOM) {
+            return null;
         }
         if (nobodyCanShare(group)) {
             return "Nobody in this group can share audio, so the game cannot start";
