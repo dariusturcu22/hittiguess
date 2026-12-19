@@ -519,6 +519,40 @@ class GroupServiceTest {
     }
 
     @Test
+    void leaveGroupRemovesGuestRowsWhenAGuestLeavesAnOpenLobby() {
+        Group group = groupWithAdmin();
+        User guestUser = new User();
+        guestUser.setId(3L);
+        guestUser.setUsername("guest-user");
+        guestUser.setAuthProvider(org.dariusturcu.backend.model.user.AuthProvider.GUEST);
+        memberOf(group, guestUser, false, Instant.now());
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+        when(gameSessionRepository.findByGroupId(10L)).thenReturn(Optional.empty());
+        authenticateAs(guestUser);
+
+        groupService.leaveGroup(10L);
+
+        verify(guestService).removeGuestOfRemovedMember(10L, 3L, false);
+    }
+
+    @Test
+    void leaveGroupKeepsGuestRowsWhenAGuestLeavesDuringAnActiveSession() {
+        Group group = groupWithAdmin();
+        User guestUser = new User();
+        guestUser.setId(3L);
+        guestUser.setUsername("guest-user");
+        guestUser.setAuthProvider(org.dariusturcu.backend.model.user.AuthProvider.GUEST);
+        memberOf(group, guestUser, false, Instant.now());
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+        when(gameSessionRepository.findByGroupId(10L)).thenReturn(Optional.of(new org.dariusturcu.backend.model.session.GameSession()));
+        authenticateAs(guestUser);
+
+        groupService.leaveGroup(10L);
+
+        verify(guestService, never()).removeGuestOfRemovedMember(any(), any(), any(Boolean.class));
+    }
+
+    @Test
     void leaveGroupDeletesTheGroupWhenTheAdminLeavesAndNoMembersRemain() {
         Group group = groupWithAdmin();
         when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));

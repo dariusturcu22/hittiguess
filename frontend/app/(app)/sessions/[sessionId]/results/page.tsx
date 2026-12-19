@@ -8,6 +8,7 @@ import { useGetResults, useGetSession } from "@/hooks/generated/game-session/gam
 import { useGetActiveMembership } from "@/hooks/generated/group-management/group-management";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { RESULTS_GROUP_SEARCH_PARAM } from "@/lib/gameplay-round";
+import { readGuestSessionResults } from "@/lib/guest-results";
 import { ResultsConfetti } from "./results-confetti";
 import { ResultsDownload } from "./results-download";
 import { CROWDED_PLAYER_COUNT, ResultsBoardColumns, ResultsBoardTabs } from "./results-leaderboards";
@@ -50,17 +51,20 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
   const sessionId = Number(sessionIdParam);
   const groupFromUrl = Number(Array.isArray(groupSearchValue) ? groupSearchValue.at(0) : groupSearchValue);
   const hasGroupFromUrl = Number.isInteger(groupFromUrl) && groupFromUrl > 0;
-  const sessionQuery = useGetSession(sessionId, { query: { enabled: !hasGroupFromUrl, retry: false } });
-  const activeMembershipQuery = useGetActiveMembership({ query: { retry: false } });
+  const guestResults = Number.isInteger(sessionId) && sessionId > 0 ? readGuestSessionResults(sessionId) : null;
+  const isGuestResultsView = guestResults !== null;
+  const sessionQuery = useGetSession(sessionId, { query: { enabled: !isGuestResultsView && !hasGroupFromUrl, retry: false } });
+  const activeMembershipQuery = useGetActiveMembership({ query: { enabled: !isGuestResultsView, retry: false } });
   const groupId = hasGroupFromUrl ? groupFromUrl : sessionQuery.data?.groupId ?? 0;
-  const resultsQuery = useGetResults(groupId, { query: { enabled: groupId > 0, retry: false } });
+  const resultsQuery = useGetResults(groupId, { query: { enabled: !isGuestResultsView && groupId > 0, retry: false } });
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
   const hasColumns = useMediaQuery(COLUMNS_MEDIA_QUERY);
   const prefersReducedMotion = usePrefersReducedMotion();
 
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
-  if (sessionQuery.isLoading || resultsQuery.isLoading) return <main className="flex h-full items-center justify-center"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading results" /></main>;
-  if (resultsQuery.isError || !resultsQuery.data) {
+  if (!isGuestResultsView && (sessionQuery.isLoading || resultsQuery.isLoading)) return <main className="flex h-full items-center justify-center"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading results" /></main>;
+  const results = guestResults ?? resultsQuery.data;
+  if ((!isGuestResultsView && resultsQuery.isError) || !results) {
     const lobbyGroupId = activeMembershipQuery.data?.id;
     return <main className="flex h-full flex-col items-center justify-center gap-4 p-10 text-center">
       <p className="text-sm text-muted-foreground">Results are unavailable for this session.</p>
@@ -68,7 +72,6 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
     </main>;
   }
 
-  const results = resultsQuery.data;
   const boards = buildBoards(results.cardCountRanking ?? [], results.mostArtistsGuessed ?? [], results.mostTitlesGuessed ?? []);
   const lobbyHref = `/groups/${results.groupId}`;
   const unit = isPhone
@@ -99,12 +102,18 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
           {hasColumns ? <ResultsBoardColumns boards={boards} /> : <ResultsBoardTabs boards={boards} />}
         </div>
         <footer data-results-footer="" className="flex shrink-0 flex-col items-center gap-3 max-md:mt-auto max-md:w-full max-md:flex-row-reverse max-md:gap-2.5">
-          <Link href={lobbyHref} className="inline-flex h-12 w-[200px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary font-display text-base text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring max-md:h-14 max-md:w-auto max-md:flex-1">
-            <RotateCcw aria-hidden="true" className="size-[18px]" />Play again
-          </Link>
-          <Link href={lobbyHref} aria-label="Back to lobby" className="inline-flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3.5 text-[13px] font-medium text-foreground hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-xl:h-11 max-md:h-14 max-md:px-5 max-md:text-sm">
-            <Users aria-hidden="true" className="size-3.5 max-md:size-4" />{isPhone ? "Lobby" : "Back to lobby"}
-          </Link>
+          {isGuestResultsView ? (
+            <Link href="/join" className="inline-flex h-12 w-[220px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary font-display text-base text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring max-md:h-14 max-md:w-full">
+              Join another game
+            </Link>
+          ) : <>
+            <Link href={lobbyHref} className="inline-flex h-12 w-[200px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary font-display text-base text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring max-md:h-14 max-md:w-auto max-md:flex-1">
+              <RotateCcw aria-hidden="true" className="size-[18px]" />Play again
+            </Link>
+            <Link href={lobbyHref} aria-label="Back to lobby" className="inline-flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3.5 text-[13px] font-medium text-foreground hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-xl:h-11 max-md:h-14 max-md:px-5 max-md:text-sm">
+              <Users aria-hidden="true" className="size-3.5 max-md:size-4" />{isPhone ? "Lobby" : "Back to lobby"}
+            </Link>
+          </>}
         </footer>
       </div>
     </main>

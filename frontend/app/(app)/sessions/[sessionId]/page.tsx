@@ -509,7 +509,9 @@ export default function GameSessionPage({ params }: PageProps) {
 
   useEffect(() => {
     if (hasEnded && sessionGroupId !== undefined && !hasLeftGame && !isAbandonedReference.current) {
-      void queryClient.invalidateQueries({ queryKey: getGetResultsQueryKey(sessionGroupId) });
+      if (queryClient.getQueryData(getGetResultsQueryKey(sessionGroupId)) === undefined) {
+        void queryClient.invalidateQueries({ queryKey: getGetResultsQueryKey(sessionGroupId) });
+      }
       router.replace(resultsPath(sessionId, sessionGroupId));
     }
   }, [hasEnded, hasLeftGame, queryClient, router, sessionGroupId, sessionId]);
