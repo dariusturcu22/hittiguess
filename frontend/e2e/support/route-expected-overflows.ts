@@ -15,8 +15,6 @@ export interface ExpectedOverflow {
 export const EXPECTED_OVERFLOWS: readonly ExpectedOverflow[] = [
   // The theme toggle leaves the left edge.
   { route: "oauth2-redirect", width: 390, themes: BOTH_THEMES },
-  // The standings table is wider than the page.
-  { route: "history-detail", width: 390, themes: BOTH_THEMES },
   // The TV board is laid out for the TV viewport.
   { route: "session-tv", width: 390, themes: BOTH_THEMES },
   // Admin tables are wider than the page.

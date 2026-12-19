@@ -387,7 +387,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Depends on: the batch 1 approval.
 - [x] Owner: approve the redesign batch 3 mockups. Approved 2026-12-18 in dark theme
   - Depends on: the batch 3 mockup task.
-- [ ] Rebuild history. Add `<caption>`, `text-end`, and `tabular-nums` on history columns
+- [x] Rebuild history. Add `<caption>`, `text-end`, and `tabular-nums` on history columns
   - Where: `frontend/app/(app)/history`.
   - Depends on: the batch 3 approval and the batch 1 build.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
