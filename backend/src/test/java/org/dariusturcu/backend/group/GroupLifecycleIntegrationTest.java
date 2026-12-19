@@ -93,7 +93,8 @@ class GroupLifecycleIntegrationTest {
                 GroupRepository groupRepository, GroupMapper groupMapper,
                 ApplicationEventPublisher eventPublisher, GameSessionRepository gameSessionRepository) {
             return new org.dariusturcu.backend.service.GroupSessionStateService(
-                    groupRepository, groupMapper, eventPublisher, AdmissionGuards.unlimited(gameSessionRepository));
+                    groupRepository, groupMapper, eventPublisher, AdmissionGuards.unlimited(gameSessionRepository),
+                    org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class));
         }
 
         @Bean

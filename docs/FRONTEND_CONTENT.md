@@ -77,7 +77,7 @@ Feedback: a lock-in sound cue, a token-earned animation when the active player r
 
 ### DJ view
 
-Data: the current song's real YouTube page or app link-out, never an embedded player. Actions (DJ only): `"Open on YouTube to play"`. The share happens in the audio check before the session starts. The DJ has no other in-app controls: no pause, play, close, end-turn, or reveal. Playback runs on YouTube, and round flow (countdown, reveal, advancing turns) runs automatically from placement lock-in; opening YouTube does not start timers. Non-DJ players see the same shared game UI without the link-out.
+Data: the current song's real YouTube page or app link-out, never an embedded player. Actions (DJ only): `"Open on YouTube to play"` (a `youtube.com/watch` link) and `"Open in YouTube Music"` (a `music.youtube.com/watch` link). Both are plain https links, so the OS opens the installed app or the site. In remote mode the DJ shares audio in the audio check before the session starts. In room mode there is no share: the DJ opens the song and plays it out loud for the room, so the DJ screen shows the prompt `"Play it out loud for the room."`. The DJ has no other in-app controls: no place, guess, bet, Lock in, pause, play, close, end-turn, or reveal. Playback runs on YouTube, and round flow (countdown, reveal, advancing turns) runs automatically from placement lock-in; opening YouTube does not start timers. Non-DJ players see the same shared game UI without the link-out.
 
 ### Voice sidebar
 

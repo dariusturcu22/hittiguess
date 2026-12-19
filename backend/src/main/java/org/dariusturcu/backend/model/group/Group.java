@@ -43,7 +43,7 @@ public class Group {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "play_mode", nullable = false)
-    private PlayMode playMode = PlayMode.REMOTE;
+    private PlayMode playMode = PlayMode.ROOM;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "dj_mode", nullable = false)

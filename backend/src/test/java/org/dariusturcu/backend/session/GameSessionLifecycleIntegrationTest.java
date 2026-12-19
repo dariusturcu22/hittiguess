@@ -714,7 +714,7 @@ class GameSessionLifecycleIntegrationTest {
 
         authenticateAs(admin);
         groupService.updateGroupSettings(createdGroup.id(), new UpdateGroupSettingsRequest(
-                Set.of(savedPlaylist.getId()), DjMode.ROTATING, 5, null));
+                Set.of(savedPlaylist.getId()), DjMode.ROTATING, 5, null, null, PlayMode.REMOTE));
         groupService.startGameSession(createdGroup.id());
 
         return gameSessionRepository.findByGroupId(createdGroup.id()).orElseThrow();
