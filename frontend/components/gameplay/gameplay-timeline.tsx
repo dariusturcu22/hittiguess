@@ -10,6 +10,7 @@ import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { SongCard } from "./song-card";
 
 const SCROLL_EDGE_TOLERANCE_PIXELS = 2;
+const LOCKED_SCROLL_EDGE_TOLERANCE_PIXELS = 24;
 const ARROW_STEP_VIEWPORT_RATIO = 0.8;
 const FALLBACK_VIEWPORT_WIDTH_PIXELS = 1280;
 const SWAY_DURATION_MILLISECONDS = [600, 700];
@@ -68,11 +69,12 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
   const updateScrollState = useCallback(() => {
     const track = trackReference.current;
     if (!track) return;
+    const edgeTolerancePixels = isLockedStage ? LOCKED_SCROLL_EDGE_TOLERANCE_PIXELS : SCROLL_EDGE_TOLERANCE_PIXELS;
     setScrollState({
-      canScrollBack: track.scrollLeft > SCROLL_EDGE_TOLERANCE_PIXELS,
-      canScrollForward: track.scrollLeft + track.clientWidth < track.scrollWidth - SCROLL_EDGE_TOLERANCE_PIXELS,
+      canScrollBack: track.scrollLeft > edgeTolerancePixels,
+      canScrollForward: track.scrollLeft + track.clientWidth < track.scrollWidth - edgeTolerancePixels,
     });
-  }, [trackReference]);
+  }, [trackReference, isLockedStage]);
 
   useEffect(() => {
     const track = trackReference.current;
