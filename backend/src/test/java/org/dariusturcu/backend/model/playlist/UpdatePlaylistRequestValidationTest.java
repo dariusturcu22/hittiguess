@@ -12,12 +12,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 class UpdatePlaylistRequestValidationTest {
 
     private static final String APPROVED_COLOR = "cba6f7";
+    private static final String APPROVED_TEAL_COLOR = "94e2d5";
+    private static final String APPROVED_RED_COLOR = "e78284";
     private static final String UNAPPROVED_HEX_COLOR = "000000";
     private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
 
     @Test
     void acceptsAnApprovedPlaylistColor() {
         assertThat(validationErrorsFor(APPROVED_COLOR)).isEmpty();
+    }
+
+    @Test
+    void acceptsTheTealAndRedPlaylistColors() {
+        assertThat(validationErrorsFor(APPROVED_TEAL_COLOR)).isEmpty();
+        assertThat(validationErrorsFor(APPROVED_RED_COLOR)).isEmpty();
     }
 
     @Test

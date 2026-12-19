@@ -7,7 +7,7 @@
 
 export interface UpdatePlaylistRequest {
   name?: string;
-  /** @pattern (?i)^(cba6f7|fab387|a6e3a1|89b4fa|f5c2e7|f9e2af)$ */
+  /** @pattern (?i)^(cba6f7|fab387|a6e3a1|89b4fa|f5c2e7|f9e2af|94e2d5|e78284)$ */
   color?: string;
   /**
      * @minLength 0
