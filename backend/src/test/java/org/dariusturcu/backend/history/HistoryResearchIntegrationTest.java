@@ -139,9 +139,9 @@ class HistoryResearchIntegrationTest {
 
     private SessionResultsDTO results() {
         return new SessionResultsDTO(session.getGroupId(), session.getPlayers().stream()
-                .map(player -> new PlayerResultDTO(player.getId(), player.getDisplayName(), player.getTimeline().size(), 1)).toList(),
-                session.getPlayers().stream().map(player -> new LeaderboardEntryDTO(player.getId(), player.getDisplayName(), player.getTotalArtistsGuessed(), 1)).toList(),
-                session.getPlayers().stream().map(player -> new LeaderboardEntryDTO(player.getId(), player.getDisplayName(), player.getTotalTitlesGuessed(), 1)).toList());
+                .map(player -> new PlayerResultDTO(player.getId(), player.getDisplayName(), player.getTimeline().size(), 1, player.getAvatarUrl(), player.getTurnOrder())).toList(),
+                session.getPlayers().stream().map(player -> new LeaderboardEntryDTO(player.getId(), player.getDisplayName(), player.getTotalArtistsGuessed(), 1, player.getAvatarUrl(), player.getTurnOrder())).toList(),
+                session.getPlayers().stream().map(player -> new LeaderboardEntryDTO(player.getId(), player.getDisplayName(), player.getTotalTitlesGuessed(), 1, player.getAvatarUrl(), player.getTurnOrder())).toList());
     }
 
     private void complete(String reason) {

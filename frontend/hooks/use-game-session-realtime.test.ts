@@ -282,6 +282,19 @@ describe("useGameSessionRealtime", () => {
     expect(invalidateQueries).not.toHaveBeenCalled();
   });
 
+  it("updates the cached player totals from a correct guess without a request", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["session", 1], { id: 1, players: [{ id: 4, totalArtistsGuessed: 0, totalTitlesGuessed: 0, tokenCount: 0 }, { id: 5, tokenCount: 2 }] });
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+    renderHook(() => useGameSessionRealtime(1), { wrapper: wrapperFor(queryClient) });
+    invalidateQueries.mockClear();
+
+    roundMessageHandler?.({ body: JSON.stringify({ type: "GUESS_CORRECT", sessionId: 1, payload: { roundId: ROUND_ID, playerId: 4, totalArtistsGuessed: 2, totalTitlesGuessed: 1, tokenCount: 1 } }) });
+
+    expect(queryClient.getQueryData(["session", 1])).toEqual({ id: 1, players: [{ id: 4, totalArtistsGuessed: 2, totalTitlesGuessed: 1, tokenCount: 1 }, { id: 5, tokenCount: 2 }] });
+    expect(invalidateQueries).not.toHaveBeenCalled();
+  });
+
   it("keeps the action publishers stable across rerenders", () => {
     const initialCallback = vi.fn();
     const latestCallback = vi.fn();

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppSidebar } from "./app-sidebar";
 import { PLAYLIST_IMPORT_STARTED_EVENT_NAME } from "@/lib/playlist-import-job";
@@ -196,6 +196,15 @@ describe("AppSidebar group button", () => {
     expect(container.querySelector('a[href^="/groups/"]')).toBeNull();
   });
 
+  it("marks the primary navigation and the current page", () => {
+    const { container } = renderSidebar();
+
+    const primaryNav = container.querySelector('nav[aria-label="Primary"]');
+    expect(primaryNav).not.toBeNull();
+    expect(primaryNav?.querySelector('a[href="/playlists"]')?.getAttribute("aria-current")).toBe("page");
+    expect(primaryNav?.querySelector('a[href="/explore"]')?.getAttribute("aria-current")).toBeNull();
+  });
+
   it("shows the highlighted group button with an active group", () => {
     activeMembership = { id: 4 };
     const { container } = renderSidebar();
@@ -259,7 +268,7 @@ describe("AppSidebar lobby menu", () => {
     renderSidebar();
 
     fireEvent.click(screen.getByTitle("Start or join a lobby"));
-    fireEvent.click(screen.getByRole("button", { name: "Create a lobby" }));
+    fireEvent.click(screen.getByRole("button", { name: "New lobby" }));
 
     expect(routerPush).toHaveBeenCalledWith("/groups/5");
   });
@@ -425,5 +434,178 @@ describe("AppSidebar on short screens", () => {
     expect(screen.getByText("ADMIN").className).toContain("text-destructive");
     expect(screen.getByLabelText("Admin: Dashboard").className).toContain("text-destructive");
     expect(screen.getByLabelText("Admin: Dashboard").className).toContain("ring-destructive");
+  });
+});
+
+describe("AppSidebar on session pages", () => {
+  beforeEach(() => {
+    currentPathname = "/sessions/1";
+    currentUserRole = undefined;
+    activeMembership = { id: 4 };
+    activeImportResponse = { isError: false, data: undefined };
+  });
+
+  it("collapses the rail behind a 48px menu button and opens the drawer", () => {
+    const { container } = renderSidebar();
+    const rail = container.querySelector("aside");
+
+    const menuButton = screen.getByRole("button", { name: "Open navigation" });
+    expect(menuButton).toHaveAttribute("aria-expanded", "false");
+    expect(menuButton.className).toContain("size-12");
+    expect(menuButton.className).toContain("left-4");
+    expect(menuButton.className).toContain("top-6");
+    expect(menuButton.className).toContain("xl:hidden");
+    expect(rail?.className).toContain("max-xl:fixed");
+    expect(rail?.className).toContain("max-xl:-translate-x-full");
+    expect(rail?.className).toContain("max-xl:invisible");
+
+    fireEvent.click(menuButton);
+    expect(screen.getByRole("button", { name: "Close navigation" })).toHaveAttribute("aria-expanded", "true");
+    expect(rail?.className).toContain("max-xl:translate-x-0");
+    expect(rail?.className).toContain("max-xl:visible");
+    expect(screen.getByRole("button", { name: "Close navigation overlay" })).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close navigation overlay" }));
+    expect(screen.getByRole("button", { name: "Open navigation" })).toHaveAttribute("aria-expanded", "false");
+    expect(rail?.className).toContain("max-xl:-translate-x-full");
+  });
+
+  it("closes the drawer on Escape", () => {
+    renderSidebar();
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+    expect(screen.getByRole("button", { name: "Close navigation overlay" })).toBeVisible();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(screen.getByRole("button", { name: "Open navigation" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Close navigation overlay" })).toBeNull();
+  });
+
+  it("keeps the rail in the flow on other routes", () => {
+    currentPathname = "/playlists";
+    const { container } = renderSidebar();
+
+    expect(screen.queryByRole("button", { name: "Open navigation" })).toBeNull();
+    expect(container.querySelector("aside")?.className).not.toContain("max-xl:fixed");
+  });
+});
+
+describe("AppSidebar on the group page", () => {
+  beforeEach(() => {
+    currentPathname = "/groups/4";
+    currentUserRole = undefined;
+    activeMembership = { id: 4 };
+    activeImportResponse = { isError: false, data: undefined };
+  });
+
+  it("offers a drawer button that the style sheet shows on a phone lobby only", () => {
+    const { container } = renderSidebar();
+    const rail = container.querySelector("aside");
+    const menuButton = screen.getByRole("button", { name: "Open navigation" });
+
+    expect(menuButton.className).toContain("lobby-rail-toggle");
+    expect(rail).toHaveAttribute("data-lobby-rail", "start");
+    expect(rail).toHaveAttribute("data-open", "false");
+    expect(rail?.className).not.toContain("max-xl:fixed");
+
+    fireEvent.click(menuButton);
+    expect(rail).toHaveAttribute("data-open", "true");
+    expect(screen.getByRole("button", { name: "Close navigation overlay" }).className).toContain("md:hidden");
+  });
+});
+
+function stubPhoneViewport() {
+  const originalMatchMedia = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes("767"),
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  return () => {
+    window.matchMedia = originalMatchMedia;
+  };
+}
+
+describe("AppSidebar phone bottom bar", () => {
+  let restoreMatchMedia: (() => void) | undefined;
+
+  beforeEach(() => {
+    restoreMatchMedia = stubPhoneViewport();
+    currentPathname = "/playlists";
+    activeMembership = undefined;
+    currentUserRole = undefined;
+    activeImportResponse = { isError: false, data: undefined };
+  });
+
+  afterEach(() => {
+    restoreMatchMedia?.();
+  });
+
+  it("replaces the side rail with a bottom bar", () => {
+    const { container } = renderSidebar();
+
+    expect(container.querySelector("aside")).toBeNull();
+    const navigation = screen.getByRole("navigation", { name: "Primary" });
+    expect(navigation).toHaveClass("fixed");
+    expect(navigation).toHaveClass("bottom-0");
+    expect(screen.getByRole("link", { name: /Playlists/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /Explore/ })).toHaveAttribute("href", "/explore");
+    expect(screen.getByRole("link", { name: /History/ })).toHaveAttribute("href", "/history");
+    expect(screen.getByTitle("Start or join a lobby")).toBeVisible();
+  });
+
+  it("opens the Play sheet and joins a lobby by code", () => {
+    const joinedGroup = { id: 12, status: "OPEN", members: [] };
+    joinGroupMutate.mockImplementation((_variables, options) => options?.onSuccess?.(joinedGroup));
+    renderSidebar();
+
+    fireEvent.click(screen.getByTitle("Start or join a lobby"));
+    expect(screen.getByRole("dialog", { name: "Play" })).toBeVisible();
+    fireEvent.change(screen.getByRole("textbox", { name: "Lobby code" }), { target: { value: "abcd" } });
+    fireEvent.click(screen.getByRole("button", { name: "Join lobby" }));
+
+    expect(joinGroupMutate).toHaveBeenCalledWith({ data: { joinCode: "ABCD" } }, expect.anything());
+    expect(routerPush).toHaveBeenCalledWith("/groups/12");
+  });
+
+  it("creates a new lobby from the Play sheet", () => {
+    createGroupMutate.mockImplementation((_variables, options) => options?.onSuccess?.({ id: 5 }));
+    renderSidebar();
+
+    fireEvent.click(screen.getByTitle("Start or join a lobby"));
+    fireEvent.click(screen.getByRole("button", { name: "New lobby" }));
+
+    expect(routerPush).toHaveBeenCalledWith("/groups/5");
+  });
+
+  it("keeps the navigation drawer on full-screen game routes", () => {
+    currentPathname = "/sessions/1";
+    const { container } = renderSidebar();
+
+    expect(container.querySelector("aside")).not.toBeNull();
+    expect(screen.getByRole("navigation", { name: "Primary" })).not.toHaveClass("fixed");
+  });
+});
+
+describe("AppSidebar help entry", () => {
+  beforeEach(() => {
+    currentPathname = "/playlists";
+    activeMembership = undefined;
+    currentUserRole = undefined;
+    activeImportResponse = { isError: false, data: undefined };
+  });
+
+  it("opens the How to play panel from the rail", () => {
+    renderSidebar();
+
+    fireEvent.click(screen.getByTitle("How to play"));
+
+    expect(screen.getByRole("dialog", { name: "How to play" })).toBeVisible();
+    expect(screen.getByText("The DJ plays a song on YouTube.")).toBeVisible();
   });
 });

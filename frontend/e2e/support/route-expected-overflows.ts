@@ -17,15 +17,10 @@ export const EXPECTED_OVERFLOWS: readonly ExpectedOverflow[] = [
   { route: "oauth2-redirect", width: 390, themes: BOTH_THEMES },
   // The standings table is wider than the page.
   { route: "history-detail", width: 390, themes: BOTH_THEMES },
-  // The timeline arrows are clipped by the game stage, and the timeline is wider than a phone.
-  { route: "game", width: 390, themes: BOTH_THEMES },
-  { route: "game", width: 768, themes: BOTH_THEMES },
-  { route: "game", width: 1440, themes: BOTH_THEMES },
-  // The podium and the ranking lists are cut on both sides.
-  { route: "results", width: 390, themes: BOTH_THEMES },
   // Admin tables are wider than the page.
   { route: "admin-dashboard", width: 390, themes: BOTH_THEMES },
   { route: "admin-queue-stage", width: 390, themes: BOTH_THEMES },
   { route: "admin-queue-stage", width: 768, themes: BOTH_THEMES },
   { route: "admin-songs", width: 390, themes: BOTH_THEMES },
+  { route: "admin-audit", width: 390, themes: BOTH_THEMES },
 ];

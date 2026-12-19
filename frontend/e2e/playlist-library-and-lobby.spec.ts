@@ -80,7 +80,7 @@ for (const theme of THEMES) {
       await expect(page.getByRole("menuitem", { name: "Import playlist" })).toHaveAttribute("href", `/playlists/${PLAYLIST_ID}/import`);
       await page.screenshot({ path: testInfo.outputPath("playlist-add-menu.png"), animations: "disabled" });
       await page.goto(`/groups/${GROUP_ID}`);
-      await page.getByRole("button", { name: "Choose playlists" }).click();
+      await page.getByRole("button", { name: /Choose your playlist/ }).click();
       await expect(page.getByRole("button", { name: "Confirm", exact: true })).toBeVisible();
       const tierButtons = page.getByRole("region", { name: "Start options" }).getByRole("button").filter({ hasNotText: "Confirm" });
       const tierPositions = await tierButtons.evaluateAll((buttons, centerDivisor) => buttons.map((button) => {
@@ -99,16 +99,19 @@ for (const theme of THEMES) {
       await page.screenshot({ path: testInfo.outputPath("lobby-tiers.png"), animations: "disabled" });
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
       await expect(page.getByText("Medium difficulty", { exact: true })).toBeVisible();
-      await page.getByRole("button", { name: "Choose playlists" }).click();
+      await page.getByRole("button", { name: /Choose your playlist/ }).click();
       await page.getByRole("button", { name: "Custom", exact: true }).click();
       await expect(page.getByRole("region", { name: "Custom playlist selection" })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath("lobby-custom.png"), animations: "disabled" });
       await page.getByRole("button", { name: "Close", exact: true }).first().click();
-      await page.getByRole("button", { name: "Make Sam group admin" }).click();
+      // The seats turn slowly, which Playwright reads as an unstable target.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.getByRole("button", { name: "Sam, options" }).click();
+      await page.getByRole("menuitem", { name: "Make group admin" }).click();
       await page.screenshot({ path: testInfo.outputPath("lobby-transfer.png"), animations: "disabled" });
       await page.getByRole("button", { name: "Transfer admin", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Make Sam group admin" })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Choose playlists" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Sam, options" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /Choose your playlist/ })).toHaveCount(0);
       const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(pageWidth).toBeLessThanOrEqual(viewport.width);
     });

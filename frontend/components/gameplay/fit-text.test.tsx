@@ -2,49 +2,80 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FitText } from "./fit-text";
-import { SongCard } from "./game-pieces";
 
-const MINIMUM_FONT_PIXELS = 12;
-const SMALL_AREA_HEIGHT_PIXELS = 30;
-const SMALL_AREA_WIDTH_PIXELS = 80;
-const OVERFLOWING_TEXT_PIXELS = 1000;
-const LONG_TITLE = "A title that is far too long to ever fit on one line of a song card";
-const LONG_ARTISTS = "First Artist, Second Artist, Third Artist";
-const SAMPLE_RELEASE_YEAR = 1999;
+const DEFAULT_FONT_PIXELS = 20;
+const MINIMUM_FONT_PIXELS = 4;
+const AREA_HEIGHT_PIXELS = 70;
+const AREA_WIDTH_PIXELS = 220;
+const LINE_HEIGHT = 1.15;
+const CHARACTER_WIDTH_RATIO = 0.6;
+const SHORT_TEXT = "Torn";
+const LONG_TITLE = "Several Species of Small Furry Animals Gathered Together in a Cave and Grooving with a Pict";
+const SINGLE_LONG_WORD = "a".repeat(120);
+
+function characterWidth(element: HTMLElement): number {
+  return Number.parseFloat(element.style.fontSize) * CHARACTER_WIDTH_RATIO;
+}
+
+function longestWordLength(element: HTMLElement): number {
+  return Math.max(...(element.textContent ?? "").split(" ").map((word) => word.length));
+}
+
+// A rough text layout: a fixed width per character, wrapped over as many lines as needed.
+function stubTextLayout() {
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(AREA_HEIGHT_PIXELS);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(AREA_WIDTH_PIXELS);
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+    const textWidth = (this.textContent ?? "").length * characterWidth(this);
+    return Math.ceil(textWidth / AREA_WIDTH_PIXELS) * Number.parseFloat(this.style.fontSize) * LINE_HEIGHT;
+  });
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+    if (this.style.overflowWrap === "anywhere") return AREA_WIDTH_PIXELS;
+    return Math.max(AREA_WIDTH_PIXELS, longestWordLength(this) * characterWidth(this));
+  });
+}
+
+function renderText(text: string): HTMLElement {
+  render(<FitText text={text} style={{ fontSize: `${DEFAULT_FONT_PIXELS}px` }} />);
+  return screen.getByText(text);
+}
+
+function fontPixels(element: HTMLElement): number {
+  return Number.parseFloat(element.style.fontSize);
+}
 
 describe("FitText", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("keeps the font size at or above 12px when the text cannot fit the area", () => {
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(SMALL_AREA_HEIGHT_PIXELS);
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(SMALL_AREA_WIDTH_PIXELS);
-    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(OVERFLOWING_TEXT_PIXELS);
-    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(OVERFLOWING_TEXT_PIXELS);
+  it("keeps the default size of the box when the text fits", () => {
+    stubTextLayout();
 
-    render(<FitText text="A very long artist name that cannot fit" />);
-
-    expect(screen.getByText("A very long artist name that cannot fit")).toHaveStyle({ fontSize: `${MINIMUM_FONT_PIXELS}px` });
-  });
-});
-
-describe("SongCard text", () => {
-  it("renders the full title and artists without truncation classes", () => {
-    const { container } = render(<SongCard artist={LONG_ARTISTS} title={LONG_TITLE} year={SAMPLE_RELEASE_YEAR} />);
-
-    expect(screen.getByText(LONG_TITLE)).toBeVisible();
-    expect(screen.getByText(LONG_ARTISTS)).toBeVisible();
-    expect(container.innerHTML).not.toContain("line-clamp");
-    expect(container.innerHTML).not.toContain("truncate");
+    expect(fontPixels(renderText(SHORT_TEXT))).toBe(DEFAULT_FONT_PIXELS);
   });
 
-  it("keeps the year in its own row between the artist and the title", () => {
-    render(<SongCard artist="Artist" title="Title" year={SAMPLE_RELEASE_YEAR} />);
+  it("shrinks long text below the default size until all of it fits", () => {
+    stubTextLayout();
 
-    const card = screen.getByText(String(SAMPLE_RELEASE_YEAR)).closest("article");
-    const [, yearRow] = Array.from(card?.children ?? []);
-    expect(card?.className).toContain("grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]");
-    expect(yearRow).toHaveTextContent(String(SAMPLE_RELEASE_YEAR));
+    const element = renderText(LONG_TITLE);
+
+    expect(fontPixels(element)).toBeLessThan(DEFAULT_FONT_PIXELS);
+    expect(fontPixels(element)).toBeGreaterThan(MINIMUM_FONT_PIXELS);
+    expect(element.scrollHeight).toBeLessThanOrEqual(AREA_HEIGHT_PIXELS);
+    expect(element.style.overflowWrap).toBe("normal");
+  });
+
+  it("breaks a word only when no size keeps it whole", () => {
+    stubTextLayout();
+
+    const element = renderText(SINGLE_LONG_WORD);
+
+    expect(element.style.overflowWrap).toBe("anywhere");
+    expect(element.scrollHeight).toBeLessThanOrEqual(AREA_HEIGHT_PIXELS);
+  });
+
+  it("leaves the size to the box while the box has no layout", () => {
+    expect(renderText(LONG_TITLE).style.fontSize).toBe("");
   });
 });

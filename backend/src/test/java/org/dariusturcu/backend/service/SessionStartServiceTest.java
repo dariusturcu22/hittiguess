@@ -2,7 +2,6 @@ package org.dariusturcu.backend.service;
 
 import org.dariusturcu.backend.difficulty.DifficultyTier;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
-import org.dariusturcu.backend.difficulty.ScoredSong;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.DjMode;
@@ -10,31 +9,25 @@ import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Member;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.session.GameSession;
-import org.dariusturcu.backend.model.session.GenerateDifficultySetRequest;
-import org.dariusturcu.backend.model.session.GeneratedSongPreviewDTO;
 import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.model.song.Song;
-import org.dariusturcu.backend.model.song.SongArtist;
 import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
-import org.dariusturcu.backend.repository.PlaylistRepository;
-import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -46,9 +39,7 @@ import java.util.Random;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -70,14 +61,6 @@ class SessionStartServiceTest {
     @Mock
     private GroupRepository groupRepository;
     @Mock
-    private SongRepository songRepository;
-    @Mock
-    private PlaylistRepository playlistRepository;
-    @Mock
-    private PlaylistAccessService playlistAccessService;
-    @Mock
-    private PlaylistExpansionService playlistExpansionService;
-    @Mock
     private DifficultyTunedSongSelector difficultySelector;
     @Mock
     private GameSessionRoundEngine gameSessionRoundEngine;
@@ -92,8 +75,7 @@ class SessionStartServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SessionStartService(gameSessionRepository, groupRepository, songRepository,
-                playlistRepository, playlistAccessService, playlistExpansionService, difficultySelector,
+        service = new SessionStartService(gameSessionRepository, groupRepository, difficultySelector,
                 new GameSongList(new Random(SHUFFLE_SEED)), gameSessionRoundEngine, groupSessionStateService,
                 admissionGuard);
         lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
@@ -105,8 +87,6 @@ class SessionStartServiceTest {
             }
             return savedSession;
         });
-        lenient().when(songRepository.findById(anyLong()))
-                .thenAnswer(invocation -> Optional.ofNullable(songsById.get((Long) invocation.getArgument(0))));
     }
 
     @AfterEach
@@ -115,7 +95,7 @@ class SessionStartServiceTest {
     }
 
     @Test
-    void aStagedStartBuildsPlayersFromConnectedMembersAndStartsTheFirstRotatingRound() {
+    void aPlaylistStartBuildsPlayersFromConnectedMembersAndStartsTheFirstRotatingRound() {
         Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L));
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
@@ -141,8 +121,6 @@ class SessionStartServiceTest {
         assertThat(session.getPlayers().getFirst().getAudioCaptureId()).isEqualTo("capture-admin");
         assertThat(session.getPlayers().getLast().getAudioStatus()).isNull();
         assertThat(session.getSongQueue()).hasSize(2);
-        assertThat(group.getStagedSongIds()).isEmpty();
-        verify(groupRepository).save(group);
         verify(gameSessionRoundEngine).createRound(eq(session), eq(session.getPlayers().getFirst()),
                 eq(session.getPlayers().getLast()));
     }
@@ -176,7 +154,7 @@ class SessionStartServiceTest {
     }
 
     @Test
-    void beginAudioCheckClearsTheStageAndDelegatesTheStateChangeAfterPoolValidation() {
+    void beginAudioCheckValidatesThePoolAndDelegatesTheStateChange() {
         Group group = group(DjMode.ROTATING, List.of());
         Playlist playlist = new Playlist();
         songs(201L, 202L, 203L, 204L).forEach(playlist::addSong);
@@ -195,6 +173,53 @@ class SessionStartServiceTest {
     }
 
     @Test
+    void beginAudioCheckStartsARoomSessionWithoutTheAudioCheck() {
+        Group group = group(DjMode.ROTATING, List.of(201L, 202L, 203L, 204L));
+        group.setPlayMode(PlayMode.ROOM);
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
+        GroupDetailDTO started = mock(GroupDetailDTO.class);
+        when(groupSessionStateService.startRoomSession(GROUP_ID)).thenReturn(started);
+
+        GroupDetailDTO result = service.beginAudioCheck(GROUP_ID);
+
+        assertThat(result).isSameAs(started);
+        verify(groupSessionStateService).startRoomSession(GROUP_ID);
+        verify(groupSessionStateService, org.mockito.Mockito.never()).beginAudioCheck(anyLong());
+        org.mockito.ArgumentCaptor<GameSession> savedSession =
+                org.mockito.ArgumentCaptor.forClass(GameSession.class);
+        verify(gameSessionRepository).save(savedSession.capture());
+        assertThat(savedSession.getValue().getPlayMode()).isEqualTo(PlayMode.ROOM);
+        assertThat(savedSession.getValue().getDjMode()).isEqualTo(DjMode.ROTATING);
+        assertThat(savedSession.getValue().getPlayers()).allSatisfy(player -> {
+            assertThat(player.isCanDj()).isFalse();
+            assertThat(player.getAudioStatus()).isNull();
+            assertThat(player.getAudioCaptureId()).isNull();
+        });
+    }
+
+    @Test
+    void aRoomSessionIgnoresAFixedDjSettingSoEveryoneTakesTurns() {
+        Group group = group(DjMode.FIXED, List.of(201L, 202L, 203L, 204L));
+        group.setPlayMode(PlayMode.ROOM);
+        group.setFixedDjMemberId(group.getMembers().getLast().getId());
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupSessionStateService.startRoomSession(GROUP_ID)).thenReturn(mock(GroupDetailDTO.class));
+
+        service.beginAudioCheck(GROUP_ID);
+
+        org.mockito.ArgumentCaptor<GameSession> savedSession =
+                org.mockito.ArgumentCaptor.forClass(GameSession.class);
+        verify(gameSessionRepository).save(savedSession.capture());
+        GameSession session = savedSession.getValue();
+        assertThat(session.getDjMode()).isEqualTo(DjMode.ROTATING);
+        assertThat(session.getFixedDjPlayerId()).isNull();
+        verify(gameSessionRoundEngine).createRound(eq(session), eq(session.getPlayers().getFirst()),
+                eq(session.getPlayers().getLast()));
+    }
+
+    @Test
     void beginAudioCheckRefusesANonAdmin() {
         Group group = group(DjMode.ROTATING, List.of());
         authenticateAs(group.getMembers().getLast().getUser());
@@ -205,134 +230,11 @@ class SessionStartServiceTest {
         verify(groupSessionStateService, org.mockito.Mockito.never()).beginAudioCheck(anyLong());
     }
 
-    @Test
-    void aDifficultySetPreviewReportsOnlySongIdentityAndNeedsATierAndEnoughSongs() {
-        Group group = group(DjMode.ROTATING, List.of());
-        authenticateAs(group.getMembers().getFirst().getUser());
-        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-
-        assertThatThrownBy(() -> service.generateDifficultySet(GROUP_ID,
-                new GenerateDifficultySetRequest(null, 2)))
-                .isInstanceOf(ResponseStatusException.class);
-
-        Song song = songs(301L).getFirst();
-        SongArtist artist = new SongArtist();
-        artist.setName("Main Artist");
-        artist.setDisplayOrder(0);
-        artist.setSong(song);
-        song.getArtists().add(artist);
-        when(difficultySelector.selectInternationalForGroup(any(), eq(DifficultyTier.EASY), eq(2)))
-                .thenReturn(List.of(new ScoredSong(song, 0.8, DifficultyTier.EASY)));
-
-        assertThatThrownBy(() -> service.generateDifficultySet(GROUP_ID,
-                new GenerateDifficultySetRequest(DifficultyTier.EASY, 2)))
-                .isInstanceOf(ConflictException.class);
-
-        when(difficultySelector.selectInternationalForGroup(any(), eq(DifficultyTier.EASY), eq(1)))
-                .thenReturn(List.of(new ScoredSong(song, 0.8, DifficultyTier.EASY)));
-
-        List<GeneratedSongPreviewDTO> previews = service.generateDifficultySet(GROUP_ID,
-                new GenerateDifficultySetRequest(DifficultyTier.EASY, 1));
-
-        assertThat(previews).containsExactly(new GeneratedSongPreviewDTO(301L, "Song 301", List.of("Main Artist"), 1990));
-    }
-
-    @Test
-    void startSessionWithSongsValidatesTheRequestStagesTheIdsAndStartsTheAudioCheck() {
-        Group group = group(DjMode.ROTATING, List.of());
-        group.setDifficultyTier(DifficultyTier.HARD);
-        authenticateAs(group.getMembers().getFirst().getUser());
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-        songs(301L, 302L, 303L, 304L);
-        GroupDetailDTO detail = mock(GroupDetailDTO.class);
-        when(groupSessionStateService.beginAudioCheck(GROUP_ID)).thenReturn(detail);
-
-        assertThatThrownBy(() -> service.startSessionWithSongs(GROUP_ID,
-                new org.dariusturcu.backend.model.session.StartSessionWithSongsRequest(List.of())))
-                .isInstanceOf(ResponseStatusException.class);
-
-        GroupDetailDTO result = service.startSessionWithSongs(GROUP_ID,
-                new org.dariusturcu.backend.model.session.StartSessionWithSongsRequest(List.of(301L, 302L, 303L, 304L)));
-
-        assertThat(result).isSameAs(detail);
-        assertThat(group.getDifficultyTier()).isNull();
-        assertThat(group.getStagedSongIds()).containsExactly(301L, 302L, 303L, 304L);
-        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
-    }
-
-    @Test
-    void startCustomSessionValidatesInputLoadsPlaylistAndClearsTier() {
-        Group group = group(DjMode.ROTATING, List.of());
-        group.setDifficultyTier(DifficultyTier.EASY);
-        User adminUser = group.getMembers().getFirst().getUser();
-        authenticateAs(adminUser);
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-
-        assertThatThrownBy(() -> service.startCustomSession(GROUP_ID,
-                new org.dariusturcu.backend.model.session.StartCustomSessionRequest(null, "  ")))
-                .isInstanceOf(ResponseStatusException.class);
-        assertThatThrownBy(() -> service.startCustomSession(GROUP_ID,
-                new org.dariusturcu.backend.model.session.StartCustomSessionRequest(77L, "https://youtube.com/playlist?list=PL1")))
-                .isInstanceOf(ResponseStatusException.class);
-
-        Playlist playlist = new Playlist();
-        playlist.setId(77L);
-        songs(401L, 402L, 403L, 404L).forEach(playlist::addSong);
-        when(playlistRepository.findById(77L)).thenReturn(Optional.of(playlist));
-        GroupDetailDTO detail = mock(GroupDetailDTO.class);
-        when(groupSessionStateService.beginAudioCheck(GROUP_ID)).thenReturn(detail);
-
-        GroupDetailDTO result = service.startCustomSession(GROUP_ID,
-                new org.dariusturcu.backend.model.session.StartCustomSessionRequest(77L, null));
-
-        assertThat(result).isSameAs(detail);
-        assertThat(group.getDifficultyTier()).isNull();
-        assertThat(group.getStagedSongIds()).containsExactly(401L, 402L, 403L, 404L);
-        verify(playlistAccessService).requireRead(playlist, adminUser);
-        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
-    }
-
-    @Test
-    void startCustomSessionExpandsPlaylistLinkMatchesCatalogAndRejectsEmptyMatches() {
-        Group group = group(DjMode.ROTATING, List.of());
-        authenticateAs(group.getMembers().getFirst().getUser());
-        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
-
-        String unmatchedLink = "https://youtube.com/playlist?list=UNMATCHED";
-        when(playlistExpansionService.expandPlaylist(unmatchedLink)).thenReturn(List.of("vid-none"));
-        when(songRepository.findByYoutubeId("vid-none")).thenReturn(List.of());
-
-        assertThatThrownBy(() -> service.startCustomSession(GROUP_ID,
-                new org.dariusturcu.backend.model.session.StartCustomSessionRequest(null, unmatchedLink)))
-                .isInstanceOf(ConflictException.class);
-
-        String matchedLink = "https://youtube.com/playlist?list=MATCHED";
-        Song firstCatalogSong = songs(501L).getFirst();
-        Song secondCatalogSong = songs(502L).getFirst();
-        Song thirdCatalogSong = songs(503L).getFirst();
-        Song fourthCatalogSong = songs(504L).getFirst();
-        when(playlistExpansionService.expandPlaylist(matchedLink))
-                .thenReturn(List.of("vid-1", "vid-2", "vid-3", "vid-4", "vid-missing"));
-        when(songRepository.findByYoutubeId("vid-1")).thenReturn(List.of(firstCatalogSong));
-        when(songRepository.findByYoutubeId("vid-2")).thenReturn(List.of(secondCatalogSong));
-        when(songRepository.findByYoutubeId("vid-3")).thenReturn(List.of(thirdCatalogSong));
-        when(songRepository.findByYoutubeId("vid-4")).thenReturn(List.of(fourthCatalogSong));
-        when(songRepository.findByYoutubeId("vid-missing")).thenReturn(List.of());
-        GroupDetailDTO detail = mock(GroupDetailDTO.class);
-        when(groupSessionStateService.beginAudioCheck(GROUP_ID)).thenReturn(detail);
-
-        GroupDetailDTO result = service.startCustomSession(GROUP_ID,
-                new org.dariusturcu.backend.model.session.StartCustomSessionRequest(null, matchedLink));
-
-        assertThat(result).isSameAs(detail);
-        assertThat(group.getStagedSongIds()).containsExactly(501L, 502L, 503L, 504L);
-        verify(groupSessionStateService).beginAudioCheck(GROUP_ID);
-    }
-
-    private Group group(DjMode djMode, List<Long> stagedSongIds) {
+    private Group group(DjMode djMode, List<Long> playlistSongIds) {
         Group group = new Group();
         group.setId(GROUP_ID);
         group.setDjMode(djMode);
+        group.setPlayMode(PlayMode.REMOTE);
         group.setWinConditionCardCount(WIN_CONDITION_CARD_COUNT);
         group.setStatus(GroupStatus.OPEN);
         Instant joinedAt = Instant.now().minusSeconds(60);
@@ -340,11 +242,10 @@ class SessionStartServiceTest {
         Member adminMember = member(group, admin, true, joinedAt, AudioCheckStatus.OK, "capture-admin");
         User other = user(OTHER_USER_ID, "other");
         member(group, other, false, joinedAt.plusSeconds(1), AudioCheckStatus.NOT_SHARED, null);
-        group.getStagedSongIds().addAll(stagedSongIds);
-        for (Long songId : stagedSongIds) {
-            if (!songsById.containsKey(songId)) {
-                songs(songId);
-            }
+        if (!playlistSongIds.isEmpty()) {
+            Playlist playlist = new Playlist();
+            songs(playlistSongIds.stream().mapToLong(Long::longValue).toArray()).forEach(playlist::addSong);
+            group.getPlaylists().add(playlist);
         }
         return group;
     }

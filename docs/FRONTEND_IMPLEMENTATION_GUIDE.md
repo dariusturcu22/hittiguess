@@ -20,46 +20,80 @@ The top offset keeps toasts below the auth theme toggle and the reconnect banner
 
 An open `AlertDialog` hides the toaster from assistive technology and blocks its close button. An action that leaves its dialog open on failure shows the reason inside the dialog with `components/dialog-error.tsx` or an element with `role="alert"`, and raises no toast. An action that closes its dialog first reports failure with a toast. Admin mutations use `useAdminDialogFeedback` inside dialogs and `useAdminMutationFeedback` elsewhere.
 
-## Story 58 game screen mockups (proposed, awaiting owner approval)
+## App shell behavior
 
-These dark theme mockups are proposals for the lobby, gameplay and results. The older mockups stay authoritative until the owner approves these. After approval, they replace the older files for the screens in this table. Light theme versions follow in one pass after the dark theme is settled. All files are in `docs/design/source` and the canvas lists them as proposed. Every other screen keeps its current design.
+Below 768px the app shell shows a fixed bottom bar with Play, Playlists, Explore, History and Account instead of the two side rails. Play opens a bottom sheet for a new lobby or a join code, Account opens a bottom sheet with stats, Profile settings, How to play, theme, Admin when allowed and Log out, and How to play opens the five-step panel in a bottom sheet. Remote voice shows a headphones pill that opens the Voice sheet; Voice settings open in a second sheet. The away game bar sits above the bottom bar. From 768px up the left rail shows visible labels under each icon and keeps How to play, theme and Profile at the bottom. The shell uses `h-dvh`.
+
+## Story 58 game screen mockups
+
+These dark theme mockups cover the lobby, gameplay and results. The owner approved the game screen mockups on 2026-12-17 (`DECISIONS.md`). The approved screens replace the older files for the same screens. The older mockups stay authoritative for the screens and states that have no file here. Light theme versions follow in one pass after the dark theme is settled. All files are in `docs/design/source`. Every other screen keeps its current design.
 
 | Screen | Phone (390x844) | Tablet (768x1024) | Desktop (1440x900) |
 | --- | --- | --- | --- |
 | Group lobby | `RebuildLobbyMobileDark.dc.html` (host), `RebuildLobbyGuestMobileDark.dc.html` (guest) | `RebuildLobbyTabletDark.dc.html` | `RebuildLobbyDesktopDark.dc.html`, `RebuildLobbyEightPlayersDesktopDark.dc.html` |
-| Turn | none | `RebuildTurnTabletDark.dc.html` | `RebuildTurnDesktopDark.dc.html`, `RebuildTurnLongDesktopDark.dc.html` (11 cards), `RebuildDragDesktopDark.dc.html` (card dragged), `RebuildPlayersPanelDesktopDark.dc.html` |
+| Turn | none | `RebuildTurnTabletDark.dc.html` | `RebuildTurnDesktopDark.dc.html`, `RebuildTurnLongDesktopDark.dc.html` (11 cards), `RebuildDragDesktopDark.dc.html` (card dragged), `RebuildDroppedDesktopDark.dc.html` and `RebuildDroppedTabletDark.dc.html` (card placed, not locked), `RebuildPlayersPanelDesktopDark.dc.html` |
 | Betting | none | none | `RebuildBettingDesktopDark.dc.html` |
 | Reveal | none | none | `RebuildRevealDesktopDark.dc.html` |
 | Results | `RebuildResultsMobileDark.dc.html` | none | `RebuildResultsDesktopDark.dc.html` |
 
 Lobby:
 
-- Tablet and desktop: the code is in the center. Copy link, Chat, Settings and Start game are directly under it. The players orbit this block on an ellipse and drift. Reduced motion stops them.
-- The orbit never covers the center block. A player menu (make admin, remove) opens from the player's avatar.
-- Phone: no orbit. The players sit in a grid of three columns. A phone plays only the semi-remote mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. The party mode rules are open in story 59.
+- Desktop: the code and its controls form one centered column, sized by importance. "Enter code to join" is 13px, spaced out and muted. The code is the largest element, Bungee at 104px. Copy link, Chat and Settings are 34px outline buttons with 13px text, in a row no wider than the code. Start game is a filled accent button, 200x48 with 16px text. The visible gaps are about 20px under the label, 32px under the code and 36px above Start game.
+- Desktop: the page title is small and muted. The playlist button is in the top right with an up arrow and "Choose your playlist" under it. Leave lobby is a red outline button in the bottom right, and every leave and hang-up button is red. Avatars are 88px with 15px names.
+- Desktop: the players sit on an ellipse around the center, 460px by 300px in radius. The ellipse is not drawn. The seats are spaced by distance along the ellipse, and the whole group turns together once in 300 seconds. No avatar bobs, rotates or moves on its own. Reduced motion stops the turn. Eight players never overlap each other or the fixed controls.
+- Tablet: the desktop layout, with the same 300 second turn. The code is 96px, the outline buttons are 44px high, Start game is 220x56 and the ellipse is 248px by 370px in radius.
+- A player menu (make admin, remove) opens from the player's avatar.
+- `frontend/lib/lobby-orbit.ts` shrinks the ellipse, then the names, then the avatars to keep the players clear of the controls. A window too small for any ellipse shows the still grid. A phone lobby scrolls when it is taller than the screen, and its rails open from a menu button and a voice button.
+- Phone: no orbit. The playlist button sits under the page title, then the code, then the players in a still grid of three columns with 72px avatars. A phone plays only the semi-remote mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. Leave lobby is a red outline button. A guest sees the playlist without the button action and a line that names the admin who picks it. The party mode rules are open in story 59.
 
-Game screen:
+Game screen, all widths:
 
-- The timeline is the largest element. It is always one row, oldest to newest. It has no heading and no add buttons. Cards sit 10px apart.
-- One card look serves every state: a square with the artist, a large centered year and the title. The hidden card has the same size, radius and shadow.
-- The card size fits one card more than the timeline holds, up to 264px, so the landing gap needs no resize. The minimum is 180px on desktop, 140px on tablet and 120px on a narrow window. Below the minimum, the size fits only the cards on the timeline or stays at the minimum, and the row scrolls. The size does not change during a turn. The mockups use 240px on desktop with four cards, 180px with eleven cards, and 159px on tablet.
-- A row that scrolls starts in its middle, so that a card peeks in at both edges. Round arrow buttons sit under the row ends. A swipe or the wheel also scrolls. A card dragged near an edge scrolls the row. The landing gap and the revealed card scroll into view.
-- On tablet, the free height splits evenly above the hidden card, above the timeline and below it. Sound rings surround the hidden card.
-- A dragged card makes the neighbors slide apart and shake. A thin peach line marks the landing gap.
-- Betting marks each open gap with a thin peach line. The line is the drop and click target for a token, with a 44px hit area.
-- The turn notice is a small chip beside the round title, with the timer. The reveal result is a toast with a few words.
-- The players are a stack of avatars in the bottom left. It copies the member stack of the playlist page: three avatars, a count, and a popover. The popover lists cards, artists guessed, songs guessed and tokens for each player, and marks the turn and the DJ. The data comes from `PlayerDTO` (`totalArtistsGuessed`, `totalTitlesGuessed`, `tokenCount`, `timeline`). The stack replaces the DJ and Turn pill.
-- The artist and title fields are two small pills in the bottom row.
-- At tablet width, the navigation rail collapses to a menu button on the game screen. The voice rail stays.
+- The card is a flat colored square with a 22px radius, a 5px border in the page color and a hard offset shadow. The artist is uppercase bold Space Grotesk, the year is Bungee and the title is Space Grotesk 500. The year is 25% of the side and stays at the exact center. The artist and title are 7.8% of the side.
+- The artist and the title each have a fixed box, above and below the year, 88% of the card wide and 29% high. The text is centered in its box. It starts at the default size and shrinks until all of it fits, with no clipping and no ellipsis. Six artists and a title of more than 80 characters fit whole. A word breaks only when no size keeps it whole. `components/gameplay/song-card.tsx` is this card. The long timeline mockup and the 11 card view of the prototype show both.
+- The timeline is the largest element. It is always one row, oldest to newest, centered on the screen in both directions. It has no heading and no add buttons.
+- A fade to the page color always covers both sides of the play area, so cards never appear to slide under the rails. A row that does not fit between the fades scrolls, with round arrow buttons on the fades, level with the middle of the row. It starts in its middle. A swipe or the wheel also scrolls. A card dragged near an edge scrolls the row. The landing gap and the revealed card scroll into view.
+- The hidden card waits small above the timeline. It grows to full size while dragged and does not move the timeline. The card size does not change during a turn.
+- A dragged card makes the neighbors slide apart and sway. A thin peach line marks the landing gap.
+- A drop places the card and does not lock it. A locked card lies flat and still. The player can drag the placed card again. The arrow keys move it and Escape returns it to the hand. A drag released away from the timeline returns the card to where it started.
+- The placed card sits 14px higher than the other cards, with a peach border, a small tilt and a wobble.
+- The artist and title fields are centered under the timeline, with peach send arrows. Lock in is centered under the fields. Its space is always reserved, so nothing moves when it appears.
+- Only Lock in locks the card. Enter on the card moves focus to the button. Lock in drops the card flat with a short pop, closes guessing and starts the existing lock countdown, betting and reveal.
+- The round title is in Bungee in the top left. A bordered tag is centered at the top: the turn and its timer, the next player on reveal, or the bet target. Sound and leave are 48px in the top right, and leave is red.
+- The players are a stack of avatars in the bottom left: three avatars, a count, and a popover, like the member stack of the playlist page. The popover lists cards, artists guessed, songs guessed and tokens for each player, and marks the turn and the DJ. The data comes from `PlayerDTO` (`totalArtistsGuessed`, `totalTitlesGuessed`, `tokenCount`, `timeline`). The stack replaces the DJ and Turn pill. Chat and tokens are in the bottom right at the same height.
+- Betting: the countdown sits above the timeline. A thin peach line marks each open gap, including the two outer ones, and is the drop and click target for a token, with a 44px hit area. Skip bet sits where Lock in sits. The mockup shows four slots, so every gap is on screen. A longer timeline scrolls to reach the outer gaps.
+- Countdown and betting: a large clock over a draining bar sits above the timeline, peach for the 4 second countdown and red for the 15 second window. The tag reads "<player> locked in", then "Bet against <player>" for a bettor and "Betting on <player>" for everyone else. A round dashed drop spot sits on each open gap line. A dragged token, a click or the keyboard places the bet. A taken gap shows the token with the bettor's avatar, and the locked card shows a "?". Targets show only to a player who can still bet. During the countdown they show only while a token is dragged.
+- Reveal: the revealed card is lifted with a green outline and sparkles, or a red outline when the placement is wrong. The result is a small toast with a few words, under the sound and leave buttons. The tag names the next player and DJ. The flip runs for 280ms. Reduced motion stops the flip and the sparkles.
+- A locked row keeps room beside its end cards for the outer gaps. A side with nothing beyond it has no fade and no arrow there.
+- Below 1024px the betting and reveal tag moves under the header row.
+
+Sizes by width:
+
+| | Phone | Tablet | Desktop (1440x900) |
+| --- | --- | --- | --- |
+| Timeline card | 160px | 168px | 260px, up to 340px on larger screens |
+| Space between cards | 10px | 10px | 12px |
+| Side fade | 48px | 72px | 110px |
+| Hidden card waiting | 96px | 104px | 112px |
+| Artist and title fields | half the width, 48px high | 240x48 | 220x44 |
+| Lock in | 180x48 | 180x52 | 180x48 |
+
+- Tablet: every target is at least 44px. The navigation rail collapses to a menu button on the game screen, and the voice rail stays. Four cards do not fit between the fades at 768px, so the two end cards pass under the fades and the arrows.
+- Phone: a phone plays party mode only, and story 59 defines its game screens. The phone game view of the prototype is a demo of the same layout, without a voice rail or a sound button.
 
 Results:
 
+- The header matches the game screen: "Game over" in Bungee in the top left, a tag with the winner in the center and a round download button in the top right.
 - A podium by cards, then three leaderboards: most artists guessed, most cards, and most songs guessed.
-- Phone: a compact podium and one leaderboard with a tab for songs, artists and cards.
+- Play again is the filled accent button. Back to lobby is a small outline button.
+- Phone: a compact podium and one leaderboard with a tab for songs, artists and cards. Play again and Lobby sit at the bottom.
+- Reduced motion shows the podium at full height and hides the confetti.
+- Below 1024px the leaderboards use the tabs. From 768px to 1023px the winner tag takes its own row under the header.
+- The podium shrinks with the window height. A leaderboard that does not fit scrolls inside its column.
+- A phone has no voice rail on this screen. While a call runs, a headphones button beside the bottom buttons opens it.
+- A tie for first puts the gold place and crown on each winner. The tag names two tied winners and counts three or more.
 
 Open before the build:
 
-- A drop on the timeline does not lock the card. `GAME_DESIGN.md` has a separate lock step, and no mockup draws the Lock in control. The interactive prototype locks on drop.
 - The playlist name is not on the game screen mockups.
 - Phone mockups open the navigation from a menu button. The app shows the side rail on phones today.
 - Not drawn: the DJ view, round intro, audio check, pause, shared ranks, the settings, song picker and chat panels, and loading and error states. The presenter and phone controller views belong to story 59.
@@ -142,7 +176,7 @@ The rail tightens icon sizes and gaps below 860px and 700px of viewport height. 
 
 The approved app screen mockups are drawn for desktop, and only the landing page has an approved mobile mockup. Phone and tablet versions of the lobby, gameplay and results screens are proposed above. The route screenshot check covers every route at phone, tablet and desktop widths. Live Playwright validation of group and gameplay flows requires running the backend services from the same checkout.
 
-The group lobby (including its loading and error states) and every round phase of the game session fill the viewport without scrolling, occupying the `(app)` layout's single scroll container and clipping overflow. Corner elements (round title, notices, sound-enable button) anchor to the viewport edges. `computeGameplayCardSize` (`frontend/lib/gameplay-layout.ts`) computes one card size between 132 and 220 pixels from measured screen width and height, and cards, tokens, and buttons scale from it across window sizes. The timeline flows cards in non-overlapping rows and steps scroll buttons by the measured card width. Card titles and artists use `FitText` (`frontend/components/gameplay/fit-text.tsx`), which fills its parent container, wraps up to three lines, and shrinks font size only when needed so titles never truncate, with a 12 px minimum. On short laptop heights up to 700 px, the session page uses tighter vertical padding and gaps and hides the idle card labels so the guess fields stay visible without scrolling. The playlist picker modal, chat panel, voice rail member list, and timeline track keep their own internal scroll, while the results page scrolls normally.
+The group lobby (including its loading and error states) and every round phase of the game session fill the viewport, without scrolling on desktop and tablet, occupying the `(app)` layout's single scroll container and clipping overflow. Corner elements (round title, notices, sound-enable button) anchor to the viewport edges. `computeGameplayCardSize` (`frontend/lib/gameplay-layout.ts`) computes one card size between 132 and 220 pixels from measured screen width and height, and cards, tokens, and buttons scale from it across window sizes. The timeline flows cards in non-overlapping rows and steps scroll buttons by the measured card width. Card titles and artists use `FitText` (`frontend/components/gameplay/fit-text.tsx`), which fills its parent container, wraps up to three lines, and shrinks font size only when needed so titles never truncate, with a 12 px minimum. On short laptop heights up to 700 px, the session page uses tighter vertical padding and gaps and hides the idle card labels so the guess fields stay visible without scrolling. The playlist picker modal, chat panel, voice rail member list, and timeline track keep their own internal scroll, while the results page scrolls normally.
 
 Realtime data flow on the lobby, audio check, and game screens: the pages read group and session data through the generated query hooks, and `useGroupRealtime` and `useGameSessionRealtime` write the full snapshots from socket events into the same query cache. A screen sends no request when an event arrives. REST loads the data once and loads it again after the socket connects or reconnects. A screen that has no group data yet (its loading state) opens no socket. The lobby and the audio check share one group socket, and the group chat reads its history from the cache that chat events update. The chat list scrolls to the newest message by the id of the last message, because the server caps the history at 50 messages and the length stops changing. Every socket comes from `createRealtimeTransport` in `frontend/lib/realtime-transport.ts`. A page never creates a STOMP client itself. The transport refreshes the login before each reconnect and refetches on connect and when the page becomes visible. The game screen also refetches when a phase deadline passes with no event, and it sends the last placement preview again when the socket connects. The app layout mounts `RealtimeReconnectBanner`, so a page shows the reconnect banner without extra code. Voice and song audio use `createPeerAudioMesh` through `useVoiceMesh` and `useSongMesh`. See `docs/SYSTEM_REFERENCE.md` for the event payloads and the transport rules.
 

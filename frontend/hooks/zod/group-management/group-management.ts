@@ -58,56 +58,6 @@ export const StartGameSessionParams = zod.object({
 export const StartGameSessionResponse = zod.unknown()
 
 /**
- * @summary Open the audio check for a game from reviewed song ids, admin only
- */
-export const StartSessionWithSongsParams = zod.object({
-  "groupId": zod.int()
-})
-
-export const StartSessionWithSongsBody = zod.object({
-  "songIds": zod.array(zod.int()).optional()
-})
-
-export const StartSessionWithSongsResponse = zod.unknown()
-
-/**
- * @summary Open the audio check for a game from a playlist or pasted playlist link, admin only
- */
-export const StartCustomSessionParams = zod.object({
-  "groupId": zod.int()
-})
-
-export const StartCustomSessionBody = zod.object({
-  "playlistId": zod.int().optional(),
-  "playlistLink": zod.string().optional()
-})
-
-export const StartCustomSessionResponse = zod.unknown()
-
-/**
- * @summary Generate a difficulty-tuned song set for review, admin only, starts nothing
- */
-export const GenerateDifficultySetParams = zod.object({
-  "groupId": zod.int()
-})
-
-export const GenerateDifficultySetBody = zod.object({
-  "tier": zod.enum(['EASY', 'MEDIUM', 'HARD']).optional(),
-  "targetCardCount": zod.int().optional()
-})
-
-export const GenerateDifficultySetResponse = zod.unknown()
-
-/**
- * @summary Mark the current member reconnected
- */
-export const ReconnectParams = zod.object({
-  "groupId": zod.int()
-})
-
-export const ReconnectResponse = zod.unknown()
-
-/**
  * @summary Remove another member from the group for good, admin only, not during a game session
  */
 export const RemoveMemberParams = zod.object({
@@ -135,15 +85,6 @@ export const LeaveGroupParams = zod.object({
 })
 
 export const LeaveGroupResponse = zod.unknown()
-
-/**
- * @summary Mark the current member disconnected without ending their membership
- */
-export const DisconnectParams = zod.object({
-  "groupId": zod.int()
-})
-
-export const DisconnectResponse = zod.unknown()
 
 /**
  * @summary Report the calling member's own audio share during the audio check
@@ -241,6 +182,7 @@ export const UpdateGroupSettingsParams = zod.object({
 
 export const UpdateGroupSettingsBody = zod.object({
   "playlistIds": zod.array(zod.int()).optional(),
+  "playMode": zod.enum(['ROOM', 'REMOTE']).optional(),
   "djMode": zod.enum(['FIXED', 'ROTATING']).optional(),
   "winConditionCardCount": zod.int().optional(),
   "fixedDjMemberId": zod.int().optional(),

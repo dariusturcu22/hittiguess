@@ -111,7 +111,7 @@ test("a full game ends on the results screen for every player, and the lobby reo
 
     for (const page of [adminPage, memberPage]) {
       await expect(page).toHaveURL(RESULTS_URL_PATTERN);
-      await expect(page.getByRole("heading", { name: "Game Over" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Game over" })).toBeVisible();
       await expect(page.getByText("FINAL RANKING")).toBeVisible();
     }
 

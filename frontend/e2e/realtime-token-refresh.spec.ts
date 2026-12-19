@@ -27,7 +27,7 @@ test.describe("Realtime token refresh", () => {
       { timeout: RECONNECT_TIMEOUT_MILLISECONDS },
     ).toBe(true);
 
-    await expect(page.getByText("Betting window")).toBeVisible();
+    await expect(page.getByRole("timer", { name: /Betting closes in/ })).toBeVisible();
     await expect(page.getByText(RECONNECT_BANNER_TEXT)).toBeHidden();
     expect(broker.refreshRequestCount).toBe(1);
   });
