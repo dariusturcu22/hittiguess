@@ -48,6 +48,22 @@ Goal: a playable in-room game by about 2026-12-21. Every player uses their own p
 - [ ] Owner: confirm the password reset email arrives in production from the real sender domain (also listed under Release 2)
 - [x] Owner: decide the QR mode. Decided 2026-12-18: rejected, do not build it
 
+### DJ skips the song (draft until the owner approves the `RebuildDjSkip*` mockups)
+
+Draft only. The tasks below are not ready for work until the owner approves the mockups and checks the breakdown against the code. The decision is in `DECISIONS.md` (2026-12-18).
+
+- [ ] Draft: add the skip endpoint and game rule in core. The round's DJ can skip the hidden song once per call. The same player keeps the turn and gets a new song from the unused pool. The skipped song is marked used for that game. The timer restarts, bets on the old song are cancelled and the tokens return. The cap is 3 skips per game. Only the DJ can skip, and only before the reveal. A refused skip returns a clear error. When no unused song remains, the game ends as it does at the end of the pool
+  - Where: core `GameSessionController`, `GameSessionService`, `GameSessionRoundEngine`, the STOMP topic that tells players the song changed.
+  - Tests: unit tests for the cap, the non-DJ refusal, the after-reveal refusal, the used-song exclusion, bet cancellation with token return and the timer restart; an integration test for the endpoint and the broadcast.
+- [ ] Draft: report each skipped song to the admin queue with the DJ's reason (Broken link, Not suitable, Song was leaked). Reuse the song report path so the song shows in the admin report queue
+  - Where: core `SongReportController` service layer, `AdminSongReportController` queue, the schema if a reason column is needed.
+  - Tests: integration test that a skip creates one report with the reason and that the report shows in the admin queue.
+- [ ] Draft: write the skip rule into `docs/GAME_DESIGN.md` (Roles and Each turn) and the endpoint into `docs/SYSTEM_REFERENCE.md`.
+- [ ] Draft: add the DJ Skip song button, the confirm sheet and the Song skipped notice, as in `RebuildDjSkipPlay*`, `RebuildDjSkipConfirm*`, `RebuildDjSkipNotice*` and `RebuildDjSkipNone*`. The button shows the skips left and is disabled with No skips left at the cap. Other players see no title and no year, and their timeline stays unchanged
+  - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/lib/session-board-model.ts`.
+  - Depends on: the skip endpoint task above and the DJ role task.
+  - Tests: Vitest for the button states, the sheet reasons and the notice; Playwright at 390x844 that only the DJ sees the button, the sheet opens and closes, a confirmed skip shows the notice on other phones with no song data, and the tap targets are at least 44 px.
+
 ### QR mode (owner decision: rejected 2026-12-18)
 
 Rejected because players still play on their phones, so scanning a code only moves them to the YouTube app, which the DJ link-out already does. The DJ still does not place cards or bet. The notes below stay for the record.

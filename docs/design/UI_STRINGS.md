@@ -353,3 +353,6 @@ The frames of the deleted pairing, device code and host start screens are gone, 
 | (new) | Correct! You keep it., Your bet won. The card is yours., Your bet lost. Lost 1 token., Correct! Darius keeps it. (TV) |
 | (new) | Game over, Darius wins, Waiting for the host, Play again, Back to lobby |
 | (new) | Move left, Move right (accessible names) |
+| (new) | Skip song, 2 skips left, No skips left. (DJ screen) |
+| (new) | Skip this song?, The same player gets a new song. This song will not come back in this game. Other players will not see its title or year., Why skip?, Broken link, Not suitable, Song was leaked, The song is reported to the admins so they can fix it. You have 2 skips left in this game., Skip song, Keep playing. (confirm sheet) |
+| (new) | Song skipped. New song coming up. (notice to other players) |

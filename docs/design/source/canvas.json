@@ -6164,6 +6164,78 @@
       "h": 1024,
       "title": "Rebuild: party player turn, tablet, dark (proposed)",
       "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipPlayMobileDark.dc.html",
+      "x": 0,
+      "y": 128000,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: dj skip, play, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipConfirmMobileDark.dc.html",
+      "x": 590,
+      "y": 128000,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: dj skip, confirm sheet, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipNoticeMobileDark.dc.html",
+      "x": 1180,
+      "y": 128000,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: dj skip, notice to others, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipNoneMobileDark.dc.html",
+      "x": 1770,
+      "y": 128000,
+      "w": 390,
+      "h": 844,
+      "title": "Rebuild: dj skip, no skips left, phone, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipPlayDesktopDark.dc.html",
+      "x": 0,
+      "y": 129100,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: dj skip, play, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipConfirmDesktopDark.dc.html",
+      "x": 1640,
+      "y": 129100,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: dj skip, confirm sheet, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipNoticeDesktopDark.dc.html",
+      "x": 3280,
+      "y": 129100,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: dj skip, notice to others, desktop, dark (proposed)",
+      "page": "page-1"
+    },
+    {
+      "file": "RebuildDjSkipNoneDesktopDark.dc.html",
+      "x": 4920,
+      "y": 129100,
+      "w": 1440,
+      "h": 900,
+      "title": "Rebuild: dj skip, no skips left, desktop, dark (proposed)",
+      "page": "page-1"
     }
   ],
   "annotations": [
