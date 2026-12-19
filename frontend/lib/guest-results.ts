@@ -3,6 +3,7 @@ import type { SessionResultsDTO } from "@/hooks/models/sessionResultsDTO";
 const GUEST_RESULTS_STORAGE_PREFIX = "hittiguess-guest-results-";
 const SESSIONS_SEGMENT = "sessions";
 const RESULTS_SEGMENT = "results";
+const SESSION_PATH_SEGMENT_COUNT = 2;
 const RESULTS_PATH_SEGMENT_COUNT = 3;
 const DIGITS_ONLY_PATTERN = /^\d+$/;
 
@@ -45,6 +46,11 @@ export function readGuestSessionResults(sessionId: number): SessionResultsDTO | 
 
 export function hasGuestSessionResultsForPath(pathname: string): boolean {
   const segments = pathname.split("/").filter(Boolean);
+  if (segments.length === SESSION_PATH_SEGMENT_COUNT) {
+    const [firstSegment, rawSessionId] = segments;
+    if (firstSegment !== SESSIONS_SEGMENT || !DIGITS_ONLY_PATTERN.test(rawSessionId)) return false;
+    return readGuestSessionResults(Number(rawSessionId)) !== null;
+  }
   if (segments.length !== RESULTS_PATH_SEGMENT_COUNT) return false;
   const [firstSegment, rawSessionId, lastSegment] = segments;
   if (firstSegment !== SESSIONS_SEGMENT || lastSegment !== RESULTS_SEGMENT) return false;

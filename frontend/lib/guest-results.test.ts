@@ -29,12 +29,13 @@ describe("guest-results", () => {
     expect(readGuestSessionResults(42)).toBeNull();
   });
 
-  it("matches only results routes that have saved guest results", () => {
+  it("matches session and results routes that have saved guest results", () => {
     saveGuestSessionResults(42, SAMPLE_RESULTS);
 
     expect(hasGuestSessionResultsForPath("/sessions/42/results")).toBe(true);
+    expect(hasGuestSessionResultsForPath("/sessions/42")).toBe(true);
     expect(hasGuestSessionResultsForPath("/sessions/99/results")).toBe(false);
-    expect(hasGuestSessionResultsForPath("/sessions/42")).toBe(false);
+    expect(hasGuestSessionResultsForPath("/sessions/99")).toBe(false);
     expect(hasGuestSessionResultsForPath("/playlists")).toBe(false);
   });
 });

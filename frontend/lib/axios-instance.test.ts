@@ -226,4 +226,17 @@ describe("guest restore on unauthorized", () => {
     await expect(AXIOS_INSTANCE.get("/api/users/me")).rejects.toThrow();
     expect(window.location.pathname).toBe("/sessions/42/results");
   });
+
+  it("does not redirect to login on 401 while transitioning from session page with saved guest results", async () => {
+    saveGuestSessionResults(42, { groupId: 7, cardCountRanking: [], mostArtistsGuessed: [], mostTitlesGuessed: [] });
+    window.history.replaceState({}, "", "/sessions/42");
+    vi.spyOn(axios, "post").mockRejectedValue(
+      Object.assign(new Error("No session"), { isAxiosError: true, response: { status: UNAUTHORIZED_STATUS } }),
+    );
+    AXIOS_INSTANCE.defaults.adapter = (config) =>
+      respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
+
+    await expect(AXIOS_INSTANCE.get("/api/sessions/42")).rejects.toThrow();
+    expect(window.location.pathname).toBe("/sessions/42");
+  });
 });

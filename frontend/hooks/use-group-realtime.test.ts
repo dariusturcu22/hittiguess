@@ -304,4 +304,24 @@ describe("useGroupRealtime", () => {
     const second = renderHook(() => useGroupRealtime(TEST_GROUP_ID), { wrapper });
     expect(second.result.current.unreadChatCount).toBe(0);
   });
+
+  it("skips group and membership invalidation on GAME_SESSION_ENDED for a guest session", () => {
+    window.localStorage.setItem("hittiguess-guest-restore-token", "guest-token");
+    try {
+      const queryClient = createQueryClientWithMember();
+      renderHook(() => useGroupRealtime(TEST_GROUP_ID), { wrapper: createTestWrapper(queryClient) });
+      const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+
+      sendEvent("session", { type: "GAME_SESSION_ENDED", group: groupSnapshot([OTHER_USER_ID]) });
+
+      expect(invalidateQueries).not.toHaveBeenCalled();
+
+      sendEvent("membership", { type: "MEMBER_REMOVED", group: groupSnapshot([OTHER_USER_ID]) });
+
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["group", TEST_GROUP_ID] });
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["active-membership"] });
+    } finally {
+      window.localStorage.clear();
+    }
+  });
 });
