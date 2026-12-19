@@ -109,6 +109,8 @@ function withRound(round: Record<string, unknown>): MockGameSession {
 }
 
 const guestRestoreState = vi.hoisted(() => ({ isRestoring: false }));
+const useGroupRealtimeSpy = vi.hoisted(() => vi.fn());
+const useGameSessionRealtimeSpy = vi.hoisted(() => vi.fn());
 
 vi.mock("@/hooks/use-guest-join", () => ({
   useGuestSessionRestore: () => ({ isRestoring: guestRestoreState.isRestoring }),
@@ -159,7 +161,10 @@ vi.mock("@/hooks/generated/user-management/user-management", () => ({
 }));
 
 vi.mock("@/hooks/use-group-realtime", () => ({
-  useGroupRealtime: () => ({ connectionState: "connected", sendChat: vi.fn(() => true), unreadChatCount: mockUnreadChatCount, markChatRead }),
+  useGroupRealtime: (...args: unknown[]) => {
+    useGroupRealtimeSpy(...args);
+    return { connectionState: "connected", sendChat: vi.fn(() => true), unreadChatCount: mockUnreadChatCount, markChatRead };
+  },
 }));
 
 vi.mock("@/hooks/use-song-mesh", () => ({
@@ -218,13 +223,14 @@ vi.mock("@/hooks/use-game-session-realtime", () => ({
   PLACEMENT_PREVIEW_EVENT: "PLACEMENT_PREVIEW",
   GUESS_CORRECT_EVENT: "GUESS_CORRECT",
   useGameSessionRealtime: (
-    _sessionId: number,
+    sessionIdArg: number,
     handler: (event: { type: string }) => void,
     onGuessResult: (result: MockGuessResult) => void,
     onSessionEnded: (ended: { groupId?: number }) => void,
-    _groupId?: number,
+    groupIdArg?: number,
     onActionError?: (error: { action?: string; message?: string }) => void,
   ) => {
+    useGameSessionRealtimeSpy(sessionIdArg, groupIdArg);
     roundEventHandler = handler;
     guessResultHandler = onGuessResult;
     sessionEndedHandler = onSessionEnded;
@@ -1785,6 +1791,8 @@ describe("GameSessionPage viewport layout", () => {
 describe("GameSessionPage guest restore", () => {
   beforeEach(() => {
     guestRestoreState.isRestoring = false;
+    useGroupRealtimeSpy.mockClear();
+    useGameSessionRealtimeSpy.mockClear();
     mockSessionData = MID_GAME_SESSION;
     mockSessionIsLoading = false;
     mockSessionError = undefined;
@@ -1800,11 +1808,15 @@ describe("GameSessionPage guest restore", () => {
 
     expect(screen.getByLabelText("Loading game session")).toBeVisible();
     expect(container.textContent).not.toContain("Round");
+    expect(useGroupRealtimeSpy).toHaveBeenCalledWith(MID_GAME_SESSION.groupId, false, false);
+    expect(useGameSessionRealtimeSpy).toHaveBeenCalledWith(0, MID_GAME_SESSION.groupId);
   });
 
   it("shows the game once the guest restore finishes", async () => {
     const { container } = await renderPage();
 
     await waitFor(() => expect(container.textContent).toContain("Round 3"));
+    expect(useGroupRealtimeSpy).toHaveBeenCalledWith(MID_GAME_SESSION.groupId, true, false);
+    expect(useGameSessionRealtimeSpy).toHaveBeenCalledWith(1, MID_GAME_SESSION.groupId);
   });
 });
