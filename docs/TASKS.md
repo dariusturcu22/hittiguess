@@ -705,9 +705,9 @@ The user-facing screens come first. Admin screens and the legal pages are deprio
   - Depends on: the batch 1 approval.
 - [x] Owner: approve the redesign batch 6 mockups. Approved 2026-12-18 in dark theme
   - Depends on: the batch 6 mockup task.
-- [ ] Rebuild the admin pages with card rows on phones, `overflow-x-auto` on wide tables, `@max-3xl:contain-none` and `min-w-0` on reports, responsive stage grids on backfill queue, and `tabular-nums` on counts
+- [x] Rebuild the admin pages with card rows on phones, `overflow-x-auto` on wide tables, `@max-3xl:contain-none` and `min-w-0` on reports, responsive stage grids on backfill queue, and `tabular-nums` on counts
   - Where: `frontend/app/(app)/admin`.
-  - Depends on: the batch 6 approval, the batch 1 build and the shared components. Until this task, the five current admin rail links stay reachable, and the one Admin item with tabs of the mockups arrives with it.
+  - Depends on: the batch 6 approval, the batch 1 build and the shared components. The desktop admin rail has one Admin link and the five sections are tabs at the top of each admin page.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 
 ### Legal pages
