@@ -4104,3 +4104,381 @@ html.theme-transition .theme-toggle-thumb {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
+
+.hist-page {
+  width: 100%;
+  max-width: 1264px;
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+.hist-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hist-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.2;
+  color: var(--foreground);
+  text-shadow: 3px 3px 0 var(--text-shadow-on-page);
+}
+
+.hist-sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.hist-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hist-stat {
+  background: var(--card);
+  border: 3px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: 6px 6px 0 var(--shadow-color);
+  padding: 12px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.hist-stat-value {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-stat-value.is-total {
+  color: var(--foreground);
+}
+
+.hist-stat-value.is-wins {
+  color: var(--warning);
+}
+
+.hist-stat-value.is-rate {
+  color: var(--green);
+}
+
+.hist-stat-label {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.hist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.hist-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.hist-tile {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  border-radius: 22px;
+  border: 5px solid var(--background);
+  box-shadow: 6px 6px 0 var(--shadow-color);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10% 8%;
+  text-align: center;
+  line-height: 1.15;
+  box-sizing: border-box;
+  transition: transform 120ms ease;
+}
+
+.hist-card:hover .hist-tile,
+.hist-card:focus-visible .hist-tile {
+  transform: translateY(-2px);
+}
+
+.hist-tile.is-winner {
+  background: var(--warning);
+  color: #1e1e2e;
+}
+
+.hist-tile.is-second {
+  background: var(--blue);
+  color: #1e1e2e;
+}
+
+.hist-tile.is-other {
+  background: var(--accent);
+  color: #1e1e2e;
+}
+
+.hist-tile.is-interrupted {
+  background: var(--card);
+  border: 5px dashed var(--muted-foreground);
+  color: var(--foreground);
+}
+
+.hist-tile-group {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: max(12px, 6.2cqw);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hist-tile-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.hist-tile-count {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: max(36px, 27cqw);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-tile-unit {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hist-tile-result {
+  font-size: max(13px, 7cqw);
+  font-weight: 700;
+}
+
+.hist-crown {
+  position: absolute;
+  top: -14px;
+  right: -8px;
+  color: var(--warning);
+  filter: drop-shadow(2px 2px 0 var(--border-strong));
+}
+
+.hist-caption {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.hist-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.hist-standings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  justify-content: center;
+}
+
+.hist-standing-card {
+  background: var(--card);
+  border: 5px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 6px 6px 0 var(--shadow-color);
+  padding: 0 12px 12px;
+  text-align: center;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hist-standing-card.is-winner {
+  border-color: var(--warning);
+}
+
+.hist-standing-head {
+  margin: 0 -12px;
+  padding: 12px;
+  color: #11111b;
+}
+
+.hist-standing-rank {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-standing-cards {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-standing-player {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hist-standing-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: #11111b;
+  flex-shrink: 0;
+}
+
+.hist-standing-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.hist-standing-list {
+  margin: 0;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.hist-standing-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  border-top: 2px solid var(--border);
+  padding: 4px 0;
+}
+
+.hist-standing-row dt {
+  color: var(--muted-foreground);
+  text-align: left;
+}
+
+.hist-standing-row dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.hist-standing-subrank {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+@media (min-width: 768px) {
+  .hist-page {
+    padding: 24px 32px 32px;
+    gap: 24px;
+  }
+
+  .hist-stats {
+    gap: 24px;
+  }
+
+  .hist-stat {
+    padding: 16px;
+  }
+
+  .hist-stat-value {
+    font-size: 40px;
+  }
+
+  .hist-stat-label {
+    font-size: 16px;
+  }
+
+  .hist-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .hist-standings-grid {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 296px));
+    gap: 24px;
+  }
+
+  .hist-standing-card {
+    padding: 0 20px 16px;
+  }
+
+  .hist-standing-head {
+    margin: 0 -20px;
+    padding: 18px;
+  }
+
+  .hist-standing-rank {
+    font-size: 40px;
+  }
+
+  .hist-standing-avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .hist-standing-name {
+    font-size: 16px;
+  }
+
+  .hist-standing-list {
+    font-size: 14px;
+  }
+
+  .hist-standing-row {
+    min-height: 52px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .hist-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
