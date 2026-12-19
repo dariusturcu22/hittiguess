@@ -41,11 +41,19 @@ describe("SongForm validation", () => {
 
   it("rejects malformed YouTube IDs", () => {
     renderForm();
-    fireEvent.click(screen.getByRole("button", { name: /advanced details/i }));
     fireEvent.change(screen.getByLabelText("YouTube ID"), { target: { value: "too-short" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(screen.getByText("YouTube ID must be 11 characters.")).toBeInTheDocument();
     expect(updateSong).not.toHaveBeenCalled();
+  });
+
+  it("places Save changes before Cancel in DOM order", () => {
+    renderForm();
+    const saveButton = screen.getByRole("button", { name: "Save changes" });
+    const cancelButton = screen.getByRole("button", { name: "Cancel" });
+    expect(
+      saveButton.compareDocumentPosition(cancelButton) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("shows why a shared song can't be edited directly", () => {
