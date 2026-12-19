@@ -2329,3 +2329,510 @@ html.theme-transition .theme-toggle-thumb {
     flex: 1;
   }
 }
+
+/* Batch 3b: profile settings. */
+.set-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-height: 100%;
+  padding: 16px 16px 24px;
+  box-sizing: border-box;
+}
+
+.set-page-title {
+  flex-shrink: 0;
+  min-height: 44px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+
+.set-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  padding-bottom: 16px;
+  box-sizing: border-box;
+}
+
+.set-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+  justify-items: center;
+  width: 100%;
+}
+
+.set-profile {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 440px;
+  box-sizing: border-box;
+}
+
+.set-two-step {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.set-data {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.set-profile-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.set-picture-ring {
+  display: flex;
+  flex-shrink: 0;
+  border: 4px solid var(--sidebar);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.set-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 1;
+}
+
+.set-picture-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.set-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.set-name-field {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: var(--sidebar);
+  box-sizing: border-box;
+}
+
+.set-name-field:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent);
+}
+
+.set-name-field.is-invalid,
+.set-text-field.is-invalid {
+  border-color: var(--destructive);
+}
+
+.set-name-field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.set-name-field input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.set-text-field {
+  width: 100%;
+}
+
+.set-text-field:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent);
+}
+
+.set-text-field input {
+  color: var(--foreground);
+}
+
+.set-profile-form .set-text-field input {
+  text-align: center;
+}
+
+.set-text-field input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.set-field-error {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--destructive);
+  text-align: center;
+}
+
+.set-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+.set-prose {
+  max-width: 60ch;
+}
+
+.set-status {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+  text-align: center;
+}
+
+.set-save-button {
+  min-width: 200px;
+  margin-top: 4px;
+}
+
+.set-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.set-disc {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+  border: 4px solid var(--sidebar);
+  border-radius: 999px;
+  box-sizing: border-box;
+}
+
+.set-disc-two-step {
+  background: var(--warning);
+  color: var(--warning-foreground);
+}
+
+.set-disc-data {
+  background: var(--blue);
+  color: var(--blue-foreground);
+}
+
+.set-disc-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.set-badge {
+  position: absolute;
+  top: -6px;
+  right: -24px;
+  padding: 2px 10px;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: var(--sidebar);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.set-badge.is-on {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.set-seat-label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.set-seat-btn {
+  min-width: 128px;
+}
+
+.set-delete-trigger {
+  color: var(--destructive);
+}
+
+.set-delete-trigger:hover {
+  background: color-mix(in srgb, var(--destructive) 10%, transparent);
+}
+
+.set-delete-name {
+  color: var(--destructive);
+  font-weight: 700;
+}
+
+.set-delete-confirm:disabled {
+  border: 2px dashed var(--border);
+  background: var(--card);
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.set-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+}
+
+.set-dialog-error {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--destructive) 40%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--destructive) 10%, transparent);
+  color: var(--destructive);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.set-qr {
+  align-self: center;
+  width: 160px;
+  height: 160px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+  box-sizing: border-box;
+  object-fit: contain;
+}
+
+.set-qr-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sidebar);
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.set-key-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-key-field {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.set-key-text {
+  color: var(--foreground);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.set-codes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.set-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--sidebar);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+.set-codes-actions {
+  gap: 8px;
+}
+
+@media (max-width: 767px) {
+  .set-dialog-form {
+    gap: 12px;
+  }
+}
+
+@media (min-width: 768px) {
+  .set-page {
+    padding: 24px;
+    gap: 0;
+  }
+
+  .set-stage {
+    gap: 32px;
+    padding-bottom: 0;
+  }
+
+  .set-layout {
+    width: 440px;
+    gap: 32px 40px;
+  }
+
+  .set-profile,
+  .set-profile-form {
+    gap: 12px;
+  }
+
+  .set-picture {
+    width: 200px;
+    height: 200px;
+    font-size: 80px;
+  }
+
+  .set-name-field {
+    min-height: 64px;
+  }
+
+  .set-name-field input {
+    min-height: 56px;
+    font-size: 40px;
+  }
+
+  .set-disc {
+    width: 128px;
+    height: 128px;
+  }
+
+  .set-disc-icon {
+    width: 51px;
+    height: 51px;
+  }
+
+  .set-badge {
+    top: 0;
+    right: -12px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .set-page {
+    padding: 28px 32px 36px;
+    gap: 16px;
+  }
+
+  .set-stage {
+    gap: 16px;
+  }
+
+  .set-layout {
+    grid-template-columns: 200px 400px 200px;
+    gap: 48px;
+    align-items: center;
+    width: auto;
+  }
+
+  .set-profile {
+    grid-column: 2;
+    grid-row: 1;
+    width: 400px;
+    max-width: none;
+  }
+
+  .set-two-step {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .set-data {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .set-picture {
+    width: 208px;
+    height: 208px;
+    font-size: 84px;
+  }
+
+  .set-disc {
+    width: 144px;
+    height: 144px;
+  }
+
+  .set-disc-icon {
+    width: 58px;
+    height: 58px;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 760px) {
+  .set-page {
+    position: relative;
+    gap: 0;
+    padding: 0;
+  }
+
+  .set-page-title {
+    position: absolute;
+    left: 32px;
+    top: 28px;
+  }
+
+  .set-stage {
+    padding: 32px;
+  }
+}
