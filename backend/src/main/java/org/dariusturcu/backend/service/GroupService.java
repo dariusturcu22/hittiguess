@@ -14,9 +14,11 @@ import org.dariusturcu.backend.model.group.GroupInvitePreviewDTO;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.JoinGroupRequest;
 import org.dariusturcu.backend.model.group.Member;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.UpdateGroupSettingsRequest;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.playlist.Playlist;
+import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.ratelimit.RateLimiterRegistry;
 import org.dariusturcu.backend.repository.GameSessionRepository;
@@ -55,6 +57,7 @@ public class GroupService {
     static final Duration JOIN_CODE_ATTEMPT_WINDOW = Duration.ofMinutes(10);
 
     private static final DjMode DEFAULT_DJ_MODE = DjMode.ROTATING;
+    private static final PlayMode DEFAULT_PLAY_MODE = PlayMode.ROOM;
     private static final int MIN_WIN_CONDITION_CARD_COUNT = 5;
     private static final int SMALL_GROUP_MAX_SIZE = 3;
     private static final int MAX_WIN_CONDITION_CARD_COUNT_SMALL_GROUP = 20;
@@ -120,6 +123,7 @@ public class GroupService {
         group.setInviteCode(UUID.randomUUID().toString());
         group.setJoinCode(inviteCodeGenerator.groupJoinCode(groupRepository::existsByJoinCode));
         group.setStatus(GroupStatus.OPEN);
+        group.setPlayMode(DEFAULT_PLAY_MODE);
         group.setDjMode(DEFAULT_DJ_MODE);
         group.setWinConditionCardCount(MIN_WIN_CONDITION_CARD_COUNT);
         group.setCreatedAt(now);
@@ -270,6 +274,9 @@ public class GroupService {
         }
         if (request.difficultyTier() != null) {
             group.setDifficultyTier(request.difficultyTier());
+        }
+        if (request.playMode() != null) {
+            group.setPlayMode(request.playMode());
         }
         if (request.djMode() != null) {
             group.setDjMode(request.djMode());
@@ -455,7 +462,10 @@ public class GroupService {
 
     private Optional<Member> promoteEarliestMember(Group group) {
         Optional<Member> nextAdmin = group.getMembers().stream()
-                .min(Comparator.comparing(Member::getJoinedAt));
+                .filter(member -> member.getUser().getAuthProvider() != AuthProvider.GUEST)
+                .min(Comparator.comparing(Member::getJoinedAt))
+                .or(() -> group.getMembers().stream()
+                        .min(Comparator.comparing(Member::getJoinedAt)));
         nextAdmin.ifPresent(member -> member.setAdmin(true));
         return nextAdmin;
     }
@@ -573,15 +583,15 @@ public class GroupService {
         if (admin.getId().equals(memberId)) {
             throw new IllegalArgumentException("Leave the group instead of removing yourself");
         }
-        if (group.getStatus() == GroupStatus.LOCKED) {
-            throw new ConflictException("Members can't be removed while a game session is running");
-        }
-
         Member target = group.getMembers().stream()
                 .filter(candidate -> candidate.getId().equals(memberId))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.MEMBER, memberId));
         User removedUser = target.getUser();
+        boolean isGuest = removedUser.getAuthProvider() == AuthProvider.GUEST;
+        if (group.getStatus() == GroupStatus.LOCKED && !isGuest) {
+            throw new ConflictException("Members can't be removed while a game session is running");
+        }
 
         group.removeMember(target);
         group.getRemovedUserIds().add(removedUser.getId());
@@ -643,6 +653,7 @@ public class GroupService {
 
     public void deleteExpiredGroups() {
         List<Group> expiredGroups = groupRepository.findByExpiresAtBefore(Instant.now());
+        expiredGroups.forEach(groupSessionStateService::removeGuestsOfGroup);
         groupRepository.deleteAll(expiredGroups);
     }
 

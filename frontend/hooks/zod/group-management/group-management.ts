@@ -182,6 +182,7 @@ export const UpdateGroupSettingsParams = zod.object({
 
 export const UpdateGroupSettingsBody = zod.object({
   "playlistIds": zod.array(zod.int()).optional(),
+  "playMode": zod.enum(['ROOM', 'REMOTE']).optional(),
   "djMode": zod.enum(['FIXED', 'ROTATING']).optional(),
   "winConditionCardCount": zod.int().optional(),
   "fixedDjMemberId": zod.int().optional(),

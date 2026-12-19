@@ -2014,13 +2014,6 @@ Decision: the data controller is Darius Turcu as an individual. The contact emai
 
 Why: the policy must name the controller and a contact route. A domain mailbox keeps the owner's personal mailbox private. Age 16 is the EU default.
 
----
-
-## 2026-12-16 | Semi-remote mode rules
-
-Decision: room mode is a per-group play mode in the lobby. It has no audio check, audio pause, or screen sharing. The active player moves the card with arrow buttons on their own phone and taps Lock in; the presenter device never moves cards. The presenter on the TV shows timelines, the active player, the timer, and the reveal, and never hidden title, artist, year, or placement result before reveal. The DJ device is a separate paired screen, not a member; room mode has no DJ player role, so every member takes turns, guesses, and bets. The active player types the title and artist guesses on their phone. Other players bet from their phones during the 15-second window. Tokens, scoring, and win condition stay the same. The host screen shows a short pairing code; presenter and DJ devices enter it and receive a session-scoped token without an account. Room mode supports 2 to 8 players. The unused game start and presence routes (`session/generate`, `session/start-with-songs`, `session/start-custom`, `disconnect`, `reconnect`) are removed. Disconnects follow the A-M5 rule; if the DJ device is offline, the active player's phone also shows the YouTube link. Story 59 is Ready.
-
-Why: one shared screen shows the timeline while phones act as private controllers and the music plays from a separate paired device. Arrow buttons avoid the phone back gesture.
 
 ---
 
@@ -2167,3 +2160,47 @@ Why: session rows are purged when a game ends, so the results must hold what the
 Decision: the core service drops `POST /api/groups/{groupId}/session/generate`, `session/start-with-songs`, `session/start-custom`, `disconnect`, and `reconnect`, with their request DTOs, staged song pools, and the second difficulty-selector path. `V68__drop_group_staged_songs.sql` drops `group_staged_songs`. Group settings choose the difficulty tier or playlists, and `start-session` with `audio-check/start` remains the only start flow.
 
 Why: no client calls these routes. The 2026-12-16 room mode rules chose removal. The group playlist and difficulty tier settings now cover every start.
+
+---
+
+## 2026-12-18 | Group and session store the room or remote play mode
+
+Decision: `Group` and `GameSession` store `PlayMode` (`ROOM` or `REMOTE`, default `REMOTE`) in `V69__add_play_mode.sql`. `GroupDetailDTO`, `GameSessionDTO`, and `UpdateGroupSettingsRequest` expose `playMode`. A room group starts through `start-session` without `AUDIO_CHECK`: the group locks and broadcasts `GAME_SESSION_STARTED`, and `SessionStartService` creates a `ROOM` session with `DjMode.ROTATING`, every player `canDj = false`, and no audio status or capture ID. `AudioCheckRules` requires no members and reports no blocker beyond the 2 connected players and song pool. `SessionAudioRules` returns no required or blocking sharers for `ROOM`, so no audio status or disconnect grace period pauses the game. The lobby hides the phone notice and audio share warning, the session page hides the DJ role, audio share warning, pause overlay, and audio capture mesh in room mode. Remote mode keeps the existing audio check, share rules, and pauses.
+
+Why: room mode plays the song on a separate DJ device, not through a player's browser share. Existing groups and session tests keep remote mode by default.
+
+## 2026-12-18 | Room mode shows a rotating DJ player who runs the song and never bets
+
+Decision: room mode keeps the per-round DJ player that core already assigns. `buildSessionBoardModel` marks the round DJ `isDj` in room mode, not only in remote mode, so the DJ phone shows the DJ screen with the `"Open on YouTube to play"` link-out. The DJ screen has no place, guess, bet, or Lock in controls. Room mode has no audio share, so the DJ screen shows `"Play it out loud for the room."` instead of a sharing chip, and no audio share warning. `GameSessionRoundEngine.eligibleBettors` already excludes the round DJ, so the UI now matches the server and the DJ keeps the starting tokens unused.
+
+Why: the earlier room mode hid the DJ role and no device ran the song, although core still picked a DJ each round and the link-out route answered 200. The owner rule is that the DJ is a rotating or fixed player who runs the song and never bets, the same as remote mode, with no separate DJ device and no screen share.
+
+## 2026-12-18 | Room is the default play mode for new groups
+
+Decision: a new group starts in `ROOM`. `GroupService` sets the default, the `Group` entity field defaults to `ROOM`, and `V70` sets the `groups.play_mode` column default to `ROOM`. The lobby and the invite join page show no desktop-only notice for a room group: `GroupInvitePreviewDTO` now carries `playMode`, and the join page reads it. The lobby settings panel shows the DJ mode setting, rotating or fixed, in room mode as well, and defaults a group with no stored play mode to Room. Remote mode stays a deliberate choice behind the allowlist.
+
+Why: the family in-room game is the launch target, so the common case is room play on each person's own phone. Room mode never shares audio, so the desktop-only warning does not apply to it. Room mode has a rotating or fixed DJ, so the DJ mode setting belongs in room mode too.
+
+## 2026-12-18 | Room mode hides the voice rail
+
+Decision: the voice sidebar returns null for a room-mode group, so the 76px voice rail never shows in a room lobby or game. Players in one room talk in person. Remote mode keeps the voice rail.
+
+Why: room mode has no in-app audio, and the rail took width that the phone game layout needs.
+
+## 2026-12-18 | The room TV is a display-only route, not a paired device
+
+Decision: the room TV is a display-only frontend route at `/sessions/{sessionId}/tv`, not a separate paired device. The device that starts the lobby opens this route to act as the TV. It reads the live session like any player screen and shows the round, the active player's turn and timer, the DJ name, the active player's placed timeline, the betting countdown, and the reveal, with no controls, no guess fields, no link-out, and never the hidden song of the current turn. The TV is not a member and not a player. The person running the TV joins to play with the 4-letter code from their own phone. The earlier paired presenter and DJ device model with a pairing code is dropped (its 2026-12-16 decision is in ARCHIVE.md).
+
+Why: the family game needs no extra device or pairing. One screen opens a URL and shows the board; everyone plays on their own phone. Keeping the host-can-also-join behavior means nothing that already works breaks.
+
+## 2026-12-18 | Guests join an in-room game by code as a lightweight guest user
+
+Decision: a person can play one in-room game with no account, by the group's 4-letter join code. A guest joins as a lightweight guest user (`AuthProvider.GUEST`, no email or password) that fills a normal member and player slot, so the 8 player limit and host removal work unchanged. `POST /api/guest/join` takes the code, a name and a ready-made picture id; it rate limits code guesses per caller address, accepts a code only while the lobby is `OPEN` and not full, filters the name with the member display-name rules, checks the picture id against a fixed set of eight, and returns the access token as a cookie plus a durable restore token. `POST /api/guest/restore` swaps the restore token for a fresh access token while the guest record exists, so a page refresh keeps the guest in the game. A guest carries `ROLE_GUEST`, which the security config denies the account, playlist, saved playlist, upload, import and export routes; a guest still reads its own identity and plays. The game ending removes every guest, its member slot and its guest user, and the guests foreign key cascades on group delete. Guests cannot upload a picture and the server stores only the chosen name and picture id.
+
+Why: the family game lets relatives join on their own phones with no sign-up. A lightweight guest user reuses the existing member, player, chat and session machinery instead of a parallel identity, so guests take real slots and the host can remove them like any player.
+
+---
+
+## 2026-12-18 | Phones use a bottom bar, sheets and one labeled icon set
+
+Decision: below 768px the app shell replaces both 76px side rails with a fixed bottom bar of five items: Play, Playlists, Explore, History and Account. Play opens a bottom sheet with New lobby and a join code. Account opens a bottom sheet with the user card, games, wins, win rate, Profile settings, How to play, theme switch, Admin when allowed, and Log out. How to play opens a bottom sheet on phones and a right drawer on wider screens, and the desktop left rail keeps visible labels under each icon with How to play, theme and Profile at the bottom. Remote voice on a phone becomes a top-right headphones pill that opens a Voice sheet with the member list, Mute, Deafen, Voice settings and Leave voice; voice settings open in a second sheet. The away game bar is slim above the bottom bar on phones. Full-screen lobby and game routes keep their menu drawer and the shell uses `h-dvh`.

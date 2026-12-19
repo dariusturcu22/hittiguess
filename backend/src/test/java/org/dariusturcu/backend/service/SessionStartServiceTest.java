@@ -9,6 +9,7 @@ import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Member;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.Player;
@@ -172,6 +173,53 @@ class SessionStartServiceTest {
     }
 
     @Test
+    void beginAudioCheckStartsARoomSessionWithoutTheAudioCheck() {
+        Group group = group(DjMode.ROTATING, List.of(201L, 202L, 203L, 204L));
+        group.setPlayMode(PlayMode.ROOM);
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
+        GroupDetailDTO started = mock(GroupDetailDTO.class);
+        when(groupSessionStateService.startRoomSession(GROUP_ID)).thenReturn(started);
+
+        GroupDetailDTO result = service.beginAudioCheck(GROUP_ID);
+
+        assertThat(result).isSameAs(started);
+        verify(groupSessionStateService).startRoomSession(GROUP_ID);
+        verify(groupSessionStateService, org.mockito.Mockito.never()).beginAudioCheck(anyLong());
+        org.mockito.ArgumentCaptor<GameSession> savedSession =
+                org.mockito.ArgumentCaptor.forClass(GameSession.class);
+        verify(gameSessionRepository).save(savedSession.capture());
+        assertThat(savedSession.getValue().getPlayMode()).isEqualTo(PlayMode.ROOM);
+        assertThat(savedSession.getValue().getDjMode()).isEqualTo(DjMode.ROTATING);
+        assertThat(savedSession.getValue().getPlayers()).allSatisfy(player -> {
+            assertThat(player.isCanDj()).isFalse();
+            assertThat(player.getAudioStatus()).isNull();
+            assertThat(player.getAudioCaptureId()).isNull();
+        });
+    }
+
+    @Test
+    void aRoomSessionIgnoresAFixedDjSettingSoEveryoneTakesTurns() {
+        Group group = group(DjMode.FIXED, List.of(201L, 202L, 203L, 204L));
+        group.setPlayMode(PlayMode.ROOM);
+        group.setFixedDjMemberId(group.getMembers().getLast().getId());
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
+        when(groupSessionStateService.startRoomSession(GROUP_ID)).thenReturn(mock(GroupDetailDTO.class));
+
+        service.beginAudioCheck(GROUP_ID);
+
+        org.mockito.ArgumentCaptor<GameSession> savedSession =
+                org.mockito.ArgumentCaptor.forClass(GameSession.class);
+        verify(gameSessionRepository).save(savedSession.capture());
+        GameSession session = savedSession.getValue();
+        assertThat(session.getDjMode()).isEqualTo(DjMode.ROTATING);
+        assertThat(session.getFixedDjPlayerId()).isNull();
+        verify(gameSessionRoundEngine).createRound(eq(session), eq(session.getPlayers().getFirst()),
+                eq(session.getPlayers().getLast()));
+    }
+
+    @Test
     void beginAudioCheckRefusesANonAdmin() {
         Group group = group(DjMode.ROTATING, List.of());
         authenticateAs(group.getMembers().getLast().getUser());
@@ -186,6 +234,7 @@ class SessionStartServiceTest {
         Group group = new Group();
         group.setId(GROUP_ID);
         group.setDjMode(djMode);
+        group.setPlayMode(PlayMode.REMOTE);
         group.setWinConditionCardCount(WIN_CONDITION_CARD_COUNT);
         group.setStatus(GroupStatus.OPEN);
         Instant joinedAt = Instant.now().minusSeconds(60);
