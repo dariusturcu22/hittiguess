@@ -1,21 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, Flag, Lock, ShieldCheck } from "lucide-react";
+import { ChevronLeft, Flag, Lock, ShieldCheck } from "lucide-react";
 
-import { Input } from "@/components/shadcn/input";
-import { Label } from "@/components/shadcn/label";
-import { Button } from "@/components/shadcn/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/shadcn/collapsible";
-import { GameCard } from "@/components/game-card";
 import { CreateSongRequest, CreateSongRequestCountry } from "@/hooks/models";
 
-const EDITABLE_FIELD_CLASSES =
-  "border-2 border-warning/70 bg-background focus-visible:border-warning focus-visible:ring-warning/20";
+const DEFAULT_PREVIEW_COLOR = "#8B5CF6";
+const LUMINANCE_THRESHOLD_FOR_DARK_TEXT = 150;
+const DARK_TEXT_COLOR = "#1e1e2e";
+const LIGHT_TEXT_COLOR = "#ffffff";
+
+function readableTextColorFor(hexColor: string): string {
+  const hex = hexColor.replace("#", "");
+  if (hex.length !== 6) {
+    return LIGHT_TEXT_COLOR;
+  }
+  const red = parseInt(hex.slice(0, 2), 16);
+  const green = parseInt(hex.slice(2, 4), 16);
+  const blue = parseInt(hex.slice(4, 6), 16);
+  const luminance = 0.299 * red + 0.587 * green + 0.114 * blue;
+  return luminance > LUMINANCE_THRESHOLD_FOR_DARK_TEXT ? DARK_TEXT_COLOR : LIGHT_TEXT_COLOR;
+}
 
 export interface PendingSongDetails {
   title: string;
@@ -31,6 +36,7 @@ interface NewSongReviewStepProps {
   youtubeId: string;
   details: PendingSongDetails;
   onSubmit: (request: CreateSongRequest) => void;
+  onBackToSearch?: () => void;
   isSubmitting: boolean;
   submitError: string;
 }
@@ -39,43 +45,41 @@ export function NewSongReviewStep({
   youtubeId,
   details,
   onSubmit,
+  onBackToSearch,
   isSubmitting,
   submitError,
 }: NewSongReviewStepProps) {
   const [forceEditable, setForceEditable] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [formError, setFormError] = useState("");
   const [formData, setFormData] = useState({
     title: details.title,
     artist: details.artist,
     releaseYear: details.releaseYear,
-    color: details.color,
+    color: details.color || DEFAULT_PREVIEW_COLOR,
     country: details.country,
   });
 
   const isLocked = details.isHighConfidence && !forceEditable;
+  const fillColor = formData.color.startsWith("#") ? formData.color : `#${formData.color}`;
+  const cardTextColor = readableTextColorFor(fillColor);
+  const currentYear = new Date().getFullYear();
 
   const handleChange = (field: "title" | "artist" | "releaseYear", value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((previous) => ({ ...previous, [field]: value }));
   };
 
   const handleSubmit = () => {
     setFormError("");
     const releaseYear =
       typeof formData.releaseYear === "string"
-        ? parseInt(formData.releaseYear)
+        ? parseInt(formData.releaseYear, 10)
         : formData.releaseYear;
-    const currentYear = new Date().getFullYear();
 
     if (!formData.title.trim() || !formData.artist.trim()) {
       setFormError("Fill in the title and artist.");
       return;
     }
-    if (
-      !Number.isFinite(releaseYear) ||
-      releaseYear < 1000 ||
-      releaseYear > currentYear
-    ) {
+    if (!Number.isFinite(releaseYear) || releaseYear < 1000 || releaseYear > currentYear) {
       setFormError(`Release year must be between 1000 and ${currentYear}.`);
       return;
     }
@@ -99,202 +103,199 @@ export function NewSongReviewStep({
   };
 
   return (
-    <div className="flex w-full max-w-[460px] flex-col items-center">
-      <div className="mb-4.5 rounded-full border-2 border-border bg-background px-3.5 py-1.5 font-display text-[10px] tracking-wide text-muted-foreground">
-        STEP 2 OF 2
-      </div>
-
-      <h1
-        className="mb-4 w-full text-center font-display text-2xl text-accent"
-        style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-      >
-        Review details
-      </h1>
-
-      {isLocked ? (
-        <div className="mb-5.5 inline-flex items-center gap-1.5 rounded-full bg-[#499f36]/14 px-4 py-2 font-display text-[11px] text-[#499f36] dark:bg-[#a6e3a1]/16 dark:text-[#a6e3a1]">
-          <ShieldCheck className="size-3" />
-          Details confirmed
-        </div>
-      ) : (
-        <div className="mb-5.5 inline-flex items-center gap-1.5 rounded-full bg-warning/16 px-4 py-2 font-display text-[11px] text-warning">
-          <Flag className="size-3" />
-          Needs review
-        </div>
-      )}
-
-      <div className="mb-6 w-[160px]">
-        <GameCard
-          size="sm"
-          artist={formData.artist}
-          year={formData.releaseYear}
-          title={formData.title}
-          color={formData.color}
-          placeholder={!formData.artist && !formData.releaseYear}
-        />
-      </div>
-
-      {isLocked ? (
-        <div className="w-full">
-          {(
-            [
-              ["Title", formData.title],
-              ["Artist", formData.artist],
-              ["Release year", formData.releaseYear],
-            ] as const
-          ).map(([label, value]) => (
-            <div
-              key={label}
-              className="mb-3 flex w-full items-center justify-between rounded-[13px] border-2 border-border bg-background px-4 py-3 last:mb-5.5"
-            >
-              <div>
-                <div className="mb-0.5 text-[11px] tracking-wide text-muted-foreground uppercase">
-                  {label}
-                </div>
-                <div className="text-sm">{value}</div>
-              </div>
-              <Lock className="size-3.5 text-muted-foreground" />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="w-full">
-          <div className="mb-4 grid gap-1.5">
-            <Label className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-              Title
-            </Label>
-            <Input
-              value={formData.title}
-              onChange={(event) => handleChange("title", event.target.value)}
-              placeholder="Enter the title"
-              className={EDITABLE_FIELD_CLASSES}
-            />
-          </div>
-          <div className="mb-4 grid gap-1.5">
-            <Label className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-              Artist
-            </Label>
-            <Input
-              value={formData.artist}
-              onChange={(event) => handleChange("artist", event.target.value)}
-              placeholder="Enter the artist"
-              className={EDITABLE_FIELD_CLASSES}
-            />
-          </div>
-          <div className="mb-5 grid gap-1.5">
-            <Label className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-              Release year
-            </Label>
-            <Input
-              type="number"
-              min={1000}
-              max={new Date().getFullYear()}
-              value={formData.releaseYear}
-              onChange={(event) =>
-                handleChange("releaseYear", event.target.value)
-              }
-              placeholder="Enter the release year"
-              className={EDITABLE_FIELD_CLASSES}
-            />
-          </div>
-        </div>
-      )}
-
-      <p className="mb-4.5 max-w-[420px] text-center text-xs leading-relaxed text-muted-foreground">
-        {isLocked
-          ? "These details are settled, so they are locked."
-          : details.isHighConfidence
-            ? "Fields unlocked for editing."
-            : "We got what we could from the video. Fill in or fix anything that's missing."}
-      </p>
-
-      {isLocked && (
-        <button
-          type="button"
-          onClick={() => setForceEditable(true)}
-          className="mb-6 flex items-center gap-1.5 text-xs text-destructive"
-        >
-          <Flag className="size-3" />
-          Something wrong? Report and edit manually
+    <div className="song-stage-wrap">
+      {onBackToSearch ? (
+        <button type="button" onClick={onBackToSearch} className="edit-back-link">
+          <ChevronLeft className="size-[18px]" aria-hidden="true" />
+          <span>Add songs</span>
         </button>
-      )}
+      ) : null}
 
-      {!isLocked && (
-        <Collapsible
-          open={advancedOpen}
-          onOpenChange={setAdvancedOpen}
-          className="mb-5 w-full"
-        >
-          <CollapsibleTrigger asChild>
-            <button
-              type="button"
-              className="flex w-full items-center justify-between text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
-            >
-              Advanced details
-              <ChevronDown
-                className={`size-3.5 transition-transform ${advancedOpen ? "rotate-180" : ""}`}
-              />
-            </button>
-          </CollapsibleTrigger>
-          <CollapsibleContent className="mt-4 flex flex-col gap-4">
-            <div className="grid gap-1.5">
-              <Label className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                Country
-              </Label>
-              <div className="flex flex-wrap gap-3">
-                {Object.values(CreateSongRequestCountry).map((country) => (
-                  <label
-                    key={country}
-                    className="flex cursor-pointer items-center gap-1.5"
-                  >
-                    <input
-                      type="radio"
-                      name="country"
-                      value={country}
-                      checked={formData.country === country}
-                      onChange={() =>
-                        setFormData((prev) => ({ ...prev, country }))
-                      }
-                    />
-                    <span className="text-sm">{country}</span>
+      <div className="song-stage">
+        <div className="song-card-slot">
+          <div
+            className="song-card-preview"
+            style={{ backgroundColor: fillColor, color: cardTextColor }}
+            aria-label="Song card preview"
+          >
+            <span>{formData.artist || "Artist"}</span>
+            <strong>{formData.releaseYear || "?"}</strong>
+            <em>{formData.title || "Title"}</em>
+          </div>
+        </div>
+
+        <div className="song-side">
+          <span className="song-step-tag">Step 2 of 2</span>
+          <h1 className="song-hero">Review details</h1>
+
+          {isLocked ? (
+            <span className="song-state-tag is-ok">
+              <ShieldCheck className="size-4" aria-hidden="true" />
+              Details confirmed
+            </span>
+          ) : (
+            <span className="song-state-tag is-warn">
+              <Flag className="size-4" aria-hidden="true" />
+              Needs review
+            </span>
+          )}
+
+          <p className="song-note">
+            {isLocked
+              ? "These details are settled, so they are locked."
+              : details.isHighConfidence
+                ? "Fields unlocked for editing."
+                : "We got what we could from the video. Fill in or fix anything that's missing."}
+          </p>
+
+          {isLocked ? (
+            <div className="flex flex-col gap-3">
+              {(
+                [
+                  ["Title", formData.title],
+                  ["Artist", formData.artist],
+                  ["Release year", formData.releaseYear],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label} className="song-field">
+                  <span className="song-label">{label}</span>
+                  <div className="song-input is-locked">
+                    <span className="truncate">{value}</span>
+                    <Lock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setForceEditable(true)}
+                className="flex items-center gap-1.5 self-start text-xs font-semibold text-destructive"
+              >
+                <Flag className="size-3.5" aria-hidden="true" />
+                Something wrong? Report and edit manually
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div className="song-field">
+                <label htmlFor="review-song-title" className="song-label">
+                  Title
+                </label>
+                <input
+                  id="review-song-title"
+                  type="text"
+                  value={formData.title}
+                  onChange={(event) => handleChange("title", event.target.value)}
+                  placeholder="Enter the title"
+                  className="song-input is-warn"
+                />
+              </div>
+
+              <div className="song-field">
+                <label htmlFor="review-song-artist" className="song-label">
+                  Artist
+                </label>
+                <input
+                  id="review-song-artist"
+                  type="text"
+                  value={formData.artist}
+                  onChange={(event) => handleChange("artist", event.target.value)}
+                  placeholder="Enter the artist"
+                  className="song-input is-warn"
+                />
+              </div>
+
+              <div className="song-field">
+                <label htmlFor="review-song-year" className="song-label">
+                  Release year
+                </label>
+                <input
+                  id="review-song-year"
+                  type="number"
+                  min={1000}
+                  max={currentYear}
+                  value={formData.releaseYear}
+                  onChange={(event) => handleChange("releaseYear", event.target.value)}
+                  placeholder="Enter the release year"
+                  className="song-input is-warn"
+                />
+              </div>
+
+              <div className="song-inline-options">
+                <fieldset className="song-field">
+                  <legend className="song-label mb-2">Country</legend>
+                  <div className="song-radios">
+                    {Object.values(CreateSongRequestCountry).map((country) => {
+                      const isSelected = formData.country === country;
+                      return (
+                        <label
+                          key={country}
+                          className={`song-choice ${isSelected ? "is-selected" : ""}`}
+                        >
+                          <input
+                            type="radio"
+                            name="country"
+                            value={country}
+                            checked={isSelected}
+                            onChange={() =>
+                              setFormData((previous) => ({ ...previous, country }))
+                            }
+                          />
+                          <span>{country}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
+                <div className="song-field">
+                  <label htmlFor="review-song-color-hex" className="song-label">
+                    Color
                   </label>
-                ))}
+                  <div className="song-color-row">
+                    <input
+                      type="color"
+                      aria-label="Pick card color"
+                      value={fillColor}
+                      onChange={(event) =>
+                        setFormData((previous) => ({ ...previous, color: event.target.value }))
+                      }
+                      className="song-color-picker"
+                    />
+                    <input
+                      id="review-song-color-hex"
+                      type="text"
+                      value={formData.color}
+                      onChange={(event) =>
+                        setFormData((previous) => ({ ...previous, color: event.target.value }))
+                      }
+                      className="song-input song-color-hex"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <Input
-                type="color"
-                value={formData.color}
-                onChange={(event) =>
-                  setFormData((prev) => ({ ...prev, color: event.target.value }))
-                }
-                className="size-8 shrink-0 cursor-pointer overflow-hidden rounded-md border-none p-0 shadow-sm"
-              />
-              <Input
-                value={formData.color}
-                onChange={(event) =>
-                  setFormData((prev) => ({ ...prev, color: event.target.value }))
-                }
-                className="h-8 font-mono text-xs"
-              />
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-      )}
+          )}
 
-      {(formError || submitError) && (
-        <p className="mb-4 text-center text-sm text-destructive">
-          {formError || submitError}
-        </p>
-      )}
+          {formError || submitError ? (
+            <p role="alert" className="edit-error">
+              {formError || submitError}
+            </p>
+          ) : null}
 
-      <Button className="w-full" onClick={handleSubmit} disabled={isSubmitting}>
-        {isSubmitting
-          ? "Adding..."
-          : isLocked
-            ? "Add to playlist"
-            : "Save & add to playlist"}
-      </Button>
+          <button
+            type="button"
+            className="lib-btn lib-btn-primary lib-btn-large w-full"
+            onClick={handleSubmit}
+            disabled={isSubmitting}
+          >
+            {isSubmitting
+              ? "Adding..."
+              : isLocked
+                ? "Add to playlist"
+                : "Save & add to playlist"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

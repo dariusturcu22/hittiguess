@@ -162,43 +162,42 @@ export function AddSongForm({ playlistId, backPath }: AddSongFormProps) {
 
   if (mode === "new-link") {
     return (
-      <div className="flex min-h-full items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-[560px] rounded-2xl border-[3px] border-border-strong bg-card p-5 shadow-lg sm:p-11">
-          <NewSongLinkStep
-            onFetch={handleFetchDetails}
-            isFetching={isFetchingMetadata}
-            onBackToSearch={handleBackToSearch}
-            fetchError={metadataFetchError}
-          />
-        </div>
-      </div>
+      <main className="add-page">
+        <NewSongLinkStep
+          onFetch={handleFetchDetails}
+          isFetching={isFetchingMetadata}
+          onBackToSearch={handleBackToSearch}
+          fetchError={metadataFetchError}
+        />
+      </main>
     );
   }
 
   if (mode === "new-review" && pendingDetails) {
     return (
-      <div className="flex min-h-full items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-[560px] rounded-2xl border-[3px] border-border-strong bg-card p-5 shadow-lg sm:p-11">
-          <NewSongReviewStep
-            youtubeId={pendingYoutubeId}
-            details={pendingDetails}
-            onSubmit={handleSubmitNewSong}
-            isSubmitting={isAddingSong}
-            submitError={reviewSubmitError}
-          />
-        </div>
-      </div>
+      <main className="add-page">
+        <NewSongReviewStep
+          youtubeId={pendingYoutubeId}
+          details={pendingDetails}
+          onSubmit={handleSubmitNewSong}
+          onBackToSearch={handleBackToSearch}
+          isSubmitting={isAddingSong}
+          submitError={reviewSubmitError}
+        />
+      </main>
     );
   }
 
   return (
-    <SongSearchStep
-      backPath={backPath}
-      queue={queue}
-      onToggleQueued={toggleQueued}
-      onSubmitQueue={handleSubmitQueue}
-      isSubmitting={isSubmittingQueue}
-      onStartNewSong={handleStartNewSong}
-    />
+    <main className="add-page">
+      <SongSearchStep
+        backPath={backPath}
+        queue={queue}
+        onToggleQueued={toggleQueued}
+        onSubmitQueue={handleSubmitQueue}
+        isSubmitting={isSubmittingQueue}
+        onStartNewSong={handleStartNewSong}
+      />
+    </main>
   );
 }

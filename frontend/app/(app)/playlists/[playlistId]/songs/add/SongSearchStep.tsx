@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Plus, Search, X } from "lucide-react";
+import { Check, ChevronLeft, Music, Plus, Search, X } from "lucide-react";
 
-import { Button } from "@/components/shadcn/button";
-import { Input } from "@/components/shadcn/input";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { SongDTO } from "@/hooks/models";
 import { pluralize } from "@/lib/pluralize";
 import { useSearchSongs } from "@/hooks/generated/song-search/song-search";
@@ -17,41 +16,56 @@ import {
 
 const MIN_QUERY_LENGTH = 2;
 const RECOMMENDATION_PAGE_SIZE = 20;
+const TILE_COLORS = [
+  "var(--accent)",
+  "var(--primary)",
+  "var(--pink)",
+  "var(--green)",
+  "var(--blue)",
+  "var(--warning)",
+  "var(--teal)",
+  "var(--destructive)",
+];
+
+function tileColorFor(song: SongDTO, index: number): string {
+  if (song.color) {
+    return song.color.startsWith("#") ? song.color : `#${song.color}`;
+  }
+  return TILE_COLORS[index % TILE_COLORS.length];
+}
 
 function SongResultRow({
   song,
+  index,
   isQueued,
   onToggleQueued,
 }: {
   song: SongDTO;
+  index: number;
   isQueued: boolean;
   onToggleQueued: (song: SongDTO) => void;
 }) {
+  const actionLabel = isQueued ? "Remove from queue" : "Add to queue";
   return (
-    <div className="flex items-center gap-3.5 border-b-2 border-background px-5 py-3.5 last:border-b-0">
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm">{song.title}</div>
-        <div className="truncate text-xs text-muted-foreground">
+    <div className="add-result">
+      <span className="add-tile" style={{ backgroundColor: tileColorFor(song, index) }} aria-hidden="true">
+        <Music className="size-5" aria-hidden="true" />
+      </span>
+      <div className="add-result-main">
+        <strong className="add-result-title">{song.title}</strong>
+        <span className="add-result-artist">
           {song.artists.map((artist) => artist.name).join(", ")}
-          {" • "}
-          {song.releaseYear}
-        </div>
+        </span>
       </div>
+      <span className="add-result-year">{song.releaseYear}</span>
       <button
         type="button"
         onClick={() => onToggleQueued(song)}
-        title={isQueued ? "Remove from queue" : "Add to queue"}
-        className={`flex size-8 shrink-0 items-center justify-center rounded-[10px] ${
-          isQueued
-            ? "bg-primary/18 text-primary"
-            : "bg-primary text-primary-foreground"
-        }`}
+        title={actionLabel}
+        aria-label={actionLabel}
+        className={`add-toggle ${isQueued ? "is-queued" : ""}`}
       >
-        {isQueued ? (
-          <Check className="size-3.5" />
-        ) : (
-          <Plus className="size-3.5" />
-        )}
+        {isQueued ? <Check className="size-5" aria-hidden="true" /> : <Plus className="size-5" aria-hidden="true" />}
       </button>
     </div>
   );
@@ -74,6 +88,7 @@ export function SongSearchStep({
   isSubmitting,
   onStartNewSong,
 }: SongSearchStepProps) {
+  const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
   const trimmedQuery = query.trim();
   const debouncedQuery = useDebouncedValue(
@@ -97,149 +112,150 @@ export function SongSearchStep({
   const recommendedSongs = (recommendedPages?.pages ?? []).flatMap((page) => page.songs ?? []);
 
   const queuedIds = new Set(queue.map((song) => song.id));
+  const submitLabel = isSubmitting
+    ? "Adding..."
+    : `Add ${pluralize(queue.length, "song")} to playlist`;
 
   return (
-    <div className="flex min-h-full flex-col p-3 sm:p-6 md:p-11">
-      <Link
-        href={backPath}
-        className="mb-3 flex-shrink-0 self-start text-xs text-muted-foreground hover:text-foreground"
-      >
-        ‹ Back to playlist
-      </Link>
-
-      <div className="mb-5.5 flex flex-shrink-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1
-            className="font-display text-[26px] text-accent sm:text-[30px]"
-            style={{ textShadow: "3px 3px 0 var(--text-shadow-on-page)" }}
-          >
-            Add songs
-          </h1>
-          <p className="mt-1.5 text-[13px] text-muted-foreground">
-            Search the database, or add a track that isn&apos;t in it yet.
-          </p>
+    <>
+      {isMobile ? (
+        <div className="add-head-row">
+          <Link href={backPath} className="edit-back-icon" aria-label="Back to playlist">
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </Link>
         </div>
-        <Button variant="outline" className="gap-2" onClick={onStartNewSong}>
-          <Plus className="size-3.5" />
-          Add a new song
-        </Button>
-      </div>
+      ) : (
+        <Link href={backPath} className="edit-back-link">
+          <ChevronLeft className="size-[18px]" aria-hidden="true" />
+          <span>Back to playlist</span>
+        </Link>
+      )}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-6 lg:flex-row">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="relative mb-3 flex-shrink-0">
-            <Search className="pointer-events-none absolute top-1/2 left-4.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
+      <header className="add-head">
+        <h1 className="add-title">Add songs</h1>
+        <button type="button" className="lib-btn lib-btn-secondary" onClick={onStartNewSong}>
+          <Plus className="size-4" aria-hidden="true" />
+          Add a new song
+        </button>
+      </header>
+
+      <div className="add-grid">
+        <div className="add-search-col">
+          <label className="lib-field add-search-field">
+            <Search className="size-4 shrink-0" aria-hidden="true" />
+            <input
+              type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              aria-label="Search by title or artist"
               placeholder="Search by title or artist..."
-              className="h-12 rounded-full pl-11 text-sm"
             />
-          </div>
+          </label>
 
-          {isQueryLongEnough && (
-            <div className="mb-2.5 flex-shrink-0 text-xs text-muted-foreground">
-              {isLoading || isDebouncingSearch
+          <span className="add-section-label">
+            {isQueryLongEnough
+              ? isLoading || isDebouncingSearch
                 ? "Searching..."
-                : pluralize(results?.length ?? 0, "result")}
-            </div>
-          )}
+                : pluralize(results?.length ?? 0, "result")
+              : "Suggested"}
+          </span>
 
-          <div className="flex min-h-[240px] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border-[3px] border-border-strong bg-card shadow-lg">
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              {!isQueryLongEnough && recommendedSongs.length === 0 && !isLoadingRecommendations && (
-                <p className="p-8 text-center text-sm text-muted-foreground">
-                  No recommendations yet. Newly verified songs show up here.
-                </p>
-              )}
-              {!isQueryLongEnough &&
-                recommendedSongs.map((song) => (
+          <div className="lib-list">
+            {!isQueryLongEnough && recommendedSongs.length === 0 && !isLoadingRecommendations ? (
+              <p className="add-empty-text">
+                No recommendations yet. Newly verified songs show up here.
+              </p>
+            ) : null}
+            {!isQueryLongEnough
+              ? recommendedSongs.map((song, index) => (
                   <SongResultRow
                     key={song.id}
                     song={song}
+                    index={index}
                     isQueued={queuedIds.has(song.id)}
                     onToggleQueued={onToggleQueued}
                   />
-                ))}
-              {!isQueryLongEnough && hasNextPage && (
-                <div className="flex justify-center p-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fetchNextPage()}
-                    disabled={isFetchingNextPage}
-                  >
-                    {isFetchingNextPage ? "Fetching..." : "Fetch more recommendations"}
-                  </Button>
-                </div>
-              )}
-              {isQueryLongEnough && !isLoading && !isDebouncingSearch && results?.length === 0 && (
-                <p className="p-8 text-center text-sm text-muted-foreground">
-                  No matches. Try &quot;Add a new song&quot; instead.
-                </p>
-              )}
-              {isQueryLongEnough &&
-                !isDebouncingSearch &&
-                results?.map((song) => (
+                ))
+              : null}
+            {!isQueryLongEnough && hasNextPage ? (
+              <div className="add-more-row">
+                <button
+                  type="button"
+                  className="lib-btn lib-btn-secondary lib-btn-small"
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                >
+                  {isFetchingNextPage ? "Fetching..." : "Fetch more recommendations"}
+                </button>
+              </div>
+            ) : null}
+            {isQueryLongEnough && !isLoading && !isDebouncingSearch && results?.length === 0 ? (
+              <p className="add-empty-text">
+                No matches. Try &quot;Add a new song&quot; instead.
+              </p>
+            ) : null}
+            {isQueryLongEnough && !isDebouncingSearch
+              ? results?.map((song, index) => (
                   <SongResultRow
                     key={song.id}
                     song={song}
+                    index={index}
                     isQueued={queuedIds.has(song.id)}
                     onToggleQueued={onToggleQueued}
                   />
-                ))}
-            </div>
+                ))
+              : null}
           </div>
         </div>
 
-        <div className="flex w-full shrink-0 lg:w-[340px]">
-          <div className="flex w-full flex-col rounded-2xl border-[3px] border-border-strong bg-card p-4 shadow-lg sm:p-5">
-            <div className="mb-1 flex-shrink-0 font-display text-[11px] tracking-wide text-muted-foreground uppercase">
-              Songs to add ({queue.length})
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              {queue.length === 0 && (
-                <p className="py-6 text-center text-xs text-muted-foreground">
+        <aside className="add-queue-col" aria-label="Songs to add">
+          <section className="add-queue-panel">
+            <h2 className="add-queue-title">To add ({queue.length})</h2>
+            <div className="add-queue-list">
+              {queue.length === 0 ? (
+                <p className="add-empty-text">
                   Nothing queued yet. Add songs from the search results.
                 </p>
-              )}
-              {queue.map((song) => (
-                <div
-                  key={song.id}
-                  className="flex items-center gap-2.5 border-b-2 border-background py-2.5 last:border-b-0"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px]">{song.title}</div>
-                    <div className="truncate text-[11px] text-muted-foreground">
-                      {song.artists.map((artist) => artist.name).join(", ")}
+              ) : (
+                queue.map((song, index) => (
+                  <div key={song.id} className="add-queue-row">
+                    <span
+                      className="add-tile"
+                      style={{ backgroundColor: tileColorFor(song, index) }}
+                      aria-hidden="true"
+                    >
+                      <Music className="size-4" aria-hidden="true" />
+                    </span>
+                    <div className="add-result-main">
+                      <strong className="add-result-title">{song.title}</strong>
+                      <span className="add-result-artist">
+                        {song.artists.map((artist) => artist.name).join(", ")}
+                      </span>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => onToggleQueued(song)}
+                      aria-label={`Remove ${song.title} from queue`}
+                      title="Remove from queue"
+                      className="add-remove-btn"
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onToggleQueued(song)}
-                    title="Remove from queue"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                </div>
-              ))}
+                ))
+              )}
             </div>
-
-            <Button
-              className="mt-3.5 h-auto min-h-9 w-full shrink-0 whitespace-normal px-3 py-2 leading-tight"
+            <button
+              type="button"
+              className="lib-btn lib-btn-primary lib-btn-large w-full"
               disabled={queue.length === 0 || isSubmitting}
               onClick={onSubmitQueue}
             >
-              {isSubmitting
-                ? "Adding..."
-                : `Add ${pluralize(queue.length, "song")} to playlist`}
-            </Button>
-          </div>
-        </div>
+              {submitLabel}
+            </button>
+          </section>
+        </aside>
       </div>
-    </div>
+    </>
   );
 }
