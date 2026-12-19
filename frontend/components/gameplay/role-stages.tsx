@@ -111,7 +111,8 @@ export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayer
   const watchUrl = linkOut?.watchUrl;
   const musicUrl = watchUrl ? youtubeMusicHref(watchUrl) : null;
   const placingName = activePlayerName ?? "the player";
-  return <div className="grid w-full max-w-[1040px] gap-5 sm:grid-cols-2">
+  return <div className="flex w-full max-w-[1040px] flex-col items-center gap-4">
+    <div className="grid w-full gap-5 sm:grid-cols-2">
     <section className="flex flex-col items-center justify-center gap-4 rounded-[20px] border-2 border-border bg-card p-8 text-center">
       <span className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">Song</span>
       {watchUrl
@@ -130,5 +131,7 @@ export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayer
       <SoundBars levelsSource={levelsSource} widthClassName="w-12" heightClassName="h-10" />
       <p className="text-xs text-muted-foreground">Waiting for {placingName} to lock in</p>
     </section>
+    </div>
+    <p className="text-center text-xs text-muted-foreground">You&apos;re the DJ. You don&apos;t place cards or bet.</p>
   </div>;
 }

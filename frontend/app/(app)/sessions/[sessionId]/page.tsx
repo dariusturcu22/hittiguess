@@ -1052,7 +1052,7 @@ export default function GameSessionPage({ params }: PageProps) {
           </div>
         </div>
         <div className="relative z-10 ml-auto flex items-center gap-3.5">
-          <div ref={volumeControlReference} className="relative">
+          {!isRoomMode ? <div ref={volumeControlReference} className="relative">
             <button type="button" onClick={() => setIsVolumeOpen((isOpen) => !isOpen)} aria-label="Song volume" aria-expanded={isVolumeOpen} className="flex size-12 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] transition-colors hover:border-primary">
               {songVolume > MINIMUM_SONG_VOLUME_PERCENT ? <Volume2 className="size-[22px]" aria-hidden="true" /> : <VolumeX className="size-[22px]" aria-hidden="true" />}
             </button>
@@ -1060,7 +1060,7 @@ export default function GameSessionPage({ params }: PageProps) {
               <VolumeX className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <input type="range" aria-label="Song volume" min={MINIMUM_SONG_VOLUME_PERCENT} max={MAX_SONG_VOLUME_PERCENT} value={songVolume} onChange={(event) => setSongVolume(Number(event.target.value))} className="h-1 min-w-0 flex-1 cursor-pointer accent-primary" />
             </div> : null}
-          </div>
+          </div> : null}
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <button type="button" disabled={leaveSession.isPending} aria-label="Leave game" className="flex size-12 items-center justify-center rounded-full border-2 border-destructive bg-transparent text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60">
@@ -1158,9 +1158,9 @@ export default function GameSessionPage({ params }: PageProps) {
               {unreadChatCount > 0 ? <span className="absolute -right-[6px] -top-[6px] min-w-5 rounded-full bg-destructive px-1 text-center text-xs font-bold leading-5 text-[#11111b] tabular-nums">{unreadBadgeText}</span> : null}
             </button>
           </div>
-          <div onPointerDown={startBetDrag} className={`ml-auto ${canStakeBet ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}`} title={canStakeBet ? "Drag a token onto the timeline to bet" : undefined}>
+          {!showDjRoomStage ? <div onPointerDown={startBetDrag} className={`ml-auto ${canStakeBet ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}`} title={canStakeBet ? "Drag a token onto the timeline to bet" : undefined}>
             <TokenPile tokenCount={Math.max(0, tokenCount - (betDrag ? 1 : 0))} label={isSittingOut ? "Sitting out" : "Your tokens"} isDimmed={isSittingOut} earnedTokenRoundId={earnedTokenRoundId} />
-          </div>
+          </div> : null}
         </div>
       </footer>
 
