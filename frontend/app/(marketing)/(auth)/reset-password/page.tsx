@@ -8,9 +8,7 @@ import { PasswordInput } from "@/components/password-input";
 import { Label } from "@/components/shadcn/label";
 import { IconArrowLeft, IconLock } from "@tabler/icons-react";
 
-import { LogoIcon } from "@/components/logo";
-import { AuthPageBackground } from "@/components/auth-page-background";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { PublicHeader } from "@/components/public-header";
 import { useConfirmPasswordReset } from "@/hooks/generated/authentication-management/authentication-management";
 import { useLinkToken } from "@/hooks/use-link-token";
 
@@ -39,89 +37,89 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <section className="auth-surface flex-1 flex items-center justify-center px-4 py-12 relative overflow-hidden bg-dotted">
-      <AuthPageBackground
-        primaryClassName="bg-[#d49032]/[0.12] dark:bg-[#f9e2af]/[0.14]"
-        secondaryClassName="bg-[#8f4fe3]/10 dark:bg-[#cba6f7]/[0.14]"
+    <div className="pub-screen auth-surface min-h-dvh">
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[260px] w-[260px] -top-[130px] -end-[100px] md:h-[460px] md:w-[460px] md:-top-[230px] md:-end-[160px]"
+        style={{ background: "var(--pub-yellow)", opacity: 0.9 }}
       />
-      <ThemeToggle className="auth-theme-toggle top-6 right-6 z-20" />
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[220px] w-[220px] -bottom-[120px] -start-[90px] md:h-[360px] md:w-[360px] md:-bottom-[200px] md:-start-[130px]"
+        style={{ background: "var(--pub-blue)", opacity: 0.3 }}
+      />
+      <PublicHeader />
 
-      <div className="w-full max-w-[460px] rounded-[18px] border-[3px] border-border-strong bg-card px-6 sm:px-12 pt-11 pb-12 flex flex-col items-center relative z-10 shadow-lg">
-        <Link href="/" aria-label="hittiguess home" className="mb-[30px]">
-          <LogoIcon size="lg" />
-        </Link>
-
-        <div className="size-[42px] rounded-full bg-primary/[0.12] dark:bg-primary/[0.16] flex items-center justify-center mb-5">
-          <IconLock className="size-5 text-primary" />
-        </div>
-
-        <div className="text-center mb-7 max-w-[340px]">
-          <h1
-            className="font-display text-2xl text-marketing-accent"
-            style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-          >
-            Set a new password
-          </h1>
-        </div>
-
-        {done ? (
-          <p className="text-sm text-muted-foreground text-center">
-            Password updated. <Link href="/login" className="text-primary underline underline-offset-[3px]">Log in</Link> with the new one.
-          </p>
-        ) : (
-          <form className="w-full" onSubmit={handleSubmit}>
-            <div className="space-y-7">
-              <div className="space-y-[7px]">
-                <Label htmlFor="new-password" className="text-[13px] font-semibold text-muted-foreground">
-                  New password
-                </Label>
-                <PasswordInput
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  id="new-password"
-                  value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                  placeholder="••••••••••"
-                  className="h-auto px-4 py-[13px] text-sm placeholder:text-icon-muted"
-                />
-              </div>
-              <div className="space-y-[7px]">
-                <Label htmlFor="confirm-password" className="text-[13px] font-semibold text-muted-foreground">
-                  Confirm password
-                </Label>
-                <PasswordInput
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  id="confirm-password"
-                  value={confirmedPassword}
-                  onChange={(event) => setConfirmedPassword(event.target.value)}
-                  placeholder="••••••••••"
-                  className="h-auto px-4 py-[13px] text-sm placeholder:text-icon-muted"
-                />
-              </div>
-
-              <Button type="submit" className="auth-submit w-full" disabled={!token || confirmReset.isPending}>
-                {confirmReset.isPending ? "Saving..." : "Save new password"}
-              </Button>
-              {formError ? (
-                <p role="alert" className="text-sm text-destructive text-center">{formError}</p>
-              ) : null}
-            </div>
-          </form>
-        )}
-
-        <Link
-          href="/login"
-          className="mt-[22px] flex items-center gap-2 text-[13px] text-muted-foreground"
+      <main className="pub-main-center">
+        <div
+          className="pub-badge-circle"
+          style={{ background: done ? "var(--pub-green)" : "var(--pub-yellow)" }}
+          aria-hidden="true"
         >
-          <IconArrowLeft className="size-3.5" />
-          <span className="text-primary underline underline-offset-[3px]">
-            Back to log in
-          </span>
-        </Link>
-      </div>
-    </section>
+          <IconLock className="size-10" />
+        </div>
+
+        <h1 className="pub-h1 text-[28px] md:text-[36px]">Set a new password</h1>
+
+        <div className="pub-auth-col">
+          {done ? (
+            <p className="pub-prose text-base text-muted-foreground text-center">
+              Password updated.{" "}
+              <Link href="/login" className="pub-link">
+                Log in
+              </Link>{" "}
+              with the new one.
+            </p>
+          ) : (
+            <form className="w-full" onSubmit={handleSubmit}>
+              <div className="space-y-5">
+                <div className="space-y-1.5 text-start">
+                  <Label htmlFor="new-password" className="text-xs font-semibold text-muted-foreground ps-4">
+                    New password
+                  </Label>
+                  <PasswordInput
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    id="new-password"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    placeholder="••••••••••"
+                    className="pub-input"
+                  />
+                </div>
+                <div className="space-y-1.5 text-start">
+                  <Label htmlFor="confirm-password" className="text-xs font-semibold text-muted-foreground ps-4">
+                    Confirm password
+                  </Label>
+                  <PasswordInput
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    id="confirm-password"
+                    value={confirmedPassword}
+                    onChange={(event) => setConfirmedPassword(event.target.value)}
+                    placeholder="••••••••••"
+                    className="pub-input"
+                  />
+                </div>
+
+                <Button type="submit" className="pub-btn pub-btn-primary pub-btn-wide auth-submit" disabled={!token || confirmReset.isPending}>
+                  {confirmReset.isPending ? "Saving…" : "Save new password"}
+                </Button>
+                {formError ? (
+                  <p role="alert" className="pub-banner">{formError}</p>
+                ) : null}
+              </div>
+            </form>
+          )}
+
+          <Link href="/login" className="pub-link mt-2 flex items-center gap-2 text-sm">
+            <IconArrowLeft className="size-4" />
+            <span>Back to log in</span>
+          </Link>
+        </div>
+      </main>
+    </div>
   );
 }
