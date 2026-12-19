@@ -2,6 +2,7 @@ package org.dariusturcu.backend.controller;
 
 import org.dariusturcu.backend.model.group.GroupInvitePreviewDTO;
 import org.dariusturcu.backend.model.group.GroupInvitePreviewMemberDTO;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.voice.TurnCredentialsResponse;
 import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.service.GroupService;
@@ -54,7 +55,7 @@ class GroupControllerTest {
     @Test
     void invitePreviewReturnsMemberCountAndDisplayIdentityOnly() {
         GroupInvitePreviewDTO preview = new GroupInvitePreviewDTO(
-                2, List.of(new GroupInvitePreviewMemberDTO("Alex", null, true)));
+                2, PlayMode.ROOM, List.of(new GroupInvitePreviewMemberDTO("Alex", null, true)));
         when(groupService.getInvitePreview("invite-code")).thenReturn(preview);
 
         ResponseEntity<GroupInvitePreviewDTO> response = controller().getInvitePreview("invite-code");

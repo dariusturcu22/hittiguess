@@ -21,6 +21,8 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/auth/register` | `AuthController`, rate-limited |
 | POST | `/auth/login` | `AuthController`, rate-limited; returns a pending token instead of session tokens when `twoFactorEnabled` is true; repeated wrong passwords lock sign-in for that account and client address |
 | POST | `/auth/refresh` | `AuthController`, rotates only the refresh token it receives; the old token works for a short grace window and then returns 401 |
+| POST | `/api/guest/join` | `GuestController`, public, no account; body `{code, name, pictureId}`. Rate limits code guesses per caller address, accepts a code only while the lobby is `OPEN` and not full, filters the name and the ready-made picture id, creates a guest user (`AuthProvider.GUEST`) in a member slot, sets the access cookie, and returns `{restoreToken, groupId}` |
+| POST | `/api/guest/restore` | `GuestController`, public; body `{restoreToken}`. Returns a fresh access cookie and `{restoreToken, groupId}` while the guest record still exists, so a refresh keeps the guest in the game; a missing record means the game ended |
 | POST | `/auth/logout` | `AuthController`, deletes only the refresh token of this device, raises the token version, and closes the user's open sockets; other devices renew their access token |
 | POST | `/auth/verify-email` | `AuthController`; the emailed link carries the token as `#token=` |
 | POST | `/auth/resend-verification` | `AuthController`, rate-limited |
@@ -90,7 +92,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/groups/{groupId}/audio-capability` | `GroupController`, records browser audio-capture support (`canShareAudio`) on member and `Player.canDj`; during audio check, unsupported browsers report `CANNOT_SHARE` and broadcast `AUDIO_CHECK_UPDATED` |
 | GET | `/api/groups/{groupId}/voice/turn-credentials` | `GroupController`, member only (checked with existence queries, without loading the group), returns `RTCPeerConnection` ICE servers (always STUN, plus Cloudflare TURN when configured) |
 | GET | `/api/sessions/groups/{groupId}/active` | Group member, returns active session if present |
-| GET | `/api/groups/invites/{inviteCode}/preview` | Invite preview with group-specific member names and avatars |
+| GET | `/api/groups/invites/{inviteCode}/preview` | Invite preview with group-specific member names and avatars, and the group `playMode` so the join page hides the desktop-only notice for a room group |
 | POST | `/api/groups/{groupId}/members/{memberId}/remove` | Admin only while open; blocks rejoin and closes removed member sockets |
 | GET | `/api/groups/{groupId}/chat/messages` | Group member only; bounded recent chat history |
 | GET | `/api/playlists/{playlistId}/export/duplex` | Requires read access; alternating info and QR pages for duplex printing |
@@ -317,7 +319,7 @@ RefreshToken
   └── expiresAt (shortened to the reuse grace window when the token is rotated)
 ```
 
-`Group` also stores `joinCode` (unique 4-letter code), `playMode` (`ROOM` or `REMOTE`, default `REMOTE`), and nullable `fixedDjMemberId` (when `djMode` is `FIXED`, unset falls back to earliest-joined member; settings updates store it only when `djMode` is `FIXED`). `GameSession` stores the group's play mode in `playMode`. See [ARCHITECTURE.md](ARCHITECTURE.md) for the rest of `Group`.
+`Group` also stores `joinCode` (unique 4-letter code), `playMode` (`ROOM` or `REMOTE`, default `ROOM`), and nullable `fixedDjMemberId` (when `djMode` is `FIXED`, unset falls back to earliest-joined member; settings updates store it only when `djMode` is `FIXED`). `GameSession` stores the group's play mode in `playMode`. See [ARCHITECTURE.md](ARCHITECTURE.md) for the rest of `Group`.
 
 ```
 PlaylistImportJob
@@ -336,7 +338,7 @@ Schema changes run through Flyway migrations in `backend/src/main/resources/db/m
 - `Playlist.description` and temporary `PlaylistImportJobItem` video-info fields (`videoTitle`, `channelTitle`).
 - Case-insensitive unique constraints on user email and username, plus a pending email change token column.
 - `game_session_song_queue`, written once at session start, and `game_sessions.next_queue_position`, the index of the next unplayed row (`V63`). A null index marks a session stored without it, whose queue holds only unplayed songs and is consumed from the front.
-- `members.audio_check_status` (not null, default `NOT_SHARED`), nullable `players.audio_status`, nullable `game_sessions.paused_at`, and `groups.play_mode` plus `game_sessions.play_mode` (`V69`, not null, default `REMOTE`).
+- `members.audio_check_status` (not null, default `NOT_SHARED`), nullable `players.audio_status`, nullable `game_sessions.paused_at`, and `groups.play_mode` plus `game_sessions.play_mode` (`V69`, not null, default `REMOTE`; `V70` sets the `groups.play_mode` default to `ROOM`).
 - Accepted two-factor time steps and login failures, betting skips, placement deadlines, session results, import quota usage, removed group users, full-pass round numbers, and pending-import origins with provisional and patient years.
 - `admin_audit_log` (`V67`), one append-only row per admin write action: `actor_user_id` (null on account deletion), `actor_username`, `action`, `target_type`, `target_id`, `detail`, `created_at`, indexed by `created_at` descending.
 - Foreign key cascades for user tokens, user deletions, and playlist ban deletions.
@@ -419,7 +421,7 @@ A remote group cycles through `Lobby` → `AudioCheck` → `InSession` → `Lobb
 During `InSession`, `GameSessionDTO` includes `playMode`, `pausedAt`, `audioRequiredPlayerIds`, `pausedForPlayerIds` from `SessionAudioRules`, `difficultyTier` (null for a playlist game), and `PlayerDTO` includes `audioStatus`:
 
 - Required sharers are remaining players who can DJ in rotating mode, or the fixed DJ in fixed mode. Any required sharer with a non-null status other than `OK` pauses the session.
-- A room session starts with `DjMode.ROTATING`, every player `canDj = false`, and null audio status and capture IDs. `SessionAudioRules` returns no required or blocking sharers, so audio status changes and disconnect grace periods never pause the game. Rounds keep a stored `djPlayer` id, while no member holds the DJ role and every member takes turns.
+- A room session starts with `DjMode.ROTATING`, every player `canDj = false`, and null audio status and capture IDs. `SessionAudioRules` returns no required or blocking sharers, so audio status changes and disconnect grace periods never pause the game. Each round still stores a `djPlayer` id, and that player holds the DJ role: `buildSessionBoardModel` marks the round DJ `isDj` in room mode too, so the DJ phone shows the link-out and no place, guess, bet, or Lock in controls. The DJ never bets, so `eligibleBettors` keeps excluding the round DJ. Room mode shows no audio share, so the DJ only opens the song and plays it out loud.
 - `AudioCheckStatusRequest.captureId` records which browser capture owns a share. When an owner is recorded, the server ignores `NOT_SHARED` reports without a matching `captureId`, ignores non-owning `FAILED` reports while `OK`, and ignores delayed `TESTING` reports for an already-`OK` capture. On the frontend, tabs report `NOT_SHARED` only after holding and losing capture, send a `keepalive` `NOT_SHARED` request on `pagehide`, and retry retryable failures (such as HTTP 429) on `OK` reports with backoff until the server leaves `TESTING`.
 - While `pausedAt` is set, the deadline dispatcher reads no round transitions, placing, betting, and skipping return 409, and restart recovery leaves round deadlines unchanged. On resume, the active phase receives a full deadline from the resume timestamp. A disconnected active player's `disconnectedAt` moves to the resume timestamp, which restarts the 90-second turn timeout.
 - The `DeadlineDispatcher` reads every round deadline from the database (`placementEndsAt`, `lockedInAt` plus 4 seconds, `bettingWindowEndsAt`, `scoredAt` plus 6 seconds, `disconnectedAt` plus 90 seconds for a mid-turn active-player disconnect, turn start plus 90 seconds for an active player already disconnected, `disconnectedAt` plus 10 seconds for a required sharer, `zeroConnectedSince` plus 10 minutes). It reruns a transition that failed after `game.deadlines.retry-interval-millis` (default 2000) until it commits. A skipped turn timeout discards the placement and leaves the player status unchanged. An explicit leave keeps a locked placement so the round resolves and scores normally.

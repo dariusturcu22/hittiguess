@@ -4,6 +4,7 @@ import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.mapper.SessionMapper;
@@ -589,6 +590,7 @@ class GameSessionAudioPauseTest {
         Group group = new Group();
         group.setId(GROUP_ID);
         group.setDjMode(DjMode.ROTATING);
+        group.setPlayMode(PlayMode.REMOTE);
         group.setWinConditionCardCount(WIN_CONDITION_CARD_COUNT);
         Member passed = member(group, 1L, AudioCheckStatus.OK);
         passed.setAudioCaptureId(FIRST_CAPTURE_ID);
@@ -625,6 +627,7 @@ class GameSessionAudioPauseTest {
         Group group = new Group();
         group.setId(GROUP_ID);
         group.setDjMode(DjMode.ROTATING);
+        group.setPlayMode(PlayMode.REMOTE);
         group.setWinConditionCardCount(WIN_CONDITION_CARD_COUNT);
         member(group, 1L, AudioCheckStatus.NOT_SHARED).setAdmin(true);
         member(group, 2L, AudioCheckStatus.NOT_SHARED);

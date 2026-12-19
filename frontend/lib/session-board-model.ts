@@ -4,7 +4,6 @@ import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import type { PlayerDTO } from "@/hooks/models/playerDTO";
 import type { RoundDTO } from "@/hooks/models/roundDTO";
 import { isPlacementLocked, isRoundRevealed, AWAITING_PLACEMENT_STATUS, timelineBeforeScoredCard } from "./gameplay-round";
-import { isRoomPlayMode } from "./play-mode";
 
 export type SessionRole = "active" | "dj" | "spectator";
 
@@ -48,8 +47,9 @@ export function buildSessionBoardModel({
   const currentRound = session?.currentRound;
   const roundStatus = currentRound?.status;
   const currentPlayer = players.find((player) => player.userId === currentUserId);
-  // Room mode has no DJ player role, so no member takes the DJ stage.
-  const isDj = !isRoomPlayMode(session?.playMode) && currentPlayer?.id !== undefined && currentPlayer.id === currentRound?.djPlayerId;
+  // The round's DJ takes the DJ stage in both modes. Room mode has no audio share,
+  // so the DJ opens the song on YouTube and plays it out loud for the room.
+  const isDj = currentPlayer?.id !== undefined && currentPlayer.id === currentRound?.djPlayerId;
   const isActivePlayer = currentPlayer?.id !== undefined && currentPlayer.id === currentRound?.activePlayerId;
   const role: SessionRole = isActivePlayer ? "active" : isDj ? "dj" : "spectator";
   const activePlayer = players.find((player) => player.id === currentRound?.activePlayerId);

@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1e1e2e}
+.screen{position:relative;overflow:hidden;background-color:#1e1e2e;background-image:radial-gradient(circle,rgba(108,112,134,0.28) 1.5px,transparent 1.5px);background-size:22px 22px;color:#cdd6f4;font-family:'Space Grotesk',sans-serif;font-size:14px;line-height:1.5;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit;border:0;background:none}
+a{color:inherit;text-decoration:none}
+i{display:block}
+.disp,h1,h2,h3{font-family:'Bungee',sans-serif;font-weight:400;line-height:1.15}
+h1{font-size:40px;color:#f5c2e7;text-shadow:4px 4px 0 #313244}
+h2{font-size:28px;color:#f5c2e7;text-shadow:3px 3px 0 #313244}
+h3{font-size:16px}
+.phone h1{font-size:28px;text-shadow:3px 3px 0 #313244}
+.phone h2{font-size:20px}
+.blob{position:absolute;border-radius:50%;pointer-events:none}
+.rel{position:relative;z-index:1}
+.brand{display:inline-flex;align-items:center;gap:10px;font-family:'Baloo 2',sans-serif;font-weight:800;line-height:1}
+.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:24px 48px 0}
+.phone .top{padding:16px 20px 0}
+.top nav{display:flex;align-items:center;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 22px;border-radius:100px;background:#313244;border:2px solid #45475a;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:4px 4px 0 rgba(0,0,0,0.3)}
+.btn.h52{height:52px;padding:0 30px;font-size:16px}
+.btn.h44{height:44px}
+.btn.h36{height:36px;padding:0 14px;font-size:12px;box-shadow:3px 3px 0 rgba(0,0,0,0.3)}
+.btn.primary{font-family:'Bungee',sans-serif;font-weight:400;background:#fab387;border:0;color:#1e1e2e;box-shadow:4px 4px 0 rgba(0,0,0,0.4)}
+.btn.danger{background:#1e1e2e;border-color:#e78284;color:#e78284}
+.btn.quiet{background:transparent;border-color:transparent;box-shadow:none;color:#a6adc8}
+.btn.wide{width:100%}
+.btn.off{opacity:0.5}
+.round{width:44px;height:44px;padding:0;border-radius:50%}
+.field{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left}
+.field>label{font-size:12px;font-weight:700;color:#a6adc8;padding-left:18px}
+.input{height:52px;width:100%;border-radius:100px;background:#313244;border:2px solid #45475a;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 20px;font-size:16px;color:#cdd6f4;box-shadow:3px 3px 0 rgba(0,0,0,0.3);white-space:nowrap;overflow:hidden}
+.input.ph{color:#9399b2}
+.input.focus{border-color:#fab387}
+.input.bad{border-color:#e78284}
+.input svg{color:#a6adc8}
+.err{font-size:12px;font-weight:700;color:#e78284;padding-left:18px}
+.banner{display:flex;align-items:center;gap:12px;width:100%;padding:12px 18px;border-radius:22px;border:2px solid #e78284;background:#3a2735;color:#cdd6f4;font-weight:600;text-align:left}
+.banner>svg{color:#e78284}
+.banner.warn{border-color:#f9e2af;background:#38333a}
+.banner.warn>svg{color:#f9e2af}
+.banner .btn{margin-left:auto}
+.banner.ok>svg{color:#a6e3a1}
+.toast{position:absolute;right:24px;bottom:24px;width:420px;z-index:5;box-shadow:6px 6px 0 rgba(0,0,0,0.4)}
+.phone .toast{left:20px;right:20px;bottom:20px;width:auto}
+.link{color:#f5c2e7;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.ava{display:inline-flex;border-radius:50%;flex-shrink:0}
+.ava svg{width:100%;height:100%;display:block}
+.wave{display:block;flex-shrink:0}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:5px solid #1e1e2e;border-radius:22px;color:#1e1e2e;box-shadow:7px 7px 0 rgba(0,0,0,0.4);text-align:center;flex-shrink:0;line-height:1.15}
+.card b{font-size:14px}
+.card .disp{font-size:40px}
+.card span{font-size:12px;font-weight:600}
+.card.hidden{background:#313244;border-color:#45475a;color:#fab387}
+</style>
+</helmet>
+<div class="screen desk" style="width:1440px;min-height:900px;">
+<span class="blob" style="width:520px;height:520px;background:#e78284;opacity:1;top:-240px;right:-150px"></span><span class="blob" style="width:360px;height:360px;background:#89b4fa;opacity:0.25;bottom:-200px;left:-120px"></span>
+<header class="top"><a class="brand" style="color:#cdd6f4;font-size:28px"><span style="display:inline-flex;align-items:center;gap:3px;height:32px;flex-shrink:0"><i style="width:4px;height:13px;border-radius:99px;background:#a6e3a1"></i><i style="width:4px;height:27px;border-radius:99px;background:#a6e3a1"></i><i style="width:4px;height:19px;border-radius:99px;background:#a6e3a1"></i><i style="width:4px;height:32px;border-radius:99px;background:#a6e3a1"></i><i style="width:4px;height:16px;border-radius:99px;background:#a6e3a1"></i></span><span>hittiguess</span></a></header><main class="rel" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px 20px;text-align:center"><div style="display:flex;align-items:center"><div class="card hidden" style="width:180px;height:180px;transform:rotate(-10deg);"><div class="disp" style="font-size:93.60000000000001px">!</div></div><div class="card " style="width:180px;height:180px;background:#e78284;transform:rotate(8deg);margin:36px 0 0 -8px"><div class="disp" style="font-size:93.60000000000001px">?</div></div></div><h1 style="font-size:56px">The app stopped</h1><p style="font-size:16px">An error report was sent.</p><span style="font-family:monospace;font-size:12px;background:#313244;border-radius:100px;padding:6px 16px;color:#a6adc8">Error reference: 3f9a1c72</span><div style="display:flex;flex-direction:row;gap:12px;"><button class="btn h52 primary" style="">Try again</button><button class="btn h52 " style="">Home</button><button class="btn h52 " style="">Log in</button></div></main>
+<div style="display:flex;justify-content:center;padding-bottom:40px"><svg class="wave" width="1191" height="110" viewBox="0 0 1191 110" aria-hidden="true"><rect x="0" y="45.7" width="8" height="18.6" rx="4" fill="#a6e3a1"/><rect x="13" y="47.9" width="8" height="14.1" rx="4" fill="#a6e3a1"/><rect x="26" y="44.3" width="8" height="21.4" rx="4" fill="#a6e3a1"/><rect x="39" y="46.0" width="8" height="17.9" rx="4" fill="#a6e3a1"/><rect x="52" y="38.7" width="8" height="32.5" rx="4" fill="#a6e3a1"/><rect x="65" y="43.8" width="8" height="22.4" rx="4" fill="#a6e3a1"/><rect x="78" y="40.5" width="8" height="29.0" rx="4" fill="#a6e3a1"/><rect x="91" y="44.1" width="8" height="21.9" rx="4" fill="#a6e3a1"/><rect x="104" y="35.0" width="8" height="40.0" rx="4" fill="#a6e3a1"/><rect x="117" y="40.5" width="8" height="28.9" rx="4" fill="#a6e3a1"/><rect x="130" y="35.8" width="8" height="38.3" rx="4" fill="#a6e3a1"/><rect x="143" y="41.1" width="8" height="27.8" rx="4" fill="#a6e3a1"/><rect x="156" y="32.4" width="8" height="45.1" rx="4" fill="#a6e3a1"/><rect x="169" y="40.2" width="8" height="29.6" rx="4" fill="#a6e3a1"/><rect x="182" y="35.4" width="8" height="39.1" rx="4" fill="#45475a"/><rect x="195" y="39.6" width="8" height="30.9" rx="4" fill="#45475a"/><rect x="208" y="26.4" width="8" height="57.2" rx="4" fill="#45475a"/><rect x="221" y="34.5" width="8" height="41.0" rx="4" fill="#45475a"/><rect x="234" y="28.3" width="8" height="53.5" rx="4" fill="#45475a"/><rect x="247" y="35.7" width="8" height="38.6" rx="4" fill="#45475a"/><rect x="260" y="23.0" width="8" height="64.0" rx="4" fill="#45475a"/><rect x="273" y="33.2" width="8" height="43.5" rx="4" fill="#45475a"/><rect x="286" y="25.6" width="8" height="58.8" rx="4" fill="#45475a"/><rect x="299" y="31.9" width="8" height="46.1" rx="4" fill="#45475a"/><rect x="312" y="12.7" width="8" height="84.5" rx="4" fill="#45475a"/><rect x="325" y="24.8" width="8" height="60.3" rx="4" fill="#45475a"/><rect x="338" y="15.7" width="8" height="78.6" rx="4" fill="#45475a"/><rect x="351" y="26.7" width="8" height="56.6" rx="4" fill="#45475a"/><rect x="364" y="8.4" width="8" height="93.3" rx="4" fill="#45475a"/><rect x="377" y="23.9" width="8" height="62.3" rx="4" fill="#45475a"/><rect x="390" y="14.3" width="8" height="81.4" rx="4" fill="#45475a"/><rect x="403" y="24.1" width="8" height="61.8" rx="4" fill="#45475a"/><rect x="416" y="2.7" width="8" height="104.7" rx="4" fill="#45475a"/><rect x="429" y="21.8" width="8" height="66.5" rx="4" fill="#45475a"/><rect x="442" y="16.5" width="8" height="77.1" rx="4" fill="#45475a"/><rect x="455" y="29.4" width="8" height="51.2" rx="4" fill="#45475a"/><rect x="468" y="13.7" width="8" height="82.7" rx="4" fill="#45475a"/><rect x="481" y="26.5" width="8" height="57.0" rx="4" fill="#45475a"/><rect x="494" y="15.8" width="8" height="78.3" rx="4" fill="#45475a"/><rect x="507" y="25.3" width="8" height="59.4" rx="4" fill="#45475a"/><rect x="520" y="9.6" width="8" height="90.9" rx="4" fill="#45475a"/><rect x="533" y="30.2" width="8" height="49.7" rx="4" fill="#45475a"/><rect x="546" y="29.7" width="8" height="50.7" rx="4" fill="#45475a"/><rect x="559" y="38.3" width="8" height="33.4" rx="4" fill="#45475a"/><rect x="572" y="26.3" width="8" height="57.3" rx="4" fill="#45475a"/><rect x="585" y="34.2" width="8" height="41.6" rx="4" fill="#45475a"/><rect x="598" y="25.7" width="8" height="58.6" rx="4" fill="#45475a"/><rect x="611" y="32.0" width="8" height="46.0" rx="4" fill="#45475a"/><rect x="624" y="15.8" width="8" height="78.4" rx="4" fill="#45475a"/><rect x="637" y="30.2" width="8" height="49.6" rx="4" fill="#45475a"/><rect x="650" y="26.1" width="8" height="57.8" rx="4" fill="#45475a"/><rect x="663" y="34.8" width="8" height="40.5" rx="4" fill="#45475a"/><rect x="676" y="18.7" width="8" height="72.7" rx="4" fill="#45475a"/><rect x="689" y="27.4" width="8" height="55.2" rx="4" fill="#45475a"/><rect x="702" y="15.2" width="8" height="79.6" rx="4" fill="#45475a"/><rect x="715" y="23.9" width="8" height="62.3" rx="4" fill="#45475a"/><rect x="728" y="3.2" width="8" height="103.5" rx="4" fill="#45475a"/><rect x="741" y="23.1" width="8" height="63.7" rx="4" fill="#45475a"/><rect x="754" y="17.5" width="8" height="74.9" rx="4" fill="#45475a"/><rect x="767" y="28.2" width="8" height="53.5" rx="4" fill="#45475a"/><rect x="780" y="8.0" width="8" height="93.9" rx="4" fill="#45475a"/><rect x="793" y="21.7" width="8" height="66.7" rx="4" fill="#45475a"/><rect x="806" y="11.1" width="8" height="87.8" rx="4" fill="#45475a"/><rect x="819" y="23.4" width="8" height="63.2" rx="4" fill="#45475a"/><rect x="832" y="5.0" width="8" height="100.0" rx="4" fill="#45475a"/><rect x="845" y="24.1" width="8" height="61.8" rx="4" fill="#45475a"/><rect x="858" y="18.4" width="8" height="73.1" rx="4" fill="#45475a"/><rect x="871" y="32.8" width="8" height="44.3" rx="4" fill="#45475a"/><rect x="884" y="26.5" width="8" height="57.0" rx="4" fill="#45475a"/><rect x="897" y="39.5" width="8" height="31.0" rx="4" fill="#45475a"/><rect x="910" y="34.8" width="8" height="40.5" rx="4" fill="#45475a"/><rect x="923" y="39.7" width="8" height="30.5" rx="4" fill="#45475a"/><rect x="936" y="29.1" width="8" height="51.8" rx="4" fill="#45475a"/><rect x="949" y="37.9" width="8" height="34.2" rx="4" fill="#45475a"/><rect x="962" y="33.2" width="8" height="43.7" rx="4" fill="#45475a"/><rect x="975" y="38.2" width="8" height="33.6" rx="4" fill="#45475a"/><rect x="988" y="18.2" width="8" height="73.5" rx="4" fill="#45475a"/><rect x="1001" y="22.9" width="8" height="64.3" rx="4" fill="#45475a"/><rect x="1014" y="9.0" width="8" height="92.1" rx="4" fill="#45475a"/><rect x="1027" y="23.2" width="8" height="63.6" rx="4" fill="#45475a"/><rect x="1040" y="6.8" width="8" height="96.4" rx="4" fill="#45475a"/><rect x="1053" y="25.6" width="8" height="58.8" rx="4" fill="#45475a"/><rect x="1066" y="18.7" width="8" height="72.7" rx="4" fill="#45475a"/><rect x="1079" y="27.7" width="8" height="54.7" rx="4" fill="#45475a"/><rect x="1092" y="6.6" width="8" height="96.8" rx="4" fill="#45475a"/><rect x="1105" y="22.0" width="8" height="66.0" rx="4" fill="#45475a"/><rect x="1118" y="19.6" width="8" height="70.8" rx="4" fill="#45475a"/><rect x="1131" y="36.3" width="8" height="37.5" rx="4" fill="#45475a"/><rect x="1144" y="31.4" width="8" height="47.1" rx="4" fill="#45475a"/><rect x="1157" y="41.8" width="8" height="26.4" rx="4" fill="#45475a"/><rect x="1170" y="44.7" width="8" height="20.7" rx="4" fill="#45475a"/><rect x="1183" y="50.1" width="8" height="9.8" rx="4" fill="#45475a"/></svg></div>
+</div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@ import org.dariusturcu.backend.exception.RateLimitExceededException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.model.group.CreateGroupRequest;
 import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.GroupInvitePreviewDTO;
@@ -16,6 +17,7 @@ import org.dariusturcu.backend.model.group.UpdateGroupSettingsRequest;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.mapper.PlaylistMapper;
 import org.dariusturcu.backend.model.session.GameSession;
+import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.GameSessionRepository;
@@ -77,6 +79,7 @@ class GroupServiceTest {
     private GroupMapper groupMapper;
 
     private GroupService groupService;
+    private GuestService guestService;
 
     private User adminUser;
     private User otherUser;
@@ -96,8 +99,10 @@ class GroupServiceTest {
         otherUser.setRole(Role.USER);
 
         groupMapper = new GroupMapper(new PlaylistMapper(null, null));
+        guestService = org.mockito.Mockito.mock(GuestService.class);
         GroupSessionStateService groupSessionStateService = new GroupSessionStateService(
-                groupRepository, groupMapper, eventPublisher, AdmissionGuards.unlimited(gameSessionRepository));
+                groupRepository, groupMapper, eventPublisher, AdmissionGuards.unlimited(gameSessionRepository),
+                guestService);
         groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
                 groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository),
                 new InviteCodeGenerator(), groupSessionStateService, sessionStartService,
@@ -173,6 +178,16 @@ class GroupServiceTest {
     }
 
     @Test
+    void createGroupDefaultsToRoomPlayMode() {
+        when(memberRepository.existsByUser(adminUser)).thenReturn(false);
+        when(groupRepository.existsByJoinCode(anyString())).thenReturn(false);
+
+        GroupDetailDTO result = groupService.createGroup(new CreateGroupRequest(null, null));
+
+        assertThat(result.playMode()).isEqualTo(PlayMode.ROOM);
+    }
+
+    @Test
     void createGroupUsesRequestedDisplayNameAndAvatarWhenGiven() {
         when(memberRepository.existsByUser(adminUser)).thenReturn(false);
         when(groupRepository.existsByJoinCode(anyString())).thenReturn(false);
@@ -245,6 +260,7 @@ class GroupServiceTest {
         GroupInvitePreviewDTO result = groupService.getInvitePreview("invite-code");
 
         assertThat(result.memberCount()).isEqualTo(1);
+        assertThat(result.playMode()).isEqualTo(PlayMode.ROOM);
         assertThat(result.members()).hasSize(1);
         assertThat(result.members().getFirst().displayName()).isEqualTo("admin-user");
         assertThat(result.members().getFirst().isAdmin()).isTrue();
@@ -400,6 +416,21 @@ class GroupServiceTest {
     }
 
     @Test
+    void removeMemberLetsTheAdminRemoveAGuestDuringAGameSession() {
+        Group group = groupWithAdmin();
+        otherUser.setAuthProvider(AuthProvider.GUEST);
+        Member guestMember = memberOf(group, otherUser, false, Instant.now());
+        group.setStatus(GroupStatus.LOCKED);
+        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+
+        GroupDetailDTO result = groupService.removeMember(10L, guestMember.getId());
+
+        assertThat(result.members()).extracting(MemberDTO::userId).containsExactly(adminUser.getId());
+        assertThat(group.getRemovedUserIds()).containsExactly(otherUser.getId());
+        verify(eventPublisher).publishEvent(new GroupMemberRemovedEvent(10L, otherUser.getId()));
+    }
+
+    @Test
     void aRemovedUserCantRejoinTheGroup() {
         Group group = groupWithAdmin();
         group.getRemovedUserIds().add(otherUser.getId());
@@ -467,6 +498,25 @@ class GroupServiceTest {
         assertThat(group.getMembers()).hasSize(2);
         assertThat(earlierJoiner.isAdmin()).isTrue();
         verify(groupRepository, never()).delete(any());
+    }
+
+    @Test
+    void leaveGroupPromotesANonGuestOverAnEarlierGuestWhenTheAdminLeaves() {
+        Group group = groupWithAdmin();
+        Instant earlier = Instant.now().minus(10, ChronoUnit.MINUTES);
+        Instant later = Instant.now().minus(1, ChronoUnit.MINUTES);
+        User guestUser = new User();
+        guestUser.setId(3L);
+        guestUser.setUsername("guest-user");
+        guestUser.setAuthProvider(org.dariusturcu.backend.model.user.AuthProvider.GUEST);
+        Member guestMember = memberOf(group, guestUser, false, earlier);
+        Member accountMember = memberOf(group, otherUser, false, later);
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+
+        groupService.leaveGroup(10L);
+
+        assertThat(accountMember.isAdmin()).isTrue();
+        assertThat(guestMember.isAdmin()).isFalse();
     }
 
     @Test
@@ -650,6 +700,7 @@ class GroupServiceTest {
         groupService.deleteExpiredGroups();
 
         ArgumentCaptor<List<Group>> captor = ArgumentCaptor.forClass(List.class);
+        verify(guestService).removeGuestsOfGroup(expiredGroup);
         verify(groupRepository).deleteAll(captor.capture());
         assertThat(captor.getValue()).containsExactly(expiredGroup);
     }

@@ -31,11 +31,11 @@ describe("buildLobbyModel", () => {
     expect(playlist.songCount).toBe(songCount);
   });
 
-  it("summarizes room mode without a DJ mode", () => {
-    const model = buildLobbyModel({ playMode: "ROOM", members: MEMBERS }, 12);
+  it("summarizes room mode with the stored DJ mode", () => {
+    const model = buildLobbyModel({ playMode: "ROOM", djMode: "ROTATING", members: MEMBERS }, 12);
 
     expect(model.playModeSummary).toBe("Play mode: Room");
-    expect(model.djModeSummary).toBeUndefined();
+    expect(model.djModeSummary).toBe("DJ: Rotating");
   });
 
   it("summarizes remote mode with the stored DJ mode", () => {

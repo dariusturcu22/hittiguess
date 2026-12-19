@@ -86,14 +86,14 @@ describe("buildSessionBoardModel", () => {
     expect(board.currentPlayer?.id).toBe(20);
   });
 
-  it("treats the round DJ as a spectator in room mode", () => {
+  it("marks the round DJ as the DJ in room mode", () => {
     const board = buildSessionBoardModel({
       session: { ...buildSession(), playMode: "ROOM" },
       currentUserId: OTHER_USER_ID,
     });
 
-    expect(board.isDj).toBe(false);
-    expect(board.role).toBe("spectator");
+    expect(board.isDj).toBe(true);
+    expect(board.role).toBe("dj");
     expect(board.isActivePlayer).toBe(false);
   });
 

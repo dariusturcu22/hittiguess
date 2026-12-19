@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    body { margin: 0; background: #1e1e2e; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    .screen { position: relative; overflow: hidden; display: flex; background: #1e1e2e; color: #cdd6f4; font-family: 'Space Grotesk', sans-serif; font-size: 14px; }
+    .main { flex: 1; min-width: 0; position: relative; overflow: hidden; background-image: radial-gradient(circle, rgba(108,112,134,0.25) 1.5px, transparent 1.5px); background-size: 22px 22px; }
+    .abs { position: absolute; }
+    .display { font-family: 'Bungee', sans-serif; font-weight: 400; }
+    h1 { font-family: 'Bungee', sans-serif; font-weight: 400; font-size: 32px; line-height: 1.2; text-shadow: 3px 3px 0 rgba(0,0,0,0.4); white-space: nowrap; }
+
+    /* App rails, unchanged from the approved mockups */
+    .rail { width: 76px; flex-shrink: 0; background: #11111b; border-right: 3px solid #313244; display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
+    .navicon { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: #6c7086; }
+    .navicon.play { background: #cba6f7; box-shadow: 3px 3px 0 rgba(0,0,0,0.4); color: #11111b; }
+    .navicon.lobby { background: rgba(250,179,135,0.18); color: #fab387; box-shadow: 0 0 0 2px #fab387; }
+    .divider { width: 32px; height: 2px; background: #313244; border-radius: 2px; margin: 14px auto; flex-shrink: 0; }
+    .voice { width: 76px; flex-shrink: 0; background: #181825; border-left: 3px solid #313244; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 20px 0; }
+    .voice-member { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #a6adc8; }
+    .voice-control { width: 44px; height: 44px; border-radius: 12px; background: #313244; display: flex; align-items: center; justify-content: center; }
+
+    .avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: #11111b; font-family: 'Bungee', sans-serif; flex-shrink: 0; width: 46px; height: 46px; font-size: 17px; }
+
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 100px; background: #313244; border: 2px solid #45475a; font-weight: 600; font-size: 14px; white-space: nowrap; box-shadow: 4px 4px 0 rgba(0,0,0,0.3); }
+    .button.primary { font-family: 'Bungee', sans-serif; font-weight: 400; color: #1e1e2e; background: #fab387; border: 0; box-shadow: 4px 4px 0 rgba(0,0,0,0.4); }
+    .button.danger { color: #e78284; border-color: #e78284; background: transparent; box-shadow: none; }
+    .button.large { min-height: 60px; font-size: 18px; padding: 0 40px; }
+    .round { position: relative; width: 48px; height: 48px; padding: 0; border-radius: 50%; flex-shrink: 0; }
+    .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 100px; background: #e78284; color: #11111b; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+
+    /* One card for every place: square, artist, big centered year, title */
+    .card { width: var(--size); height: var(--size); flex-shrink: 0; border-radius: 22px; border: 5px solid #1e1e2e; box-shadow: 6px 6px 0 rgba(0,0,0,0.4); display: grid; grid-template-rows: minmax(0,1fr) auto minmax(0,1fr); grid-template-columns: minmax(0,1fr); justify-items: center; text-align: center; padding: 10px; color: #1e1e2e; line-height: 1.15; }
+    .card .artist { align-self: end; font-weight: 700; text-transform: uppercase; font-size: max(12px, calc(var(--size) * 0.078)); }
+    .card .year { font-family: 'Bungee', sans-serif; font-size: calc(var(--size) * 0.25); line-height: 1; padding: calc(var(--size) * 0.045) 0; }
+    .card .title { align-self: start; font-weight: 500; font-size: max(12px, calc(var(--size) * 0.078)); }
+    .card.hidden { background: #313244; border-color: #45475a; color: #fab387; }
+    .card.hidden .year { grid-row: 2; display: flex; align-items: center; gap: calc(var(--size) * 0.04); height: calc(var(--size) * 0.34); padding: 0; }
+    .card.hidden .year i { width: calc(var(--size) * 0.055); border-radius: 100px; background: #a6e3a1; animation: beat 0.9s ease-in-out infinite; }
+    @keyframes beat { 50% { transform: scaleY(0.55); } }
+
+    .coin { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: #f9e2af; border: 4px solid #1e1e2e; color: #1e1e2e; font-family: 'Bungee', sans-serif; font-size: 17px; box-shadow: 4px 4px 0 rgba(0,0,0,0.35); }
+
+    .header { position: absolute; left: 24px; right: 24px; top: 20px; height: 48px; display: flex; align-items: center; gap: 14px; }
+    .header h1 { font-size: 28px; }
+    .chip { display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 16px; border-radius: 100px; background: #313244; border: 2px solid #fab387; color: #fab387; font-family: 'Bungee', sans-serif; font-size: 14px; white-space: nowrap; }
+    .chip b { font-weight: 700; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-variant-numeric: tabular-nums; color: #cdd6f4; }
+    .chip.bet { border-color: #e78284; color: #e78284; }
+    .spacer { flex: 1; }
+
+    .stack { display: inline-flex; align-items: center; min-height: 52px; padding: 0 8px; border-radius: 100px; }
+    .stack .avatar { width: 40px; height: 40px; font-size: 15px; border: 3px solid #1e1e2e; margin-left: -10px; }
+    .stack .avatar:first-child { margin-left: 0; }
+    .stack .avatar.turn { box-shadow: 0 0 0 3px #fab387; position: relative; z-index: 1; }
+    .stack .more { background: #45475a; color: #cdd6f4; font-size: 12px; }
+    .stack.open { background: #313244; }
+
+    .guess { display: flex; align-items: center; gap: 8px; height: 48px; width: 210px; padding: 0 1px 0 14px; border-radius: 100px; background: #313244; border: 2px solid #45475a; color: #a6adc8; box-shadow: 3px 3px 0 rgba(0,0,0,0.3); }
+    .guess input { flex: 1; min-width: 0; height: 44px; background: transparent; border: 0; outline: 0; font-size: 14px; color: #cdd6f4; }
+    .guess input::placeholder { color: #a6adc8; }
+    .send { width: 44px; height: 44px; border-radius: 50%; background: #fab387; color: #1e1e2e; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .shake-a { animation: shake 0.42s ease-in-out infinite; }
+    .shake-b { animation: shake 0.5s ease-in-out infinite reverse; }
+    @keyframes shake { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+    .wobble { animation: wobble 1.6s ease-in-out infinite; }
+    @keyframes wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+    @media (prefers-reduced-motion: reduce) { * { animation-play-state: paused !important; } }
+
+    .page-title { position: absolute; left: 24px; top: 24px; height: 34px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: #9399b2; }
+    .ghost { position: relative; height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; border-radius: 100px; border: 1px solid #45475a; font-size: 13px; font-weight: 500; white-space: nowrap; }
+    .ghost em { font-style: normal; min-width: 16px; height: 16px; border-radius: 100px; background: #45475a; font-size: 12px; font-weight: 600; line-height: 16px; text-align: center; }
+    .playlist { position: absolute; right: 24px; top: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #9399b2; }
+    .playlist .ghost { height: 46px; padding: 0 20px; gap: 10px; font-size: 16px; }
+    .playlist small { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .join { position: absolute; left: 50%; top: 450px; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 3; }
+    .join-kicker { font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #9399b2; white-space: nowrap; }
+    .join-code { margin-top: 20px; height: 104px; font-family: 'Bungee', sans-serif; font-size: 104px; line-height: 104px; letter-spacing: 10px; padding-left: 10px; white-space: nowrap; }
+    .join-actions { margin-top: 36px; display: flex; gap: 8px; }
+    .start { margin-top: 40px; width: 200px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 100px; background: #fab387; color: #1e1e2e; font-family: 'Bungee', sans-serif; font-size: 16px; box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+    .seat { position: absolute; left: 0; top: 0; width: 120px; display: flex; flex-direction: column; align-items: center; gap: 12px; offset-path: path('M 1104 450 A 460 300 0 1 1 184 450 A 460 300 0 1 1 1104 450 Z'); offset-rotate: 0deg; offset-anchor: 60px 44px; animation: travel 300s linear infinite; }
+    .seat strong { font-size: 15px; line-height: 18px; font-weight: 500; white-space: nowrap; }
+    .seat button { position: relative; width: 88px; height: 88px; border-radius: 50%; }
+    @keyframes travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+  
+    .row-field { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; }
+    .choice { display: flex; gap: 4px; padding: 4px; border-radius: 100px; background: #11111b; }
+    .choice button { min-height: 44px; padding: 0 20px; border-radius: 100px; font-weight: 700; color: #a6adc8; }
+    .choice button[aria-pressed="true"] { background: #cba6f7; color: #11111b; }
+    .step { display: flex; align-items: center; gap: 12px; }
+    .menu { position: absolute; z-index: 22; min-width: 210px; padding: 8px; background: #313244; border: 2px solid #45475a; border-radius: 16px; box-shadow: 6px 6px 0 rgba(0,0,0,0.4); }
+    .menu button { display: block; width: 100%; min-height: 44px; padding: 0 14px; border-radius: 10px; text-align: left; font-weight: 600; }
+
+    .dlg-scrim { position: absolute; inset: 0; background: rgba(17,17,27,0.78); z-index: 20; }
+    .dlg { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 21; background: #313244; border: 3px solid #45475a; border-radius: 22px; box-shadow: 6px 6px 0 rgba(0,0,0,0.4); padding: 28px; width: 440px; max-width: calc(100% - 32px); display: flex; flex-direction: column; gap: 16px; }
+    .dlg h2 { font-family: 'Bungee', sans-serif; font-weight: 400; font-size: 20px; line-height: 1.25; }
+    .dlg p { color: #a6adc8; font-size: 14px; line-height: 1.5; }
+    .dlg .actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 4px; }
+    .button.solid-danger { background: #e78284; border-color: #e78284; color: #11111b; }
+    .button.tall { min-height: 52px; }
+    .button[disabled] { background: #313244; border: 2px dashed #45475a; color: #9399b2; box-shadow: none; }
+    .muted { color: #a6adc8; }
+    .kicker { font-size: 12px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #9399b2; }
+</style>
+</helmet>
+<div class="screen" style="width: 1440px; height: 900px;">
+
+<nav class="rail" aria-label="Primary"><div style="display:flex;align-items:center;gap:2px;height:22px"><span style="width:5px;height:10px;border-radius:100px;background:#a6e3a1"></span><span style="width:5px;height:20px;border-radius:100px;background:#a6e3a1"></span><span style="width:5px;height:14px;border-radius:100px;background:#a6e3a1"></span><span style="width:5px;height:22px;border-radius:100px;background:#a6e3a1"></span></div><div class="divider"></div><button class="navicon " aria-label="Play"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg></button><div class="divider"></div><div style="display:flex;flex-direction:column;gap:14px"><button class="navicon " aria-label="Your playlists"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M16 5H3"></path><path d="M11 12H3"></path><path d="M11 19H3"></path><path d="M21 16V5"></path><circle cx="18" cy="16" r="3"></circle></svg></button><button class="navicon " aria-label="Explore"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"></circle><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path></svg></button></div><div class="divider"></div><div style="display:flex;flex-direction:column;gap:14px"><button class="navicon " aria-label="History"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg></button><button class="navicon lobby" aria-label="Group lobby"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg></button></div><div class="spacer"></div><button class="navicon " aria-label="Theme"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg></button><div style="height:16px"></div><button aria-label="Account" class="avatar" style="width:44px;height:44px;background:#fab387;border:2px solid #313244">D</button></nav><main class="main"><h1 class="page-title" style="font-family:'Space Grotesk',sans-serif;font-size:14px;text-shadow:none">Group Lobby</h1><div class="playlist"><button class="ghost"><span style="width:18px;height:18px;border-radius:5px;background:#cba6f7"></span>Midnight Radio<span>32</span></button><small><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>Choose your playlist</small></div><div class="seat" style="animation-delay:-187.500s"><button aria-label="Darius, you"><span class="avatar " style="background:#fab387;width:88px;height:88px;font-size:32px;box-shadow:0 0 0 3px #1e1e2e, 0 0 0 5px #a6e3a1;">D</span><span style="position:absolute;top:-9px;right:-3px;display:flex;color:#f9e2af"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg></span></button><strong>Darius</strong></div><div class="seat" style="animation-delay:-262.500s"><button aria-label="Mara, options"><span class="avatar " style="background:#89b4fa;width:88px;height:88px;font-size:32px;box-shadow:0 0 0 3px #1e1e2e, 0 0 0 5px #a6e3a1;">M</span></button><strong>Mara</strong></div><div class="seat" style="animation-delay:-37.500s"><button aria-label="Theo, away, options"><span class="avatar " style="background:#f9e2af;width:88px;height:88px;font-size:32px;box-shadow:0 0 0 3px #1e1e2e, 0 0 0 5px #45475a;opacity:0.45;">T</span></button><strong>Theo</strong></div><div class="seat" style="animation-delay:-112.500s"><button aria-label="Lena, options"><span class="avatar " style="background:#f5c2e7;width:88px;height:88px;font-size:32px;box-shadow:0 0 0 3px #1e1e2e, 0 0 0 5px #a6e3a1;">L</span></button><strong>Lena</strong></div><section aria-label="Join code" class="join"><div class="join-kicker">Enter code to join</div><div class="join-code">KQXJ</div><div class="join-actions"><button class="ghost"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>Copy link</button><button class="ghost" aria-label="Chat, 2 unread"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"></path></svg>Chat<em>2</em></button><button class="ghost"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>Settings</button></div><button class="start"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>Start game</button></section><button class="button danger abs" style="right:24px;bottom:24px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path></svg>Leave lobby</button><div class="dlg-scrim"></div><section class="dlg" role="alertdialog" style="width:440px"><div style="display:flex;justify-content:center"><span class="avatar" style="background:#89b4fa;width:88px;height:88px;font-size:32px;">M</span></div><h2>Remove Mara?</h2><p>They leave the lobby right away and can&#39;t rejoin this group.</p><div class="actions"><button class="button tall" style="">Cancel</button><button class="button tall solid-danger" style="">Remove</button></div></section></main><aside class="voice" aria-label="Voice"><button aria-label="Join call" style="width:44px;height:44px;border:2px dashed #fab387;border-radius:50%;color:#fab387;display:grid;place-items:center"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"></path></svg></button></aside>
+
+</div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

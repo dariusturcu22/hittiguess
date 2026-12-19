@@ -26,7 +26,7 @@ Authenticated and playlist-access-gated. Shows name, description, song count, ow
 
 ### Song detail (`/playlists/[playlistId]/songs/[songId]`)
 
-Authenticated and playlist-access-gated. Shows metadata, verification status, and attribution. Reports are available regardless of status. `NEEDS_REVIEW` and `MANUAL_ENTRY` also offer confirmation. `UNVERIFIED` and `MANUAL_ENTRY` allow metadata editing only when the caller has write access to every playlist containing the shared song; `VERIFIED` and `NEEDS_REVIEW` remain read-only. Removing a song from a playlist is separate from editing its shared metadata.
+Authenticated and playlist-access-gated. Shows metadata, verification status, and attribution. Reports are available for every status except `MANUAL_ENTRY`. `NEEDS_REVIEW` also offers confirmation. A `MANUAL_ENTRY` song opens the edit form, which has no confirmation, report or Remove. `UNVERIFIED` and `MANUAL_ENTRY` allow metadata editing only when the caller has write access to every playlist containing the shared song; `VERIFIED` and `NEEDS_REVIEW` remain read-only. Removing a song from a playlist is separate from editing its shared metadata.
 
 ### Add song (`/playlists/[playlistId]/songs/add`)
 
@@ -51,7 +51,7 @@ Reached from Playlist detail's Add song menu, with two sources:
 
 ### Edit playlist
 
-Reached from Playlist detail, owner only. Displays cover image, name, title color (the same `color` field used elsewhere, not a separate cover color), description, `isPublic`, and the full member list with each member's `canRead`, `canWrite`, and `canDelete` grants plus kick/ban eligibility. Actions: change the cover by clicking the cover itself (no separate control), edit name, pick title color, edit description, toggle public, save/cancel, delete playlist. Member-row actions: toggle each of the three grants independently, kick (ends membership, allows rejoin via invite), and ban (ends membership, blocks rejoin). Name and color editing belong to this route.
+Reached from Playlist detail, owner only. Displays cover image, name, title color (the same `color` field used elsewhere, not a separate cover color), description, `isPublic`, and a stack of member pictures in the header. The stack opens the same member list as Playlist detail, with each member's `canRead`, `canWrite`, and `canDelete` grants plus kick/ban eligibility. The page has no members column. Actions: change the cover by clicking the cover itself (no separate control), edit name, pick title color, edit description, toggle public, save/cancel, delete playlist. Member-row actions: toggle each of the three grants independently, kick (ends membership, allows rejoin via invite), and ban (ends membership, blocks rejoin). Name and color editing belong to this route.
 
 ## Gameplay and group views
 
@@ -67,17 +67,17 @@ Every member can open Settings. A guest reads the stored play mode, the DJ mode 
 
 Data: the active player's timeline (ordered cards showing artist, title, and year once revealed), whose turn it is, the DJ, each player's token count, the current round phase (`playing`, `guess-lock-in`, `countdown`, `betting`, `reveal`, `scored`). The header shows the round number only, with no playlist name or difficulty tier, and says Reconnecting while the connection is down.
 
-Betting and reveal: after lock-in the screen shows the countdown, then the betting clock, with the player to bet against. Eligible bettors see every open gap and a Skip bet button, which reads Skipped afterwards. Other viewers see the placed bets with each bettor's initial. The reveal shows the result toast ("Correct! It's yours.", "Correct! <player> keeps it.", "Wrong. You steal it!", "Wrong. <player> steals it." or "Wrong. Card discarded.") and names the next player and DJ.
+Betting and reveal: after lock-in the screen shows the countdown, then the betting clock, with the player to bet against. Eligible bettors (every active player except the active player and the DJ) see every open gap and a Skip bet button, which reads Skipped afterwards. Other viewers see the placed bets with each bettor's initial. The reveal shows the result toast ("Correct! It's yours.", "Correct! <player> keeps it.", "Wrong. You steal it!", "Wrong. <player> steals it." or "Wrong. Card discarded.") and names the next player and DJ.
 
 On-screen text: the screen shows no win-condition line, placement caption, or guessing rules. The status region gives screen readers the turn, the win condition during placement, and the gap where the card is dragged or placed.
 
-Actions: drag-and-drop a card to place a guess (before, after, or between existing cards), lock in, submit an artist/title guess in a box available until lock-in (every player except the DJ), place a bet during the betting window if holding a token, and skip-betting.
+Actions: drag-and-drop a card to place a guess (before, after, or between existing cards), lock in, submit an artist/title guess in a box available until lock-in (every player except the DJ), place a bet during the betting window if holding a token (never the active player or the DJ), and skip-betting.
 
 Feedback: a lock-in sound cue, a token-earned animation when the active player receives a new token, and a distinct animation for an incorrect guess (`GAME_DESIGN.md` defines the visual behavior). Rejected actions show the server reason in the feedback line. Lock-in, skip betting, and bets stay pending until the server answers or the round changes. A rejected guess restores the typed value. A staged bet retries when the connection returns and clears when the server rejects it.
 
 ### DJ view
 
-Data: the current song's real YouTube page or app link-out, never an embedded player. Actions (DJ only): `"Open on YouTube to play"`. The share happens in the audio check before the session starts. The DJ has no other in-app controls: no pause, play, close, end-turn, or reveal. Playback runs on YouTube, and round flow (countdown, reveal, advancing turns) runs automatically from placement lock-in; opening YouTube does not start timers. Non-DJ players see the same shared game UI without the link-out.
+Data: the current song's real YouTube page or app link-out, never an embedded player. Actions (DJ only): `"Open on YouTube to play"` (a `youtube.com/watch` link) and `"Open in YouTube Music"` (a `music.youtube.com/watch` link). Both are plain https links, so the OS opens the installed app or the site. In remote mode the DJ shares audio in the audio check before the session starts. In room mode there is no share: the DJ opens the song and plays it out loud for the room, so the DJ screen shows the prompt `"Play it out loud for the room."`. The DJ has no other in-app controls: no place, guess, bet, Lock in, pause, play, close, end-turn, or reveal. Playback runs on YouTube, and round flow (countdown, reveal, advancing turns) runs automatically from placement lock-in; opening YouTube does not start timers. Non-DJ players see the same shared game UI without the link-out.
 
 ### Voice sidebar
 

@@ -55,7 +55,7 @@ class GroupServiceAdmissionTest {
                 playlistAccessService,
                 admissionGuard,
                 new InviteCodeGenerator(),
-                new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard),
+                new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard, org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class)),
                 org.mockito.Mockito.mock(SessionStartService.class),
                 new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
     }
@@ -105,7 +105,7 @@ class GroupServiceAdmissionTest {
                 playlistAccessService,
                 drainingGuard,
                 new InviteCodeGenerator(),
-                new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, drainingGuard),
+                new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, drainingGuard, org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class)),
                 org.mockito.Mockito.mock(SessionStartService.class),
                 new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
 
