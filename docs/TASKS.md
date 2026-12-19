@@ -417,7 +417,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Depends on: the batch 4 approval.
 - [x] Owner: approve the redesign batch 5 mockups. Approved 2026-12-18 in dark theme
   - Depends on: the batch 5 mockup task.
-- [ ] Improve the landing page from the approved mockups, keeping its look. Use `margin-inline-start` on `.hero-timeline` for RTL
+- [x] Improve the landing page from the approved mockups, keeping its look. Use `margin-inline-start` on `.hero-timeline` for RTL
   - Where: `frontend/app/(marketing)`.
   - Depends on: the batch 5 approval.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
