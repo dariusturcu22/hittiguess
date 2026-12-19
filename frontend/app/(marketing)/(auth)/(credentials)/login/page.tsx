@@ -35,7 +35,7 @@ const LoginFormSchema = LoginBody;
 
 type LoginFormValues = z.infer<typeof LoginFormSchema>;
 
-const AUTH_INPUT_CLASSES = "h-auto px-4 py-[13px] text-sm placeholder:text-icon-muted";
+const AUTH_INPUT_CLASSES = "pub-input";
 
 const TWO_FACTOR_PENDING_TOKEN_FRAGMENT_PARAMETER = "twoFactorPendingToken";
 const FRAGMENT_PREFIX_LENGTH = "#".length;
@@ -205,14 +205,11 @@ export default function LoginPage() {
 
       {twoFactorPendingToken ? (
         <>
-          <div className="w-full mb-[26px] text-center">
-            <h1
-              className="font-display text-2xl text-marketing-accent"
-              style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-            >
+          <div className="w-full text-center">
+            <h1 className="pub-h1 text-[28px]">
               Two-factor authentication
             </h1>
-            <p className="text-muted-foreground text-sm mt-2">
+            <p className="pub-prose text-muted-foreground text-sm mt-2 mx-auto">
               Enter the 6-digit code from your authenticator app or an unused backup code.
             </p>
           </div>
@@ -242,7 +239,7 @@ export default function LoginPage() {
               />
             </div>
 
-            <Button type="submit" className="auth-submit w-full" disabled={isVerifyingTwoFactor || !twoFactorCode.trim()}>
+            <Button type="submit" className="pub-btn pub-btn-primary pub-btn-wide auth-submit" disabled={isVerifyingTwoFactor || !twoFactorCode.trim()}>
               {isVerifyingTwoFactor ? "Verifying..." : "Verify and log in"}
             </Button>
 
@@ -262,14 +259,11 @@ export default function LoginPage() {
         </>
       ) : (
         <>
-          <div className="w-full mb-[26px] text-center">
-            <h1
-              className="font-display text-2xl text-marketing-accent"
-              style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-            >
+          <div className="w-full text-center">
+            <h1 className="pub-h1 text-[28px]">
               Welcome back
             </h1>
-            <p className="text-muted-foreground text-sm mt-2">
+            <p className="pub-prose text-muted-foreground text-sm mt-2 mx-auto">
               Log in to keep your streak alive.
             </p>
           </div>
@@ -345,7 +339,7 @@ export default function LoginPage() {
               </Link>
             </div>
 
-            <Button type="submit" className="auth-submit w-full" disabled={isPending}>
+            <Button type="submit" className="pub-btn pub-btn-primary pub-btn-wide auth-submit" disabled={isPending}>
               {isPending ? "Signing in..." : "Log in"}
             </Button>
 

@@ -1,9 +1,6 @@
 import Link from "next/link";
-import { LogoBars } from "@/components/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
-
-const LOGO_BAR_WIDTH_PIXELS = 4;
 
 export const metadata = {
   title: "404: Page Not Found | hittiguess",
@@ -12,56 +9,49 @@ export const metadata = {
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="border-b border-border bg-card/60 backdrop-blur-sm sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link href="/" aria-label="hittiguess home" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <LogoBars
-              barWidthPx={LOGO_BAR_WIDTH_PIXELS}
-              colorClassName="bg-primary"
-              containerClassName="h-[18px]"
-            />
-            <span className="font-wordmark font-extrabold text-base sm:text-lg text-foreground truncate">hittiguess</span>
-          </Link>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-            <Link
-              href="/"
-              className="hidden sm:inline text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Home
-            </Link>
-            <ThemeToggle />
+    <div className="pub-screen min-h-dvh">
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[260px] w-[260px] -top-[120px] -end-[90px] md:h-[520px] md:w-[520px] md:-top-[240px] md:-end-[150px]"
+        style={{ background: "var(--pub-lavender)", opacity: 0.9 }}
+      />
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[200px] w-[200px] -bottom-[110px] -start-[80px] md:h-[360px] md:w-[360px] md:-bottom-[200px] md:-start-[120px]"
+        style={{ background: "var(--pub-blue)", opacity: 0.25 }}
+      />
+      <PublicHeader showHomeLink showLoginLink />
+
+      <main className="pub-main-center">
+        <span className="sr-only">404</span>
+        <div className="pub-status-cards" aria-hidden="true">
+          <div
+            className="pub-card pub-status-card -rotate-[8deg]"
+            style={{ background: "var(--pub-green)" }}
+          >
+            <div className="pub-status-glyph">4</div>
+          </div>
+          <div className="pub-card pub-card-hidden pub-status-card rotate-[5deg] mt-5">
+            <div className="pub-status-glyph">0</div>
+          </div>
+          <div
+            className="pub-card pub-status-card -rotate-[4deg]"
+            style={{ background: "var(--pub-yellow)" }}
+          >
+            <div className="pub-status-glyph">4</div>
           </div>
         </div>
-      </header>
-
-      <main className="max-w-xl mx-auto px-4 sm:px-6 py-12 sm:py-20 flex-1 flex flex-col items-center justify-center text-center">
-        <div className="w-full p-5 sm:p-10 rounded-3xl border border-border bg-card shadow-sm space-y-5 sm:space-y-6">
-          <div className="space-y-2">
-            <span className="font-display text-4xl sm:text-6xl text-primary block">
-              404
-            </span>
-            <h1 className="font-display text-xl sm:text-3xl text-foreground">
-              Page Not Found
-            </h1>
-          </div>
-          <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
-            This page doesn&apos;t exist or may have moved.
-          </p>
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              href="/"
-              className="w-full sm:w-auto whitespace-nowrap inline-flex items-center justify-center px-5 sm:px-6 py-2.5 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
-            >
-              Back to Home
-            </Link>
-            <Link
-              href="/login"
-              className="w-full sm:w-auto whitespace-nowrap inline-flex items-center justify-center px-5 sm:px-6 py-2.5 rounded-xl text-sm font-semibold border border-border bg-background text-foreground hover:bg-muted transition-colors"
-            >
-              Sign In
-            </Link>
-          </div>
+        <h1 className="pub-h1 md:text-[52px]">Page Not Found</h1>
+        <p className="pub-prose text-base text-muted-foreground">
+          This page doesn&rsquo;t exist or may have moved.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <Link href="/" className="pub-btn pub-btn-primary">
+            Back to Home
+          </Link>
+          <Link href="/login" className="pub-btn pub-btn-secondary">
+            Sign In
+          </Link>
         </div>
       </main>
 

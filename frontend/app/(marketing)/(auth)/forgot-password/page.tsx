@@ -7,9 +7,7 @@ import { Label } from "@/components/shadcn/label";
 import { IconArrowLeft, IconLock } from "@tabler/icons-react";
 import Link from "next/link";
 
-import { LogoIcon } from "@/components/logo";
-import { AuthPageBackground } from "@/components/auth-page-background";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { PublicHeader } from "@/components/public-header";
 import { useRequestPasswordReset } from "@/hooks/generated/authentication-management/authentication-management";
 
 export default function ForgotPasswordPage() {
@@ -31,84 +29,115 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <section className="auth-surface flex-1 flex items-center justify-center px-4 py-12 relative overflow-hidden bg-dotted">
-      <AuthPageBackground
-        primaryClassName="bg-[#d49032]/[0.12] dark:bg-[#f9e2af]/[0.14]"
-        secondaryClassName="bg-[#8f4fe3]/10 dark:bg-[#cba6f7]/[0.14]"
+    <div className="pub-screen auth-surface min-h-dvh">
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[260px] w-[260px] -top-[130px] -end-[100px] md:h-[460px] md:w-[460px] md:-top-[230px] md:-end-[160px]"
+        style={{ background: "var(--pub-yellow)", opacity: 0.9 }}
       />
-      <ThemeToggle className="auth-theme-toggle top-6 right-6 z-20" />
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[220px] w-[220px] -bottom-[120px] -start-[90px] md:h-[360px] md:w-[360px] md:-bottom-[200px] md:-start-[130px]"
+        style={{ background: "var(--pub-blue)", opacity: 0.3 }}
+      />
+      <PublicHeader />
 
-      <div className="w-full max-w-[460px] rounded-[18px] border-[3px] border-border-strong bg-card px-6 sm:px-12 pt-11 pb-12 flex flex-col items-center relative z-10 shadow-lg">
-        <Link href="/" aria-label="hittiguess home" className="mb-[30px]">
-          <LogoIcon size="lg" />
-        </Link>
-
-        <div className="size-[42px] rounded-full bg-primary/[0.12] dark:bg-primary/[0.16] flex items-center justify-center mb-5">
-          <IconLock className="size-5 text-primary" />
-        </div>
-
-        <div className="text-center mb-7 max-w-[340px]">
-          <h1
-            className="font-display text-2xl text-marketing-accent"
-            style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-          >
-            Forgot password?
-          </h1>
-          <p className="text-muted-foreground text-sm mt-2.5 leading-relaxed">
-            No worries. Enter the email on your account and we&apos;ll send
-            you a link to reset it.
-          </p>
-        </div>
-
-        <form className="w-full" onSubmit={handleSubmit}>
-          <div className="space-y-7">
-            <div className="space-y-[7px]">
-              <Label
-                htmlFor="email"
-                className="text-[13px] font-semibold text-muted-foreground"
-              >
-                Email
-              </Label>
-              <Input
-                type="email"
-                required
-                name="email"
-                id="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@example.com"
-                className="h-auto px-4 py-[13px] text-sm placeholder:text-icon-muted"
-              />
-            </div>
-
-            {submitted ? (
-              <p className="text-sm text-muted-foreground text-center">
-                If an account exists for that email, a reset link is on its
-                way. It expires in an hour.
-              </p>
-            ) : (
-              <>
-                <Button type="submit" className="auth-submit w-full" disabled={requestReset.isPending}>
-                  {requestReset.isPending ? "Sending..." : "Send reset link"}
-                </Button>
-                {requestError ? (
-                  <p role="alert" className="text-sm text-destructive text-center">{requestError}</p>
-                ) : null}
-              </>
-            )}
+      <main className="pub-main-split">
+        <div className="pub-auth-showcase" aria-hidden="true">
+          <div className="pub-h1 text-[58px] text-center leading-[1.08]">
+            PLACE IT.
+            <br />
+            GUESS IT.
           </div>
-        </form>
+          <div className="flex items-center justify-center">
+            <div
+              className="pub-card h-[176px] w-[176px] -rotate-[8deg]"
+              style={{ background: "var(--pub-green)" }}
+            >
+              <b className="pub-card-artist">RADIOHEAD</b>
+              <div className="pub-card-year">1994</div>
+              <span className="pub-card-title">Creep</span>
+            </div>
+            <div className="pub-card pub-card-hidden h-[176px] w-[176px] rotate-[5deg] mt-10 -ms-3">
+              <div className="pub-card-year text-[56px]">?</div>
+            </div>
+            <div
+              className="pub-card h-[176px] w-[176px] -rotate-[5deg] -mt-5 -ms-3"
+              style={{ background: "var(--pub-yellow)" }}
+            >
+              <b className="pub-card-artist">SNOW PATROL</b>
+              <div className="pub-card-year">2006</div>
+              <span className="pub-card-title">Chasing Cars</span>
+            </div>
+          </div>
+        </div>
 
-        <Link
-          href="/login"
-          className="mt-[22px] flex items-center gap-2 text-[13px] text-muted-foreground"
-        >
-          <IconArrowLeft className="size-3.5" />
-          <span className="text-primary underline underline-offset-[3px]">
-            Back to log in
-          </span>
-        </Link>
-      </div>
-    </section>
+        <div className="pub-auth-col">
+          <div
+            className="pub-badge-circle"
+            style={{ background: "var(--pub-yellow)" }}
+            aria-hidden="true"
+          >
+            <IconLock className="size-10" />
+          </div>
+
+          <div className="text-center max-w-[360px]">
+            <h1 className="pub-h1 text-[28px]">Forgot password?</h1>
+            <p className="pub-prose text-muted-foreground text-sm mt-2 leading-relaxed">
+              No worries. Enter the email on your account and we&rsquo;ll send
+              you a link to reset it.
+            </p>
+          </div>
+
+          <form className="w-full" onSubmit={handleSubmit}>
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="email"
+                  className="text-xs font-semibold text-muted-foreground ps-4"
+                >
+                  Email
+                </Label>
+                <Input
+                  type="email"
+                  required
+                  name="email"
+                  id="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  className="pub-input"
+                />
+              </div>
+
+              {submitted ? (
+                <p className="pub-prose text-sm text-muted-foreground text-center">
+                  If an account exists for that email, a reset link is on its
+                  way. It expires in an hour.
+                </p>
+              ) : (
+                <>
+                  <Button type="submit" className="pub-btn pub-btn-primary pub-btn-wide auth-submit" disabled={requestReset.isPending}>
+                    {requestReset.isPending ? "Sending…" : "Send reset link"}
+                  </Button>
+                  {requestError ? (
+                    <p role="alert" className="pub-banner">{requestError}</p>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </form>
+
+          <Link
+            href="/login"
+            className="pub-link mt-2 flex items-center gap-2 text-sm"
+          >
+            <IconArrowLeft className="size-4" />
+            <span>Back to log in</span>
+          </Link>
+        </div>
+      </main>
+    </div>
   );
 }

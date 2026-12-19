@@ -15,45 +15,56 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   }, [error]);
 
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-6 antialiased">
-        <main className="max-w-md w-full p-8 sm:p-10 rounded-3xl border border-border bg-card shadow-sm text-center space-y-6">
-          <div className="space-y-2">
-            <span className="font-display text-4xl sm:text-5xl font-extrabold text-destructive block">
-              Application Error
-            </span>
-            <h1 className="font-display text-2xl font-bold text-foreground">
-              Something went wrong
-            </h1>
+    <html lang="en" dir="ltr">
+      <body className="pub-screen min-h-dvh antialiased">
+        <span
+          aria-hidden="true"
+          className="pub-blob h-[260px] w-[260px] -top-[120px] -end-[90px] md:h-[520px] md:w-[520px] md:-top-[240px] md:-end-[150px]"
+          style={{ background: "var(--pub-red)", opacity: 0.85 }}
+        />
+        <span
+          aria-hidden="true"
+          className="pub-blob h-[200px] w-[200px] -bottom-[110px] -start-[80px] md:h-[360px] md:w-[360px] md:-bottom-[200px] md:-start-[120px]"
+          style={{ background: "var(--pub-blue)", opacity: 0.25 }}
+        />
+        <header className="pub-top">
+          {/* global-error replaces the root layout, so plain anchors do a full navigation. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/" className="pub-brand">
+            <span>hittiguess</span>
+          </a>
+        </header>
+        <main className="pub-main-center">
+          <div className="pub-status-cards" aria-hidden="true">
+            <div className="pub-card pub-card-hidden pub-status-card -rotate-[10deg]">
+              <div className="pub-status-glyph">!</div>
+            </div>
+            <div
+              className="pub-card pub-status-card rotate-[8deg] mt-6 -ms-2"
+              style={{ background: "var(--pub-red)" }}
+            >
+              <div className="pub-status-glyph">?</div>
+            </div>
           </div>
-          <p className="text-muted-foreground text-sm leading-relaxed">
+          <h1 className="pub-h1 md:text-[52px]">Something went wrong</h1>
+          <p className="pub-prose text-base text-muted-foreground">
             Something went wrong loading the app. An error report was sent automatically.
           </p>
-          {error?.digest && (
-            <p className="text-xs font-mono text-muted-foreground bg-muted py-1.5 px-3 rounded-lg inline-block">
-              Error reference: {error.digest}
+          {error?.digest ? (
+            <p className="pub-digest">
+              Error reference: <bdi>{error.digest}</bdi>
             </p>
-          )}
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={reset}
-              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer"
-            >
+          ) : null}
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button type="button" onClick={reset} className="pub-btn pub-btn-primary">
               Try Again
             </button>
-            {/* global-error replaces the root layout, so the app router is unavailable: a plain anchor does a full navigation. */}
+            {/* global-error replaces the root layout, so plain anchors do a full navigation. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a
-              href="/"
-              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 rounded-xl text-sm font-semibold border border-border bg-background text-foreground hover:bg-muted transition-colors"
-            >
+            <a href="/" className="pub-btn pub-btn-secondary">
               Home
             </a>
-            <a
-              href="/login"
-              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 rounded-xl text-sm font-semibold border border-border bg-background text-foreground hover:bg-muted transition-colors"
-            >
+            <a href="/login" className="pub-btn pub-btn-secondary">
               Sign In
             </a>
           </div>

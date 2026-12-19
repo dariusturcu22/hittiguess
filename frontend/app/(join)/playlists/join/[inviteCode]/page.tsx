@@ -4,12 +4,12 @@ import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { ListMusic, Pencil } from "lucide-react";
+import { ArrowRight, ListMusic, Pencil } from "lucide-react";
 
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
 import { Label } from "@/components/shadcn/label";
-import { LogoIcon } from "@/components/logo";
+import { PublicHeader } from "@/components/public-header";
 import {
   getGetUserPlaylistsQueryKey,
   useGetCurrentUser,
@@ -18,6 +18,7 @@ import {
 import { useGetInvitePreview } from "@/hooks/generated/playlist-management/playlist-management";
 import { playlistTitleColor } from "@/lib/playlist-colors";
 import { pluralize } from "@/lib/pluralize";
+import { safeAvatarPreviewUrl } from "@/lib/safe-avatar-url";
 
 interface PageProps {
   params: Promise<{ inviteCode: string }>;
@@ -39,6 +40,7 @@ export default function JoinPlaylistPage({ params }: PageProps) {
   const [avatarUrlDraft, setAvatarUrlDraft] = useState<string | null>(null);
   const displayName = displayNameDraft ?? currentUser?.username ?? "";
   const avatarUrl = avatarUrlDraft ?? currentUser?.imageUrl ?? "";
+  const previewAvatarUrl = safeAvatarPreviewUrl(avatarUrl);
   const [isEditingIdentity, setIsEditingIdentity] = useState(false);
   const [error, setError] = useState("");
 
@@ -66,7 +68,7 @@ export default function JoinPlaylistPage({ params }: PageProps) {
           router.push(`/playlists/${playlist.id}`);
         },
         onError: () => {
-          setError("That invite link isn't valid.");
+          setError("That invite link isn’t valid.");
         },
       },
     );
@@ -79,156 +81,191 @@ export default function JoinPlaylistPage({ params }: PageProps) {
 
   if (isInvitePreviewError) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
-        <div className="flex w-full max-w-[460px] flex-col items-center rounded-2xl border-[3px] border-border-strong bg-card p-8 shadow-lg sm:p-11">
-          <div className="mb-6">
-            <LogoIcon />
-          </div>
+      <div className="pub-screen min-h-dvh">
+        <span
+          aria-hidden="true"
+          className="pub-blob h-[260px] w-[260px] -top-[120px] -end-[90px] md:h-[440px] md:w-[440px] md:-top-[220px] md:-end-[150px]"
+          style={{ background: "var(--pub-red)", opacity: 0.85 }}
+        />
+        <PublicHeader />
 
-          <h1
-            className="mb-5 font-display text-xl text-accent"
-            style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-          >
+        <main className="pub-main-center">
+          <div className="pub-badge-circle" style={{ background: "var(--pub-red)" }} aria-hidden="true">
+            <ListMusic className="size-10" />
+          </div>
+          <h1 className="pub-h1 text-[28px] md:text-[36px]">
             This invite link is no longer valid
           </h1>
-
-          <p className="mb-6 text-center text-sm text-muted-foreground">
+          <p className="pub-prose text-base text-muted-foreground">
             The playlist may have been deleted or the link revoked. Ask the owner for a fresh one.
           </p>
-
-          <button
-            type="button"
-            onClick={() => router.push("/")}
-            className="text-[13px] text-muted-foreground underline underline-offset-4"
-          >
+          <Link href="/" className="pub-btn pub-btn-primary">
             Back to home
-          </button>
-        </div>
+          </Link>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="flex h-full items-center justify-center p-6">
-      <div className="flex w-full max-w-[460px] flex-col items-center rounded-2xl border-[3px] border-border-strong bg-card p-8 shadow-lg sm:p-11">
-        <div className="mb-6">
-          <LogoIcon />
-        </div>
+    <div className="pub-screen min-h-dvh">
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[260px] w-[260px] -top-[140px] -start-[100px] md:h-[600px] md:w-[600px] md:-top-[250px] md:-start-[200px]"
+        style={{ background: "var(--pub-lavender)", opacity: 0.22 }}
+      />
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[220px] w-[220px] -top-[110px] -end-[80px] md:h-[440px] md:w-[440px] md:-top-[220px] md:-end-[150px]"
+        style={{ background: "var(--pub-lavender)", opacity: 0.9 }}
+      />
+      <PublicHeader />
 
-        <h1
-          className="mb-5.5 font-display text-xl text-accent"
-          style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-        >
-          You&apos;re invited
-        </h1>
-
-        <div className="mb-5.5 flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-border bg-background p-4.5 text-center sm:flex-row sm:gap-4 sm:text-left">
-          <div className="flex size-[76px] shrink-0 items-center justify-center rounded-2xl border-[3px] border-border-strong bg-secondary">
-            <ListMusic className="size-8 text-accent-foreground/40" />
+      <main className="pub-main-split">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <div
+            className="grid size-[220px] sm:size-[280px] lg:size-[320px] grid-cols-2 overflow-hidden rounded-[32px] border-[5px] border-[var(--pub-card-ink)] shadow-[8px_8px_0_var(--shadow-color)] -rotate-[4deg]"
+            aria-hidden="true"
+          >
+            <span className="flex items-center justify-center" style={{ background: "var(--pub-lavender)" }}>
+              <ListMusic className="size-9 text-[var(--pub-card-ink)]/50" />
+            </span>
+            <span className="flex items-center justify-center" style={{ background: "var(--pub-peach)" }}>
+              <ListMusic className="size-9 text-[var(--pub-card-ink)]/50" />
+            </span>
+            <span className="flex items-center justify-center" style={{ background: "var(--pub-pink)" }}>
+              <ListMusic className="size-9 text-[var(--pub-card-ink)]/50" />
+            </span>
+            <span className="flex items-center justify-center" style={{ background: "var(--pub-green)" }}>
+              <ListMusic className="size-9 text-[var(--pub-card-ink)]/50" />
+            </span>
           </div>
-          <div className="min-w-0 flex-1">
-            <div
-              className="font-display text-base"
-              style={{ color: invitePreview?.color ? playlistTitleColor(invitePreview.color) : undefined }}
-            >
-              {invitePreview?.name ?? "Playlist"}
-            </div>
-            <div className="mt-1 text-xs text-muted-foreground">
-              {pluralize(invitePreview?.songCount ?? 0, "song")}
-            </div>
-            <div className="mt-2 flex -space-x-1.5">
-              {(invitePreview?.members ?? []).slice(0, 4).map((member) => (
-                <span
-                  key={member.userId}
-                  className="avatar-initial flex size-6 items-center justify-center rounded-full border-2 border-background bg-primary font-display text-[8px] text-primary-foreground"
-                >
-                  {(member.displayName || member.username || "?").charAt(0).toUpperCase()}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
 
-        <div className="mb-6 w-full">
-          <Label className="mb-1.5 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-            Join as
-          </Label>
-          <div className="flex items-center gap-3.5">
-            <button
-              type="button"
-              onClick={() => setIsEditingIdentity((prev) => !prev)}
-              title="Customize how you appear in this playlist"
-              className="relative size-16 shrink-0 overflow-hidden rounded-full border-[3px] border-border-strong"
-            >
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={avatarUrl}
-                  alt=""
-                  className="size-full object-cover"
-                />
-              ) : (
-                <div className="avatar-initial flex size-full items-center justify-center bg-primary font-display text-xl text-primary-foreground">
-                  {avatarInitial}
+          <div
+            className="font-display text-2xl sm:text-3xl mt-2"
+            style={{ color: invitePreview?.color ? playlistTitleColor(invitePreview.color) : "var(--marketing-accent)" }}
+          >
+            <bdi>{invitePreview?.name ?? "Playlist"}</bdi>
+          </div>
+          <b className="text-sm text-muted-foreground tabular-nums">
+            {pluralize(invitePreview?.songCount ?? 0, "song")}
+          </b>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {(invitePreview?.members ?? []).slice(0, 4).map((member) => {
+              const memberLabel = member.displayName || member.username || "?";
+              return (
+                <div key={member.userId} className="flex flex-col items-center gap-1">
+                  <span className="avatar-initial flex size-11 items-center justify-center rounded-full border-2 border-border-strong bg-primary font-display text-sm text-primary-foreground">
+                    {memberLabel.charAt(0).toUpperCase()}
+                  </span>
+                  <b className="text-xs text-foreground max-w-[80px] truncate">
+                    <bdi>{memberLabel}</bdi>
+                  </b>
                 </div>
-              )}
-              <div className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity hover:opacity-100">
-                <Pencil className="size-4 text-white" />
-              </div>
-            </button>
-            <Input
-              value={displayName}
-              onChange={(event) => setDisplayNameDraft(event.target.value)}
-              className="flex-1"
-            />
+              );
+            })}
           </div>
-          {isEditingIdentity && (
-            <div className="mt-3 grid gap-1.5">
-              <Label className="text-[11px] text-muted-foreground">
-                Avatar URL (optional)
-              </Label>
-              <Input
-                value={avatarUrl}
-                onChange={(event) => setAvatarUrlDraft(event.target.value)}
-                placeholder="https://..."
-              />
-            </div>
-          )}
-          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-            Defaults to your account name and picture. Edit either one to use a
-            different name or picture in this playlist.
-          </p>
         </div>
 
-        {error && (
-          <p className="mb-4 text-sm text-destructive">{error}</p>
-        )}
+        <div className="pub-auth-col">
+          <h1 className="pub-h1 text-center text-[32px] md:text-[40px]">
+            You&rsquo;re invited
+          </h1>
 
-        {isCurrentUserError && !isCurrentUserLoading ? (
-          <Link
-            href={`/login?returnTo=${encodeURIComponent(`/playlists/join/${inviteCode}`)}`}
-            className="mb-4 inline-flex w-full items-center justify-center rounded-full bg-primary px-4 py-3 font-display text-xs text-primary-foreground"
-          >
-            Log in to join
+          <div className="w-full space-y-3">
+            <div className="flex items-end gap-3.5 w-full">
+              <button
+                type="button"
+                onClick={() => setIsEditingIdentity((previousValue) => !previousValue)}
+                aria-label="Change picture"
+                title="Customize how you appear in this playlist"
+                className="relative flex size-[72px] shrink-0 items-center justify-center rounded-full border-[3px] border-border-strong bg-primary"
+              >
+                {previewAvatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={previewAvatarUrl}
+                    alt=""
+                    className="size-full rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="avatar-initial font-display text-xl text-primary-foreground">
+                    {avatarInitial}
+                  </span>
+                )}
+                <span className="absolute -end-1 -bottom-1 flex size-7 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground">
+                  <Pencil className="size-3.5" aria-hidden="true" />
+                </span>
+              </button>
+
+              <div className="pub-field flex-1">
+                <Label htmlFor="playlist-join-display-name" className="text-xs font-semibold text-muted-foreground ps-4">
+                  Join as
+                </Label>
+                <Input
+                  id="playlist-join-display-name"
+                  value={displayName}
+                  onChange={(event) => setDisplayNameDraft(event.target.value)}
+                  className="pub-input"
+                />
+              </div>
+            </div>
+
+            {isEditingIdentity ? (
+              <div className="pub-field">
+                <Label htmlFor="playlist-join-avatar-url" className="text-xs font-semibold text-muted-foreground ps-4">
+                  Avatar URL (optional)
+                </Label>
+                <Input
+                  id="playlist-join-avatar-url"
+                  dir="ltr"
+                  value={avatarUrl}
+                  onChange={(event) => setAvatarUrlDraft(event.target.value)}
+                  placeholder="https://..."
+                  className="pub-input"
+                />
+                {avatarUrl ? (
+                  <p className="truncate px-4 text-xs text-muted-foreground">
+                    Preview URL: <bdi>{avatarUrl}</bdi>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            <p className="pub-prose text-xs leading-relaxed text-muted-foreground text-center">
+              Defaults to your account name and picture. Edit either one to use a
+              different name or picture in this playlist.
+            </p>
+          </div>
+
+          {error ? (
+            <p role="alert" className="pub-banner">{error}</p>
+          ) : null}
+
+          {isCurrentUserError && !isCurrentUserLoading ? (
+            <Link
+              href={`/login?returnTo=${encodeURIComponent(`/playlists/join/${inviteCode}`)}`}
+              className="pub-btn pub-btn-primary pub-btn-wide"
+            >
+              <ArrowRight className="size-4" aria-hidden="true" />
+              Log in to join
+            </Link>
+          ) : (
+            <Button
+              className="pub-btn pub-btn-primary pub-btn-wide"
+              onClick={handleJoin}
+              disabled={isPending || isCurrentUserLoading}
+            >
+              <ArrowRight className="size-4" aria-hidden="true" />
+              {isPending ? "Joining…" : "Join playlist"}
+            </Button>
+          )}
+
+          <Link href="/playlists" className="pub-btn pub-btn-quiet">
+            Not now
           </Link>
-        ) : (
-          <Button
-            className="mb-4 w-full"
-            onClick={handleJoin}
-            disabled={isPending || isCurrentUserLoading}
-          >
-            {isPending ? "Joining..." : "Join playlist"}
-          </Button>
-        )}
-
-        <button
-          type="button"
-          onClick={() => router.push("/playlists")}
-          className="text-[13px] text-muted-foreground underline underline-offset-4"
-        >
-          Not now
-        </button>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

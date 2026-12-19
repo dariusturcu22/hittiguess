@@ -1,22 +1,28 @@
 .auth-surface { line-height: normal; }
-.auth-surface > .theme-toggle { position: absolute; }
-.auth-surface h1 { line-height: 1.1; }
-.auth-surface h1 + p { font-size: 13px; }
+.auth-surface h1 { line-height: 1.15; }
+.auth-surface h1 + p { font-size: 14px; }
 .auth-surface input { line-height: normal; }
 .auth-surface .auth-submit {
-  min-height: 54px;
-  padding: 0;
-  font-size: 15px;
+  min-height: 52px;
+  padding: 0 30px;
+  font-size: 16px;
   line-height: normal;
   letter-spacing: normal;
 }
 .auth-surface .auth-google {
-  min-height: 54px;
-  padding: 0;
+  min-height: 52px;
+  padding: 0 22px;
   gap: 10px;
-  background: #fff;
+  border-radius: 9999px;
+  border: 2px solid var(--border);
+  background: var(--card);
   color: var(--foreground);
+  box-shadow: 4px 4px 0 var(--shadow-color);
   line-height: normal;
   letter-spacing: normal;
 }
-.dark .auth-surface .auth-google { background: #eff1f5; color: #11111b; }
+.dark .auth-surface .auth-google {
+  background: #313244;
+  border-color: #45475a;
+  color: #cdd6f4;
+}

@@ -1,6 +1,4 @@
-import Link from "next/link";
-import { LogoBars } from "@/components/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
 
 export const metadata = {
@@ -17,41 +15,51 @@ const DATA_SOURCES = [
     name: "MusicBrainz",
     operator: "MetaBrainz Foundation",
     website: "https://musicbrainz.org",
+    accentColor: "var(--playlist-title-cba6f7)",
     licence: "CC0 1.0 Universal / CC BY-NC-SA 3.0",
     description:
       "Open music encyclopedia. Core fields (artists, recordings, release groups, and earliest release dates) are public domain under Creative Commons Zero 1.0 (CC0). Annotations and user ratings are licensed under CC BY-NC-SA 3.0.",
+    fullWidth: false,
   },
   {
     name: "Discogs",
     operator: "Zink Media, LLC",
     website: "https://www.discogs.com",
+    accentColor: "var(--playlist-title-fab387)",
     licence: "Discogs API Terms of Use",
     description:
       "Data provided by Discogs. Discogs is a user-built database of music recordings, catalog numbers, and release discographies accessed through the official Discogs API.",
+    fullWidth: false,
   },
   {
     name: "Wikidata",
     operator: "Wikimedia Foundation",
     website: "https://www.wikidata.org",
+    accentColor: "var(--playlist-title-a6e3a1)",
     licence: "CC0 1.0 Universal Public Domain Dedication",
     description:
       "Collaborative, multilingual structured knowledge base. Structured data in its main and property namespaces is under the Creative Commons Zero 1.0 Public Domain Dedication.",
+    fullWidth: false,
   },
   {
     name: "Wikipedia",
     operator: "Wikimedia Foundation",
     website: "https://www.wikipedia.org",
+    accentColor: "var(--playlist-title-89b4fa)",
     licence: "CC BY-SA 4.0 / GFDL",
     description:
       "Free encyclopedia written by volunteers. When structured databases disagree on a release year, Wikipedia article text for the track or album is checked. Text is licensed under CC BY-SA 4.0 and the GNU Free Documentation License (GFDL), and consulted articles are cited in song records.",
+    fullWidth: false,
   },
   {
     name: "YouTube",
     operator: "Google LLC",
     website: "https://www.youtube.com",
+    accentColor: "var(--playlist-title-f5c2e7)",
     licence: "YouTube Terms of Service / Google Privacy Policy",
     description:
       "Song audio, video durations, and playlist expansions use official YouTube API Services. Playback happens only on the YouTube website or official YouTube mobile apps via external links. Videos, audio, channel names, and thumbnails belong to their creators and copyright holders.",
+    fullWidth: true,
   },
 ];
 
@@ -61,24 +69,32 @@ const FONTS = [
     designer: "David Jonathan Ross",
     licence: "SIL Open Font License 1.1",
     purpose: "Display titles and hero headings",
+    background: "var(--pub-lavender)",
+    fontClass: "font-display",
   },
   {
     name: "Baloo 2",
     designer: "Ek Type",
     licence: "SIL Open Font License 1.1",
     purpose: "Brand logo and playful accents",
+    background: "var(--pub-peach)",
+    fontClass: "font-wordmark font-extrabold",
   },
   {
     name: "Space Grotesk",
     designer: "Florian Karsten",
     licence: "SIL Open Font License 1.1",
     purpose: "Primary user interface typography and body prose",
+    background: "var(--pub-green)",
+    fontClass: "font-sans font-bold",
   },
   {
     name: "Kanit",
     designer: "Cadson Demak",
     licence: "SIL Open Font License 1.1",
     purpose: "Timeline card preview typography",
+    background: "var(--pub-blue)",
+    fontClass: "font-bold",
   },
 ];
 
@@ -99,65 +115,60 @@ const CLIENT_LIBRARIES = [
 
 export default function CreditsPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between">
-      <header className="border-b border-border bg-card/60 backdrop-blur-sm sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link href="/" aria-label="hittiguess home" className="flex items-center gap-2.5">
-            <LogoBars barWidthPx={4} colorClassName="bg-primary" containerClassName="h-[18px]" />
-            <span className="font-display font-extrabold text-lg text-foreground">hittiguess</span>
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Home
-            </Link>
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
+    <div className="pub-screen min-h-dvh">
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[300px] w-[300px] -top-[140px] -end-[110px] md:h-[520px] md:w-[520px] md:-top-[220px] md:-end-[130px]"
+        style={{ background: "var(--pub-blue)", opacity: 0.9 }}
+      />
+      <PublicHeader showHomeLink showLoginLink />
 
-      <main className="max-w-4xl mx-auto px-6 py-12 flex-1 w-full">
-        <div className="mb-10">
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-primary mb-3">
-            Credits &amp; Licences
+      <main className="pub-main-public">
+        <section className="flex flex-col gap-4">
+          <h1 className="pub-h1 text-[38px] md:text-[60px]">
+            Credits &amp;{" "}
+            <br />
+            Licences
           </h1>
-          <p className="text-muted-foreground leading-relaxed text-base">
+          <p className="pub-prose text-base text-muted-foreground leading-relaxed">
             hittiguess is free, open source, and runs without ads or tracking. It uses public music
             databases, open fonts, and open-source libraries, all credited below.
           </p>
-        </div>
+        </section>
 
-        <section className="mb-12">
-          <h2 className="font-display text-xl sm:text-2xl font-bold mb-6 text-foreground border-b border-border pb-2">
-            Music &amp; Metadata Sources
-          </h2>
-          <div className="space-y-6">
+        <section className="flex flex-col gap-5">
+          <h2 className="pub-h2">Music &amp; Metadata Sources</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {DATA_SOURCES.map((source) => (
               <div
                 key={source.name}
-                className="p-6 rounded-2xl border border-border bg-card shadow-sm space-y-2.5"
+                className={`pub-panel flex flex-col gap-3 ${source.fullWidth ? "md:col-span-2" : ""}`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-lg font-bold text-foreground">
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  <h3 className="pub-h3 text-lg">
                     <a
                       href={source.website}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hover:underline text-primary"
+                      className="underline underline-offset-4"
+                      style={{ color: source.accentColor }}
                     >
-                      {source.name}
+                      <bdi>{source.name}</bdi>
                     </a>
-                    <span className="text-xs font-normal text-muted-foreground ml-2">
-                      ({source.operator})
-                    </span>
                   </h3>
-                  <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-muted text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
+                    <bdi>{source.operator}</bdi>
+                  </span>
+                </div>
+                <div>
+                  <span
+                    className="inline-block rounded-full border-2 px-3 py-0.5 text-xs font-bold"
+                    style={{ borderColor: source.accentColor, color: source.accentColor }}
+                  >
                     {source.licence}
                   </span>
                 </div>
-                <p className="text-sm text-muted-foreground leading-relaxed">
+                <p className="pub-prose text-sm text-muted-foreground leading-relaxed">
                   {source.description}
                 </p>
               </div>
@@ -165,52 +176,49 @@ export default function CreditsPage() {
           </div>
         </section>
 
-        <section className="mb-12">
-          <h2 className="font-display text-xl sm:text-2xl font-bold mb-6 text-foreground border-b border-border pb-2">
-            Typography &amp; Fonts
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <section className="flex flex-col gap-5">
+          <h2 className="pub-h2">Typography &amp; Fonts</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {FONTS.map((font) => (
               <div
                 key={font.name}
-                className="p-5 rounded-2xl border border-border bg-card shadow-sm space-y-1.5"
+                className="pub-font-card flex flex-col gap-1.5"
+                style={{ background: font.background }}
               >
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-base font-bold text-foreground">{font.name}</h3>
-                  <span className="text-xs text-muted-foreground font-mono">{font.licence}</span>
-                </div>
-                <p className="text-xs text-muted-foreground">Designed by {font.designer}</p>
-                <p className="text-xs text-muted-foreground">{font.purpose}</p>
+                <div className={`text-xl ${font.fontClass}`}>{font.name}</div>
+                <p className="text-xs font-bold">
+                  Designed by <bdi>{font.designer}</bdi>
+                </p>
+                <p className="text-xs">{font.purpose}</p>
+                <p className="text-xs font-bold mt-2">{font.licence}</p>
               </div>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground mt-3">
+          <p className="pub-prose text-xs text-muted-foreground">
             All four fonts use the SIL Open Font License 1.1, which allows free use, modification,
             and redistribution.
           </p>
         </section>
 
-        <section className="mb-8">
-          <h2 className="font-display text-xl sm:text-2xl font-bold mb-6 text-foreground border-b border-border pb-2">
-            Client Libraries &amp; Open Source Software
-          </h2>
-          <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm">
-            <div className="divide-y divide-border">
-              {CLIENT_LIBRARIES.map((library) => (
-                <div
-                  key={library.name}
-                  className="px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 text-sm"
-                >
-                  <div>
-                    <span className="font-semibold text-foreground">{library.name}</span>
-                    <span className="text-xs text-muted-foreground ml-3">{library.purpose}</span>
-                  </div>
-                  <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded">
-                    {library.licence}
-                  </span>
+        <section className="flex flex-col gap-5">
+          <h2 className="pub-h2">Client Libraries &amp; Open Source Software</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5">
+            {CLIENT_LIBRARIES.map((library) => (
+              <div
+                key={library.name}
+                className="pub-panel px-5 py-3.5 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <b className="block text-sm text-foreground break-words">
+                    <bdi>{library.name}</bdi>
+                  </b>
+                  <span className="text-xs text-muted-foreground">{library.purpose}</span>
                 </div>
-              ))}
-            </div>
+                <span className="shrink-0 text-end text-xs font-bold text-[var(--primary)]">
+                  {library.licence}
+                </span>
+              </div>
+            ))}
           </div>
         </section>
       </main>

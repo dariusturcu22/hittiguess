@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { LogoBars } from "@/components/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { PublicHeader } from "@/components/public-header";
 import { PublicFooter, GITHUB_REPOSITORY_URL } from "@/components/public-footer";
 
 export const metadata = {
@@ -12,13 +11,31 @@ export const metadata = {
   },
 };
 
-const LOGO_BAR_WIDTH_PIXELS = 4;
-
-const ROUND_RULES_SENTENCES = [
-  "The DJ plays the song on YouTube without showing the title or artist.",
-  "The active player listens and places the card on their timeline where they think the release year fits.",
-  "Other players can bet a token on a different spot before the year is revealed.",
-  "The release year is revealed. Correct placements and winning bets earn cards, and the turn passes to the next player.",
+const ROUND_RULES = [
+  {
+    stepNumber: 1,
+    background: "var(--pub-lavender)",
+    rotationClass: "md:-rotate-[1.5deg]",
+    text: "The DJ plays the song on YouTube without showing the title or artist.",
+  },
+  {
+    stepNumber: 2,
+    background: "var(--pub-peach)",
+    rotationClass: "md:rotate-[1deg]",
+    text: "The active player listens and places the card on their timeline where they think the release year fits.",
+  },
+  {
+    stepNumber: 3,
+    background: "var(--pub-green)",
+    rotationClass: "md:-rotate-[1deg]",
+    text: "Other players can bet a token on a different spot before the year is revealed.",
+  },
+  {
+    stepNumber: 4,
+    background: "var(--pub-yellow)",
+    rotationClass: "md:rotate-[1.5deg]",
+    text: "The release year is revealed. Correct placements and winning bets earn cards, and the turn passes to the next player.",
+  },
 ];
 
 const CORE_VALUES = [
@@ -41,84 +58,80 @@ const CORE_VALUES = [
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="border-b border-border bg-card/60 backdrop-blur-sm sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link href="/" aria-label="hittiguess home" className="flex items-center gap-2.5">
-            <LogoBars
-              barWidthPx={LOGO_BAR_WIDTH_PIXELS}
-              colorClassName="bg-primary"
-              containerClassName="h-[18px]"
-            />
-            <span className="font-display font-extrabold text-lg text-foreground">hittiguess</span>
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Home
-            </Link>
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
+    <div className="pub-screen min-h-dvh">
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[320px] w-[320px] -top-[160px] -end-[120px] md:h-[560px] md:w-[560px] md:-top-[240px] md:-end-[140px]"
+        style={{ background: "var(--pub-lavender)", opacity: 0.9 }}
+      />
+      <PublicHeader showHomeLink showLoginLink />
 
-      <main className="max-w-4xl mx-auto px-6 py-12 flex-1 w-full space-y-12">
-        <section className="space-y-4">
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-primary">
-            About hittiguess
-          </h1>
-          <p className="text-lg text-foreground font-medium leading-relaxed">
-            hittiguess is a multiplayer music guessing game inspired by Hitster. Listen to tracks
-            from any era or genre, guess when each one came out, and build a timeline.
-          </p>
-          <p className="text-muted-foreground leading-relaxed">
-            Play with friends around a table or online using built-in voice and text chat.
-          </p>
-        </section>
-
-        <section className="space-y-6">
-          <div className="border-b border-border pb-3">
-            <h2 className="font-display text-2xl font-bold text-foreground">
-              How a Round Works
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 gap-4">
-            {ROUND_RULES_SENTENCES.map((sentence, index) => {
-              const stepNumber = index + 1;
-              return (
-                <div
-                  key={stepNumber}
-                  className="p-5 rounded-2xl border border-border bg-card shadow-sm flex items-start gap-4"
-                >
-                  <span className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 text-primary font-display font-bold flex items-center justify-center text-sm">
-                    {stepNumber}
-                  </span>
-                  <p className="text-foreground leading-relaxed pt-1">{sentence}</p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="space-y-6">
-          <div className="border-b border-border pb-3">
-            <h2 className="font-display text-2xl font-bold text-foreground">
-              Free, Open Source, and Private
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              A free party game with no data harvesting.
+      <main className="pub-main-public">
+        <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,600px)_1fr] items-center gap-10 lg:gap-12">
+          <div className="flex flex-col gap-5">
+            <h1 className="pub-h1 text-[38px] md:text-[60px]">
+              About{" "}
+              <br />
+              hittiguess
+            </h1>
+            <p className="pub-prose text-lg md:text-xl text-foreground font-medium leading-relaxed">
+              hittiguess is a multiplayer music guessing game inspired by Hitster. Listen to tracks
+              from any era or genre, guess when each one came out, and build a timeline.
+            </p>
+            <p className="pub-prose text-base text-muted-foreground leading-relaxed">
+              Play with friends around a table or online using built-in voice and text chat.
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {CORE_VALUES.map((value) => (
+
+          <div
+            className="hidden lg:flex items-center justify-center"
+            aria-hidden="true"
+          >
+            <div
+              className="pub-card h-[176px] w-[176px] -rotate-[8deg]"
+              style={{ background: "var(--pub-green)" }}
+            >
+              <b className="pub-card-artist">RADIOHEAD</b>
+              <div className="pub-card-year">1994</div>
+              <span className="pub-card-title">Creep</span>
+            </div>
+            <div className="pub-card pub-card-hidden h-[176px] w-[176px] rotate-[5deg] mt-8 -ms-3">
+              <div className="pub-card-year text-[56px]">?</div>
+            </div>
+            <div
+              className="pub-card h-[176px] w-[176px] -rotate-[5deg] -mt-4 -ms-3"
+              style={{ background: "var(--pub-yellow)" }}
+            >
+              <b className="pub-card-artist">SNOW PATROL</b>
+              <div className="pub-card-year">2006</div>
+              <span className="pub-card-title">Chasing Cars</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-5">
+          <h2 className="pub-h2">How a round works</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {ROUND_RULES.map((rule) => (
               <div
-                key={value.title}
-                className="p-6 rounded-2xl border border-border bg-card shadow-sm space-y-2.5"
+                key={rule.stepNumber}
+                className={`pub-step-card ${rule.rotationClass}`}
+                style={{ background: rule.background }}
               >
-                <h3 className="font-display text-base font-bold text-foreground">{value.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
+                <div className="pub-step-num tabular-nums">{rule.stepNumber}</div>
+                <p className="pub-prose text-[15px] font-semibold leading-snug">{rule.text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-5">
+          <h2 className="pub-h2">Free, Open Source, and Private</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {CORE_VALUES.map((value) => (
+              <div key={value.title} className="pub-panel flex flex-col gap-2">
+                <h3 className="pub-h3 text-[var(--primary)]">{value.title}</h3>
+                <p className="pub-prose text-sm text-muted-foreground leading-relaxed">
                   {value.description}
                 </p>
               </div>
@@ -126,33 +139,28 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="space-y-6">
-          <div className="border-b border-border pb-3">
-            <h2 className="font-display text-2xl font-bold text-foreground">
-              Who Builds hittiguess
-            </h2>
-          </div>
-          <div className="p-6 rounded-2xl border border-border bg-card shadow-sm space-y-4">
-            <p className="text-foreground leading-relaxed">
-              Darius Turcu and open-source contributors build hittiguess on GitHub. It brings music
-              timeline board games online so friends can play together from anywhere.
-            </p>
-            <p className="text-muted-foreground leading-relaxed text-sm">
-              You can read the code, check the docs, report bugs, or suggest playlists on GitHub.
-            </p>
-            <div className="pt-2 flex flex-wrap gap-4">
+        <section className="flex flex-col gap-5">
+          <h2 className="pub-h2">Who builds hittiguess</h2>
+          <div className="pub-panel p-6 md:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div className="flex flex-col gap-2">
+              <p className="pub-prose text-base text-foreground leading-relaxed">
+                <bdi>Darius Turcu</bdi> and open-source contributors build hittiguess on GitHub. It
+                brings music timeline board games online so friends can play together from anywhere.
+              </p>
+              <p className="pub-prose text-sm text-muted-foreground leading-relaxed">
+                You can read the code, check the docs, report bugs, or suggest playlists on GitHub.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
               <a
                 href={GITHUB_REPOSITORY_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center px-4 py-2 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
+                className="pub-btn pub-btn-primary"
               >
                 View on GitHub
               </a>
-              <Link
-                href="/credits"
-                className="inline-flex items-center justify-center px-4 py-2 rounded-xl text-sm font-semibold border border-border bg-background text-foreground hover:bg-muted transition-colors"
-              >
+              <Link href="/credits" className="pub-btn pub-btn-secondary">
                 Credits &amp; Licences
               </Link>
             </div>
