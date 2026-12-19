@@ -20,8 +20,8 @@ interface PageProps {
 
 export default function SongDetailPage({ params }: PageProps) {
   const { playlistId: rawPlaylistId, songId: rawSongId } = use(params);
-  const playlistId = parseInt(rawPlaylistId);
-  const songId = parseInt(rawSongId);
+  const playlistId = parseInt(rawPlaylistId, 10);
+  const songId = parseInt(rawSongId, 10);
   const backPath = `/playlists/${playlistId}`;
 
   const { data: song, isLoading } = useGetSong(playlistId, songId);
@@ -29,30 +29,29 @@ export default function SongDetailPage({ params }: PageProps) {
 
   if (isLoading || !song) {
     return (
-      <div className="flex min-h-full items-center justify-center p-6">
-        <p className="text-sm text-muted-foreground">Loading song...</p>
-      </div>
+      <main className="add-page">
+        <p className="add-empty-text">Loading song...</p>
+      </main>
     );
   }
 
   return (
-    <div className="flex min-h-full items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-[640px] rounded-2xl border-[3px] border-border-strong bg-card p-5 shadow-lg sm:p-11">
-        {EDITABLE_VERIFICATION_STATUSES.includes(song.verificationStatus) ? (
-          <SongForm
-            song={song}
-            playlistId={playlistId}
-            playlistName={playlist?.name}
-            backPath={backPath}
-          />
-        ) : (
-          <SongReadOnlyView
-            song={song}
-            playlistId={playlistId}
-            backPath={backPath}
-          />
-        )}
-      </div>
-    </div>
+    <main className="add-page">
+      {EDITABLE_VERIFICATION_STATUSES.includes(song.verificationStatus) ? (
+        <SongForm
+          song={song}
+          playlistId={playlistId}
+          playlistName={playlist?.name}
+          backPath={backPath}
+        />
+      ) : (
+        <SongReadOnlyView
+          song={song}
+          playlistId={playlistId}
+          playlistName={playlist?.name}
+          backPath={backPath}
+        />
+      )}
+    </main>
   );
 }
