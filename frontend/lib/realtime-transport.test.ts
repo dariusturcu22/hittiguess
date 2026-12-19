@@ -17,10 +17,19 @@ interface FakeClientOptions {
 
 const mocks = vi.hoisted(() => ({
   refreshLoginOnce: vi.fn<() => Promise<void>>(),
+  readGuestRestoreToken: vi.fn<() => string | null>(() => null),
+  restoreGuestSessionOnce: vi.fn(),
+  clearGuestRestoreToken: vi.fn(),
   clients: [] as unknown[],
 }));
 
 vi.mock("@/lib/axios-instance", () => ({ refreshLoginOnce: mocks.refreshLoginOnce }));
+
+vi.mock("@/lib/guest-restore", () => ({
+  clearGuestRestoreToken: mocks.clearGuestRestoreToken,
+  readGuestRestoreToken: mocks.readGuestRestoreToken,
+  restoreGuestSessionOnce: mocks.restoreGuestSessionOnce,
+}));
 
 vi.mock("@stomp/stompjs", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@stomp/stompjs")>()),
@@ -79,6 +88,11 @@ beforeEach(() => {
   mocks.clients.length = 0;
   mocks.refreshLoginOnce.mockReset();
   mocks.refreshLoginOnce.mockResolvedValue(undefined);
+  mocks.readGuestRestoreToken.mockReset();
+  mocks.readGuestRestoreToken.mockReturnValue(null);
+  mocks.restoreGuestSessionOnce.mockReset();
+  mocks.restoreGuestSessionOnce.mockResolvedValue({});
+  mocks.clearGuestRestoreToken.mockReset();
 });
 
 afterEach(() => {
@@ -142,6 +156,27 @@ describe("createRealtimeTransport reconnect", () => {
     await latestClient().connect();
 
     expect(resync).toHaveBeenCalledTimes(2);
+    void transport.close();
+  });
+
+  it("restores a guest session before reconnecting when the refresh fails and a guest token exists", async () => {
+    const transport = createRealtimeTransport();
+    const resync = vi.fn();
+    transport.onResync(resync);
+    transport.activate();
+    await latestClient().connect();
+    resync.mockClear();
+    latestClient().drop();
+    mocks.refreshLoginOnce.mockRejectedValue(Object.assign(new Error("Unauthorized"), { isAxiosError: true, response: { status: UNAUTHORIZED_STATUS } }));
+    mocks.readGuestRestoreToken.mockReturnValue("guest-restore-token");
+
+    await latestClient().connect();
+
+    expect(mocks.restoreGuestSessionOnce).toHaveBeenCalledWith("guest-restore-token");
+    // onConnect resyncs once after a successful reconnect.
+    expect(resync).toHaveBeenCalledTimes(1);
+    expect(latestClient().connected).toBe(true);
+    expect(transport.getConnectionState()).toBe("connected");
     void transport.close();
   });
 

@@ -2,6 +2,7 @@ import { Client, ReconnectionTimeMode, type StompSubscription } from "@stomp/sto
 import { isAxiosError } from "axios";
 
 import { refreshLoginOnce } from "@/lib/axios-instance";
+import { clearGuestRestoreToken, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
 
 const WEBSOCKET_PATH = "/ws";
 const DEFAULT_API_URL = "http://localhost:8080";
@@ -103,9 +104,21 @@ export function createRealtimeTransport(): RealtimeTransport {
   async function refreshLoginBeforeReconnect() {
     try {
       await refreshLoginOnce();
+      return;
     } catch (refreshError) {
-      // A rejected refresh means the login is over. The refetch lets the request layer send the player to the login page.
-      if (!isClosed && isLoginRejection(refreshError)) callAll(resyncListeners);
+      // A real user's refresh failed. A guest has no refresh token, so try restoring
+      // the guest session before giving up on the connection.
+      if (!isLoginRejection(refreshError)) return;
+      const guestRestoreToken = readGuestRestoreToken();
+      if (guestRestoreToken) {
+        try {
+          await restoreGuestSessionOnce(guestRestoreToken);
+          return;
+        } catch {
+          clearGuestRestoreToken();
+        }
+      }
+      if (!isClosed) callAll(resyncListeners);
     }
   }
 
