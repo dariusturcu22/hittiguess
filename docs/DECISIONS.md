@@ -1594,9 +1594,9 @@ Why: stops multi-megabyte JSON memory pressure, `%` wildcard catalog dumps, 255-
 
 ## 2026-12-14 | Semi-remote play mode for one room, and native apps as a mobile option
 
-Decision: a new semi-remote play mode serves people in one room. A presenter device on a TV shows the timeline. Phones are controllers that move the card with arrow buttons instead of dragging. A separate DJ device plays the music on YouTube. There is no screen or audio sharing. The existing remote mode stays desktop only for playing. Phones must support everything else, such as finding and joining playlists and adding songs. Native mobile apps are an option instead of Flutter.
+Decision: a new semi-remote play mode serves people in one room. A TV shows the timeline. There is no screen or audio sharing. The existing remote mode stays desktop only for playing. Phones must support everything else, such as finding and joining playlists and adding songs. Native mobile apps are an option instead of Flutter. The device model is replaced by the 2026-12-18 entry "In-room play model"; the original wording is in `ARCHIVE.md`.
 
-Why: the players share one room, so one screen shows the timeline for everyone and one device plays the music for everyone. Arrow buttons avoid triggering the phone back gesture, which dragging can do.
+Why: the players share one room, so one screen shows the timeline for everyone and one device plays the music for everyone.
 
 ---
 
@@ -2014,7 +2014,6 @@ Decision: the data controller is Darius Turcu as an individual. The contact emai
 
 Why: the policy must name the controller and a contact route. A domain mailbox keeps the owner's personal mailbox private. Age 16 is the EU default.
 
-
 ---
 
 ## 2026-12-16 | Moderation of user content
@@ -2101,12 +2100,6 @@ Why: one approved reference keeps card style, sizes and controls the same on eve
 
 ---
 
-## 2026-12-17 | Story 58 covers the game screens only
-
-Decision: the owner approved the game screen mockups on 2026-12-17. Story 58 builds the lobby, gameplay, betting, reveal and results screens from them, plus square four-tile playlist covers. Playlists, Explore, History, Settings, admin and the public pages keep their current design. The full redesign tasks for the app shell, the shared component set, the design tokens and those screens are dropped (`ARCHIVE.md`).
-
-Why: the owner wants the game screens to feel like a game and keeps the other screens.
-
 ## 2026-12-17 | Timeline card sizes follow the screen width
 
 Decision: gameplay cards are 132px on phones, 168px on tablets, 260px on desktops from 1280px wide, and 340px from 1600px wide. The window decides the class, not the panel between the rails. A card never takes more than 37% of the window height, so the rows above and below it keep their room. The guess fields, Lock in and the hints flow under the timeline and are not placed at fixed heights. The timeline gap is 8, 10 and 12px, and the edge fades are 48, 72 and 110px. A timeline row starts in its middle, scrolls with a swipe, the wheel, a card dragged near an edge or its round arrows, and the arrows appear only when the row does not fit.
@@ -2144,6 +2137,100 @@ Why: the approved mockups carry these facts on the timeline and the tag with ver
 Decision: the group lobby drops the scaled 1288x900 `GameStage`, which no screen uses now. Desktop and tablet players move along an ellipse that `frontend/lib/lobby-orbit.ts` sizes from the rendered controls, up to the approved 460 by 300 radius (248 by 370 on a tablet). Names get shorter and then avatars get smaller when the space is tight, and the players become a still grid when no ellipse fits. A phone shows the grid, opens both rails from buttons and scrolls when the content is taller than the screen. A guest opens Settings to read the DJ mode and the cards to win.
 
 Why: the scaled stage shrank the join code and the touch targets on small screens. A fixed ellipse overlapped the controls at 1280x720 and on tablets.
+
+---
+
+## 2026-12-17 | The whole app is redesigned
+
+Decision: Story 58 redesigns every screen. The approved game screens stay as they are. The other screens follow in six batches: the app frame and playlist screens, the song and import screens, history, settings and the game views without a mockup, the login and public pages, the landing page, and admin. Each batch is mockups, owner approval, then the build with tests. One light theme and contrast pass comes last. The landing page keeps its look and gets improvements only. All interface text is rewritten in short plain English. This replaces "Story 58 covers the game screens only" (`ARCHIVE.md`). It also replaces the part of "Only the game screens get a new design" (2026-12-16) that keeps the other screens. The rest of that entry stays in force.
+
+Why: the interface is inconsistent across screens and much of its text reads as generated. Redesigning only the game screens leaves both problems in place.
+
+---
+
+## 2026-12-17 | Profile pictures are normal photos or ready-made pictures
+
+Decision: a profile picture is one of 12 original ready-made pictures or an uploaded photo that the player crops, zooms and rotates. Photos are shown as normal photos, not pixel art, and stay in the database. This replaces the user avatar part of the 2026-09 pixel art image rule. Playlist covers keep that rule.
+
+Why: the owner does not want pixelized profile pictures.
+
+---
+
+## 2026-12-17 | Playlist actions are visible and members open from a picture stack
+
+Decision: the playlist page shows every playlist action without a menu, and song rows show their actions as buttons. Members are a stack of overlapping profile pictures in the header, and clicking it opens the full member list. In that list the owner has icon buttons for Kick and Ban, and the song permissions sit under a three-dots menu on each member row. The invite code is always visible next to the playlist title, and clicking it copies the invite link. The page has no member column.
+
+Why: the owner wants every option available right away. A member sidebar or panel left empty space and took width from the song list.
+
+---
+
+## 2026-12-17 | Profile settings centres the player's picture and name
+
+Decision: profile settings is one centred group with the picture, username, email and Save changes. Two-step sign-in and Your data are round buttons beside it, and Delete account is a quiet button below it.
+
+Why: the owner chose this layout over a player card and a row of setting cards, and rejected stacked form cards.
+
+---
+
+## 2026-12-17 | Phone pages scroll as a whole, and Ban asks first
+
+Decision: on a phone the page scrolls as a whole, with no separately scrolling list, and only the bottom bar and the game bar stay fixed. Banning a playlist member needs a short confirmation.
+
+Why: the owner found that a song list scrolling under a fixed header had too little room. A ban cannot be undone by rejoining.
+
+---
+
+## 2026-12-18 | Redesign mockups approved
+
+Decision: the owner approved all redesign mockups in dark theme, set by set in this order: app frame and menus; playlists, playlist page and Explore; profile settings with two-step sign-in, account deletion and the picture picker and crop; edit playlist; add song; song page and edit song; import; landing and guest join; sign in, invites, public and error pages; game history; the remaining game views and lobby panels; party mode; admin. The playlist page has outlined 44px Edit playlist, Export cards and Leave playlist buttons, a stacked member picture group that opens a popup, and an invite code beside the title that copies the link on click. Profile settings use the centered layout. Edit playlist is a centered 800px column. Add song, song page and edit song use the larger original frames, with the 520px song card. Import uses the in-between density, a column of about 1016px with 28px titles, and the import from playlist select and confirm frames stay unchanged. Admin has tabs along the top of each page and one Admin item in the rail. Guest play by join code with ready-made pictures and no upload is drawn in the guest join mockups and still needs a backend definition. Where the docs and mockups differed in small ways, the docs follow the mockups: `MANUAL_ENTRY` songs have no confirmation, report or Remove, and edit playlist has no members column.
+
+Why: the owner reviewed every set and approved it. The build follows the approved frames.
+
+---
+
+## 2026-12-18 | Density is the owner's call
+
+Decision: a screen is not shrunk or made calmer without a before and after comparison that the owner approves. The larger original frames of add song, song page and edit song stay authoritative over the smaller redraws.
+
+Why: the owner rejected smaller redraws that changed density without being asked.
+
+---
+
+## 2026-12-18 | In-room play model
+
+Decision: this replaces the 2026-12-16 entry "Semi-remote mode rules" and the separate DJ device of the 2026-12-14 entry. The device that starts the lobby is the TV by default. There is no paired TV or DJ device and no pairing code. The DJ is a player. The DJ rotates by default or stays fixed, set in the host's game settings exactly as in online play. The DJ never places a card, never guesses and never bets. Every other member joins by the 4-letter code on any device, and controller screens exist for phone, tablet and desktop. The TV and controller game screens are the approved game screens with only the inapplicable controls removed. Controllers use the same full-size timeline, up to 20 cards, with no miniature cards. Betting is the normal timeline: the player moves a token into a gap and then presses Lock in, and the first player to lock a token into a gap takes it, as in the board game. On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom. Room mode has no audio check, audio pause or screen sharing, supports 2 to 8 players, keeps the 90-second disconnect rule, and removes the unused game start and presence routes as before. The TV is a display and not a player, and it is not counted as a member. The host plays by joining with the code from their own phone or laptop with their account, so the same account on two devices causes no conflict. The TV shows the DJ as a small tag. The DJ cannot bet, in remote and in room mode, because the DJ sees the track and knows the release year. The server already enforces this (`eligibleBettors` in `GameSessionRoundEngine` excludes the active player and the DJ). The DJ starts with the same tokens as everyone, and they stay unused while the player is DJ. Remote betting stays as approved: a token is placed the moment it is dropped. Only the party controllers add the Lock in step. A token moves freely before locking and a locked token is final. A winning bettor's token is spent and the winner gets only the card. Skip bet sits under Lock in on the controllers.
+
+Why: the owner rejected a separate paired device. Room play should look and work like online play, with fewer controls, and any laptop or phone should be able to play.
+
+---
+
+## 2026-12-18 | The light theme maps from the dark theme
+
+Decision: no light theme mockups are drawn. The light theme maps color for color from the dark theme and needs no approval step. The moving waveform on public pages and the 12 ready-made pictures are deferred with no date and block nothing.
+
+Why: the owner does not use the light theme and wants effort on the dark theme.
+
+---
+
+## 2026-12-18 | User-facing quality comes first
+
+Decision: less important screens and work are deprioritized in favor of user-facing quality. The admin screen rebuild and the legal pages (privacy policy and terms rewrites, their approval, the published pages and the sign-up consent) run last, together, after Release 5. The admin screens need no fancy redesign. The five current admin rail links stay reachable until the admin rebuild.
+
+Why: the owner needs the user-facing screens to be good, and an admin UI that only works is enough.
+
+---
+
+## 2026-12-18 | Guest play by join code
+
+Decision: guests join in-room (party) games only. A guest joins by the 4-letter code with no account, chooses a name and a ready-made picture with no upload, and gets a temporary token bound to that one lobby. A page refresh restores the guest, and the guest record is deleted shortly after the game ends. Code guessing is rate limited per address, a code works only while its lobby is open, a lobby holds 8 players at most, the host can remove anyone, and names are filtered. Guests cannot use playlists, history or uploads, and can use chat. The server stores only the name and the picture choice. The privacy policy needs a guest line, and the owner approves its wording. The task breakdown in `TASKS.md` under story 59 is a draft that the owner checks before any build.
+
+Why: a visitor should be able to play at a party without an account, with the smallest amount of stored data.
+
+## 2026-12-18 | The DJ can skip the song
+
+Decision: the DJ can skip the current song during a turn, before the reveal, when the song is broken, unsuitable or leaked. The same player keeps the turn and guesses a new song. A skipped song never returns in that game. Each game allows 3 skips, a cap the owner can still change. Each skip reports the song to the admin queue with the reason the DJ picks: Broken link, Not suitable or Song was leaked. Only the DJ can skip. The timer restarts for the new song, bets placed on the old song are cancelled, and the tokens return. Other players see a short Song skipped notice with no title and no year. The DJ still never places a card, guesses or bets, and the DJ screen never embeds a YouTube player. The mockups are `RebuildDjSkip*` in `docs/design/source`, and the task breakdown in `TASKS.md` is a draft until the owner approves them.
+
+Why: a broken or unsuitable song, or a song that leaked its answer, should not end the turn or force a bad round. The report sends broken songs to the admin queue so they get fixed.
 
 ---
 

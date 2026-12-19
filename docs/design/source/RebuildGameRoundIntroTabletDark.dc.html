@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    body { margin: 0; background: #1e1e2e; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    .screen { position: relative; overflow: hidden; display: flex; background: #1e1e2e; color: #cdd6f4; font-family: 'Space Grotesk', sans-serif; font-size: 14px; }
+    .main { flex: 1; min-width: 0; position: relative; overflow: hidden; background-image: radial-gradient(circle, rgba(108,112,134,0.25) 1.5px, transparent 1.5px); background-size: 22px 22px; }
+    .abs { position: absolute; }
+    .display { font-family: 'Bungee', sans-serif; font-weight: 400; }
+    h1 { font-family: 'Bungee', sans-serif; font-weight: 400; font-size: 32px; line-height: 1.2; text-shadow: 3px 3px 0 rgba(0,0,0,0.4); white-space: nowrap; }
+
+    /* App rails, unchanged from the approved mockups */
+    .rail { width: 76px; flex-shrink: 0; background: #11111b; border-right: 3px solid #313244; display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
+    .navicon { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: #6c7086; }
+    .navicon.play { background: #cba6f7; box-shadow: 3px 3px 0 rgba(0,0,0,0.4); color: #11111b; }
+    .navicon.lobby { background: rgba(250,179,135,0.18); color: #fab387; box-shadow: 0 0 0 2px #fab387; }
+    .divider { width: 32px; height: 2px; background: #313244; border-radius: 2px; margin: 14px auto; flex-shrink: 0; }
+    .voice { width: 76px; flex-shrink: 0; background: #181825; border-left: 3px solid #313244; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 20px 0; }
+    .voice-member { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #a6adc8; }
+    .voice-control { width: 44px; height: 44px; border-radius: 12px; background: #313244; display: flex; align-items: center; justify-content: center; }
+
+    .avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: #11111b; font-family: 'Bungee', sans-serif; flex-shrink: 0; width: 46px; height: 46px; font-size: 17px; }
+
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 100px; background: #313244; border: 2px solid #45475a; font-weight: 600; font-size: 14px; white-space: nowrap; box-shadow: 4px 4px 0 rgba(0,0,0,0.3); }
+    .button.primary { font-family: 'Bungee', sans-serif; font-weight: 400; color: #1e1e2e; background: #fab387; border: 0; box-shadow: 4px 4px 0 rgba(0,0,0,0.4); }
+    .button.danger { color: #e78284; border-color: #e78284; background: transparent; box-shadow: none; }
+    .button.large { min-height: 60px; font-size: 18px; padding: 0 40px; }
+    .round { position: relative; width: 48px; height: 48px; padding: 0; border-radius: 50%; flex-shrink: 0; }
+    .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 100px; background: #e78284; color: #11111b; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+
+    /* One card for every place: square, artist, big centered year, title */
+    .card { width: var(--size); height: var(--size); flex-shrink: 0; border-radius: 22px; border: 5px solid #1e1e2e; box-shadow: 6px 6px 0 rgba(0,0,0,0.4); display: grid; grid-template-rows: minmax(0,1fr) auto minmax(0,1fr); grid-template-columns: minmax(0,1fr); justify-items: center; text-align: center; padding: 10px; color: #1e1e2e; line-height: 1.15; }
+    .card .artist { align-self: end; font-weight: 700; text-transform: uppercase; font-size: max(12px, calc(var(--size) * 0.078)); }
+    .card .year { font-family: 'Bungee', sans-serif; font-size: calc(var(--size) * 0.25); line-height: 1; padding: calc(var(--size) * 0.045) 0; }
+    .card .title { align-self: start; font-weight: 500; font-size: max(12px, calc(var(--size) * 0.078)); }
+    .card.hidden { background: #313244; border-color: #45475a; color: #fab387; }
+    .card.hidden .year { grid-row: 2; display: flex; align-items: center; gap: calc(var(--size) * 0.04); height: calc(var(--size) * 0.34); padding: 0; }
+    .card.hidden .year i { width: calc(var(--size) * 0.055); border-radius: 100px; background: #a6e3a1; animation: beat 0.9s ease-in-out infinite; }
+    @keyframes beat { 50% { transform: scaleY(0.55); } }
+
+    .coin { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: #f9e2af; border: 4px solid #1e1e2e; color: #1e1e2e; font-family: 'Bungee', sans-serif; font-size: 17px; box-shadow: 4px 4px 0 rgba(0,0,0,0.35); }
+
+    .header { position: absolute; left: 24px; right: 24px; top: 20px; height: 48px; display: flex; align-items: center; gap: 14px; }
+    .header h1 { font-size: 28px; }
+    .chip { display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 16px; border-radius: 100px; background: #313244; border: 2px solid #fab387; color: #fab387; font-family: 'Bungee', sans-serif; font-size: 14px; white-space: nowrap; }
+    .chip b { font-weight: 700; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-variant-numeric: tabular-nums; color: #cdd6f4; }
+    .chip.bet { border-color: #e78284; color: #e78284; }
+    .spacer { flex: 1; }
+
+    .stack { display: inline-flex; align-items: center; min-height: 52px; padding: 0 8px; border-radius: 100px; }
+    .stack .avatar { width: 40px; height: 40px; font-size: 15px; border: 3px solid #1e1e2e; margin-left: -10px; }
+    .stack .avatar:first-child { margin-left: 0; }
+    .stack .avatar.turn { box-shadow: 0 0 0 3px #fab387; position: relative; z-index: 1; }
+    .stack .more { background: #45475a; color: #cdd6f4; font-size: 12px; }
+    .stack.open { background: #313244; }
+
+    .guess { display: flex; align-items: center; gap: 8px; height: 48px; width: 210px; padding: 0 1px 0 14px; border-radius: 100px; background: #313244; border: 2px solid #45475a; color: #a6adc8; box-shadow: 3px 3px 0 rgba(0,0,0,0.3); }
+    .guess input { flex: 1; min-width: 0; height: 44px; background: transparent; border: 0; outline: 0; font-size: 14px; color: #cdd6f4; }
+    .guess input::placeholder { color: #a6adc8; }
+    .send { width: 44px; height: 44px; border-radius: 50%; background: #fab387; color: #1e1e2e; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .shake-a { animation: shake 0.42s ease-in-out infinite; }
+    .shake-b { animation: shake 0.5s ease-in-out infinite reverse; }
+    @keyframes shake { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+    .wobble { animation: wobble 1.6s ease-in-out infinite; }
+    @keyframes wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+    @media (prefers-reduced-motion: reduce) { * { animation-play-state: paused !important; } }
+
+    .card.fit { display: block; position: relative; padding: 0; }
+    .card.fit .artist, .card.fit .title { position: absolute; left: 6%; right: 6%; height: 29%; display: flex; flex-direction: column; justify-content: center; text-wrap: balance; }
+    .card.fit .artist { top: 4%; }
+    .card.fit .title { bottom: 4%; }
+    .card.fit .year { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); padding: 0; font-size: calc(var(--size) * 0.25); }
+    .fade { position: absolute; top: 0; bottom: 0; width: 110px; z-index: 2; pointer-events: none; }
+    .fade.left { left: 0; background: linear-gradient(90deg, #1e1e2e 6%, rgba(30,30,46,0.86) 30%, rgba(30,30,46,0.58) 52%, rgba(30,30,46,0.28) 72%, rgba(30,30,46,0.08) 88%, rgba(30,30,46,0)); }
+    .fade.right { right: 0; background: linear-gradient(270deg, #1e1e2e 6%, rgba(30,30,46,0.86) 30%, rgba(30,30,46,0.58) 52%, rgba(30,30,46,0.28) 72%, rgba(30,30,46,0.08) 88%, rgba(30,30,46,0)); }
+    .arrow { position: absolute; top: 426px; z-index: 4; }
+    .round-title { position: absolute; left: 24px; top: 24px; height: 48px; display: flex; align-items: center; font-size: 28px; z-index: 8; }
+    .turn-tag { position: absolute; left: 0; right: 0; top: 24px; display: flex; justify-content: center; z-index: 7; pointer-events: none; }
+    .turn-tag .chip { height: 48px; gap: 12px; padding: 0 24px; font-size: 17px; }
+    .turn-tag .chip b { font-size: 20px; }
+    .corner { position: absolute; right: 24px; top: 24px; display: flex; gap: 14px; z-index: 8; }
+    .footer { position: absolute; left: 24px; right: 24px; bottom: 24px; height: 48px; display: flex; align-items: center; justify-content: space-between; z-index: 8; }
+    .footer .stack { min-height: 48px; padding: 0; }
+    .footer .stack .avatar { width: 44px; height: 44px; font-size: 16px; }
+    .fields { position: absolute; left: 0; right: 0; top: 612px; display: flex; justify-content: center; gap: 12px; z-index: 6; }
+    .fields .guess { width: 220px; height: 44px; padding: 0 0 0 14px; }
+    .fields .guess input { height: 40px; font-size: 15px; }
+    .fields .send { width: 40px; height: 40px; }
+    .button.primary.lock { position: absolute; left: 554px; top: 672px; width: 180px; min-height: 48px; padding: 0; font-size: 17px; z-index: 6; }
+    .sway-a { animation: sway 0.6s ease-in-out infinite; }
+    .sway-b { animation: sway 0.7s ease-in-out infinite reverse; }
+    @keyframes sway { 0%, 100% { transform: rotate(-0.6deg); } 50% { transform: rotate(0.6deg); } }
+    @keyframes movable { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+
+    .chip.next { border-color: #45475a; color: #a6adc8; }
+    .revealed > .card { box-shadow: 0 0 0 5px #a6e3a1, 10px 14px 0 rgba(0,0,0,0.4); }
+    .skip { position: absolute; left: 554px; top: 672px; width: 180px; min-height: 48px; font-size: 16px; z-index: 6; }
+    .countdown { position: absolute; left: 0; right: 0; top: 174px; display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 3; }
+  
+    .dlg-scrim { position: absolute; inset: 0; background: rgba(17,17,27,0.78); z-index: 20; }
+    .dlg { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 21; background: #313244; border: 3px solid #45475a; border-radius: 22px; box-shadow: 6px 6px 0 rgba(0,0,0,0.4); padding: 28px; width: 440px; max-width: calc(100% - 32px); display: flex; flex-direction: column; gap: 16px; }
+    .dlg h2 { font-family: 'Bungee', sans-serif; font-weight: 400; font-size: 20px; line-height: 1.25; }
+    .dlg p { color: #a6adc8; font-size: 14px; line-height: 1.5; }
+    .dlg .actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 4px; }
+    .button.solid-danger { background: #e78284; border-color: #e78284; color: #11111b; }
+    .button.tall { min-height: 52px; }
+    .button[disabled] { background: #313244; border: 2px dashed #45475a; color: #9399b2; box-shadow: none; }
+    .muted { color: #a6adc8; }
+    .kicker { font-size: 12px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #9399b2; }
+</style>
+</helmet>
+<div class="screen" style="width: 768px; height: 1024px;">
+<main class="main"><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:64px;padding:24px;text-align:center"><div style="display:flex;flex-direction:column;align-items:center;gap:16px"><p class="kicker" style="max-width:100%;line-height:1.6">Target: 10 cards. Everyone finishes the round.</p><h2 class="display" style="font-size:80px;text-shadow:5px 5px 0 rgba(0,0,0,0.4)">Round 1</h2></div><div style="position:relative;width:180px;height:180px;flex-shrink:0"><svg viewBox="0 0 140 140" width="180" height="180" style="transform:rotate(-90deg)"><circle cx="70" cy="70" r="60" fill="none" stroke="#313244" stroke-width="10"/><circle cx="70" cy="70" r="60" fill="none" stroke="#fab387" stroke-width="10" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="125"/></svg><span class="display" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px">2</span></div><div style="display:flex;align-items:center;gap:56px"><div style="display:flex;flex-direction:column;align-items:center;gap:20px;min-width:0"><span class="kicker" style="color:#cba6f7">First DJ</span><span class="avatar" style="background:#89b4fa;width:128px;height:128px;font-size:46px;box-shadow:0 0 0 4px #1e1e2e,0 0 0 9px #cba6f7;">M</span><span class="display" style="font-size:20px">Mara</span></div><span style="width:2px;height:128px;background:#45475a"></span><div style="display:flex;flex-direction:column;align-items:center;gap:20px;min-width:0"><span class="kicker" style="color:#fab387">First turn</span><span class="avatar" style="background:#fab387;width:128px;height:128px;font-size:46px;box-shadow:0 0 0 4px #1e1e2e,0 0 0 9px #fab387;">D</span><span class="display" style="font-size:20px">Darius</span></div></div></div></main><aside class="voice" aria-label="Voice"><div class="voice-member"><span class="avatar " style="background:#fab387;width:46px;height:46px;font-size:17px;box-shadow:0 0 0 3px #181825, 0 0 0 6px #a6e3a1;">D</span><span>Darius</span></div><div class="voice-member"><span class="avatar " style="background:#89b4fa;width:46px;height:46px;font-size:17px;">M</span><span>Mara</span></div><div class="voice-member"><span class="avatar " style="background:#f9e2af;width:46px;height:46px;font-size:17px;">T</span><span>Theo</span></div><div class="voice-member"><span class="avatar " style="background:#f5c2e7;width:46px;height:46px;font-size:17px;">L</span><span>Lena</span></div><div class="spacer"></div><div style="display:flex;flex-direction:column;align-items:center;gap:10px"><button class="voice-control" aria-label="Mute"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect></svg></button><button class="voice-control" aria-label="Deafen"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"></path></svg></button><button class="voice-control" aria-label="Voice settings"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg></button><button class="voice-control" style="background:#e78284;color:#1e1e2e" aria-label="Leave voice"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272"></path><path d="M22 2 2 22"></path><path d="M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473"></path></svg></button></div></aside>
+</div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

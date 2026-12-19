@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1e1e2e}
+.screen{position:relative;overflow:hidden;background-color:#1e1e2e;background-image:radial-gradient(circle,rgba(108,112,134,0.28) 1.5px,transparent 1.5px);background-size:22px 22px;color:#cdd6f4;font-family:'Space Grotesk',sans-serif;font-size:14px;line-height:1.5;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit;border:0;background:none}
+a{color:inherit;text-decoration:none}
+i{display:block}
+.disp,h1,h2,h3{font-family:'Bungee',sans-serif;font-weight:400;line-height:1.15}
+h1{font-size:40px;color:#f5c2e7;text-shadow:4px 4px 0 #313244}
+h2{font-size:28px;color:#f5c2e7;text-shadow:3px 3px 0 #313244}
+h3{font-size:16px}
+.phone h1{font-size:28px;text-shadow:3px 3px 0 #313244}
+.phone h2{font-size:20px}
+.blob{position:absolute;border-radius:50%;pointer-events:none}
+.rel{position:relative;z-index:1}
+.brand{display:inline-flex;align-items:center;gap:10px;font-family:'Baloo 2',sans-serif;font-weight:800;line-height:1}
+.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:24px 48px 0}
+.phone .top{padding:16px 20px 0}
+.top nav{display:flex;align-items:center;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 22px;border-radius:100px;background:#313244;border:2px solid #45475a;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:4px 4px 0 rgba(0,0,0,0.3)}
+.btn.h52{height:52px;padding:0 30px;font-size:16px}
+.btn.h44{height:44px}
+.btn.h36{height:36px;padding:0 14px;font-size:12px;box-shadow:3px 3px 0 rgba(0,0,0,0.3)}
+.btn.primary{font-family:'Bungee',sans-serif;font-weight:400;background:#fab387;border:0;color:#1e1e2e;box-shadow:4px 4px 0 rgba(0,0,0,0.4)}
+.btn.danger{background:#1e1e2e;border-color:#e78284;color:#e78284}
+.btn.quiet{background:transparent;border-color:transparent;box-shadow:none;color:#a6adc8}
+.btn.wide{width:100%}
+.btn.off{opacity:0.5}
+.round{width:44px;height:44px;padding:0;border-radius:50%}
+.field{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left}
+.field>label{font-size:12px;font-weight:700;color:#a6adc8;padding-left:18px}
+.input{height:52px;width:100%;border-radius:100px;background:#313244;border:2px solid #45475a;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 20px;font-size:16px;color:#cdd6f4;box-shadow:3px 3px 0 rgba(0,0,0,0.3);white-space:nowrap;overflow:hidden}
+.input.ph{color:#9399b2}
+.input.focus{border-color:#fab387}
+.input.bad{border-color:#e78284}
+.input svg{color:#a6adc8}
+.err{font-size:12px;font-weight:700;color:#e78284;padding-left:18px}
+.banner{display:flex;align-items:center;gap:12px;width:100%;padding:12px 18px;border-radius:22px;border:2px solid #e78284;background:#3a2735;color:#cdd6f4;font-weight:600;text-align:left}
+.banner>svg{color:#e78284}
+.banner.warn{border-color:#f9e2af;background:#38333a}
+.banner.warn>svg{color:#f9e2af}
+.banner .btn{margin-left:auto}
+.banner.ok>svg{color:#a6e3a1}
+.toast{position:absolute;right:24px;bottom:24px;width:420px;z-index:5;box-shadow:6px 6px 0 rgba(0,0,0,0.4)}
+.phone .toast{left:20px;right:20px;bottom:20px;width:auto}
+.link{color:#f5c2e7;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.ava{display:inline-flex;border-radius:50%;flex-shrink:0}
+.ava svg{width:100%;height:100%;display:block}
+.wave{display:block;flex-shrink:0}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:5px solid #1e1e2e;border-radius:22px;color:#1e1e2e;box-shadow:7px 7px 0 rgba(0,0,0,0.4);text-align:center;flex-shrink:0;line-height:1.15}
+.card b{font-size:14px}
+.card .disp{font-size:40px}
+.card span{font-size:12px;font-weight:600}
+.card.hidden{background:#313244;border-color:#45475a;color:#fab387}
+</style>
+</helmet>
+<div class="screen phone" style="width:390px;min-height:844px;">
+<span class="blob" style="width:180px;height:180px;background:#f9e2af;opacity:0.9;top:-100px;right:-60px"></span><header class="top"><a class="brand" style="color:#cdd6f4;font-size:20px"><span style="display:inline-flex;align-items:center;gap:3px;height:23px;flex-shrink:0"><i style="width:3px;height:10px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:19px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:13px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:23px;border-radius:99px;background:#a6e3a1"></i><i style="width:3px;height:12px;border-radius:99px;background:#a6e3a1"></i></span><span>hittiguess</span></a><nav><button class="btn round" aria-label="Theme"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M21 12.5A9 9 0 1 1 11.5 3a7 7 0 0 0 9.5 9.5z"/></svg></button></nav></header><main class="rel" style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:32px 20px 24px"><h1 style="text-align:center;font-size:28px">New password</h1><div class="field"><label>New password</label><div class="input  "><span>••••••••••</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div></div><div class="field"><label>Confirm password</label><div class="input  "><span>••••••••••</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div></div><button class="btn h52 primary wide" style="">Save new password</button><a class="link" style="display:flex;gap:8px;align-items:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>Back to log in</a></main><div style="flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 0 28px"><svg class="wave" width="349" height="64" viewBox="0 0 349 64" aria-hidden="true"><rect x="0" y="26.6" width="5" height="10.8" rx="2.5" fill="#a6e3a1"/><rect x="8" y="27.1" width="5" height="9.9" rx="2.5" fill="#a6e3a1"/><rect x="16" y="23.0" width="5" height="18.0" rx="2.5" fill="#a6e3a1"/><rect x="24" y="24.7" width="5" height="14.6" rx="2.5" fill="#a6e3a1"/><rect x="32" y="19.8" width="5" height="24.4" rx="2.5" fill="#a6e3a1"/><rect x="40" y="23.3" width="5" height="17.3" rx="2.5" fill="#a6e3a1"/><rect x="48" y="20.0" width="5" height="23.9" rx="2.5" fill="#a6e3a1"/><rect x="56" y="22.7" width="5" height="18.6" rx="2.5" fill="#a6e3a1"/><rect x="64" y="14.8" width="5" height="34.5" rx="2.5" fill="#a6e3a1"/><rect x="72" y="19.1" width="5" height="25.8" rx="2.5" fill="#a6e3a1"/><rect x="80" y="14.8" width="5" height="34.4" rx="2.5" fill="#a6e3a1"/><rect x="88" y="20.0" width="5" height="23.9" rx="2.5" fill="#a6e3a1"/><rect x="96" y="10.8" width="5" height="42.4" rx="2.5" fill="#a6e3a1"/><rect x="104" y="16.3" width="5" height="31.4" rx="2.5" fill="#a6e3a1"/><rect x="112" y="10.7" width="5" height="42.5" rx="2.5" fill="#a6e3a1"/><rect x="120" y="15.5" width="5" height="33.0" rx="2.5" fill="#a6e3a1"/><rect x="128" y="2.6" width="5" height="58.8" rx="2.5" fill="#a6e3a1"/><rect x="136" y="12.0" width="5" height="40.0" rx="2.5" fill="#a6e3a1"/><rect x="144" y="7.3" width="5" height="49.5" rx="2.5" fill="#a6e3a1"/><rect x="152" y="17.8" width="5" height="28.5" rx="2.5" fill="#45475a"/><rect x="160" y="15.7" width="5" height="32.7" rx="2.5" fill="#45475a"/><rect x="168" y="21.1" width="5" height="21.9" rx="2.5" fill="#45475a"/><rect x="176" y="16.0" width="5" height="32.0" rx="2.5" fill="#45475a"/><rect x="184" y="18.5" width="5" height="27.1" rx="2.5" fill="#45475a"/><rect x="192" y="7.3" width="5" height="49.3" rx="2.5" fill="#45475a"/><rect x="200" y="12.9" width="5" height="38.2" rx="2.5" fill="#45475a"/><rect x="208" y="5.3" width="5" height="53.5" rx="2.5" fill="#45475a"/><rect x="216" y="13.6" width="5" height="36.9" rx="2.5" fill="#45475a"/><rect x="224" y="4.1" width="5" height="55.8" rx="2.5" fill="#45475a"/><rect x="232" y="14.6" width="5" height="34.8" rx="2.5" fill="#45475a"/><rect x="240" y="10.2" width="5" height="43.6" rx="2.5" fill="#45475a"/><rect x="248" y="15.7" width="5" height="32.7" rx="2.5" fill="#45475a"/><rect x="256" y="14.1" width="5" height="35.7" rx="2.5" fill="#45475a"/><rect x="264" y="23.8" width="5" height="16.5" rx="2.5" fill="#45475a"/><rect x="272" y="20.4" width="5" height="23.3" rx="2.5" fill="#45475a"/><rect x="280" y="22.9" width="5" height="18.2" rx="2.5" fill="#45475a"/><rect x="288" y="12.3" width="5" height="39.5" rx="2.5" fill="#45475a"/><rect x="296" y="13.2" width="5" height="37.6" rx="2.5" fill="#45475a"/><rect x="304" y="7.4" width="5" height="49.3" rx="2.5" fill="#45475a"/><rect x="312" y="14.5" width="5" height="35.1" rx="2.5" fill="#45475a"/><rect x="320" y="3.4" width="5" height="57.2" rx="2.5" fill="#45475a"/><rect x="328" y="19.2" width="5" height="25.6" rx="2.5" fill="#45475a"/><rect x="336" y="21.7" width="5" height="20.7" rx="2.5" fill="#45475a"/><rect x="344" y="29.4" width="5" height="5.2" rx="2.5" fill="#45475a"/></svg></div>
+</div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

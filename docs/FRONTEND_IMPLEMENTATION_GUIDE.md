@@ -26,7 +26,7 @@ Below 768px the app shell shows a fixed bottom bar with Play, Playlists, Explore
 
 ## Story 58 game screen mockups
 
-These dark theme mockups cover the lobby, gameplay and results. The owner approved the game screen mockups on 2026-12-17 (`DECISIONS.md`). The approved screens replace the older files for the same screens. The older mockups stay authoritative for the screens and states that have no file here. Light theme versions follow in one pass after the dark theme is settled. All files are in `docs/design/source`. Every other screen keeps its current design.
+These dark theme mockups cover the lobby, gameplay and results. The owner approved the game screen mockups on 2026-12-17 (`DECISIONS.md`). The approved screens replace the older files for the same screens. The older mockups stay authoritative for the screens and states that have no file here. The light theme maps color for color from the dark theme. All files are in `docs/design/source`. Every other screen is redesigned in batches, starting with the section below.
 
 | Screen | Phone (390x844) | Tablet (768x1024) | Desktop (1440x900) |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ Lobby:
 - Tablet: the desktop layout, with the same 300 second turn. The code is 96px, the outline buttons are 44px high, Start game is 220x56 and the ellipse is 248px by 370px in radius.
 - A player menu (make admin, remove) opens from the player's avatar.
 - `frontend/lib/lobby-orbit.ts` shrinks the ellipse, then the names, then the avatars to keep the players clear of the controls. A window too small for any ellipse shows the still grid. A phone lobby scrolls when it is taller than the screen, and its rails open from a menu button and a voice button.
-- Phone: no orbit. The playlist button sits under the page title, then the code, then the players in a still grid of three columns with 72px avatars. A phone plays only the semi-remote mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. Leave lobby is a red outline button. A guest sees the playlist without the button action and a line that names the admin who picks it. The party mode rules are open in story 59.
+- Phone: no orbit. The playlist button sits under the page title, then the code, then the players in a still grid of three columns with 72px avatars. A phone plays only party mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. Leave lobby is a red outline button. A guest sees the playlist without the button action and a line that names the admin who picks it. The party mode rules are in `DECISIONS.md` (2026-12-18).
 
 Game screen, all widths:
 
@@ -78,7 +78,7 @@ Sizes by width:
 | Lock in | 180x48 | 180x52 | 180x48 |
 
 - Tablet: every target is at least 44px. The navigation rail collapses to a menu button on the game screen, and the voice rail stays. Four cards do not fit between the fades at 768px, so the two end cards pass under the fades and the arrows.
-- Phone: a phone plays party mode only, and story 59 defines its game screens. The phone game view of the prototype is a demo of the same layout, without a voice rail or a sound button.
+- Phone: a phone plays party mode only. The party mode controller screens are listed under "Party mode (story 59)" below. The phone game view of the prototype is a demo of the same layout, without a voice rail or a sound button.
 
 Results:
 
@@ -96,7 +96,198 @@ Open before the build:
 
 - The playlist name is not on the game screen mockups.
 - Phone mockups open the navigation from a menu button. The app shows the side rail on phones today.
-- Not drawn: the DJ view, round intro, audio check, pause, shared ranks, the settings, song picker and chat panels, and loading and error states. The presenter and phone controller views belong to story 59.
+- Not drawn: the DJ view, round intro, audio check, pause, shared ranks, the settings, song picker and chat panels, and loading and error states. The TV and controller views belong to story 59.
+
+## App redesign mockups, batch 1
+
+These dark theme mockups cover the app frame, the playlist screens, Explore and profile settings. The owner approved them on 2026-12-18 (`DECISIONS.md`). They replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail`, `ExplorePlaylists` and `AccountSettings` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`. The 12 ready-made profile pictures are in `docs/design/avatars`.
+
+| Screen | Phone (390x844) | Desktop (1440x900) |
+| --- | --- | --- |
+| Play menu | `RebuildShellPlayMobileDark` | `RebuildShellPlayDesktopDark` |
+| Account menu | `RebuildShellAccountMobileDark` | `RebuildShellAccountDesktopDark` |
+| How to play | `RebuildShellHelpMobileDark` | `RebuildShellHelpDesktopDark` |
+| Voice | `RebuildShellVoiceMobileDark`, `RebuildShellVoiceSettingsMobileDark` | `RebuildShellVoiceDesktopDark` |
+| Game in progress and your turn | `RebuildShellGameBarMobileDark`, `RebuildShellGameBarTurnMobileDark` | `RebuildShellGameBarDesktopDark`, `RebuildShellGameBarTurnDesktopDark` |
+| Import progress, reconnect notice, voice not joined | none | `RebuildShellNoticesDesktopDark` |
+| `/playlists` | `RebuildLibraryMobileDark`, `RebuildLibraryEmptyMobileDark` | `RebuildLibraryDesktopDark`, `RebuildLibraryEmptyDesktopDark` |
+| Create and join dialogs | `RebuildCreatePlaylistMobileDark`, `RebuildJoinPlaylistMobileDark` | `RebuildCreatePlaylistDesktopDark`, `RebuildJoinPlaylistDesktopDark` |
+| `/playlists/[playlistId]` | `RebuildPlaylistMobileDark`, `RebuildPlaylistEmptyMobileDark` | `RebuildPlaylistDesktopDark`, `RebuildPlaylistEmptyDesktopDark` |
+| Member list, invite code states and long title | `RebuildPlaylistMembersMobileDark`, `RebuildPlaylistMemberMenuMobileDark` | `RebuildPlaylistMembersDesktopDark`, `RebuildPlaylistMemberMenuDesktopDark`, `RebuildPlaylistCodeHoverDesktopDark`, `RebuildPlaylistCodeCopiedDesktopDark`, `RebuildPlaylistLongTitleDesktopDark` |
+| Whole page, scrolled state and ban confirmation | `RebuildPlaylistFullMobileDark` (full length), `RebuildPlaylistSongsMobileDark` (scrolled), `RebuildPlaylistBanMobileDark` | `RebuildPlaylistBanDesktopDark` |
+| Export and confirm dialogs | `RebuildPlaylistExportMobileDark` | `RebuildPlaylistExportDesktopDark`, `RebuildPlaylistConfirmsDesktopDark` |
+| `/explore` | `RebuildExploreMobileDark`, `RebuildExploreEmptyMobileDark` | `RebuildExploreDesktopDark`, `RebuildExploreEmptyDesktopDark` |
+| `/settings` | `RebuildSettingsMobileDark` | `RebuildSettingsDesktopDark`, `RebuildSettingsEmailDesktopDark` |
+| Two-step sign-in and account deletion | `RebuildSettingsTwoFactorMobileDark`, `RebuildSettingsBackupCodesMobileDark`, `RebuildSettingsDisableMobileDark`, `RebuildSettingsDeleteMobileDark` | `RebuildSettingsTwoFactorDesktopDark`, `RebuildSettingsBackupCodesDesktopDark`, `RebuildSettingsConfirmsDesktopDark` |
+| Profile picture | `RebuildAvatarPickerMobileDark`, `RebuildAvatarCropMobileDark` | `RebuildAvatarPickerDesktopDark`, `RebuildAvatarCropDesktopDark`, `RebuildAvatarSetDesktopDark` |
+
+Tablet (768x1024) differs in the column count, the stacked playlist page and the settings layout: `RebuildLibraryTabletDark`, `RebuildPlaylistTabletDark` and `RebuildSettingsTabletDark`.
+
+The settings page centres the picture, username, email and Save changes, with Delete account below. Two-step sign-in and Your data are round buttons beside that column on desktop and below it on tablet and phone. The two-step state is a badge on its circle.
+
+### Type and button scale
+
+| Type size | Use |
+| --- | --- |
+| 40px | Playlist name on desktop and tablet |
+| 28px | Page title, and the playlist name on a phone |
+| 20px | Section, card and dialog titles |
+| 16px | Body text, inputs, card and row titles, large buttons |
+| 14px | Buttons, tabs, labels, meta lines |
+| 12px | Captions, tags, navigation labels |
+
+| Button height | Use |
+| --- | --- |
+| 52px | The one lead action of a content area: Play, Profile settings, New lobby, an empty state action, a full-width phone action |
+| 44px | Every other button, field, tab bar and icon button |
+| 36px | Inside cards, banners and covers |
+
+Only the leading action is filled (peach, Bungee, hard shadow). Other buttons are outlined with no shadow. Every action that looks like a button has an outline, including Edit playlist, Export cards and Leave playlist. Text-only actions are reserved for links. Destructive actions are red, with a red outline on the playlist page.
+
+### Layout
+
+Every screen shares one centred page container (1200px of content on desktop) and one page header. The settings page is one centred group. Playlist covers are exactly square. Card and row titles end in an ellipsis only after the space reserved for them. Desktop keeps the voice rail only while the account is in a group. The playlist page uses the full width with 24px gutters and shows every action without a menu. The invite code sits next to the title. Hovering it shows "Copy link", clicking it copies the invite link and shows "Link copied". A long title wraps beside the code on desktop. The code moves under the title when there is no room on tablet, and always sits under it on a phone. Members are a stack of three overlapping pictures with a +N count, at the right of the header on desktop and in the top row on tablet and phone. Clicking the stack opens the member list, a popover on desktop and a sheet on a phone. The list marks the owner. Each member is one row. For the owner, each row has three icon buttons: a three-dots button, Kick and Ban. The three-dots button opens a menu with the Read, Add songs and Remove songs permissions and their on or off state. Kick and Ban have an accessible name and a hover hint, and Ban is red. This is the only three-dots menu on the playlist page. Ban asks for a short confirmation first (a dialog on desktop, a sheet on a phone). Kick does not.
+
+On a phone the page scrolls as a whole. The header, search and song actions scroll away with the content, and no list scrolls on its own. Only the bottom bar, and the game bar while a game is running, stay fixed. Dialogs and sheets can scroll their own content.
+
+## App redesign mockups, batches 2 to 6 and party mode
+
+The owner approved these dark theme mockups on 2026-12-18 (`DECISIONS.md`), set by set in the order of the batches below. They replace the older files for the same screens. The light theme maps color for color from the dark theme. All files are in `docs/design/source` and end in `Dark.dc.html`. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). Guest join and party mode also need a backend that does not exist.
+
+Density is the owner's call. A screen is not shrunk or made calmer without a before and after comparison that the owner approves.
+
+In the tables, a frame name is followed by its sizes. D is desktop (1440x900), P is phone (390x844), F is the whole phone page where it is taller than the screen, T is tablet (768x1024) and TV is 1920x1080. A file name is the frame name, then `Desktop`, `Mobile`, `FullMobile` or `Tablet`, then `Dark`. TV frames have no size word. Landing, about and credits are full page captures that scroll.
+
+App pages use the labelled rail of batch 1 on desktop and the bottom bar on phone. Lobby and game frames use the icon rail of the approved game screens. Sign in, invite, public and error pages have their own header.
+
+### Batch 2: edit playlist, add song, song page and import
+
+Authoritative variants: add song uses the larger original frames, with the 520px song card. The song page and edit song use the larger original frames. Import uses the in-between density, a column of about 1016px with 28px titles. The import from playlist select and confirm frames are unchanged. The smaller redraws are not approved.
+
+| Route | Frames |
+| --- | --- |
+| `/playlists/[playlistId]/edit` | `RebuildEditPlaylist` D P F T, `RebuildEditPlaylistBusy` D P F, `RebuildEditPlaylistDelete` D P, `RebuildEditPlaylistDeleteError` D P, `RebuildEditPlaylistErrors` D P F, `RebuildEditPlaylistLoading` D P, `RebuildEditPlaylistMembers` D P, `RebuildEditPlaylistNoName` D P F |
+| `/playlists/[playlistId]/import` | `RebuildImportChooseSource` D P T |
+| `/playlists/[playlistId]/import/from-playlist` | `RebuildImportSelect` D P F, `RebuildImportSelectEmpty` D P, `RebuildImportSelectError` D P, `RebuildImportSelectLoading` D P, `RebuildImportSelectNoMatch` D P, `RebuildImportSelectPicked` D P F |
+| `/playlists/[playlistId]/import/from-playlist/[sourceId]` | `RebuildImportConfirm` D P F, `RebuildImportConfirmAdding` D P F, `RebuildImportConfirmEmpty` D P, `RebuildImportConfirmError` D P, `RebuildImportConfirmFailed` D P F, `RebuildImportConfirmLoading` D P |
+| `/playlists/[playlistId]/import/youtube` | `RebuildImportDailyLimit` D P F, `RebuildImportDone` D P F, `RebuildImportFound` D P F, `RebuildImportLink` D P, `RebuildImportLinkError` D P, `RebuildImportProgress` D P F, `RebuildImportProgressStale` D P F, `RebuildImportProgressStarting` D P, `RebuildImportReading` D P, `RebuildImportStarting` D P F, `RebuildImportTooLarge` D P F |
+| `/playlists/[playlistId]/songs/[songId]` | `RebuildSong` D P T, `RebuildSongConfirmed` D P, `RebuildSongConfirming` D P, `RebuildSongEdit` D P F, `RebuildSongEditBusy` D P F, `RebuildSongEditConflict` D P F, `RebuildSongEditInvalid` D P F, `RebuildSongEditManual` D P F, `RebuildSongLoading` D P, `RebuildSongNeedsReview` D P, `RebuildSongRemove` D P, `RebuildSongReport` D P, `RebuildSongReportError` D P, `RebuildSongReportFailed` D P |
+| `/playlists/[playlistId]/songs/add` | `RebuildAddSongAdding` D P F, `RebuildAddSongEmpty` D P, `RebuildAddSongLink` D P T, `RebuildAddSongLinkFailed` D P, `RebuildAddSongLinkFetching` D P, `RebuildAddSongLinkInvalid` D P, `RebuildAddSongLinkRejected` D P, `RebuildAddSongManual` D P F, `RebuildAddSongNoResults` D P, `RebuildAddSongResults` D P F, `RebuildAddSongReviewBusy` D P F, `RebuildAddSongReviewEditable` D P F T, `RebuildAddSongReviewFailed` D P F, `RebuildAddSongReviewLocked` D P F, `RebuildAddSongReviewNameError` D P F, `RebuildAddSongReviewUnlocked` D P F, `RebuildAddSongReviewYearError` D P F, `RebuildAddSongSearch` D P F T, `RebuildAddSongSearching` D P |
+
+### Batch 3: history and game views
+
+| Route | Frames |
+| --- | --- |
+| `/groups/[groupId]` | `RebuildGameAudioCheck` P T, `RebuildGameAudioCheckFixed` D, `RebuildGameAudioCheckHost` D, `RebuildGameAudioCheckListening` D, `RebuildGameAudioCheckNoSound` D, `RebuildGameAudioCheckNobody` D, `RebuildGameAudioCheckReady` D, `RebuildGameAudioCheckShare` D, `RebuildGameAudioCheckSwitchDj` D, `RebuildPanelChat` D P, `RebuildPanelCustom` D P, `RebuildPanelLeave` D, `RebuildPanelMakeAdmin` D, `RebuildPanelMemberMenu` D P, `RebuildPanelMinimumPlayers` D, `RebuildPanelRemove` D, `RebuildPanelSettings` D P, `RebuildPanelSettingsGuest` D, `RebuildPanelTier` D P, `RebuildPanelTwoPlayers` D P, `RebuildPanelUnavailable` D |
+| `/history` | `RebuildHistory` D P T, `RebuildHistoryEmpty` D P |
+| `/history/[summaryId]` | `RebuildHistoryDetail` D P T, `RebuildHistoryUnavailable` D |
+| `/sessions/[sessionId]` | `RebuildGameBetting` P T, `RebuildGameChat` D T, `RebuildGameDj` D T, `RebuildGameEnded` D, `RebuildGameForbidden` D, `RebuildGameLeaveConfirm` D P, `RebuildGameLoadError` D P, `RebuildGameLoading` D, `RebuildGamePauseShare` D, `RebuildGamePauseWaiting` D, `RebuildGameReconnecting` D, `RebuildGameReveal` P T, `RebuildGameRoundIntro` D P T, `RebuildGameTokenEarned` D, `RebuildGameTurnNotice` D |
+| `/sessions/[sessionId]/results` | `RebuildGameResultsTie` D P |
+
+### Batch 4: sign in, invite, public and error pages
+
+| Route | Frames |
+| --- | --- |
+| `/about` | `RebuildPublicAbout` D P |
+| `/credits` | `RebuildPublicCredits` D P |
+| `/forgot-password` | `RebuildAuthForgot` D P, `RebuildAuthForgotError` D P, `RebuildAuthForgotSending` D P, `RebuildAuthForgotSent` D P |
+| `/groups/join/[inviteCode]` | `RebuildInviteGroup` D P, `RebuildInviteGroupFull` D P, `RebuildInviteGroupInvalid` D P, `RebuildInviteGroupLoggedOut` D P, `RebuildInviteGroupNameError` D P, `RebuildInviteGroupOtherLobby` D P, `RebuildInviteGroupPicture` D P, `RebuildInviteGroupRemoved` D P, `RebuildInviteGroupStarted` D P |
+| /login (second step) | `RebuildAuthTwoStep` D P, `RebuildAuthTwoStepBackup` D P, `RebuildAuthTwoStepError` D P |
+| `/login` | `RebuildAuthLogin` D P, `RebuildAuthLoginBusy` D P, `RebuildAuthLoginError` D P, `RebuildAuthLoginGoogleError` D P, `RebuildAuthLoginGoogleExists` D P, `RebuildAuthLoginLocked` D P, `RebuildAuthLoginResent` D P, `RebuildAuthLoginUnverified` D P |
+| `/oauth2/redirect` | `RebuildAuthRedirect` D P |
+| `/playlists/join/[inviteCode]` | `RebuildInvitePlaylist` D P, `RebuildInvitePlaylistError` D P, `RebuildInvitePlaylistInvalid` D P, `RebuildInvitePlaylistJoining` D P, `RebuildInvitePlaylistLoggedOut` D P, `RebuildInvitePlaylistPicture` D P |
+| /register (after submit) | `RebuildAuthRegisterDone` D P |
+| `/register` | `RebuildAuthRegister` D P, `RebuildAuthRegisterError` D P, `RebuildAuthRegisterFailed` D P, `RebuildAuthRegisterPaused` D P |
+| `/reset-password` | `RebuildAuthReset` D P, `RebuildAuthResetDone` D P, `RebuildAuthResetExpired` D P, `RebuildAuthResetMismatch` D P |
+| `/verify-email` | `RebuildAuthVerified` D P, `RebuildAuthVerifyExpired` D P, `RebuildAuthVerifying` D P |
+| `error.tsx` | `RebuildPublicError` D P |
+| `global-error.tsx` | `RebuildPublicAppError` D P |
+| `not-found.tsx` | `RebuildPublicNotFound` D P |
+
+### Batch 5: landing page and guest join
+
+| Route | Frames |
+| --- | --- |
+| `/` | `RebuildLanding` D P |
+| new route, proposed `/join` | `RebuildGuestJoinCode` D P, `RebuildGuestJoinFull` D P, `RebuildGuestJoinIdentity` D P, `RebuildGuestJoinNameError` D P, `RebuildGuestJoinStarted` D P, `RebuildGuestJoinWaiting` D P, `RebuildGuestJoinWrongCode` D P |
+
+### Batch 6: admin
+
+| Route | Frames |
+| --- | --- |
+| `/admin` | `RebuildAdminDashboard` D P, `RebuildAdminDashboardAlerts` D P, `RebuildAdminDashboardBottom` P, `RebuildAdminDashboardEmpty` D P, `RebuildAdminDashboardScrolled` P |
+| `/admin/audit` | `RebuildAdminAudit` D P, `RebuildAdminAuditBottom` P, `RebuildAdminAuditEmpty` D P |
+| `/admin/backfill-queue` | `RebuildAdminQueue` D P, `RebuildAdminQueueBottom` P, `RebuildAdminQueueEmpty` D P, `RebuildAdminQueueScrolled` P, `RebuildAdminQueueSongs` D P, `RebuildAdminQueueSongsEmpty` D P, `RebuildAdminQueueSongsScrolled` P |
+| `/admin/backfill-queue/[stage]` | `RebuildAdminQueueStage` D P, `RebuildAdminQueueStageEmpty` D P, `RebuildAdminQueueStageScrolled` P |
+| `/admin/reports` | `RebuildAdminReports` D P, `RebuildAdminReportsEmpty` D P, `RebuildAdminReportsScrolled` P |
+| /admin/songs, /admin/backfill-queue | `RebuildAdminConfirms` D |
+| `/admin/songs` | `RebuildAdminSongDeleteDialog` P, `RebuildAdminSongDetail` D P, `RebuildAdminSongDetailBottom` P, `RebuildAdminSongDialogs` D, `RebuildAdminSongMergeDialog` P, `RebuildAdminSongYearDialog` P, `RebuildAdminSongs` D P, `RebuildAdminSongsBottom` P, `RebuildAdminSongsEmpty` D P, `RebuildAdminSongsProposals` D P |
+| `/admin/songs/recheck` | `RebuildAdminRecheck` D P, `RebuildAdminRecheckConfirm` D P, `RebuildAdminRecheckEmpty` D P, `RebuildAdminRecheckFailed` D, `RebuildAdminRecheckNoSelection` D, `RebuildAdminRecheckResult` D P |
+| all admin routes | `RebuildAdminStates` D P, `RebuildAdminStatesBottom` P, `RebuildAdminStatesScrolled` P |
+| any /admin route | `RebuildAdminOnly` D P, `RebuildAdminTwoFactor` D P |
+
+### Party mode (story 59)
+
+Party mode is in-room play. The device that starts the lobby is the TV by default. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. The DJ never places a card, guesses or bets. Every other member joins by the 4-letter code on any device, so the controller screens exist for desktop, tablet and phone. There is no paired device and no pairing code. The TV and controller game screens are the approved game screens with only the inapplicable controls removed, and the controllers use the same full-size timeline, up to 20 cards, with no miniature cards. See `DECISIONS.md` (2026-12-18).
+
+| Screen | Frames |
+| --- | --- |
+| Lobby game settings (play mode, DJ mode, cards to win) | `RebuildPartySettings` D, `RebuildPartySettingsFixed` D |
+| TV | `RebuildPartyTvLobby` TV, `RebuildPartyTvTurn` TV, `RebuildPartyTvBetting` TV, `RebuildPartyTvReveal` TV, `RebuildPartyTvGameOver` TV |
+| Controller lobby | `RebuildPartyPlayerLobby` D P T |
+| Controller, waiting for another player's turn | `RebuildPartyPlayerWaiting` D P |
+| Controller, your turn | `RebuildPartyPlayerTurn` D P T, `RebuildPartyPlayerTurnLong` D P, `RebuildPartyPlayerDropped` D P T, `RebuildPartyPlayerTurnDjOffline` D P |
+| Controller, betting | `RebuildPartyPlayerBet` D P T, `RebuildPartyPlayerBetLong` D P, `RebuildPartyPlayerBetPick` D P T, `RebuildPartyPlayerBetTaken` D P, `RebuildPartyPlayerBetLocked` D P, `RebuildPartyPlayerBetActive` D P, `RebuildPartyPlayerBetSkipped` D P, `RebuildPartyPlayerBetNoTokens` D P |
+| Controller, reveal and game over | `RebuildPartyPlayerReveal` D P T, `RebuildPartyPlayerRevealBetWon` D P, `RebuildPartyPlayerRevealBetLost` D P, `RebuildPartyPlayerGameOver` D P |
+| DJ screens | `RebuildPartyDjPlay` D P, `RebuildPartyDjWait` D P |
+| DJ skips the song (draft, awaiting owner approval) | `RebuildDjSkipPlay` D P, `RebuildDjSkipConfirm` D P, `RebuildDjSkipNotice` D P, `RebuildDjSkipNone` D P |
+
+The TV is a display and not a player. The host plays from their own phone or laptop with the code. The TV shows a small tag with the DJ's name. Betting on a controller is the normal timeline. The player moves a token into a gap and then presses Lock in. The token moves freely until locked, and a locked token is final. Skip bet sits under Lock in. The DJ never bets. The DJ can skip a hidden song up to 3 times per game: Skip song sits in its own row under the Now placing panel, away from Open on YouTube, and opens a confirm sheet (phone) or dialog (desktop) with a reason (Broken link, Not suitable, Song was leaked). Other players see the toast Song skipped. New song coming up. with no title and no year. The first player to lock a token into a gap takes that gap, as in the board game. A gap another player took shows "<name> took that gap. Pick another." On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom of the page.
+
+### Design choices
+
+- Edit playlist has no members column. The picture stack in the header opens the same member list as the playlist page, with permissions, Kick and Ban. `FRONTEND_CONTENT.md` follows this.
+- Edit playlist is one centered column, 800px wide on desktop. The title is 28px. A 160px cover sits beside the name and title color, with a compact Change cover button under it. The description box is about four lines. Public playlist is one compact row. Save changes (52px) and Cancel sit side by side at their natural width. Delete playlist is a small outlined button below a divider. Tablet uses the same layout.
+- The invite link is the invite code chip of the playlist page.
+- Country and color are always visible on review and edit song. There is no "Advanced details" fold.
+- Editable fields have a yellow border. Red marks only a wrong field.
+- Import source picking uses playlist cards with a selected state. Own and public playlists stay in one grid.
+- The empty source state has an Explore button, and the empty confirm state has "Pick another playlist". Neither button exists in the code.
+- History shows games and players as cards in place of the tables. The history list is paged at 20 games, and the card grid scrolls.
+- Audio check players are square cards. Lobby panels open as dialogs on desktop and bottom sheets on phones. The difficulty choice is four square cards.
+- Settings in the lobby use a two-way switch for DJ mode and a stepper for cards to win.
+- Phone betting and reveal have no scroll arrows. The timeline scrolls by swipe.
+- The sign in, invite and error pages have no centred card.
+- "Start a session" signs a visitor in first when needed, then opens a new group lobby.
+- The footer keeps the current links. The phone footer hides the same links the app hides today.
+- The admin rail has one Admin item. The admin screens are built last, and the five current admin rail links stay reachable until then. The five sections are tabs at the top of each admin page, in the order and with the icons of `lib/admin-navigation.ts`. Phone tabs are Dashboard, Queue, Songs, Reports and Audit, and they scroll with the page. On phone, Admin opens from the Account sheet, so Account is active in the bottom bar. Recheck belongs to Songs, and a queue stage belongs to Queue.
+- Admin page subtitles are removed on the dashboard, song catalog, backfill queue, recheck and queue stage pages. Song detail is a 920px drawer in two columns on desktop and a full page on phone. Stored values are open. Tables become stacked rows on phone. The recheck action bar is docked.
+
+### Not drawn
+
+- Light theme mockups. None are drawn. The light theme maps color for color from the dark theme and needs no approval step.
+- Hover and focus states.
+- Tablet versions of the batch 4, 5 and 6 pages, and of most lobby panels, dialogs and error states.
+- The moving waveform on public pages and the ready-made pictures. Both are deferred with no date and block nothing.
+- Privacy, terms, copyright and contact pages.
+- Lobby and game screens for a guest after the host starts.
+- Generated set review. The build has no such screen, and `GAME_DESIGN.md` keeps the song pool hidden.
+- Away widget and away turn banner. The batch 1 `RebuildShellGameBar` frames cover them.
+- A tag on the song page for a verified song, and a message for a failed song removal. The code has neither.
+
+### Open questions
+
+- Guest play does not exist yet. The approach is decided (`DECISIONS.md`, 2026-12-18) and the draft task breakdown is in `TASKS.md` under story 59. Guests join by the 4-letter code only. The logged-out group invite page (`RebuildInviteGroupLoggedOut`) shows Log in to join and Not now, with no guest button.
+- The invite preview returns only a member count. The full, started and removed states show before the join attempt in the mockups, and the app learns of them only after it.
+- Member avatar URLs accept Google profile images only. Ready-made pictures and uploads on an invite need backend support.
+- Two-step sign-in has six digit boxes and a separate backup code view. The page has one field for both.
+- `MANUAL_ENTRY` songs go to the edit form, which has no confirmation, report or Remove. The mockups and `FRONTEND_CONTENT.md` follow this.
+- A queue add that fails in part shows a toast on the playlist page. A started import with a finished job that cannot be read by id has no error state.
+- Should the Reports tab show the open report count? The layout does not fetch it.
+- Should the report detail panel list every open report in its free space? The page shows only the latest one.
+- Should the song drawer keep stored values collapsed?
+- Party mode: the TV shows nothing about correctness before the reveal. The TV and DJ chat and voice rule is not decided.
+- Party mode: the play mode switch is for allowlisted accounts only. Other accounts see party mode with no switch.
 
 ## Per-page workflow
 
