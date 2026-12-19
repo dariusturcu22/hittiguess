@@ -132,7 +132,7 @@ export const UpdatePlaylistParams = zod.object({
   "playlistId": zod.int()
 })
 
-export const updatePlaylistBodyColorRegExp = new RegExp('(?i)^(cba6f7|fab387|a6e3a1|89b4fa|f5c2e7|f9e2af)$');
+export const updatePlaylistBodyColorRegExp = new RegExp('(?i)^(cba6f7|fab387|a6e3a1|89b4fa|f5c2e7|f9e2af|94e2d5|e78284)$');
 export const updatePlaylistBodyDescriptionMin = 0;
 export const updatePlaylistBodyDescriptionMax = 300;
 

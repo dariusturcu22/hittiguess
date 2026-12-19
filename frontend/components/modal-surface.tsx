@@ -1,0 +1,58 @@
+"use client";
+
+import * as React from "react";
+import { Dialog as DialogPrimitive } from "radix-ui";
+import { X } from "lucide-react";
+
+import { useIsMobile } from "@/hooks/use-mobile";
+
+interface ModalSurfaceProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  children?: React.ReactNode;
+  footer?: React.ReactNode;
+  width?: number;
+  showCloseOnPhone?: boolean;
+}
+
+export function ModalSurface({
+  open,
+  onOpenChange,
+  title,
+  children,
+  footer,
+  width,
+  showCloseOnPhone = false,
+}: ModalSurfaceProps) {
+  const isMobile = useIsMobile();
+  const contentClassName = isMobile ? "lib-sheet" : "lib-dialog";
+  const contentStyle =
+    !isMobile && width !== undefined
+      ? { width: `min(${width}px, calc(100vw - 32px))` }
+      : undefined;
+
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="lib-scrim" />
+        <DialogPrimitive.Content className={contentClassName} style={contentStyle}>
+          {isMobile && showCloseOnPhone ? (
+            <div className="lib-sheet-head">
+              <DialogPrimitive.Title className="lib-dialog-title">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Close asChild>
+                <button type="button" className="lib-icon-btn" aria-label="Close">
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </DialogPrimitive.Close>
+            </div>
+          ) : (
+            <DialogPrimitive.Title className="lib-dialog-title">{title}</DialogPrimitive.Title>
+          )}
+          {children}
+          {footer ? <div className="lib-dialog-actions">{footer}</div> : null}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}

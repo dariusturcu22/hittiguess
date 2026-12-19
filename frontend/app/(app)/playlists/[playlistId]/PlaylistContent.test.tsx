@@ -11,22 +11,29 @@ const routerPush = vi.fn();
 const leaveMutate = vi.fn();
 const createGroupMutate = vi.fn();
 const leaveGroupMutate = vi.fn();
+const deleteMutate = vi.fn();
+const updateGrantsMutate = vi.fn();
+const kickMutate = vi.fn();
+const banMutate = vi.fn();
 let createGroupPending = false;
 let leaveGroupPending = false;
 let membership: { id: number; status?: string } | undefined = { id: 4, status: "OPEN" };
 let playlistMembers = [
   { userId: 11, displayName: "Alex", username: "alex", owner: true },
-  { userId: 12, displayName: "Sam", username: "sam", owner: false },
+  { userId: 12, displayName: "Sam", username: "sam", owner: false, canRead: true, canWrite: false, canDelete: false },
 ];
-let playlistSongs: Array<{ id: number; title: string; artists: Array<{ name: string }>; youtubeId: string; durationSeconds?: number }> = [];
+let playlistSongs: Array<{ id: number; title: string; artists: Array<{ name: string }>; youtubeId: string; durationSeconds?: number; releaseYear?: number; verificationStatus?: string }> = [];
 let needsReviewFacts: { needsReviewCount: number; firstNeedsReviewSongId?: number } = { needsReviewCount: 0 };
+let getPlaylistResult: { isLoading?: boolean; isError?: boolean } = {};
 // Stands in for the paged, searched song endpoint.
 const getPlaylistSongs = vi.hoisted(() => vi.fn());
 
 function serveSongPage(_playlistId: number, { page, search }: { page: number; search: string }) {
   const query = search.toLowerCase();
   const matches = playlistSongs.filter(
-    (song) => song.title.toLowerCase().includes(query) || song.artists.some((artist) => artist.name.toLowerCase().includes(query)),
+    (song) =>
+      song.title.toLowerCase().includes(query) ||
+      song.artists.some((artist) => artist.name.toLowerCase().includes(query)),
   );
   const first = page * SERVER_PAGE_SIZE;
   return Promise.resolve({
@@ -39,7 +46,7 @@ function serveSongPage(_playlistId: number, { page, search }: { page: number; se
 }
 
 function numberedSong(id: number, title: string, artist = "Artist") {
-  return { id, title, artists: [{ name: artist }], youtubeId: `video-${id}` };
+  return { id, title, artists: [{ name: artist }], youtubeId: `video-${id}`, releaseYear: 1998 };
 }
 
 const playlistDetail = {
@@ -52,8 +59,10 @@ const playlistDetail = {
 };
 
 vi.mock("next/link", () => ({
-  default: ({ children, href }: { children: ReactNode; href: string }) => (
-    <a href={typeof href === "string" ? href : "#"}>{children}</a>
+  default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
+    <a href={typeof href === "string" ? href : "#"} {...rest}>
+      {children}
+    </a>
   ),
 }));
 
@@ -70,6 +79,7 @@ vi.mock("@/components/playlist-cover-mosaic", () => ({
 }));
 
 vi.mock("@/components/phantom-empty-state", () => ({
+  PhantomTrio: () => <div aria-hidden="true" />,
   PhantomEmptyState: ({ title, message }: { title: string; message?: string }) => (
     <div>
       <div>{title}</div>
@@ -80,16 +90,26 @@ vi.mock("@/components/phantom-empty-state", () => ({
 
 vi.mock("@/hooks/generated/playlist-management/playlist-management", () => ({
   getGetPlaylistQueryKey: (playlistId: number) => ["playlist", playlistId],
+  getGetMembersQueryKey: (playlistId: number) => ["members", playlistId],
   useGetPlaylist: () => ({
-    data: { ...playlistDetail, ...needsReviewFacts, members: playlistMembers, songCount: playlistSongs.length },
-    isLoading: false,
+    data: getPlaylistResult.isLoading
+      ? undefined
+      : { ...playlistDetail, ...needsReviewFacts, members: playlistMembers, songCount: playlistSongs.length },
+    isLoading: Boolean(getPlaylistResult.isLoading),
+    isError: Boolean(getPlaylistResult.isError),
   }),
+  useGetMembers: () => ({ data: playlistMembers }),
+  useUpdateMemberGrants: () => ({ mutate: updateGrantsMutate, isPending: false }),
+  useKickMember: () => ({ mutate: kickMutate, isPending: false }),
+  useBanMember: () => ({ mutate: banMutate, isPending: false }),
   getPlaylistSongs,
-  useDeleteSong: () => ({ mutate: vi.fn() }),
+  useDeleteSong: () => ({ mutate: deleteMutate }),
 }));
 
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
   getGetUserPlaylistsQueryKey: () => ["user-playlists"],
+  getGetCurrentUserQueryKey: () => ["current-user"],
+  useGetCurrentUser: () => ({ data: { id: 11 } }),
   useLeavePlaylist: () => ({ mutate: leaveMutate, isPending: false }),
 }));
 
@@ -123,30 +143,26 @@ async function renderContent() {
 }
 
 describe("PlaylistContent detail states", () => {
-  it("shows unavailable metadata for legacy rows", async () => {
-    playlistSongs = [{ id: 31, title: "Legacy track", artists: [{ name: "Artist" }], youtubeId: "legacy-video" }];
-    getPlaylistSongs.mockImplementation(serveSongPage);
-    await renderContent();
-    expect(screen.getByText("Creation date unavailable")).toBeVisible();
-    expect(await screen.findByLabelText("Duration: Unavailable")).toBeInTheDocument();
-  });
-  beforeEach(async () => {
+  beforeEach(() => {
     routerPush.mockReset();
     leaveMutate.mockReset();
     createGroupMutate.mockReset();
     leaveGroupMutate.mockReset();
+    deleteMutate.mockReset();
+    updateGrantsMutate.mockReset();
+    kickMutate.mockReset();
+    banMutate.mockReset();
     createGroupPending = false;
     leaveGroupPending = false;
     membership = { id: 4, status: "OPEN" };
-    const { toast } = await import("sonner");
-    vi.mocked(toast.error).mockClear();
     playlistSongs = [];
     needsReviewFacts = { needsReviewCount: 0 };
+    getPlaylistResult = {};
     getPlaylistSongs.mockReset();
     getPlaylistSongs.mockImplementation(serveSongPage);
     playlistMembers = [
       { userId: 11, displayName: "Alex", username: "alex", owner: true },
-      { userId: 12, displayName: "Sam", username: "sam", owner: false },
+      { userId: 12, displayName: "Sam", username: "sam", owner: false, canRead: true, canWrite: false, canDelete: false },
     ];
     activeImportResponse = { isError: false, data: undefined };
     Object.defineProperty(window.navigator, "clipboard", {
@@ -155,11 +171,24 @@ describe("PlaylistContent detail states", () => {
     });
   });
 
-  it("shows the ghost empty state without a song search when empty", async () => {
+  it("shows an empty meta date and empty duration cell for legacy rows", async () => {
+    playlistSongs = [
+      { id: 31, title: "Legacy track", artists: [{ name: "Artist" }], youtubeId: "legacy-video" },
+    ];
+    await renderContent();
+
+    expect(screen.queryByText("Creation date unavailable")).toBeNull();
+    expect(screen.queryByText("Unavailable")).toBeNull();
+    expect(screen.getByText("1 song · by Alex")).toBeVisible();
+  });
+
+  it("shows the empty state without a song search when empty", async () => {
     await renderContent();
 
     expect(screen.getByText("No songs yet")).toBeVisible();
-    expect(screen.queryByPlaceholderText("Search songs...")).toBeNull();
+    expect(screen.getByRole("link", { name: "Add a song" })).toHaveAttribute("href", "/playlists/7/songs/add");
+    expect(screen.getByRole("link", { name: "Import a playlist" })).toHaveAttribute("href", "/playlists/7/import");
+    expect(screen.queryByPlaceholderText("Search songs")).toBeNull();
   });
 
   it("loads further songs page by page, keeping the server order", async () => {
@@ -168,11 +197,11 @@ describe("PlaylistContent detail states", () => {
 
     expect(await screen.findByText("Bravo")).toBeVisible();
     expect(screen.queryByText("Charlie")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Load more songs" }));
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
 
     expect(await screen.findByText("Charlie")).toBeVisible();
     expect(screen.getAllByText(/^(Alpha|Bravo|Charlie)$/).map((row) => row.textContent)).toEqual(["Alpha", "Bravo", "Charlie"]);
-    expect(screen.queryByRole("button", { name: "Load more songs" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
   it("searches on the server, so songs on unloaded pages are found", async () => {
@@ -180,14 +209,14 @@ describe("PlaylistContent detail states", () => {
     await renderContent();
     await screen.findByText("Alpha");
 
-    fireEvent.change(screen.getByPlaceholderText("Search songs..."), { target: { value: "zeta" } });
+    fireEvent.change(screen.getByPlaceholderText("Search songs"), { target: { value: "zeta" } });
 
     expect(await screen.findByText("Charlie")).toBeVisible();
     await waitFor(() => expect(screen.queryByText("Alpha")).toBeNull());
     expect(getPlaylistSongs).toHaveBeenLastCalledWith(7, expect.objectContaining({ page: 0, search: "zeta" }), undefined, expect.anything());
 
-    fireEvent.change(screen.getByPlaceholderText("Search songs..."), { target: { value: "nothing" } });
-    expect(await screen.findByText("No songs match your search.")).toBeVisible();
+    fireEvent.change(screen.getByPlaceholderText("Search songs"), { target: { value: "nothing" } });
+    expect(await screen.findByText("No matches")).toBeVisible();
   });
 
   it("links the review banner to a song that is not loaded yet", async () => {
@@ -195,8 +224,8 @@ describe("PlaylistContent detail states", () => {
     needsReviewFacts = { needsReviewCount: 2, firstNeedsReviewSongId: 3 };
     await renderContent();
 
-    expect(screen.getByText("2 songs need review.")).toBeVisible();
-    expect(screen.getByRole("link", { name: /Review now/ })).toHaveAttribute("href", "/playlists/7/songs/3");
+    expect(screen.getByText("2 songs need review")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute("href", "/playlists/7/songs/3");
   });
 
   it("offers a retry when the songs cannot be loaded", async () => {
@@ -229,10 +258,11 @@ describe("PlaylistContent detail states", () => {
         ],
       },
     };
+    playlistSongs = [numberedSong(1, "Alpha")];
     await renderContent();
 
-    expect(screen.getByText(/Importing 2 songs in the background/)).toBeVisible();
-    expect(screen.getByRole("link", { name: /Importing 2 songs in the background/ })).toHaveAttribute(
+    expect(screen.getByText("Importing 2 songs")).toBeVisible();
+    expect(screen.getByRole("link", { name: /Importing 2 songs/ })).toHaveAttribute(
       "href",
       "/playlists/7/import/youtube",
     );
@@ -244,6 +274,17 @@ describe("PlaylistContent detail states", () => {
     );
   });
 
+  it("copies the invite link from the code pill and shows Link copied", async () => {
+    await renderContent();
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy invite link, code ABCD1234" }));
+
+    await waitFor(() => expect(window.navigator.clipboard.writeText).toHaveBeenCalledWith(
+      "http://localhost:3000/playlists/join/ABCD1234",
+    ));
+    expect(await screen.findByText("Link copied")).toBeInTheDocument();
+  });
+
   it("shows an error toast and leaves the label unchanged when copying the invite link fails", async () => {
     Object.defineProperty(window.navigator, "clipboard", {
       value: { writeText: vi.fn(() => Promise.reject(new Error("denied"))) },
@@ -253,53 +294,50 @@ describe("PlaylistContent detail states", () => {
     const { toast } = await import("sonner");
     await renderContent();
 
-    const inviteTrigger = screen.getByTitle("Invite");
-    fireEvent.pointerDown(inviteTrigger, { button: 0, pointerId: 1 });
-    fireEvent.click(inviteTrigger);
-    fireEvent.click(await screen.findByText("Copy invite link"));
+    fireEvent.click(screen.getByRole("button", { name: "Copy invite link, code ABCD1234" }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't copy the link. Try again."));
     expect(screen.queryByText("Link copied")).toBeNull();
   });
 
-  it("asks what to do with the current group and can use it", async () => {
+  it("asks what to do with the current lobby and can use it", async () => {
     await renderContent();
 
-    fireEvent.click(screen.getByRole("button", { name: "Start session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
 
-    expect(screen.getByRole("alertdialog")).toHaveTextContent("You're already in a group");
-    fireEvent.click(screen.getByRole("button", { name: "Use it in my group" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("You're in a lobby");
+    fireEvent.click(screen.getByRole("button", { name: "Play it there" }));
 
     expect(routerPush).toHaveBeenCalledWith("/groups/4?playlist=7");
     expect(createGroupMutate).not.toHaveBeenCalled();
     expect(leaveGroupMutate).not.toHaveBeenCalled();
   });
 
-  it("creates a group and opens it with the playlist selected when there is none", async () => {
+  it("creates a lobby and opens it with the playlist selected when there is none", async () => {
     membership = undefined;
     createGroupMutate.mockImplementation((_variables, options) => options?.onSuccess?.({ id: 8 }));
     await renderContent();
 
-    fireEvent.click(screen.getByRole("button", { name: "Start session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
 
     expect(createGroupMutate).toHaveBeenCalledWith({ data: {} }, expect.objectContaining({ onSuccess: expect.any(Function) }));
     expect(routerPush).toHaveBeenCalledWith("/groups/8?playlist=7");
   });
 
-  it("shows a loading state on the start button while the group is created", async () => {
+  it("shows a loading state on the play button while the lobby is created", async () => {
     membership = undefined;
     createGroupPending = true;
     await renderContent();
 
-    expect(screen.getByRole("button", { name: "Creating group..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Opening lobby..." })).toBeDisabled();
   });
 
-  it("leaves the current group and creates a new one in one request", async () => {
+  it("leaves the current lobby and creates a new one in one request", async () => {
     createGroupMutate.mockImplementation((_variables, options) => options?.onSuccess?.({ id: 8 }));
     await renderContent();
 
-    fireEvent.click(screen.getByRole("button", { name: "Start session" }));
-    fireEvent.click(screen.getByRole("button", { name: "Leave and create a new group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open a new lobby" }));
 
     expect(createGroupMutate).toHaveBeenCalledWith(
       { data: { replaceCurrentGroup: true } },
@@ -308,35 +346,35 @@ describe("PlaylistContent detail states", () => {
     expect(routerPush).toHaveBeenCalledWith("/groups/8?playlist=7");
   });
 
-  it("disables leaving a group that is in a game", async () => {
+  it("disables opening a new lobby when the current lobby is mid-game", async () => {
     membership = { id: 4, status: "LOCKED" };
     await renderContent();
 
-    fireEvent.click(screen.getByRole("button", { name: "Start session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
 
-    expect(screen.getByText("Your group is in a game right now.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Leave and create a new group" })).toBeDisabled();
+    expect(screen.getByText("Your lobby is mid-game.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Open a new lobby" })).toBeDisabled();
   });
 
-  it("shows the server message when creating the group fails", async () => {
+  it("shows the server message when creating the lobby fails", async () => {
     membership = undefined;
     createGroupMutate.mockImplementation((_variables, options) => options?.onError?.({ response: { data: { message: "You already have a group." } } }));
     const { toast } = await import("sonner");
     await renderContent();
 
-    fireEvent.click(screen.getByRole("button", { name: "Start session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
 
     expect(toast.error).toHaveBeenCalledWith("You already have a group.");
     expect(routerPush).not.toHaveBeenCalled();
   });
 
-  it("shows the server message when replacing the group fails", async () => {
+  it("shows the server message when replacing the lobby fails", async () => {
     createGroupMutate.mockImplementation((_variables, options) => options?.onError?.({ response: { data: { message: "The group has a running game." } } }));
     const { toast } = await import("sonner");
     await renderContent();
 
-    fireEvent.click(screen.getByRole("button", { name: "Start session" }));
-    fireEvent.click(screen.getByRole("button", { name: "Leave and create a new group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open a new lobby" }));
 
     expect(toast.error).toHaveBeenCalledWith("The group has a running game.");
     expect(routerPush).not.toHaveBeenCalled();
@@ -360,16 +398,77 @@ describe("PlaylistContent detail states", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Members (2)" }));
 
+    expect(screen.getByRole("heading", { name: "Members (2)" })).toBeVisible();
     expect(screen.getByText("Alex")).toBeVisible();
     expect(screen.getByText("Sam")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Kick Alex" })).toBeNull();
   });
 
-  it("asks for confirmation before leaving", async () => {
+  it("updates member permissions from the permissions menu", async () => {
     await renderContent();
 
-    fireEvent.click(screen.getByTitle("Leave playlist"));
+    fireEvent.click(screen.getByRole("button", { name: "Members (2)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Permissions for Sam" }));
+    expect(screen.getByRole("menu", { name: "Permissions for Sam" })).toBeVisible();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Add songs" }));
 
-    expect(screen.getByText("Leave playlist?")).toBeVisible();
+    expect(updateGrantsMutate).toHaveBeenCalledWith(
+      {
+        playlistId: 7,
+        userId: 12,
+        data: { canRead: true, canWrite: true, canDelete: false },
+      },
+      expect.anything(),
+    );
+  });
+
+  it("kicks a member without confirmation", async () => {
+    await renderContent();
+
+    fireEvent.click(screen.getByRole("button", { name: "Members (2)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kick Sam" }));
+
+    expect(kickMutate).toHaveBeenCalledWith({ playlistId: 7, userId: 12 }, expect.anything());
+    expect(screen.queryByRole("heading", { name: "Kick Sam?" })).toBeNull();
+  });
+
+  it("asks for confirmation before banning a member", async () => {
+    await renderContent();
+
+    fireEvent.click(screen.getByRole("button", { name: "Members (2)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ban Sam" }));
+
+    expect(screen.getByRole("heading", { name: "Ban Sam?" })).toBeVisible();
+    expect(screen.getByText("Sam can't rejoin this playlist.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Ban" }));
+
+    expect(banMutate).toHaveBeenCalledWith({ playlistId: 7, userId: 12 }, expect.anything());
+  });
+
+  it("asks for confirmation before leaving and leaves with the new copy", async () => {
+    await renderContent();
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave playlist" }));
+
+    expect(screen.getByRole("heading", { name: "Leave this playlist?" })).toBeVisible();
+    expect(screen.getByText("You can come back with an invite link.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+
+    expect(leaveMutate).toHaveBeenCalledWith({ playlistId: 7 }, expect.anything());
+  });
+
+  it("asks for confirmation before removing a song with the new copy", async () => {
+    playlistSongs = [numberedSong(4, "Teardrop")];
+    await renderContent();
+    await screen.findByText("Teardrop");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove from playlist" }));
+
+    expect(screen.getByRole("heading", { name: "Remove this song?" })).toBeVisible();
+    expect(screen.getByText("“Teardrop” leaves this playlist.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(deleteMutate).toHaveBeenCalledWith({ playlistId: 7, songId: 4 }, expect.anything());
   });
 
   it("exports the chosen cards and paper size", async () => {
@@ -386,11 +485,10 @@ describe("PlaylistContent detail states", () => {
     ];
     await renderContent();
 
-    fireEvent.click(screen.getByTitle("Export cards"));
-    fireEvent.click(screen.getByRole("combobox", { name: "Cards" }));
-    fireEvent.click(screen.getByRole("option", { name: "QR cards (manual duplex)" }));
-    fireEvent.click(screen.getByRole("combobox", { name: "Paper" }));
-    fireEvent.click(screen.getByRole("option", { name: "Letter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export cards" }));
+    expect(screen.getByRole("heading", { name: "Export cards" })).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "QR side only" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Letter" }));
     fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
 
     await waitFor(() =>
@@ -402,7 +500,7 @@ describe("PlaylistContent detail states", () => {
     vi.unstubAllGlobals();
   });
 
-  it("exports the single file duplex cards on the new paper sizes", async () => {
+  it("exports the both sides cards on the new paper sizes", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       blob: async () => new Blob(["pdf"], { type: "application/pdf" }),
@@ -416,11 +514,9 @@ describe("PlaylistContent detail states", () => {
     ];
     await renderContent();
 
-    fireEvent.click(screen.getByTitle("Export cards"));
-    fireEvent.click(screen.getByRole("combobox", { name: "Cards" }));
-    fireEvent.click(screen.getByRole("option", { name: "Single file (auto duplex)" }));
-    fireEvent.click(screen.getByRole("combobox", { name: "Paper" }));
-    fireEvent.click(screen.getByRole("option", { name: "A3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export cards" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Both sides, two-sided printer" }));
+    fireEvent.click(screen.getByRole("radio", { name: "A3" }));
     fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
 
     await waitFor(() =>
@@ -436,9 +532,23 @@ describe("PlaylistContent detail states", () => {
     const { toast } = await import("sonner");
     await renderContent();
 
-    fireEvent.click(screen.getByTitle("Export cards"));
+    fireEvent.click(screen.getByRole("button", { name: "Export cards" }));
 
-    expect(toast.error).toHaveBeenCalledWith("Can't export an empty playlist");
+    expect(toast.error).toHaveBeenCalledWith("Add a song first.");
     expect(screen.queryByRole("button", { name: "Download PDF" })).toBeNull();
+  });
+
+  it("shows the new loading copy", async () => {
+    getPlaylistResult = { isLoading: true };
+    await renderContent();
+
+    expect(screen.getByText("Loading...")).toBeVisible();
+  });
+
+  it("shows the new load error copy", async () => {
+    getPlaylistResult = { isError: true };
+    await renderContent();
+
+    expect(screen.getByText("Couldn't load this playlist.")).toBeVisible();
   });
 });

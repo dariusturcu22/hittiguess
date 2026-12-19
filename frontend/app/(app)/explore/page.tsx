@@ -4,8 +4,11 @@ import Link from "next/link";
 import React from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { Check, Search } from "lucide-react";
 import { toast } from "sonner";
 
+import { PhantomTrio } from "@/components/phantom-empty-state";
+import { PlaylistCoverMosaic } from "@/components/playlist-cover-mosaic";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import {
   getGetPublicPlaylistsQueryKey,
@@ -16,10 +19,10 @@ import {
   useGetSavedPlaylists,
 } from "@/hooks/generated/user-management/user-management";
 import type { PublicPlaylistSummaryDTO } from "@/hooks/models/publicPlaylistSummaryDTO";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { usePublicPlaylists } from "@/hooks/use-public-playlists";
-import { PhantomEmptyState } from "@/components/phantom-empty-state";
-import { PlaylistCoverMosaic } from "@/components/playlist-cover-mosaic";
 import { playlistTitleColor } from "@/lib/playlist-colors";
+import { pluralize } from "@/lib/pluralize";
 
 const EXPLORE_TABS = [
   { filter: "ALL", label: "All" },
@@ -38,7 +41,7 @@ function PlaylistCard({ playlist, saved }: { playlist: PublicPlaylistSummaryDTO;
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetSavedPlaylistsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetPublicPlaylistsQueryKey() });
-        toast.success("Playlist saved");
+        toast.success("Saved");
       },
       onError: () => toast.error("Couldn't save that playlist. Try again."),
     },
@@ -46,46 +49,44 @@ function PlaylistCard({ playlist, saved }: { playlist: PublicPlaylistSummaryDTO;
   const isSaved = saved || saveMutation.isSuccess;
 
   return (
-    <div className="bg-card border-[3px] border-border-strong rounded-2xl shadow-lg overflow-hidden flex flex-col">
-      <Link
-        href={`/playlists/${playlist.id}`}
-        aria-label={`Open ${playlist.name}`}
-        className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        <PlaylistCoverMosaic
-          previewYoutubeIds={playlist.previewYoutubeIds}
-          className="w-full rounded-none border-none"
-        />
-        <div className="px-[18px] pt-4 flex flex-col gap-1">
-          <div
-            className="font-display text-base truncate"
-            style={{ color: playlistTitleColor(playlist.color) }}
-          >
-            {playlist.name}
-          </div>
-          <div className="text-[12px] text-muted-foreground">
-            {playlist.songCount} {playlist.songCount === 1 ? "song" : "songs"}
-          </div>
-          <div className="text-[11px] text-muted-foreground/70 mb-2.5">
-            by {playlist.owner?.username ?? "unknown"}
-          </div>
-        </div>
-      </Link>
-      <div className="px-[18px] pb-[18px]">
+    <div className="lib-panel lib-playlist-card">
+      <div className="lib-explore-save-cover">
+        <Link
+          href={`/playlists/${playlist.id}`}
+          aria-label={`Open ${playlist.name}`}
+          className="lib-cover-link"
+        >
+          <PlaylistCoverMosaic
+            previewYoutubeIds={playlist.previewYoutubeIds ?? []}
+            className="lib-card-mosaic"
+          />
+        </Link>
         <button
           type="button"
           onClick={() => saveMutation.mutate({ playlistId: playlist.id })}
           disabled={saveMutation.isPending || isSaved}
-          className="w-full text-center font-display text-[12px] text-primary-foreground bg-primary py-2.5 rounded-full shadow-xs box-border cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          className={`lib-save ${isSaved ? "is-saved" : ""}`}
         >
+          {isSaved ? <Check className="size-4" aria-hidden="true" /> : null}
           {isSaved ? "Saved" : saveMutation.isPending ? "Saving..." : "Save"}
         </button>
+      </div>
+      <div className="lib-playlist-meta">
+        <div className="lib-card-name" style={{ color: playlistTitleColor(playlist.color) }}>
+          {playlist.name}
+        </div>
+        <div className="lib-card-meta">
+          <span className="lib-muted lib-one-line">
+            {pluralize(playlist.songCount ?? 0, "song")} · by {playlist.owner?.username ?? "unknown"}
+          </span>
+        </div>
       </div>
     </div>
   );
 }
 
 export default function ExplorePlaylistsPage() {
+  const isMobile = useIsMobile();
   const [searchTerm, setSearchTerm] = React.useState("");
   const [exploreFilter, setExploreFilter] = React.useState<ExploreFilter>("ALL");
   const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
@@ -97,87 +98,81 @@ export default function ExplorePlaylistsPage() {
   const visiblePlaylists = data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <div className="h-full min-h-0 box-border flex flex-col px-4 sm:px-8 lg:px-14 pt-6 sm:pt-9 lg:pt-11 pb-8 sm:pb-[50px]">
-      <h1 className="font-display text-[26px] sm:text-[34px] text-accent mb-4 sm:mb-6 [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
-        Explore public playlists
-      </h1>
+    <div className={`lib-page ${isMobile ? "lib-page-phone" : ""}`}>
+      <header className={`lib-head ${isMobile ? "lib-head-phone" : ""}`}>
+        <h1 className="lib-title">Explore</h1>
+      </header>
 
-      <div className="relative w-full max-w-[420px] mb-4 sm:mb-5">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="text-muted-foreground absolute left-4 top-1/2 -translate-y-1/2"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-          placeholder="Search public playlists..."
-          className="w-full box-border bg-background border-2 border-secondary rounded-full py-3 pl-[42px] pr-[18px] font-sans text-sm text-card-foreground"
-        />
+      <div className={`lib-toolbar ${isMobile ? "lib-toolbar-phone" : ""}`}>
+        <label className="lib-field lib-search-field">
+          <Search className="size-4 shrink-0" aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search public playlists"
+            placeholder={isMobile ? "Name or owner" : "Search by name or owner"}
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+          />
+        </label>
+        <div className="lib-tabs" role="tablist" aria-label="Explore filters">
+          {EXPLORE_TABS.map((tab) => (
+            <button
+              key={tab.filter}
+              type="button"
+              role="tab"
+              aria-selected={exploreFilter === tab.filter}
+              className="lib-tab"
+              onClick={() => setExploreFilter(tab.filter)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 sm:gap-4 mb-4 sm:mb-5">
-        {EXPLORE_TABS.map((tab) => (
-          <button key={tab.filter} type="button" onClick={() => setExploreFilter(tab.filter)} className={`cursor-pointer whitespace-nowrap rounded-full px-4 py-2 sm:px-6 sm:py-2.5 font-display text-xs ${exploreFilter === tab.filter ? "bg-accent text-accent-foreground shadow-xs" : "text-muted-foreground border-border border-2"}`}>
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col">
-        {isLoading ? (
-          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 min-[480px]:gap-6 min-[1280px]:grid-cols-4" data-testid="explore-loading-skeleton">
-            {Array.from({ length: LOADING_SKELETON_CARD_COUNT }, (_, index) => (
-              <Skeleton key={index} className="h-56 rounded-xl" />
+      {isLoading ? (
+        <div className="lib-grid" data-testid="explore-loading-skeleton">
+          {Array.from({ length: LOADING_SKELETON_CARD_COUNT }, (_, index) => (
+            <Skeleton key={index} className="aspect-[4/5] rounded-2xl" />
+          ))}
+        </div>
+      ) : isError && !data ? (
+        <p className="lib-error" role="alert">
+          Couldn&apos;t load playlists.
+        </p>
+      ) : visiblePlaylists.length === 0 ? (
+        <div className="lib-center">
+          <PhantomTrio />
+          <h2 className="lib-center-title">{hasSearch ? "No matches" : "No public playlists yet"}</h2>
+          {hasSearch ? (
+            <button
+              type="button"
+              className="lib-btn lib-btn-secondary lib-btn-large"
+              onClick={() => setSearchTerm("")}
+            >
+              Clear search
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <>
+          <div className="lib-grid">
+            {visiblePlaylists.map((playlist) => (
+              <PlaylistCard key={playlist.id} playlist={playlist} saved={savedIds.has(playlist.id)} />
             ))}
           </div>
-        ) : isError && !data ? (
-          <div className="text-destructive">
-            Failed to load public playlists.
-          </div>
-        ) : visiblePlaylists.length === 0 ? (
-          hasSearch ? (
-            <PhantomEmptyState
-              title="Nothing matches"
-              message="No public playlists match your search. Try a different name."
-            />
-          ) : (
-            <PhantomEmptyState
-              title="No public playlists yet"
-              message="When people publish playlists, they will show up here to explore and save."
-            />
-          )
-        ) : (
-          <>
-            <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 min-[480px]:gap-6 min-[1280px]:grid-cols-4 animate-in fade-in-0 slide-in-from-top-1 duration-200">
-              {visiblePlaylists.map((playlist) => (
-                <PlaylistCard key={playlist.id} playlist={playlist} saved={savedIds.has(playlist.id)} />
-              ))}
-            </div>
-            {hasNextPage ? (
-              <button
-                type="button"
-                onClick={() => void fetchNextPage()}
-                disabled={isFetchingNextPage}
-                className="mt-6 shrink-0 self-center rounded-full border-2 border-border px-6 py-2.5 font-display text-xs text-muted-foreground cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {isFetchingNextPage ? "Loading..." : "Load more"}
-              </button>
-            ) : null}
-          </>
-        )}
-      </div>
+          {hasNextPage ? (
+            <button
+              type="button"
+              onClick={() => void fetchNextPage()}
+              disabled={isFetchingNextPage}
+              className="lib-btn lib-btn-secondary lib-load-more"
+            >
+              {isFetchingNextPage ? "Loading..." : "Load more"}
+            </button>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }

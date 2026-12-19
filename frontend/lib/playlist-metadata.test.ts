@@ -9,17 +9,17 @@ describe("playlist metadata display", () => {
     expect(formatSongDuration(longDurationSeconds)).toBe("60:01");
   });
 
-  it("shows unavailable for missing or invalid duration", () => {
-    expect(formatSongDuration(null)).toBe("Unavailable");
-    expect(formatSongDuration(undefined)).toBe("Unavailable");
-    expect(formatSongDuration(Number.NaN)).toBe("Unavailable");
+  it("shows an empty cell for missing or invalid duration", () => {
+    expect(formatSongDuration(null)).toBe("");
+    expect(formatSongDuration(undefined)).toBe("");
+    expect(formatSongDuration(Number.NaN)).toBe("");
     const invalidDurationSeconds = -1;
-    expect(formatSongDuration(invalidDurationSeconds)).toBe("Unavailable");
+    expect(formatSongDuration(invalidDurationSeconds)).toBe("");
   });
 
-  it("formats creation dates in UTC without inventing legacy dates", () => {
-    expect(formatPlaylistCreation("2026-10-09T23:30:00Z")).toBe("Created 9 Oct 2026");
-    expect(formatPlaylistCreation(null)).toBe("Creation date unavailable");
-    expect(formatPlaylistCreation("invalid")).toBe("Creation date unavailable");
+  it("formats creation dates in UTC without the old prefix or legacy placeholders", () => {
+    expect(formatPlaylistCreation("2026-10-09T23:30:00Z")).toBe("9 Oct 2026");
+    expect(formatPlaylistCreation(null)).toBe("");
+    expect(formatPlaylistCreation("invalid")).toBe("");
   });
 });

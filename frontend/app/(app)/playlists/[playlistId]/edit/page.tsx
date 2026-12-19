@@ -48,7 +48,7 @@ interface PageProps {
 
 type GrantKey = "canRead" | "canWrite" | "canDelete";
 
-// Six preset cover colours from the mockup, stored as the 6-hex form the
+// Eight preset cover colours from the mockup, stored as the 6-hex form the
 // UpdatePlaylistRequest pattern requires (no leading #).
 
 const GRANT_DEFINITIONS: { key: GrantKey; label: string; icon: React.ReactNode }[] =

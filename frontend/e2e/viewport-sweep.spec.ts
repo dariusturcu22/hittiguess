@@ -116,11 +116,11 @@ for (const viewport of VIEWPORTS) {
     await expectNoOverflowAndControlsInside(page, `${viewport.name} library`);
 
     await page.goto("/explore");
-    await expect(page.getByRole("heading", { name: /Explore public playlists/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Explore", exact: true })).toBeVisible();
     await expectNoOverflowAndControlsInside(page, `${viewport.name} explore`);
 
     await page.goto(`/playlists/${PLAYLIST_ID}`);
-    await expect(page.getByText("Created 9 Oct 2026")).toBeVisible();
+    await expect(page.getByText("9 Oct 2026")).toBeVisible();
     await expectNoOverflowAndControlsInside(page, `${viewport.name} playlist detail`);
 
     await page.goto(`/playlists/${PLAYLIST_ID}/edit`);

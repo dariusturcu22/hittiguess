@@ -38,7 +38,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/playlists/invites/{inviteCode}/preview` | `PlaylistController`, public, previews a playlist by invite code |
 | GET | `/api/playlists/{playlistId}` | `PlaylistController`, requires `canRead`. Returns `PlaylistDetailDTO`, which carries `songCount`, `previewYoutubeIds` (first 4 songs), `needsReviewCount`, and `firstNeedsReviewSongId`. `includeSongs` (default `true`) set to `false` leaves `songs` null |
 | GET | `/api/playlists/{playlistId}/songs` | `PlaylistController`, requires `canRead`, one page of the playlist's songs ordered by song id. Query params: `page` (default 0), `size` (default 50, at most 100), `search` (case-insensitive substring of the title or an artist name). Returns `PlaylistSongPageDTO` (`items`, `page`, `size`, `totalElements`, `hasMore`) |
-| PATCH | `/api/playlists/{playlistId}` | `PlaylistController`, owner only |
+| PATCH | `/api/playlists/{playlistId}` | `PlaylistController`, owner only, body matches `UpdatePlaylistRequest` with optional `name` (at most 255 characters), `description`, and `color` (one of the eight approved preset hex values: `cba6f7`, `fab387`, `a6e3a1`, `89b4fa`, `f5c2e7`, `f9e2af`, `94e2d5`, `e78284`) |
 | DELETE | `/api/playlists/{playlistId}` | `PlaylistController`, owner only, deletes the playlist |
 | POST | `/api/playlists/{playlistId}/imports` | `PlaylistController`, body `{sourcePlaylistId}`, copies another playlist's songs and skips duplicates; returns `{importedCount, skippedCount}`, song-and-import rate limit |
 | GET | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires `canRead` |

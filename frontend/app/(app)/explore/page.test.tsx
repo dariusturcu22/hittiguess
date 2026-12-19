@@ -53,6 +53,7 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@/components/phantom-empty-state", () => ({
+  PhantomTrio: () => <div aria-hidden="true" />,
   PhantomEmptyState: ({ title }: { title: string }) => <div>{title}</div>,
 }));
 
@@ -110,8 +111,7 @@ describe("ExplorePlaylistsPage filters", () => {
   });
 
   function clickTab(name: string) {
-    const [tabButton] = screen.getAllByRole("button", { name });
-    fireEvent.click(tabButton);
+    fireEvent.click(screen.getByRole("tab", { name }));
   }
 
   it("asks the server for the saved and unsaved tabs", async () => {
@@ -160,7 +160,7 @@ describe("ExplorePlaylistsPage filters", () => {
     renderPage();
     await screen.findByText("Saved mix");
 
-    fireEvent.change(screen.getByPlaceholderText("Search public playlists..."), {
+    fireEvent.change(screen.getByPlaceholderText("Search by name or owner"), {
       target: { value: "  fresh " },
     });
 
@@ -207,7 +207,7 @@ describe("ExplorePlaylistsPage filters", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     capturedSaveMutationConfig?.onSuccess?.();
 
-    await waitFor(() => expect(toastMocks.success).toHaveBeenCalledWith("Playlist saved"));
+    await waitFor(() => expect(toastMocks.success).toHaveBeenCalledWith("Saved"));
   });
 
   it("toasts an error when saving fails", async () => {
