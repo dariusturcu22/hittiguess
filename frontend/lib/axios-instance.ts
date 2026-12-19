@@ -1,4 +1,5 @@
-import axios, { AxiosRequestConfig, AxiosResponse } from "axios";
+import axios, { AxiosRequestConfig, AxiosResponse, isAxiosError } from "axios";
+import { clearGuestRestoreToken, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
 
 declare module "axios" {
   interface AxiosRequestConfig {
@@ -6,8 +7,14 @@ declare module "axios" {
   }
 }
 
+const UNAUTHORIZED_STATUS = 401;
 const FORBIDDEN_STATUS = 403;
 const CSRF_REJECTION_PATTERN = /CSRF token/i;
+
+function isLoginRejection(error: unknown): boolean {
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  return status === UNAUTHORIZED_STATUS || status === FORBIDDEN_STATUS;
+}
 
 export const AXIOS_INSTANCE = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080",
@@ -65,16 +72,33 @@ AXIOS_INSTANCE.interceptors.response.use(
     ) {
       originalRequest._retry = true;
 
+      // A real user's access token may have expired. Try rotating the refresh
+      // token first, so a signed-in user is never silently converted into a guest.
+      // Only fall back to guest restore when there is no real-user session.
       try {
         await refreshLoginOnce();
         return AXIOS_INSTANCE(originalRequest);
       } catch (refreshError) {
-        // Outside React, use a hard redirect to clear memory on expiry; public probes opt out via skipAuthRedirect.
+        // Only fall back to guest restore when the server rejected the real-user refresh.
+        // A transient network or server error must not swap a signed-in user into a guest.
+        if (!isLoginRejection(refreshError)) {
+          return Promise.reject(refreshError);
+        }
+        const guestRestoreToken = readGuestRestoreToken();
+        if (guestRestoreToken) {
+          try {
+            await restoreGuestSessionOnce(guestRestoreToken);
+            return AXIOS_INSTANCE(originalRequest);
+          } catch {
+            clearGuestRestoreToken();
+          }
+        }
+
         if (!originalRequest.skipAuthRedirect) {
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = "/login";
         }
-        return Promise.reject(refreshError);
+        return Promise.reject(error);
       }
     }
 

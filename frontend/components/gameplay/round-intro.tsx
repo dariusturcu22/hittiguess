@@ -21,11 +21,12 @@ interface RoundIntroProps {
   countdownSeconds: number;
   endsAt?: string;
   dj?: { name?: string; colorIndex: number };
+  showDj?: boolean;
   activePlayer?: { name?: string; colorIndex: number };
   onFinished: () => void;
 }
 
-export function RoundIntro({ winConditionCardCount, roundNumber, countdownSeconds, endsAt, dj, activePlayer, onFinished }: RoundIntroProps) {
+export function RoundIntro({ winConditionCardCount, roundNumber, countdownSeconds, endsAt, dj, showDj = true, activePlayer, onFinished }: RoundIntroProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const totalMilliseconds = countdownSeconds * MILLISECONDS_PER_SECOND;
   const deadlineMilliseconds = endsAt ? Date.parse(endsAt) : undefined;
@@ -76,8 +77,12 @@ export function RoundIntro({ winConditionCardCount, roundNumber, countdownSecond
         <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-display text-[48px] tabular-nums text-foreground">{Math.max(secondsLeft, MINIMUM_VISIBLE_SECONDS)}</span>
       </div>
       <div className="flex items-center gap-[56px]">
-        <RoleAnnouncement label="First DJ" labelClassName="text-accent" ringClassName="shadow-[0_0_0_4px_var(--background),0_0_0_9px_var(--accent)]" player={dj} />
-        <span className="h-[90px] w-[2px] bg-border" />
+        {showDj ? (
+          <>
+            <RoleAnnouncement label="First DJ" labelClassName="text-accent" ringClassName="shadow-[0_0_0_4px_var(--background),0_0_0_9px_var(--accent)]" player={dj} />
+            <span className="h-[90px] w-[2px] bg-border" />
+          </>
+        ) : null}
         <RoleAnnouncement label="First turn" labelClassName="text-primary" ringClassName="shadow-[0_0_0_4px_var(--background),0_0_0_9px_var(--primary)]" player={activePlayer} animationDelay="-1.5s" />
       </div>
     </div>

@@ -2,10 +2,8 @@ package org.dariusturcu.backend.session;
 
 import org.dariusturcu.backend.service.AdmissionGuards;
 import org.dariusturcu.backend.service.InviteCodeGenerator;
-import org.dariusturcu.backend.difficulty.AggregateBaselinePredictor;
 import org.dariusturcu.backend.difficulty.DifficultyBand;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
-import org.dariusturcu.backend.difficulty.GroupDifficultyStrategy;
 import org.dariusturcu.backend.difficulty.PreparedDifficultyService;
 import org.dariusturcu.backend.difficulty.SongDifficultyScorer;
 import org.dariusturcu.backend.model.group.CreateGroupRequest;
@@ -169,11 +167,8 @@ class ListLoadingIntegrationTest {
         }
 
         @Bean
-        DifficultyTunedSongSelector difficultySelector(SongRepository songRepository, RoundRepository roundRepository) {
-            return new DifficultyTunedSongSelector(
-                    Mockito.mock(PreparedDifficultyService.class), songRepository, roundRepository,
-                    new SongDifficultyScorer(), new DifficultyBand(), new GroupDifficultyStrategy(),
-                    new AggregateBaselinePredictor());
+        DifficultyTunedSongSelector difficultySelector() {
+            return new DifficultyTunedSongSelector(Mockito.mock(PreparedDifficultyService.class));
         }
     }
 

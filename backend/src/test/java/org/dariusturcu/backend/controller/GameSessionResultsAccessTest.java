@@ -48,7 +48,7 @@ class GameSessionResultsAccessTest {
     @BeforeEach
     void setUp() {
         SessionResultsStore resultsStore = new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build());
-        results = new SessionResultsDTO(GROUP_ID, List.of(new PlayerResultDTO(1L, "Winner", 5, 1)), List.of(), List.of());
+        results = new SessionResultsDTO(GROUP_ID, List.of(new PlayerResultDTO(1L, "Winner", 5, 1, null, 0)), List.of(), List.of());
         resultsStore.store(GROUP_ID, results, Set.of(PLAYER_USER_ID));
         controller = new GameSessionController(gameSessionService, sessionMapper, resultsStore);
     }

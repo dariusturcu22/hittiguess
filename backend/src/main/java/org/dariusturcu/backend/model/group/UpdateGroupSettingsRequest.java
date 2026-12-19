@@ -9,9 +9,16 @@ public record UpdateGroupSettingsRequest(
         DjMode djMode,
         Integer winConditionCardCount,
         Long fixedDjMemberId,
-        org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier) {
+        org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier,
+        PlayMode playMode) {
+    public UpdateGroupSettingsRequest(Set<Long> playlistIds, DjMode djMode,
+            Integer winConditionCardCount, Long fixedDjMemberId,
+            org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier) {
+        this(playlistIds, djMode, winConditionCardCount, fixedDjMemberId, difficultyTier, null);
+    }
+
     public UpdateGroupSettingsRequest(Set<Long> playlistIds, DjMode djMode,
             Integer winConditionCardCount, Long fixedDjMemberId) {
-        this(playlistIds, djMode, winConditionCardCount, fixedDjMemberId, null);
+        this(playlistIds, djMode, winConditionCardCount, fixedDjMemberId, null, null);
     }
 }

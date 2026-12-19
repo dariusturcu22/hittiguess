@@ -14,27 +14,27 @@ Feature work requires a Ready story and tasks checked against current code. Stor
 
 Goal: a playable in-room game by about 2026-12-21. Every player uses their own phone or laptop, and one device shows the TV. Work this section before any redesign batch, audit fix or release task. The decisions are in `DECISIONS.md` (2026-12-18): the DJ never bets, in remote and in room mode, and the host's device is the TV. The ordered plan for all agents is in the local `.handoff/PRIORITIES.md`. A phone test of room mode on 2026-12-18 (PR 498, four players, one full game) found the failures below. Evidence is in the local `.handoff/verify/evidence/20261218-room-mode-phone`. The room mode test scripts are in the local `.handoff/verify/room-mode-scripts`. New branches stack on `feature/room-play-mode` (PR 498).
 
-- [ ] Show the DJ role in room mode. `frontend/lib/session-board-model.ts` sets `isDj` to false in room mode, so nobody sees the Open on YouTube link-out, although core still picks a DJ each round and the link-out route answers 200. Show the DJ screen with the link-out to the round's DJ on their phone, as in remote mode, with no screen share. The DJ screen has no place, guess, bet or Lock in controls
+- [x] Show the DJ role in room mode. `frontend/lib/session-board-model.ts` sets `isDj` to false in room mode, so nobody sees the Open on YouTube link-out, although core still picks a DJ each round and the link-out route answers 200. Show the DJ screen with the link-out to the round's DJ on their phone, as in remote mode, with no screen share. The DJ screen has no place, guess, bet or Lock in controls
   - Where: `frontend/lib/session-board-model.ts`, `frontend/lib/round-link-out.ts`, `frontend/app/(app)/sessions/[sessionId]`, core `GameSessionController` link-out route. Mockups: `RebuildPartyDjPlay*` and `DjWait*` in `docs/design/source`.
   - Depends on: the play mode task (PR 498).
   - Tests: Vitest that the room mode DJ gets the DJ screen and the link, a non-DJ player does not get the link, and no player is embedded; Playwright at 390x844 with touch that the round's DJ phone shows Open on YouTube and the other three phones show the controller; run the room mode scripts `room.mjs` and `room2.mjs`.
-- [ ] Remove the DJ bet failure. `GameSessionRoundEngine.eligibleBettors` excludes the round's DJ, but the UI shows the DJ a token and Skip bet, and both calls fail. The DJ never bets and keeps the starting tokens unused
+- [x] Remove the DJ bet failure. `GameSessionRoundEngine.eligibleBettors` excludes the round's DJ, but the UI shows the DJ a token and Skip bet, and both calls fail. The DJ never bets and keeps the starting tokens unused
   - Where: `frontend/lib/session-board-model.ts`, the betting components in `frontend/app/(app)/sessions/[sessionId]`, core `GameSessionRoundEngine`.
   - Depends on: the DJ role task above.
   - Tests: Vitest that the DJ screen shows no token and no Skip bet in the betting phase; a core unit test that the DJ is not an eligible bettor and a bet from the DJ is refused; Playwright at 390x844 that the DJ phone never shows a bet control; `room.mjs` shows no refused bet.
-- [ ] Make Room the default play mode for new groups and clean the lobby for Room groups. Stop showing the needs-a-desktop warning on the invite page and the lobby when the group is in Room mode. Show the DJ mode setting (rotating or fixed) in Room mode
+- [x] Make Room the default play mode for new groups and clean the lobby for Room groups. Stop showing the needs-a-desktop warning on the invite page and the lobby when the group is in Room mode. Show the DJ mode setting (rotating or fixed) in Room mode
   - Where: core group creation default and `service/GroupService`, frontend invite page and lobby settings. If the remote allowlist task is built, a missing play mode resolves to Room first, and only an explicit remote choice goes through the allowlist.
   - Depends on: the play mode task (PR 498).
   - Tests: a core test that a new group has play mode Room; Vitest that a Room lobby and invite page show no desktop warning and show the DJ mode setting; Playwright at 390x844 that a phone host creates a group and starts it with no warning; `room.mjs`.
-- [ ] Fix the phone game layout in room mode. Hide the 76 px voice rail in room mode (room mode has no voice). Fix the ROUND n title that wraps over the turn tag, the get-ready phase that hides the tag, the artist and title fields that touch the left edge, the outer bet gap that sits behind the fade and the arrow (with 18 cards, about 12 swipes reach gap 0), the truncated reveal tag, and the hand card that overlaps the turn tag at small heights. On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom of the page, as in the approved `RebuildPartyPlayer*` mockups
+- [x] Fix the phone game layout in room mode. Hide the 76 px voice rail in room mode (room mode has no voice). Fix the ROUND n title that wraps over the turn tag, the get-ready phase that hides the tag, the artist and title fields that touch the left edge, the outer bet gap that sits behind the fade and the arrow (with 18 cards, about 12 swipes reach gap 0), the truncated reveal tag, and the hand card that overlaps the turn tag at small heights. On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom of the page, as in the approved `RebuildPartyPlayer*` mockups
   - Where: `frontend/app/(app)/sessions/[sessionId]`, the game header, timeline and hand card components.
   - Depends on: the DJ role task, so the controller and the DJ screen are laid out together.
   - Tests: Vitest for each phase; Playwright at 390x844 with touch and at a 504 px high viewport: no horizontal overflow, no overlap between title, turn tag and hand card, every gap including gap 0 and the last gap reachable by a drag or an arrow without an off-screen swipe, tap targets of at least 44 px; run `room.mjs`, `room2.mjs` (19 cards) and `mini3.mjs` and compare the screenshots with the mockups.
-- [ ] On a phone, open the song in the YouTube app or YouTube Music. Keep the https `youtube.com/watch?v=ID` link, which the OS normally opens in the installed YouTube app, and add a second button, Open in YouTube Music, for `https://music.youtube.com/watch?v=ID`. The OS decides which app opens; do not use Android intent URLs or the `youtube://` scheme. Official links only, no embedded player, no downloaded audio
+- [x] On a phone, open the song in the YouTube app or YouTube Music. Keep the https `youtube.com/watch?v=ID` link, which the OS normally opens in the installed YouTube app, and add a second button, Open in YouTube Music, for `https://music.youtube.com/watch?v=ID`. The OS decides which app opens; do not use Android intent URLs or the `youtube://` scheme. Official links only, no embedded player, no downloaded audio
   - Where: `frontend/lib/round-link-out.ts`, the DJ screen, `frontend/lib/youtube-link-out.test.ts`.
   - Depends on: the DJ role task.
   - Tests: Vitest that both links carry the same video id, use https and the two official hosts, and that no iframe or audio element exists; Playwright at 390x844 that both buttons show only for the round's DJ.
-- [ ] Fix the minor room mode defects: the reveal tag shows the next turn's DJ name in room mode, the invite page Join group button looks disabled but works, and test player names truncate to the same prefix
+- [x] Fix the minor room mode defects: the reveal tag shows the next turn's DJ name in room mode, the invite page Join group button looks disabled but works, and test player names truncate to the same prefix
   - Where: the reveal components, the invite page, `frontend/app/(app)/sessions/[sessionId]`.
   - Depends on: the layout task above.
   - Tests: Vitest for the reveal tag text and the Join group button states; a Playwright check at 390x844 that four players with similar names are told apart.
@@ -63,7 +63,6 @@ Draft only. The tasks below are not ready for work until the owner approves the 
   - Where: `frontend/app/(app)/sessions/[sessionId]`, `frontend/lib/session-board-model.ts`.
   - Depends on: the skip endpoint task above and the DJ role task.
   - Tests: Vitest for the button states, the sheet reasons and the notice; Playwright at 390x844 that only the DJ sees the button, the sheet opens and closes, a confirmed skip shows the notice on other phones with no song data, and the tap targets are at least 44 px.
-
 ### QR mode (owner decision: rejected 2026-12-18)
 
 Rejected because players still play on their phones, so scanning a code only moves them to the YouTube app, which the DJ link-out already does. The DJ still does not place cards or bet. The notes below stay for the record.
@@ -314,16 +313,16 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
 
 ### Batch 5: results and playlist covers
 
-- [ ] Rebuild results: "Game over" top left, a winner tag in the center and a round download button top right, a podium by cards, and leaderboards for most artists guessed, most cards and most songs guessed. A phone shows a compact podium and one leaderboard with tabs. Play again is filled and Back to lobby is a small outline button. Show one clear winner, handle shared ranks and a game where nobody guessed, keep the final ranking first for screen readers, and use `tabular-nums` scores. CSV, PDF and text export keep working
+- [x] Rebuild results: "Game over" top left, a winner tag in the center and a round download button top right, a podium by cards, and leaderboards for most artists guessed, most cards and most songs guessed. A phone shows a compact podium and one leaderboard with tabs. Play again is filled and Back to lobby is a small outline button. Show one clear winner, handle shared ranks and a game where nobody guessed, keep the final ranking first for screen readers, and use `tabular-nums` scores. CSV, PDF and text export keep working
   - Where: `frontend/app/(app)/sessions/[sessionId]/results`.
   - Depends on: batch 1.
   - Tests: Vitest for the podium with 2, 3 and 8 players, ties, the empty guesses message, the tabs, export and reduced motion, and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Give results rows the avatar and player color of the game. `PlayerResultDTO` and `LeaderboardEntryDTO` carry no avatar URL and no turn order, so a player cannot keep one color across the podium and the leaderboards. Add both, and keep stored results without them readable
+- [x] Give results rows the avatar and player color of the game. `PlayerResultDTO` and `LeaderboardEntryDTO` carry no avatar URL and no turn order, so a player cannot keep one color across the podium and the leaderboards. Add both, and keep stored results without them readable
   - Where: core `model/session`, `service/SessionLifecycleService`, `service/SessionResultsStore`, the results page, the generated API client.
   - Depends on: the results task.
   - Tests: unit tests for the new fields and for reading stored results without them, and Vitest for colors and avatars.
-- [ ] Keep the four-tile playlist covers square everywhere. The grid can grow with its images, and the detail page header can stretch the cover in its row layout
-  - Where: `frontend/components/playlist-cover-mosaic.tsx`, `playlists/[playlistId]/PlaylistContent.tsx`. No other change to those screens.
+- [x] Keep the four-tile playlist covers square everywhere. The grid can grow with its images, and the detail page header can stretch the cover in its row layout
+  - Where: `frontend/components/playlist-cover-mosaic.tsx`. No other change to the playlist screens.
   - Tests: Vitest for the sizing classes and a browser measurement of equal width and height at 390 and 1440.
 
 ### Redesign batch 1: app frame, playlists, playlist page, Explore and profile settings
@@ -341,7 +340,7 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Where: `frontend/components/ui` (replacing legacy `components/shadcn/*` wrappers), `frontend/lib/`.
   - Depends on: the design tokens task.
   - Tests: Vitest per component for variants, focus, accessible names, Escape, and reduced motion.
-- [ ] Rebuild the app shell (F2). Add `<main id="main">` and a Skip to content link. Wrap primary nav in `<nav aria-label="Primary">` with `aria-current="page"`, export per-route `<title>` metadata (`title.absolute` on `/`), set `viewportFit: "cover"` and `scroll-padding-block-start`, and keep visible scroll cues on inner scroll boxes instead of global `scrollbar-width: none`. Replace `100vw` widgets, remove infinite `LogoBars` animation from persistent chrome, add a "How to play" help entry, and give phones a bottom bar instead of both side rails and voice in a sheet (`h-dvh`, one labeled icon set, slim away bar)
+- [x] Rebuild the app shell (F2). Add `<main id="main">` and a Skip to content link. Wrap primary nav in `<nav aria-label="Primary">` with `aria-current="page"`, export per-route `<title>` metadata (`title.absolute` on `/`), set `viewportFit: "cover"` and `scroll-padding-block-start`, and keep visible scroll cues on inner scroll boxes instead of global `scrollbar-width: none`. Replace `100vw` widgets, remove infinite `LogoBars` animation from persistent chrome, add a "How to play" help entry, and give phones a bottom bar instead of both side rails and voice in a sheet (`h-dvh`, one labeled icon set, slim away bar)
   - Where: `frontend/app/(app)/layout.tsx`, `app/layout.tsx`, `app/globals.css`, `components/app-sidebar.tsx`, `app-voice-sidebar.tsx`, `active-session-widget.tsx`, `components/logo.tsx`, `components/nav-user.tsx`.
   - Depends on: the shared components task.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
@@ -425,7 +424,6 @@ The light theme needs no mockups and no approval step. It maps color for color f
 - [ ] Map the light theme color for color from the dark theme on every redesigned screen and check contrast in both themes
   - Where: `frontend/app/globals.css`.
   - Depends on: redesign batches 1 to 5.
-  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
 
 ## Story 59: Semi-remote play mode
 
@@ -436,7 +434,7 @@ One room: the device that starts the lobby is the TV and shows the timeline. Eve
   - Where: core `service/GameSessionService`, `service/SessionStartService`, `service/GameSessionRoundEngine`, `service/SessionLifecycleService`, `service/SessionPresenceService`, `service/SessionAudioPauseService`, `service/SessionGuessService`, `service/GameSessionStore`, `service/PlayModePolicy`, `service/GroupSessionStateService`, `GroupService`.
   - Depends on: the round timer task (A-H3).
   - Tests: the existing suite passes and each new module has unit tests.
-- [ ] Remove the game start and presence routes no client calls, unless the rules keep them (A-M10)
+- [x] Remove the game start and presence routes no client calls, unless the rules keep them (A-M10)
   - Where: core `controller/GroupController`, `service/GameSessionService`, `group_staged_songs`.
   - Depends on: the Owner rules task.
   - Tests: the start flow tests pass and the API client is regenerated.
@@ -448,7 +446,7 @@ One room: the device that starts the lobby is the TV and shows the timeline. Eve
   - Depends on: the mockup task above.
 - [x] Owner: decide the open in-room play questions before the build. Decided 2026-12-18 (`DECISIONS.md`): the host's device is the TV, a display that is not a player, and the host plays from their own phone or laptop with the code. The TV shows the DJ as a small tag. The DJ cannot bet, in remote and in room mode, and keeps the starting tokens unused. A locked token is final and moves freely before locking. A winning bettor's token is spent and the winner gets only the card. Skip bet sits under Lock in
   - Depends on: the approved mockups.
-- [ ] Add a play mode to group and session. Room mode has no audio check, audio pause or screen sharing
+- [x] Add a play mode to group and session. Room mode has no audio check, audio pause or screen sharing
   - Where: core models, `service/AudioCheckRules`, `SessionAudioRules`, a migration, the lobby settings.
   - Depends on: the Owner rules task and the service split.
   - Tests: start and play a room game with no share; the remote mode tests stay unchanged.
@@ -456,53 +454,43 @@ One room: the device that starts the lobby is the TV and shows the timeline. Eve
   - Where: core play mode policy and session start, frontend lobby settings.
   - Depends on: the play mode task.
   - Tests: a non-allowlisted account sees no remote option and the server refuses its remote start; an allowlisted account can start remote mode.
-- [ ] Add the TV role to a room lobby. The device that starts the lobby is the TV, a display that is not a member or a player, and sees no hidden song data. The host plays by joining with the code from their own device. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. In room mode the DJ never places a card, guesses or bets
-  - Where: core `security`, `websocket`, session and round models, the lobby settings.
-  - Depends on: the play mode task and the in-room questions task.
-  - Tests: the TV view reaches no hidden song data, the DJ cannot place, guess or bet, and rotating and fixed DJ modes both work in a room game.
-- [ ] Build the TV view: timelines, turn, timer and reveal, with no hidden song data. It uses the approved game screens with only the inapplicable controls removed
-  - Where: `frontend/app`, core session topics.
-  - Depends on: the TV role task and the approved mockups.
-  - Tests: Vitest per phase and Playwright at 1920 px.
-- [ ] Build the controller screens for phone, tablet and desktop, with the same full-size timeline as online play (up to 20 cards), Lock in, guess and bet. Betting moves a token into a gap and then Lock in; the first player to lock a token into a gap takes it. On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom
+- [x] ~~Pair presenter and DJ devices with a short code and a token limited to one session. They are not members, and the DJ player becomes optional~~ Superseded 2026-12-18: no separate TV or DJ device and no pairing. The host device is a display only and joins to play from its own phone with the 4-letter code; the DJ is a rotating or fixed player. See `DECISIONS.md`.
+- [x] Build the presenter view for the TV: timelines, turn, timer and reveal, with no hidden song data. Done as the display-only TV route `/sessions/{sessionId}/tv`, no pairing
+  - Where: `frontend/app/(app)/sessions/[sessionId]/tv`.
+  - Tests: Vitest for the TV view; the room mode scripts at 390 and a TV viewport.
+- [x] Build the phone controller with arrow buttons for the card, plus lock in, guess and bet
   - Where: `frontend/app/(app)/sessions`.
-  - Depends on: the TV role task and the approved mockups.
-  - Tests: Vitest for each action, the gap race between two bettors, and Playwright at 390 and 1440 px.
-- [ ] Build the DJ screens that open the song on the real YouTube page or app
-  - Where: `frontend/app`, core link-out endpoint.
-  - Depends on: the TV role task and the approved mockups.
-  - Tests: Vitest that no player is embedded, only the current round song shows, and the DJ screen has no place, guess or bet controls.
-- [ ] Test a whole room game with a TV, a DJ and two controllers, and update the docs
-  - Where: `frontend/e2e`, `docs`.
-  - Depends on: the three view tasks.
-  - Tests: the Playwright case itself.
+  - Depends on: the approved mockups.
+  - Tests: Vitest for each action and Playwright at 390 px.
+- [x] ~~Build the DJ device view that opens the song on the real YouTube page or app~~ Superseded 2026-12-18: there is no separate DJ device. The round's DJ is a player and sees the DJ screen with the YouTube and YouTube Music link-outs on their own phone. Done under the room DJ screen task above.
+- [x] ~~Test a whole room game with a presenter, a DJ device and two phones, and update the docs~~ Superseded 2026-12-18: no DJ device. The room game test runs a TV display plus player phones; covered by the room mode scripts.
 
 ### Guest play by join code (draft, the owner checks it against the code before any build)
 
-Approved approach (`DECISIONS.md`, 2026-12-18): guests join in-room (party) games only. A guest joins by the 4-letter code with no account, chooses a name and a ready-made picture (no upload), and gets a temporary token bound to that one lobby. A page refresh restores the guest. The guest record is deleted shortly after the game ends. Code guessing is rate limited per address, a code works only while its lobby is open, a lobby holds 8 players at most, the host can remove anyone, and names are filtered. Guests cannot use playlists, history or uploads, and can use chat. The server stores only the name and the picture choice. The screens are the `RebuildGuestJoin` mockups. This section stays a draft until the owner checks every task against the real code. Decided: guests join by the 4-letter code only, so the group invite page has no "Play as guest" button.
+Approved approach (`DECISIONS.md`, 2026-12-18): guests join in-room (party) games only. A guest joins by the 4-letter code with no account, chooses a name and a ready-made picture (no upload), and gets a temporary token bound to that one lobby. A page refresh restores the guest. The guest record is deleted shortly after the game ends. Code guessing is rate limited per address, a code works only while its lobby is open, a lobby holds 8 players at most, the host can remove anyone, and names are filtered. Guests cannot use playlists, history or uploads, and can use chat. The server stores only the name and the picture choice. The screens are the `RebuildGuestJoin` mockups. Owner approved this section and the contract on 2026-12-18, so it is no longer a draft. Decided: guests join by the 4-letter code only, so the group invite page has no "Play as guest" button.
 
-- [ ] Add guest identity: a guest record with name and ready-made picture id, a token bound to one lobby, deletion shortly after the game ends, and name filtering
+- [x] Add guest identity: a guest record with name and ready-made picture id, a token bound to one lobby, deletion shortly after the game ends, and name filtering
   - Where: core `model`, `security`, a Flyway migration, `service`.
   - Depends on: the play mode task.
   - Proposed contract: `POST /api/guest/join` takes `code`, `name` and `pictureId` and returns the guest token and the lobby snapshot. `POST /api/guest/restore` returns the same snapshot for a valid token. The contract is a proposal and is fixed when the owner approves this section.
   - Tests: unit tests for guest identity creation, the lobby binding of the token, name filtering, the 8 player limit and deletion after the game ends.
-- [ ] Rate limit code guesses per address and accept a code only while its lobby is open
+- [x] Rate limit code guesses per address and accept a code only while its lobby is open
   - Where: core rate limiting, the guest join service.
   - Depends on: the guest identity task.
   - Tests: unit tests for the limiter and the closed lobby rule, and an integration test that the limit returns 429.
-- [ ] Join and refresh endpoints for guests, with removal by the host and chat access, and no access to playlists, history or uploads
+- [x] Join and refresh endpoints for guests, with removal by the host and chat access, and no access to playlists, history or uploads
   - Where: core `controller`, `websocket`, `security`.
   - Depends on: the guest identity task.
   - Tests: integration tests for join, refresh restore, host removal, chat, and a refused request to a playlist, history and upload route with a guest token.
-- [ ] Build the guest join screens and the `/join` route from the `RebuildGuestJoin` mockups, with the landing page "Join with a code" entry
+- [x] Build the guest join screens and the `/join` route from the `RebuildGuestJoin` mockups, with the landing page "Join with a code" entry
   - Where: `frontend/app`, `frontend/app/(marketing)`.
   - Depends on: the guest endpoints task and the batch 5 approval.
   - Tests: Vitest for each state (code, wrong code, full, started, identity, name error, waiting), Playwright at 390 and 1440, and the screenshot check.
-- [ ] Add test infrastructure for guest sessions: a helper that creates a lobby, joins guests and expires them, for core and Playwright tests
+- [x] Add test infrastructure for guest sessions: a helper that creates a lobby, joins guests and expires them, for core and Playwright tests
   - Where: `backend/src/test`, `frontend/e2e`.
   - Depends on: the guest identity task.
   - Tests: the helper is used by the tests above.
-- [ ] Add one neutral factual sentence about guests to `docs/legal/privacy-policy.md`, marked for owner approval, that guests store only a name and a picture choice and are deleted after the game. Owner: approve the wording
+- [ ] Owner: approve the guest privacy sentence, then an agent adds it to `docs/legal/privacy-policy.md`. Proposed wording: "A guest who joins a game by code has no account. We store only the name and the picture the guest picks, and we delete the guest once the game ends." Do not edit `docs/legal` until the owner approves this wording.
   - Where: `docs/legal/privacy-policy.md`.
   - Depends on: the guest identity task.
 

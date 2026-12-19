@@ -28,7 +28,7 @@ export function PlaylistCoverMosaic({ previewYoutubeIds, customCoverUrl, classNa
   return (
     <div
       className={cn(
-        "grid aspect-square w-full shrink-0 grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden rounded-2xl border-[3px] border-border-strong bg-border-strong shadow-lg",
+        "grid aspect-square h-auto w-full shrink-0 self-start grid-cols-[repeat(2,minmax(0,1fr))] grid-rows-[repeat(2,minmax(0,1fr))] gap-0.5 overflow-hidden rounded-2xl border-[3px] border-border-strong bg-border-strong shadow-lg",
         className,
       )}
     >
@@ -38,12 +38,12 @@ export function PlaylistCoverMosaic({ previewYoutubeIds, customCoverUrl, classNa
           src={customCoverUrl}
           alt=""
           onError={() => setFailedCustomCoverUrl(customCoverUrl ?? null)}
-          className="col-span-2 row-span-2 size-full object-cover [image-rendering:pixelated]"
+          className="col-span-2 row-span-2 size-full min-h-0 min-w-0 object-cover [image-rendering:pixelated]"
         />
       ) : (
         tiles.map((youtubeId, index) =>
           youtubeId ? (
-            <div key={index} className="size-full overflow-hidden">
+            <div key={index} className="size-full min-h-0 min-w-0 overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={thumbnailUrl(youtubeId)}
@@ -52,7 +52,7 @@ export function PlaylistCoverMosaic({ previewYoutubeIds, customCoverUrl, classNa
               />
             </div>
           ) : (
-            <div key={index} className="flex items-center justify-center bg-secondary">
+            <div key={index} className="flex min-h-0 min-w-0 items-center justify-center bg-secondary">
               <Play className="size-5 fill-muted-foreground/55 text-muted-foreground/55" />
             </div>
           ),

@@ -20,6 +20,10 @@ The top offset keeps toasts below the auth theme toggle and the reconnect banner
 
 An open `AlertDialog` hides the toaster from assistive technology and blocks its close button. An action that leaves its dialog open on failure shows the reason inside the dialog with `components/dialog-error.tsx` or an element with `role="alert"`, and raises no toast. An action that closes its dialog first reports failure with a toast. Admin mutations use `useAdminDialogFeedback` inside dialogs and `useAdminMutationFeedback` elsewhere.
 
+## App shell behavior
+
+Below 768px the app shell shows a fixed bottom bar with Play, Playlists, Explore, History and Account instead of the two side rails. Play opens a bottom sheet for a new lobby or a join code, Account opens a bottom sheet with stats, Profile settings, How to play, theme, Admin when allowed and Log out, and How to play opens the five-step panel in a bottom sheet. Remote voice shows a headphones pill that opens the Voice sheet; Voice settings open in a second sheet. The away game bar sits above the bottom bar. From 768px up the left rail shows visible labels under each icon and keeps How to play, theme and Profile at the bottom. The shell uses `h-dvh`.
+
 ## Story 58 game screen mockups
 
 These dark theme mockups cover the lobby, gameplay and results. The owner approved the game screen mockups on 2026-12-17 (`DECISIONS.md`). The approved screens replace the older files for the same screens. The older mockups stay authoritative for the screens and states that have no file here. The light theme maps color for color from the dark theme. All files are in `docs/design/source`. Every other screen is redesigned in batches, starting with the section below.
@@ -83,6 +87,10 @@ Results:
 - Play again is the filled accent button. Back to lobby is a small outline button.
 - Phone: a compact podium and one leaderboard with a tab for songs, artists and cards. Play again and Lobby sit at the bottom.
 - Reduced motion shows the podium at full height and hides the confetti.
+- Below 1024px the leaderboards use the tabs. From 768px to 1023px the winner tag takes its own row under the header.
+- The podium shrinks with the window height. A leaderboard that does not fit scrolls inside its column.
+- A phone has no voice rail on this screen. While a call runs, a headphones button beside the bottom buttons opens it.
+- A tie for first puts the gold place and crown on each winner. The tag names two tied winners and counts three or more.
 
 Open before the build:
 

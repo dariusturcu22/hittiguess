@@ -14,6 +14,7 @@ import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.GroupStatus;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.JoinGroupRequest;
 import org.dariusturcu.backend.model.group.UpdateGroupSettingsRequest;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
@@ -22,6 +23,7 @@ import org.dariusturcu.backend.model.mapper.SessionMapper;
 import org.dariusturcu.backend.model.mapper.SongMapper;
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.session.GameSession;
+import org.dariusturcu.backend.model.session.GameSessionDTO;
 import org.dariusturcu.backend.model.session.PlaceCardRequest;
 import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerStatus;
@@ -54,9 +56,7 @@ import org.dariusturcu.backend.service.GameSongList;
 import org.dariusturcu.backend.service.GroupService;
 import org.dariusturcu.backend.service.PlaylistAccessService;
 import org.dariusturcu.backend.service.PlaylistExpansionService;
-import org.dariusturcu.backend.difficulty.AggregateBaselinePredictor;
 import org.dariusturcu.backend.difficulty.DifficultyBand;
-import org.dariusturcu.backend.difficulty.GroupDifficultyStrategy;
 import org.dariusturcu.backend.difficulty.SongDifficultyScorer;
 import org.dariusturcu.backend.service.SessionResultsStore;
 import org.dariusturcu.backend.repository.StoredSessionResultsRepository;
@@ -156,10 +156,9 @@ class GameSessionLifecycleIntegrationTest {
 
 
         @Bean
-        DifficultyTunedSongSelector difficultySelector(SongRepository songRepository, RoundRepository roundRepository) {
-            return new DifficultyTunedSongSelector(org.mockito.Mockito.mock(org.dariusturcu.backend.difficulty.PreparedDifficultyService.class),
-                    songRepository, roundRepository, new SongDifficultyScorer(), new DifficultyBand(),
-                    new GroupDifficultyStrategy(), new AggregateBaselinePredictor());
+        DifficultyTunedSongSelector difficultySelector() {
+            return new DifficultyTunedSongSelector(
+                    org.mockito.Mockito.mock(org.dariusturcu.backend.difficulty.PreparedDifficultyService.class));
         }
 
         @Bean
@@ -212,6 +211,8 @@ class GameSessionLifecycleIntegrationTest {
     private GroupService groupService;
     @Autowired
     private GameSessionService gameSessionService;
+    @Autowired
+    private SessionMapper sessionMapper;
     @Autowired
     private GroupRepository groupRepository;
     @Autowired
@@ -344,6 +345,79 @@ class GameSessionLifecycleIntegrationTest {
         assertThat(applicationEvents.stream(GroupBroadcastEvent.class)
                 .filter(event -> event.type() == GroupEventType.GAME_SESSION_ENDED))
                 .hasSize(1);
+    }
+
+    @Test
+    void roomModeStartsWithoutAudioCheckAndPlaysWithoutSharesOrPauses() {
+        User admin = persistUser("room-admin-" + System.nanoTime());
+        authenticateAs(admin);
+        GroupDetailDTO createdGroup = groupService.createGroup(new CreateGroupRequest(null, null));
+        User otherPlayer = persistUser("room-player-" + System.nanoTime());
+        authenticateAs(otherPlayer);
+        groupService.joinGroup(new JoinGroupRequest(createdGroup.inviteCode(), null, null, null));
+
+        authenticateAs(admin);
+        groupService.reportAudioCapability(createdGroup.id(), false);
+        authenticateAs(otherPlayer);
+        groupService.reportAudioCapability(createdGroup.id(), false);
+
+        Playlist playlist = new Playlist();
+        playlist.setName("Room Playlist");
+        playlist.setColor("334455");
+        playlist.setInviteCode("room-playlist-" + System.nanoTime());
+        playlist.setOwner(admin);
+        Playlist savedPlaylist = playlistRepository.save(playlist);
+        int startableSongCount = 10;
+        for (int songIndex = 0; songIndex < startableSongCount; songIndex++) {
+            persistSong(savedPlaylist, admin, 1970 + songIndex, "Room Song " + songIndex);
+        }
+
+        authenticateAs(admin);
+        GroupDetailDTO updated = groupService.updateGroupSettings(createdGroup.id(),
+                new UpdateGroupSettingsRequest(Set.of(savedPlaylist.getId()), DjMode.ROTATING, 5, null, null, PlayMode.ROOM));
+        assertThat(updated.playMode()).isEqualTo(PlayMode.ROOM);
+
+        GroupDetailDTO started = gameSessionService.beginAudioCheck(createdGroup.id());
+
+        assertThat(started.status()).isEqualTo(GroupStatus.LOCKED);
+        assertThat(started.playMode()).isEqualTo(PlayMode.ROOM);
+        assertThat(groupRepository.findById(createdGroup.id()).orElseThrow().getStatus()).isEqualTo(GroupStatus.LOCKED);
+        assertThat(applicationEvents.stream(GroupBroadcastEvent.class)
+                .filter(event -> event.type() == GroupEventType.AUDIO_CHECK_STARTED)).isEmpty();
+        assertThat(applicationEvents.stream(GroupBroadcastEvent.class)
+                .filter(event -> event.type() == GroupEventType.GAME_SESSION_STARTED)).hasSize(1);
+
+        GameSession session = gameSessionRepository.findByGroupId(createdGroup.id()).orElseThrow();
+        assertThat(session.getPlayMode()).isEqualTo(PlayMode.ROOM);
+        assertThat(session.getPausedAt()).isNull();
+        assertThat(session.getPlayers()).allSatisfy(player -> {
+            assertThat(player.isCanDj()).isFalse();
+            assertThat(player.getAudioStatus()).isNull();
+            assertThat(player.getAudioCaptureId()).isNull();
+        });
+
+        Round round = firstRound(session);
+        GameSessionDTO snapshot = sessionMapper.toSessionDTO(session, round);
+        assertThat(snapshot.playMode()).isEqualTo(PlayMode.ROOM);
+        assertThat(snapshot.audioRequiredPlayerIds()).isEmpty();
+        assertThat(snapshot.pausedForPlayerIds()).isEmpty();
+
+        Player dj = round.getDjPlayer();
+        gameSessionService.disconnectPlayer(session.getId(), dj.getUser().getId());
+        dispatchStoredDeadlinesWithin(DJ_GRACE_HORIZON);
+        assertThat(gameSessionRepository.findById(session.getId()).orElseThrow().getPausedAt()).isNull();
+        gameSessionService.reconnectPlayer(session.getId(), dj.getUser().getId());
+
+        Player activePlayer = round.getActivePlayer();
+        int correctPosition = (int) activePlayer.getTimeline().stream()
+                .filter(card -> card.getReleaseYear() < round.getSong().getReleaseYear())
+                .count();
+        gameSessionService.lockInPlacement(session.getId(), activePlayer.getUser().getId(),
+                new PlaceCardRequest(correctPosition));
+        dispatchStoredDeadlinesWithin(ROUND_STEPS_HORIZON);
+
+        assertThat(roundRepository.findById(round.getId()).orElseThrow().getStatus()).isEqualTo(RoundStatus.SCORED);
+        assertThat(gameSessionRepository.findById(session.getId()).orElseThrow().getPausedAt()).isNull();
     }
 
     @Test
@@ -640,7 +714,7 @@ class GameSessionLifecycleIntegrationTest {
 
         authenticateAs(admin);
         groupService.updateGroupSettings(createdGroup.id(), new UpdateGroupSettingsRequest(
-                Set.of(savedPlaylist.getId()), DjMode.ROTATING, 5, null));
+                Set.of(savedPlaylist.getId()), DjMode.ROTATING, 5, null, null, PlayMode.REMOTE));
         groupService.startGameSession(createdGroup.id());
 
         return gameSessionRepository.findByGroupId(createdGroup.id()).orElseThrow();

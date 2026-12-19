@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppVoiceSidebar } from "./app-voice-sidebar";
 
@@ -12,6 +12,7 @@ const reportAudioCapability = vi.fn();
 const startMicrophone = vi.fn(async () => true);
 let groupMembers: Array<{ id: number; userId: number; displayName: string; isInVoice: boolean }> = [];
 let hasGroup = true;
+let groupPlayMode = "REMOTE";
 // An empty `/api/groups/active` answer (HTTP 204) resolves to "", not undefined.
 let emptyMembershipData = false;
 const toggleMute = vi.fn();
@@ -22,7 +23,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
   getGetActiveMembershipQueryKey: () => ["active-membership"],
   getGetGroupQueryKey: (groupId: number) => ["group", groupId],
   useGetActiveMembership: () => ({
-    data: emptyMembershipData ? "" : hasGroup ? { id: 4, members: groupMembers } : undefined,
+    data: emptyMembershipData ? "" : hasGroup ? { id: 4, playMode: groupPlayMode, members: groupMembers } : undefined,
     isLoading: false,
   }),
   useJoinVoice: () => ({ mutate: joinVoice, isPending: false }),
@@ -64,6 +65,7 @@ vi.mock("@tanstack/react-query", () => ({
 describe("AppVoiceSidebar", () => {
   beforeEach(() => {
     hasGroup = true;
+    groupPlayMode = "REMOTE";
     emptyMembershipData = false;
     voiceMeshState.holdSignalling = false;
     voiceMeshState.isVoiceStarted = true;
@@ -161,6 +163,13 @@ describe("AppVoiceSidebar", () => {
 
     expect(screen.queryByRole("complementary", { name: "Voice sidebar" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Join call" })).toBeNull();
+  });
+
+  it("hides the rail for a room-mode group", () => {
+    groupPlayMode = "ROOM";
+    render(<AppVoiceSidebar />);
+
+    expect(screen.queryByRole("complementary", { name: "Voice sidebar" })).toBeNull();
   });
 
   it("stops the microphone and hides the rail on an empty active-group answer", async () => {
@@ -302,10 +311,89 @@ describe("AppVoiceSidebar on the group page", () => {
     expect(rail).toHaveAttribute("data-open", "false");
   });
 
+  it("adds the drawer button on the results page only while a call is running", () => {
+    navigationState.pathname = "/sessions/9/results";
+    const { rerender } = render(<AppVoiceSidebar />);
+    expect(screen.getByRole("button", { name: "Voice, 1 in the call" }).className).toContain("bottom-3.5");
+
+    groupMembers = [{ id: 1, userId: 11, displayName: "Alex", isInVoice: false }];
+    rerender(<AppVoiceSidebar />);
+    expect(screen.queryByRole("button", { name: /^Voice(,|$)/ })).toBeNull();
+  });
+
   it("adds no drawer button on other pages", () => {
     navigationState.pathname = "/playlists";
     render(<AppVoiceSidebar />);
 
     expect(screen.queryByRole("button", { name: /^Voice(,|$)/ })).toBeNull();
+  });
+});
+
+describe("AppVoiceSidebar on a phone", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  beforeEach(() => {
+    hasGroup = true;
+    groupPlayMode = "REMOTE";
+    emptyMembershipData = false;
+    voiceMeshState.holdSignalling = false;
+    voiceMeshState.isVoiceStarted = true;
+    groupMembers = [
+      { id: 1, userId: 11, displayName: "Alex", isInVoice: true },
+      { id: 2, userId: 22, displayName: "Blair", isInVoice: true },
+    ];
+    window.localStorage.clear();
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("767"),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+  });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("shows a voice pill instead of the side rail and opens the voice sheet", () => {
+    render(<AppVoiceSidebar />);
+
+    expect(screen.queryByRole("complementary", { name: "Voice sidebar" })).toBeNull();
+    const pill = screen.getByRole("button", { name: "Voice, 2 in the call" });
+    expect(pill).toHaveAttribute("data-voice-toggle");
+
+    fireEvent.click(pill);
+
+    expect(screen.getByRole("dialog", { name: "Voice" })).toBeVisible();
+    expect(screen.getByText("Alex (you)")).toBeVisible();
+    expect(screen.getByText("Blair")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Mute" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Deafen" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Leave voice" })).toBeVisible();
+  });
+
+  it("opens the voice settings sheet from the voice sheet", () => {
+    render(<AppVoiceSidebar />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Voice, 2 in the call" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voice settings" }));
+
+    expect(screen.getByRole("dialog", { name: "Voice settings" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Voice settings" })).toBeVisible();
+  });
+
+  it("offers Join call in the sheet when not in a call", async () => {
+    groupMembers = [{ id: 1, userId: 11, displayName: "Alex", isInVoice: false }];
+    render(<AppVoiceSidebar />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Voice" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join call" }));
+
+    await waitFor(() => expect(startMicrophone).toHaveBeenCalledOnce());
+    await waitFor(() => expect(joinVoice).toHaveBeenCalledWith({ groupId: 4 }, expect.anything()));
   });
 });

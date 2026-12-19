@@ -98,6 +98,15 @@ class SecurityConfigTest {
     }
 
     @Test
+    void guestDeniedEndpointsCoverHistoryStatisticsAndMetadata() {
+        assertThat(SecurityConfig.GUEST_DENIED_ENDPOINTS).contains(
+                "/api/users/me/history/**",
+                "/api/users/me/statistics",
+                "/api/metadata/**"
+        );
+    }
+
+    @Test
     void wildcardOriginWithCredentialsThrowsException() {
         assertThatThrownBy(() -> securityConfigWithOrigins(List.of("*")))
                 .isInstanceOf(IllegalStateException.class)

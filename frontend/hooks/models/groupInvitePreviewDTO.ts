@@ -4,9 +4,11 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { GroupInvitePreviewDTOPlayMode } from './groupInvitePreviewDTOPlayMode';
 import type { GroupInvitePreviewMemberDTO } from './groupInvitePreviewMemberDTO';
 
 export interface GroupInvitePreviewDTO {
   memberCount?: number;
+  playMode?: GroupInvitePreviewDTOPlayMode;
   members?: GroupInvitePreviewMemberDTO[];
 }
