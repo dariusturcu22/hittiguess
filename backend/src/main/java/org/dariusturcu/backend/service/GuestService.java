@@ -9,6 +9,7 @@ import org.dariusturcu.backend.model.group.Guest;
 import org.dariusturcu.backend.model.group.GuestNameFilter;
 import org.dariusturcu.backend.model.group.GuestPictures;
 import org.dariusturcu.backend.model.group.Member;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
@@ -67,6 +68,9 @@ public class GuestService {
         }
         Group group = groupRepository.findByJoinCodeForUpdate(normalizeCode(joinCode))
                 .orElseThrow(() -> new ResourceNotFoundException("Join code {" + joinCode + "} not found"));
+        if (group.getPlayMode() != PlayMode.ROOM) {
+            throw new ConflictException("Guests can join room-mode games only");
+        }
         if (group.getStatus() != GroupStatus.OPEN) {
             throw new ConflictException("This game has already started");
         }
@@ -112,6 +116,7 @@ public class GuestService {
     @Transactional(readOnly = true)
     public GuestSession restore(String restoreToken) {
         Guest guest = guestRepository.findByTokenHash(TokenHasher.hash(normalizeToken(restoreToken)))
+                .filter(candidate -> candidate.getRemovedAt() == null)
                 .orElseThrow(() -> new ResourceNotFoundException("This guest session is no longer available"));
         String accessToken = jwtUtil.generateToken(guest.getUser());
         return new GuestSession(accessToken, restoreToken, guest.getGroup().getId());
@@ -136,6 +141,29 @@ public class GuestService {
         guestRepository.deleteByGroupId(group.getId());
         guestRepository.flush();
         guests.forEach(guest -> userRepository.delete(guest.getUser()));
+    }
+
+    // Called when the host removes a guest. During an active game the record is kept so the
+    // game ending still deletes the guest user with the session rows, but its token stops
+    // restoring. The token version is raised so the guest's issued access token is refused
+    // on the very next request. In an open lobby there is nothing else to clean up, so delete
+    // it at once.
+    public void removeGuestOfRemovedMember(Long groupId, Long userId, boolean hasActiveSession) {
+        Guest guest = guestRepository.findByUserId(userId).orElse(null);
+        if (guest == null || !guest.getGroup().getId().equals(groupId)) {
+            return;
+        }
+        if (hasActiveSession) {
+            guest.setRemovedAt(Instant.now());
+            // Invalidate every issued access token of the guest user at once so a removed
+            // guest cannot keep using game routes with an old token.
+            userRepository.incrementTokenVersion(guest.getUser().getId());
+            guestRepository.save(guest);
+            return;
+        }
+        guestRepository.delete(guest);
+        guestRepository.flush();
+        userRepository.delete(guest.getUser());
     }
 
     private String normalizeCode(String joinCode) {

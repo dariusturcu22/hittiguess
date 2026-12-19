@@ -3,6 +3,7 @@ package org.dariusturcu.backend.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.dariusturcu.backend.ratelimit.ClientAddressKey;
 import org.dariusturcu.backend.security.util.JwtUtil;
@@ -49,7 +50,7 @@ public class GuestController {
     @Operation(summary = "Join an in-room game as a guest with a 4-letter code")
     @PostMapping("/join")
     public ResponseEntity<GuestSessionResponse> join(
-            @RequestBody GuestJoinRequest request,
+            @Valid @RequestBody GuestJoinRequest request,
             HttpServletRequest servletRequest,
             HttpServletResponse response) {
         GuestSession session = guestService.join(
@@ -61,7 +62,7 @@ public class GuestController {
     @Operation(summary = "Restore a guest session from its restore token after a refresh")
     @PostMapping("/restore")
     public ResponseEntity<GuestSessionResponse> restore(
-            @RequestBody GuestRestoreRequest request,
+            @Valid @RequestBody GuestRestoreRequest request,
             HttpServletResponse response) {
         GuestSession session = guestService.restore(request.restoreToken());
         return respondWithSession(session, response);
@@ -70,6 +71,9 @@ public class GuestController {
     private ResponseEntity<GuestSessionResponse> respondWithSession(GuestSession session, HttpServletResponse response) {
         response.addHeader(HttpHeaders.SET_COOKIE,
                 cookieUtil.createAccessTokenCookie(session.accessToken(), jwtUtil.getExpirationSeconds()).toString());
+        // The Next.js proxy uses this hint cookie to let the guest reach the lobby and game routes.
+        response.addHeader(HttpHeaders.SET_COOKIE,
+                cookieUtil.createSessionHintCookie(jwtUtil.getRefreshExpirationSeconds()).toString());
         return ResponseEntity.ok(new GuestSessionResponse(session.restoreToken(), session.groupId()));
     }
 }

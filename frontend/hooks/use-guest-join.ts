@@ -1,37 +1,25 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 
 import { customInstance } from "@/lib/axios-instance";
+import {
+  clearGuestRestoreToken,
+  readGuestRestoreToken,
+  restoreGuestSession,
+  restoreGuestSessionOnce,
+  saveGuestRestoreToken,
+  type GuestSessionResponse,
+} from "@/lib/guest-restore";
+
+export type { GuestSessionResponse };
+export { clearGuestRestoreToken, readGuestRestoreToken, restoreGuestSession, saveGuestRestoreToken };
 
 export interface GuestJoinInput {
   code: string;
   name: string;
   pictureId: string;
-}
-
-export interface GuestSessionResponse {
-  restoreToken?: string;
-  groupId?: number;
-}
-
-const GUEST_RESTORE_TOKEN_KEY = "hittiguess-guest-restore-token";
-
-export function saveGuestRestoreToken(restoreToken: string) {
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(GUEST_RESTORE_TOKEN_KEY, restoreToken);
-  }
-}
-
-export function readGuestRestoreToken(): string | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  return window.localStorage.getItem(GUEST_RESTORE_TOKEN_KEY);
-}
-
-export function clearGuestRestoreToken() {
-  if (typeof window !== "undefined") {
-    window.localStorage.removeItem(GUEST_RESTORE_TOKEN_KEY);
-  }
 }
 
 export function useGuestJoin() {
@@ -47,11 +35,36 @@ export function useGuestJoin() {
 
 export function useGuestRestore() {
   return useMutation({
-    mutationFn: (restoreToken: string) =>
-      customInstance<GuestSessionResponse>({
-        url: "/api/guest/restore",
-        method: "POST",
-        data: { restoreToken },
-      }),
+    mutationFn: (restoreToken: string) => restoreGuestSessionOnce(restoreToken),
   });
+}
+
+// A guest has no refresh token. On a page load with a stored restore token, swap it for a
+// fresh access cookie before the page sends authenticated requests.
+export function useGuestSessionRestore() {
+  const [restoreToken] = useState(() => readGuestRestoreToken());
+  const [isRestoring, setIsRestoring] = useState(restoreToken !== null);
+  const restorePromiseReference = useRef<Promise<GuestSessionResponse> | null>(null);
+
+  useEffect(() => {
+    if (restoreToken === null) {
+      return;
+    }
+    if (restorePromiseReference.current === null) {
+      restorePromiseReference.current = restoreGuestSessionOnce(restoreToken);
+    }
+    let isCancelled = false;
+    restorePromiseReference.current
+      .catch(() => {
+        clearGuestRestoreToken();
+      })
+      .finally(() => {
+        if (!isCancelled) setIsRestoring(false);
+      });
+    return () => {
+      isCancelled = true;
+    };
+  }, [restoreToken]);
+
+  return { isRestoring };
 }
