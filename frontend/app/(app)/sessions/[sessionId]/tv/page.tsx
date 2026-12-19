@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { use, type CSSProperties } from "react";
 
 import { useGetSession } from "@/hooks/generated/game-session/game-session";
 import { useGameSessionRealtime } from "@/hooks/use-game-session-realtime";
@@ -9,12 +9,14 @@ import { isRoundRevealed, secondsUntil } from "@/lib/gameplay-round";
 import { formatClock } from "@/lib/format-clock";
 import { useServerNow } from "@/lib/server-clock";
 import { SongCard } from "@/components/gameplay/song-card";
-import { PlayerAvatar } from "@/components/gameplay/game-pieces";
+import { HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar } from "@/components/gameplay/game-pieces";
 
 const AWAITING_PLACEMENT_STATUS = "AWAITING_PLACEMENT";
 const BETTING_STATUS = "BETTING";
 const COUNTDOWN_STATUS = "COUNTDOWN";
 const CLOCK_TICK_MILLISECONDS = 1_000;
+const TV_TIMELINE_CARD_SIZE = "160px";
+const TV_HIDDEN_CARD_SIZE = "112px";
 
 // The TV is a display only. It never shows the hidden song of the current turn, no
 // controls, no guess fields, and no link-out. It reads the same session state the
@@ -58,10 +60,13 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
     </header>
 
     <section className="flex flex-1 flex-col items-center justify-center gap-8" aria-label="Table">
+      {!isRevealed && currentRound ? <div style={{ [HIDDEN_CARD_SIZE_VARIABLE]: TV_HIDDEN_CARD_SIZE } as CSSProperties}>
+        <MysteryCard size="hidden" />
+      </div> : null}
       {isRevealed ? <div className="inline-flex items-center gap-3 rounded-full border-2 border-border bg-card px-6 py-3 font-display text-[18px] text-card-foreground">
         {currentRound?.placementCorrect ? "Correct" : "Wrong"}
       </div> : null}
-      {timelineCards.length > 0 ? <div className="flex flex-wrap items-center justify-center gap-5" style={{ ["--card-size" as string]: "160px" }}>
+      {timelineCards.length > 0 ? <div className="flex flex-wrap items-center justify-center gap-5" style={{ ["--card-size" as string]: TV_TIMELINE_CARD_SIZE }}>
         {timelineCards.map((card) => (
           <SongCard key={card.songId ?? card.position} artist={card.artist} title={card.title} year={card.releaseYear} color={card.color} />
         ))}
