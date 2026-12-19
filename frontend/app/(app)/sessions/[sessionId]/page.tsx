@@ -1081,7 +1081,7 @@ export default function GameSessionPage({ params }: PageProps) {
         </div>
       </header>
 
-      {turnNoticePlayer && !showsIntro ? <div className={`absolute left-1/2 top-[88px] z-30 flex w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 items-center justify-between gap-4 rounded-full border-[3px] border-primary bg-card px-5 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-top-2"}`}>
+      {turnNoticePlayer && !showsIntro ? <div className={`absolute left-1/2 top-[88px] max-md:top-[142px] z-30 flex w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 items-center justify-between gap-4 rounded-full border-[3px] border-primary bg-card px-5 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-top-2"}`}>
         <span className="flex min-w-0 items-center gap-3"><Bell className="size-5 shrink-0 text-primary" aria-hidden="true" /><span className="truncate text-sm font-bold text-primary">{turnNoticeText}</span></span>
         <span className="shrink-0 text-xs text-muted-foreground">Round {roundNumber}</span>
       </div> : null}
@@ -1104,9 +1104,9 @@ export default function GameSessionPage({ params }: PageProps) {
           {currentRound ? <GameplayTimeline key={activePlayer?.id} cardSizePixels={cardSizePixels} cards={cards} slots={slots} slotKeys={slotKeys} floatingGapIndices={floatingGapIndices} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} isLockedStage={isLocked} isRevealStage={isRevealed} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
           {spectatorCardPreview ? <SpectatorCardPreview preview={spectatorCardPreview} levelsSource={audioLevelsSource} horizontalFraction={spectatorCardX} verticalFraction={spectatorCardY} isReducedMotion={prefersReducedMotion} /> : null}
         </div>
-        <div className="relative z-10 flex min-w-0 flex-col items-center gap-4 px-4 pt-3 text-center [@media(max-height:780px)]:gap-2 [@media(max-height:780px)]:pt-0">
-          {shouldShowGuessFields ? <div className="flex w-full justify-center gap-3">{guessFields}</div> : null}
-          {shouldShowGuessFields && isActivePlayer ? <div className="flex min-h-[52px] shrink-0 items-center justify-center xl:min-h-12">
+        <div className="relative z-10 flex min-w-0 flex-col items-center gap-4 px-4 pt-3 text-center max-md:gap-2 max-md:pt-2 max-md:pb-[72px] [@media(max-height:780px)]:gap-2 [@media(max-height:780px)]:pt-0">
+          {shouldShowGuessFields ? <div className="flex w-full justify-center gap-3 max-md:order-2 max-md:mt-auto max-md:flex-col max-md:gap-2">{guessFields}</div> : null}
+          {shouldShowGuessFields && isActivePlayer ? <div className="flex min-h-[52px] shrink-0 items-center justify-center max-md:order-1 xl:min-h-12">
             {isLockInVisible ? <button ref={lockInButtonReference} type="button" onClick={lockIn} disabled={isPlacementPending} aria-label={isPlacementPending ? undefined : "Lock in answer"} className="inline-flex min-h-[52px] w-[180px] items-center justify-center gap-2 rounded-full bg-primary font-display text-[17px] text-primary-foreground shadow-[4px_4px_0_rgba(0,0,0,0.4)] disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">
               <Lock className="size-4" strokeWidth={2.5} aria-hidden="true" />{isPlacementPending ? "Locking in…" : "Lock in"}
             </button> : null}
@@ -1117,7 +1117,7 @@ export default function GameSessionPage({ params }: PageProps) {
               <button type="button" onClick={skipBetting} disabled={isSkipBettingPending || hasSkippedBetting} className="inline-flex min-h-[52px] w-[180px] items-center justify-center rounded-full border-2 border-border bg-card text-base font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-colors enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">{skipBetText}</button>
             </div>
           </> : null}
-          {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}
+          {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] max-md:order-3 ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}
         </div>
       </section>}
 
@@ -1178,7 +1178,7 @@ export default function GameSessionPage({ params }: PageProps) {
 }
 
 function GuessPill({ icon, placeholder, label, sendLabel, value, onChange, onSubmit, isClosed }: { icon: ReactNode; placeholder: string; label: string; sendLabel: string; value: string; onChange: (value: string) => void; onSubmit: () => void; isClosed: boolean }) {
-  return <label className={`flex h-12 w-[calc(50%-6px)] min-w-0 items-center gap-2 rounded-full border-2 border-border bg-card pl-3.5 pr-px text-muted-foreground shadow-[3px_3px_0_rgba(0,0,0,0.3)] md:w-[240px] xl:h-11 xl:w-[220px] xl:pr-0 ${isClosed ? "opacity-60" : ""}`}>
+  return <label className={`flex h-12 w-full min-w-0 items-center gap-2 rounded-full border-2 border-border bg-card pl-3.5 pr-px text-muted-foreground shadow-[3px_3px_0_rgba(0,0,0,0.3)] md:w-[240px] xl:h-11 xl:w-[220px] xl:pr-0 ${isClosed ? "opacity-60" : ""}`}>
     {icon}
     <input aria-label={label} value={isClosed ? "" : value} disabled={isClosed} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onSubmit(); }} placeholder={placeholder} className="h-11 min-w-0 flex-1 bg-transparent text-[14px] text-card-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed xl:h-10 xl:text-[15px]" />
     <button type="button" onClick={onSubmit} disabled={isClosed || !value.trim()} aria-label={sendLabel} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform enabled:hover:scale-105 disabled:opacity-45 xl:size-10">{isClosed ? <Lock className="size-[18px]" strokeWidth={2.5} aria-hidden="true" /> : <ArrowRight className="size-[18px]" strokeWidth={2.5} aria-hidden="true" />}</button>
