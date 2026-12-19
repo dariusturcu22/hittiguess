@@ -3,6 +3,7 @@ package org.dariusturcu.backend.model.mapper;
 import lombok.RequiredArgsConstructor;
 import org.dariusturcu.backend.model.playlist.PlaylistSummaryDTO;
 import org.dariusturcu.backend.model.user.*;
+import org.dariusturcu.backend.service.RemotePlayModeAllowlist;
 
 import org.springframework.stereotype.Component;
 
@@ -11,6 +12,8 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class UserMapper {
+
+    private final RemotePlayModeAllowlist remotePlayModeAllowlist;
 
     public UserSummaryDTO toSummaryDTO(User user) {
         return new UserSummaryDTO(
@@ -28,6 +31,7 @@ public class UserMapper {
                 user.getAuthProvider().name(),
                 user.getRole(),
                 user.isTwoFactorEnabled(),
+                remotePlayModeAllowlist.isAllowed(user),
                 playlists
         );
     }

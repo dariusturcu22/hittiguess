@@ -105,7 +105,8 @@ class GroupServiceTest {
                 guestService);
         groupService = new GroupService(groupRepository, memberRepository, gameSessionRepository, playlistRepository,
                 groupMapper, eventPublisher, playlistAccessService, AdmissionGuards.unlimited(gameSessionRepository),
-                new InviteCodeGenerator(), groupSessionStateService, sessionStartService);
+                new InviteCodeGenerator(), groupSessionStateService, sessionStartService,
+                new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
 
         lenient().when(groupRepository.save(any(Group.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(memberRepository.save(any(Member.class))).thenAnswer(invocation -> invocation.getArgument(0));

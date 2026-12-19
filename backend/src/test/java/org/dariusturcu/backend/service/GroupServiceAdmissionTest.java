@@ -56,7 +56,8 @@ class GroupServiceAdmissionTest {
                 admissionGuard,
                 new InviteCodeGenerator(),
                 new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard, org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class)),
-                org.mockito.Mockito.mock(SessionStartService.class));
+                org.mockito.Mockito.mock(SessionStartService.class),
+                new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
     }
 
     @Test
@@ -105,7 +106,8 @@ class GroupServiceAdmissionTest {
                 drainingGuard,
                 new InviteCodeGenerator(),
                 new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, drainingGuard, org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class)),
-                org.mockito.Mockito.mock(SessionStartService.class));
+                org.mockito.Mockito.mock(SessionStartService.class),
+                new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
 
         for (Runnable start : java.util.List.<Runnable>of(
                 () -> drainingGroupService.beginAudioCheck(TEST_GROUP_ID),
