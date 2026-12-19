@@ -66,10 +66,6 @@ let activeImportState: {
   },
 };
 
-function notFoundError(): unknown {
-  return { response: { status: 404 } };
-}
-
 function transientError(): unknown {
   return { message: "Network Error" };
 }
@@ -290,6 +286,19 @@ describe("ImportYoutubePage background import", () => {
     await renderPage();
 
     expect(await screen.findByText("0 of 0 added")).toBeVisible();
+  });
+
+  it("exposes progressbar semantics while an import is running", async () => {
+    window.localStorage.setItem(
+      "hittiguess-active-playlist-import",
+      JSON.stringify({ importJobId: "job-1", playlistId: 7 }),
+    );
+    await renderPage();
+
+    const progressBar = await screen.findByRole("progressbar", { name: "Import progress" });
+    expect(progressBar).toHaveAttribute("aria-valuemin", "0");
+    expect(progressBar).toHaveAttribute("aria-valuemax", "2");
+    expect(progressBar).toHaveAttribute("aria-valuenow", "1");
   });
 
   it("shows the playlist name in the header once the import is running", async () => {
