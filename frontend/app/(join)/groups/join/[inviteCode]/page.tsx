@@ -2,14 +2,13 @@
 
 import { use, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { AxiosError } from "axios";
-import { Pencil, UsersRound } from "lucide-react";
+import { ArrowRight, Pencil, UsersRound } from "lucide-react";
 
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
 import { Label } from "@/components/shadcn/label";
-import { LogoIcon } from "@/components/logo";
+import { PublicHeader } from "@/components/public-header";
 import { PhoneRemoteNotice } from "@/components/phone-remote-notice";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGroupInvitePreview } from "@/hooks/use-group-invite-preview";
@@ -40,8 +39,19 @@ const BAD_REQUEST_STATUS = 400;
 const NOT_FOUND_STATUS = 404;
 const CONFLICT_STATUS = 409;
 const DISPLAY_NAME_MAX_LENGTH = 30;
-const INVALID_INVITE_MESSAGE = "That invite link isn't valid.";
+const MAX_LOBBY_SLOTS = 8;
+const INVALID_INVITE_MESSAGE = "That invite link isn’t valid.";
 const GENERIC_JOIN_ERROR_MESSAGE = "Something went wrong. Try again.";
+const SLOT_COLORS = [
+  "var(--pub-lavender)",
+  "var(--pub-yellow)",
+  "var(--pub-teal)",
+  "var(--pub-red)",
+  "var(--pub-peach)",
+  "var(--pub-green)",
+  "var(--pub-blue)",
+  "var(--pub-pink)",
+];
 
 // A caller who belongs to another group is refused by the cross-group check before
 // the removed, started, and full checks, so a conflict only carries a leave
@@ -63,7 +73,6 @@ function joinFailureFromError(joinError: unknown): JoinFailure {
 
 export default function JoinGroupPage({ params }: PageProps) {
   const { inviteCode } = use(params);
-  const router = useRouter();
   const { openGroup } = useCreateGroupAndOpen();
 
   const { data: currentUser, isLoading: isCurrentUserLoading, isError: isCurrentUserError } = useGetCurrentUser({
@@ -138,159 +147,199 @@ export default function JoinGroupPage({ params }: PageProps) {
     displayName.trim().charAt(0).toUpperCase() ||
     currentUser?.username?.trim().charAt(0).toUpperCase() ||
     "?";
+  const memberCount = invitePreview?.memberCount ?? 0;
 
   if (isInvitePreviewError) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
-        <div className="flex w-full max-w-[460px] flex-col items-center rounded-2xl border-[3px] border-border-strong bg-card p-8 shadow-lg sm:p-11">
-          <div className="mb-6">
-            <LogoIcon />
-          </div>
+      <div className="pub-screen min-h-dvh">
+        <span
+          aria-hidden="true"
+          className="pub-blob h-[260px] w-[260px] -top-[120px] -end-[90px] md:h-[440px] md:w-[440px] md:-top-[220px] md:-end-[150px]"
+          style={{ background: "var(--pub-red)", opacity: 0.85 }}
+        />
+        <PublicHeader />
 
-          <h1
-            className="mb-5 font-display text-xl text-accent"
-            style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-          >
+        <main className="pub-main-center">
+          <div className="pub-badge-circle" style={{ background: "var(--pub-red)" }} aria-hidden="true">
+            <UsersRound className="size-10" />
+          </div>
+          <h1 className="pub-h1 text-[28px] md:text-[36px]">
             This invite link is no longer valid
           </h1>
-
-          <p className="mb-6 text-center text-sm text-muted-foreground">
+          <p className="pub-prose text-base text-muted-foreground">
             The group may have ended or the link revoked. Ask the host for a fresh one.
           </p>
-
-          <button
-            type="button"
-            onClick={() => router.push("/")}
-            className="text-[13px] text-muted-foreground underline underline-offset-4"
-          >
+          <Link href="/" className="pub-btn pub-btn-primary">
             Back to home
-          </button>
-        </div>
+          </Link>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="flex h-full items-center justify-center p-6">
-      <div className="flex w-full max-w-[460px] flex-col items-center rounded-2xl border-[3px] border-border-strong bg-card p-8 shadow-lg sm:p-11">
-        <div className="mb-6">
-          <LogoIcon />
-        </div>
+    <div className="pub-screen min-h-dvh">
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[260px] w-[260px] -top-[140px] -start-[100px] md:h-[600px] md:w-[600px] md:-top-[250px] md:-start-[200px]"
+        style={{ background: "var(--pub-green)", opacity: 0.22 }}
+      />
+      <span
+        aria-hidden="true"
+        className="pub-blob h-[220px] w-[220px] -top-[110px] -end-[80px] md:h-[440px] md:w-[440px] md:-top-[220px] md:-end-[150px]"
+        style={{ background: "var(--pub-green)", opacity: 0.9 }}
+      />
+      <PublicHeader />
 
-        <h1
-          className="mb-5.5 font-display text-xl text-accent"
-          style={{ textShadow: "3px 3px 0 var(--text-shadow-on-card)" }}
-        >
-          You&apos;re invited
-        </h1>
-
-        {invitePreview && !isRoomPlayMode(invitePreview.playMode) ? <PhoneRemoteNotice className="mb-5.5 w-full" /> : null}
-
-        <div className="mb-5.5 flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-border bg-background p-4.5 text-center sm:flex-row sm:gap-4 sm:text-left">
-          <div className="flex size-[76px] shrink-0 items-center justify-center rounded-2xl border-[3px] border-border-strong bg-secondary">
-            <UsersRound className="size-8 text-accent-foreground/40" />
+      <main className="pub-main-split">
+        <div className="flex flex-col items-center gap-6 text-center">
+          <div
+            className="grid grid-cols-4 gap-3 sm:gap-6"
+            aria-hidden="true"
+          >
+            {Array.from({ length: MAX_LOBBY_SLOTS }, (_, slotIndex) => {
+              const isFilled = slotIndex < memberCount;
+              const slotColor = SLOT_COLORS[slotIndex] ?? "var(--pub-lavender)";
+              return (
+                <span
+                  key={slotIndex}
+                  className={
+                    isFilled
+                      ? "flex size-16 sm:size-24 lg:size-[104px] items-center justify-center rounded-full border-4 border-[var(--pub-card-ink)] text-[var(--pub-card-ink)] shadow-[4px_4px_0_var(--shadow-color)]"
+                      : "flex size-16 sm:size-24 lg:size-[104px] rounded-full border-[3px] border-dashed border-border"
+                  }
+                  style={isFilled ? { background: slotColor } : undefined}
+                >
+                  {isFilled ? <UsersRound className="size-7 sm:size-9" /> : null}
+                </span>
+              );
+            })}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="font-display text-base text-foreground">Group Lobby</div>
-            <div className="mt-1 text-xs text-muted-foreground">
-              {invitePreview ? `${pluralize(invitePreview.memberCount ?? 0, "member")} · ` : ""}
+          <div className="flex flex-col gap-1">
+            <b className="font-display text-lg text-[var(--primary)] tabular-nums">
+              {invitePreview ? `${pluralize(memberCount, "member")}` : "Group Lobby"}
+            </b>
+            <span className="text-sm text-muted-foreground">
               Join this group to play together
-            </div>
+            </span>
           </div>
         </div>
 
-        <div className="mb-6 w-full">
-          <Label className="mb-1.5 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-            Join as
-          </Label>
-          <div className="flex items-center gap-3.5">
-            <button
-              type="button"
-              onClick={() => setIsEditingIdentity((prev) => !prev)}
-              title="Customize how you appear in this group"
-              className="relative size-16 shrink-0 overflow-hidden rounded-full border-[3px] border-border-strong"
-            >
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={avatarUrl}
-                  alt=""
-                  className="size-full object-cover"
+        <div className="pub-auth-col">
+          <h1 className="pub-h1 text-center text-[32px] md:text-[40px]">
+            You&rsquo;re invited
+          </h1>
+
+          {invitePreview && !isRoomPlayMode(invitePreview.playMode) ? (
+            <PhoneRemoteNotice className="w-full" />
+          ) : null}
+
+          <div className="w-full space-y-3">
+            <div className="flex items-end gap-3.5 w-full">
+              <button
+                type="button"
+                onClick={() => setIsEditingIdentity((previousValue) => !previousValue)}
+                aria-label="Change picture"
+                title="Customize how you appear in this group"
+                className="relative flex size-[72px] shrink-0 items-center justify-center rounded-full border-[3px] border-border-strong bg-primary"
+              >
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={avatarUrl}
+                    alt=""
+                    className="size-full rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="avatar-initial font-display text-xl text-primary-foreground">
+                    {avatarInitial}
+                  </span>
+                )}
+                <span className="absolute -end-1 -bottom-1 flex size-7 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground">
+                  <Pencil className="size-3.5" aria-hidden="true" />
+                </span>
+              </button>
+
+              <div className="pub-field flex-1">
+                <Label htmlFor="group-join-display-name" className="text-xs font-semibold text-muted-foreground ps-4">
+                  Join as
+                </Label>
+                <Input
+                  id="group-join-display-name"
+                  value={displayName}
+                  onChange={(event) => setDisplayNameDraft(event.target.value)}
+                  maxLength={DISPLAY_NAME_MAX_LENGTH}
+                  className="pub-input"
                 />
-              ) : (
-                <div className="avatar-initial flex size-full items-center justify-center bg-primary font-display text-xl text-primary-foreground">
-                  {avatarInitial}
-                </div>
-              )}
-              <div className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity hover:opacity-100">
-                <Pencil className="size-4 text-white" />
               </div>
-            </button>
-            <Input
-              value={displayName}
-              onChange={(event) => setDisplayNameDraft(event.target.value)}
-              maxLength={DISPLAY_NAME_MAX_LENGTH}
-              className="flex-1"
-            />
-          </div>
-          {isEditingIdentity && (
-            <div className="mt-3 grid gap-1.5">
-              <Label className="text-[11px] text-muted-foreground">
-                Avatar URL (optional)
-              </Label>
-              <Input
-                value={avatarUrl}
-                onChange={(event) => setAvatarUrlDraft(event.target.value)}
-                placeholder="https://..."
-              />
             </div>
+
+            {isEditingIdentity ? (
+              <div className="pub-field">
+                <Label htmlFor="group-join-avatar-url" className="text-xs font-semibold text-muted-foreground ps-4">
+                  Avatar URL (optional)
+                </Label>
+                <Input
+                  id="group-join-avatar-url"
+                  dir="ltr"
+                  value={avatarUrl}
+                  onChange={(event) => setAvatarUrlDraft(event.target.value)}
+                  placeholder="https://..."
+                  className="pub-input"
+                />
+                {avatarUrl ? (
+                  <p className="truncate px-4 text-xs text-muted-foreground">
+                    Preview URL: <bdi>{avatarUrl}</bdi>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            <p className="pub-prose text-xs leading-relaxed text-muted-foreground text-center">
+              Defaults to your account name and picture. Edit either one to use a
+              different name or picture in this group.
+            </p>
+          </div>
+
+          {joinFailure ? (
+            <p role="alert" className="pub-banner">{joinFailure.message}</p>
+          ) : null}
+
+          {joinFailure?.status === CONFLICT_STATUS && activeMembership?.id !== undefined ? (
+            <Button
+              variant="secondary"
+              className="pub-btn pub-btn-secondary pub-btn-wide"
+              onClick={handleLeaveAndRetry}
+              disabled={isLeavingGroup}
+            >
+              {isLeavingGroup ? "Leaving…" : "Leave your current group and join this one"}
+            </Button>
+          ) : null}
+
+          {isCurrentUserError && !isCurrentUserLoading ? (
+            <Link
+              href={`/login?returnTo=${encodeURIComponent(`/groups/join/${inviteCode}`)}`}
+              className="pub-btn pub-btn-primary pub-btn-wide"
+            >
+              <ArrowRight className="size-4" aria-hidden="true" />
+              Log in to join
+            </Link>
+          ) : (
+            <Button
+              className="pub-btn pub-btn-primary pub-btn-wide"
+              onClick={handleJoin}
+              disabled={isPending || isLeavingGroup}
+            >
+              <ArrowRight className="size-4" aria-hidden="true" />
+              {isPending ? "Joining…" : "Join group"}
+            </Button>
           )}
-          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-            Defaults to your account name and picture. Edit either one to use a
-            different name or picture in this group.
-          </p>
-        </div>
 
-        {joinFailure && (
-          <p className="mb-4 text-sm text-destructive">{joinFailure.message}</p>
-        )}
-
-        {joinFailure?.status === CONFLICT_STATUS && activeMembership?.id !== undefined && (
-          <Button
-            variant="secondary"
-            className="mb-4 w-full"
-            onClick={handleLeaveAndRetry}
-            disabled={isLeavingGroup}
-          >
-            {isLeavingGroup ? "Leaving..." : "Leave your current group and join this one"}
-          </Button>
-        )}
-
-        {isCurrentUserError && !isCurrentUserLoading ? (
-          <Link
-            href={`/login?returnTo=${encodeURIComponent(`/groups/join/${inviteCode}`)}`}
-            className="mb-4 inline-flex w-full items-center justify-center rounded-full bg-primary px-4 py-3 font-display text-xs text-primary-foreground"
-          >
-            Log in to join
+          <Link href="/playlists" className="pub-btn pub-btn-quiet">
+            Not now
           </Link>
-        ) : (
-          <Button
-            className="mb-4 w-full"
-            onClick={handleJoin}
-            disabled={isPending || isLeavingGroup}
-          >
-            {isPending ? "Joining..." : "Join group"}
-          </Button>
-        )}
-
-        <button
-          type="button"
-          onClick={() => router.push("/playlists")}
-          className="text-[13px] text-muted-foreground underline underline-offset-4"
-        >
-          Not now
-        </button>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

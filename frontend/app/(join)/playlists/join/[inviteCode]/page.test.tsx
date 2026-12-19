@@ -103,7 +103,7 @@ describe("JoinPlaylistPage", () => {
     expect(screen.queryByRole("button", { name: "Join playlist" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Log in to join" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Back to home" }));
-    expect(routerPush).toHaveBeenCalledWith("/");
+    const backLink = screen.getByRole("link", { name: "Back to home" });
+    expect(backLink).toHaveAttribute("href", "/");
   });
 });

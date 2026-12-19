@@ -138,7 +138,7 @@ describe("JoinGroupPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Join group" }));
 
-    expect(await screen.findByText("That invite link isn't valid.")).toBeVisible();
+    expect(await screen.findByText("That invite link isn’t valid.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Leave your current group and join this one" })).toBeNull();
   });
 
@@ -176,21 +176,23 @@ describe("JoinGroupPage", () => {
     expect(screen.queryByRole("button", { name: "Join group" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Log in to join" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Back to home" }));
-    expect(routerPush).toHaveBeenCalledWith("/");
+    const backLink = screen.getByRole("link", { name: "Back to home" });
+    expect(backLink).toHaveAttribute("href", "/");
   });
 
   it("shows the live member count from the invite preview", async () => {
     await renderPage();
 
-    expect(screen.getByText("3 members · Join this group to play together")).toBeVisible();
+    expect(screen.getByText("3 members")).toBeVisible();
+    expect(screen.getByText("Join this group to play together")).toBeVisible();
   });
 
   it("uses a singular member for a one-member preview", async () => {
     groupPreviewState = { data: { memberCount: 1, members: [] }, isError: false };
     await renderPage();
 
-    expect(screen.getByText("1 member · Join this group to play together")).toBeVisible();
+    expect(screen.getByText("1 member")).toBeVisible();
+    expect(screen.getByText("Join this group to play together")).toBeVisible();
   });
 
   it("hides the desktop-only notice for a room invite", async () => {
