@@ -62,7 +62,7 @@ class GroupSessionStateServiceTest {
     @BeforeEach
     void setUp() {
         GroupMapper groupMapper = new GroupMapper(new PlaylistMapper(null, null));
-        service = new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard);
+        service = new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard, org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class));
         admin = user(ADMIN_ID);
         otherMember = user(OTHER_MEMBER_ID);
         group = new Group();

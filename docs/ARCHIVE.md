@@ -4642,3 +4642,14 @@ Story 58 covers the game screens only. These tasks were planned for the full UI 
   - Where: `frontend/app/(app)/admin`.
   - Depends on: the shared components and app shell tasks.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+
+## 2026-12-16 | Semi-remote mode rules (superseded 2026-12-18)
+
+Moved from DECISIONS.md unchanged. Superseded by the host-as-TV model: no separate TV or DJ device and no pairing; the host device is a display only and joins to play from its own phone; the DJ is a rotating or fixed player.
+
+## 2026-12-16 | Semi-remote mode rules
+
+Decision: room mode is a per-group play mode in the lobby. It has no audio check, audio pause, or screen sharing. The active player moves the card with arrow buttons on their own phone and taps Lock in; the presenter device never moves cards. The presenter on the TV shows timelines, the active player, the timer, and the reveal, and never hidden title, artist, year, or placement result before reveal. The DJ device is a separate paired screen, not a member; room mode has no DJ player role, so every member takes turns, guesses, and bets. The active player types the title and artist guesses on their phone. Other players bet from their phones during the 15-second window. Tokens, scoring, and win condition stay the same. The host screen shows a short pairing code; presenter and DJ devices enter it and receive a session-scoped token without an account. Room mode supports 2 to 8 players. The unused game start and presence routes (`session/generate`, `session/start-with-songs`, `session/start-custom`, `disconnect`, `reconnect`) are removed. Disconnects follow the A-M5 rule; if the DJ device is offline, the active player's phone also shows the YouTube link. Story 59 is Ready.
+
+Why: one shared screen shows the timeline while phones act as private controllers and the music plays from a separate paired device. Arrow buttons avoid the phone back gesture.

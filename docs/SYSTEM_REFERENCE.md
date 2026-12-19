@@ -21,6 +21,8 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/auth/register` | `AuthController`, rate-limited |
 | POST | `/auth/login` | `AuthController`, rate-limited; returns a pending token instead of session tokens when `twoFactorEnabled` is true; repeated wrong passwords lock sign-in for that account and client address |
 | POST | `/auth/refresh` | `AuthController`, rotates only the refresh token it receives; the old token works for a short grace window and then returns 401 |
+| POST | `/api/guest/join` | `GuestController`, public, no account; body `{code, name, pictureId}`. Rate limits code guesses per caller address, accepts a code only while the lobby is `OPEN` and not full, filters the name and the ready-made picture id, creates a guest user (`AuthProvider.GUEST`) in a member slot, sets the access cookie, and returns `{restoreToken, groupId}` |
+| POST | `/api/guest/restore` | `GuestController`, public; body `{restoreToken}`. Returns a fresh access cookie and `{restoreToken, groupId}` while the guest record still exists, so a refresh keeps the guest in the game; a missing record means the game ended |
 | POST | `/auth/logout` | `AuthController`, deletes only the refresh token of this device, raises the token version, and closes the user's open sockets; other devices renew their access token |
 | POST | `/auth/verify-email` | `AuthController`; the emailed link carries the token as `#token=` |
 | POST | `/auth/resend-verification` | `AuthController`, rate-limited |

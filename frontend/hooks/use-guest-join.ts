@@ -1,0 +1,70 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+
+import { customInstance } from "@/lib/axios-instance";
+import {
+  clearGuestRestoreToken,
+  readGuestRestoreToken,
+  restoreGuestSession,
+  restoreGuestSessionOnce,
+  saveGuestRestoreToken,
+  type GuestSessionResponse,
+} from "@/lib/guest-restore";
+
+export type { GuestSessionResponse };
+export { clearGuestRestoreToken, readGuestRestoreToken, restoreGuestSession, saveGuestRestoreToken };
+
+export interface GuestJoinInput {
+  code: string;
+  name: string;
+  pictureId: string;
+}
+
+export function useGuestJoin() {
+  return useMutation({
+    mutationFn: (input: GuestJoinInput) =>
+      customInstance<GuestSessionResponse>({
+        url: "/api/guest/join",
+        method: "POST",
+        data: input,
+      }),
+  });
+}
+
+export function useGuestRestore() {
+  return useMutation({
+    mutationFn: (restoreToken: string) => restoreGuestSessionOnce(restoreToken),
+  });
+}
+
+// A guest has no refresh token. On a page load with a stored restore token, swap it for a
+// fresh access cookie before the page sends authenticated requests.
+export function useGuestSessionRestore() {
+  const [restoreToken] = useState(() => readGuestRestoreToken());
+  const [isRestoring, setIsRestoring] = useState(restoreToken !== null);
+  const restorePromiseReference = useRef<Promise<GuestSessionResponse> | null>(null);
+
+  useEffect(() => {
+    if (restoreToken === null) {
+      return;
+    }
+    if (restorePromiseReference.current === null) {
+      restorePromiseReference.current = restoreGuestSessionOnce(restoreToken);
+    }
+    let isCancelled = false;
+    restorePromiseReference.current
+      .catch(() => {
+        clearGuestRestoreToken();
+      })
+      .finally(() => {
+        if (!isCancelled) setIsRestoring(false);
+      });
+    return () => {
+      isCancelled = true;
+    };
+  }, [restoreToken]);
+
+  return { isRestoring };
+}

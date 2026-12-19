@@ -61,7 +61,8 @@ public class SessionFlowTestConfig {
             ApplicationEventPublisher eventPublisher,
             GameSessionRepository gameSessionRepository) {
         return new GroupSessionStateService(groupRepository, groupMapper, eventPublisher,
-                AdmissionGuards.unlimited(gameSessionRepository));
+                AdmissionGuards.unlimited(gameSessionRepository),
+                org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class));
     }
 
     @Bean

@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { getGetGuessStateQueryKey, getGetResultsQueryKey, getGetSessionQueryKey, useGetCurrentRoundLinkOut, useGetGuessState, useGetSession, useLeaveSession } from "@/hooks/generated/game-session/game-session";
 import { getGetActiveMembershipQueryKey, getGetGroupQueryKey, useGetActiveMembership, useGetGroup } from "@/hooks/generated/group-management/group-management";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
+import { useGuestSessionRestore } from "@/hooks/use-guest-join";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/shadcn/alert-dialog";
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import type { PlayerDTO } from "@/hooks/models/playerDTO";
@@ -228,10 +229,12 @@ export default function GameSessionPage({ params }: PageProps) {
   const djCardSizePixels = computeDjCardSize(viewportSize.height, cardSizePixels);
   const prefersReducedMotion = usePrefersReducedMotion();
   const router = useRouter();
-  const sessionQuery = useGetSession(sessionId, { query: { retry: false, select: recordSessionClockOffset } });
-  const currentUserQuery = useGetCurrentUser();
+  const guestRestore = useGuestSessionRestore();
+  const isAuthReady = !guestRestore.isRestoring;
+  const sessionQuery = useGetSession(sessionId, { query: { enabled: isAuthReady, retry: false, select: recordSessionClockOffset } });
+  const currentUserQuery = useGetCurrentUser({ query: { enabled: isAuthReady } });
   const queryClient = useQueryClient();
-  const activeMembershipQuery = useGetActiveMembership({ query: { retry: false } });
+  const activeMembershipQuery = useGetActiveMembership({ query: { enabled: isAuthReady, retry: false } });
   const leaveSession = useLeaveSession();
   const session = sessionQuery.data;
   const knownGroupIdReference = useRef<number | undefined>(undefined);
@@ -240,7 +243,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isVolumeOpen, setIsVolumeOpen] = useState(false);
   const [isPlayersPanelOpen, setIsPlayersPanelOpen] = useState(false);
-  const groupRealtime = useGroupRealtime(session?.groupId ?? 0, true, isChatOpen);
+  const groupRealtime = useGroupRealtime(session?.groupId ?? 0, isAuthReady && Boolean(session?.groupId), isChatOpen);
   const groupQuery = useGetGroup(session?.groupId ?? 0, { query: { enabled: Boolean(session?.groupId), retry: false } });
   const isRoomMode = isRoomPlayMode(session?.playMode);
   const board = buildSessionBoardModel({ session, currentUserId: currentUserQuery.data?.id });
@@ -268,9 +271,9 @@ export default function GameSessionPage({ params }: PageProps) {
     isLocked,
     isRevealed,
   } = board;
-  const guessStateQuery = useGetGuessState(sessionId, { query: { enabled: Boolean(currentRound) && !isDj, retry: false } });
+  const guessStateQuery = useGetGuessState(sessionId, { query: { enabled: isAuthReady && Boolean(currentRound) && !isDj, retry: false } });
   const guessState = guessStateQuery.data?.roundId === currentRound?.id ? guessStateQuery.data : undefined;
-  const linkOutQuery = useGetCurrentRoundLinkOut(sessionId, { query: { enabled: isDj && !isRoundRevealed(roundStatus), retry: false } });
+  const linkOutQuery = useGetCurrentRoundLinkOut(sessionId, { query: { enabled: isAuthReady && isDj && !isRoundRevealed(roundStatus), retry: false } });
   const isSharingTabAudioSupported = typeof navigator !== "undefined" && canShareSongAudio(navigator.userAgent, navigator.maxTouchPoints);
   const { songVolume, setSongVolume } = useAudioDevices();
   // Ended sessions are purged and return 404, so 404 with a known group means game over.
@@ -488,7 +491,7 @@ export default function GameSessionPage({ params }: PageProps) {
     setGuessFeedbackSequence((sequence) => sequence + 1);
     setFeedbackMessage(message);
   }, []);
-  const realtime = useGameSessionRealtime(sessionId, handleRoundEvent, handleGuessResult, handleSessionEnded, sessionGroupId, handleActionError, handleSessionResync);
+  const realtime = useGameSessionRealtime(isAuthReady ? sessionId : 0, handleRoundEvent, handleGuessResult, handleSessionEnded, sessionGroupId, handleActionError, handleSessionResync);
   const { placeBet, previewPlacement, connectionState } = realtime;
 
   useEffect(() => {
@@ -695,7 +698,7 @@ export default function GameSessionPage({ params }: PageProps) {
   }, [sessionId]);
 
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
-  if (sessionQuery.isLoading || (!session && sessionQuery.isError && activeMembershipQuery.isLoading)) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
+  if (guestRestore.isRestoring || sessionQuery.isLoading || (!session && sessionQuery.isError && activeMembershipQuery.isLoading)) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
   if ((hasEnded && sessionGroupId !== undefined && !hasLeftGame) || (hasLeftGame && (isSessionGone || isSessionForbidden || !session))) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
   if (isSessionGone) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
     <p className="text-sm text-muted-foreground">This game has ended.</p>
@@ -1039,7 +1042,7 @@ export default function GameSessionPage({ params }: PageProps) {
           {realtime.connectionState !== "connected" ? <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground" role="img" aria-label={`Session connection ${realtime.connectionState}`}><span className="size-2 rounded-full bg-muted-foreground" />Reconnecting</div> : null}
           {currentPlayer && !isRoomMode ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
         </div>
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 max-lg:translate-y-[60px]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 max-md:translate-y-[60px]">
           <div data-turn-tag="" className={`pointer-events-auto inline-flex h-12 max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap rounded-full border-2 bg-card px-6 font-display text-[17px] ${tagBorderClassName} ${statusClassName}`}>
             <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
             <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"}`}>{statusLabel}</span>
