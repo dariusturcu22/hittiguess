@@ -261,6 +261,9 @@ class AccountSuspensionIntegrationTest {
                 .andExpect(status().isForbidden());
         suspend(admin, admin).andExpect(status().isConflict());
         unsuspend(admin, user).andExpect(status().isConflict());
+        User otherAdmin = persistAdmin();
+        suspend(admin, otherAdmin).andExpect(status().isConflict());
+        assertThat(userRepository.findById(otherAdmin.getId()).orElseThrow().isSuspended()).isFalse();
         suspend(admin, user).andExpect(status().isNoContent());
         suspend(admin, user).andExpect(status().isConflict());
         mockMvc.perform(post("/api/admin/accounts/999999/suspend").with(csrf())
@@ -286,8 +289,8 @@ class AccountSuspensionIntegrationTest {
         contentReportRepository.save(report);
         User admin = persistAdmin();
         mockMvc.perform(get("/api/admin/content-reports/queue").with(authentication(authFor(admin))))
-                .andExpect(jsonPath("$[0].accountId").value(user.getId()))
-                .andExpect(jsonPath("$[0].accountSuspended").value(false));
+                .andExpect(jsonPath("$.items[0].accountId").value(user.getId()))
+                .andExpect(jsonPath("$.items[0].accountSuspended").value(false));
 
         suspend(admin, user).andExpect(status().isNoContent());
 

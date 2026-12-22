@@ -8,6 +8,7 @@ import org.dariusturcu.backend.model.moderation.ContentReportStatus;
 import org.dariusturcu.backend.model.moderation.ContentReportTargetType;
 import org.dariusturcu.backend.model.moderation.SuspendedAccountDTO;
 import org.dariusturcu.backend.model.user.AuthProvider;
+import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.ContentReportRepository;
 import org.dariusturcu.backend.repository.RefreshTokenRepository;
@@ -32,6 +33,7 @@ import java.util.List;
 public class AccountSuspensionService {
 
     private static final String OWN_ACCOUNT_MESSAGE = "You cannot suspend your own account";
+    private static final String ADMIN_ACCOUNT_MESSAGE = "An admin account cannot be suspended";
     private static final String ALREADY_SUSPENDED_MESSAGE = "This account is already suspended";
     private static final String NOT_SUSPENDED_MESSAGE = "This account is not suspended";
 
@@ -44,12 +46,18 @@ public class AccountSuspensionService {
         if (SecurityUtils.getCurrentUser().getId().equals(userId)) {
             throw new ConflictException(OWN_ACCOUNT_MESSAGE);
         }
-        requireAccount(userId);
+        User target = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.USER, userId));
+        // Admins cannot lock each other out.
+        if (target.getRole() == Role.ADMIN) {
+            throw new ConflictException(ADMIN_ACCOUNT_MESSAGE);
+        }
+        Instant suspendedAt = Instant.now();
         // Suspending is the action on a reported account, so those reports close with it.
         contentReportRepository
                 .findByTargetTypeAndTargetIdAndStatus(ContentReportTargetType.USER, userId, ContentReportStatus.OPEN)
-                .forEach(report -> report.setStatus(ContentReportStatus.UPHELD));
-        if (userRepository.markSuspended(userId, Instant.now()) == 0) {
+                .forEach(report -> report.close(ContentReportStatus.UPHELD, suspendedAt));
+        if (userRepository.markSuspended(userId, suspendedAt) == 0) {
             throw new ConflictException(ALREADY_SUSPENDED_MESSAGE);
         }
         endSessions(userId);

@@ -35,6 +35,15 @@ public class PlaylistAccessService {
         findMembership(playlist, user);
     }
 
+    public boolean canRead(Playlist playlist, User user) {
+        if (playlist.isOwnedBy(user) || playlist.isPublic()) {
+            return true;
+        }
+        return playlistMembershipRepository.findByPlaylistIdAndUserId(playlist.getId(), user.getId())
+                .map(PlaylistMembership::isCanRead)
+                .orElse(false);
+    }
+
     public void requireRead(Playlist playlist, User user) {
         if (playlist.isOwnedBy(user)) {
             return;

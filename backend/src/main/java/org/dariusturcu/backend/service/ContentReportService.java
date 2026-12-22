@@ -2,11 +2,13 @@ package org.dariusturcu.backend.service;
 
 import lombok.RequiredArgsConstructor;
 import org.dariusturcu.backend.exception.ConflictException;
+import org.dariusturcu.backend.exception.RateLimitExceededException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.exception.ResourceType;
 import org.dariusturcu.backend.model.group.ChatMessage;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.moderation.AdminContentReportItemDTO;
+import org.dariusturcu.backend.model.moderation.AdminContentReportPageDTO;
 import org.dariusturcu.backend.model.moderation.ContentReport;
 import org.dariusturcu.backend.model.moderation.ContentReportEntryDTO;
 import org.dariusturcu.backend.model.moderation.ContentReportStatus;
@@ -20,9 +22,12 @@ import org.dariusturcu.backend.repository.ContentReportRepository;
 import org.dariusturcu.backend.repository.MemberRepository;
 import org.dariusturcu.backend.repository.PlaylistMembershipRepository;
 import org.dariusturcu.backend.repository.PlaylistRepository;
+import org.dariusturcu.backend.repository.ReportedTarget;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.dariusturcu.backend.websocket.GroupDestinations;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,8 +35,8 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Duration;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -48,12 +53,20 @@ import java.util.stream.Stream;
 @Transactional
 public class ContentReportService {
 
+    static final int MAX_REPORTS_PER_DAY = 20;
+    static final int DISMISSED_REPORT_COOLDOWN_DAYS = 7;
+    public static final int DEFAULT_QUEUE_PAGE_SIZE = 20;
+    public static final int MAXIMUM_QUEUE_PAGE_SIZE = 50;
+    private static final int MINIMUM_QUEUE_PAGE_SIZE = 1;
+    private static final int FIRST_QUEUE_PAGE = 0;
+    private static final Duration DAILY_REPORT_WINDOW = Duration.ofDays(1);
+
+    private static final String DAILY_LIMIT_MESSAGE = "You reached the daily report limit. Try again tomorrow.";
+    private static final String DISMISSED_COOLDOWN_MESSAGE =
+            "This was reviewed a short time ago. You can report it again later.";
     private static final String DUPLICATE_REPORT_MESSAGE = "You already reported this and it is waiting for review";
     private static final String OWN_CONTENT_MESSAGE = "You cannot report your own content";
     private static final String NAME_SEPARATOR = ", ";
-
-    private record TargetKey(ContentReportTargetType targetType, Long targetId) {
-    }
 
     private final ContentReportRepository contentReportRepository;
     private final PlaylistRepository playlistRepository;
@@ -70,7 +83,10 @@ public class ContentReportService {
         User reporter = SecurityUtils.getCurrentUser();
         Playlist playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.PLAYLIST, playlistId));
-        playlistAccessService.requireRead(playlist, reporter);
+        // A playlist the caller cannot read answers exactly as a missing one.
+        if (!playlistAccessService.canRead(playlist, reporter)) {
+            throw new ResourceNotFoundException(ResourceType.PLAYLIST, playlistId);
+        }
         if (playlist.isOwnedBy(reporter)) {
             throw new ConflictException(OWN_CONTENT_MESSAGE);
         }
@@ -137,17 +153,16 @@ public class ContentReportService {
     }
 
     @Transactional(readOnly = true)
-    public List<AdminContentReportItemDTO> reviewQueue() {
-        // Oldest first, so the report closest to the review deadline leads.
-        Map<TargetKey, List<ContentReport>> reportsByTarget = contentReportRepository
-                .findByStatusOrderByCreatedAtAscIdAsc(ContentReportStatus.OPEN).stream()
-                .collect(Collectors.groupingBy(
-                        report -> new TargetKey(report.getTargetType(), report.getTargetId()),
-                        LinkedHashMap::new,
-                        Collectors.toList()));
-        return reportsByTarget.entrySet().stream()
-                .map(entry -> toItem(entry.getKey(), entry.getValue()))
+    public AdminContentReportPageDTO reviewQueue(Integer page, Integer size) {
+        int resolvedPage = resolvePage(page);
+        int pageSize = resolvePageSize(size);
+        Page<ReportedTarget> targets = contentReportRepository.findReportedTargets(
+                ContentReportStatus.OPEN, PageRequest.of(resolvedPage, pageSize));
+        List<AdminContentReportItemDTO> items = targets.getContent().stream()
+                .map(this::toItem)
                 .toList();
+        return new AdminContentReportPageDTO(
+                items, resolvedPage, pageSize, targets.getTotalElements(), targets.getTotalPages());
     }
 
     public void resolve(ContentReportTargetType targetType, Long targetId) {
@@ -180,6 +195,16 @@ public class ContentReportService {
                 reporter.getId(), targetType, targetId, ContentReportStatus.OPEN)) {
             throw new ConflictException(DUPLICATE_REPORT_MESSAGE);
         }
+        Instant now = Instant.now();
+        if (contentReportRepository.existsByReporterIdAndTargetTypeAndTargetIdAndStatusAndResolvedAtAfter(
+                reporter.getId(), targetType, targetId, ContentReportStatus.DISMISSED,
+                now.minus(Duration.ofDays(DISMISSED_REPORT_COOLDOWN_DAYS)))) {
+            throw new ConflictException(DISMISSED_COOLDOWN_MESSAGE);
+        }
+        if (contentReportRepository.countByReporterIdAndCreatedAtAfter(
+                reporter.getId(), now.minus(DAILY_REPORT_WINDOW)) >= MAX_REPORTS_PER_DAY) {
+            throw new RateLimitExceededException(DAILY_LIMIT_MESSAGE);
+        }
         ContentReport report = new ContentReport();
         report.setReporter(reporter);
         report.setTargetType(targetType);
@@ -188,7 +213,7 @@ public class ContentReportService {
         report.setTargetLabel(label);
         report.setTargetDetail(detail);
         report.setMessage(request.message().strip());
-        report.setCreatedAt(Instant.now());
+        report.setCreatedAt(now);
         contentReportRepository.save(report);
 
         abuseVisibilityEvents.recordContentReportSubmitted(reporter.getId(), targetType, targetId);
@@ -200,10 +225,35 @@ public class ContentReportService {
         if (openReports.isEmpty()) {
             throw new ConflictException("There are no open reports on this item");
         }
-        openReports.forEach(report -> report.setStatus(outcome));
+        Instant closedAt = Instant.now();
+        openReports.forEach(report -> report.close(outcome, closedAt));
     }
 
-    private AdminContentReportItemDTO toItem(TargetKey target, List<ContentReport> reports) {
+    private static int resolvePage(Integer page) {
+        if (page == null) {
+            return FIRST_QUEUE_PAGE;
+        }
+        if (page < FIRST_QUEUE_PAGE) {
+            throw new IllegalArgumentException("Page must be " + FIRST_QUEUE_PAGE + " or greater");
+        }
+        return page;
+    }
+
+    private static int resolvePageSize(Integer size) {
+        if (size == null) {
+            return DEFAULT_QUEUE_PAGE_SIZE;
+        }
+        if (size < MINIMUM_QUEUE_PAGE_SIZE || size > MAXIMUM_QUEUE_PAGE_SIZE) {
+            throw new IllegalArgumentException("Page size must be between "
+                    + MINIMUM_QUEUE_PAGE_SIZE + " and " + MAXIMUM_QUEUE_PAGE_SIZE);
+        }
+        return size;
+    }
+
+    private AdminContentReportItemDTO toItem(ReportedTarget target) {
+        List<ContentReport> reports = contentReportRepository
+                .findByTargetTypeAndTargetIdAndStatusOrderByCreatedAtAscIdAsc(
+                        target.getTargetType(), target.getTargetId(), ContentReportStatus.OPEN);
         ContentReport latest = reports.getLast();
         List<ContentReportEntryDTO> entries = reports.stream()
                 .map(report -> new ContentReportEntryDTO(report.getMessage(), report.getCreatedAt()))
@@ -213,29 +263,29 @@ public class ContentReportService {
         Optional<User> account;
         boolean targetExists;
         List<String> pictureUrls = List.of();
-        switch (target.targetType()) {
+        switch (target.getTargetType()) {
             case PLAYLIST -> {
-                Optional<Playlist> playlist = playlistRepository.findById(target.targetId());
+                Optional<Playlist> playlist = playlistRepository.findById(target.getTargetId());
                 targetExists = playlist.isPresent();
                 account = playlist.map(Playlist::getOwner);
                 ownerUsername = account.map(User::getUsername).orElse(null);
             }
             case CHAT_MESSAGE -> {
-                Optional<ChatMessage> message = chatMessageRepository.findById(target.targetId());
+                Optional<ChatMessage> message = chatMessageRepository.findById(target.getTargetId());
                 targetExists = message.isPresent();
                 account = message.map(ChatMessage::getSender);
                 ownerUsername = account.map(User::getUsername).orElse(null);
             }
             default -> {
-                account = userRepository.findById(target.targetId());
+                account = userRepository.findById(target.getTargetId());
                 targetExists = account.isPresent();
                 pictureUrls = account.map(this::picturesOf).orElseGet(List::of);
             }
         }
 
         return new AdminContentReportItemDTO(
-                target.targetType(),
-                target.targetId(),
+                target.getTargetType(),
+                target.getTargetId(),
                 latest.getTargetLabel(),
                 latest.getTargetDetail(),
                 ownerUsername,
