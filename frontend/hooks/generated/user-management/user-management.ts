@@ -845,3 +845,69 @@ export const useLeavePlaylist = <TError = unknown,
       > => {
       return useMutation(getLeavePlaylistMutationOptions(options), queryClient);
     }
+
+/**
+ * @summary Record that the current user has seen the first-run How to play panel
+ */
+export const markHowToPlaySeen = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/users/me/how-to-play-seen`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getMarkHowToPlaySeenMutationKey = () => ['markHowToPlaySeen'] as const;
+
+export const getMarkHowToPlaySeenMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markHowToPlaySeen>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof markHowToPlaySeen>>, TError,void, TContext> => {
+
+const mutationKey = getMarkHowToPlaySeenMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markHowToPlaySeen>>, void> = () => {
+
+
+          return  markHowToPlaySeen(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkHowToPlaySeenMutationResult = NonNullable<Awaited<ReturnType<typeof markHowToPlaySeen>>>
+
+    export type MarkHowToPlaySeenMutationError = unknown
+
+
+    /**
+ * @summary Record that the current user has seen the first-run How to play panel
+ */
+export const useMarkHowToPlaySeen = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markHowToPlaySeen>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markHowToPlaySeen>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getMarkHowToPlaySeenMutationOptions(options), queryClient);
+    }

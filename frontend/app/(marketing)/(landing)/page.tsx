@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 };
 import { Button } from "@/components/shadcn/button";
 import { PublicFooter } from "@/components/public-footer";
+import { HowToPlayButton } from "@/components/how-to-play";
 import { LandingHeader } from "./landing-header";
 import { LandingAuthRedirect } from "./landing-auth-redirect";
 import "./landing.css";
@@ -59,7 +60,7 @@ export default function LandingPage() {
             <StartAction />
             <Link href="/join" className="landing-join-pill">Join a game with a code</Link>
           </div>
-          <p className="hero-signin">or <Link href="/login">sign in</Link></p>
+          <p className="hero-signin">or <Link href="/login">sign in</Link> · <HowToPlayButton className="hero-how-to-play">how to play</HowToPlayButton></p>
         </div>
         <div className="hero-timeline" aria-label="A music timeline with a missing year">
           <div className="timeline-card timeline-first"><div className="artist">RADIOHEAD</div><div className="year">1994</div><div className="title">Creep</div></div>
