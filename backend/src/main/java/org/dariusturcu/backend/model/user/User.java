@@ -65,6 +65,10 @@ public class User {
     @Column(name = "suspended_at", updatable = false)
     private Instant suspendedAt;
 
+    // Written only by UserRepository.updateChatMuted, so saving a stale entity cannot lift a mute.
+    @Column(nullable = false, updatable = false)
+    private boolean chatMuted = false;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 

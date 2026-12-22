@@ -45,6 +45,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("update User user set user.suspendedAt = null where user.id = :userId and user.suspendedAt is not null")
     int clearSuspension(@Param("userId") Long userId);
 
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update User user set user.chatMuted = :chatMuted where user.id = :userId and user.chatMuted <> :chatMuted")
+    int updateChatMuted(@Param("userId") Long userId, @Param("chatMuted") boolean chatMuted);
+
+    List<User> findByChatMutedTrueOrderByUsernameAscIdAsc();
+
     boolean existsByIdAndSuspendedAtIsNotNull(Long userId);
 
     List<User> findBySuspendedAtIsNotNullOrderBySuspendedAtDescIdDesc();

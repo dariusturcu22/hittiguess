@@ -34,6 +34,7 @@ public class ChatService {
     static final int MAX_MESSAGES_PER_WINDOW = 5;
     static final Duration RATE_LIMIT_WINDOW = Duration.ofSeconds(10);
     static final int HISTORY_PAGE_SIZE = 50;
+    static final String MUTED_MESSAGE = "An admin muted your chat";
 
     private final ChatMessageRepository chatMessageRepository;
     private final GroupRepository groupRepository;
@@ -56,6 +57,9 @@ public class ChatService {
     public ChatMessageDTO sendMessage(Long groupId, Long senderUserId, String content) {
         Group group = findGroup(groupId);
         Member sender = requireMembership(group, senderUserId);
+        if (sender.getUser().isChatMuted()) {
+            throw new AccessDeniedException(MUTED_MESSAGE);
+        }
 
         validateContentLength(content);
         enforceRateLimit(groupId, senderUserId);

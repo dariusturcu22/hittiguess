@@ -242,6 +242,7 @@ public class ContentReportService {
                 targetExists,
                 account.map(User::getId).orElse(null),
                 account.map(User::isSuspended).orElse(false),
+                account.map(User::isChatMuted).orElse(false),
                 pictureUrls,
                 reports.getFirst().getCreatedAt(),
                 entries);

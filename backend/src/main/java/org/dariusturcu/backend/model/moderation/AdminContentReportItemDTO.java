@@ -26,6 +26,8 @@ public record AdminContentReportItemDTO(
         Long accountId,
         @NotNull
         boolean accountSuspended,
+        @NotNull
+        boolean accountChatMuted,
         // Current pictures of a reported account.
         @NotNull
         List<String> pictureUrls,

@@ -22,6 +22,7 @@ import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.util.TokenHasher;
 import org.dariusturcu.backend.service.AccountRetentionService;
+import org.dariusturcu.backend.service.ChatService;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -67,7 +69,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Suspends an account signed in over real HTTP, with an open socket, through the admin routes. */
+/**
+ * Suspends an account signed in over real HTTP, with an open socket, and mutes chat, through the
+ * admin routes.
+ */
 @Testcontainers
 @AutoConfigureMockMvc
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -137,6 +142,8 @@ class AccountSuspensionIntegrationTest {
     private EmailVerificationTokenRepository emailVerificationTokenRepository;
     @Autowired
     private AccountRetentionService accountRetentionService;
+    @Autowired
+    private ChatService chatService;
     @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
@@ -354,6 +361,51 @@ class AccountSuspensionIntegrationTest {
 
         assertThat(userRepository.findById(user.getId()).orElseThrow().getEmail()).isEqualTo(user.getEmail());
         assertThat(userRepository.findById(unverified.getId())).isPresent();
+    }
+
+    @Test
+    void anAdminMuteStopsAnAccountSendingChatUntilLifted() throws Exception {
+        User user = persistUser(Role.USER);
+        User admin = persistAdmin();
+        Group group = new Group();
+        group.setInviteCode(UUID.randomUUID().toString().substring(0, 8));
+        group.setJoinCode("MUTE");
+        group.setStatus(GroupStatus.OPEN);
+        group.setPlayMode(PlayMode.ROOM);
+        group.setDjMode(DjMode.ROTATING);
+        group.setWinConditionCardCount(10);
+        group.setCreatedAt(Instant.now());
+        Member member = new Member();
+        member.setUser(user);
+        member.setDisplayName("Muted");
+        member.setJoinedAt(Instant.now());
+        group.addMember(member);
+        Long groupId = groupRepository.save(group).getId();
+        Device device = new Device();
+        device.logIn(user);
+
+        adminPost(user, "/api/admin/accounts/" + admin.getId() + "/mute-chat").andExpect(status().isForbidden());
+        adminPost(admin, "/api/admin/accounts/999999/mute-chat").andExpect(status().isNotFound());
+        adminPost(admin, "/api/admin/accounts/" + user.getId() + "/mute-chat").andExpect(status().isNoContent());
+        adminPost(admin, "/api/admin/accounts/" + user.getId() + "/mute-chat").andExpect(status().isConflict());
+
+        assertThatThrownBy(() -> chatService.sendMessage(groupId, user.getId(), "hello"))
+                .isInstanceOf(AccessDeniedException.class);
+        mockMvc.perform(get("/api/users/me").with(authentication(authFor(user))))
+                .andExpect(jsonPath("$.chatMuted").value(true));
+        mockMvc.perform(get("/api/admin/accounts/chat-muted").with(authentication(authFor(user))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/accounts/chat-muted").with(authentication(authFor(admin))))
+                .andExpect(jsonPath("$[0].userId").value(user.getId()));
+        assertThat(device.send("GET", "/api/users/me", null)).isEqualTo(OK);
+
+        adminPost(admin, "/api/admin/accounts/" + user.getId() + "/unmute-chat").andExpect(status().isNoContent());
+        adminPost(admin, "/api/admin/accounts/" + user.getId() + "/unmute-chat").andExpect(status().isConflict());
+
+        assertThat(chatService.sendMessage(groupId, user.getId(), "hello again").content())
+                .isEqualTo("hello again");
+        assertThat(adminAuditLogRepository.findAll()).extracting(entry -> entry.getAction())
+                .containsExactlyInAnyOrder(AdminAuditAction.ACCOUNT_CHAT_MUTE, AdminAuditAction.ACCOUNT_CHAT_UNMUTE);
     }
 
     private ResultActions suspend(User actor, User target) throws Exception {
