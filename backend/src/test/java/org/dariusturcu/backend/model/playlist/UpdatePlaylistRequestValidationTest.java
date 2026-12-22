@@ -29,6 +29,12 @@ class UpdatePlaylistRequestValidationTest {
     }
 
     @Test
+    void acceptsUppercaseAndMixedCaseApprovedPlaylistColors() {
+        assertThat(validationErrorsFor("CBA6F7")).isEmpty();
+        assertThat(validationErrorsFor("94E2d5")).isEmpty();
+    }
+
+    @Test
     void rejectsAValidHexColorOutsideTheApprovedPalette() {
         assertThat(validationErrorsFor(UNAPPROVED_HEX_COLOR)).isNotEmpty();
     }
