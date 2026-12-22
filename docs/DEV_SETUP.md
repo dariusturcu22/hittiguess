@@ -203,6 +203,13 @@ The targets are a landing page LCP under 2.5 s, no layout shift, and the JavaScr
 
 Two more mobile runs of the landing page gave an LCP of 1.2 s and a TBT of 10 ms, so the first TBT is an outlier. A second mobile run of the lobby gave an LCP of 6.4 s and a TBT of 30 ms. The lobby has no LCP target. Its largest element is the join code, which waits for the route's JavaScript and the group request on the simulated slow network.
 
+The Kanit files are no longer preloaded, because no page shows that font and the preloads held back the scripts. A signed-in lobby against the local core service, median of three mobile runs:
+
+| Throttling | LCP with Kanit preloaded | LCP without |
+| - | - | - |
+| Simulated (default) | 6.4 s | 5.7 s |
+| Applied (`--throttling-method=devtools`) | 7.4 s | 6.7 s |
+
 ## Local-network playtest
 
 To let other devices on the same network play against your machine:
