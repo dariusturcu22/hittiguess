@@ -25,4 +25,5 @@ export interface GameSessionDTO {
   audioRequiredPlayerIds?: number[];
   pausedForPlayerIds?: number[];
   difficultyTier?: GameSessionDTODifficultyTier;
+  skipsRemaining?: number;
 }
