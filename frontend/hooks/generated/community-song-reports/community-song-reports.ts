@@ -80,9 +80,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SubmitReportMutationError = unknown
     export type SubmitReportMutationVariables = {songId: number;data: SubmitReportRequest}
 
-    /**
- * @summary Report a song's metadata as wrong, available to any authenticated user on any card
- */
+    /** @summary Report a song's metadata as wrong, available to any authenticated user on any card */
 export const useSubmitReport = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitReport>>, TError,SubmitReportMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -145,9 +143,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SubmitConfirmationMutationError = unknown
     export type SubmitConfirmationMutationVariables = {songId: number}
 
-    /**
- * @summary Confirm a song's metadata is correct; available only on cards not yet at the verified tier
- */
+    /** @summary Confirm a song's metadata is correct; available only on cards not yet at the verified tier */
 export const useSubmitConfirmation = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitConfirmation>>, TError,SubmitConfirmationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<

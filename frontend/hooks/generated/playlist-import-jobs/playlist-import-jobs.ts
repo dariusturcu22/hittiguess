@@ -106,9 +106,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type StartImportMutationError = unknown
     export type StartImportMutationVariables = {playlistId: number;data: StartPlaylistImportRequest}
 
-    /**
- * @summary Start a background import into a playlist, returning the job id immediately
- */
+    /** @summary Start a background import into a playlist, returning the job id immediately */
 export const useStartImport = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startImport>>, TError,StartImportMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -140,9 +138,10 @@ export const importJob = (
 
 export const getImportJobQueryKey = (playlistId: number,
     importJobId: string,) => {
-    return [
+    const queryKey = [
     `/api/playlists/${playlistId}/import-jobs/${importJobId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof importJob>>, unknown>;
     }
 
 
@@ -162,13 +161,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined && importJobId !== null && importJobId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof importJob>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined && importJobId !== null && importJobId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof importJob>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof importJob>>, TError> }
 }
 
 export type ImportJobQueryResult = NonNullable<Awaited<ReturnType<typeof importJob>>>
 export type ImportJobQueryError = unknown
 
 
+/** @summary Read one import job of the playlist, running or finished, with per-video results */
 export function useImportJob<TData = Awaited<ReturnType<typeof importJob>>, TError = unknown>(
  playlistId: number,
     importJobId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof importJob>>, TError, TData>> & Pick<
@@ -179,7 +179,8 @@ export function useImportJob<TData = Awaited<ReturnType<typeof importJob>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof importJob>>, TError> }
+/** @summary Read one import job of the playlist, running or finished, with per-video results */
 export function useImportJob<TData = Awaited<ReturnType<typeof importJob>>, TError = unknown>(
  playlistId: number,
     importJobId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof importJob>>, TError, TData>> & Pick<
@@ -190,25 +191,23 @@ export function useImportJob<TData = Awaited<ReturnType<typeof importJob>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof importJob>>, TError> }
+/** @summary Read one import job of the playlist, running or finished, with per-video results */
 export function useImportJob<TData = Awaited<ReturnType<typeof importJob>>, TError = unknown>(
  playlistId: number,
     importJobId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof importJob>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Read one import job of the playlist, running or finished, with per-video results
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof importJob>>, TError> }
+/** @summary Read one import job of the playlist, running or finished, with per-video results */
 export function useImportJob<TData = Awaited<ReturnType<typeof importJob>>, TError = unknown>(
  playlistId: number,
     importJobId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof importJob>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof importJob>>, TError> } {
 
   const queryOptions = getImportJobQueryOptions(playlistId,importJobId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof importJob>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -237,9 +236,10 @@ export const activeImport = (
 
 
 export const getActiveImportQueryKey = (playlistId: number,) => {
-    return [
+    const queryKey = [
     `/api/playlists/${playlistId}/import-jobs/active`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof activeImport>>, unknown>;
     }
 
 
@@ -258,13 +258,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof activeImport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof activeImport>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof activeImport>>, TError> }
 }
 
 export type ActiveImportQueryResult = NonNullable<Awaited<ReturnType<typeof activeImport>>>
 export type ActiveImportQueryError = unknown
 
 
+/** @summary Read the playlist's running import with per-video progress, if any */
 export function useActiveImport<TData = Awaited<ReturnType<typeof activeImport>>, TError = unknown>(
  playlistId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof activeImport>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -274,7 +275,8 @@ export function useActiveImport<TData = Awaited<ReturnType<typeof activeImport>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof activeImport>>, TError> }
+/** @summary Read the playlist's running import with per-video progress, if any */
 export function useActiveImport<TData = Awaited<ReturnType<typeof activeImport>>, TError = unknown>(
  playlistId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof activeImport>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -284,23 +286,21 @@ export function useActiveImport<TData = Awaited<ReturnType<typeof activeImport>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof activeImport>>, TError> }
+/** @summary Read the playlist's running import with per-video progress, if any */
 export function useActiveImport<TData = Awaited<ReturnType<typeof activeImport>>, TError = unknown>(
  playlistId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof activeImport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Read the playlist's running import with per-video progress, if any
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof activeImport>>, TError> }
+/** @summary Read the playlist's running import with per-video progress, if any */
 export function useActiveImport<TData = Awaited<ReturnType<typeof activeImport>>, TError = unknown>(
  playlistId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof activeImport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof activeImport>>, TError> } {
 
   const queryOptions = getActiveImportQueryOptions(playlistId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof activeImport>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

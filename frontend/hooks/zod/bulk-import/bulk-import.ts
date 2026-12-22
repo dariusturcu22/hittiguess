@@ -10,11 +10,25 @@ import * as zod from 'zod';
 /**
  * @summary Import a list of YouTube video IDs or links immediately, optionally linking every resolved or already-known song into a target playlist
  */
+export const importImmediatelyBodyPlaylistLinkMin = 0;
+export const importImmediatelyBodyPlaylistLinkMax = 2000;
+
+export const importImmediatelyBodyVideoIdsOrLinksItemMin = 0;
+export const importImmediatelyBodyVideoIdsOrLinksItemMax = 2000;
+
+export const importImmediatelyBodyVideoIdsOrLinksMin = 0;
+export const importImmediatelyBodyVideoIdsOrLinksMax = 200;
+
+export const importImmediatelyBodyImportJobIdMin = 0;
+export const importImmediatelyBodyImportJobIdMax = 255;
+
+
+
 export const ImportImmediatelyBody = zod.object({
-  "playlistLink": zod.string().optional(),
-  "videoIdsOrLinks": zod.array(zod.string()).optional(),
+  "playlistLink": zod.string().min(importImmediatelyBodyPlaylistLinkMin).max(importImmediatelyBodyPlaylistLinkMax).optional(),
+  "videoIdsOrLinks": zod.array(zod.string().min(importImmediatelyBodyVideoIdsOrLinksItemMin).max(importImmediatelyBodyVideoIdsOrLinksItemMax)).min(importImmediatelyBodyVideoIdsOrLinksMin).max(importImmediatelyBodyVideoIdsOrLinksMax).optional(),
   "targetPlaylistId": zod.int().optional(),
-  "importJobId": zod.string().optional()
+  "importJobId": zod.string().min(importImmediatelyBodyImportJobIdMin).max(importImmediatelyBodyImportJobIdMax).optional()
 })
 
 export const ImportImmediatelyResponse = zod.unknown()
@@ -22,8 +36,13 @@ export const ImportImmediatelyResponse = zod.unknown()
 /**
  * @summary Expand a YouTube playlist link or id into its video ids for review before importing
  */
+export const expandPlaylistBodyPlaylistLinkMin = 1;
+export const expandPlaylistBodyPlaylistLinkMax = 2000;
+
+
+
 export const ExpandPlaylistBody = zod.object({
-  "playlistLink": zod.string().optional()
+  "playlistLink": zod.string().min(expandPlaylistBodyPlaylistLinkMin).max(expandPlaylistBodyPlaylistLinkMax)
 })
 
 export const ExpandPlaylistResponse = zod.unknown()

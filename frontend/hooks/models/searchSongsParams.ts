@@ -6,5 +6,5 @@
  */
 
 export type SearchSongsParams = {
-query: string;
+  query: string;
 };

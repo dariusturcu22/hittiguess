@@ -6,11 +6,14 @@
  */
 
 export interface PasswordResetConfirmRequest {
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 512
+     */
   token: string;
   /**
      * @minLength 6
-     * @maxLength 2147483647
+     * @maxLength 128
      */
   newPassword: string;
 }

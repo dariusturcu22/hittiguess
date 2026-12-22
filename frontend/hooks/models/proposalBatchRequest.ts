@@ -6,5 +6,9 @@
  */
 
 export interface ProposalBatchRequest {
-  songIds?: number[];
+  /**
+     * @minItems 0
+     * @maxItems 500
+     */
+  songIds: number[];
 }

@@ -64,8 +64,14 @@ export const RetryFailedRunsResponse = zod.unknown()
 /**
  * @summary Queue one video at the highest backfill priority
  */
+export const runPipelineNowBodyYoutubeIdMin = 1;
+
+
+export const runPipelineNowBodyYoutubeIdRegExp = new RegExp('^[a-zA-Z0-9_-]{11}$');
+
+
 export const RunPipelineNowBody = zod.object({
-  "youtubeId": zod.string().optional()
+  "youtubeId": zod.string().min(runPipelineNowBodyYoutubeIdMin).regex(runPipelineNowBodyYoutubeIdRegExp)
 })
 
 export const RunPipelineNowResponse = zod.unknown()
@@ -83,9 +89,20 @@ export const PausePipelineResponse = zod.unknown()
 /**
  * @summary Add a playlist or video IDs to a batch and report skipped known or queued videos
  */
+export const enqueuePipelineBodyPlaylistLinkMin = 0;
+export const enqueuePipelineBodyPlaylistLinkMax = 2000;
+
+export const enqueuePipelineBodyYoutubeIdsItemMin = 0;
+export const enqueuePipelineBodyYoutubeIdsItemMax = 2000;
+
+export const enqueuePipelineBodyYoutubeIdsMin = 0;
+export const enqueuePipelineBodyYoutubeIdsMax = 1000;
+
+
+
 export const EnqueuePipelineBody = zod.object({
-  "playlistLink": zod.string().optional(),
-  "youtubeIds": zod.array(zod.string()).optional()
+  "playlistLink": zod.string().min(enqueuePipelineBodyPlaylistLinkMin).max(enqueuePipelineBodyPlaylistLinkMax).optional(),
+  "youtubeIds": zod.array(zod.string().min(enqueuePipelineBodyYoutubeIdsItemMin).max(enqueuePipelineBodyYoutubeIdsItemMax)).min(enqueuePipelineBodyYoutubeIdsMin).max(enqueuePipelineBodyYoutubeIdsMax).optional()
 })
 
 export const EnqueuePipelineResponse = zod.unknown()

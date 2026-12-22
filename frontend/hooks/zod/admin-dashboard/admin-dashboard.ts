@@ -12,3 +12,8 @@ import * as zod from 'zod';
  */
 export const DashboardResponse = zod.unknown()
 
+/**
+ * @summary Whether core reaches the AI service right now, admin only
+ */
+export const AiServiceResponse = zod.unknown()
+

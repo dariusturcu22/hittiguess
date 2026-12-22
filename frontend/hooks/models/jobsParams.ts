@@ -6,6 +6,6 @@
  */
 
 export type JobsParams = {
-status?: string;
-page?: number;
+  status?: string;
+  page?: number;
 };

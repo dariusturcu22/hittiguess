@@ -5,14 +5,14 @@
  * OpenAPI spec version: v0
  */
 import type { UpdateGroupSettingsRequestDifficultyTier } from './updateGroupSettingsRequestDifficultyTier';
-import type { UpdateGroupSettingsRequestPlayMode } from './updateGroupSettingsRequestPlayMode';
 import type { UpdateGroupSettingsRequestDjMode } from './updateGroupSettingsRequestDjMode';
+import type { UpdateGroupSettingsRequestPlayMode } from './updateGroupSettingsRequestPlayMode';
 
 export interface UpdateGroupSettingsRequest {
   playlistIds?: number[];
-  playMode?: UpdateGroupSettingsRequestPlayMode;
   djMode?: UpdateGroupSettingsRequestDjMode;
   winConditionCardCount?: number;
   fixedDjMemberId?: number;
   difficultyTier?: UpdateGroupSettingsRequestDifficultyTier;
+  playMode?: UpdateGroupSettingsRequestPlayMode;
 }

@@ -24,12 +24,29 @@ export const JoinPlaylistParams = zod.object({
   "playlistInviteCode": zod.string()
 })
 
+export const joinPlaylistBodyDisplayNameMin = 0;
+export const joinPlaylistBodyDisplayNameMax = 30;
+
+
+export const joinPlaylistBodyDisplayNameRegExp = new RegExp('[^\\p{Cc}]*[^\\p{Cc}\\s][^\\p{Cc}]*', 'u');
+export const joinPlaylistBodyAvatarUrlMin = 0;
+export const joinPlaylistBodyAvatarUrlMax = 1024;
+
+
+export const joinPlaylistBodyAvatarUrlRegExp = new RegExp('https://[a-z0-9-]+\\.googleusercontent\\.com/\\S*');
+
+
 export const JoinPlaylistBody = zod.object({
-  "displayName": zod.string().optional(),
-  "avatarUrl": zod.string().optional()
+  "displayName": zod.string().min(joinPlaylistBodyDisplayNameMin).max(joinPlaylistBodyDisplayNameMax).regex(joinPlaylistBodyDisplayNameRegExp).optional(),
+  "avatarUrl": zod.string().min(joinPlaylistBodyAvatarUrlMin).max(joinPlaylistBodyAvatarUrlMax).regex(joinPlaylistBodyAvatarUrlRegExp).optional()
 })
 
 export const JoinPlaylistResponse = zod.unknown()
+
+/**
+ * @summary Record that the current user has seen the first-run How to play panel
+ */
+export const MarkHowToPlaySeenResponse = zod.unknown()
 
 /**
  * @summary Get current user information
@@ -42,17 +59,23 @@ export const GetCurrentUserResponse = zod.unknown()
 export const DeleteUserResponse = zod.unknown()
 
 /**
- * @summary Update current user information
+ * @summary Update current user information; a new email only takes effect once its verification link is opened
  */
 export const updateUserBodyUsernameMin = 3;
 export const updateUserBodyUsernameMax = 20;
+
+export const updateUserBodyEmailMin = 0;
+export const updateUserBodyEmailMax = 255;
+
+export const updateUserBodyCurrentPasswordMin = 0;
+export const updateUserBodyCurrentPasswordMax = 128;
 
 
 
 export const UpdateUserBody = zod.object({
   "username": zod.string().min(updateUserBodyUsernameMin).max(updateUserBodyUsernameMax).optional(),
-  "email": zod.email().optional(),
-  "currentPassword": zod.string().max(128).optional()
+  "email": zod.email().min(updateUserBodyEmailMin).max(updateUserBodyEmailMax).optional(),
+  "currentPassword": zod.string().min(updateUserBodyCurrentPasswordMin).max(updateUserBodyCurrentPasswordMax).optional()
 })
 
 export const UpdateUserResponse = zod.unknown()

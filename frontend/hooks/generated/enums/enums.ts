@@ -64,9 +64,10 @@ export const getCountries = (
 
 
 export const getGetCountriesQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/enums/countries`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCountries>>, unknown>;
     }
 
 
@@ -85,13 +86,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCountries>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCountries>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCountries>>, TError> }
 }
 
 export type GetCountriesQueryResult = NonNullable<Awaited<ReturnType<typeof getCountries>>>
 export type GetCountriesQueryError = unknown
 
 
+/** @summary Get all available countries */
 export function useGetCountries<TData = Awaited<ReturnType<typeof getCountries>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCountries>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -101,7 +103,8 @@ export function useGetCountries<TData = Awaited<ReturnType<typeof getCountries>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCountries>>, TError> }
+/** @summary Get all available countries */
 export function useGetCountries<TData = Awaited<ReturnType<typeof getCountries>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCountries>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -111,23 +114,21 @@ export function useGetCountries<TData = Awaited<ReturnType<typeof getCountries>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCountries>>, TError> }
+/** @summary Get all available countries */
 export function useGetCountries<TData = Awaited<ReturnType<typeof getCountries>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCountries>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get all available countries
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCountries>>, TError> }
+/** @summary Get all available countries */
 export function useGetCountries<TData = Awaited<ReturnType<typeof getCountries>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCountries>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCountries>>, TError> } {
 
   const queryOptions = getGetCountriesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCountries>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

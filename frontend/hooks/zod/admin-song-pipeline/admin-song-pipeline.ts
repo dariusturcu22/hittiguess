@@ -14,8 +14,12 @@ export const UpdateCatalogSongParams = zod.object({
   "id": zod.int()
 })
 
+export const updateCatalogSongBodyReleaseYearMin = 1000;
+
+
+
 export const UpdateCatalogSongBody = zod.object({
-  "releaseYear": zod.int().optional(),
+  "releaseYear": zod.int().min(updateCatalogSongBodyReleaseYearMin).optional(),
   "verificationStatus": zod.enum(['UNVERIFIED', 'VERIFIED', 'NEEDS_REVIEW', 'MANUAL_ENTRY']).optional()
 })
 
@@ -52,11 +56,23 @@ export const RerunSongPipelineResponse = zod.unknown()
 /**
  * @summary Queue low-priority recheck runs for songs, skipping those in active games
  */
+export const recheckSongsBodySongIdsMin = 0;
+export const recheckSongsBodySongIdsMax = 1000;
+
+export const recheckSongsBodyMonthsItemRegExp = new RegExp('\\d{4}-\\d{2}|unknown');
+export const recheckSongsBodyMonthsMin = 0;
+export const recheckSongsBodyMonthsMax = 1200;
+
+export const recheckSongsBodyExcludedSongIdsMin = 0;
+export const recheckSongsBodyExcludedSongIdsMax = 1000;
+
+
+
 export const RecheckSongsBody = zod.object({
-  "songIds": zod.array(zod.int()).optional(),
+  "songIds": zod.array(zod.int()).min(recheckSongsBodySongIdsMin).max(recheckSongsBodySongIdsMax).optional(),
   "all": zod.boolean().optional(),
-  "months": zod.array(zod.string()).optional(),
-  "excludedSongIds": zod.array(zod.int()).optional()
+  "months": zod.array(zod.string().regex(recheckSongsBodyMonthsItemRegExp)).min(recheckSongsBodyMonthsMin).max(recheckSongsBodyMonthsMax).optional(),
+  "excludedSongIds": zod.array(zod.int()).min(recheckSongsBodyExcludedSongIdsMin).max(recheckSongsBodyExcludedSongIdsMax).optional()
 })
 
 export const RecheckSongsResponse = zod.unknown()
@@ -64,8 +80,13 @@ export const RecheckSongsResponse = zod.unknown()
 /**
  * @summary Dismiss the proposed release years of several songs without changing their years
  */
+export const dismissProposalsBodySongIdsMin = 0;
+export const dismissProposalsBodySongIdsMax = 500;
+
+
+
 export const DismissProposalsBody = zod.object({
-  "songIds": zod.array(zod.int()).optional()
+  "songIds": zod.array(zod.int()).min(dismissProposalsBodySongIdsMin).max(dismissProposalsBodySongIdsMax)
 })
 
 export const DismissProposalsResponse = zod.unknown()
@@ -73,8 +94,13 @@ export const DismissProposalsResponse = zod.unknown()
 /**
  * @summary Accept the proposed release years of several songs, skipping songs without a proposal or in active games
  */
+export const acceptProposalsBodySongIdsMin = 0;
+export const acceptProposalsBodySongIdsMax = 500;
+
+
+
 export const AcceptProposalsBody = zod.object({
-  "songIds": zod.array(zod.int()).optional()
+  "songIds": zod.array(zod.int()).min(acceptProposalsBodySongIdsMin).max(acceptProposalsBodySongIdsMax)
 })
 
 export const AcceptProposalsResponse = zod.unknown()

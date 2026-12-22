@@ -68,9 +68,10 @@ export const searchSongs = (
 
 
 export const getSearchSongsQueryKey = (params?: SearchSongsParams,) => {
-    return [
+    const queryKey = [
     `/api/songs/search`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof searchSongs>>, unknown>;
     }
 
 
@@ -89,13 +90,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchSongs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchSongs>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSongs>>, TError> }
 }
 
 export type SearchSongsQueryResult = NonNullable<Awaited<ReturnType<typeof searchSongs>>>
 export type SearchSongsQueryError = unknown
 
 
+/** @summary Search the song catalog by artist/title keyword or YouTube link/ID */
 export function useSearchSongs<TData = Awaited<ReturnType<typeof searchSongs>>, TError = unknown>(
  params: SearchSongsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchSongs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -105,7 +107,8 @@ export function useSearchSongs<TData = Awaited<ReturnType<typeof searchSongs>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSongs>>, TError> }
+/** @summary Search the song catalog by artist/title keyword or YouTube link/ID */
 export function useSearchSongs<TData = Awaited<ReturnType<typeof searchSongs>>, TError = unknown>(
  params: SearchSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchSongs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -115,23 +118,21 @@ export function useSearchSongs<TData = Awaited<ReturnType<typeof searchSongs>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSongs>>, TError> }
+/** @summary Search the song catalog by artist/title keyword or YouTube link/ID */
 export function useSearchSongs<TData = Awaited<ReturnType<typeof searchSongs>>, TError = unknown>(
  params: SearchSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Search the song catalog by artist/title keyword or YouTube link/ID
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSongs>>, TError> }
+/** @summary Search the song catalog by artist/title keyword or YouTube link/ID */
 export function useSearchSongs<TData = Awaited<ReturnType<typeof searchSongs>>, TError = unknown>(
  params: SearchSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSongs>>, TError> } {
 
   const queryOptions = getSearchSongsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSongs>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -161,9 +162,10 @@ export const recommendSongs = (
 
 
 export const getRecommendSongsQueryKey = (params?: RecommendSongsParams,) => {
-    return [
+    const queryKey = [
     `/api/songs/recommended`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof recommendSongs>>, unknown>;
     }
 
 
@@ -182,13 +184,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof recommendSongs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof recommendSongs>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recommendSongs>>, TError> }
 }
 
 export type RecommendSongsQueryResult = NonNullable<Awaited<ReturnType<typeof recommendSongs>>>
 export type RecommendSongsQueryError = unknown
 
 
+/** @summary Recommend newest verified catalog songs, paged */
 export function useRecommendSongs<TData = Awaited<ReturnType<typeof recommendSongs>>, TError = unknown>(
  params: undefined |  RecommendSongsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof recommendSongs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -198,7 +201,8 @@ export function useRecommendSongs<TData = Awaited<ReturnType<typeof recommendSon
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recommendSongs>>, TError> }
+/** @summary Recommend newest verified catalog songs, paged */
 export function useRecommendSongs<TData = Awaited<ReturnType<typeof recommendSongs>>, TError = unknown>(
  params?: RecommendSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recommendSongs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -208,23 +212,21 @@ export function useRecommendSongs<TData = Awaited<ReturnType<typeof recommendSon
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recommendSongs>>, TError> }
+/** @summary Recommend newest verified catalog songs, paged */
 export function useRecommendSongs<TData = Awaited<ReturnType<typeof recommendSongs>>, TError = unknown>(
  params?: RecommendSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recommendSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Recommend newest verified catalog songs, paged
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recommendSongs>>, TError> }
+/** @summary Recommend newest verified catalog songs, paged */
 export function useRecommendSongs<TData = Awaited<ReturnType<typeof recommendSongs>>, TError = unknown>(
  params?: RecommendSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recommendSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recommendSongs>>, TError> } {
 
   const queryOptions = getRecommendSongsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recommendSongs>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

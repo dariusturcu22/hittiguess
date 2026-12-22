@@ -105,9 +105,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ResolveMutationError = unknown
     export type ResolveMutationVariables = {songId: number;data: ResolveReportRequest}
 
-    /**
- * @summary Resolve a song's open reports, admin only; applies the admin's chosen year and verification status unconditionally, overriding even a locked, VERIFIED song
- */
+    /** @summary Resolve a song's open reports, admin only; applies the admin's chosen year and verification status unconditionally, overriding even a locked, VERIFIED song */
 export const useResolve = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolve>>, TError,ResolveMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -170,9 +168,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DismissMutationError = unknown
     export type DismissMutationVariables = {songId: number}
 
-    /**
- * @summary Dismiss a song's open reports, admin only
- */
+    /** @summary Dismiss a song's open reports, admin only */
 export const useDismiss = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dismiss>>, TError,DismissMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -202,9 +198,10 @@ export const reviewQueue = (
 
 
 export const getReviewQueueQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/admin/song-reports/queue`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof reviewQueue>>, unknown>;
     }
 
 
@@ -223,13 +220,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reviewQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reviewQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewQueue>>, TError> }
 }
 
 export type ReviewQueueQueryResult = NonNullable<Awaited<ReturnType<typeof reviewQueue>>>
 export type ReviewQueueQueryError = unknown
 
 
+/** @summary Review queue ordered by priority tier, admin only; every ranking signal is exposed rather than a single score */
 export function useReviewQueue<TData = Awaited<ReturnType<typeof reviewQueue>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewQueue>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -239,7 +237,8 @@ export function useReviewQueue<TData = Awaited<ReturnType<typeof reviewQueue>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewQueue>>, TError> }
+/** @summary Review queue ordered by priority tier, admin only; every ranking signal is exposed rather than a single score */
 export function useReviewQueue<TData = Awaited<ReturnType<typeof reviewQueue>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewQueue>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -249,23 +248,21 @@ export function useReviewQueue<TData = Awaited<ReturnType<typeof reviewQueue>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewQueue>>, TError> }
+/** @summary Review queue ordered by priority tier, admin only; every ranking signal is exposed rather than a single score */
 export function useReviewQueue<TData = Awaited<ReturnType<typeof reviewQueue>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewQueue>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Review queue ordered by priority tier, admin only; every ranking signal is exposed rather than a single score
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewQueue>>, TError> }
+/** @summary Review queue ordered by priority tier, admin only; every ranking signal is exposed rather than a single score */
 export function useReviewQueue<TData = Awaited<ReturnType<typeof reviewQueue>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reviewQueue>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewQueue>>, TError> } {
 
   const queryOptions = getReviewQueueQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reviewQueue>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

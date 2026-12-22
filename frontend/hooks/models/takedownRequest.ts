@@ -10,7 +10,7 @@ export interface TakedownRequest {
   targetType: TakedownRequestTargetType;
   targetId: number;
   /**
-     * @minLength 0
+     * @minLength 1
      * @maxLength 300
      */
   reason: string;

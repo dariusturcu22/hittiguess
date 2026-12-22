@@ -20,7 +20,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  AdminDashboardDTO
+  AdminDashboardDTO,
+  AiServiceStatusDTO
 } from '../../models';
 
 import { customInstance } from '../../../lib/axios-instance';
@@ -64,9 +65,10 @@ export const dashboard = (
 
 
 export const getDashboardQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/admin/dashboard`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof dashboard>>, unknown>;
     }
 
 
@@ -85,13 +87,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboard>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboard>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboard>>, TError> }
 }
 
 export type DashboardQueryResult = NonNullable<Awaited<ReturnType<typeof dashboard>>>
 export type DashboardQueryError = unknown
 
 
+/** @summary Admin dashboard, admin only: catalog counts per status with the total and no filter, queue rows waiting (PENDING) and in progress (PROCESSING) across every origin, and the same usage view as the usage endpoint */
 export function useDashboard<TData = Awaited<ReturnType<typeof dashboard>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboard>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -101,7 +104,8 @@ export function useDashboard<TData = Awaited<ReturnType<typeof dashboard>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboard>>, TError> }
+/** @summary Admin dashboard, admin only: catalog counts per status with the total and no filter, queue rows waiting (PENDING) and in progress (PROCESSING) across every origin, and the same usage view as the usage endpoint */
 export function useDashboard<TData = Awaited<ReturnType<typeof dashboard>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboard>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -111,23 +115,114 @@ export function useDashboard<TData = Awaited<ReturnType<typeof dashboard>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboard>>, TError> }
+/** @summary Admin dashboard, admin only: catalog counts per status with the total and no filter, queue rows waiting (PENDING) and in progress (PROCESSING) across every origin, and the same usage view as the usage endpoint */
 export function useDashboard<TData = Awaited<ReturnType<typeof dashboard>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboard>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Admin dashboard, admin only: catalog counts per status with the total and no filter, queue rows waiting (PENDING) and in progress (PROCESSING) across every origin, and the same usage view as the usage endpoint
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboard>>, TError> }
+/** @summary Admin dashboard, admin only: catalog counts per status with the total and no filter, queue rows waiting (PENDING) and in progress (PROCESSING) across every origin, and the same usage view as the usage endpoint */
 export function useDashboard<TData = Awaited<ReturnType<typeof dashboard>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboard>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboard>>, TError> } {
 
   const queryOptions = getDashboardQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboard>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Whether core reaches the AI service right now, admin only
+ */
+export const aiService = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<AiServiceStatusDTO>(
+      {url: `/api/admin/dashboard/ai-service`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getAiServiceQueryKey = () => {
+    const queryKey = [
+    `/api/admin/dashboard/ai-service`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof aiService>>, unknown>;
+    }
+
+
+export const getAiServiceQueryOptions = <TData = Awaited<ReturnType<typeof aiService>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiService>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAiServiceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof aiService>>> = ({ signal }) => aiService(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof aiService>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof aiService>>, TError> }
+}
+
+export type AiServiceQueryResult = NonNullable<Awaited<ReturnType<typeof aiService>>>
+export type AiServiceQueryError = unknown
+
+
+/** @summary Whether core reaches the AI service right now, admin only */
+export function useAiService<TData = Awaited<ReturnType<typeof aiService>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiService>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof aiService>>,
+          TError,
+          Awaited<ReturnType<typeof aiService>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof aiService>>, TError> }
+/** @summary Whether core reaches the AI service right now, admin only */
+export function useAiService<TData = Awaited<ReturnType<typeof aiService>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiService>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof aiService>>,
+          TError,
+          Awaited<ReturnType<typeof aiService>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof aiService>>, TError> }
+/** @summary Whether core reaches the AI service right now, admin only */
+export function useAiService<TData = Awaited<ReturnType<typeof aiService>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiService>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof aiService>>, TError> }
+/** @summary Whether core reaches the AI service right now, admin only */
+export function useAiService<TData = Awaited<ReturnType<typeof aiService>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiService>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof aiService>>, TError> } {
+
+  const queryOptions = getAiServiceQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof aiService>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

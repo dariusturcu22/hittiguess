@@ -6,9 +6,16 @@
  */
 
 export interface SubmitReportRequest {
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
   message: string;
   /** @minimum 1000 */
   suggestedCorrectYear?: number;
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
   sources?: string;
 }

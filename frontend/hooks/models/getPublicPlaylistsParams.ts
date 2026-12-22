@@ -7,8 +7,8 @@
 import type { GetPublicPlaylistsFilter } from './getPublicPlaylistsFilter';
 
 export type GetPublicPlaylistsParams = {
-page?: number;
-size?: number;
-search?: string;
-filter?: GetPublicPlaylistsFilter;
+  page?: number;
+  size?: number;
+  search?: string;
+  filter?: GetPublicPlaylistsFilter;
 };

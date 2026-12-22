@@ -74,9 +74,10 @@ export const getUserPlaylists = (
 
 
 export const getGetUserPlaylistsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/users/me/playlists`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getUserPlaylists>>, unknown>;
     }
 
 
@@ -95,13 +96,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUserPlaylists>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUserPlaylists>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserPlaylists>>, TError> }
 }
 
 export type GetUserPlaylistsQueryResult = NonNullable<Awaited<ReturnType<typeof getUserPlaylists>>>
 export type GetUserPlaylistsQueryError = unknown
 
 
+/** @summary Get all playlists of current user */
 export function useGetUserPlaylists<TData = Awaited<ReturnType<typeof getUserPlaylists>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserPlaylists>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -111,7 +113,8 @@ export function useGetUserPlaylists<TData = Awaited<ReturnType<typeof getUserPla
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserPlaylists>>, TError> }
+/** @summary Get all playlists of current user */
 export function useGetUserPlaylists<TData = Awaited<ReturnType<typeof getUserPlaylists>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserPlaylists>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -121,23 +124,21 @@ export function useGetUserPlaylists<TData = Awaited<ReturnType<typeof getUserPla
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserPlaylists>>, TError> }
+/** @summary Get all playlists of current user */
 export function useGetUserPlaylists<TData = Awaited<ReturnType<typeof getUserPlaylists>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserPlaylists>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get all playlists of current user
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserPlaylists>>, TError> }
+/** @summary Get all playlists of current user */
 export function useGetUserPlaylists<TData = Awaited<ReturnType<typeof getUserPlaylists>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserPlaylists>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserPlaylists>>, TError> } {
 
   const queryOptions = getGetUserPlaylistsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserPlaylists>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -199,9 +200,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreatePlaylistMutationError = unknown
 
 
-    /**
- * @summary Create new playlist for current user
- */
+    /** @summary Create new playlist for current user */
 export const useCreatePlaylist = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPlaylist>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -267,9 +266,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type JoinPlaylistMutationError = unknown
     export type JoinPlaylistMutationVariables = {playlistInviteCode: string;data?: JoinPlaylistRequest}
 
-    /**
- * @summary Join an existing playlist, optionally with a per-playlist display name and avatar
- */
+    /** @summary Join an existing playlist, optionally with a per-playlist display name and avatar */
 export const useJoinPlaylist = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinPlaylist>>, TError,JoinPlaylistMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -279,6 +276,69 @@ export const useJoinPlaylist = <TError = unknown,
         TContext
       > => {
       return useMutation(getJoinPlaylistMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Record that the current user has seen the first-run How to play panel
+ */
+export const markHowToPlaySeen = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/users/me/how-to-play-seen`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getMarkHowToPlaySeenMutationKey = () => ['markHowToPlaySeen'] as const;
+
+export const getMarkHowToPlaySeenMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markHowToPlaySeen>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof markHowToPlaySeen>>, TError,void, TContext> => {
+
+const mutationKey = getMarkHowToPlaySeenMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markHowToPlaySeen>>, void> = () => {
+
+
+          return  markHowToPlaySeen(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkHowToPlaySeenMutationResult = NonNullable<Awaited<ReturnType<typeof markHowToPlaySeen>>>
+
+    export type MarkHowToPlaySeenMutationError = unknown
+
+
+    /** @summary Record that the current user has seen the first-run How to play panel */
+export const useMarkHowToPlaySeen = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markHowToPlaySeen>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markHowToPlaySeen>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getMarkHowToPlaySeenMutationOptions(options), queryClient);
     }
     /**
  * @summary Get current user information
@@ -299,9 +359,10 @@ export const getCurrentUser = (
 
 
 export const getGetCurrentUserQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/users/me`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCurrentUser>>, unknown>;
     }
 
 
@@ -320,13 +381,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> }
 }
 
 export type GetCurrentUserQueryResult = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>
 export type GetCurrentUserQueryError = unknown
 
 
+/** @summary Get current user information */
 export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -336,7 +398,8 @@ export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUs
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> }
+/** @summary Get current user information */
 export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -346,23 +409,21 @@ export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUs
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> }
+/** @summary Get current user information */
 export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get current user information
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> }
+/** @summary Get current user information */
 export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> } {
 
   const queryOptions = getGetCurrentUserQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -424,9 +485,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteUserMutationError = unknown
 
 
-    /**
- * @summary Delete current user
- */
+    /** @summary Delete current user */
 export const useDeleteUser = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUser>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -438,7 +497,7 @@ export const useDeleteUser = <TError = unknown,
       return useMutation(getDeleteUserMutationOptions(options), queryClient);
     }
     /**
- * @summary Update current user information
+ * @summary Update current user information; a new email only takes effect once its verification link is opened
  */
 export const updateUser = (
     updateUserRequest: UpdateUserRequest,
@@ -491,9 +550,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateUserMutationError = unknown
     export type UpdateUserMutationVariables = {data: UpdateUserRequest}
 
-    /**
- * @summary Update current user information
- */
+    /** @summary Update current user information; a new email only takes effect once its verification link is opened */
 export const useUpdateUser = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUser>>, TError,UpdateUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -523,9 +580,10 @@ export const getUser = (
 
 
 export const getGetUserQueryKey = (userId: number,) => {
-    return [
+    const queryKey = [
     `/api/users/${userId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getUser>>, unknown>;
     }
 
 
@@ -544,13 +602,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> }
 }
 
 export type GetUserQueryResult = NonNullable<Awaited<ReturnType<typeof getUser>>>
 export type GetUserQueryError = unknown
 
 
+/** @summary Get user information by ID */
 export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = unknown>(
  userId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -560,7 +619,8 @@ export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> }
+/** @summary Get user information by ID */
 export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = unknown>(
  userId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -570,23 +630,21 @@ export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> }
+/** @summary Get user information by ID */
 export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = unknown>(
  userId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get user information by ID
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> }
+/** @summary Get user information by ID */
 export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = unknown>(
  userId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> } {
 
   const queryOptions = getGetUserQueryOptions(userId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -615,9 +673,10 @@ export const getSavedPlaylists = (
 
 
 export const getGetSavedPlaylistsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/users/me/saved-playlists`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getSavedPlaylists>>, unknown>;
     }
 
 
@@ -636,13 +695,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSavedPlaylists>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSavedPlaylists>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedPlaylists>>, TError> }
 }
 
 export type GetSavedPlaylistsQueryResult = NonNullable<Awaited<ReturnType<typeof getSavedPlaylists>>>
 export type GetSavedPlaylistsQueryError = unknown
 
 
+/** @summary Get the current user's saved public playlists */
 export function useGetSavedPlaylists<TData = Awaited<ReturnType<typeof getSavedPlaylists>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSavedPlaylists>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -652,7 +712,8 @@ export function useGetSavedPlaylists<TData = Awaited<ReturnType<typeof getSavedP
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedPlaylists>>, TError> }
+/** @summary Get the current user's saved public playlists */
 export function useGetSavedPlaylists<TData = Awaited<ReturnType<typeof getSavedPlaylists>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSavedPlaylists>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -662,23 +723,21 @@ export function useGetSavedPlaylists<TData = Awaited<ReturnType<typeof getSavedP
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedPlaylists>>, TError> }
+/** @summary Get the current user's saved public playlists */
 export function useGetSavedPlaylists<TData = Awaited<ReturnType<typeof getSavedPlaylists>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSavedPlaylists>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get the current user's saved public playlists
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedPlaylists>>, TError> }
+/** @summary Get the current user's saved public playlists */
 export function useGetSavedPlaylists<TData = Awaited<ReturnType<typeof getSavedPlaylists>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSavedPlaylists>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedPlaylists>>, TError> } {
 
   const queryOptions = getGetSavedPlaylistsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedPlaylists>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -707,9 +766,10 @@ export const exportPersonalData = (
 
 
 export const getExportPersonalDataQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/users/me/export`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportPersonalData>>, unknown>;
     }
 
 
@@ -728,13 +788,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportPersonalData>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportPersonalData>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPersonalData>>, TError> }
 }
 
 export type ExportPersonalDataQueryResult = NonNullable<Awaited<ReturnType<typeof exportPersonalData>>>
 export type ExportPersonalDataQueryError = unknown
 
 
+/** @summary Export the current user's own account, playlist, and song data for GDPR purposes */
 export function useExportPersonalData<TData = Awaited<ReturnType<typeof exportPersonalData>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPersonalData>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -744,7 +805,8 @@ export function useExportPersonalData<TData = Awaited<ReturnType<typeof exportPe
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPersonalData>>, TError> }
+/** @summary Export the current user's own account, playlist, and song data for GDPR purposes */
 export function useExportPersonalData<TData = Awaited<ReturnType<typeof exportPersonalData>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPersonalData>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -754,23 +816,21 @@ export function useExportPersonalData<TData = Awaited<ReturnType<typeof exportPe
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPersonalData>>, TError> }
+/** @summary Export the current user's own account, playlist, and song data for GDPR purposes */
 export function useExportPersonalData<TData = Awaited<ReturnType<typeof exportPersonalData>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPersonalData>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Export the current user's own account, playlist, and song data for GDPR purposes
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPersonalData>>, TError> }
+/** @summary Export the current user's own account, playlist, and song data for GDPR purposes */
 export function useExportPersonalData<TData = Awaited<ReturnType<typeof exportPersonalData>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPersonalData>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPersonalData>>, TError> } {
 
   const queryOptions = getExportPersonalDataQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPersonalData>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -832,9 +892,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LeavePlaylistMutationError = unknown
     export type LeavePlaylistMutationVariables = {playlistId: number}
 
-    /**
- * @summary Leave playlist
- */
+    /** @summary Leave playlist */
 export const useLeavePlaylist = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof leavePlaylist>>, TError,LeavePlaylistMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -844,70 +902,4 @@ export const useLeavePlaylist = <TError = unknown,
         TContext
       > => {
       return useMutation(getLeavePlaylistMutationOptions(options), queryClient);
-    }
-
-/**
- * @summary Record that the current user has seen the first-run How to play panel
- */
-export const markHowToPlaySeen = (
-
- options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
-) => {
-
-
-      return customInstance<void>(
-      {url: `/api/users/me/how-to-play-seen`, method: 'POST', signal
-    },
-      options);
-    }
-
-
-
-
-export const getMarkHowToPlaySeenMutationKey = () => ['markHowToPlaySeen'] as const;
-
-export const getMarkHowToPlaySeenMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markHowToPlaySeen>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof markHowToPlaySeen>>, TError,void, TContext> => {
-
-const mutationKey = getMarkHowToPlaySeenMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markHowToPlaySeen>>, void> = () => {
-
-
-          return  markHowToPlaySeen(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type MarkHowToPlaySeenMutationResult = NonNullable<Awaited<ReturnType<typeof markHowToPlaySeen>>>
-
-    export type MarkHowToPlaySeenMutationError = unknown
-
-
-    /**
- * @summary Record that the current user has seen the first-run How to play panel
- */
-export const useMarkHowToPlaySeen = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markHowToPlaySeen>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof markHowToPlaySeen>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getMarkHowToPlaySeenMutationOptions(options), queryClient);
     }

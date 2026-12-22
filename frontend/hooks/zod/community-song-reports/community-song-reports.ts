@@ -14,15 +14,20 @@ export const SubmitReportParams = zod.object({
   "songId": zod.int()
 })
 
+export const submitReportBodyMessageMin = 1;
+export const submitReportBodyMessageMax = 2000;
 
 export const submitReportBodySuggestedCorrectYearMin = 1000;
+
+export const submitReportBodySourcesMin = 0;
+export const submitReportBodySourcesMax = 2000;
 
 
 
 export const SubmitReportBody = zod.object({
-  "message": zod.string().min(1),
+  "message": zod.string().min(submitReportBodyMessageMin).max(submitReportBodyMessageMax),
   "suggestedCorrectYear": zod.int().min(submitReportBodySuggestedCorrectYearMin).optional(),
-  "sources": zod.string().optional()
+  "sources": zod.string().min(submitReportBodySourcesMin).max(submitReportBodySourcesMax).optional()
 })
 
 export const SubmitReportResponse = zod.unknown()

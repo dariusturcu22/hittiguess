@@ -8,7 +8,7 @@ import * as zod from 'zod';
 
 
 /**
- * @summary Leave a running game session, the game continues without the calling player
+ * @summary Leave a running game session and its group in one step, the game continues without the calling player
  */
 export const LeaveSessionParams = zod.object({
   "sessionId": zod.int()
@@ -23,13 +23,14 @@ export const ReportAudioStatusParams = zod.object({
   "sessionId": zod.int()
 })
 
+export const reportAudioStatusBodyCaptureIdMin = 0;
 export const reportAudioStatusBodyCaptureIdMax = 128;
 
 
 
 export const ReportAudioStatusBody = zod.object({
   "status": zod.enum(['NOT_SHARED', 'TESTING', 'OK', 'FAILED', 'CANNOT_SHARE']),
-  "captureId": zod.string().max(reportAudioStatusBodyCaptureIdMax).optional()
+  "captureId": zod.string().min(reportAudioStatusBodyCaptureIdMin).max(reportAudioStatusBodyCaptureIdMax).optional()
 })
 
 export const ReportAudioStatusResponse = zod.unknown()

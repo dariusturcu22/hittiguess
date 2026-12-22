@@ -12,13 +12,14 @@ import * as zod from 'zod';
  */
 export const verifiedSongsQueryPageablePageMin = 0;
 
+export const verifiedSongsQueryPageableSizeMin = 1;
 
 
 
 export const VerifiedSongsQueryParams = zod.object({
   "pageable": zod.object({
   "page": zod.int().min(verifiedSongsQueryPageablePageMin).optional(),
-  "size": zod.int().min(1).optional(),
+  "size": zod.int().min(verifiedSongsQueryPageableSizeMin).optional(),
   "sort": zod.array(zod.string()).optional()
 })
 })

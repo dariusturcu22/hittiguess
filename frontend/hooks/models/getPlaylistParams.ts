@@ -6,5 +6,5 @@
  */
 
 export type GetPlaylistParams = {
-includeSongs?: boolean;
+  includeSongs?: boolean;
 };

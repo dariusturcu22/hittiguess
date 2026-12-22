@@ -64,9 +64,10 @@ export const getHistory = (
 
 
 export const getGetHistoryQueryKey = (groupId: number,) => {
-    return [
+    const queryKey = [
     `/api/groups/${groupId}/chat/messages`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getHistory>>, unknown>;
     }
 
 
@@ -85,13 +86,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHistory>>, TError> }
 }
 
 export type GetHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getHistory>>>
 export type GetHistoryQueryError = unknown
 
 
+/** @summary Load a group's recent chat history, members only */
 export function useGetHistory<TData = Awaited<ReturnType<typeof getHistory>>, TError = unknown>(
  groupId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHistory>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -101,7 +103,8 @@ export function useGetHistory<TData = Awaited<ReturnType<typeof getHistory>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHistory>>, TError> }
+/** @summary Load a group's recent chat history, members only */
 export function useGetHistory<TData = Awaited<ReturnType<typeof getHistory>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHistory>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -111,23 +114,21 @@ export function useGetHistory<TData = Awaited<ReturnType<typeof getHistory>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHistory>>, TError> }
+/** @summary Load a group's recent chat history, members only */
 export function useGetHistory<TData = Awaited<ReturnType<typeof getHistory>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHistory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Load a group's recent chat history, members only
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHistory>>, TError> }
+/** @summary Load a group's recent chat history, members only */
 export function useGetHistory<TData = Awaited<ReturnType<typeof getHistory>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHistory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHistory>>, TError> } {
 
   const queryOptions = getGetHistoryQueryOptions(groupId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHistory>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

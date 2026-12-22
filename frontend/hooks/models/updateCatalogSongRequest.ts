@@ -7,6 +7,7 @@
 import type { UpdateCatalogSongRequestVerificationStatus } from './updateCatalogSongRequestVerificationStatus';
 
 export interface UpdateCatalogSongRequest {
+  /** @minimum 1000 */
   releaseYear?: number;
   verificationStatus?: UpdateCatalogSongRequestVerificationStatus;
 }

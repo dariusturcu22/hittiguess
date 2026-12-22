@@ -7,5 +7,5 @@
 import type { ExportPlaylistInfoPaperSize } from './exportPlaylistInfoPaperSize';
 
 export type ExportPlaylistInfoParams = {
-paperSize?: ExportPlaylistInfoPaperSize;
+  paperSize?: ExportPlaylistInfoPaperSize;
 };

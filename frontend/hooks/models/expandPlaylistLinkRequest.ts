@@ -6,5 +6,9 @@
  */
 
 export interface ExpandPlaylistLinkRequest {
-  playlistLink?: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  playlistLink: string;
 }

@@ -6,6 +6,9 @@
  */
 
 export interface TwoFactorConfirmRequest {
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 32
+     */
   code: string;
 }

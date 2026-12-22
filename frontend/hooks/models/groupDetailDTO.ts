@@ -5,9 +5,9 @@
  * OpenAPI spec version: v0
  */
 import type { AudioCheckDTO } from './audioCheckDTO';
-import type { GroupDetailDTOPlayMode } from './groupDetailDTOPlayMode';
 import type { GroupDetailDTODifficultyTier } from './groupDetailDTODifficultyTier';
 import type { GroupDetailDTODjMode } from './groupDetailDTODjMode';
+import type { GroupDetailDTOPlayMode } from './groupDetailDTOPlayMode';
 import type { GroupDetailDTOStatus } from './groupDetailDTOStatus';
 import type { MemberDTO } from './memberDTO';
 import type { PlaylistSummaryDTO } from './playlistSummaryDTO';

@@ -6,12 +6,20 @@
  */
 
 export interface JoinGroupRequest {
+  /**
+     * @minLength 0
+     * @maxLength 64
+     */
   inviteCode?: string;
+  /**
+     * @minLength 0
+     * @maxLength 64
+     */
   joinCode?: string;
   /**
      * @minLength 0
      * @maxLength 30
-     * @pattern [^\p{Cc}]*\S[^\p{Cc}]*
+     * @pattern [^\p{Cc}]*[^\p{Cc}\s][^\p{Cc}]*
      */
   displayName?: string;
   /**

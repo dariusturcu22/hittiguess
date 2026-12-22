@@ -10,9 +10,20 @@ import * as zod from 'zod';
 /**
  * @summary Bulk-enqueue a YouTube playlist link and/or video IDs into the stage pipeline, admin only; already-known songs are skipped
  */
+export const enqueueBodyPlaylistLinkMin = 0;
+export const enqueueBodyPlaylistLinkMax = 2000;
+
+export const enqueueBodyYoutubeIdsItemMin = 0;
+export const enqueueBodyYoutubeIdsItemMax = 2000;
+
+export const enqueueBodyYoutubeIdsMin = 0;
+export const enqueueBodyYoutubeIdsMax = 1000;
+
+
+
 export const EnqueueBody = zod.object({
-  "playlistLink": zod.string().optional(),
-  "youtubeIds": zod.array(zod.string()).optional()
+  "playlistLink": zod.string().min(enqueueBodyPlaylistLinkMin).max(enqueueBodyPlaylistLinkMax).optional(),
+  "youtubeIds": zod.array(zod.string().min(enqueueBodyYoutubeIdsItemMin).max(enqueueBodyYoutubeIdsItemMax)).min(enqueueBodyYoutubeIdsMin).max(enqueueBodyYoutubeIdsMax).optional()
 })
 
 export const EnqueueResponse = zod.unknown()

@@ -6,9 +6,15 @@
  */
 
 export interface LoginRequest {
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
   email: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
   password: string;
   rememberMe?: boolean;
 }

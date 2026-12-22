@@ -58,10 +58,13 @@ export const uploadOwnAvatar = (
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
-      const formData = new FormData();
+      const formData = uploadOwnAvatarBody === undefined ? undefined : (() => {
+const formData = new FormData();
 if(uploadOwnAvatarBody?.avatar !== undefined) {
  formData.append(`avatar`, uploadOwnAvatarBody.avatar);
  }
+return formData;
+})();
 
       return customInstance<void>(
       {url: `/api/users/me/avatar`, method: 'PUT',
@@ -108,9 +111,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UploadOwnAvatarMutationError = unknown
     export type UploadOwnAvatarMutationVariables = {data?: UploadOwnAvatarBody}
 
-    /**
- * @summary Upload the current user's pixelized profile picture
- */
+    /** @summary Upload the current user's pixelized profile picture */
 export const useUploadOwnAvatar = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadOwnAvatar>>, TError,UploadOwnAvatarMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -141,9 +142,10 @@ export const readPlaylistCover = (
 
 
 export const getReadPlaylistCoverQueryKey = (playlistId: number,) => {
-    return [
+    const queryKey = [
     `/api/playlists/${playlistId}/cover`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof readPlaylistCover>>, unknown>;
     }
 
 
@@ -162,13 +164,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof readPlaylistCover>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof readPlaylistCover>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readPlaylistCover>>, TError> }
 }
 
 export type ReadPlaylistCoverQueryResult = NonNullable<Awaited<ReturnType<typeof readPlaylistCover>>>
 export type ReadPlaylistCoverQueryError = unknown
 
 
+/** @summary Read a playlist's custom cover, if it has one, must be able to read the playlist */
 export function useReadPlaylistCover<TData = Awaited<ReturnType<typeof readPlaylistCover>>, TError = unknown>(
  playlistId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readPlaylistCover>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -178,7 +181,8 @@ export function useReadPlaylistCover<TData = Awaited<ReturnType<typeof readPlayl
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readPlaylistCover>>, TError> }
+/** @summary Read a playlist's custom cover, if it has one, must be able to read the playlist */
 export function useReadPlaylistCover<TData = Awaited<ReturnType<typeof readPlaylistCover>>, TError = unknown>(
  playlistId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readPlaylistCover>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -188,23 +192,21 @@ export function useReadPlaylistCover<TData = Awaited<ReturnType<typeof readPlayl
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readPlaylistCover>>, TError> }
+/** @summary Read a playlist's custom cover, if it has one, must be able to read the playlist */
 export function useReadPlaylistCover<TData = Awaited<ReturnType<typeof readPlaylistCover>>, TError = unknown>(
  playlistId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readPlaylistCover>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Read a playlist's custom cover, if it has one, must be able to read the playlist
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readPlaylistCover>>, TError> }
+/** @summary Read a playlist's custom cover, if it has one, must be able to read the playlist */
 export function useReadPlaylistCover<TData = Awaited<ReturnType<typeof readPlaylistCover>>, TError = unknown>(
  playlistId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readPlaylistCover>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readPlaylistCover>>, TError> } {
 
   const queryOptions = getReadPlaylistCoverQueryOptions(playlistId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readPlaylistCover>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -223,10 +225,13 @@ export const uploadPlaylistCover = (
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
-      const formData = new FormData();
+      const formData = uploadPlaylistCoverBody === undefined ? undefined : (() => {
+const formData = new FormData();
 if(uploadPlaylistCoverBody?.cover !== undefined) {
  formData.append(`cover`, uploadPlaylistCoverBody.cover);
  }
+return formData;
+})();
 
       return customInstance<void>(
       {url: `/api/playlists/${playlistId}/cover`, method: 'PUT',
@@ -273,9 +278,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UploadPlaylistCoverMutationError = unknown
     export type UploadPlaylistCoverMutationVariables = {playlistId: number;data?: UploadPlaylistCoverBody}
 
-    /**
- * @summary Upload a pixelized playlist cover, replacing any previous one
- */
+    /** @summary Upload a pixelized playlist cover, replacing any previous one */
 export const useUploadPlaylistCover = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadPlaylistCover>>, TError,UploadPlaylistCoverMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -306,9 +309,10 @@ export const readUserAvatar = (
 
 
 export const getReadUserAvatarQueryKey = (userId: number,) => {
-    return [
+    const queryKey = [
     `/api/users/${userId}/avatar`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof readUserAvatar>>, unknown>;
     }
 
 
@@ -327,13 +331,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUserAvatar>>, TError> }
 }
 
 export type ReadUserAvatarQueryResult = NonNullable<Awaited<ReturnType<typeof readUserAvatar>>>
 export type ReadUserAvatarQueryError = unknown
 
 
+/** @summary Read a user's custom avatar, if they have one */
 export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvatar>>, TError = unknown>(
  userId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -343,7 +348,8 @@ export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvat
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUserAvatar>>, TError> }
+/** @summary Read a user's custom avatar, if they have one */
 export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvatar>>, TError = unknown>(
  userId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -353,23 +359,21 @@ export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvat
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUserAvatar>>, TError> }
+/** @summary Read a user's custom avatar, if they have one */
 export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvatar>>, TError = unknown>(
  userId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Read a user's custom avatar, if they have one
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUserAvatar>>, TError> }
+/** @summary Read a user's custom avatar, if they have one */
 export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvatar>>, TError = unknown>(
  userId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUserAvatar>>, TError> } {
 
   const queryOptions = getReadUserAvatarQueryOptions(userId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUserAvatar>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

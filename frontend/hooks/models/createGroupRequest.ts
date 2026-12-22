@@ -9,7 +9,7 @@ export interface CreateGroupRequest {
   /**
      * @minLength 0
      * @maxLength 30
-     * @pattern [^\p{Cc}]*\S[^\p{Cc}]*
+     * @pattern [^\p{Cc}]*[^\p{Cc}\s][^\p{Cc}]*
      */
   displayName?: string;
   /**

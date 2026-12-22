@@ -14,7 +14,7 @@ export const createGroupBodyDisplayNameMin = 0;
 export const createGroupBodyDisplayNameMax = 30;
 
 
-export const createGroupBodyDisplayNameRegExp = new RegExp('[^\\p{Cc}]*\\S[^\\p{Cc}]*', 'u');
+export const createGroupBodyDisplayNameRegExp = new RegExp('[^\\p{Cc}]*[^\\p{Cc}\\s][^\\p{Cc}]*', 'u');
 export const createGroupBodyAvatarUrlMin = 0;
 export const createGroupBodyAvatarUrlMax = 1024;
 
@@ -49,7 +49,7 @@ export const JoinVoiceParams = zod.object({
 export const JoinVoiceResponse = zod.unknown()
 
 /**
- * @summary Open the pre-game audio check from the group's settings, admin only; the game starts from the check
+ * @summary Start the game from the group's settings, admin only; remote mode opens the pre-game audio check first and room mode starts directly
  */
 export const StartGameSessionParams = zod.object({
   "groupId": zod.int()
@@ -93,13 +93,14 @@ export const ReportAudioCheckStatusParams = zod.object({
   "groupId": zod.int()
 })
 
+export const reportAudioCheckStatusBodyCaptureIdMin = 0;
 export const reportAudioCheckStatusBodyCaptureIdMax = 128;
 
 
 
 export const ReportAudioCheckStatusBody = zod.object({
   "status": zod.enum(['NOT_SHARED', 'TESTING', 'OK', 'FAILED', 'CANNOT_SHARE']),
-  "captureId": zod.string().max(reportAudioCheckStatusBodyCaptureIdMax).optional()
+  "captureId": zod.string().min(reportAudioCheckStatusBodyCaptureIdMin).max(reportAudioCheckStatusBodyCaptureIdMax).optional()
 })
 
 export const ReportAudioCheckStatusResponse = zod.unknown()
@@ -151,11 +152,17 @@ export const ReportAudioCapabilityResponse = zod.unknown()
 /**
  * @summary Join a group via invite link or join code
  */
+export const joinGroupBodyInviteCodeMin = 0;
+export const joinGroupBodyInviteCodeMax = 64;
+
+export const joinGroupBodyJoinCodeMin = 0;
+export const joinGroupBodyJoinCodeMax = 64;
+
 export const joinGroupBodyDisplayNameMin = 0;
 export const joinGroupBodyDisplayNameMax = 30;
 
 
-export const joinGroupBodyDisplayNameRegExp = new RegExp('[^\\p{Cc}]*\\S[^\\p{Cc}]*', 'u');
+export const joinGroupBodyDisplayNameRegExp = new RegExp('[^\\p{Cc}]*[^\\p{Cc}\\s][^\\p{Cc}]*', 'u');
 export const joinGroupBodyAvatarUrlMin = 0;
 export const joinGroupBodyAvatarUrlMax = 1024;
 
@@ -164,8 +171,8 @@ export const joinGroupBodyAvatarUrlRegExp = new RegExp('https://[a-z0-9-]+\\.goo
 
 
 export const JoinGroupBody = zod.object({
-  "inviteCode": zod.string().optional(),
-  "joinCode": zod.string().optional(),
+  "inviteCode": zod.string().min(joinGroupBodyInviteCodeMin).max(joinGroupBodyInviteCodeMax).optional(),
+  "joinCode": zod.string().min(joinGroupBodyJoinCodeMin).max(joinGroupBodyJoinCodeMax).optional(),
   "displayName": zod.string().min(joinGroupBodyDisplayNameMin).max(joinGroupBodyDisplayNameMax).regex(joinGroupBodyDisplayNameRegExp).optional(),
   "avatarUrl": zod.string().min(joinGroupBodyAvatarUrlMin).max(joinGroupBodyAvatarUrlMax).regex(joinGroupBodyAvatarUrlRegExp).optional(),
   "replaceCurrentGroup": zod.boolean().optional()
@@ -182,11 +189,11 @@ export const UpdateGroupSettingsParams = zod.object({
 
 export const UpdateGroupSettingsBody = zod.object({
   "playlistIds": zod.array(zod.int()).optional(),
-  "playMode": zod.enum(['ROOM', 'REMOTE']).optional(),
   "djMode": zod.enum(['FIXED', 'ROTATING']).optional(),
   "winConditionCardCount": zod.int().optional(),
   "fixedDjMemberId": zod.int().optional(),
-  "difficultyTier": zod.enum(['EASY', 'MEDIUM', 'HARD']).optional()
+  "difficultyTier": zod.enum(['EASY', 'MEDIUM', 'HARD']).optional(),
+  "playMode": zod.enum(['ROOM', 'REMOTE']).optional()
 })
 
 export const UpdateGroupSettingsResponse = zod.unknown()

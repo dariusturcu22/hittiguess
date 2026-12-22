@@ -10,11 +10,13 @@ import * as zod from 'zod';
 /**
  * @summary Verify an email address using a verification token
  */
+export const verifyEmailBodyTokenMin = 1;
+export const verifyEmailBodyTokenMax = 512;
 
 
 
 export const VerifyEmailBody = zod.object({
-  "token": zod.string().min(1)
+  "token": zod.string().min(verifyEmailBodyTokenMin).max(verifyEmailBodyTokenMax)
 })
 
 export const VerifyEmailResponse = zod.unknown()
@@ -22,11 +24,13 @@ export const VerifyEmailResponse = zod.unknown()
 /**
  * @summary Resend the email verification link, rate-limited
  */
+export const resendVerificationBodyEmailMin = 1;
+export const resendVerificationBodyEmailMax = 255;
 
 
 
 export const ResendVerificationBody = zod.object({
-  "email": zod.email().min(1)
+  "email": zod.email().min(resendVerificationBodyEmailMin).max(resendVerificationBodyEmailMax)
 })
 
 export const ResendVerificationResponse = zod.unknown()
@@ -37,15 +41,17 @@ export const ResendVerificationResponse = zod.unknown()
 export const registerBodyUsernameMin = 3;
 export const registerBodyUsernameMax = 20;
 
+export const registerBodyEmailMin = 1;
+export const registerBodyEmailMax = 255;
 
 export const registerBodyPasswordMin = 6;
-export const registerBodyPasswordMax = 2147483647;
+export const registerBodyPasswordMax = 128;
 
 
 
 export const RegisterBody = zod.object({
   "username": zod.string().min(registerBodyUsernameMin).max(registerBodyUsernameMax),
-  "email": zod.email().min(1),
+  "email": zod.email().min(registerBodyEmailMin).max(registerBodyEmailMax),
   "password": zod.string().min(registerBodyPasswordMin).max(registerBodyPasswordMax)
 })
 
@@ -59,11 +65,13 @@ export const RefreshResponse = zod.unknown()
 /**
  * @summary Request a password reset email, always succeeds regardless of whether the email exists
  */
+export const requestPasswordResetBodyEmailMin = 1;
+export const requestPasswordResetBodyEmailMax = 255;
 
 
 
 export const RequestPasswordResetBody = zod.object({
-  "email": zod.email().min(1)
+  "email": zod.email().min(requestPasswordResetBodyEmailMin).max(requestPasswordResetBodyEmailMax)
 })
 
 export const RequestPasswordResetResponse = zod.unknown()
@@ -71,14 +79,16 @@ export const RequestPasswordResetResponse = zod.unknown()
 /**
  * @summary Confirm a password reset using a reset token
  */
+export const confirmPasswordResetBodyTokenMin = 1;
+export const confirmPasswordResetBodyTokenMax = 512;
 
 export const confirmPasswordResetBodyNewPasswordMin = 6;
-export const confirmPasswordResetBodyNewPasswordMax = 2147483647;
+export const confirmPasswordResetBodyNewPasswordMax = 128;
 
 
 
 export const ConfirmPasswordResetBody = zod.object({
-  "token": zod.string().min(1),
+  "token": zod.string().min(confirmPasswordResetBodyTokenMin).max(confirmPasswordResetBodyTokenMax),
   "newPassword": zod.string().min(confirmPasswordResetBodyNewPasswordMin).max(confirmPasswordResetBodyNewPasswordMax)
 })
 
@@ -92,13 +102,17 @@ export const LogoutResponse = zod.unknown()
 /**
  * @summary Login with username/email and password
  */
+export const loginBodyEmailMin = 1;
+export const loginBodyEmailMax = 255;
 
+export const loginBodyPasswordMin = 1;
+export const loginBodyPasswordMax = 128;
 
 
 
 export const LoginBody = zod.object({
-  "email": zod.string().min(1),
-  "password": zod.string().min(1),
+  "email": zod.string().min(loginBodyEmailMin).max(loginBodyEmailMax),
+  "password": zod.string().min(loginBodyPasswordMin).max(loginBodyPasswordMax),
   "rememberMe": zod.boolean().optional()
 })
 
@@ -107,13 +121,17 @@ export const LoginResponse = zod.unknown()
 /**
  * @summary Complete login for a two-factor-enabled account
  */
+export const verifyTwoFactorBodyPendingTokenMin = 1;
+export const verifyTwoFactorBodyPendingTokenMax = 512;
 
+export const verifyTwoFactorBodyCodeMin = 1;
+export const verifyTwoFactorBodyCodeMax = 32;
 
 
 
 export const VerifyTwoFactorBody = zod.object({
-  "pendingToken": zod.string().min(1),
-  "code": zod.string().min(1)
+  "pendingToken": zod.string().min(verifyTwoFactorBodyPendingTokenMin).max(verifyTwoFactorBodyPendingTokenMax),
+  "code": zod.string().min(verifyTwoFactorBodyCodeMin).max(verifyTwoFactorBodyCodeMax)
 })
 
 export const VerifyTwoFactorResponse = zod.unknown()
@@ -126,9 +144,17 @@ export const SetupTwoFactorResponse = zod.unknown()
 /**
  * @summary Disable two-factor authentication, requires the current password or a valid code
  */
+export const disableTwoFactorBodyCurrentPasswordMin = 0;
+export const disableTwoFactorBodyCurrentPasswordMax = 255;
+
+export const disableTwoFactorBodyCodeMin = 0;
+export const disableTwoFactorBodyCodeMax = 32;
+
+
+
 export const DisableTwoFactorBody = zod.object({
-  "currentPassword": zod.string().optional(),
-  "code": zod.string().optional()
+  "currentPassword": zod.string().min(disableTwoFactorBodyCurrentPasswordMin).max(disableTwoFactorBodyCurrentPasswordMax).optional(),
+  "code": zod.string().min(disableTwoFactorBodyCodeMin).max(disableTwoFactorBodyCodeMax).optional()
 })
 
 export const DisableTwoFactorResponse = zod.unknown()
@@ -136,11 +162,13 @@ export const DisableTwoFactorResponse = zod.unknown()
 /**
  * @summary Confirm TOTP two-factor setup with a code from the authenticator app
  */
+export const confirmTwoFactorBodyCodeMin = 1;
+export const confirmTwoFactorBodyCodeMax = 32;
 
 
 
 export const ConfirmTwoFactorBody = zod.object({
-  "code": zod.string().min(1)
+  "code": zod.string().min(confirmTwoFactorBodyCodeMin).max(confirmTwoFactorBodyCodeMax)
 })
 
 export const ConfirmTwoFactorResponse = zod.unknown()

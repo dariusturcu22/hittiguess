@@ -30,7 +30,18 @@ export const SongDetailParams = zod.object({
 export const SongDetailResponse = zod.unknown()
 
 /**
- * @summary Every song with a YouTube ID for choosing songs to recheck, admin only: title, artists, year, verification status, whether an active game uses it, and when it last finished the pipeline (or was added), newest first
+ * @summary One page of a month's songs with a YouTube ID for choosing songs to recheck, admin only: title, artists, year, verification status, whether an active game uses it, and when it last finished the pipeline (or was added), newest first; 400 for a negative page or a size outside 1 to 100
  */
+export const RecheckCandidatesQueryParams = zod.object({
+  "month": zod.string().describe('Month as yyyy-MM, or unknown'),
+  "page": zod.int().optional().describe('0-based page number, default 0'),
+  "size": zod.int().optional().describe('Rows per page, default 50, maximum 100')
+})
+
 export const RecheckCandidatesResponse = zod.unknown()
+
+/**
+ * @summary Months that hold songs to recheck, admin only: song count and count of songs an active game uses, newest month first
+ */
+export const RecheckCandidateMonthsResponse = zod.unknown()
 

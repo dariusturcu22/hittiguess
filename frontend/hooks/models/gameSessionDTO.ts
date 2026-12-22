@@ -5,8 +5,8 @@
  * OpenAPI spec version: v0
  */
 import type { GameSessionDTODifficultyTier } from './gameSessionDTODifficultyTier';
-import type { GameSessionDTOPlayMode } from './gameSessionDTOPlayMode';
 import type { GameSessionDTODjMode } from './gameSessionDTODjMode';
+import type { GameSessionDTOPlayMode } from './gameSessionDTOPlayMode';
 import type { GameSessionDTOStatus } from './gameSessionDTOStatus';
 import type { PlayerDTO } from './playerDTO';
 import type { RoundDTO } from './roundDTO';

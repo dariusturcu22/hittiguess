@@ -54,7 +54,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary Leave a running game session, the game continues without the calling player
+ * @summary Leave a running game session and its group in one step, the game continues without the calling player
  */
 export const leaveSession = (
     sessionId: number,
@@ -105,9 +105,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LeaveSessionMutationError = unknown
     export type LeaveSessionMutationVariables = {sessionId: number}
 
-    /**
- * @summary Leave a running game session, the game continues without the calling player
- */
+    /** @summary Leave a running game session and its group in one step, the game continues without the calling player */
 export const useLeaveSession = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof leaveSession>>, TError,LeaveSessionMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -173,9 +171,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ReportAudioStatusMutationError = unknown
     export type ReportAudioStatusMutationVariables = {sessionId: number;data: AudioCheckStatusRequest}
 
-    /**
- * @summary Report the calling player's own audio share while the game runs, a required DJ without a working share pauses the game
- */
+    /** @summary Report the calling player's own audio share while the game runs, a required DJ without a working share pauses the game */
 export const useReportAudioStatus = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportAudioStatus>>, TError,ReportAudioStatusMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -205,9 +201,10 @@ export const getSession = (
 
 
 export const getGetSessionQueryKey = (sessionId: number,) => {
-    return [
+    const queryKey = [
     `/api/sessions/${sessionId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getSession>>, unknown>;
     }
 
 
@@ -226,13 +223,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> }
 }
 
 export type GetSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getSession>>>
 export type GetSessionQueryError = unknown
 
 
+/** @summary Get the current state of a game session, must be a player in it */
 export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = unknown>(
  sessionId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -242,7 +240,8 @@ export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> }
+/** @summary Get the current state of a game session, must be a player in it */
 export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -252,23 +251,21 @@ export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> }
+/** @summary Get the current state of a game session, must be a player in it */
 export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get the current state of a game session, must be a player in it
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> }
+/** @summary Get the current state of a game session, must be a player in it */
 export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> } {
 
   const queryOptions = getGetSessionQueryOptions(sessionId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -297,9 +294,10 @@ export const getCurrentRoundLinkOut = (
 
 
 export const getGetCurrentRoundLinkOutQueryKey = (sessionId: number,) => {
-    return [
+    const queryKey = [
     `/api/sessions/${sessionId}/link-out`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, unknown>;
     }
 
 
@@ -318,13 +316,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError> }
 }
 
 export type GetCurrentRoundLinkOutQueryResult = NonNullable<Awaited<ReturnType<typeof getCurrentRoundLinkOut>>>
 export type GetCurrentRoundLinkOutQueryError = unknown
 
 
+/** @summary Get the current round's YouTube link-out, must be the round's DJ */
 export function useGetCurrentRoundLinkOut<TData = Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError = unknown>(
  sessionId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -334,7 +333,8 @@ export function useGetCurrentRoundLinkOut<TData = Awaited<ReturnType<typeof getC
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError> }
+/** @summary Get the current round's YouTube link-out, must be the round's DJ */
 export function useGetCurrentRoundLinkOut<TData = Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -344,23 +344,21 @@ export function useGetCurrentRoundLinkOut<TData = Awaited<ReturnType<typeof getC
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError> }
+/** @summary Get the current round's YouTube link-out, must be the round's DJ */
 export function useGetCurrentRoundLinkOut<TData = Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get the current round's YouTube link-out, must be the round's DJ
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError> }
+/** @summary Get the current round's YouTube link-out, must be the round's DJ */
 export function useGetCurrentRoundLinkOut<TData = Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError> } {
 
   const queryOptions = getGetCurrentRoundLinkOutQueryOptions(sessionId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentRoundLinkOut>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -389,9 +387,10 @@ export const getGuessState = (
 
 
 export const getGetGuessStateQueryKey = (sessionId: number,) => {
-    return [
+    const queryKey = [
     `/api/sessions/${sessionId}/guess-state`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getGuessState>>, unknown>;
     }
 
 
@@ -410,13 +409,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGuessState>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGuessState>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuessState>>, TError> }
 }
 
 export type GetGuessStateQueryResult = NonNullable<Awaited<ReturnType<typeof getGuessState>>>
 export type GetGuessStateQueryError = unknown
 
 
+/** @summary Get the current round's artist and title guessing state for the calling player */
 export function useGetGuessState<TData = Awaited<ReturnType<typeof getGuessState>>, TError = unknown>(
  sessionId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuessState>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -426,7 +426,8 @@ export function useGetGuessState<TData = Awaited<ReturnType<typeof getGuessState
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuessState>>, TError> }
+/** @summary Get the current round's artist and title guessing state for the calling player */
 export function useGetGuessState<TData = Awaited<ReturnType<typeof getGuessState>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuessState>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -436,23 +437,21 @@ export function useGetGuessState<TData = Awaited<ReturnType<typeof getGuessState
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuessState>>, TError> }
+/** @summary Get the current round's artist and title guessing state for the calling player */
 export function useGetGuessState<TData = Awaited<ReturnType<typeof getGuessState>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuessState>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get the current round's artist and title guessing state for the calling player
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuessState>>, TError> }
+/** @summary Get the current round's artist and title guessing state for the calling player */
 export function useGetGuessState<TData = Awaited<ReturnType<typeof getGuessState>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuessState>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuessState>>, TError> } {
 
   const queryOptions = getGetGuessStateQueryOptions(sessionId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuessState>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -481,9 +480,10 @@ export const getResults = (
 
 
 export const getGetResultsQueryKey = (groupId: number,) => {
-    return [
+    const queryKey = [
     `/api/sessions/groups/${groupId}/results`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getResults>>, unknown>;
     }
 
 
@@ -502,13 +502,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getResults>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getResults>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResults>>, TError> }
 }
 
 export type GetResultsQueryResult = NonNullable<Awaited<ReturnType<typeof getResults>>>
 export type GetResultsQueryError = unknown
 
 
+/** @summary Get the most recently completed session's results export for a group, must have played in it */
 export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TError = unknown>(
  groupId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getResults>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -518,7 +519,8 @@ export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResults>>, TError> }
+/** @summary Get the most recently completed session's results export for a group, must have played in it */
 export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getResults>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -528,23 +530,21 @@ export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResults>>, TError> }
+/** @summary Get the most recently completed session's results export for a group, must have played in it */
 export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getResults>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get the most recently completed session's results export for a group, must have played in it
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResults>>, TError> }
+/** @summary Get the most recently completed session's results export for a group, must have played in it */
 export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getResults>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResults>>, TError> } {
 
   const queryOptions = getGetResultsQueryOptions(groupId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResults>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -573,9 +573,10 @@ export const getActiveSessionForGroup = (
 
 
 export const getGetActiveSessionForGroupQueryKey = (groupId: number,) => {
-    return [
+    const queryKey = [
     `/api/sessions/groups/${groupId}/active`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getActiveSessionForGroup>>, unknown>;
     }
 
 
@@ -594,13 +595,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError> }
 }
 
 export type GetActiveSessionForGroupQueryResult = NonNullable<Awaited<ReturnType<typeof getActiveSessionForGroup>>>
 export type GetActiveSessionForGroupQueryError = unknown
 
 
+/** @summary Get a group's active game session, must be a player in it */
 export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError = unknown>(
  groupId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -610,7 +612,8 @@ export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof ge
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError> }
+/** @summary Get a group's active game session, must be a player in it */
 export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -620,23 +623,21 @@ export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof ge
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError> }
+/** @summary Get a group's active game session, must be a player in it */
 export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get a group's active game session, must be a player in it
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError> }
+/** @summary Get a group's active game session, must be a player in it */
 export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError> } {
 
   const queryOptions = getGetActiveSessionForGroupQueryOptions(groupId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
