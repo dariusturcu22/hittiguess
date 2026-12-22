@@ -53,6 +53,13 @@ public class RateLimiterRegistry {
         return tracked.bucket.tryConsume(1);
     }
 
+    public void refund(String key) {
+        TrackedBucket tracked = bucketsByKey.get(key);
+        if (tracked != null) {
+            tracked.bucket.addTokens(1);
+        }
+    }
+
     int trackedKeyCount() {
         return bucketsByKey.size();
     }

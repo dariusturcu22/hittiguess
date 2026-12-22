@@ -16,8 +16,8 @@ import org.springframework.http.ResponseEntity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import org.dariusturcu.backend.ratelimit.JoinCodeGuard;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,13 +35,13 @@ class GuestControllerTest {
     private final MockHttpServletResponse servletResponse = new MockHttpServletResponse();
 
     private GuestController controller() {
-        return new GuestController(guestService, cookieUtil, jwtUtil);
+        return new GuestController(guestService, cookieUtil, jwtUtil, new JoinCodeGuard());
     }
 
     @Test
     void joinSetsTheAccessAndSessionHintCookies() {
         GuestSession session = new GuestSession("access-token", "restore-token", 7L);
-        when(guestService.join(eq("KQXJ"), eq("Sam"), eq("fox"), anyString())).thenReturn(session);
+        when(guestService.join(eq("KQXJ"), eq("Sam"), eq("fox"))).thenReturn(session);
         when(cookieUtil.createAccessTokenCookie("access-token", ACCESS_SECONDS))
                 .thenReturn(ResponseCookie.from("access_token", "access-token").build());
         when(cookieUtil.createSessionHintCookie(REFRESH_SECONDS))

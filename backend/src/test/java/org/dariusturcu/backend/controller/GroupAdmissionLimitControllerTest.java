@@ -37,7 +37,8 @@ class GroupAdmissionLimitControllerTest {
 
     @BeforeEach
     void setUp() {
-        GroupController controller = new GroupController(groupService, gameSessionService, turnCredentialsService);
+        GroupController controller = new GroupController(groupService, gameSessionService, turnCredentialsService,
+                new org.dariusturcu.backend.ratelimit.JoinCodeGuard());
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();

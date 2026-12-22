@@ -35,7 +35,8 @@ class GroupControllerTest {
     private TurnCredentialsService turnCredentialsService;
 
     private GroupController controller() {
-        return new GroupController(groupService, gameSessionService, turnCredentialsService);
+        return new GroupController(groupService, gameSessionService, turnCredentialsService,
+                new org.dariusturcu.backend.ratelimit.JoinCodeGuard());
     }
 
     @Test
