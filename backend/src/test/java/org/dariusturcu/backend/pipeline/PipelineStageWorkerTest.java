@@ -3,6 +3,9 @@ package org.dariusturcu.backend.pipeline;
 import org.dariusturcu.backend.service.ApiUsageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.mock.env.MockEnvironment;
 
@@ -24,6 +27,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(OutputCaptureExtension.class)
 class PipelineStageWorkerTest {
     private static final long RESERVE = PipelineSettings.DEFAULT_YOUTUBE_RESERVE_UNITS;
     private static final long BELOW_RESERVE = RESERVE - 1;
@@ -70,6 +74,18 @@ class PipelineStageWorkerTest {
         worker.work(PipelineStage.YOUTUBE_METADATA);
         verify(engine).leaseWithinLimit(eq(PipelineStage.YOUTUBE_METADATA), anyString(), eq(false),
                 eq(StageConcurrency.DEFAULT_YOUTUBE_METADATA_LIMIT));
+    }
+
+    @Test
+    void theQuotaHoldIsLoggedOnceWhenItStarts(CapturedOutput output) {
+        when(engine.hasDueWork(PipelineStage.YOUTUBE_METADATA)).thenReturn(true);
+        when(usage.youtubeUnitsRemaining()).thenReturn(BELOW_RESERVE);
+        when(engine.leaseWithinLimit(any(), anyString(), anyBoolean(), anyInt())).thenReturn(Optional.empty());
+
+        worker.work(PipelineStage.YOUTUBE_METADATA);
+        worker.work(PipelineStage.YOUTUBE_METADATA);
+
+        assertThat(output.getOut()).containsOnlyOnce("YouTube backfill held");
     }
 
     @Test

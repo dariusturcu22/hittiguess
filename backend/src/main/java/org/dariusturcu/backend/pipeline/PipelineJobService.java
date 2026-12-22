@@ -1,6 +1,8 @@
 package org.dariusturcu.backend.pipeline;
 
 import org.dariusturcu.backend.model.song.PendingImportOrigin;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ import java.util.function.Supplier;
 @Service
 public class PipelineJobService {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(PipelineJobService.class);
     public static final Duration DEFAULT_LEASE_DURATION = Duration.ofMinutes(5);
     public static final int DEFAULT_MAX_ATTEMPTS = 6;
     static final int DEFAULT_PRIORITY = 0;
@@ -334,6 +337,7 @@ public class PipelineJobService {
         boolean stillExpired = job.status() == PipelineJobStatus.IN_PROGRESS
                 && job.leaseExpiresAt() != null && job.leaseExpiresAt().isBefore(now);
         if (stillExpired) {
+            LOGGER.warn("Pipeline stage {} lease expired, job {} counts as a failed try", job.stage(), job.id());
             recordTransientFailure(new LeasedJob(run, job), LEASE_EXPIRED_REASON, now);
         }
     }

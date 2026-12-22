@@ -31,6 +31,7 @@ public class PipelineStageWorker {
     private final int burstLimit;
     private final String owner = UUID.randomUUID().toString();
     private final AtomicBoolean spendHoldActive = new AtomicBoolean();
+    private final AtomicBoolean quotaHoldActive = new AtomicBoolean();
 
     public PipelineStageWorker(PipelineJobService engine, StagePayloads payloads, AiStageClient client,
             PipelineCompletionService completion, ApiUsageService usage, LlmSpendGuard llmSpendGuard,
@@ -80,8 +81,7 @@ public class PipelineStageWorker {
                 if (isHeldBySpendCeiling(stage)) {
                     return processed;
                 }
-                boolean allowBackfill = stage != PipelineStage.YOUTUBE_METADATA
-                        || usage.youtubeUnitsRemaining() >= settings.youtubeReserveUnits();
+                boolean allowBackfill = stage != PipelineStage.YOUTUBE_METADATA || isBackfillWithinQuota();
                 leased = engine.leaseWithinLimit(stage, owner, allowBackfill, concurrency.limit(stage));
             } catch (RuntimeException unavailable) {
                 LOGGER.warn("Pipeline stage {} postponed: {}", stage, unavailable.getClass().getSimpleName());
@@ -95,6 +95,14 @@ public class PipelineStageWorker {
             execute(leased.get());
         }
         return processed;
+    }
+
+    private boolean isBackfillWithinQuota() {
+        boolean held = usage.youtubeUnitsRemaining() < settings.youtubeReserveUnits();
+        if (!quotaHoldActive.getAndSet(held) && held) {
+            LOGGER.warn("YouTube backfill held: the daily quota is near its limit");
+        }
+        return !held;
     }
 
     // Slots poll a held stage repeatedly, so the hold is logged only when it starts.
