@@ -45,7 +45,7 @@ function SkipSongForm({ skipsRemaining, onCancel, onConfirm }: { skipsRemaining:
     <p className="text-sm leading-relaxed text-muted-foreground">The same player gets a new song. This song will not come back in this game. Other players will not see its title or year.</p>
     <fieldset className="flex min-w-0 flex-wrap gap-2.5">
       <legend className="mb-2.5 font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">Why skip?</legend>
-      {SONG_SKIP_REASON_OPTIONS.map(({ reason, label }) => <label key={reason} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-border-strong bg-background px-[18px] text-sm font-semibold text-foreground has-checked:border-accent has-checked:bg-accent/15 has-checked:text-accent has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+      {SONG_SKIP_REASON_OPTIONS.map(({ reason, label }) => <label key={reason} className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-border-strong bg-background px-[18px] text-sm font-semibold text-foreground has-checked:border-accent has-checked:bg-accent/15 has-checked:text-accent has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
         <input type="radio" name="skip-reason" value={reason} checked={selectedReason === reason} onChange={() => setSelectedReason(reason)} className="peer sr-only" />
         <Check className="hidden size-4 peer-checked:block" aria-hidden="true" />{label}
       </label>)}
@@ -60,7 +60,7 @@ function SkipSongForm({ skipsRemaining, onCancel, onConfirm }: { skipsRemaining:
 
 // Carries no song data. The skipped song stays hidden.
 export function SongSkippedNotice({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" data-song-skipped-notice="" className={`pointer-events-none absolute left-1/2 z-30 flex min-h-14 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-2xl border-2 border-border bg-card py-2 pl-3 pr-6 text-base font-bold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] ${className}`}>
+  return <div aria-hidden="true" data-song-skipped-notice="" className={`pointer-events-none absolute left-1/2 z-30 flex min-h-14 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-3 rounded-2xl border-2 border-border bg-card py-2 pl-3 pr-6 text-base font-bold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] ${className}`}>
     <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><SkipForward className="size-4" aria-hidden="true" /></span>
     {SONG_SKIPPED_NOTICE_TEXT}
   </div>;
