@@ -19,14 +19,6 @@ AZURE_RESOURCE_GROUP = "hittiguess-rg"
 CORE_CONTAINER_APP = "hittiguess-core"
 
 
-def mask_secret(secret_value: str) -> str:
-    if not secret_value or len(secret_value) < 8:
-        return "[REDACTED]"
-    prefix = secret_value[:3]
-    suffix = secret_value[-3:]
-    return f"{prefix}...{suffix} (length {len(secret_value)})"
-
-
 def fetch_azure_secret(container_app: str, secret_name: str) -> Optional[str]:
     try:
         azure_executable = "az.cmd" if os.name == "nt" else "az"
@@ -84,7 +76,7 @@ def verify_sentry_delivery(sentry_dsn: Optional[str]) -> Tuple[str, str]:
                 return "FAIL", f"Sentry authentication rejected DSN key (HTTP {http_error.code})"
             return "FAIL", f"Sentry endpoint returned HTTP {http_error.code}"
     except Exception as error:
-        return "FAIL", f"Sentry delivery check failed: {error}"
+        return "FAIL", f"Sentry delivery check failed: {type(error).__name__}"
 
 
 def verify_otlp_delivery(
@@ -122,7 +114,7 @@ def verify_otlp_delivery(
                 return "FAIL", f"OTLP authentication failed (HTTP {http_error.code})"
             return "FAIL", f"OTLP gateway returned HTTP {http_error.code}"
     except Exception as error:
-        return "FAIL", f"OTLP delivery check failed: {error}"
+        return "FAIL", f"OTLP delivery check failed: {type(error).__name__}"
 
 
 def verify_prometheus_delivery(
@@ -158,7 +150,7 @@ def verify_prometheus_delivery(
                 return "FAIL", f"Prometheus remote-write authentication failed (HTTP {http_error.code})"
             return "FAIL", f"Prometheus endpoint returned HTTP {http_error.code}"
     except Exception as error:
-        return "FAIL", f"Prometheus check failed: {error}"
+        return "FAIL", f"Prometheus check failed: {type(error).__name__}"
 
 
 def main() -> None:
@@ -177,20 +169,14 @@ def main() -> None:
     prom_key = os.environ.get("GRAFANA_CLOUD_PROMETHEUS_API_KEY")
 
     print(f"\n1. Sentry Error Delivery:       Configured: {bool(sentry_dsn)}")
-    if sentry_dsn:
-        print(f"   Credential Mask:             {mask_secret(sentry_dsn)}")
     sentry_status, sentry_details = verify_sentry_delivery(sentry_dsn)
     print(f"   Result:                      [{sentry_status}] {sentry_details}")
 
     print(f"\n2. OpenTelemetry Traces & Logs: Configured: {bool(otlp_endpoint and otlp_headers)}")
-    if otlp_headers:
-        print(f"   Credential Mask:             {mask_secret(otlp_headers)}")
     otlp_status, otlp_details = verify_otlp_delivery(otlp_endpoint, otlp_headers)
     print(f"   Result:                      [{otlp_status}] {otlp_details}")
 
     print(f"\n3. Grafana Prometheus Metrics:  Configured: {bool(prom_url and prom_key)}")
-    if prom_key:
-        print(f"   Credential Mask:             {mask_secret(prom_key)}")
     prom_status, prom_details = verify_prometheus_delivery(prom_url, prom_user, prom_key)
     print(f"   Result:                      [{prom_status}] {prom_details}")
 
