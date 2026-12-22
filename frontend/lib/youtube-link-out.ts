@@ -41,7 +41,7 @@ const DESKTOP_MODE_TABLET_MIN_TOUCH_POINTS = 2;
 
 // Phones and tablets: an iPad in desktop mode reports a Mac user agent, and only its touch
 // points give it away.
-function isMobileDevice(userAgent: string, maxTouchPoints: number): boolean {
+export function isMobileDevice(userAgent: string, maxTouchPoints: number): boolean {
   if (MOBILE_USER_AGENT_PATTERN.test(userAgent)) return true;
   return MAC_USER_AGENT_PATTERN.test(userAgent) && maxTouchPoints >= DESKTOP_MODE_TABLET_MIN_TOUCH_POINTS;
 }
