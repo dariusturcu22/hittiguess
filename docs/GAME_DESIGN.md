@@ -98,7 +98,7 @@ The artist and title guess box shows immediate animated feedback on submission. 
 
 Voice chat renders as a 76px right-hand sidebar with no collapse control, shown on the group lobby and session pages. Outside the call, it lists who is in the call with the same avatars and speaking rings above the join-call button. Once a player joins the call, the rail stays visible everywhere until they leave, including during the minimized away state. It displays vertically stacked circular per-group avatars (with initial fallback), names underneath, speaking indicator rings (microphone activity only, excluding shared song audio), and mute/deafen overlays. Mute and deafen states sync over the existing voice peer connections and reset when a member leaves. When a member leaves, remaining avatars animate smoothly into the gap.
 
-Text chat renders as a semi-transparent overlay in the bottom-left corner, toggled by a keybind or button, showing plain username-and-message lines with no threading.
+Text chat renders as a semi-transparent overlay in the bottom-left corner, toggled by a keybind or button, showing plain username-and-message lines with no threading. A player can mute another player in chat, which hides that player's messages for them alone until they unmute. An admin can mute an account's chat for everyone: the account still reads chat and plays, and cannot send.
 
 ## Online play
 

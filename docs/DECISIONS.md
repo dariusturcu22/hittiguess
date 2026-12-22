@@ -2357,3 +2357,11 @@ Why: a report must reach only content the reporter can see, and a guest is limit
 Decision: an admin suspends one account at a time, guest accounts included, and cannot suspend their own. Suspension ends every session and blocks every sign-in method until an admin lifts it. Lifting it restores sign-in only. The account keeps its content, its email address and its username. Suspending closes the open reports on the account as upheld. The content report queue is where admins suspend, and it lists suspended accounts to lift.
 
 Why: suspension has to stop access at once and stay reversible. Removing content is a separate admin action, and no other admin screen manages users.
+
+---
+
+## 2026-12-22 | Chat mute has a player form and an admin form
+
+Decision: a player's mute of another player is a browser setting. It hides that player's messages and unread counts for that browser only, guests can use it, and the muted player is not told. An admin mute is stored on the account and refuses its chat sends in every group until an admin lifts it. It leaves reading, voice and play unchanged, is set from the content report queue, and leaves the open reports as they are.
+
+Why: a player needs relief at once without a review or a server record. The moderation policy lists muting a player's chat among admin actions, and a muted account should not need a suspension. The report stays open so the admin can still delete the message.
