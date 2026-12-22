@@ -371,6 +371,7 @@ public class PlaylistService {
             return songMapper.toDTO(existingSong);
         }
 
+        songCatalogService.requireNotBlocked(request.youtubeId());
         Song newSong = songMapper.toEntity(request);
         newSong.setAddedBy(user);
         newSong.setNormalizedKey(GameSongList.normalizedKey(newSong));

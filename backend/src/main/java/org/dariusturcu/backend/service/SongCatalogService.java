@@ -1,6 +1,7 @@
 package org.dariusturcu.backend.service;
 
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.model.ai.SongMetadataResponse;
 import org.dariusturcu.backend.model.song.AlternateYoutubeId;
 import org.dariusturcu.backend.model.song.ArtistRole;
@@ -9,6 +10,7 @@ import org.dariusturcu.backend.model.song.SongArtist;
 import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.AlternateYoutubeIdRepository;
+import org.dariusturcu.backend.repository.BlockedVideoRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,8 +26,17 @@ public class SongCatalogService {
     private static final String SONG_LOCK_KEY_PREFIX = "song-youtube-id:";
     private static final int UNRESOLVED_RELEASE_YEAR = 0;
 
+    static final String BLOCKED_VIDEO_MESSAGE = "This video was removed after a notice and cannot be added again";
+
     private final SongRepository songRepository;
     private final AlternateYoutubeIdRepository alternateYoutubeIdRepository;
+    private final BlockedVideoRepository blockedVideoRepository;
+
+    public void requireNotBlocked(String youtubeId) {
+        if (blockedVideoRepository.existsById(youtubeId)) {
+            throw new ConflictException(BLOCKED_VIDEO_MESSAGE);
+        }
+    }
 
     @Transactional
     public Optional<Song> findKnownSong(String youtubeId) {
@@ -46,6 +57,7 @@ public class SongCatalogService {
     public Song persist(String youtubeId, SongMetadataResponse metadata, User addedBy) {
         // Catalog inserts and alternate-ID links share the same transaction lock.
         songRepository.acquireTransactionLock(SONG_LOCK_KEY_PREFIX + youtubeId);
+        requireNotBlocked(youtubeId);
         Optional<Song> existingSong = findKnownSongWithoutLock(youtubeId);
         if (existingSong.isPresent() && !youtubeId.equals(existingSong.get().getYoutubeId())) {
             return existingSong.get();

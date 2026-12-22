@@ -23,6 +23,7 @@ import org.dariusturcu.backend.model.song.YoutubeIdLookupResult;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.AlternateYoutubeIdRepository;
+import org.dariusturcu.backend.repository.BlockedVideoRepository;
 import org.dariusturcu.backend.repository.ImportQuotaUsageRepository;
 import org.dariusturcu.backend.repository.PlaylistImportJobItemRepository;
 import org.dariusturcu.backend.repository.PlaylistImportJobRepository;
@@ -117,8 +118,9 @@ class CatalogSeedingIntegrationTest {
 
         @Bean
         SongCatalogService songCatalogService(SongRepository songRepository,
-                                              AlternateYoutubeIdRepository alternateYoutubeIdRepository) {
-            return new SongCatalogService(songRepository, alternateYoutubeIdRepository);
+                                              AlternateYoutubeIdRepository alternateYoutubeIdRepository,
+                                              BlockedVideoRepository blockedVideoRepository) {
+            return new SongCatalogService(songRepository, alternateYoutubeIdRepository, blockedVideoRepository);
         }
 
         @Bean

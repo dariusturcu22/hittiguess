@@ -16,6 +16,7 @@ import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.ratelimit.RateLimitTestSupport;
 import org.dariusturcu.backend.ratelimit.RateLimitingFilter;
+import org.dariusturcu.backend.repository.BlockedVideoRepository;
 import org.dariusturcu.backend.repository.AdminAuditLogRepository;
 import org.dariusturcu.backend.repository.ChatMessageRepository;
 import org.dariusturcu.backend.repository.ContentReportRepository;
@@ -133,6 +134,8 @@ class ContentReportEndpointIntegrationTest {
     private PlaylistRepository playlistRepository;
     @Autowired
     private GroupRepository groupRepository;
+    @Autowired
+    private BlockedVideoRepository blockedVideoRepository;
     @Autowired
     private ChatMessageRepository chatMessageRepository;
     @Autowired
@@ -492,6 +495,7 @@ class ContentReportEndpointIntegrationTest {
         takeDown(admin, TakedownTargetType.SONG, song.getId()).andExpect(status().isNoContent());
 
         assertThat(songRepository.findById(song.getId())).isEmpty();
+        assertThat(blockedVideoRepository.existsById(song.getYoutubeId())).isTrue();
         assertThat(adminAuditLogRepository.findAll()).extracting(entry -> entry.getAction())
                 .containsExactly(AdminAuditAction.SONG_TAKEDOWN);
         takeDown(admin, TakedownTargetType.SONG, MISSING_ID).andExpect(status().isNotFound());

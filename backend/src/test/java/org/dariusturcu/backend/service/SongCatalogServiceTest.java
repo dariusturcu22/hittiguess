@@ -4,6 +4,7 @@ import org.dariusturcu.backend.model.ai.SongMetadataResponse;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.dariusturcu.backend.repository.AlternateYoutubeIdRepository;
+import org.dariusturcu.backend.repository.BlockedVideoRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.junit.jupiter.api.Test;
 
@@ -11,6 +12,9 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.never;
+import org.dariusturcu.backend.exception.ConflictException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -25,7 +29,8 @@ class SongCatalogServiceTest {
 
     private final SongRepository songRepository = mock(SongRepository.class);
     private final AlternateYoutubeIdRepository alternateRepository = mock(AlternateYoutubeIdRepository.class);
-    private final SongCatalogService catalogService = new SongCatalogService(songRepository, alternateRepository);
+    private final BlockedVideoRepository blockedVideoRepository = mock(BlockedVideoRepository.class);
+    private final SongCatalogService catalogService = new SongCatalogService(songRepository, alternateRepository, blockedVideoRepository);
 
     @Test
     void completionOnVerifiedSongWithDifferentYearSetsProposalAndKeepsYear() {
@@ -128,5 +133,15 @@ class SongCatalogServiceTest {
         assertThat(result.getProposedAt()).isNull();
         assertThat(result.getVerificationStatus()).isEqualTo(VerificationStatus.VERIFIED);
         verify(songRepository).save(needsReviewSong);
+    }
+
+    @Test
+    void aBlockedVideoCannotBeSavedAgain() {
+        when(blockedVideoRepository.existsById("removed-video")).thenReturn(true);
+
+        assertThatThrownBy(() -> catalogService.persist("removed-video", null, null))
+                .isInstanceOf(ConflictException.class);
+
+        verify(songRepository, never()).save(any(Song.class));
     }
 }
