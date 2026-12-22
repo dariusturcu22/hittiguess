@@ -12,6 +12,10 @@ Library filter states use `YourPlaylistsOwned*`, `YourPlaylistsJoined*`, and `Yo
 
 `frontend/app/globals.css` holds the full design token set: colors (Catppuccin Mocha for dark, Latte for light), fonts (`Bungee` for display text, `Baloo 2` for the wordmark, `Space Grotesk` for body and UI), hard-offset shadow scale, and card/input radii. These values match the mockups directly. Building a page is a layout task against existing tokens, not a color-picking task. Add a new token only when a mockup requires a value that existing tokens (such as `--card` or `--background`) cannot cover across both themes, as with the headline text-shadow color.
 
+Text in the warning, peach, pink or destructive color uses `text-warning-ink`, `text-peach-ink`, `text-pink-ink` or `text-destructive-ink`. The plain tokens are for fills and borders, because they are too light to read as text in the light theme.
+
+A dialog that opens without a dialog trigger returns focus through `hooks/use-return-focus.ts`. `ModalSurface`, `SheetContent` and `AlertDialogContent` already use it. Reduced motion stops entry, exit and looping animation in `globals.css`; loading spinners keep turning.
+
 ## Toasts and dialog errors
 
 One `Toaster` (`components/shadcn/sonner.tsx`) is mounted in `components/providers.tsx`. Its look follows `NotificationOptions.dc.html`: top right, a colored circular icon per type, the card colors, and the flat offset shadow. The styles are in `globals.css`. Each toast has a close button, the toaster uses the resolved theme, and the loading spinner stops for reduced motion.

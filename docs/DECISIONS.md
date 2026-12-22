@@ -2405,3 +2405,19 @@ Why: a browser flag would show the panel again on every device and after a stora
 Decision: no browser note appears for a room game. A phone gets no song sharing note at sign-up. Voice support is detected from the browser's features and song sharing from the supported list in `GAME_DESIGN.md`.
 
 Why: room mode is the default and works on phones. Current Safari and Firefox run voice chat and only lack song sharing.
+
+---
+
+## 2026-12-22 | Accessibility fixes keep the approved look
+
+Decision: light theme text in warning, peach, pink and destructive colors uses darker "ink" tokens, and fills keep their colors. The light primary and green tokens are one step darker. A timeline that waits for another player is desaturated and no longer faded.
+
+Why: these pairs failed WCAG AA contrast. The fade made card text unreadable for the DJ and for spectators.
+
+---
+
+## 2026-12-22 | JavaScript budgets are checked per route in CI
+
+Decision: CI fails when the gzipped first-load JavaScript of a route is over its budget, or when on-demand code is part of it. The budgets sit a few percent above the measured sizes.
+
+Why: the check needs no browser or server, and it catches a large import as soon as it is added.

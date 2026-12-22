@@ -165,6 +165,44 @@ It opens every route at 390, 768 and 1440 px in the light and dark themes. A cas
 
 The fixtures point at `NEXT_PUBLIC_API_URL` from the shell, or `http://localhost:8080`. If `.env.local` uses another API address, set the same value in the shell. CI does not run Playwright.
 
+### Accessibility checks
+
+These checks use the same fixtures, so they also need only the frontend server. Run this from `frontend/`:
+
+```
+npx playwright test accessibility keyboard-walkthrough
+```
+
+`accessibility.spec.ts` runs axe with the WCAG 2.0, 2.1 and 2.2 A and AA tags on every route at 390 and 1440 px in both themes. It also covers How to play, the report dialog, the suspension screen, the DJ skip sheet, chat mute and the muted accounts list, and checks that dialogs return focus. The experimental rule `label-content-name-mismatch` is off because it counts the initials in decorative avatars as labels. `keyboard-walkthrough.spec.ts` covers sign-up, playlist creation, the lobby, card placement and results with the keyboard. CI does not run either file.
+
+### JavaScript budgets
+
+`npm run check:bundle` runs after `npm run build` and CI runs it too. It adds up the gzipped JavaScript that each route loads first and fails when a route is over its budget, or when the noise filter or Sentry replay code is part of it. The budgets are in `frontend/scripts/check-bundle-budget.mjs`.
+
+| Route | Budget | Measured 2026-12-22 |
+| - | - | - |
+| `/` | 325 KB | 309 KB |
+| `/login` | 370 KB | 354 KB |
+| `/register` | 355 KB | 338 KB |
+| `/groups/[groupId]` | 460 KB | 436 KB |
+| `/sessions/[sessionId]` | 460 KB | 437 KB |
+| Every other route | 435 KB | 283 to 417 KB |
+
+The noise filter is imported only when a player turns the microphone on, and its WebAssembly is fetched then. The frontend does not include Sentry replay.
+
+### Lighthouse results
+
+The targets are a landing page LCP under 2.5 s, no layout shift, and the JavaScript budgets above. The numbers come from Lighthouse 13.9.1, run with `npx` against a local production build. Mobile is the default throttled profile and desktop is `--preset=desktop`. The lobby used a fixture API on port 8080 and no WebSocket. Neither run measures the hosted site.
+
+| Page | Profile | Performance | FCP | LCP | TBT | CLS | Accessibility |
+| - | - | - | - | - | - | - | - |
+| Landing | Mobile | 70 (first run) | 1.3 s | 1.3 s | 2,960 ms | 0 | 100 |
+| Landing | Desktop | 100 | 0.3 s | 0.3 s | 0 ms | 0 | 100 |
+| Lobby | Mobile | 66 | 1.1 s | 6.7 s | 420 ms | 0 | 100 |
+| Lobby | Desktop | 97 | 0.3 s | 1.2 s | 0 ms | 0 | 100 |
+
+Two more mobile runs of the landing page gave an LCP of 1.2 s and a TBT of 10 ms, so the first TBT is an outlier. A second mobile run of the lobby gave an LCP of 6.4 s and a TBT of 30 ms. The lobby has no LCP target. Its largest element is the join code, which waits for the route's JavaScript and the group request on the simulated slow network.
+
 ## Local-network playtest
 
 To let other devices on the same network play against your machine:
