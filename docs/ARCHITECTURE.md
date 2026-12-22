@@ -255,7 +255,10 @@ Core runs the stage pipeline on a persisted job engine (`import_batches`, `pipel
 
 ### Security and limits
 
-- Rate limiting (`RateLimitingFilter`, Bucket4j, 1-minute windows, keyed by authenticated user or client address, using the `/64` prefix for IPv6, with idle bucket cleanup): login 10, registration 5, resend-verification 3, password-reset request 3, password-reset confirm 10, verify-email 10, 2FA verify 10, suspended-account sign-in 10, suspended-account 2FA, export and deletion 10 each, 2FA confirm and disable 5 in one shared bucket per user, song additions, imports, and single-song metadata lookups 10, song reports, song confirmations and content reports 5, avatar upload 5, playlist PDF export 10 in one shared bucket per user, and all other endpoints 60. STOMP limits per user: chat 5 messages per 10 seconds, placement previews 30 per second, WebRTC signaling 30 per 10 seconds, game actions (place, guess, bet, and skip together) 20 per 10 seconds, and topic subscriptions 60 per 10 seconds. A refused game action reaches the player on the action error queue. Exceeding a limit returns 429 or throws `RateLimitExceededException`. `RateLimitingFilter` and `JwtAuthenticationFilter` match decoded, normalized paths.
+- Rate limiting (`RateLimitingFilter`, Bucket4j, 1-minute windows, keyed by authenticated user or client address, using the `/64` prefix for IPv6, with idle bucket cleanup): login 10, registration 5, resend-verification 3, password-reset request 3, password-reset confirm 10, verify-email 10, 2FA verify 10, suspended-account sign-in 10, suspended-account 2FA, export and deletion 10 each, 2FA confirm and disable 5 in one shared bucket per user, song additions, imports, and single-song metadata lookups 10, song reports, song confirmations and content reports 5, password checks on an account update 5 per 15 minutes, avatar upload 5, playlist PDF export 10 in one shared bucket per user, and all other endpoints 60. STOMP limits per user: chat 5 messages per 10 seconds, placement previews 30 per second, WebRTC signaling 30 per 10 seconds, game actions (place, guess, bet, and skip together) 20 per 10 seconds, and topic subscriptions 60 per 10 seconds. A refused game action reaches the player on the action error queue. Exceeding a limit returns 429 or throws `RateLimitExceededException`. `RateLimitingFilter` and `JwtAuthenticationFilter` match decoded, normalized paths.
+- Join code guesses: account joins and guest joins share one limit (`JoinCodeGuard`). One address may miss 10 codes in 10 minutes, and all addresses together 300. A correct code costs nothing. The overall limit caps how fast a 4-letter code can be searched from many addresses. While it is used up, code joins pause and invite links still work.
+- Refresh origin: `POST /auth/refresh` answers 403 when the request carries an `Origin` outside the configured frontend origins (`AllowedOriginPolicy`). A request without the header is accepted.
+- Taken-down videos: a song takedown stores the video ids of the song in `blocked_videos`, and adding or importing one of them answers 409. Another upload of the same recording has another id and is not blocked. Removing a block needs a manual row delete.
 - Two-factor on every sign-in method: a Google sign-in for an account with two-factor on issues no session. The handler redirects to the login page with a short-lived pending token in the URL fragment, and the code step completes the sign-in through `/auth/2fa/verify`.
 - Sessions: each device or browser keeps its own refresh token row, so a new login leaves the other sessions signed in. A refresh rotates only the row it uses, and logout deletes only that row. The refresh cookie has the path `/auth`, so refresh and logout both receive it, and the core service deletes the earlier `/auth/refresh` cookie. The rotated token stays valid for `jwt.refresh-reuse-grace-seconds` (default 10) so concurrent refreshes from one device succeed, and is refused after that. A user keeps at most `jwt.max-refresh-tokens-per-user` rows (default 10), and the oldest goes first. Rows inside the grace window do not count toward the cap, and expired rows are removed on the next token issue. A password reset, a confirmed email change, and account deletion end every session of the user.
 - Access tokens: the subject is the user id, and the token carries `users.token_version`. Logout, a password reset, and a confirmed email change raise the version, so every earlier access token and pending two-factor token stops working. Other devices then renew with their refresh token. After the change commits, `UserSocketCloser` closes the user's open sockets, also after account deletion.
@@ -303,6 +306,52 @@ Production runs the frontend on Vercel and both backend containers in one Azure 
 - External plan limits and behaviour at each: the YouTube Data API has a daily quota (`usage.youtube.daily-quota-units`, default 10,000 units, resetting at midnight Pacific); backfill YouTube jobs hold once the remaining quota drops below the reserve, while user jobs ignore the reserve. Resend sends transactional mail under the account's plan send limit; a rejected send surfaces as a failed email delivery and the user can retry. Cloudflare TURN relays voice and the song stream only when a direct peer link fails, under the Cloudflare Calls plan. Neon runs the two production projects on their plan's compute and storage; idle compute suspends after 5 minutes and wakes within about 0.3 seconds. The owner sets hard monthly caps in the DeepInfra, OpenAI, Cloudflare and Resend consoles as a backstop to the in-app LLM ceiling.
 - Migration path: the Azure subscription is pay-as-you-go. Moving both backend containers and a reverse proxy to one fixed-price Hetzner server is planned below and awaits owner approval (see [TASKS.md](TASKS.md)). Vercel and both Neon projects remain unchanged. Scale-to-zero measured an initial request wait of about 35 seconds (about 19 s for Azure container start, 13 s for Spring, 3 s for probes), so both apps stay at one always-on replica.
 
+### Error tracking
+
+Core, AI, and the frontend each report to their own Sentry project. Reporting is off where no DSN is set.
+
+| Service | Release | Environment | Sampling |
+|---|---|---|---|
+| Core | `SENTRY_RELEASE`, the commit built into the image | `SENTRY_ENVIRONMENT`, else `APP_ENV` | every error, 10% of traces |
+| AI | `SENTRY_RELEASE`, the commit built into the image | `SENTRY_ENVIRONMENT`, else `production` | every error, 10% of traces |
+| Frontend | the Vercel commit, set at build time | `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | every error, no traces |
+
+- Core reports unhandled exceptions and every `ERROR` log event, including the handled ones behind a 500 response (`sentry-logback`). `SentryScrubbingConfig` removes the user, cookies, headers, query string, and request body, and masks text with `LogRedactor`.
+- AI sends no default personal data, no local variables, and no request body. `before_send` redacts credentials.
+- The frontend collects no user, cookie, header, body, query parameter, or stack variable data. It drops click, input, and console breadcrumbs, so typed and chat text stays out, and masks tokens and email addresses (`lib/sentry-options.ts`). `instrumentation-client.ts` covers the browser and `instrumentation.ts` the server.
+- Frontend source maps are uploaded and then removed from the output only where the build has `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT`.
+- Tests send real errors from core and AI to a local stand-in for the ingest endpoint (`SentryReportingIntegrationTest`, `test_sentry_delivery.py`).
+
+### Alerts and uptime checks
+
+These are specifications. No rule or check is created yet. Notifications go to the email address on the existing Grafana Cloud and Sentry accounts. Thresholds are starting values for the first weeks.
+
+Azure sends no metrics to Grafana Cloud, so rules use Azure Monitor metrics for the containers, Grafana queries over logs and traces, and external checks. The Azure metric rules have a small monthly cost that needs owner approval. Log selectors use `{service_name="hittiguess-backend"}` for core and `{service_name="ai-service"}` for AI.
+
+| Alert | Source | Condition |
+|---|---|---|
+| 5xx rate | Azure Monitor, `Requests` split by `statusCodeCategory`, core and AI | 5xx over 5% of requests for 5 minutes, with at least 20 requests |
+| p95 latency | Grafana, TraceQL p95 of core server spans; Azure Monitor `ResponseTime` average if Grafana cannot alert on it | over 2 seconds for 10 minutes |
+| Container restarts | Azure Monitor, `RestartCount`, core and AI | more than 1 restart in 15 minutes |
+| Database connection failures | Grafana Loki, core | 3 lines in 5 minutes matching `Connection is not available\|CannotGetJdbcConnectionException\|JDBCConnectionException` |
+| Stalled pipeline stage | Grafana Loki, core | more than 3 `lease expired` lines, or 10 `Pipeline .* postponed` lines, in 30 minutes |
+| YouTube quota near the limit | Grafana Loki, core | any `YouTube backfill held` line |
+| LLM spend | Grafana Loki, core | any `an LLM cost ceiling is reached` line; the provider consoles hold the hard caps |
+
+A stage that is paused or gets no work writes no line. The admin pipeline page shows its state.
+
+| Sentry rule, one per project | Condition |
+|---|---|
+| Core, AI, and frontend | email on a new issue, a regressed issue, or more than 20 events of one issue in 1 hour |
+
+| Uptime check (Grafana Synthetic Monitoring, three European probes) | Passes when | Interval |
+|---|---|---|
+| Site: the home page | HTTPS 200 | 5 minutes |
+| API: `/actuator/health` | HTTPS 200 with `"status":"UP"` | 1 minute |
+| WebSocket: upgrade request to `/ws` with the site as `Origin` and no login | 401, which shows the endpoint answers and enforces login | 5 minutes |
+
+An alert fires after 3 failed runs in a row. A signed-in STOMP connect needs a short-lived token, so it stays in `scripts/smoke-test-production.sh`.
+
 ### Hetzner single-server target deployment
 
 The target host is a Hetzner Cloud virtual server (CPX31: 4 vCPU, 8 GiB RAM, 160 GiB NVMe, €13.60/month in Germany, under the $20 ceiling). Backend services run under Docker Compose (`scripts/hetzner/docker-compose.yml`), managed by systemd and Docker CE.
@@ -329,7 +378,7 @@ The target host is a Hetzner Cloud virtual server (CPX31: 4 vCPU, 8 GiB RAM, 160
    - Step 3: copy the repository and deploy with `scripts/hetzner/deploy.sh` using production `.env.hetzner`.
    - Step 4: check local health via `curl -H "Host: api.hittiguess.com" http://localhost/actuator/health/readiness`.
    - Step 5: point DNS A (IPv4) and AAAA (IPv6) records for `api.hittiguess.com` to the Hetzner public IPs. Caddy provisions Let's Encrypt certificates on the first external HTTPS handshake.
-   - Step 6: run `scripts/smoke-test-production.sh` against the production domain to verify health probes, HTTPS API, WebSocket STOMP handshake, and session hint proxy redirect. The script's core-to-AI check does not verify AI reachability because `/actuator/health/readiness` covers only the database and omits `aiService`.
+   - Step 6: run `scripts/smoke-test-production.sh` against the production domain to verify health probes, HTTPS API, WebSocket STOMP handshake, and session hint proxy redirect. The script checks that core reaches AI only when `AUTH_TOKEN` holds an admin access token, through `GET /api/admin/dashboard/ai-service`.
    - Step 7 (T+24 hours): restore normal DNS TTL. Keep Azure Container Apps running as an idle hot standby for 48 hours before deprovisioning.
 
 5. Rollback runbook:

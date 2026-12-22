@@ -264,9 +264,13 @@ Production stores backend secrets as Azure Container Apps secrets in resource gr
 
 The planned Hetzner deployment reads the same secret values from `scripts/hetzner/.env.hetzner` on the server. Only the owner edits that file. The file is ignored by git. Only `scripts/hetzner/.env.hetzner.example` is tracked, and it holds placeholder values.
 
-The Vercel frontend project stores public build-time settings: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SENTRY_DSN`, and `NEXT_PUBLIC_SENTRY_ENVIRONMENT`. Next.js embeds these in browser bundles, so they are not secrets. The frontend holds no server-side secrets. Only the owner edits these values in the Vercel dashboard.
+The Vercel frontend project stores public build-time settings: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SENTRY_DSN`, and `NEXT_PUBLIC_SENTRY_ENVIRONMENT`. Next.js embeds these in browser bundles, so they are not secrets. Source map upload needs `SENTRY_AUTH_TOKEN` (a secret), `SENTRY_ORG`, and `SENTRY_PROJECT` as Vercel build settings. A build without the token uploads nothing. Only the owner edits these values in the Vercel dashboard.
 
 GitHub Actions stores no repository secrets. The deploy workflow signs in to Azure with OIDC through the repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID`. The owner manages those variables and the federated identity in Microsoft Entra ID.
+
+## Production smoke test
+
+`scripts/smoke-test-production.sh` checks health, the HTTPS API, the WebSocket handshake, and the login redirect. Set `AUTH_TOKEN` to the access token of an admin with two-factor to also check that core reaches the AI service. Without it that step is skipped.
 
 ## Client address behind Azure Container Apps
 
