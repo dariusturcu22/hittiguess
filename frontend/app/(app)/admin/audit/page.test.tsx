@@ -60,6 +60,6 @@ describe("AuditLogPage", () => {
     auditError = true;
     render(<AuditLogPage />);
 
-    expect(screen.getByText("Failed to load the audit log.")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to load the audit log.");
   });
 });

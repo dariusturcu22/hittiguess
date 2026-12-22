@@ -239,7 +239,7 @@ export function ContentReportQueue() {
       );
     }
     if (isError) {
-      return <div className="text-destructive">Failed to load the content reports.</div>;
+      return <div role="alert" className="text-destructive">Failed to load the content reports.</div>;
     }
     if (items.length === 0) {
       return <div className="text-muted-foreground">No reported content. Nothing needs attention right now.</div>;

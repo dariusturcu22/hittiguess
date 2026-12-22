@@ -49,7 +49,7 @@ export function ChatMutedAccounts({ onChanged }: { onChanged: () => void }) {
   const handlers = useChatMuteHandlers(onChanged);
 
   if (isError) {
-    return <div className="text-destructive">Failed to load the muted accounts.</div>;
+    return <div role="alert" className="text-destructive">Failed to load the muted accounts.</div>;
   }
   if (!accounts?.length) {
     return null;

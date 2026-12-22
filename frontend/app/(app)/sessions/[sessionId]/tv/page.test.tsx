@@ -6,9 +6,10 @@ import SessionTvPage from "./page";
 import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
 
 let mockSessionData: GameSessionDTO | undefined;
+let hasSessionFailed = false;
 
 vi.mock("@/hooks/generated/game-session/game-session", () => ({
-  useGetSession: () => ({ data: mockSessionData, isLoading: false, isError: false }),
+  useGetSession: () => ({ data: mockSessionData, isLoading: false, isError: hasSessionFailed, refetch: vi.fn() }),
 }));
 
 let roundEventHandler: ((event: { type: string }) => void) | undefined;
@@ -63,6 +64,23 @@ function turnSession(): GameSessionDTO {
 describe("SessionTvPage", () => {
   beforeEach(() => {
     mockSessionData = turnSession();
+    hasSessionFailed = false;
+  });
+
+  it("shows a loading state before the game arrives", async () => {
+    mockSessionData = undefined;
+    await renderTv();
+
+    expect(await screen.findByText("Loading game...")).toBeVisible();
+  });
+
+  it("shows an error with a retry when the game cannot be loaded", async () => {
+    mockSessionData = undefined;
+    hasSessionFailed = true;
+    await renderTv();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load this game.");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 
   it("shows the round, the active player's turn, the timer and the DJ name", async () => {

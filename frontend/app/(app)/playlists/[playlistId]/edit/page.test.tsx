@@ -31,7 +31,7 @@ const LOADED_MEMBERS = [
   { userId: 2, displayName: "Sam", username: "sam", owner: false, canRead: true, canWrite: false, canDelete: false },
 ];
 
-const getPlaylistMock = vi.fn<() => { data: typeof LOADED_PLAYLIST | undefined; isLoading: boolean }>(
+const getPlaylistMock = vi.fn<() => { data: typeof LOADED_PLAYLIST | undefined; isLoading: boolean; isError?: boolean }>(
   () => ({ data: LOADED_PLAYLIST, isLoading: false }),
 );
 const getMembersMock = vi.fn<() => { data: typeof LOADED_MEMBERS }>(() => ({ data: [] }));
@@ -113,6 +113,14 @@ describe("EditPlaylistPage", () => {
     toastMocks.success.mockReset();
     toastMocks.error.mockReset();
     vi.restoreAllMocks();
+  });
+
+  it("shows an error instead of an empty form when the playlist cannot be loaded", async () => {
+    getPlaylistMock.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    await renderPage();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load this playlist.");
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
   });
 
   it("places Save changes before Cancel in DOM order", async () => {

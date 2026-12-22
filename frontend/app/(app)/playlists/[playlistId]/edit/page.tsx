@@ -65,7 +65,7 @@ export default function EditPlaylistPage({ params }: PageProps) {
   const isMobile = useIsMobile();
   const isTablet = useIsTablet();
 
-  const { data: playlist, isLoading: isPlaylistLoading } = useGetPlaylist(playlistId, {
+  const { data: playlist, isLoading: isPlaylistLoading, isError: isPlaylistError } = useGetPlaylist(playlistId, {
     includeSongs: false,
   });
   const { data: members } = useGetMembers(playlistId);
@@ -257,6 +257,15 @@ export default function EditPlaylistPage({ params }: PageProps) {
         <Skeleton className="h-28 w-full rounded-2xl" />
         <Skeleton className="h-16 w-full rounded-2xl" />
       </div>
+    );
+  }
+
+  if (isPlaylistError && !playlist) {
+    return (
+      <main className="edit-page">
+        <p role="alert" className="edit-error">Couldn&apos;t load this playlist.</p>
+        <Link href={`/playlists/${playlistId}`} className="edit-back-link">Back to playlist</Link>
+      </main>
     );
   }
 
