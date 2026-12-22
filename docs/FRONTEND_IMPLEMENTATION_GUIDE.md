@@ -218,6 +218,8 @@ Authoritative variants: add song uses the larger original frames, with the 520px
 | `/` | `RebuildLanding` D P |
 | new route, proposed `/join` | `RebuildGuestJoinCode` D P, `RebuildGuestJoinFull` D P, `RebuildGuestJoinIdentity` D P, `RebuildGuestJoinNameError` D P, `RebuildGuestJoinStarted` D P, `RebuildGuestJoinWaiting` D P, `RebuildGuestJoinWrongCode` D P |
 
+The landing page also has Play in three steps with screenshots and a FAQ, which `RebuildLanding` does not draw. `FRONTEND_CONTENT.md` holds their copy. The screenshots are in `app/(marketing)/(landing)/screenshots`.
+
 ### Batch 6: admin
 
 | Route | Frames |
