@@ -1433,7 +1433,7 @@ Why: consolidates hosting onto a fixed-price server well under the $20/month cei
 
 ## 2026-10-31 | Core management port isolation, dashboard import tooling, and telemetry delivery verification
 
-Decision: isolate Core management and Prometheus endpoints on internal port `management.server.port=${MANAGEMENT_SERVER_PORT:8081}`. `SecurityConfig` permits management-port requests for scraping while port 8080 hides Prometheus metrics and `PublicHealthController` serves `/actuator/health` and probes on 8080. `observability/alloy/config.alloy` and `scripts/hetzner/config.alloy` scrape `core:8081/actuator/prometheus` and `ai:8000/metrics`. `scripts/observability/import_dashboard.py` uploads `hittiguess-overview-dashboard.json`, `scripts/observability/setup_uptime_monitoring.py` configures uptime checks, and `scripts/observability/verify_telemetry_delivery.py` verifies Sentry, OTLP, and Prometheus delivery with masked secrets.
+Decision: isolate Core management and Prometheus endpoints on internal port `management.server.port=${MANAGEMENT_SERVER_PORT:8081}`. `SecurityConfig` permits management-port requests for scraping while port 8080 hides Prometheus metrics and `PublicHealthController` serves `/actuator/health` and probes on 8080. `observability/alloy/config.alloy` and `scripts/hetzner/config.alloy` scrape `core:8081/actuator/prometheus` and `ai:8000/metrics`. `scripts/observability/import_dashboard.py` uploads `hittiguess-overview-dashboard.json`, `scripts/observability/setup_uptime_monitoring.py` configures uptime checks, and `scripts/observability/verify_telemetry_delivery.py` verifies Sentry, OTLP, and Prometheus delivery without printing any part of a secret.
 
 Why: separating port 8081 lets Alloy scrape unauthenticated without exposing JVM metrics on public port 8080.
 
@@ -2317,3 +2317,11 @@ Decision: the library Create playlist dialog asks for a name and one of eight pr
 The playlist, playlist detail and Explore screens share the `.lib-*` styles in `frontend/app/globals.css` and one `ModalSurface` that renders a dialog on desktop and a sheet on a phone. The cards use the existing `components/shadcn/*` wrappers and hooks until the design tokens and shared components tasks are built.
 
 Why: the mockups show eight color swatches in one create dialog, while the existing create endpoint keeps its bodyless contract.
+
+---
+
+## 2026-12-22 | CodeQL findings are fixed in code, test security chains included
+
+Decision: the findings of the first CodeQL run are fixed in code, and no alert is dismissed or excluded. The security filter chains in the backend integration tests keep CSRF protection on, and each MockMvc POST sends a token with `csrf()`. Operator scripts print no database host, no part of a credential, and only the type name of an error raised while a credential is in use.
+
+Why: a test chain with CSRF on stays closer to `SecurityConfig`. An error message from an HTTP client can repeat a request header, and a masked secret still shows part of the value.
