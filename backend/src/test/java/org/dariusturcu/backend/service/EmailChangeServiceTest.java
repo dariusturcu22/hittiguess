@@ -1,6 +1,7 @@
 package org.dariusturcu.backend.service;
 
 import org.dariusturcu.backend.exception.ConflictException;
+import org.dariusturcu.backend.exception.RateLimitExceededException;
 import org.dariusturcu.backend.model.EmailVerificationToken;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.User;
@@ -139,6 +140,18 @@ class EmailChangeServiceTest {
         assertThatThrownBy(() -> emailChangeService.requestEmailChange(NEW_EMAIL, null))
                 .isInstanceOf(ConflictException.class);
 
+        verify(emailVerificationTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void repeatedPasswordGuessesAreRefused() {
+        for (int attempt = 0; attempt < EmailChangeService.MAX_PASSWORD_CHECKS_PER_WINDOW; attempt++) {
+            assertThatThrownBy(() -> emailChangeService.requestEmailChange(NEW_EMAIL, "wrong-password"))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        assertThatThrownBy(() -> emailChangeService.requestEmailChange(NEW_EMAIL, CURRENT_PASSWORD))
+                .isInstanceOf(RateLimitExceededException.class);
         verify(emailVerificationTokenRepository, never()).save(any());
     }
 }
