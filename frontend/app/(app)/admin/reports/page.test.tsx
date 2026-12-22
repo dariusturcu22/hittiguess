@@ -48,6 +48,21 @@ vi.mock("@/hooks/generated/admin-content-report-review/admin-content-report-revi
   useDeleteChatMessage: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+const suspendMutate = vi.fn();
+const unsuspendMutate = vi.fn();
+let suspendedAccountItems: Record<string, unknown>[] = [];
+
+vi.mock("@/hooks/generated/admin-accounts/admin-accounts", () => ({
+  getSuspendedAccountsQueryKey: () => ["suspended-accounts"],
+  useSuspendedAccounts: () => ({ data: suspendedAccountItems, isError: false }),
+  useSuspendAccount: () => ({ mutate: suspendMutate, isPending: false }),
+  useUnsuspendAccount: () => ({ mutate: unsuspendMutate, isPending: false }),
+}));
+
+vi.mock("@tanstack/react-query", () => ({
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
+
 describe("ReportQueuePage", () => {
   beforeEach(() => {
     reviewQueueLoading = false;
@@ -133,5 +148,41 @@ describe("ReportQueuePage", () => {
     fireEvent.click(confirmButton);
 
     expect(hideMutate).toHaveBeenCalledWith({ playlistId: 9 }, expect.anything());
+  });
+
+  it("suspends the account behind a report after a confirmation", () => {
+    suspendMutate.mockReset();
+    suspendedAccountItems = [];
+    contentItems = [{
+      targetType: "USER",
+      targetId: 7,
+      label: "rude name",
+      targetExists: true,
+      accountId: 7,
+      accountSuspended: false,
+      pictureUrls: [],
+      oldestReportAt: "2026-12-01T10:00:00Z",
+      reports: [{ message: "abusive", createdAt: "2026-12-01T10:00:00Z" }],
+    }];
+    render(<ReportQueuePage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Content" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Suspend account" }));
+    expect(suspendMutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole("button", { name: "Suspend account" }).at(-1)!);
+
+    expect(suspendMutate).toHaveBeenCalledWith({ userId: 7 }, expect.anything());
+  });
+
+  it("lists suspended accounts with no open report and lifts a suspension", () => {
+    unsuspendMutate.mockReset();
+    contentItems = [];
+    suspendedAccountItems = [{ userId: 9, username: "sam", guest: true, suspendedAt: "2026-12-01T10:00:00Z" }];
+    render(<ReportQueuePage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Content" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Lift suspension of sam" }));
+
+    expect(unsuspendMutate).toHaveBeenCalledWith({ userId: 9 }, expect.anything());
   });
 });
