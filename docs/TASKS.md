@@ -504,7 +504,7 @@ Implemented 2026-12-18 to 2026-12-19 (`DECISIONS.md`, 2026-12-18 and 2026-12-19)
 - [x] Keep guest results visible after the game ends. The `SESSION_ENDED` realtime event saves the results into `sessionStorage` under `hittiguess-guest-results-<sessionId>` before the guest is deleted. The results page renders the saved snapshot with no API call after the guest is gone, and shows a `Join another game` link. The 401 handler does not redirect a guest on a saved results path
   - Where: `frontend/lib/guest-results.ts`, `frontend/lib/guest-results.test.ts`, `frontend/hooks/use-game-session-realtime.ts`, `frontend/hooks/use-group-realtime.ts`, `frontend/lib/axios-instance.ts`, `frontend/app/(app)/sessions/[sessionId]/results/page.tsx`.
   - Tests: Vitest in `frontend/lib/guest-results.test.ts`, `frontend/lib/axios-instance.test.ts`, `frontend/hooks/use-game-session-realtime.test.ts`, `frontend/hooks/use-group-realtime.test.ts` and `frontend/app/(app)/sessions/[sessionId]/results/page.test.tsx`.
-- [ ] Owner: approve the guest privacy sentence, then an agent adds it to `docs/legal/privacy-policy.md`. Proposed wording: "A guest who joins a game by code has no account. We store only the name and the picture the guest picks, and we delete the guest once the game ends." Do not edit `docs/legal` until the owner approves this wording.
+- [ ] Owner: approve the guest privacy sentence, then an agent adds it to `docs/legal/privacy-policy.md`. Proposed wording: "A guest who joins a game by code has no account. We store only the name and the picture the guest picks, and we delete the guest once the game ends." Do not edit `docs/legal` until the owner approves this wording. The privacy policy draft states the guest facts from the code, which include that the guest's name stays in the game history of other players.
   - Where: `docs/legal/privacy-policy.md`.
   - Depends on: the guest identity task.
 
@@ -582,24 +582,6 @@ Both Neon projects are provisioned. Core owns schema migrations; AI connects onl
 - [x] Measure the first request after Neon's idle suspend and change pool settings only if the wake time breaks a request
 - [ ] Owner: configure Neon storage and compute notifications. Then document the backup export (point-in-time restore window, a scheduled logical dump) in `docs/DEV_SETUP.md` and rehearse restoring both databases into an isolated project; this is the restore test the Release 3 sign-off refers to
 - [x] Owner: decide whether the songs in the development database enter production; if yes, an agent performs only an approved catalog-only import. Decided: no, production starts with a fresh catalog
-
-## Release 1: Legal and compliance
-
-The privacy policy and terms rewrites, their approval, the legal pages and the sign-up consent run last, in the section "Last: admin screens and legal pages" before Release 6.
-
-Story 56 covers the six Release sections for public launch readiness. The app is already open to anyone (closed-beta gate removed; see `DECISIONS.md`), so these items gate public marketing rather than access. Drafts in `docs/legal` describe the app as of 2026-10-31 and remain drafts until the rewrite tasks replace them using the owner decisions recorded 2026-12-16. None of this is legal advice; Owner items require a person to decide or sign off.
-
-- [x] Owner: decide the legal basics the other tasks in this section depend on and record them in `DECISIONS.md`: the person or entity named as data controller, a contact mailbox on the project's own domain (the drafts use a personal address), the minimum age (13 or 16, 16 being the EU default), the governing law, and whether a lawyer reviews the final texts
-- [x] Data retention: define a period for each data category in the privacy policy and implement what is missing. Known gaps: no purge of accounts that never verified their email, and unclear lifetimes for expired refresh tokens, password-reset tokens, finished pipeline jobs, and chat history of deleted groups. Existing: analytics events 365 days (`AnalyticsRetentionSweeper`), group expiry (`GroupExpirySweeper`), Log Analytics 30 days.
-  - Done when: a scheduled sweeper removes each category past its period, each sweeper has an integration test, and the policy states the same numbers.
-- [x] Account deletion and export completeness: an integration test that creates a user with playlists, group membership, chat messages, history rows, a two-factor secret and an avatar, runs `DELETE /api/users/me`, and asserts that no personal data remains anywhere (including the history database via `AccountHistoryDeleted`); another that asserts the export (`PersonalDataExportService`) contains every category the privacy policy promises. Fix every gap found.
-- [x] Account deletion, export and retention follow-ups: deleting a previously banned user or the last member of a saved, group-linked playlist no longer fails on a foreign key (`PlaylistRemovalService`, `V59`); deletion is rejected while the user is in an active game session; import job retention uses the `DONE` status and stage-job retention only touches terminal runs; retention days below 1 fail startup; the export includes own song reports, confirmations, saved playlists, import quota usage and import jobs; failed-login analytics events no longer store the attempted username and analytics events naming a deleted account are erased. Tests: the matching unit and integration tests in `UserServiceTest`, `UserAccountDeletionIntegrationTest`, `PipelineRetentionIntegrationTest`, `RetentionConfigurationValidationTest`, `PersonalDataExportIntegrationTest`, `AnalyticsEventErasureIntegrationTest`.
-- [x] Cookie and storage audit: list every cookie and browser storage key the site sets (`access_token`, `refresh_token`, `session_hint`, `XSRF-TOKEN`, the theme and audio-device preferences, the Sentry SDK) and state in the privacy policy that they are strictly necessary. Add a consent banner only if the audit finds a non-essential cookie or tracker; if the launch analytics task adds one, use a cookieless tool so no banner is needed.
-- [ ] Copyright and takedown route: add a section to the terms and a `/copyright` page (or a section of `/terms`) with the contact address, what a notice must contain, and what happens next; give admins a fast way to remove a reported playlist, avatar, or song and keep a record of the takedown. Depends on: the Owner decision task (contact address).
-- [x] YouTube API Services compliance review against the current Developer Policies and Terms of Service: the privacy policy links to the Google Privacy Policy and names YouTube API Services; the terms bind users to the YouTube Terms of Service; no embedded player (already true); stored YouTube API data respects the refresh and retention limits (durations use a 29-day cycle; check titles, channel names and thumbnails stored by the pipeline); display and branding rules are followed; the daily quota is enough for launch traffic.
-  - Done when: a checklist of each policy item with the code that satisfies it is added to `docs/ARCHITECTURE.md`, and gaps are fixed.
-- [x] Owner: decide whether capturing YouTube playback audio through screen share and relaying it to the other players is acceptable under the YouTube Terms of Service and music licensing for a public product, and record the decision in `DECISIONS.md`. If it is not, the remote DJ flow needs a different design before launch.
-- [x] Credits and licences: add a `/credits` page, linked from the footer, that attributes every data source and states its licence and required notice: MusicBrainz (core data CC0, supplementary data CC BY-NC-SA), Discogs (API terms and attribution), Wikidata (CC0), Wikipedia (CC BY-SA, with a link to the article used), YouTube, and the open-source fonts and libraries shipped to the browser. Verify each against its current terms and fix `DECISIONS.md` if a licence changed. Depends on: the footer task in Release 2.
 
 ## Release 2: Site basics
 
@@ -715,7 +697,7 @@ The user-facing screens come first. Admin screens and the legal pages are deprio
 
 ### Legal pages
 
-- [ ] Rewrite `docs/legal/privacy-policy.md` to match what the app does today, as plain statements of fact.
+- [x] Rewrite `docs/legal/privacy-policy.md` to match what the app does today, as plain statements of fact.
   - Where: `docs/legal/privacy-policy.md`; facts come from the entities in `backend/src/main/java/org/dariusturcu/backend/model`, `analytics`, `history`, `research`, and the auth and email config.
   - Must cover: account data (username, email, password hash, Google identifier, two-factor secret and backup codes), per-group display names and avatars, playlists and songs, group chat messages, voice (peer to peer, not recorded or stored by the server, relayed by Cloudflare TURN only when a direct link fails), remote-mode song audio (captured from the DJ's device and relayed peer to peer to session players, never recorded or stored by the server), game history and statistics, internal analytics events, IP addresses used for rate limiting and server logs, and error reports.
   - Must list the processors and what each receives: Vercel (frontend hosting), Microsoft Azure Container Apps (backend hosting), Neon (databases), Cloudflare (TURN relay), Resend (transactional email), Sentry and Grafana Cloud (error reports, traces, metrics, logs), Google (sign-in and the YouTube API), DeepInfra and OpenAI (song metadata only, never account data), and YouTube (playback on its own site; link to the Google Privacy Policy as the YouTube API Services terms require).
@@ -723,6 +705,16 @@ The user-facing screens come first. Admin screens and the legal pages are deprio
   - Depends on: the Owner decision task above.
   - Also state the local storage key `hittiguess-muted-chat-players` (the player ids whose chat messages this browser hides) and that an admin can mute an account's chat.
 - [ ] Rewrite `docs/legal/terms-of-service.md`: acceptable use including chat and voice conduct, the licence users grant for names, playlists and avatars they publish, the copyright and takedown route (see the copyright task), suspension and termination, age, governing law, the YouTube Terms of Service reference, and a clear statement that song data comes from third parties and years can be wrong. The public terms cover the public features only and leave the private allowlisted remote mode out. Depends on: the Owner decision task above.
+  - The rewrite covers every item except the licence grant, which waits for the legal choices below.
+  - Depends on: the owner legal choices task.
+- [ ] Owner: decide the legal choices that the policy, terms and copyright page leave open
+  - The licence users grant for names, playlists, pictures and songs they publish.
+  - The GDPR legal basis for each use of data, the right to object or restrict, and the right to complain to the Romanian data protection authority.
+  - The safeguard for transfers outside the European Economic Area.
+  - A counter-notice process, whether the uploader is told about a takedown, a repeat infringer rule, and how long notices stay in the mailbox.
+  - A retention period for administrator action records, song reports and catalog songs.
+  - Whether the "No warranty" and "Limitation of liability" texts stand under consumer law, which courts hear disputes, and how users learn of changed terms.
+  - Whether a guest's name may stay in other players' game history.
 - [ ] Owner: approve the final privacy policy and terms (no lawyer review is planned for now)
 - [ ] Publish the policies as pages: `/privacy`, `/terms`, and a `/legal` index, rendered from the markdown in `docs/legal` (read at build time, so the repo files stay the single source), reachable without login.
   - Where: `frontend/app/(marketing)`, `PUBLIC_ROUTES` in `frontend/proxy.ts`, the landing footer in `frontend/app/(marketing)/(landing)/page.tsx` (its Legal links are plain text today), the user menu.

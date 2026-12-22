@@ -192,6 +192,7 @@ Authoritative variants: add song uses the larger original frames, with the 520px
 | --- | --- |
 | `/about` | `RebuildPublicAbout` D P |
 | `/credits` | `RebuildPublicCredits` D P |
+| `/copyright` | no frame of its own; the panel layout of `/contact` |
 | `/forgot-password` | `RebuildAuthForgot` D P, `RebuildAuthForgotError` D P, `RebuildAuthForgotSending` D P, `RebuildAuthForgotSent` D P |
 | `/groups/join/[inviteCode]` | `RebuildInviteGroup` D P, `RebuildInviteGroupFull` D P, `RebuildInviteGroupInvalid` D P, `RebuildInviteGroupLoggedOut` D P, `RebuildInviteGroupNameError` D P, `RebuildInviteGroupOtherLobby` D P, `RebuildInviteGroupPicture` D P, `RebuildInviteGroupRemoved` D P, `RebuildInviteGroupStarted` D P |
 | /login (second step) | `RebuildAuthTwoStep` D P, `RebuildAuthTwoStepBackup` D P, `RebuildAuthTwoStepError` D P |

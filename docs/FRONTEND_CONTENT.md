@@ -143,7 +143,7 @@ Lists songs by the month they were last checked, newest first. Only the newest m
 
 Lists every reviewable card ranked by the five-tier priority order in `SYSTEM_REFERENCE.md` (converging reports first, then non-converging, then confirmed-but-unreported, then unconfirmed; `VERIFIED` cards with no report never appear). Each row exposes the signals behind its rank: report count, convergence and target year, and confirmation count, rather than a single opaque score. Admins resolve a report manually by setting the correct year and `verificationStatus`; nothing here auto-applies a suggested year.
 
-The queue has two tabs, Songs and Content. Content lists reported playlists, people and chat messages, oldest first, 20 to a page with Previous and Next, with the text as reported, the report messages and their dates, and no reporter. A playlist offers Hide from Explore, a chat message offers Delete message, and a person or a missing target offers Mark handled. Every item offers Dismiss report. Hiding and deleting ask for confirmation. An item with an account behind it offers Suspend account, which also asks for confirmation, or states that the account is suspended. It also offers Mute chat, or states that chat is muted. A Muted in chat list below the queue offers Unmute. Below the queue, Suspended accounts lists each suspended account with its date, marks guests, and offers Lift suspension. A suspended account sees "This account is suspended" on the login page.
+The queue has three tabs, Songs, Content and Takedown. Content lists reported playlists, people and chat messages, oldest first, 20 to a page with Previous and Next, with the text as reported, the report messages and their dates, and no reporter. A playlist offers Hide from Explore, a chat message offers Delete message, and a person or a missing target offers Mark handled. Every item offers Dismiss report. Hiding and deleting ask for confirmation. An item with an account behind it offers Suspend account, which also asks for confirmation, or states that the account is suspended. It also offers Mute chat, or states that chat is muted. A Muted in chat list below the queue offers Unmute. A playlist item also offers Take down playlist, a person with pictures offers Remove pictures, and a song report offers Take down song. The Takedown tab serves emailed notices: the admin picks Playlist, Profile pictures or Song, enters a link, id or username, and presses Find. Every takedown opens a confirmation that names the content, states that it cannot be undone and requires a reason or notice reference. Below the queue, Suspended accounts lists each suspended account with its date, marks guests, and offers Lift suspension. A suspended account sees "This account is suspended" on the login page.
 
 ### Audit log (`/admin/audit`)
 
@@ -172,10 +172,14 @@ Authenticated and user-scoped. The page is titled `Settings`. On desktop, the Tw
 
 Public and reachable without signing in. Shows the project mailbox (`contact@hittiguess.com`), links to the GitHub repository and issues page, and explains how to report abuse or a wrong song release year. Shares the public header and footer.
 
+### Copyright (`/copyright`)
+
+Public and reachable without signing in. States what hittiguess holds (no music or video, song details and a YouTube video ID, user-published names and pictures), what a copyright notice contains, the project mailbox, and what happens next: review within 7 days, permanent removal and a kept record. Shares the public header and footer. `/contact` links to it.
+
 ## Scope boundaries
 
 Colors, typography, spacing, component styling, and layout belong to the design mockups and `FRONTEND_IMPLEMENTATION_GUIDE.md`. Exact UI copy not fixed by `DECISIONS.md` or `GAME_DESIGN.md` is authored during design and implementation.
 
 ## Deferred legal views
 
-The privacy, terms, legal index, and copyright routes are not built yet. Their copy must reflect the actual providers, stored data, retention, and export scope documented in `docs/legal`.
+The privacy, terms, and legal index routes are not built yet. Their copy must reflect the actual providers, stored data, retention, and export scope documented in `docs/legal`.
