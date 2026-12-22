@@ -37,6 +37,17 @@ vi.mock("@/hooks/generated/admin-song-report-review/admin-song-report-review", (
   useDismiss: () => ({ mutate: dismissMutate, isPending: false }),
 }));
 
+const hideMutate = vi.fn();
+let contentItems: Record<string, unknown>[] = [];
+
+vi.mock("@/hooks/generated/admin-content-report-review/admin-content-report-review", () => ({
+  useContentQueue: () => ({ data: contentItems, isLoading: false, isError: false, refetch: refetchQueue }),
+  useResolveContent: () => ({ mutate: vi.fn(), isPending: false }),
+  useDismissContent: () => ({ mutate: vi.fn(), isPending: false }),
+  useHidePlaylist: () => ({ mutate: hideMutate, isPending: false }),
+  useDeleteChatMessage: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
 describe("ReportQueuePage", () => {
   beforeEach(() => {
     reviewQueueLoading = false;
@@ -101,5 +112,26 @@ describe("ReportQueuePage", () => {
     render(<ReportQueuePage />);
 
     expect(screen.queryByText("Skipped by a DJ")).toBeNull();
+  });
+
+  it("hides a reported playlist only after a confirmation", () => {
+    contentItems = [{
+      targetType: "PLAYLIST",
+      targetId: 9,
+      label: "A rude playlist",
+      targetExists: true,
+      pictureUrls: [],
+      oldestReportAt: "2026-01-01T00:00:00Z",
+      reports: [{ message: "Rude name", createdAt: "2026-01-01T00:00:00Z" }],
+    }];
+    render(<ReportQueuePage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Content" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide from Explore" }));
+    expect(hideMutate).not.toHaveBeenCalled();
+
+    const [, confirmButton] = screen.getAllByRole("button", { name: "Hide from Explore", hidden: true });
+    fireEvent.click(confirmButton);
+
+    expect(hideMutate).toHaveBeenCalledWith({ playlistId: 9 }, expect.anything());
   });
 });

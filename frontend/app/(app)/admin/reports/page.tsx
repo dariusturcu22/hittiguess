@@ -19,6 +19,14 @@ import {
   toResolveVerificationStatus,
   VERIFICATION_STATUS_OPTIONS,
 } from "./report-queue-presentation";
+import { ContentReportQueue } from "./content-report-queue";
+
+const QUEUE_TABS = [
+  { queue: "SONGS", label: "Songs" },
+  { queue: "CONTENT", label: "Content" },
+] as const;
+
+type QueueName = (typeof QUEUE_TABS)[number]["queue"];
 
 function TierChip({ tier }: { tier: AdminReviewItemDTO["priorityTier"] }) {
   const { label, chipClassName } = presentPriorityTier(tier);
@@ -276,6 +284,8 @@ export default function ReportQueuePage() {
     null,
   );
 
+  const [activeQueue, setActiveQueue] = React.useState<QueueName>("SONGS");
+
   const items = queue ?? [];
   const selectedItem =
     items.find((item) => item.songId === selectedSongId) ?? items[0] ?? null;
@@ -290,12 +300,29 @@ export default function ReportQueuePage() {
           ADMIN
         </span>
       </div>
-      <p className="text-[13px] text-muted-foreground mb-6">
-        Ranked by priority, not submission time. Every resolution is a manual
-        call, nothing here auto-applies a suggested year.
+      <p className="text-[13px] text-muted-foreground mb-4">
+        {activeQueue === "SONGS"
+          ? "Ranked by priority, not submission time. Every resolution is a manual call, nothing here auto-applies a suggested year."
+          : "Reported playlists, people and chat messages, oldest first. Each one is due within 7 days of its first report."}
       </p>
+      <div className="lib-tabs mb-4 self-start" role="tablist" aria-label="Report queues">
+        {QUEUE_TABS.map((tab) => (
+          <button
+            key={tab.queue}
+            type="button"
+            role="tab"
+            aria-selected={activeQueue === tab.queue}
+            className="lib-tab"
+            onClick={() => setActiveQueue(tab.queue)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-      {isLoading ? (
+      {activeQueue === "CONTENT" ? (
+        <ContentReportQueue />
+      ) : isLoading ? (
         <div className="flex flex-col gap-6 flex-1 min-h-[440px] @3xl:flex-row" data-testid="report-queue-skeleton">
           <Skeleton className="h-[200px] w-full shrink-0 rounded-xl @3xl:h-auto @3xl:w-[clamp(320px,42%,500px)]" />
           <Skeleton className="min-h-[200px] flex-1 min-w-0 rounded-xl" />
