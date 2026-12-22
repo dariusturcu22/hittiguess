@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, KeyboardEventHandler, PointerEventHandler, RefObject } from "react";
+import type { CSSProperties, KeyboardEventHandler, PointerEventHandler, ReactNode, RefObject } from "react";
 import { ExternalLink, TriangleAlert, Volume2 } from "lucide-react";
 
 import type { RoundLinkOutDTO } from "@/hooks/models/roundLinkOutDTO";
@@ -72,9 +72,10 @@ interface DjPlayInstructionsProps {
   isCapturing: boolean;
   userAgent: string;
   cardSizePixels: number;
+  skipControl: ReactNode;
 }
 
-export function DjPlayInstructions({ linkOut, isCapturing, userAgent, cardSizePixels }: DjPlayInstructionsProps) {
+export function DjPlayInstructions({ linkOut, isCapturing, userAgent, cardSizePixels, skipControl }: DjPlayInstructionsProps) {
   const watchUrl = linkOut?.watchUrl;
   const musicUrl = watchUrl ? youtubeMusicHref(watchUrl) : null;
   return <div className="flex w-max max-w-full flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-10">
@@ -92,6 +93,7 @@ export function DjPlayInstructions({ linkOut, isCapturing, userAgent, cardSizePi
       {isCapturing
         ? <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[12px] font-bold text-warning"><Volume2 className="size-4" aria-hidden="true" />Sharing your audio with the group</div>
         : <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[12px] font-bold text-warning"><TriangleAlert className="size-4" aria-hidden="true" />Play it out loud for the room.</div>}
+      {skipControl}
     </div>
   </div>;
 }
@@ -103,11 +105,12 @@ interface DjRoomStageProps {
   activePlayerColorIndex: number;
   timeLeft?: string;
   levelsSource: AudioLevelsSource;
+  skipControl: ReactNode;
 }
 
 // The room DJ never places or bets. The left panel opens the song, the right panel shows
 // which player is placing and the time left, matching the room DJ mockup.
-export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayerColorIndex, timeLeft, levelsSource }: DjRoomStageProps) {
+export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayerColorIndex, timeLeft, levelsSource, skipControl }: DjRoomStageProps) {
   const watchUrl = linkOut?.watchUrl;
   const musicUrl = watchUrl ? youtubeMusicHref(watchUrl) : null;
   const placingName = activePlayerName ?? "the player";
@@ -132,6 +135,7 @@ export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayer
       <p className="text-xs text-muted-foreground">Waiting for {placingName} to lock in</p>
     </section>
     </div>
+    {skipControl}
     <p className="text-center text-xs text-muted-foreground">You&apos;re the DJ. You don&apos;t place cards or bet.</p>
   </div>;
 }

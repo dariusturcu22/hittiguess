@@ -3,7 +3,10 @@
 import { use, type CSSProperties } from "react";
 
 import { useGetSession } from "@/hooks/generated/game-session/game-session";
-import { useGameSessionRealtime } from "@/hooks/use-game-session-realtime";
+import { SONG_SKIPPED_EVENT, useGameSessionRealtime, type SessionRoundEvent } from "@/hooks/use-game-session-realtime";
+import { useSongSkippedNotice } from "@/hooks/use-song-skipped-notice";
+import { SongSkippedNotice } from "@/components/gameplay/skip-song";
+import { SONG_SKIPPED_NOTICE_TEXT } from "@/lib/song-skip";
 import { buildSessionBoardModel } from "@/lib/session-board-model";
 import { isRoundRevealed, secondsUntil } from "@/lib/gameplay-round";
 import { formatClock } from "@/lib/format-clock";
@@ -27,7 +30,11 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
   const sessionQuery = useGetSession(sessionId, { query: { retry: false } });
   const session = sessionQuery.data;
   const groupId = session?.groupId;
-  useGameSessionRealtime(sessionId, () => {}, () => {}, () => {}, groupId, () => {}, () => {});
+  const { isNoticeVisible, showNotice } = useSongSkippedNotice();
+  const handleRoundEvent = (event: SessionRoundEvent) => {
+    if (event.type === SONG_SKIPPED_EVENT) showNotice();
+  };
+  useGameSessionRealtime(sessionId, handleRoundEvent, () => {}, () => {}, groupId, () => {}, () => {});
 
   const board = buildSessionBoardModel({ session });
   const { currentRound, roundStatus, players, activePlayer, djPlayer, roundNumber } = board;
@@ -58,6 +65,8 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
         <span>{djPlayer.displayName}</span>
       </div> : <span className="w-24" />}
     </header>
+    <span role="status" aria-live="polite" className="sr-only">{isNoticeVisible ? SONG_SKIPPED_NOTICE_TEXT : ""}</span>
+    {isNoticeVisible ? <SongSkippedNotice className="top-28" /> : null}
 
     <section className="flex flex-1 flex-col items-center justify-center gap-8" aria-label="Table">
       {!isRevealed && currentRound ? <div style={{ [HIDDEN_CARD_SIZE_VARIABLE]: TV_HIDDEN_CARD_SIZE } as CSSProperties}>

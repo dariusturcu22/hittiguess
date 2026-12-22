@@ -16,8 +16,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import type { PlayerDTO } from "@/hooks/models/playerDTO";
 import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
-import { GUESS_CORRECT_EVENT, PLACEMENT_PREVIEW_EVENT, useGameSessionRealtime, type GuessResult, type SessionEnded, type SessionRoundEvent } from "@/hooks/use-game-session-realtime";
-import { BET_GAME_ACTION, DEFAULT_GAME_ACTION_ERROR_MESSAGE, GUESS_GAME_ACTION, PLACE_GAME_ACTION, SKIP_BETTING_GAME_ACTION, type SessionActionError } from "@/lib/game-actions";
+import { GUESS_CORRECT_EVENT, PLACEMENT_PREVIEW_EVENT, SONG_SKIPPED_EVENT, useGameSessionRealtime, type GuessResult, type SessionEnded, type SessionRoundEvent } from "@/hooks/use-game-session-realtime";
+import { BET_GAME_ACTION, DEFAULT_GAME_ACTION_ERROR_MESSAGE, GUESS_GAME_ACTION, PLACE_GAME_ACTION, SKIP_BETTING_GAME_ACTION, SKIP_SONG_GAME_ACTION, type SessionActionError } from "@/lib/game-actions";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAudioDevices, MAX_SONG_VOLUME_PERCENT } from "@/hooks/use-audio-devices";
 import { useAudioLevels } from "@/hooks/use-audio-levels";
@@ -66,6 +66,9 @@ import { CARD_SIZE_VARIABLE, QuestionCard } from "@/components/gameplay/song-car
 import { GameplayTimeline, TIMELINE_CARD_SELECTOR, TIMELINE_FOCUS_SELECTOR } from "@/components/gameplay/gameplay-timeline";
 import { ActivePlacementHand, DjPlayInstructions, DjRoomStage, DraggedPlacementCard, PLACED_CARD_LABEL, SpectatorCardPreview } from "@/components/gameplay/role-stages";
 import { RoundIntro } from "@/components/gameplay/round-intro";
+import { SkipSongDialog, SkipSongRow, SongSkippedNotice } from "@/components/gameplay/skip-song";
+import { useSongSkippedNotice } from "@/hooks/use-song-skipped-notice";
+import { SONG_SKIPPED_NOTICE_TEXT, type SongSkipReason } from "@/lib/song-skip";
 import { computeDjCardSize, computeGameplayCardSize, computeHiddenCardSize } from "@/lib/gameplay-layout";
 import { useViewportSize } from "@/hooks/use-viewport-size";
 import { buildSessionBoardModel } from "@/lib/session-board-model";
@@ -270,6 +273,7 @@ export default function GameSessionPage({ params }: PageProps) {
     isAwaitingPlacement,
     isLocked,
     isRevealed,
+    skipsRemaining,
   } = board;
   const guessStateQuery = useGetGuessState(sessionId, { query: { enabled: isAuthReady && Boolean(currentRound) && !isDj, retry: false } });
   const guessState = guessStateQuery.data?.roundId === currentRound?.id ? guessStateQuery.data : undefined;
@@ -328,6 +332,9 @@ export default function GameSessionPage({ params }: PageProps) {
   const [pendingPlacementRoundId, setPendingPlacementRoundId] = useState<number | null>(null);
   const [pendingBetRoundId, setPendingBetRoundId] = useState<number | null>(null);
   const [pendingSkipBettingRoundId, setPendingSkipBettingRoundId] = useState<number | null>(null);
+  const [pendingSkipSongRoundId, setPendingSkipSongRoundId] = useState<number | null>(null);
+  const [skipDialogRoundId, setSkipDialogRoundId] = useState<number | null>(null);
+  const { isNoticeVisible: isSongSkippedNoticeVisible, showNotice: showSongSkippedNotice } = useSongSkippedNotice();
   const [receivedPlacementPreview, setReceivedPlacementPreview] = useState<SpectatorPlacementPreview | null>(null);
   const [artistGuess, setArtistGuess] = useState("");
   const [titleGuess, setTitleGuess] = useState("");
@@ -407,6 +414,8 @@ export default function GameSessionPage({ params }: PageProps) {
     setPendingPlacementRoundId(null);
     setPendingBetRoundId(null);
     setPendingSkipBettingRoundId(null);
+    setPendingSkipSongRoundId(null);
+    setSkipDialogRoundId(null);
     setReceivedPlacementPreview(null);
     setFeedbackMessage("");
     setIsGuessResultCorrect(null);
@@ -429,10 +438,15 @@ export default function GameSessionPage({ params }: PageProps) {
       setCorrectGuessToast(event.payload ?? null);
       return;
     }
+    if (event.type === SONG_SKIPPED_EVENT) {
+      setCorrectGuessToast(null);
+      showSongSkippedNotice();
+      return;
+    }
     if (event.type === NEXT_ROUND_EVENT || event.type === ROUND_STARTED_EVENT) {
       setIsTurnNoticeVisible(true);
     }
-  }, []);
+  }, [showSongSkippedNotice]);
   const handleGuessResult = useCallback((result: GuessResult) => {
     if (result.artistCorrect !== undefined) pendingArtistGuessReference.current = null;
     if (result.titleCorrect !== undefined) pendingTitleGuessReference.current = null;
@@ -464,6 +478,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const handleSessionResync = useCallback(() => {
     setPendingPlacementRoundId(null);
     setPendingSkipBettingRoundId(null);
+    setPendingSkipSongRoundId(null);
   }, []);
   const handleActionError = useCallback((actionError: SessionActionError) => {
     const message = actionError.message?.trim() || DEFAULT_GAME_ACTION_ERROR_MESSAGE;
@@ -476,6 +491,8 @@ export default function GameSessionPage({ params }: PageProps) {
       setPendingPlacementRoundId(null);
     } else if (actionError.action === SKIP_BETTING_GAME_ACTION) {
       setPendingSkipBettingRoundId(null);
+    } else if (actionError.action === SKIP_SONG_GAME_ACTION) {
+      setPendingSkipSongRoundId(null);
     } else if (actionError.action === GUESS_GAME_ACTION) {
       const pendingArtist = pendingArtistGuessReference.current;
       const pendingTitle = pendingTitleGuessReference.current;
@@ -848,6 +865,17 @@ export default function GameSessionPage({ params }: PageProps) {
     }
   }
 
+  function skipSong(reason: SongSkipReason) {
+    const roundId = currentRound?.id;
+    setSkipDialogRoundId(null);
+    if (realtime.skipSong(reason)) {
+      setFeedbackMessage("");
+      if (roundId !== undefined) setPendingSkipSongRoundId(roundId);
+    } else {
+      setFeedbackMessage("The game connection is not ready. Try again in a moment.");
+    }
+  }
+
   function skipBetting() {
     const roundId = currentRound?.id;
     if (realtime.skipBetting()) {
@@ -952,13 +980,19 @@ export default function GameSessionPage({ params }: PageProps) {
     </>;
   }
 
+  const canSkipSongNow = isDj && !isPaused && (isAwaitingPlacement || roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS);
+  const isSkipSongPending = pendingSkipSongRoundId !== null && pendingSkipSongRoundId === currentRound?.id;
+  const skipSongRow = canSkipSongNow
+    ? <SkipSongRow skipsRemaining={skipsRemaining} isPending={isSkipSongPending} onOpen={() => setSkipDialogRoundId(currentRound?.id ?? null)} />
+    : null;
+
   let aboveTimeline: ReactNode = null;
   if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
     aboveTimeline = <ActivePlacementHand idleCardReference={idleCardReference} levelsSource={audioLevelsSource} onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} />;
   } else if (isAwaitingPlacement && isDj && isRoomMode) {
     // The room DJ stage is handled as a full stage below, not in the aboveTimeline slot.
   } else if (isAwaitingPlacement && isDj) {
-    aboveTimeline = <DjPlayInstructions cardSizePixels={djCardSizePixels} linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)} isCapturing={songMesh.isCapturing} userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent} />;
+    aboveTimeline = <DjPlayInstructions cardSizePixels={djCardSizePixels} linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)} isCapturing={songMesh.isCapturing} userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent} skipControl={skipSongRow} />;
   } else if ((roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
     const isBettingOpen = roundStatus === BETTING_STATUS;
     const deadline = isBettingOpen ? currentRound?.bettingWindowEndsAt : currentRound?.countdownEndsAt;
@@ -984,6 +1018,7 @@ export default function GameSessionPage({ params }: PageProps) {
     activePlayerColorIndex={colorIndexOf(activePlayer)}
     timeLeft={djRoomTurnSecondsLeft !== undefined ? formatClock(djRoomTurnSecondsLeft) : undefined}
     levelsSource={audioLevelsSource}
+    skipControl={skipSongRow}
   /> : null;
 
   const isArtistGuessClosed = Boolean(guessState?.artistGuessingClosed);
@@ -1023,8 +1058,10 @@ export default function GameSessionPage({ params }: PageProps) {
   else if (revealOutcome) phaseAnnouncement = `The card is revealed. ${revealOutcome.text}`;
   const ownBetGap = myBet?.position ?? (isBetPending ? stagedBetGap ?? undefined : undefined);
   if (roundStatus === BETTING_STATUS && ownBetGap !== undefined) phaseAnnouncement = `${gapBetLabel(cards, ownBetGap)}: your token is in.`;
+  const showsSongSkippedNotice = isSongSkippedNoticeVisible && !isDj && !isRevealed;
   let liveAnnouncement = phaseAnnouncement;
-  if (isTurnNoticeVisible && turnNoticePlayer) liveAnnouncement = `${turnNoticeText} Round ${roundNumber}`;
+  if (showsSongSkippedNotice) liveAnnouncement = SONG_SKIPPED_NOTICE_TEXT;
+  else if (isTurnNoticeVisible && turnNoticePlayer) liveAnnouncement = `${turnNoticeText} Round ${roundNumber}`;
   else if (correctGuessToast && correctGuessToast.playerId !== currentPlayer?.id) liveAnnouncement = correctGuessHeadline(correctGuessToast);
   else if (feedbackMessage) liveAnnouncement = feedbackMessage;
   const turnDeadline = roundStatus === AWAITING_PLACEMENT_STATUS ? currentRound?.placementEndsAt : undefined;
@@ -1086,6 +1123,8 @@ export default function GameSessionPage({ params }: PageProps) {
         <span className="shrink-0 text-xs text-muted-foreground">Round {roundNumber}</span>
       </div> : null}
 
+      {showsSongSkippedNotice ? <SongSkippedNotice className={`top-[88px] max-md:top-[142px] ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-top-2"}`} /> : null}
+
       {revealOutcome && !isPaused ? <RevealToast text={revealOutcome.text} isGoodNews={revealOutcome.isGoodNews} /> : null}
       {!isRevealed && correctGuessToast && correctGuessToast.playerId !== currentPlayer?.id ? <div data-correct-guess-toast className={`absolute right-4 top-[84px] z-30 flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-2xl border-2 border-border bg-card px-4 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] xl:right-6 ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-right-4"}`}>
         <PlayerAvatar name={correctGuessToast.displayName} colorIndex={Math.max(0, players.findIndex((player) => player.id === correctGuessToast.playerId))} />
@@ -1117,6 +1156,7 @@ export default function GameSessionPage({ params }: PageProps) {
               <button type="button" onClick={skipBetting} disabled={isSkipBettingPending || hasSkippedBetting} className="inline-flex min-h-[52px] w-[180px] items-center justify-center rounded-full border-2 border-border bg-card text-base font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-colors enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">{skipBetText}</button>
             </div>
           </> : null}
+          {isDj && !isAwaitingPlacement ? skipSongRow : null}
           {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] max-md:order-3 ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}
         </div>
       </section>}
@@ -1163,6 +1203,8 @@ export default function GameSessionPage({ params }: PageProps) {
           </div> : null}
         </div>
       </footer>
+
+      <SkipSongDialog open={canSkipSongNow && skipDialogRoundId !== null && skipDialogRoundId === currentRound?.id} skipsRemaining={skipsRemaining} onOpenChange={(isOpen) => { if (!isOpen) setSkipDialogRoundId(null); }} onConfirm={skipSong} />
 
       {placementDrag ? <DraggedPlacementCard ghostReference={placementGhostReference} levelsSource={audioLevelsSource} liftPixels={draggedCardLiftPixels} isReducedMotion={prefersReducedMotion} /> : null}
       {betDrag ? <div className="pointer-events-none fixed left-0 top-0 z-50" style={{ transform: `translate(${betDrag.pointerX}px, ${betDrag.pointerY}px)` }}>

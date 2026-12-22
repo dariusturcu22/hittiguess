@@ -11,8 +11,14 @@ vi.mock("@/hooks/generated/game-session/game-session", () => ({
   useGetSession: () => ({ data: mockSessionData, isLoading: false, isError: false }),
 }));
 
+let roundEventHandler: ((event: { type: string }) => void) | undefined;
+
 vi.mock("@/hooks/use-game-session-realtime", () => ({
-  useGameSessionRealtime: () => ({}),
+  SONG_SKIPPED_EVENT: "SONG_SKIPPED",
+  useGameSessionRealtime: (_sessionId: number, handler: (event: { type: string }) => void) => {
+    roundEventHandler = handler;
+    return {};
+  },
 }));
 
 vi.mock("@/lib/server-clock", () => ({
@@ -111,5 +117,15 @@ describe("SessionTvPage", () => {
 
     expect(container.querySelector("canvas")).toBeNull();
     expect(screen.getByText("Correct")).toBeVisible();
+  });
+
+  it("announces a skipped song without naming it", async () => {
+    const { container } = await renderTv();
+    await screen.findByText("Darius's turn");
+
+    act(() => roundEventHandler?.({ type: "SONG_SKIPPED" }));
+
+    expect(screen.getByRole("status")).toHaveTextContent("Song skipped. New song coming up.");
+    expect(container.querySelector("[data-song-skipped-notice]")).toHaveTextContent("Song skipped. New song coming up.");
   });
 });
