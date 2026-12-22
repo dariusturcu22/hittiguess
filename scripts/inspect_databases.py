@@ -56,7 +56,7 @@ def get_secret_from_azure(container_app_name: str, secret_name: str) -> Optional
             if secret_entry.get("name") == secret_name:
                 return secret_entry.get("value")
     except Exception as fetch_error:
-        print(f"Warning: Could not fetch secret {secret_name} from Azure: {fetch_error}")
+        print(f"Warning: Could not read a {container_app_name} secret from Azure ({type(fetch_error).__name__})")
     return None
 
 
@@ -281,11 +281,8 @@ def main() -> None:
     )
 
     print("\n1. SERVICE BOUNDARIES AND TLS VERIFICATION")
-    print(f"Core DB URL Host:              {core_parameters.get('host')}")
     print(f"Core DB TLS enforced:          {core_parameters.get('is_tls_required')}")
-    print(f"Analytics DB URL Host:         {analytics_parameters.get('host')}")
     print(f"Analytics DB TLS enforced:     {analytics_parameters.get('is_tls_required')}")
-    print(f"AI DB URL Host:                {ai_parameters.get('host')}")
     print(f"AI DB TLS enforced:            {ai_parameters.get('is_tls_required')}")
 
     core_environment = get_container_app_environment_variables(CORE_CONTAINER_APP_NAME)
