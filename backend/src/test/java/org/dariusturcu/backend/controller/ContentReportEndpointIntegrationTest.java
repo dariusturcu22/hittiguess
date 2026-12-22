@@ -28,6 +28,8 @@ import org.dariusturcu.backend.service.ContentReportRetentionService;
 import org.dariusturcu.backend.model.moderation.TakedownRequest;
 import org.dariusturcu.backend.model.moderation.TakedownTargetType;
 import org.dariusturcu.backend.model.song.Song;
+import org.dariusturcu.backend.model.song.UpdateSongRequest;
+import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.dariusturcu.backend.repository.MemberRepository;
 import org.dariusturcu.backend.repository.PlaylistMembershipRepository;
 import org.dariusturcu.backend.repository.SongRepository;
@@ -62,6 +64,7 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -499,6 +502,49 @@ class ContentReportEndpointIntegrationTest {
         assertThat(adminAuditLogRepository.findAll()).extracting(entry -> entry.getAction())
                 .containsExactly(AdminAuditAction.SONG_TAKEDOWN);
         takeDown(admin, TakedownTargetType.SONG, MISSING_ID).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void editingASongCannotSwitchToABlockedVideoId() throws Exception {
+        User admin = persistAdmin();
+        User owner = persistUser(unique("owner"), Role.USER);
+        Playlist playlist = persistPlaylist(owner, false);
+
+        Song blockedSong = new Song();
+        blockedSong.setTitle(unique("blocked"));
+        blockedSong.setReleaseYear(1999);
+        blockedSong.setYoutubeId("Blocked1234");
+        blockedSong = songRepository.save(blockedSong);
+
+        Song editableSong = new Song();
+        editableSong.setTitle(unique("editable"));
+        editableSong.setReleaseYear(2005);
+        editableSong.setYoutubeId("Allowed5678");
+        editableSong.setVerificationStatus(VerificationStatus.UNVERIFIED);
+        editableSong = songRepository.save(editableSong);
+        playlist.addSong(editableSong);
+        playlistRepository.save(playlist);
+
+        takeDown(admin, TakedownTargetType.SONG, blockedSong.getId()).andExpect(status().isNoContent());
+
+        UpdateSongRequest updateRequest = new UpdateSongRequest(
+                "Artist",
+                editableSong.getTitle(),
+                editableSong.getReleaseYear(),
+                blockedSong.getYoutubeId(),
+                "123456",
+                null);
+        String body = objectMapper.writeValueAsString(updateRequest);
+
+        mockMvc.perform(patch("/api/playlists/" + playlist.getId() + "/songs/" + editableSong.getId())
+                        .with(csrf())
+                        .with(authentication(authFor(owner)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isConflict());
+
+        assertThat(songRepository.findById(editableSong.getId()).orElseThrow().getYoutubeId())
+                .isEqualTo("Allowed5678");
     }
 
     private ResultActions takeDown(User user, TakedownTargetType targetType, long targetId) throws Exception {

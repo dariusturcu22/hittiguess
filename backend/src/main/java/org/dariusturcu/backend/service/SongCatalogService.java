@@ -33,6 +33,9 @@ public class SongCatalogService {
     private final BlockedVideoRepository blockedVideoRepository;
 
     public void requireNotBlocked(String youtubeId) {
+        if (youtubeId == null || youtubeId.isBlank()) {
+            return;
+        }
         if (blockedVideoRepository.existsById(youtubeId)) {
             throw new ConflictException(BLOCKED_VIDEO_MESSAGE);
         }
