@@ -1,106 +1,179 @@
 # Privacy Policy
 
-Last updated: 2026-10-31
+Last updated: 2026-12-22
 
-Status: draft, not yet published as a page. The release tasks in `docs/TASKS.md` (Release 1) rewrite and publish it using the owner decisions recorded in `docs/DECISIONS.md` (2026-12-16): Darius Turcu as individual controller, `contact@hittiguess.com`, minimum age 16, and Romanian law.
+Status: draft for the owner's approval. It is not published as a page.
 
-This policy describes what hittiguess collects, why, and what a user can do about it. It covers the app as it exists today, not features that haven't shipped yet.
+This policy says what hittiguess stores about you, why, for how long, and what you can do about it. hittiguess is a multiplayer music guessing game.
 
-## What gets collected
+## Who is responsible
 
-**Account data.** When an account is created, hittiguess stores a username, an email address, and, for accounts created through an OAuth provider (such as Google), the provider's own account identifier. A locally-created account also stores a password, stored as a hash, never in plain text.
+Darius Turcu runs hittiguess as an individual and is the data controller. Contact: contact@hittiguess.com.
 
-**Playlist and song data.** hittiguess stores the playlists a user creates or joins, their membership details in each (role, permissions, a per-playlist display name and avatar), and the songs they submit to the catalog (title, artist, release year, a YouTube video ID, and related metadata).
+## Age
 
-**Game and group data.** A group stores its members with a per-group display name and avatar, its settings, and its text chat messages for as long as the group exists. A finished or abandoned game saves a compact record of the players and results to a history database, which powers a player's history and statistics. Voice chat runs directly between players' browsers and is not recorded or stored; when a direct connection fails, Cloudflare relays the audio without storing it.
+You must be at least 16 to use hittiguess. Sign-up does not check age.
 
-**Reports.** When you report a song, a playlist, an account or a chat message, the report stores your account, what you wrote and, for a playlist, account or message, a copy of the reported text. Only administrators see reports. The copy stays with the report after the content is deleted. A report about your account or your messages is removed when you delete your account.
+## What is stored
 
-**Technical data.** Servers see the IP address of each request and use it for rate limiting. Error reports, traces, and logs go to Sentry and Grafana Cloud. Internal analytics events (a table of session starts, logins, failed logins, and similar counts) exist in a separate database with a 365-day retention, and the code that writes them is still being finished.
+### Your account
 
-**No tracking.** hittiguess does not use any third-party advertising or tracking service. If usage analytics is added later, this policy will be updated first, and a first-party or cookieless analytics system is the only kind planned.
+- Username and email address.
+- Password, stored only as a hash. A Google account has no password here.
+- For Google sign-in, your Google account identifier and the address of your Google profile picture.
+- A profile picture that you upload.
+- If you turn on two-step sign-in: an encrypted secret and hashed backup codes.
+- The date the account was created, sign-in protection counters, and whether an administrator has suspended the account or muted its chat.
+- Hashes of the tokens that keep you signed in, verify your email address and reset your password.
 
-## Why this data is collected
+### Playlists and songs
 
-Account data identifies who's playing and lets an account be recovered or managed. Playlist and song data is the actual content of the game: what's in a playlist, who added a song, and who's a member of what.
+- Playlists you create or join, with their name, description, color, cover picture and invite code.
+- Your membership of each playlist: your permissions, your display name and your picture there.
+- Playlists you save, and bans from a playlist.
+- Songs you add: title, artists, release year, YouTube video ID and related details.
+- Playlist imports: the videos in the import, their progress and your username.
+- How many song lookups you used on each day.
 
-## Who else sees this data
+### Groups and games
 
-hittiguess's core service and its AI microservice both operate on this data directly. The AI microservice calls DeepInfra's and OpenAI's APIs to help identify, describe, and reconcile submitted songs (title, artist, release year, and similar catalog metadata), not personal account data. hittiguess uses YouTube API Services to retrieve song catalog metadata, video durations, and playlist items. Song playback links out to the real YouTube page or native app; hittiguess never embeds an iframe or hidden player. By using this service, users are subject to the Google Privacy Policy (https://www.google.com/policies/privacy). No personal account data is shared with YouTube or Google. No data is sold to anyone, and no data is shared with advertisers.
+- Your membership of a group: your display name and picture there.
+- Text chat messages in a group.
+- The state of a running game, and the latest results of the group.
+- Game history: the display name, result and counts of each player, with the date and settings of the game.
+- Song statistics: whether a turn placed a card correctly and how many title and artist guesses were right. The record holds a random player identifier in place of your account. A separate table links that identifier to your account.
 
-Hosting and services in production: the website runs on Vercel, the backend services on Microsoft Azure Container Apps, the databases on Neon (PostgreSQL), voice relay on Cloudflare, account and password-reset email through Resend, and sign-in with Google is optional. The backend is planned to move to a single Hetzner server; this section will be updated when that happens.
+### Guests
+
+A guest joins one in-room game by a code and has no account. hittiguess creates a temporary record with the name and the picture the guest picks, the group, a hashed restore token and the time of a removal. The record is deleted when the guest leaves an open lobby, when the host removes the guest from an open lobby, when the game ends and when the group expires. A guest who is removed or leaves during a game is deleted when the game ends.
+
+Some data about a guest's game stays after that. The guest's name stays in the game history of the other players. Song statistics and internal events about the game stay for their normal periods.
+
+### Reports and moderation
+
+- A song report: your account, your message, a suggested year and sources.
+- A song confirmation: your account and the song.
+- A report about a playlist, an account or a chat message: your account, your message and a copy of the reported text. The reported person does not see who reported. Only administrators see reports.
+- Administrator actions, including takedowns: the administrator, the action, the target, the time and, for a takedown, the removed name or title and the reason.
+- A copyright or abuse notice that you send by email stays in the project mailbox.
+
+### Technical data
+
+- The IP address of each request, used to limit request rates and to protect sign-in. The application holds these counters in memory.
+- Server logs, traces, metrics and error reports. They can contain account identifiers and usernames. The hosting providers also record requests, including IP addresses.
+- Internal events such as sign-ins, failed sign-ins, game starts and game ends. Most name an account by its identifier. A failed sign-in records no name.
+
+## Voice and song audio
+
+Voice chat runs directly between the browsers of the people in a group. hittiguess does not record or store it. In the remote play mode, which only allowed accounts can use, the DJ's browser captures the song audio and sends it directly to the other players. hittiguess does not record or store it. When a direct connection fails, Cloudflare relays the audio without storing it. In a direct connection, the other participants' browsers can see your IP address. In-room games have no voice chat in the app.
+
+## Why the data is used
+
+hittiguess uses the data to run accounts, playlists and games, to show results and history, to set song difficulty, to limit abuse and handle reports, and to find and fix faults. hittiguess has no advertising, sells no data and uses no third-party analytics or tracking service.
+
+## Who receives data
+
+| Provider | What it does | What it receives |
+| - | - | - |
+| Vercel | Hosts the website | Web requests, including IP addresses |
+| Microsoft Azure Container Apps | Hosts the backend | All data that the backend processes, and request logs |
+| Neon | Hosts the databases | The stored data |
+| Cloudflare | Helps browsers connect and relays audio | IP addresses and relayed audio |
+| Resend | Sends account email | Your email address and the message, with its verification or reset link |
+| Sentry | Collects error reports and traces | Error details and technical request data |
+| Grafana Cloud | Collects logs, traces and metrics | Server logs, which can contain account identifiers and usernames |
+| Google | Google sign-in and the YouTube API | Sign-in data when you choose Google. Video and playlist identifiers |
+| DeepInfra and OpenAI | Help identify songs | Song and video details such as titles, artists and channel names. No account data |
+| MusicBrainz, Discogs, Wikidata and Wikipedia | Song facts | Song titles and artist names |
+| YouTube | Plays songs | Your visit to a video page or app, under Google's own terms |
+
+hittiguess uses YouTube API Services. The Google Privacy Policy applies to them: https://www.google.com/policies/privacy. hittiguess never embeds a YouTube player. A song opens on YouTube's own page or app.
+
+Other users see your username, display names, pictures, public playlists, chat messages in a shared group and game results. A Google profile picture loads from Google's servers in the browser of the person who sees it.
+
+## Transfers outside your country
+
+Several providers in the table are based outside Romania, including in the United States, so data can be processed outside Romania and the European Economic Area.
+
+## How long data is kept
+
+| Data | Kept for |
+| - | - |
+| Account, playlists, saved playlists, song lookup counts | Until you delete the account, or delete or leave the playlist |
+| Account whose email address was never verified | 7 days, then deleted. A suspended account is not deleted this way |
+| Sign-in tokens | 7 days, or 30 days with "Remember me", then deleted |
+| Password reset token | 1 hour, or until used, then deleted |
+| Email verification token | 24 hours, then deleted |
+| Group, its members, chat messages and latest results | Until the group is deleted. A group expires 30 minutes after it is created or its game ends, unless a game starts |
+| Guest record | Until the guest is removed or the game or group ends, as described above |
+| Game history | Until every account in that game is deleted |
+| Catalog songs | No fixed limit. A song stays after the account that added it is deleted, without a link to the account |
+| Video durations from YouTube | Refreshed or cleared within 29 days |
+| Finished playlist imports and finished song processing runs | 30 days |
+| Internal events and song statistics for single turns | 365 days. Totals per song, which name no player, have no limit |
+| Open content report | Until an administrator reviews it |
+| Closed content report | 90 days after it is closed |
+| Song reports and confirmations | No fixed limit. Deleting your account removes your confirmations and unlinks your reports |
+| Administrator action records, including takedowns | No fixed limit |
+| Server logs, traces and error reports | 30 days at the providers |
+| Rate limit and sign-in counters | In memory, for minutes |
+
+Expired records are removed by scheduled jobs, so removal can happen some time after the period ends.
+
+## Your choices and rights
+
+- **See and export your data.** Use the download action in Settings (`GET /api/users/me/export`).
+- **Correct your data.** Change your username, email address and picture in Settings (`PATCH /api/users/me`).
+- **Delete your account.** Use the delete action in Settings (`DELETE /api/users/me`). Leave any running game first.
+- **Suspended accounts.** A suspended account can still export and delete its data. Sign in on the login page with your password and second step, or with Google, and follow the choices shown there.
+- **Anything else.** Write to contact@hittiguess.com.
+
+When you delete your account:
+
+- Your account, chat messages, saved playlists, tokens and two-step data are deleted.
+- Playlists where you are the only member are deleted. A shared playlist that you own passes to another member.
+- Songs you added stay in the catalog without your name.
+- Game history shows "Deleted player" in place of your name. A game with no remaining account is deleted.
+- The link between your account and your song statistics is deleted. Internal events that name your account are deleted, including a game event that also names other players.
+- Your song reports stay without your account.
+- Content reports stay, including reports about your account, until the periods above remove them.
+- Administrator action records stay.
+- Records of your playlist imports keep your username until they are removed after 30 days. The latest results of a group keep your display name until the group is deleted.
 
 ## Cookies and browser storage
 
-hittiguess stores small pieces of state in the browser through HTTP cookies, local storage, and session storage. Every cookie and storage key used is strictly necessary to deliver the service, authenticate user sessions, protect against security vulnerabilities, or persist user interface preferences explicitly chosen by the visitor. Because hittiguess uses only strictly necessary cookies and functional storage, no tracking or advertising cookies are set, and no cookie consent banner is required under the ePrivacy Directive (Directive 2002/58/EC Article 5(3)) or the General Data Protection Regulation (GDPR). No advertising or analytics cookies are set today.
+All cookies and storage keys below are strictly necessary to run the service or to keep a choice that you made. No advertising or analytics cookies are set.
 
-### HTTP cookies
+### Cookies
 
-- `access_token`: an encrypted, HTTP-only cookie containing the user JWT authentication token. Scoped to the API, it authenticates requests without exposing credentials to client-side scripts. Valid for 15 minutes.
-- `refresh_token`: an encrypted, HTTP-only cookie scoped to `/api/auth/refresh`. It allows the browser to securely obtain a new access token without re-entering credentials. Valid for 7 days, or 30 days when "Remember me" is selected.
-- `session_hint`: a functional indicator cookie (`1`) set at root path (`/`). It enables the Next.js routing proxy to confirm an active session and route directly to authenticated screens without exposing authentication secrets to client scripts.
-- `XSRF-TOKEN`: an anti-Cross-Site Request Forgery (CSRF) token issued by the core backend. The frontend reads this token to attach an `X-XSRF-TOKEN` validation header to mutating HTTP requests, protecting user accounts from unauthorized cross-site actions.
-- `sidebar_state`: a layout preference cookie recording whether the navigation sidebar is collapsed or expanded (`true` or `false`).
-- `oauth2_auth_request`: a short-lived, HTTP-only cookie retained for at most 180 seconds during Google OAuth sign-in to prevent state forgery during the authorization handshake.
+| Name | Purpose | Lifetime |
+| - | - | - |
+| `access_token` | Signed sign-in token, HTTP-only | 15 minutes |
+| `refresh_token` | Gets a new access token, HTTP-only, sent only to `/auth` | 7 days, or 30 days with "Remember me" |
+| `session_hint` | Tells the website that a session exists, holds no secret | As long as the refresh token |
+| `XSRF-TOKEN` | Protects against forged requests | Browser session |
+| `sidebar_state` | Keeps the sidebar open or closed | 7 days |
+| `oauth2_auth_request` | Protects Google sign-in, HTTP-only | 180 seconds |
 
-### Local storage
+### Local storage (stays until you clear it)
 
-Keys in local storage persist across browser restarts to remember personal hardware and visual preferences:
+- `theme`: light, dark or system.
+- `hittiguess-microphone-device-id`, `hittiguess-speaker-device-id`: chosen audio devices.
+- `hittiguess-microphone-volume`, `hittiguess-speaker-volume`, `hittiguess-song-volume`: volume levels.
+- `hittiguess-noise-gate-sensitivity`, `hittiguess-rnnoise-enabled`: noise settings.
+- `hittiguess-muted-chat-players`: the player identifiers whose chat messages this browser hides. An administrator can also mute an account's chat, which is stored with the account.
+- `hittiguess-guest-restore-token`: lets a guest rejoin after a page reload.
+- `hittiguess-active-playlist-import`: the playlist import in progress.
 
-- `theme`: the interface display theme (`light`, `dark`, or `system`), managed by the theme provider.
-- `hittiguess-microphone-device-id`: the unique device identifier of the microphone chosen for voice communication.
-- `hittiguess-speaker-device-id`: the unique device identifier of the audio output device selected for gameplay and voice audio.
-- `hittiguess-microphone-volume`: the microphone volume percentage level.
-- `hittiguess-speaker-volume`: the speaker volume percentage level.
-- `hittiguess-song-volume`: the song playback audio volume percentage level.
-- `hittiguess-noise-gate-sensitivity`: the sensitivity threshold for the voice chat noise gate.
-- `hittiguess-rnnoise-enabled`: whether neural network background noise suppression is active.
-- `hittiguess-active-playlist-import`: the identifier of an in-progress YouTube playlist import, ensuring background progress continues smoothly across page reloads.
+### Session storage (lasts while the tab is open)
 
-### Session storage
+- `hittiguess-round-intro-seen-[sessionId]`: the round intro was shown.
+- `hittiguess.audioShareWarningDismissed`: a closed audio sharing notice.
+- `hittiguess-guest-results-[sessionId]`: a guest's results after the game.
+- `bulk-import-progress-events`, `bulk-import-connection-state`: import progress.
 
-Keys in session storage exist only for the duration of the active browser tab:
+Error reporting with Sentry sets no cookie, stores nothing in the browser and records no session replay.
 
-- `hittiguess-round-intro-seen-`: prefixed per session id (`hittiguess-round-intro-seen-[sessionId]`), tracks whether the intro animation for the current game round has already been displayed, preventing duplicate playback during a single game session.
-- `hittiguess.audioShareWarningDismissed`: prefixed per warning kind, records when an informational notice about browser audio-sharing capabilities has been dismissed for the active session.
-- `bulk-import-progress-events`: caches real-time WebSocket progress notifications for playlist import operations in the current tab.
-- `bulk-import-connection-state`: records the WebSocket connection status of active bulk import operations.
+## Changes
 
-### Error monitoring and analytics
-
-- **Sentry SDK**: hittiguess uses Sentry for client-side error monitoring and unhandled exception logging. The client SDK does not set any cookies, does not persist identifiers in browser storage, and does not enable session replays or user tracking. Error payloads are transmitted directly to the Sentry ingestion endpoint over HTTPS.
-- **No tracking or third-party cookies**: hittiguess sets zero advertising, profiling, or third-party tracking cookies. If privacy-friendly usage analytics is introduced in the future, it will use a cookieless tool, maintaining a zero-banner, privacy-respecting configuration.
-
-## A user's rights over their own data
-
-- **Access and export.** A logged-in user can download a full copy of their own account, playlist, and song data from the account export endpoint (`GET /api/users/me/export`). The account settings page that exposes it in the interface is still to be built.
-- **Correction.** Username and email can be changed through the account update endpoint (`PATCH /api/users/me`); the interface for it is still to be built.
-- **Deletion.** A user can permanently delete their account through the account deletion endpoint (`DELETE /api/users/me`); the interface for it is still to be built. This removes the account row itself. Songs the account submitted stay in the catalog (a song is treated as belonging to the catalog rather than to the account that added it), but are no longer attributed to that account. Playlists the account was the sole member of are deleted; a shared playlist the account owned passes ownership to another member instead of being deleted.
-
-## Data retention
-
-Data is retained according to the following category lifetimes:
-
-- **Active accounts and playlists.** Kept until the user deletes their account through the deletion endpoint or requests removal directly.
-- **Unverified accounts.** Accounts created locally that never complete email verification are automatically deleted after 7 days by a daily retention sweeper.
-- **Authentication and reset tokens.** Refresh tokens (7 days by default, 30 days for remember-me sessions), password reset tokens (1 hour, or immediately upon use), and email verification tokens (24 hours) are automatically purged upon expiration by an hourly token retention sweeper.
-- **Groups and chat messages.** Groups expire after at most 24 hours of inactivity or when deleted by an administrator. Chat messages belong to the group and are automatically purged when the group expires or is deleted. Voice presence is dropped after 20 seconds of disconnection.
-- **Catalog ingestion and pipeline runs.** Background pipeline runs and stage jobs are retained for 30 days after completion or failure for operational inspection, then purged by a daily retention sweeper.
-- **Internal analytics events.** Stored in the analytics database and purged after 365 days by a daily retention sweeper.
-- **Server logs and telemetry.** Operational metrics, error reports, and server traces sent to Sentry and Grafana Cloud are retained for 30 days.
-
-## Children
-
-hittiguess isn't directed at children and asks that users meet the minimum age required by their own country to use an online service like this. There's no technical age verification today.
-
-## Changes to this policy
-
-This policy will be updated as the app's actual data practices change, most notably once usage analytics (see the Cookies section) ships. Material changes will be reflected here with an updated date at the top.
-
-## Contact
-
-Questions can be raised as an issue on the project's GitHub repository, or sent to dariusturcu22@gmail.com.
-
-## Not legal advice
-
-hittiguess is a solo-developer hobby and portfolio project, not a company with legal counsel. This document describes the app's actual data practices as plainly as possible, but it isn't a substitute for professional legal review, and shouldn't be treated as one.
+This policy changes when the app's use of data changes. The date at the top shows the latest version.

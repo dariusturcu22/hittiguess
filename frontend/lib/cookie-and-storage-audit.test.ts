@@ -22,6 +22,8 @@ describe("Cookie and browser storage audit", () => {
     "hittiguess-rnnoise-enabled",
     "hittiguess-song-volume",
     "hittiguess-active-playlist-import",
+    "hittiguess-muted-chat-players",
+    "hittiguess-guest-restore-token",
   ];
 
   const AUDITED_SESSION_STORAGE_PREFIXES = [
@@ -29,6 +31,7 @@ describe("Cookie and browser storage audit", () => {
     "hittiguess.audioShareWarningDismissed",
     "bulk-import-progress-events",
     "bulk-import-connection-state",
+    "hittiguess-guest-results-",
   ];
 
   it("documents every cookie and storage key in the privacy policy as strictly necessary", () => {
@@ -56,7 +59,7 @@ describe("Cookie and browser storage audit", () => {
     const policyContent = fs.readFileSync(policyPath, "utf-8");
 
     expect(policyContent).toContain("No advertising or analytics cookies");
-    expect(policyContent).toContain("zero advertising, profiling, or third-party tracking cookies");
+    expect(policyContent).toContain("no third-party analytics or tracking service");
   });
 
   it("verifies that every cookie and storage key used in source code is in the audited inventory", () => {
