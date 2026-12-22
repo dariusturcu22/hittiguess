@@ -12,6 +12,7 @@ import type { UserDetailDTO } from "@/hooks/models/userDetailDTO";
 import { refetchOnce, writeSnapshot } from "@/lib/query-snapshot";
 import { readGuestRestoreToken } from "@/lib/guest-restore";
 import { hasGuestSessionResultsForPath } from "@/lib/guest-results";
+import { loadMutedChatPlayerIds } from "@/lib/muted-chat-players";
 import { chatDeletionSchema, chatMessageSchema, groupSnapshotEventSchema, parsePayload } from "@/lib/realtime-payloads";
 import { createRealtimeTransport, type ConnectionState, type RealtimeTransport } from "@/lib/realtime-transport";
 
@@ -133,7 +134,8 @@ function handleTopicMessage(queryClient: QueryClient, groupId: number, topic: st
       const isNewMessage = applyChatMessage(queryClient, groupId, chatMessage);
       const currentUserId = queryClient.getQueryData<UserDetailDTO>(getGetCurrentUserQueryKey())?.id;
       const isOwnMessage = chatMessage.senderId !== undefined && chatMessage.senderId === currentUserId;
-      if (isNewMessage && !isOwnMessage && !openChatGroups.has(groupId)) setUnreadChatCount(groupId, (unreadChatCounts.get(groupId) ?? 0) + 1);
+      const isMutedSender = chatMessage.senderId !== undefined && loadMutedChatPlayerIds().includes(chatMessage.senderId);
+      if (isNewMessage && !isOwnMessage && !isMutedSender && !openChatGroups.has(groupId)) setUnreadChatCount(groupId, (unreadChatCounts.get(groupId) ?? 0) + 1);
       return;
     }
     const { type, group } = parsePayload(body, groupSnapshotEventSchema);

@@ -43,11 +43,11 @@ function fullHistoryEndingAt(newestId: number): TestChatMessage[] {
   }));
 }
 
-const userState = vi.hoisted(() => ({ provider: "LOCAL" }));
+const userState = vi.hoisted(() => ({ provider: "LOCAL", chatMuted: false }));
 const reportMutate = vi.hoisted(() => vi.fn());
 
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
-  useGetCurrentUser: () => ({ data: { id: FIRST_USER_ID, provider: userState.provider } }),
+  useGetCurrentUser: () => ({ data: { id: FIRST_USER_ID, provider: userState.provider, chatMuted: userState.chatMuted } }),
 }));
 
 vi.mock("@/hooks/generated/content-reports/content-reports", () => ({
@@ -61,6 +61,8 @@ describe("GroupChatOverlay", () => {
     historyState.messages = [];
     historyState.isLoading = false;
     userState.provider = "LOCAL";
+    userState.chatMuted = false;
+    window.localStorage.clear();
     reportMutate.mockReset();
   });
 
@@ -344,6 +346,31 @@ describe("GroupChatOverlay", () => {
       { groupId: GROUP_IDENTIFIER, messageId: 2, data: { message: "rude" } },
       expect.anything(),
     );
+  });
+
+  it("hides a muted player's messages until unmuted", () => {
+    historyState.messages = [
+      { id: 2, senderId: SECOND_SENDER_ID, senderDisplayName: SECOND_SENDER_NAME, content: NEWEST_MESSAGE_TEXT, createdAt: NEWEST_MESSAGE_TIMESTAMP },
+      { id: 1, senderId: FIRST_SENDER_ID, senderDisplayName: FIRST_SENDER_NAME, content: OLDEST_MESSAGE_TEXT, createdAt: OLDEST_MESSAGE_TIMESTAMP },
+    ];
+    render(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={vi.fn()} sendChat={vi.fn(() => true)} />);
+    expect(screen.queryByRole("button", { name: `Mute ${FIRST_SENDER_NAME}` })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: `Mute ${SECOND_SENDER_NAME}` }));
+    expect(screen.queryByText(NEWEST_MESSAGE_TEXT)).not.toBeInTheDocument();
+    expect(screen.getByText(OLDEST_MESSAGE_TEXT)).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: `Unmute ${SECOND_SENDER_NAME}` }));
+    expect(screen.getByText(NEWEST_MESSAGE_TEXT)).toBeVisible();
+    expect(screen.queryByRole("list", { name: "Muted players" })).not.toBeInTheDocument();
+  });
+
+  it("stops a player an admin muted from typing", () => {
+    userState.chatMuted = true;
+    render(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={vi.fn()} sendChat={vi.fn(() => true)} />);
+
+    expect(screen.getByRole("textbox", { name: "Chat message" })).toBeDisabled();
+    expect(screen.getByPlaceholderText("An admin muted your chat")).toBeInTheDocument();
   });
 
   it("offers a guest no report action", () => {
