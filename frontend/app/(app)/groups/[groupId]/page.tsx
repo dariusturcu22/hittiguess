@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, Loader2, MessageCircle, Play, Settings } from "lucide-react";
+import { Copy, Loader2, MessageCircle, Play, Settings, CircleHelp } from "lucide-react";
 
 import {
   getGetGroupQueryKey,
@@ -28,6 +28,8 @@ import { GroupChatOverlay } from "@/components/group-chat-overlay";
 import { GUEST_AUTH_PROVIDER, ReportDialog, type ReportTarget } from "@/components/report-dialog";
 import { AudioShareWarning, useBrowserCanShareAudio } from "@/components/audio-share-warning";
 import { PhoneRemoteNotice } from "@/components/phone-remote-notice";
+import { BrowserSupportNotice } from "@/components/browser-support-notice";
+import { HowToPlayButton } from "@/components/how-to-play";
 import { AudioCheckRoute } from "@/components/audio-check/audio-check-route";
 import { AUDIO_CHECK_GROUP_STATUS } from "@/lib/audio-check";
 import { stopSongCapture } from "@/lib/song-capture";
@@ -416,6 +418,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
         <p role="alert" className="text-sm font-semibold text-destructive">Could not start the game: {startSessionError}</p>
       ) : null}
       {isRoomMode ? null : <PhoneRemoteNotice className="shrink-0" />}
+      {isRoomMode ? null : <BrowserSupportNotice />}
       {isRoomMode ? null : <AudioShareWarning canShareAudio={browserCanShareAudio} isDj={false} djCanShareAudio={undefined} />}
     </div>
   );
@@ -431,7 +434,12 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
         className={`relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden pb-3.5 md:justify-center-safe md:pb-0 ${isOrbit ? "" : "md:py-28"}`}
       >
         <header className="flex h-[76px] shrink-0 items-center justify-center md:absolute md:left-6 md:top-6 md:h-auto">
-          <h1 data-orbit-obstacle="" className="text-sm font-semibold text-muted-foreground">Group Lobby</h1>
+          <div data-orbit-obstacle="" className="flex items-center gap-1.5">
+            <h1 className="text-sm font-semibold text-muted-foreground">Group Lobby</h1>
+            <HowToPlayButton className="flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
+              <CircleHelp className="size-4" aria-hidden="true" />
+            </HowToPlayButton>
+          </div>
         </header>
         <div className="relative shrink-0 md:absolute md:right-6 md:top-6 md:z-30">
           <div className="flex flex-col items-center gap-1.5 xl:gap-2">
@@ -520,6 +528,8 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
       {panel === "customPlaylists" ? (
         <LobbyCustomPicker
           playlists={playlistsQuery.data ?? []}
+          isLoading={playlistsQuery.isLoading}
+          isLoadFailed={playlistsQuery.isError}
           selectedPlaylistIds={selectedPlaylistIds}
           isSaving={updateSettings.isPending}
           error={startError}
