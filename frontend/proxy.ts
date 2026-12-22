@@ -27,6 +27,10 @@ const PUBLIC_ROUTES = [
 // login prompt, so they stay reachable without a session.
 const PUBLIC_JOIN_PREFIXES = ["/playlists/join/", "/groups/join/"];
 
+// Crawlers and browsers fetch these without a session.
+const PUBLIC_METADATA_FILES = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/icon.svg"];
+const SHARE_IMAGE_PATH = /^\/(opengraph|twitter)-image(-\w+)?$/;
+
 export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const nonce = createScriptNonce();
@@ -59,6 +63,8 @@ export default function proxy(request: NextRequest) {
 
   const isPublic =
     pathname === "/" ||
+    PUBLIC_METADATA_FILES.includes(pathname) ||
+    SHARE_IMAGE_PATH.test(pathname) ||
     PUBLIC_ROUTES.some((route) => pathname.startsWith(route)) ||
     PUBLIC_JOIN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
