@@ -266,7 +266,7 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <form onSubmit={handleVerifyTwoFactorSubmit} className="w-full space-y-[18px]">
+          <form method="post" onSubmit={handleVerifyTwoFactorSubmit} className="w-full space-y-[18px]">
             {twoFactorErrorMessage && (
               <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">
                 {twoFactorErrorMessage}
@@ -321,7 +321,7 @@ export default function LoginPage() {
           </div>
 
           <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="w-full">
+        <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="w-full">
           <div className="space-y-[18px]">
             <FormField
               control={form.control}

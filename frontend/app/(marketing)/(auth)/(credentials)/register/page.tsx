@@ -101,7 +101,7 @@ export default function RegisterPage() {
       <BrowserSupportNotice checksSongShare />
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="w-full">
+        <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="w-full">
           <div className="space-y-[18px]">
             <FormField
               control={form.control}

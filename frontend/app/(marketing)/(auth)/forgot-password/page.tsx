@@ -89,7 +89,7 @@ export default function ForgotPasswordPage() {
             </p>
           </div>
 
-          <form className="w-full" onSubmit={handleSubmit}>
+          <form method="post" className="w-full" onSubmit={handleSubmit}>
             <div className="space-y-5">
               <div className="space-y-1.5">
                 <Label
