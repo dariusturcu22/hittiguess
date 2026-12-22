@@ -13,6 +13,8 @@ vi.mock("sonner", () => ({
   toast: toastMocks,
 }));
 
+let queueOpenReports: { reportId: number; reason?: string; message: string }[] = [];
+
 const QUEUE_ITEM = {
   songId: 1,
   songTitle: "A Song",
@@ -26,7 +28,7 @@ const QUEUE_ITEM = {
 
 vi.mock("@/hooks/generated/admin-song-report-review/admin-song-report-review", () => ({
   useReviewQueue: () => ({
-    data: [QUEUE_ITEM],
+    data: [{ ...QUEUE_ITEM, openReports: queueOpenReports }],
     isLoading: reviewQueueLoading,
     isError: false,
     refetch: refetchQueue,
@@ -38,6 +40,7 @@ vi.mock("@/hooks/generated/admin-song-report-review/admin-song-report-review", (
 describe("ReportQueuePage", () => {
   beforeEach(() => {
     reviewQueueLoading = false;
+    queueOpenReports = [];
     resolveMutate.mockReset();
     dismissMutate.mockReset();
     refetchQueue.mockReset();
@@ -79,5 +82,24 @@ describe("ReportQueuePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Dismiss report" }));
 
     await waitFor(() => expect(toastMocks.success).toHaveBeenCalledWith("Report dismissed"));
+  });
+
+  it("lists the reasons DJs gave when skipping the song", () => {
+    queueOpenReports = [
+      { reportId: 1, reason: "SONG_WAS_LEAKED", message: "first" },
+      { reportId: 2, reason: "BROKEN_LINK", message: "second" },
+      { reportId: 3, reason: "BROKEN_LINK", message: "third" },
+    ];
+    render(<ReportQueuePage />);
+
+    expect(screen.getByText("Skipped by a DJ")).toBeInTheDocument();
+    expect(screen.getByText("Broken link (2), Song was leaked")).toBeInTheDocument();
+  });
+
+  it("shows no skip line for metadata reports alone", () => {
+    queueOpenReports = [{ reportId: 1, message: "Wrong year" }];
+    render(<ReportQueuePage />);
+
+    expect(screen.queryByText("Skipped by a DJ")).toBeNull();
   });
 });

@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/shadcn/skeleton";
 import { pluralize } from "@/lib/pluralize";
 
 import {
+  describeSkipReasons,
   presentPriorityTier,
   toResolveVerificationStatus,
   VERIFICATION_STATUS_OPTIONS,
@@ -116,6 +117,8 @@ function ReportDetail({
 
   const latestReport = item.openReports?.[item.openReports.length - 1];
 
+  const skipSummary = describeSkipReasons(item.openReports);
+
   function handleResolve() {
     if (songId == null) {
       return;
@@ -181,6 +184,7 @@ function ReportDetail({
             item.reportsConverge ? "text-primary" : "text-muted-foreground"
           }
         />
+        {skipSummary ? <SignalRow label="Skipped by a DJ" value={skipSummary} /> : null}
         <SignalRow
           label="Community confirmations"
           value={item.confirmationCount ? item.confirmationCount : "None yet"}
