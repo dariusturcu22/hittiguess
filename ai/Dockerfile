@@ -11,6 +11,9 @@ RUN groupadd --system app && useradd --system --gid app --no-create-home app
 COPY --from=build /app/.venv /app/.venv
 COPY app app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
+# Names the release in error reports.
+ARG SOURCE_REVISION=local
+ENV SENTRY_RELEASE=${SOURCE_REVISION}
 USER app
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

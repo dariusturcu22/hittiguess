@@ -65,6 +65,8 @@ jobs:
         with:
           context: ${{ matrix.context }}
           push: true
+          build-args: |
+            SOURCE_REVISION=${{ github.sha }}
           tags: |
             ${{ matrix.image }}:${{ github.sha }}
             ${{ matrix.image }}:latest

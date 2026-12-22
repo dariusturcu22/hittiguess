@@ -26,6 +26,17 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
+      # The wrapper downloads Maven on first use, and that download sometimes fails.
+      - name: Download Maven
+        env:
+          MAVEN_DOWNLOAD_ATTEMPTS: 5
+          MAVEN_RETRY_DELAY_SECONDS: 15
+        run: |
+          for attempt in $(seq "$MAVEN_DOWNLOAD_ATTEMPTS"); do
+            ./mvnw -B --version && exit 0
+            sleep "$MAVEN_RETRY_DELAY_SECONDS"
+          done
+          exit 1
       - run: ./mvnw -B test
 
   frontend:
