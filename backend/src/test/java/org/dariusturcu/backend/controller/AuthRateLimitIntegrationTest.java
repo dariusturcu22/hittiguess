@@ -48,6 +48,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.mockito.Mockito.mock;
 
 import java.sql.SQLException;
@@ -153,7 +154,6 @@ class AuthRateLimitIntegrationTest {
         @Bean
         SecurityFilterChain securityFilterChain(HttpSecurity http, RateLimitingFilter rateLimitingFilter) throws Exception {
             return http
-                    .csrf(csrf -> csrf.disable())
                     .authorizeHttpRequests(auth -> auth.requestMatchers("/auth/**").permitAll().anyRequest().authenticated())
                     .addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class)
                     .build();
@@ -221,7 +221,7 @@ class AuthRateLimitIntegrationTest {
         String usernamePrefix = shortUniqueUsername("reg");
 
         for (int requestNumber = 0; requestNumber < REGISTER_MAX_REQUESTS_PER_WINDOW; requestNumber++) {
-            mockMvc.perform(post("/auth/register")
+            mockMvc.perform(post("/auth/register").with(csrf())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(registerRequestBody(usernamePrefix + requestNumber)))
                     .andExpect(status().isOk());
@@ -233,12 +233,12 @@ class AuthRateLimitIntegrationTest {
         String usernamePrefix = shortUniqueUsername("regover");
 
         for (int requestNumber = 0; requestNumber < REGISTER_MAX_REQUESTS_PER_WINDOW; requestNumber++) {
-            mockMvc.perform(post("/auth/register")
+            mockMvc.perform(post("/auth/register").with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(registerRequestBody(usernamePrefix + "-" + requestNumber)));
         }
 
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerRequestBody(usernamePrefix + "-overflow")))
                 .andExpect(status().isTooManyRequests())
@@ -252,12 +252,12 @@ class AuthRateLimitIntegrationTest {
         String email = "rate-limit-login-" + System.nanoTime() + "@example.com";
 
         for (int requestNumber = 0; requestNumber < LOGIN_MAX_REQUESTS_PER_WINDOW; requestNumber++) {
-            mockMvc.perform(post("/auth/login")
+            mockMvc.perform(post("/auth/login").with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(loginRequestBody(email)));
         }
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginRequestBody(email)))
                 .andExpect(status().isTooManyRequests());
@@ -269,7 +269,7 @@ class AuthRateLimitIntegrationTest {
         ExecutorService executorService = Executors.newFixedThreadPool(CONCURRENT_LOGIN_ATTEMPTS);
 
         List<Callable<Integer>> loginAttempts = IntStream.range(0, CONCURRENT_LOGIN_ATTEMPTS)
-                .<Callable<Integer>>mapToObj(attemptNumber -> () -> mockMvc.perform(post("/auth/login")
+                .<Callable<Integer>>mapToObj(attemptNumber -> () -> mockMvc.perform(post("/auth/login").with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(loginRequestBody(email)))
                         .andReturn().getResponse().getStatus())
@@ -311,12 +311,12 @@ class AuthRateLimitIntegrationTest {
         String email = "rate-limit-resend-" + System.nanoTime() + "@example.com";
 
         for (int requestNumber = 0; requestNumber < EMAIL_SENDING_MAX_REQUESTS_PER_WINDOW; requestNumber++) {
-            mockMvc.perform(post("/auth/resend-verification")
+            mockMvc.perform(post("/auth/resend-verification").with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(resendVerificationRequestBody(email)));
         }
 
-        mockMvc.perform(post("/auth/resend-verification")
+        mockMvc.perform(post("/auth/resend-verification").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(resendVerificationRequestBody(email)))
                 .andExpect(status().isTooManyRequests());
@@ -327,12 +327,12 @@ class AuthRateLimitIntegrationTest {
         String email = "rate-limit-reset-" + System.nanoTime() + "@example.com";
 
         for (int requestNumber = 0; requestNumber < EMAIL_SENDING_MAX_REQUESTS_PER_WINDOW; requestNumber++) {
-            mockMvc.perform(post("/auth/password-reset/request")
+            mockMvc.perform(post("/auth/password-reset/request").with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(passwordResetRequestBody(email)));
         }
 
-        mockMvc.perform(post("/auth/password-reset/request")
+        mockMvc.perform(post("/auth/password-reset/request").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(passwordResetRequestBody(email)))
                 .andExpect(status().isTooManyRequests());
@@ -341,12 +341,12 @@ class AuthRateLimitIntegrationTest {
     @Test
     void twoFactorVerifyRequestsOverTheLimitAreRejected() throws Exception {
         for (int requestNumber = 0; requestNumber < TOKEN_SUBMISSION_MAX_REQUESTS_PER_WINDOW; requestNumber++) {
-            mockMvc.perform(post("/auth/2fa/verify")
+            mockMvc.perform(post("/auth/2fa/verify").with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(twoFactorVerifyRequestBody("not-a-real-token", "000000")));
         }
 
-        mockMvc.perform(post("/auth/2fa/verify")
+        mockMvc.perform(post("/auth/2fa/verify").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(twoFactorVerifyRequestBody("not-a-real-token", "000000")))
                 .andExpect(status().isTooManyRequests());

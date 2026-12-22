@@ -58,6 +58,7 @@ import java.sql.SQLException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -153,7 +154,6 @@ class AuthHardeningFlowIntegrationTest {
         SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter)
                 throws Exception {
             return http
-                    .csrf(csrf -> csrf.disable())
                     .authorizeHttpRequests(auth -> auth
                             .requestMatchers("/auth/2fa/setup", "/auth/2fa/confirm", "/auth/2fa/disable").authenticated()
                             .requestMatchers("/auth/**").permitAll()
@@ -231,13 +231,13 @@ class AuthHardeningFlowIntegrationTest {
         String email = uniqueEmail("verify-flow");
         String username = "verifyflow" + (System.nanoTime() % 1_000_000L);
 
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerRequestBody(username, email)))
                 .andExpect(status().isOk())
                 .andExpect(cookie().doesNotExist("access_token"));
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginRequestBody(email, "password123")))
                 .andExpect(status().isForbidden());
@@ -246,12 +246,12 @@ class AuthHardeningFlowIntegrationTest {
         verify(emailService).sendVerificationEmail(eq(email), linkCaptor.capture());
         String rawToken = extractToken(linkCaptor.getValue());
 
-        mockMvc.perform(post("/auth/verify-email")
+        mockMvc.perform(post("/auth/verify-email").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"%s\"}".formatted(rawToken)))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginRequestBody(email, "password123")))
                 .andExpect(status().isOk())
@@ -260,7 +260,7 @@ class AuthHardeningFlowIntegrationTest {
 
     @Test
     void anExpiredOrUnknownVerificationTokenIsRejected() throws Exception {
-        mockMvc.perform(post("/auth/verify-email")
+        mockMvc.perform(post("/auth/verify-email").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"not-a-real-token\"}"))
                 .andExpect(status().isNotFound());
@@ -271,16 +271,16 @@ class AuthHardeningFlowIntegrationTest {
         String email = uniqueEmail("reset-flow");
         String username = "resetflow" + (System.nanoTime() % 1_000_000L);
 
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/auth/register").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(registerRequestBody(username, email)));
         ArgumentCaptor<String> verificationLinkCaptor = ArgumentCaptor.forClass(String.class);
         verify(emailService).sendVerificationEmail(eq(email), verificationLinkCaptor.capture());
-        mockMvc.perform(post("/auth/verify-email")
+        mockMvc.perform(post("/auth/verify-email").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"token\":\"%s\"}".formatted(extractToken(verificationLinkCaptor.getValue()))));
 
-        mockMvc.perform(post("/auth/password-reset/request")
+        mockMvc.perform(post("/auth/password-reset/request").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\"}".formatted(email)))
                 .andExpect(status().isOk());
@@ -289,17 +289,17 @@ class AuthHardeningFlowIntegrationTest {
         verify(emailService).sendPasswordResetEmail(eq(email), resetLinkCaptor.capture());
         String rawResetToken = extractToken(resetLinkCaptor.getValue());
 
-        mockMvc.perform(post("/auth/password-reset/confirm")
+        mockMvc.perform(post("/auth/password-reset/confirm").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"%s\",\"newPassword\":\"new-password456\"}".formatted(rawResetToken)))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginRequestBody(email, "new-password456")))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/auth/password-reset/confirm")
+        mockMvc.perform(post("/auth/password-reset/confirm").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"%s\",\"newPassword\":\"another-password789\"}".formatted(rawResetToken)))
                 .andExpect(status().isConflict());
@@ -307,7 +307,7 @@ class AuthHardeningFlowIntegrationTest {
 
     @Test
     void aPasswordResetRequestForANonexistentEmailStillReturnsSuccess() throws Exception {
-        mockMvc.perform(post("/auth/password-reset/request")
+        mockMvc.perform(post("/auth/password-reset/request").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"nobody-" + System.nanoTime() + "@example.com\"}"))
                 .andExpect(status().isOk());
@@ -327,16 +327,16 @@ class AuthHardeningFlowIntegrationTest {
     private Cookie registerVerifyAndLogIn(String label) throws Exception {
         String email = uniqueEmail(label);
         String username = label.replace("-", "") + (System.nanoTime() % 1_000_000L);
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/auth/register").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(registerRequestBody(username, email)));
         ArgumentCaptor<String> verificationLinkCaptor = ArgumentCaptor.forClass(String.class);
         verify(emailService).sendVerificationEmail(eq(email), verificationLinkCaptor.capture());
-        mockMvc.perform(post("/auth/verify-email")
+        mockMvc.perform(post("/auth/verify-email").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"token\":\"%s\"}".formatted(extractToken(verificationLinkCaptor.getValue()))));
 
-        MvcResult loginResult = mockMvc.perform(post("/auth/login")
+        MvcResult loginResult = mockMvc.perform(post("/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginRequestBody(email, "password123")))
                 .andExpect(status().isOk())
@@ -348,11 +348,11 @@ class AuthHardeningFlowIntegrationTest {
     }
 
     private String enableTwoFactor(Cookie accessTokenCookie) throws Exception {
-        MvcResult setupResult = mockMvc.perform(post("/auth/2fa/setup").cookie(accessTokenCookie))
+        MvcResult setupResult = mockMvc.perform(post("/auth/2fa/setup").with(csrf()).cookie(accessTokenCookie))
                 .andExpect(status().isOk())
                 .andReturn();
         String secret = JsonPath.read(setupResult.getResponse().getContentAsString(), "$.secret");
-        mockMvc.perform(post("/auth/2fa/confirm")
+        mockMvc.perform(post("/auth/2fa/confirm").with(csrf())
                         .cookie(accessTokenCookie)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"%s\"}".formatted(currentStepCode(secret))))
@@ -361,7 +361,7 @@ class AuthHardeningFlowIntegrationTest {
     }
 
     private String loginForPendingToken(String email) throws Exception {
-        MvcResult loginResult = mockMvc.perform(post("/auth/login")
+        MvcResult loginResult = mockMvc.perform(post("/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginRequestBody(email, "password123")))
                 .andExpect(status().isOk())
@@ -380,12 +380,12 @@ class AuthHardeningFlowIntegrationTest {
         String secret = enableTwoFactor(accessTokenCookie);
         String pendingToken = loginForPendingToken(lastRegisteredEmail);
 
-        mockMvc.perform(post("/auth/2fa/verify")
+        mockMvc.perform(post("/auth/2fa/verify").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(verifyRequestBody(pendingToken, WRONG_TWO_FACTOR_CODE)))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(post("/auth/2fa/verify")
+        mockMvc.perform(post("/auth/2fa/verify").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(verifyRequestBody(pendingToken, nextStepCode(secret))))
                 .andExpect(status().isOk())
@@ -398,9 +398,9 @@ class AuthHardeningFlowIntegrationTest {
         enableTwoFactor(accessTokenCookie);
         String pendingToken = loginForPendingToken(lastRegisteredEmail);
 
-        mockMvc.perform(post("/auth/2fa/setup").cookie(new Cookie("access_token", pendingToken)))
+        mockMvc.perform(post("/auth/2fa/setup").with(csrf()).cookie(new Cookie("access_token", pendingToken)))
                 .andExpect(status().is4xxClientError());
-        mockMvc.perform(post("/auth/2fa/setup").header("Authorization", "Bearer " + pendingToken))
+        mockMvc.perform(post("/auth/2fa/setup").with(csrf()).header("Authorization", "Bearer " + pendingToken))
                 .andExpect(status().is4xxClientError());
     }
 
@@ -409,7 +409,7 @@ class AuthHardeningFlowIntegrationTest {
         Cookie accessTokenCookie = registerVerifyAndLogIn("setup-while-on");
         enableTwoFactor(accessTokenCookie);
 
-        mockMvc.perform(post("/auth/2fa/setup").cookie(accessTokenCookie))
+        mockMvc.perform(post("/auth/2fa/setup").with(csrf()).cookie(accessTokenCookie))
                 .andExpect(status().isConflict());
 
         loginForPendingToken(lastRegisteredEmail);
@@ -421,12 +421,12 @@ class AuthHardeningFlowIntegrationTest {
         String secret = enableTwoFactor(accessTokenCookie);
         String code = nextStepCode(secret);
 
-        mockMvc.perform(post("/auth/2fa/verify")
+        mockMvc.perform(post("/auth/2fa/verify").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(verifyRequestBody(loginForPendingToken(lastRegisteredEmail), code)))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/auth/2fa/verify")
+        mockMvc.perform(post("/auth/2fa/verify").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(verifyRequestBody(loginForPendingToken(lastRegisteredEmail), code)))
                 .andExpect(status().isUnauthorized());
@@ -438,13 +438,13 @@ class AuthHardeningFlowIntegrationTest {
         String email = lastRegisteredEmail;
 
         for (int attempt = 0; attempt < FAILED_ATTEMPTS_BEFORE_LOCKOUT; attempt++) {
-            mockMvc.perform(post("/auth/login")
+            mockMvc.perform(post("/auth/login").with(csrf())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(loginRequestBody(email, "wrong-password")))
                     .andExpect(status().isUnauthorized());
         }
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginRequestBody(email, "password123")))
                 .andExpect(status().isUnauthorized());
@@ -456,13 +456,13 @@ class AuthHardeningFlowIntegrationTest {
         String email = lastRegisteredEmail;
 
         for (int attempt = 0; attempt < FAILED_ATTEMPTS_BEFORE_LOCKOUT; attempt++) {
-            mockMvc.perform(post("/auth/login")
+            mockMvc.perform(post("/auth/login").with(csrf())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(loginRequestBody(email, "wrong-password")))
                     .andExpect(status().isUnauthorized());
         }
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/auth/login").with(csrf())
                         .with(request -> {
                             request.setRemoteAddr(SECOND_CLIENT_ADDRESS);
                             return request;
@@ -479,13 +479,13 @@ class AuthHardeningFlowIntegrationTest {
         String pendingToken = loginForPendingToken(lastRegisteredEmail);
 
         for (int attempt = 0; attempt < FAILED_ATTEMPTS_BEFORE_LOCKOUT; attempt++) {
-            mockMvc.perform(post("/auth/2fa/verify")
+            mockMvc.perform(post("/auth/2fa/verify").with(csrf())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(verifyRequestBody(pendingToken, WRONG_TWO_FACTOR_CODE)))
                     .andExpect(status().isUnauthorized());
         }
 
-        mockMvc.perform(post("/auth/2fa/verify")
+        mockMvc.perform(post("/auth/2fa/verify").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(verifyRequestBody(pendingToken, nextStepCode(secret))))
                 .andExpect(status().isUnauthorized());
@@ -497,14 +497,14 @@ class AuthHardeningFlowIntegrationTest {
         enableTwoFactor(accessTokenCookie);
 
         for (int attempt = 0; attempt < FAILED_ATTEMPTS_BEFORE_LOCKOUT; attempt++) {
-            mockMvc.perform(post("/auth/2fa/disable")
+            mockMvc.perform(post("/auth/2fa/disable").with(csrf())
                             .cookie(accessTokenCookie)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(disableRequestBody("wrong-password", WRONG_TWO_FACTOR_CODE)))
                     .andExpect(status().isBadRequest());
         }
 
-        mockMvc.perform(post("/auth/2fa/disable")
+        mockMvc.perform(post("/auth/2fa/disable").with(csrf())
                         .cookie(accessTokenCookie)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(disableRequestBody("password123", null)))
@@ -514,20 +514,20 @@ class AuthHardeningFlowIntegrationTest {
     @Test
     void repeatedWrongConfirmAttemptsLockFurtherAttemptsEvenWithTheRightCode() throws Exception {
         Cookie accessTokenCookie = registerVerifyAndLogIn("confirm-lockout");
-        MvcResult setupResult = mockMvc.perform(post("/auth/2fa/setup").cookie(accessTokenCookie))
+        MvcResult setupResult = mockMvc.perform(post("/auth/2fa/setup").with(csrf()).cookie(accessTokenCookie))
                 .andExpect(status().isOk())
                 .andReturn();
         String secret = JsonPath.read(setupResult.getResponse().getContentAsString(), "$.secret");
 
         for (int attempt = 0; attempt < FAILED_ATTEMPTS_BEFORE_LOCKOUT; attempt++) {
-            mockMvc.perform(post("/auth/2fa/confirm")
+            mockMvc.perform(post("/auth/2fa/confirm").with(csrf())
                             .cookie(accessTokenCookie)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"code\":\"%s\"}".formatted(WRONG_TWO_FACTOR_CODE)))
                     .andExpect(status().isBadRequest());
         }
 
-        mockMvc.perform(post("/auth/2fa/confirm")
+        mockMvc.perform(post("/auth/2fa/confirm").with(csrf())
                         .cookie(accessTokenCookie)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"%s\"}".formatted(currentStepCode(secret))))

@@ -44,6 +44,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
@@ -119,7 +120,6 @@ class SongReportEndpointIntegrationTest {
         @Bean
         SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
             return http
-                    .csrf(csrf -> csrf.disable())
                     .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                     .exceptionHandling(exception -> exception
                             .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
@@ -170,7 +170,7 @@ class SongReportEndpointIntegrationTest {
         User admin = persistUser("admin", Role.ADMIN);
         Song song = persistSong("Reported song", VerificationStatus.NEEDS_REVIEW);
 
-        mockMvc.perform(post("/api/songs/{songId}/reports", song.getId())
+        mockMvc.perform(post("/api/songs/{songId}/reports", song.getId()).with(csrf())
                         .with(authentication(authFor(reporter)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
@@ -224,7 +224,7 @@ class SongReportEndpointIntegrationTest {
         User plainUser = persistUser("plain", Role.USER);
         Song song = persistSong("Song", VerificationStatus.NEEDS_REVIEW);
 
-        mockMvc.perform(post("/api/admin/song-reports/{songId}/resolve", song.getId())
+        mockMvc.perform(post("/api/admin/song-reports/{songId}/resolve", song.getId()).with(csrf())
                         .with(authentication(authFor(plainUser)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
@@ -239,7 +239,7 @@ class SongReportEndpointIntegrationTest {
         Song song = persistSong("Locked", VerificationStatus.VERIFIED);
         report(persistUser("reporter", Role.USER), song, SUGGESTED_YEAR);
 
-        mockMvc.perform(post("/api/admin/song-reports/{songId}/resolve", song.getId())
+        mockMvc.perform(post("/api/admin/song-reports/{songId}/resolve", song.getId()).with(csrf())
                         .with(authentication(authFor(admin)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
@@ -261,7 +261,7 @@ class SongReportEndpointIntegrationTest {
         Song song = persistSong("Song", VerificationStatus.NEEDS_REVIEW);
         report(persistUser("reporter", Role.USER), song, SUGGESTED_YEAR);
 
-        mockMvc.perform(post("/api/admin/song-reports/{songId}/dismiss", song.getId())
+        mockMvc.perform(post("/api/admin/song-reports/{songId}/dismiss", song.getId()).with(csrf())
                         .with(authentication(authFor(admin))))
                 .andExpect(status().isNoContent());
 
@@ -278,7 +278,7 @@ class SongReportEndpointIntegrationTest {
     @Test
     void failingReportResolveWritesNoAuditEntry() throws Exception {
         User admin = persistUser("admin", Role.ADMIN);
-        mockMvc.perform(post("/api/admin/song-reports/{songId}/resolve", MISSING_SONG_ID)
+        mockMvc.perform(post("/api/admin/song-reports/{songId}/resolve", MISSING_SONG_ID).with(csrf())
                         .with(authentication(authFor(admin)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
@@ -291,7 +291,7 @@ class SongReportEndpointIntegrationTest {
     void submittingAReportRequiresAuthentication() throws Exception {
         Song song = persistSong("Song", VerificationStatus.NEEDS_REVIEW);
 
-        mockMvc.perform(post("/api/songs/{songId}/reports", song.getId())
+        mockMvc.perform(post("/api/songs/{songId}/reports", song.getId()).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new SubmitReportRequest("Wrong year", SUGGESTED_YEAR, null))))
@@ -299,7 +299,7 @@ class SongReportEndpointIntegrationTest {
     }
 
     private void report(User reporter, Song song, int suggestedYear) throws Exception {
-        mockMvc.perform(post("/api/songs/{songId}/reports", song.getId())
+        mockMvc.perform(post("/api/songs/{songId}/reports", song.getId()).with(csrf())
                         .with(authentication(authFor(reporter)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(

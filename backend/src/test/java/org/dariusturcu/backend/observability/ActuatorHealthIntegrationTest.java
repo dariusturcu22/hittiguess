@@ -51,7 +51,6 @@ class ActuatorHealthIntegrationTest {
         @Bean
         SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
             return http
-                    .csrf(csrf -> csrf.disable())
                     .authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/**").permitAll().anyRequest().authenticated())
                     .exceptionHandling(exception -> exception
                             .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
