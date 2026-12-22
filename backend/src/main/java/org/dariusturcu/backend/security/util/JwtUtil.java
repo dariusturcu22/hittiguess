@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.time.Duration;
 import java.util.Date;
 import java.util.Map;
 import java.util.UUID;
@@ -22,6 +23,11 @@ public class JwtUtil {
     // authenticates a request anywhere a real access token is expected.
     private static final String TOKEN_TYPE_CLAIM = "tokenType";
     private static final String TWO_FACTOR_PENDING_TOKEN_TYPE = "two_factor_pending";
+    // Issued only to a suspended account that proved its identity. Like the pending token, neither
+    // authenticates a request; the data token is read solely by the export and deletion routes.
+    private static final String ACCOUNT_DATA_TOKEN_TYPE = "account_data";
+    private static final String SUSPENDED_TWO_FACTOR_PENDING_TOKEN_TYPE = "suspended_two_factor_pending";
+    private static final long ACCOUNT_DATA_EXPIRATION_MILLIS = Duration.ofMinutes(10).toMillis();
     private static final String TOKEN_VERSION_CLAIM = "tokenVersion";
     private static final int MISSING_TOKEN_VERSION = -1;
 
@@ -99,7 +105,7 @@ public class JwtUtil {
     // covers both the HTTP filter and the STOMP CONNECT check. A token issued before the
     // account's token version was raised is refused as well, as is every token of a suspended account.
     public boolean validateToken(String token, UserPrincipal principal) {
-        if (extractClaim(token, claims -> claims.get(TOKEN_TYPE_CLAIM, String.class)) != null) {
+        if (extractTokenType(token) != null) {
             return false;
         }
         User user = principal.getUser();
@@ -117,11 +123,31 @@ public class JwtUtil {
         return createToken(user, Map.of(TOKEN_TYPE_CLAIM, TWO_FACTOR_PENDING_TOKEN_TYPE), twoFactorPendingExpiration);
     }
 
+    public String generateAccountDataToken(User user) {
+        return createToken(user, Map.of(TOKEN_TYPE_CLAIM, ACCOUNT_DATA_TOKEN_TYPE), ACCOUNT_DATA_EXPIRATION_MILLIS);
+    }
+
+    public String generateSuspendedTwoFactorPendingToken(User user) {
+        return createToken(user, Map.of(TOKEN_TYPE_CLAIM, SUSPENDED_TWO_FACTOR_PENDING_TOKEN_TYPE),
+                twoFactorPendingExpiration);
+    }
+
+    public boolean isAccountDataToken(String token) {
+        return ACCOUNT_DATA_TOKEN_TYPE.equals(extractTokenType(token));
+    }
+
+    public boolean isSuspendedTwoFactorPendingToken(String token) {
+        return SUSPENDED_TWO_FACTOR_PENDING_TOKEN_TYPE.equals(extractTokenType(token));
+    }
+
+    private String extractTokenType(String token) {
+        return extractClaim(token, claims -> claims.get(TOKEN_TYPE_CLAIM, String.class));
+    }
+
     // Throws io.jsonwebtoken.JwtException (including ExpiredJwtException) for a malformed,
     // tampered, or expired token, same as every other extractClaim caller relies on.
     public boolean isTwoFactorPendingToken(String token) {
-        String tokenType = extractClaim(token, claims -> claims.get(TOKEN_TYPE_CLAIM, String.class));
-        return TWO_FACTOR_PENDING_TOKEN_TYPE.equals(tokenType);
+        return TWO_FACTOR_PENDING_TOKEN_TYPE.equals(extractTokenType(token));
     }
 
     public long getExpirationSeconds() {

@@ -102,6 +102,7 @@ public class SecurityConfig {
             "/auth/resend-verification",
             "/auth/password-reset/**",
             "/auth/refresh",
+            "/auth/suspended/**",
             "/api/guest/join",
             "/api/guest/restore",
             "/error",

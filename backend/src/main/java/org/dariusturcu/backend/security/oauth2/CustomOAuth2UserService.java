@@ -1,6 +1,5 @@
 package org.dariusturcu.backend.security.oauth2;
 
-import org.dariusturcu.backend.exception.AccountSuspendedException;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
@@ -66,8 +65,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         if (userOptional.isPresent()) {
             User user = userOptional.get();
             if (user.isSuspended()) {
-                throw new OAuth2AuthenticationException(
-                        new OAuth2Error(ACCOUNT_SUSPENDED_ERROR_CODE), AccountSuspendedException.MESSAGE);
+                throw new SuspendedOAuth2AuthenticationException(user);
             }
             boolean emailTakenByAnotherAccount = !email.equalsIgnoreCase(user.getEmail())
                     && userRepository.existsUserByEmail(email);

@@ -42,14 +42,18 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private static final int TWO_FACTOR_MANAGEMENT_MAX_REQUESTS_PER_WINDOW = 5;
     private static final int PLAYLIST_EXPORT_MAX_REQUESTS_PER_WINDOW = 10;
 
-    private static final Map<String, Integer> AUTH_PATH_LIMITS = Map.of(
-            "/auth/login", LOGIN_MAX_REQUESTS_PER_WINDOW,
-            "/auth/register", REGISTER_MAX_REQUESTS_PER_WINDOW,
-            "/auth/resend-verification", EMAIL_SENDING_MAX_REQUESTS_PER_WINDOW,
-            "/auth/password-reset/request", EMAIL_SENDING_MAX_REQUESTS_PER_WINDOW,
-            "/auth/password-reset/confirm", TOKEN_SUBMISSION_MAX_REQUESTS_PER_WINDOW,
-            "/auth/verify-email", TOKEN_SUBMISSION_MAX_REQUESTS_PER_WINDOW,
-            "/auth/2fa/verify", TOKEN_SUBMISSION_MAX_REQUESTS_PER_WINDOW
+    private static final Map<String, Integer> AUTH_PATH_LIMITS = Map.ofEntries(
+            Map.entry("/auth/login", LOGIN_MAX_REQUESTS_PER_WINDOW),
+            Map.entry("/auth/register", REGISTER_MAX_REQUESTS_PER_WINDOW),
+            Map.entry("/auth/resend-verification", EMAIL_SENDING_MAX_REQUESTS_PER_WINDOW),
+            Map.entry("/auth/password-reset/request", EMAIL_SENDING_MAX_REQUESTS_PER_WINDOW),
+            Map.entry("/auth/password-reset/confirm", TOKEN_SUBMISSION_MAX_REQUESTS_PER_WINDOW),
+            Map.entry("/auth/verify-email", TOKEN_SUBMISSION_MAX_REQUESTS_PER_WINDOW),
+            Map.entry("/auth/2fa/verify", TOKEN_SUBMISSION_MAX_REQUESTS_PER_WINDOW),
+            Map.entry("/auth/suspended/sign-in", LOGIN_MAX_REQUESTS_PER_WINDOW),
+            Map.entry("/auth/suspended/2fa", TOKEN_SUBMISSION_MAX_REQUESTS_PER_WINDOW),
+            Map.entry("/auth/suspended/export", TOKEN_SUBMISSION_MAX_REQUESTS_PER_WINDOW),
+            Map.entry("/auth/suspended/delete", TOKEN_SUBMISSION_MAX_REQUESTS_PER_WINDOW)
     );
 
     private static final List<String> SONG_AND_IMPORT_POST_PATH_PATTERNS = List.of(
