@@ -167,7 +167,7 @@ export function SongForm({
         <span className="edit-back-icon" aria-hidden="true">
           <ChevronLeft className="size-[18px]" />
         </span>
-        <span className="hidden sm:inline">{backLabel}</span>
+        <span className="sr-only sm:not-sr-only">{backLabel}</span>
       </Link>
 
       <div className="song-stage">

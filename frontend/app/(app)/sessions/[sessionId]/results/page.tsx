@@ -78,7 +78,7 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
     ? podiumUnit(PHONE_FIT, boards.cards.length, VISIBLE_PHONE_ROWS)
     : podiumUnit(hasColumns ? COLUMN_FIT : TABLET_FIT, boards.cards.length, boards.cards.length);
   const winnerTag = (
-    <span data-winner-tag="" aria-hidden="true" className="inline-flex h-12 min-w-0 max-w-full items-center gap-3 rounded-full border-2 border-warning bg-card px-6 font-display text-[17px] text-warning">
+    <span data-winner-tag="" aria-hidden="true" className="inline-flex h-12 min-w-0 max-w-full items-center gap-3 rounded-full border-2 border-warning bg-card px-6 font-display text-[17px] text-warning-ink">
       <Trophy className="size-5 shrink-0" />
       <span className="truncate">{winnerTagText(boards.cards)}</span>
     </span>
@@ -90,7 +90,7 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
       <header className="relative flex w-full shrink-0 flex-col gap-3">
         <div className="relative flex h-12 items-center justify-between gap-3">
           <h1 className="shrink-0 whitespace-nowrap font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] max-xl:ml-[60px] max-md:absolute max-md:inset-x-14 max-md:ml-0 max-md:text-center max-md:text-[clamp(20px,6vw,24px)]">Game over</h1>
-          <p className="sr-only">{winnerSentence(boards.cards)}</p>
+          <p role="status" className="sr-only">{winnerSentence(boards.cards)}</p>
           <div className="relative z-10 ml-auto"><ResultsDownload boards={boards} sessionId={sessionId} /></div>
           {hasColumns ? <div className="pointer-events-none absolute inset-x-[290px] top-0 flex justify-center xl:inset-x-[260px]">{winnerTag}</div> : null}
         </div>

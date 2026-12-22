@@ -20,7 +20,7 @@ interface RevealedCardProps {
 export function RevealedCard({ artist, title, year, color, isCorrect }: RevealedCardProps) {
   return <div className="gameplay-revealed-lift relative" data-reveal-outcome={isCorrect ? "correct" : "wrong"}>
     <SongCard artist={artist} title={title} year={year} color={color} className={`gameplay-reveal-flip ${isCorrect ? "gameplay-revealed-correct" : "gameplay-revealed-wrong"}`} />
-    {isCorrect ? SPARKLE_PLACEMENTS.map(({ left, top, delaySeconds }) => <Sparkle key={delaySeconds} aria-hidden="true" data-reveal-sparkle="" className="gameplay-sparkle pointer-events-none absolute size-[11%] fill-warning text-warning" style={{ left, top, animationDelay: `${delaySeconds}s` }} />) : null}
+    {isCorrect ? SPARKLE_PLACEMENTS.map(({ left, top, delaySeconds }) => <Sparkle key={delaySeconds} aria-hidden="true" data-reveal-sparkle="" className="gameplay-sparkle pointer-events-none absolute size-[11%] fill-warning text-warning-ink" style={{ left, top, animationDelay: `${delaySeconds}s` }} />) : null}
   </div>;
 }
 

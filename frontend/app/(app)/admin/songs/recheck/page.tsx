@@ -142,7 +142,7 @@ function SongRow({
       </span>
       <span className="w-full min-w-0 text-xs text-muted-foreground @5xl:w-auto @5xl:flex-1 @5xl:text-right">
         {locked ? (
-          <span className="inline-block whitespace-nowrap rounded-full bg-peach/18 px-2.5 py-1 font-display text-[9px] leading-none text-peach">
+          <span className="inline-block whitespace-nowrap rounded-full bg-peach/18 px-2.5 py-1 font-display text-[9px] leading-none text-peach-ink">
             IN AN ACTIVE GAME
           </span>
         ) : song.lastCheckedAt ? (
@@ -248,7 +248,7 @@ function MonthSection({
           <span className="text-xs text-muted-foreground tabular-nums">
             {selected.toLocaleString()} of {selectable.toLocaleString()} selected
             {month.lockedCount > 0 ? (
-              <span className="text-peach">, {month.lockedCount.toLocaleString()} in an active game</span>
+              <span className="text-peach-ink">, {month.lockedCount.toLocaleString()} in an active game</span>
             ) : null}
           </span>
         </button>
@@ -321,7 +321,7 @@ export default function RecheckSongsPage() {
               <h1 className="font-display text-[30px] text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
                 Recheck songs
               </h1>
-              <span className="inline-flex rounded-full bg-destructive/15 px-[11px] py-[5px] font-display text-[10px] text-destructive">
+              <span className="inline-flex rounded-full bg-destructive/15 px-[11px] py-[5px] font-display text-[10px] text-destructive-ink">
                 ADMIN
               </span>
             </div>

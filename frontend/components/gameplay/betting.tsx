@@ -6,7 +6,7 @@ import { Coin, PlayerAvatar } from "./game-pieces";
 
 export type PhaseTimerTone = "locked" | "betting";
 
-const TIMER_TEXT_CLASSES: Record<PhaseTimerTone, string> = { locked: "text-peach", betting: "text-destructive" };
+const TIMER_TEXT_CLASSES: Record<PhaseTimerTone, string> = { locked: "text-peach-ink", betting: "text-destructive" };
 const TIMER_BAR_CLASSES: Record<PhaseTimerTone, string> = { locked: "bg-peach", betting: "bg-destructive" };
 
 interface PhaseTimerProps {

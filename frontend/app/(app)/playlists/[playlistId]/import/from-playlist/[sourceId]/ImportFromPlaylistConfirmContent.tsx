@@ -86,7 +86,7 @@ export function ImportFromPlaylistConfirmContent({
         <span className="edit-back-icon" aria-hidden="true">
           <ChevronLeft className="size-[18px]" />
         </span>
-        <span className="hidden sm:inline">Choose playlist</span>
+        <span className="sr-only sm:not-sr-only">Choose playlist</span>
       </Link>
 
       <div className="import-head">

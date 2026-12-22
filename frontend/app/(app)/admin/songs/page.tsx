@@ -255,7 +255,7 @@ export default function SongCatalogPage() {
           <h1 className="font-display text-[30px] text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
             Song catalog
           </h1>
-          <span className="inline-flex rounded-full bg-destructive/15 px-[11px] py-[5px] font-display text-[10px] text-destructive">
+          <span className="inline-flex rounded-full bg-destructive/15 px-[11px] py-[5px] font-display text-[10px] text-destructive-ink">
             ADMIN
           </span>
         </div>

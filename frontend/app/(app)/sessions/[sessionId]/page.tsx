@@ -99,6 +99,7 @@ const ROUND_STARTED_EVENT = "ROUND_STARTED";
 const NEXT_ROUND_EVENT = "NEXT_ROUND";
 const STACK_VISIBLE_AVATARS = 3;
 const CHAT_BADGE_MAXIMUM_COUNT = 99;
+const ANNOUNCED_TURN_SECONDS = [60, 30, 10];
 
 interface PageProps { params: Promise<{ sessionId: string }>; }
 
@@ -963,7 +964,7 @@ export default function GameSessionPage({ params }: PageProps) {
     else if (isDj) { statusLabel = "You're the DJ"; statusClassName = "text-accent"; }
     else { statusLabel = `${activePlayer?.displayName ?? "A player"}'s turn`; statusClassName = "text-muted-foreground"; }
   } else if (roundStatus === COUNTDOWN_STATUS) {
-    statusClassName = "text-peach";
+    statusClassName = "text-peach-ink";
     statusLabel = <><TaggedName {...activeTag} text={isActivePlayer ? "You" : undefined} />locked in</>;
   } else if (roundStatus === BETTING_STATUS) {
     statusClassName = "text-destructive";
@@ -1066,6 +1067,9 @@ export default function GameSessionPage({ params }: PageProps) {
   else if (feedbackMessage) liveAnnouncement = feedbackMessage;
   const turnDeadline = roundStatus === AWAITING_PLACEMENT_STATUS ? currentRound?.placementEndsAt : undefined;
   const turnSecondsLeft = turnDeadline ? secondsUntil(turnDeadline, now) : undefined;
+  // A screen reader hears the last marks of the own turn, not every tick.
+  const announcedSecondsLeft = isActivePlayer && !isPaused ? ANNOUNCED_TURN_SECONDS.findLast((mark) => turnSecondsLeft !== undefined && turnSecondsLeft <= mark) : undefined;
+  const timeWarning = announcedSecondsLeft === undefined ? "" : `Less than ${announcedSecondsLeft} seconds to lock in.`;
 
   function toggleChat() {
     if (!isChatOpen) markChatRead?.();
@@ -1084,6 +1088,7 @@ export default function GameSessionPage({ params }: PageProps) {
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 max-md:translate-y-[60px]">
           <div data-turn-tag="" className={`pointer-events-auto inline-flex h-12 max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap rounded-full border-2 bg-card px-6 font-display text-[17px] ${tagBorderClassName} ${statusClassName}`}>
             <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
+            <span aria-live="assertive" data-time-warning="" className="sr-only">{timeWarning}</span>
             <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"}`}>{statusLabel}</span>
             {turnSecondsLeft !== undefined && !isPaused ? <b className="font-sans text-xl font-bold tabular-nums text-foreground">{formatClock(turnSecondsLeft)}</b> : null}
           </div>
@@ -1179,14 +1184,14 @@ export default function GameSessionPage({ params }: PageProps) {
               <span className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold text-card-foreground">
                 <PlayerAvatar name={player.displayName} colorIndex={colorIndexOf(player)} className="size-[30px] text-xs" />
                 <span className="truncate">{player.displayName}</span>
-                {isGroupAdmin(player) ? <span title="Group admin" aria-label="Group admin" role="img" className="flex shrink-0 text-peach"><Crown className="size-3.5" aria-hidden="true" /></span> : null}
+                {isGroupAdmin(player) ? <span title="Group admin" aria-label="Group admin" role="img" className="flex shrink-0 text-peach-ink"><Crown className="size-3.5" aria-hidden="true" /></span> : null}
                 {player.id === activePlayer?.id ? <span className="shrink-0 rounded-full bg-peach px-[7px] py-px text-xs font-bold text-peach-foreground">Turn</span> : null}
                 {!isRoomMode && player.id === djPlayer?.id ? <span className={`shrink-0 rounded-full px-[7px] py-px text-xs font-bold ${avatarForegroundColorClass(colorIndexOf(player))} ${avatarColorClass(colorIndexOf(player))}`}>DJ</span> : null}
               </span>
               <span className="font-display text-xl tabular-nums text-card-foreground">{player.timeline?.length ?? 0}</span>
               <span className="font-display text-base tabular-nums text-green">{player.totalArtistsGuessed ?? 0}</span>
               <span className="font-display text-base tabular-nums text-blue">{player.totalTitlesGuessed ?? 0}</span>
-              <span className="font-display text-base tabular-nums text-warning">{player.tokenCount ?? 0}</span>
+              <span className="font-display text-base tabular-nums text-warning-ink">{player.tokenCount ?? 0}</span>
             </div>)}
           </section> : null}
         </div>

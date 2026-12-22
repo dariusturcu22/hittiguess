@@ -120,7 +120,7 @@ export function ActiveSessionWidget() {
       <span className="flex items-center gap-2"><Radio className="size-3 text-green" /><span className="font-bold text-[13px] text-card-foreground">Game in progress</span></span>
       <span className="mt-3 block text-[13px] text-muted-foreground">{phaseDescription(currentRound, activePlayer?.displayName ?? "A player")}</span>
       <span className="mt-2 flex items-center gap-2 text-[13px] font-display text-blue"><Clock3 className="size-[18px]" />Round {currentRound?.roundNumber ?? ""}</span>
-      <span className="mt-2 flex items-center gap-2 text-xs text-card-foreground"><Coins className="size-4 text-warning" />Your tokens: {ownPlayer?.tokenCount ?? 0}</span>
+      <span className="mt-2 flex items-center gap-2 text-xs text-card-foreground"><Coins className="size-4 text-warning-ink" />Your tokens: {ownPlayer?.tokenCount ?? 0}</span>
       {deadline ? <span className="mt-2 block text-xs tabular-nums text-muted-foreground">Phase ends in {secondsUntil(deadline, now)}s</span> : null}
       <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 font-display text-xs text-primary-foreground">Return to game <ArrowRight className="size-4" /></span>
     </Link>

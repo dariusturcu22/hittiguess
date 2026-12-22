@@ -59,7 +59,7 @@ export const STATUS_PRESENTATION: Record<CatalogStatus, StatusPresentation> = {
   VERIFIED: { label: "VERIFIED", pillClassName: "bg-green/15 text-green dark:bg-green/18" },
   NEEDS_REVIEW: {
     label: "NEEDS REVIEW",
-    pillClassName: "bg-peach/16 text-peach dark:bg-warning/18 dark:text-warning",
+    pillClassName: "bg-peach/16 text-peach-ink dark:bg-warning/18 dark:text-warning-ink",
   },
   IN_QUEUE: {
     label: "IN QUEUE",

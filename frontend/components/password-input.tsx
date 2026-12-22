@@ -22,7 +22,7 @@ function PasswordInput({ className, ...props }: PasswordInputProps) {
         type="button"
         onClick={() => setIsVisible((currentValue) => !currentValue)}
         aria-label={isVisible ? "Hide password" : "Show password"}
-        className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {isVisible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>

@@ -39,7 +39,7 @@ export function VoiceMemberList({ members, currentUserId, localStatus = UNKNOWN_
           {name.charAt(0).toUpperCase()}
           {member.avatarUrl ? <Image key={member.avatarUrl} src={member.avatarUrl} alt="" width={AVATAR_SIZE_PIXELS} height={AVATAR_SIZE_PIXELS} unoptimized className="absolute inset-0 size-full rounded-full object-cover" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : null}
           {status?.isMuted ? <span title="Muted" className="absolute -bottom-1 -left-1 rounded-full bg-sidebar p-0.5 text-destructive"><MicOff className="size-3.5" /></span> : null}
-          {status?.isDeafened ? <span title="Deafened" className="absolute -bottom-1 -right-1 rounded-full bg-sidebar p-0.5 text-warning"><HeadphoneOff className="size-3.5" /></span> : null}
+          {status?.isDeafened ? <span title="Deafened" className="absolute -bottom-1 -right-1 rounded-full bg-sidebar p-0.5 text-warning-ink"><HeadphoneOff className="size-3.5" /></span> : null}
         </div>
         <span className="max-w-[64px] truncate text-[10px] text-sidebar-foreground">{name}</span>
       </div>;

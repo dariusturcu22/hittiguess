@@ -40,7 +40,7 @@ export function ImportChooseSourceContent({ playlistId }: { playlistId: number }
         <span className="edit-back-icon" aria-hidden="true">
           <ChevronLeft className="size-[18px]" />
         </span>
-        <span className="hidden sm:inline">Back to playlist</span>
+        <span className="sr-only sm:not-sr-only">Back to playlist</span>
       </Link>
 
       <div className="import-head">

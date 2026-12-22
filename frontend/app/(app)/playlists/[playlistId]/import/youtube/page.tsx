@@ -265,7 +265,7 @@ export default function ImportYoutubePage({ params }: PageProps) {
         <span className="edit-back-icon" aria-hidden="true">
           <ChevronLeft className="size-[18px]" />
         </span>
-        <span className="hidden sm:inline">
+        <span className="sr-only sm:not-sr-only">
           {isImportStarted ? "Back to playlist" : "Import playlist"}
         </span>
       </Link>
@@ -326,14 +326,14 @@ export default function ImportYoutubePage({ params }: PageProps) {
                     <CountChip
                       label="no match"
                       count={importCounts.unmatched}
-                      className="bg-destructive/15 text-destructive"
+                      className="bg-destructive/15 text-destructive-ink"
                     />
                   ) : null}
                 </div>
               ) : null}
 
               {isConnectionStale && !isImportFinished ? (
-                <p className="text-xs text-warning">Connection hiccup. Retrying...</p>
+                <p className="text-xs text-warning-ink">Connection hiccup. Retrying...</p>
               ) : null}
 
               {isImportFinished ? (

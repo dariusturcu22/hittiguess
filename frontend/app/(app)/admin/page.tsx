@@ -144,7 +144,7 @@ export default function AdminDashboardPage() {
             <h1 className="font-display text-[30px] leading-[1.2] text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
               Dashboard
             </h1>
-            <span className="inline-flex rounded-full bg-destructive/15 px-[11px] py-[5px] font-display text-[10px] text-destructive">
+            <span className="inline-flex rounded-full bg-destructive/15 px-[11px] py-[5px] font-display text-[10px] text-destructive-ink">
               ADMIN
             </span>
           </div>
@@ -198,7 +198,7 @@ export default function AdminDashboardPage() {
             <StatTile
               label="Needs review"
               value={songs?.needsReview ?? 0}
-              valueClassName="text-peach dark:text-warning"
+              valueClassName="text-peach-ink dark:text-warning-ink"
               description="needs review, unverified, or manual entry"
             />
             <StatTile
@@ -277,7 +277,7 @@ export default function AdminDashboardPage() {
                 <ProviderFigure
                   label="Embeddings, OpenAI"
                   usage={usage?.openAi}
-                  callsClassName="text-pink"
+                  callsClassName="text-pink-ink"
                 />
                 <div className="ml-auto text-right">
                   <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.5px] text-muted-foreground">

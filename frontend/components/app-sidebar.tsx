@@ -50,11 +50,11 @@ const ADMIN_RAIL_DIVIDER_CLASSES =
 const RAIL_GROUP_GAP_CLASSES = "gap-6 short:gap-5 very-short:gap-3.5";
 
 const ADMIN_RAIL_ICON_BASE_CLASSES =
-  "flex h-[46px] w-[62px] short:h-10 short:w-[56px] very-short:h-[38px] very-short:w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] text-destructive transition-opacity";
+  "flex h-[46px] w-[62px] short:h-10 short:w-[56px] very-short:h-[38px] very-short:w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] text-destructive-ink transition-colors";
 
 const ADMIN_RAIL_ICON_ACTIVE_CLASSES = "bg-destructive/15 ring-2 ring-destructive";
 
-const ADMIN_RAIL_ICON_INACTIVE_CLASSES = "opacity-75 hover:opacity-100";
+const ADMIN_RAIL_ICON_INACTIVE_CLASSES = "hover:bg-destructive/10";
 
 const RAIL_ICON_BASE_CLASSES =
   "flex h-[46px] w-[62px] short:h-10 short:w-[56px] very-short:h-[38px] very-short:w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px]";

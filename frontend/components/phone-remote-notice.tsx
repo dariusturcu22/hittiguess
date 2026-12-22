@@ -13,7 +13,7 @@ export function PhoneRemoteNotice({ className }: { className?: string }) {
     <div
       role="status"
       data-testid="phone-remote-notice"
-      className={`flex max-w-[520px] items-start gap-2 rounded-2xl border-2 border-warning bg-warning/10 px-3.5 py-2 text-[11px] font-bold leading-snug text-warning lg:hidden ${className ?? ""}`}
+      className={`flex max-w-[520px] items-start gap-2 rounded-2xl border-2 border-warning bg-warning/10 px-3.5 py-2 text-[11px] font-bold leading-snug text-warning-ink lg:hidden ${className ?? ""}`}
     >
       <TriangleAlert className="mt-px size-3.5 shrink-0" />
       <span className="flex-1">{PHONE_REMOTE_NOTICE_TEXT}</span>

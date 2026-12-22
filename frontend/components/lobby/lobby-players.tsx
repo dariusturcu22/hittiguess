@@ -36,7 +36,7 @@ function Avatar({ member }: { member: MemberDTO }) {
           {memberInitial(member)}
         </span>
       )}
-      {member.isAdmin ? <Crown aria-hidden="true" className="absolute -right-[3px] -top-[9px] size-6 fill-warning text-warning" /> : null}
+      {member.isAdmin ? <Crown aria-hidden="true" className="absolute -right-[3px] -top-[9px] size-6 fill-warning text-warning-ink" /> : null}
     </>
   );
 }
