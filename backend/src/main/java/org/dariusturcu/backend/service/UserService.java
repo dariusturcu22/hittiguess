@@ -82,6 +82,10 @@ public class UserService {
         return toDetailDTO(userRepository.save(user));
     }
 
+    public void markHowToPlaySeen() {
+        userRepository.markHowToPlaySeen(SecurityUtils.getCurrentUser().getId());
+    }
+
     public void deleteUser() {
         deleteAccount(SecurityUtils.getCurrentUser());
     }

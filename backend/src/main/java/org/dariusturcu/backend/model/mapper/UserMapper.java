@@ -33,6 +33,7 @@ public class UserMapper {
                 user.isTwoFactorEnabled(),
                 remotePlayModeAllowlist.isAllowed(user),
                 user.isChatMuted(),
+                !user.isHowToPlaySeen() && user.getAuthProvider() != AuthProvider.GUEST,
                 playlists
         );
     }

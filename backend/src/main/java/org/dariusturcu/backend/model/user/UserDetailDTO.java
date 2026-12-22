@@ -14,6 +14,7 @@ public record UserDetailDTO(
         boolean twoFactorEnabled,
         boolean remotePlayModeAllowed,
         boolean chatMuted,
+        boolean howToPlayPromptPending,
         List<PlaylistSummaryDTO> playlists
 ) {
 }
