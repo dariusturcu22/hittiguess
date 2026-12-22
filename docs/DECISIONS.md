@@ -2325,3 +2325,11 @@ Why: the mockups show eight color swatches in one create dialog, while the exist
 Decision: the findings of the first CodeQL run are fixed in code, and no alert is dismissed or excluded. The security filter chains in the backend integration tests keep CSRF protection on, and each MockMvc POST sends a token with `csrf()`. Operator scripts print no database host, no part of a credential, and only the type name of an error raised while a credential is in use.
 
 Why: a test chain with CSRF on stays closer to `SecurityConfig`. An error message from an HTTP client can repeat a request header, and a masked secret still shows part of the value.
+
+---
+
+## 2026-12-22 | Tomcat version is set above the Spring Boot managed version
+
+Decision: `backend/pom.xml` sets `tomcat.version` to 11.0.30. The override goes away when the Spring Boot parent manages 11.0.29 or later.
+
+Why: the dependency scan blocks on a critical advisory against Tomcat 11.0.27, and 11.0.29 is the first fixed release.
