@@ -116,7 +116,7 @@ public class GuestService {
     @Transactional(readOnly = true)
     public GuestSession restore(String restoreToken) {
         Guest guest = guestRepository.findByTokenHash(TokenHasher.hash(normalizeToken(restoreToken)))
-                .filter(candidate -> candidate.getRemovedAt() == null)
+                .filter(candidate -> candidate.getRemovedAt() == null && !candidate.getUser().isSuspended())
                 .orElseThrow(() -> new ResourceNotFoundException("This guest session is no longer available"));
         String accessToken = jwtUtil.generateToken(guest.getUser());
         return new GuestSession(accessToken, restoreToken, guest.getGroup().getId());

@@ -2,6 +2,7 @@ package org.dariusturcu.backend.websocket;
 
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
+import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.CustomUserDetailsService;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.security.util.JwtUtil;
@@ -37,6 +38,8 @@ class StompAuthenticationChannelInterceptorTest {
     @Mock
     private CustomUserDetailsService userDetailsService;
     @Mock
+    private UserRepository userRepository;
+    @Mock
     private MessageChannel channel;
 
     private JwtUtil jwtUtil;
@@ -50,7 +53,7 @@ class StompAuthenticationChannelInterceptorTest {
         ReflectionTestUtils.setField(jwtUtil, "refreshExpiration", 604800000L);
         ReflectionTestUtils.setField(jwtUtil, "twoFactorPendingExpiration", 300000L);
 
-        interceptor = new StompAuthenticationChannelInterceptor(jwtUtil, userDetailsService);
+        interceptor = new StompAuthenticationChannelInterceptor(jwtUtil, userDetailsService, userRepository);
     }
 
     private User userWithEmail(String email) {
@@ -125,6 +128,19 @@ class StompAuthenticationChannelInterceptorTest {
         Message<?> result = interceptor.preSend(message, channel);
 
         assertThat(StompHeaderAccessor.wrap(result).getUser()).isSameAs(handshakeAuthentication);
+    }
+
+    @Test
+    void aHandshakeUserSuspendedSinceTheHandshakeIsRejected() {
+        UserPrincipal principal = new UserPrincipal(userWithEmail(USER_EMAIL));
+        StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.CONNECT);
+        accessor.setUser(new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+        accessor.setLeaveMutable(true);
+        Message<byte[]> message = MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+        when(userRepository.existsByIdAndSuspendedAtIsNotNull(USER_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> interceptor.preSend(message, channel))
+                .isInstanceOf(MessagingException.class);
     }
 
     @Test

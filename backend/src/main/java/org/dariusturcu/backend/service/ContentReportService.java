@@ -210,23 +210,26 @@ public class ContentReportService {
                 .toList();
 
         String ownerUsername = null;
+        Optional<User> account;
         boolean targetExists;
         List<String> pictureUrls = List.of();
         switch (target.targetType()) {
             case PLAYLIST -> {
                 Optional<Playlist> playlist = playlistRepository.findById(target.targetId());
                 targetExists = playlist.isPresent();
-                ownerUsername = playlist.map(found -> found.getOwner().getUsername()).orElse(null);
+                account = playlist.map(Playlist::getOwner);
+                ownerUsername = account.map(User::getUsername).orElse(null);
             }
             case CHAT_MESSAGE -> {
                 Optional<ChatMessage> message = chatMessageRepository.findById(target.targetId());
                 targetExists = message.isPresent();
-                ownerUsername = message.map(found -> found.getSender().getUsername()).orElse(null);
+                account = message.map(ChatMessage::getSender);
+                ownerUsername = account.map(User::getUsername).orElse(null);
             }
             default -> {
-                Optional<User> user = userRepository.findById(target.targetId());
-                targetExists = user.isPresent();
-                pictureUrls = user.map(this::picturesOf).orElseGet(List::of);
+                account = userRepository.findById(target.targetId());
+                targetExists = account.isPresent();
+                pictureUrls = account.map(this::picturesOf).orElseGet(List::of);
             }
         }
 
@@ -237,6 +240,8 @@ public class ContentReportService {
                 latest.getTargetDetail(),
                 ownerUsername,
                 targetExists,
+                account.map(User::getId).orElse(null),
+                account.map(User::isSuspended).orElse(false),
                 pictureUrls,
                 reports.getFirst().getCreatedAt(),
                 entries);

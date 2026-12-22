@@ -2,6 +2,7 @@ package org.dariusturcu.backend.service;
 
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.exception.AccountSuspendedException;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -124,6 +125,9 @@ public class AuthService {
         User user = userRepository.findUserByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
+        // Checked after the password, so only the account holder learns of a suspension.
+        requireNotSuspended(user);
+
         if (!user.isEmailVerified()) {
             throw new EmailNotVerifiedException(EMAIL_NOT_VERIFIED_MESSAGE);
         }
@@ -157,6 +161,7 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
+        requireNotSuspended(user);
         if (!user.isTwoFactorEnabled()) {
             throw new BadCredentialsException("Two-factor authentication is not enabled for this account");
         }
@@ -184,6 +189,7 @@ public class AuthService {
         }
 
         User user = token.getUser();
+        requireNotSuspended(user);
         String pendingEmail = token.getPendingEmail();
         if (pendingEmail != null) {
             if (userRepository.existsUserByEmail(pendingEmail)) {
@@ -244,6 +250,7 @@ public class AuthService {
         }
 
         User user = storedToken.getUser();
+        requireNotSuspended(user);
         boolean rememberMe = storedToken.isRememberMe();
         retireRotatedToken(storedToken);
 
@@ -258,6 +265,12 @@ public class AuthService {
                     refreshTokenRepository.delete(storedToken);
                     revokeIssuedAccess(storedToken.getUser());
                 });
+    }
+
+    private void requireNotSuspended(User user) {
+        if (user.isSuspended()) {
+            throw new AccountSuspendedException();
+        }
     }
 
     private void revokeIssuedAccess(User user) {
@@ -332,6 +345,7 @@ public class AuthService {
 
     @Modifying
     public String createAndSaveRefreshToken(User user, boolean rememberMe) {
+        requireNotSuspended(user);
         makeRoomForNewRefreshToken(user);
         String tokenValue = jwtUtil.generateRefreshToken();
         RefreshToken newToken = new RefreshToken();

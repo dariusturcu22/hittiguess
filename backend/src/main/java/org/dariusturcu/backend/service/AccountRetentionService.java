@@ -48,7 +48,7 @@ public class AccountRetentionService {
     @Transactional
     public int purgeUnverifiedAccounts() {
         Instant cutoff = Instant.now().minus(unverifiedAccountRetentionDays, ChronoUnit.DAYS);
-        List<User> staleUnverifiedUsers = userRepository.findByEmailVerifiedFalseAndCreatedAtBefore(cutoff);
+        List<User> staleUnverifiedUsers = userRepository.findByEmailVerifiedFalseAndSuspendedAtIsNullAndCreatedAtBefore(cutoff);
         for (User staleUser : staleUnverifiedUsers) {
             emailVerificationTokenRepository.deleteEmailVerificationTokenByUser(staleUser);
             passwordResetTokenRepository.deletePasswordResetTokenByUser(staleUser);
