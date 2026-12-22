@@ -24,6 +24,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ChatMutedAccountDTO,
   SuspendedAccountDTO
 } from '../../models';
 
@@ -113,6 +114,69 @@ export const useUnsuspendAccount = <TError = unknown,
       return useMutation(getUnsuspendAccountMutationOptions(options), queryClient);
     }
     /**
+ * @summary Let a muted account send chat messages again, admin only
+ */
+export const unmuteAccountChat = (
+    userId: number,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/admin/accounts/${userId}/unmute-chat`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getUnmuteAccountChatMutationKey = () => ['unmuteAccountChat'] as const;
+
+export const getUnmuteAccountChatMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unmuteAccountChat>>, TError,UnmuteAccountChatMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof unmuteAccountChat>>, TError,UnmuteAccountChatMutationVariables, TContext> => {
+
+const mutationKey = getUnmuteAccountChatMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unmuteAccountChat>>, UnmuteAccountChatMutationVariables> = (props) => {
+          const {userId} = props ?? {};
+
+          return  unmuteAccountChat(userId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnmuteAccountChatMutationResult = NonNullable<Awaited<ReturnType<typeof unmuteAccountChat>>>
+
+    export type UnmuteAccountChatMutationError = unknown
+    export type UnmuteAccountChatMutationVariables = {userId: number}
+
+    /** @summary Let a muted account send chat messages again, admin only */
+export const useUnmuteAccountChat = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unmuteAccountChat>>, TError,UnmuteAccountChatMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unmuteAccountChat>>,
+        TError,
+        UnmuteAccountChatMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnmuteAccountChatMutationOptions(options), queryClient);
+    }
+    /**
  * @summary Suspend an account and end its sessions, admin only
  */
 export const suspendAccount = (
@@ -174,6 +238,69 @@ export const useSuspendAccount = <TError = unknown,
         TContext
       > => {
       return useMutation(getSuspendAccountMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Stop an account from sending chat messages, admin only
+ */
+export const muteAccountChat = (
+    userId: number,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/admin/accounts/${userId}/mute-chat`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getMuteAccountChatMutationKey = () => ['muteAccountChat'] as const;
+
+export const getMuteAccountChatMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof muteAccountChat>>, TError,MuteAccountChatMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof muteAccountChat>>, TError,MuteAccountChatMutationVariables, TContext> => {
+
+const mutationKey = getMuteAccountChatMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof muteAccountChat>>, MuteAccountChatMutationVariables> = (props) => {
+          const {userId} = props ?? {};
+
+          return  muteAccountChat(userId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MuteAccountChatMutationResult = NonNullable<Awaited<ReturnType<typeof muteAccountChat>>>
+
+    export type MuteAccountChatMutationError = unknown
+    export type MuteAccountChatMutationVariables = {userId: number}
+
+    /** @summary Stop an account from sending chat messages, admin only */
+export const useMuteAccountChat = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof muteAccountChat>>, TError,MuteAccountChatMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof muteAccountChat>>,
+        TError,
+        MuteAccountChatMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMuteAccountChatMutationOptions(options), queryClient);
     }
     /**
  * @summary Suspended accounts, newest first, admin only
@@ -259,6 +386,99 @@ export function useSuspendedAccounts<TData = Awaited<ReturnType<typeof suspended
   const queryOptions = getSuspendedAccountsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suspendedAccounts>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Accounts with muted chat, by username, admin only
+ */
+export const chatMutedAccounts = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ChatMutedAccountDTO[]>(
+      {url: `/api/admin/accounts/chat-muted`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getChatMutedAccountsQueryKey = () => {
+    const queryKey = [
+    `/api/admin/accounts/chat-muted`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof chatMutedAccounts>>, unknown>;
+    }
+
+
+export const getChatMutedAccountsQueryOptions = <TData = Awaited<ReturnType<typeof chatMutedAccounts>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof chatMutedAccounts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getChatMutedAccountsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof chatMutedAccounts>>> = ({ signal }) => chatMutedAccounts(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof chatMutedAccounts>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof chatMutedAccounts>>, TError> }
+}
+
+export type ChatMutedAccountsQueryResult = NonNullable<Awaited<ReturnType<typeof chatMutedAccounts>>>
+export type ChatMutedAccountsQueryError = unknown
+
+
+/** @summary Accounts with muted chat, by username, admin only */
+export function useChatMutedAccounts<TData = Awaited<ReturnType<typeof chatMutedAccounts>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof chatMutedAccounts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof chatMutedAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof chatMutedAccounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof chatMutedAccounts>>, TError> }
+/** @summary Accounts with muted chat, by username, admin only */
+export function useChatMutedAccounts<TData = Awaited<ReturnType<typeof chatMutedAccounts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof chatMutedAccounts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof chatMutedAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof chatMutedAccounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof chatMutedAccounts>>, TError> }
+/** @summary Accounts with muted chat, by username, admin only */
+export function useChatMutedAccounts<TData = Awaited<ReturnType<typeof chatMutedAccounts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof chatMutedAccounts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof chatMutedAccounts>>, TError> }
+/** @summary Accounts with muted chat, by username, admin only */
+export function useChatMutedAccounts<TData = Awaited<ReturnType<typeof chatMutedAccounts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof chatMutedAccounts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof chatMutedAccounts>>, TError> } {
+
+  const queryOptions = getChatMutedAccountsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof chatMutedAccounts>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

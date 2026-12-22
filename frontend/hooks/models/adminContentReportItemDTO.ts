@@ -16,6 +16,7 @@ export interface AdminContentReportItemDTO {
   targetExists: boolean;
   accountId?: number;
   accountSuspended: boolean;
+  accountChatMuted: boolean;
   pictureUrls: string[];
   oldestReportAt: string;
   reports: ContentReportEntryDTO[];
