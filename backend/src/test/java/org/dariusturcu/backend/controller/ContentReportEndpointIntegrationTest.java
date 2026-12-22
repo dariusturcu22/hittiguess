@@ -24,6 +24,12 @@ import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.ContentReportRetentionService;
+import org.dariusturcu.backend.model.moderation.TakedownRequest;
+import org.dariusturcu.backend.model.moderation.TakedownTargetType;
+import org.dariusturcu.backend.model.song.Song;
+import org.dariusturcu.backend.repository.MemberRepository;
+import org.dariusturcu.backend.repository.PlaylistMembershipRepository;
+import org.dariusturcu.backend.repository.SongRepository;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -71,6 +77,8 @@ class ContentReportEndpointIntegrationTest {
     private static final int REPORTS_ALLOWED_PER_DAY = 20;
     private static final int COOLDOWN_DAYS = 7;
     private static final int RETENTION_DAYS = 90;
+    private static final String TAKEDOWN_REASON = "Notice received by email";
+    private static final String PICTURE_URL = "https://pictures.example.com/me.png";
 
     private static final String TRANSACTIONAL_DATABASE_IMAGE = "pgvector/pgvector:pg18";
     private static final String ANALYTICS_DATABASE_IMAGE = "postgres:18";
@@ -129,6 +137,12 @@ class ContentReportEndpointIntegrationTest {
     private ChatMessageRepository chatMessageRepository;
     @Autowired
     private ContentReportRepository contentReportRepository;
+    @Autowired
+    private MemberRepository memberRepository;
+    @Autowired
+    private PlaylistMembershipRepository playlistMembershipRepository;
+    @Autowired
+    private SongRepository songRepository;
     @Autowired
     private AdminAuditLogRepository adminAuditLogRepository;
     @Autowired
@@ -404,6 +418,89 @@ class ContentReportEndpointIntegrationTest {
 
         assertThat(contentReportRepository.findAll()).extracting(ContentReport::getId)
                 .containsExactlyInAnyOrder(recentlyClosed.getId(), oldOpen.getId());
+    }
+
+    @Test
+    void takingDownAPlaylistDeletesItClosesItsReportsAndRecordsTheReason() throws Exception {
+        User owner = persistUser(unique("owner"), Role.USER);
+        User viewer = persistUser(unique("viewer"), Role.USER);
+        User admin = persistAdmin();
+        Playlist playlist = persistPlaylist(owner, true);
+        report(viewer, "/api/playlists/" + playlist.getId() + "/reports").andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/admin/takedowns/target").param("targetType", "PLAYLIST")
+                        .param("reference", String.valueOf(playlist.getId()))
+                        .with(authentication(authFor(admin))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.label").value(playlist.getName()))
+                .andExpect(jsonPath("$.ownerUsername").value(owner.getUsername()));
+        takeDown(owner, TakedownTargetType.PLAYLIST, playlist.getId()).andExpect(status().isForbidden());
+        takeDown(admin, TakedownTargetType.PLAYLIST, playlist.getId()).andExpect(status().isNoContent());
+
+        assertThat(playlistRepository.findById(playlist.getId())).isEmpty();
+        assertThat(contentReportRepository.findByStatusOrderByCreatedAtAscIdAsc(ContentReportStatus.UPHELD)).hasSize(1);
+        assertThat(adminAuditLogRepository.findAll()).singleElement().satisfies(entry -> {
+            assertThat(entry.getAction()).isEqualTo(AdminAuditAction.PLAYLIST_TAKEDOWN);
+            assertThat(entry.getTargetId()).isEqualTo(String.valueOf(playlist.getId()));
+            assertThat(entry.getDetail()).contains(playlist.getName()).contains(TAKEDOWN_REASON);
+        });
+        takeDown(admin, TakedownTargetType.PLAYLIST, playlist.getId()).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void takingDownPicturesClearsEveryCopyOfThem() throws Exception {
+        User target = persistUser(unique("pictured"), Role.USER);
+        User groupMate = persistUser(unique("mate"), Role.USER);
+        User admin = persistAdmin();
+        target.setImageUrl(PICTURE_URL);
+        target.setAvatarImage(new byte[]{1});
+        target = userRepository.save(target);
+        Group group = persistGroup(target, groupMate);
+        group.getMembers().getFirst().setAvatarUrl(PICTURE_URL);
+        groupRepository.save(group);
+        Playlist playlist = persistPlaylist(target, false);
+        playlist.getMemberships().getFirst().setAvatarUrl(PICTURE_URL);
+        playlistRepository.save(playlist);
+
+        mockMvc.perform(get("/api/admin/takedowns/target").param("targetType", "PROFILE_PICTURES")
+                        .param("reference", target.getUsername().toUpperCase())
+                        .with(authentication(authFor(admin))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targetId").value(target.getId()));
+        takeDown(admin, TakedownTargetType.PROFILE_PICTURES, target.getId()).andExpect(status().isNoContent());
+
+        User cleared = userRepository.findById(target.getId()).orElseThrow();
+        assertThat(cleared.getImageUrl()).isNull();
+        assertThat(cleared.getAvatarImage()).isNull();
+        assertThat(cleared.isProviderPictureRemoved()).isTrue();
+        assertThat(memberRepository.findByUser(cleared).orElseThrow().getAvatarUrl()).isNull();
+        assertThat(playlistMembershipRepository.findByUserId(cleared.getId()))
+                .extracting(PlaylistMembership::getAvatarUrl).containsOnlyNulls();
+        assertThat(adminAuditLogRepository.findAll()).extracting(entry -> entry.getAction())
+                .containsExactly(AdminAuditAction.PICTURES_TAKEDOWN);
+    }
+
+    @Test
+    void takingDownASongDeletesItAndRecordsIt() throws Exception {
+        User admin = persistAdmin();
+        Song song = new Song();
+        song.setTitle(unique("song"));
+        song.setReleaseYear(1999);
+        song.setYoutubeId(unique("video"));
+        song = songRepository.save(song);
+
+        takeDown(admin, TakedownTargetType.SONG, song.getId()).andExpect(status().isNoContent());
+
+        assertThat(songRepository.findById(song.getId())).isEmpty();
+        assertThat(adminAuditLogRepository.findAll()).extracting(entry -> entry.getAction())
+                .containsExactly(AdminAuditAction.SONG_TAKEDOWN);
+        takeDown(admin, TakedownTargetType.SONG, MISSING_ID).andExpect(status().isNotFound());
+    }
+
+    private ResultActions takeDown(User user, TakedownTargetType targetType, long targetId) throws Exception {
+        String body = objectMapper.writeValueAsString(new TakedownRequest(targetType, targetId, TAKEDOWN_REASON));
+        return mockMvc.perform(post("/api/admin/takedowns").with(csrf()).with(authentication(authFor(user)))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ContentReport persistReport(User reporter, long targetId, Instant createdAt) {

@@ -42,4 +42,8 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     @Query("UPDATE Player player SET player.tokenCount = player.tokenCount - 1 "
             + "WHERE player.id = :playerId AND player.tokenCount > 0")
     int deductToken(@Param("playerId") Long playerId);
+
+    @Modifying
+    @Query("update Player entry set entry.avatarUrl = null where entry.user.id = :userId")
+    void clearAvatarUrlsOfUser(@Param("userId") Long userId);
 }
