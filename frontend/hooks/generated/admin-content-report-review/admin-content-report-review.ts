@@ -24,7 +24,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  AdminContentReportItemDTO
+  AdminContentReportPageDTO,
+  ContentQueueParams
 } from '../../models';
 
 import { customInstance } from '../../../lib/axios-instance';
@@ -304,16 +305,17 @@ export const useDeleteChatMessage = <TError = unknown,
       return useMutation(getDeleteChatMessageMutationOptions(options), queryClient);
     }
     /**
- * @summary Targets with open reports, oldest report first, admin only
+ * @summary One page of targets with open reports, oldest report first, admin only
  */
 export const contentQueue = (
-
+    params?: ContentQueueParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
 
-      return customInstance<AdminContentReportItemDTO[]>(
-      {url: `/api/admin/content-reports/queue`, method: 'GET', signal
+      return customInstance<AdminContentReportPageDTO>(
+      {url: `/api/admin/content-reports/queue`, method: 'GET',
+        params, signal
     },
       options);
     }
@@ -321,24 +323,24 @@ export const contentQueue = (
 
 
 
-export const getContentQueueQueryKey = () => {
+export const getContentQueueQueryKey = (params?: ContentQueueParams,) => {
     const queryKey = [
-    `/api/admin/content-reports/queue`
+    `/api/admin/content-reports/queue`, ...(params ? [params] : [])
     ] as const;
     return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof contentQueue>>, unknown>;
     }
 
 
-export const getContentQueueQueryOptions = <TData = Awaited<ReturnType<typeof contentQueue>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentQueue>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getContentQueueQueryOptions = <TData = Awaited<ReturnType<typeof contentQueue>>, TError = unknown>(params?: ContentQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentQueue>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getContentQueueQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getContentQueueQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof contentQueue>>> = ({ signal }) => contentQueue(requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof contentQueue>>> = ({ signal }) => contentQueue(params, requestOptions, signal);
 
 
 
@@ -351,9 +353,9 @@ export type ContentQueueQueryResult = NonNullable<Awaited<ReturnType<typeof cont
 export type ContentQueueQueryError = unknown
 
 
-/** @summary Targets with open reports, oldest report first, admin only */
+/** @summary One page of targets with open reports, oldest report first, admin only */
 export function useContentQueue<TData = Awaited<ReturnType<typeof contentQueue>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentQueue>>, TError, TData>> & Pick<
+ params: undefined |  ContentQueueParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentQueue>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof contentQueue>>,
           TError,
@@ -362,9 +364,9 @@ export function useContentQueue<TData = Awaited<ReturnType<typeof contentQueue>>
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentQueue>>, TError> }
-/** @summary Targets with open reports, oldest report first, admin only */
+/** @summary One page of targets with open reports, oldest report first, admin only */
 export function useContentQueue<TData = Awaited<ReturnType<typeof contentQueue>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentQueue>>, TError, TData>> & Pick<
+ params?: ContentQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentQueue>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof contentQueue>>,
           TError,
@@ -373,18 +375,18 @@ export function useContentQueue<TData = Awaited<ReturnType<typeof contentQueue>>
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentQueue>>, TError> }
-/** @summary Targets with open reports, oldest report first, admin only */
+/** @summary One page of targets with open reports, oldest report first, admin only */
 export function useContentQueue<TData = Awaited<ReturnType<typeof contentQueue>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentQueue>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: ContentQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentQueue>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentQueue>>, TError> }
-/** @summary Targets with open reports, oldest report first, admin only */
+/** @summary One page of targets with open reports, oldest report first, admin only */
 export function useContentQueue<TData = Awaited<ReturnType<typeof contentQueue>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentQueue>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: ContentQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contentQueue>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentQueue>>, TError> } {
 
-  const queryOptions = getContentQueueQueryOptions(options)
+  const queryOptions = getContentQueueQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contentQueue>>, TError> };
 

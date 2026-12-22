@@ -23,4 +23,5 @@ export * from './playlist-import-jobs/playlist-import-jobs';
 export * from './playlist-management/playlist-management';
 export * from './song-metadata/song-metadata';
 export * from './song-search/song-search';
+export * from './suspended-account-data/suspended-account-data';
 export * from './user-management/user-management';

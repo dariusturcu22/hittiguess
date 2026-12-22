@@ -46,7 +46,12 @@ export const DeleteChatMessageParams = zod.object({
 export const DeleteChatMessageResponse = zod.unknown()
 
 /**
- * @summary Targets with open reports, oldest report first, admin only
+ * @summary One page of targets with open reports, oldest report first, admin only
  */
+export const ContentQueueQueryParams = zod.object({
+  "page": zod.int().optional(),
+  "size": zod.int().optional()
+})
+
 export const ContentQueueResponse = zod.unknown()
 
