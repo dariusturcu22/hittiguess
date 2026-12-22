@@ -2341,3 +2341,12 @@ Why: the dependency scan blocks on a critical advisory against Tomcat 11.0.27, a
 Decision: the owner approved the `RebuildDjSkip*` mockups on 2026-12-19 and the build on 2026-12-22. The DJ can skip at any time before the reveal, including the countdown and betting. A skip cancels bets and returns their tokens, and clears the guesses on the skipped song with the token and the tallies they earned. The cap is 3 skips per game. A skip deletes the round row and creates a new one for the same turn.
 
 Why: a new round id makes every piece of state tied to the old song obsolete on the server and on each client, so no song version field is needed.
+
+---
+
+## 2026-12-22 | Content report targets and limits
+
+Decision: content reports cover public or shared playlists, accounts and chat messages. A group has no name of its own, so the account report covers the display names used in groups and playlists. Guests cannot report. A playlist hidden by an admin stays hidden when its owner publishes it again, stays readable by its address and in the libraries that already saved it, and accepts no new saves. A report keeps a copy of the reported text so that a rename does not hide it.
+
+Why: a report must reach only content the reporter can see, and a guest is limited to one game. The queue needs the wording that was reported.
+

@@ -228,6 +228,8 @@ Authoritative variants: add song uses the larger original frames, with the 520px
 | all admin routes | `RebuildAdminStates` D P, `RebuildAdminStatesBottom` P, `RebuildAdminStatesScrolled` P |
 | any /admin route | `RebuildAdminOnly` D P, `RebuildAdminTwoFactor` D P |
 
+Report actions, the report dialog and the Content tab of `/admin/reports` have no mockup. They reuse `ModalSurface`, the `lib-btn`, `lib-tabs` and `lib-icon-btn` classes, and the song report queue layout.
+
 ### Party mode (story 59)
 
 Party mode is in-room play. The device that starts the lobby is the TV by default. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. The DJ never places a card, guesses or bets. Every other member joins by the 4-letter code on any device, so the controller screens exist for desktop, tablet and phone. There is no paired device and no pairing code. The TV and controller game screens are the approved game screens with only the inapplicable controls removed, and the controllers use the same full-size timeline, up to 20 cards, with no miniature cards. See `DECISIONS.md` (2026-12-18).
