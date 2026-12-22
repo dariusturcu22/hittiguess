@@ -13,10 +13,10 @@ export const GROUP_NAME = "Group ABCD";
 export const PLAYER_NAME = "Alex";
 
 const OTHER_PLAYER_NAME = "Sam";
-const USER_ID = 11;
-const OTHER_USER_ID = 12;
-const PLAYER_ID = 6;
-const OTHER_PLAYER_ID = 7;
+export const USER_ID = 11;
+export const OTHER_USER_ID = 12;
+export const PLAYER_ID = 6;
+export const OTHER_PLAYER_ID = 7;
 const VERIFIED_SONG_ID = 31;
 const FIXED_TIMESTAMP = "2026-10-09T10:00:00Z";
 const COUNTDOWN_MILLISECONDS = 600_000;
@@ -69,7 +69,7 @@ const TIMELINE = [
   { songId: UNVERIFIED_SONG_ID, artist: "Another artist", title: "Second track", releaseYear: 2003, color: "a6e3a1", position: 1 },
 ];
 
-function gameSession(timelineCardCount?: number) {
+export function gameSession(timelineCardCount?: number) {
   const timeline = timelineCardCount === undefined
     ? TIMELINE
     : Array.from({ length: timelineCardCount }, (_, index) => {
@@ -235,9 +235,9 @@ async function fulfillApi(route: Route, frontendOrigin: string, status: number, 
  * Answers every request that leaves the frontend origin, so no backend or external host is reached.
  * Returns the list of API paths that had no fixture.
  */
-export async function mockApi(page: Page, sessionState: SessionState, frontendOrigin: string, apiOrigin: string, options: { timelineCardCount?: number } = {}) {
+export async function mockApi(page: Page, sessionState: SessionState, frontendOrigin: string, apiOrigin: string, options: { timelineCardCount?: number; responses?: Record<string, unknown> } = {}) {
   const unmockedPaths: string[] = [];
-  const responses = apiResponses(sessionState, options.timelineCardCount);
+  const responses = { ...apiResponses(sessionState, options.timelineCardCount), ...options.responses };
 
   await page.routeWebSocket("**/ws", (socket) => {
     socket.onMessage((message) => {
