@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deployment smoke test script for production.
 # Checks health endpoints, HTTPS API, WSS STOMP connect, protected-route session_hint redirect,
-# and that core reaches the AI microservice.
+# and, with an admin token, that core reaches the AI microservice.
 #
 # Usage:
 #   scripts/smoke-test-production.sh [CORE_API_URL] [FRONTEND_URL] [AI_SERVICE_URL] [AUTH_TOKEN]
@@ -206,31 +206,18 @@ else
 fi
 
 # Check 5: Core Reaches AI
+# Public health leaves the AI service out, so this check asks an admin-only endpoint.
 echo "Step 5: Checking that core reaches the AI microservice..."
-core_ai_health_url="$CORE_API_URL/actuator/health"
-core_health_response="$(curl -s -k --max-time "$TIMEOUT_SECONDS" "$core_ai_health_url" || echo "{}")"
-
-ai_reachability_status="$(echo "$core_health_response" | python3 -c "
-import json, sys
-try:
-    payload = json.load(sys.stdin)
-    ai_component = payload.get('components', {}).get('aiService', {})
-    status = ai_component.get('status')
-    if status == 'UP':
-        print('UP')
-    elif status == 'DOWN':
-        print('DOWN')
-    else:
-        # Top-level status when component details are filtered
-        print(payload.get('status', 'UNKNOWN'))
-except Exception:
-    print('ERROR')
-" 2>&1 || echo "ERROR")"
-
-if [ "$ai_reachability_status" = "UP" ]; then
-  record_success "Core reports AI microservice reachability status UP"
+if [ -n "$AUTH_TOKEN" ]; then
+  core_ai_status_url="$CORE_API_URL/api/admin/dashboard/ai-service"
+  core_ai_status_response="$(curl -s -k --max-time "$TIMEOUT_SECONDS" -H "Authorization: Bearer $AUTH_TOKEN" "$core_ai_status_url" || echo "{}")"
+  if echo "$core_ai_status_response" | grep -q '"reachable" *: *true'; then
+    record_success "Core reaches the AI microservice"
+  else
+    record_failure "Core did not report the AI microservice as reachable (the token must belong to an admin with two-factor)"
+  fi
 else
-  record_failure "Core reported AI microservice reachability status: $ai_reachability_status"
+  echo "[SKIP] Core to AI reachability needs an admin AUTH_TOKEN"
 fi
 
 echo "================================================================================"
