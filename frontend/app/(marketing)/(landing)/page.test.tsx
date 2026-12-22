@@ -55,7 +55,7 @@ describe("LandingPage", () => {
     expect(screen.getByText("90s night")).toBeInTheDocument();
     expect(screen.getByText("Wedding")).toBeInTheDocument();
     expect(screen.getByText("NIRVANA")).toBeInTheDocument();
-    expect(screen.getByText("Voice chat live")).toBeInTheDocument();
+    expect(screen.getByText("Chat live")).toBeInTheDocument();
   });
 
   it("shows the three steps with a screenshot per theme", () => {

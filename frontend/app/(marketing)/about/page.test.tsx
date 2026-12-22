@@ -43,12 +43,12 @@ describe("AboutPage", () => {
     ).toBeDefined();
   });
 
-  it("renders statements that it is free, open source, and has no ads or trackers", () => {
+  it("renders statements that it is free, open source, and has no ads from the project or third-party tracking", () => {
     render(<AboutPage />);
 
     expect(screen.getByText(/100% Free Forever/i)).toBeDefined();
     expect(screen.getByText(/Fully Open Source/i)).toBeDefined();
-    expect(screen.getByText(/No Ads or Trackers/i)).toBeDefined();
+    expect(screen.getByText("No Ads From Us")).toBeDefined();
   });
 
   it("renders who builds hittiguess with GitHub link and author credit", () => {

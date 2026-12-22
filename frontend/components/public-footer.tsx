@@ -20,7 +20,7 @@ export function PublicFooter({ className = "" }: PublicFooterProps) {
           <span>hittiguess</span>
         </div>
         <p>
-          No ads. No tracking. Free, always.
+          No ads from us. No third-party tracking. Free, always.
           <span className="desktop-only"> Built for friends, not for profit.</span>
         </p>
       </div>

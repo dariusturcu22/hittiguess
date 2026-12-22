@@ -50,9 +50,9 @@ const CORE_VALUES = [
       "Both backend services and the web app are open source under the MIT licence. You can read the code or host your own instance.",
   },
   {
-    title: "No Ads or Trackers",
+    title: "No Ads From Us",
     description:
-      "No ads, no analytics trackers, and no third-party profiling cookies. Browser storage holds only your session and preferences.",
+      "No ads from us, no third-party tracking, and no third-party profiling cookies. Browser storage holds only your session and preferences.",
   },
 ];
 
@@ -79,7 +79,7 @@ export default function AboutPage() {
               from any era or genre, guess when each one came out, and build a timeline.
             </p>
             <p className="pub-prose text-base text-muted-foreground leading-relaxed">
-              Play with friends around a table or online using built-in voice and text chat.
+              Play with friends around a table, with text chat built in.
             </p>
           </div>
 
@@ -145,7 +145,7 @@ export default function AboutPage() {
             <div className="flex flex-col gap-2">
               <p className="pub-prose text-base text-foreground leading-relaxed">
                 <bdi>Darius Turcu</bdi> and open-source contributors build hittiguess on GitHub. It
-                brings music timeline board games online so friends can play together from anywhere.
+                brings music timeline board games to the browser so friends can play together.
               </p>
               <p className="pub-prose text-sm text-muted-foreground leading-relaxed">
                 You can read the code, check the docs, report bugs, or suggest playlists on GitHub.

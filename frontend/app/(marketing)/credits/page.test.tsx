@@ -7,7 +7,7 @@ describe("CreditsPage", () => {
     render(<CreditsPage />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Credits & Licences" })).toBeInTheDocument();
-    expect(screen.getByText(/hittiguess is free, open source, and runs without ads/i)).toBeInTheDocument();
+    expect(screen.getByText(/hittiguess is free, open source, and runs with no ads from us and no third-party tracking/i)).toBeInTheDocument();
   });
 
   it("attributes each external music data source with its licence and notice", () => {

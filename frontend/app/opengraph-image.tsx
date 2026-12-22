@@ -123,9 +123,9 @@ export default function OpenGraphImage() {
         >
           <span>Free &amp; Open Source</span>
           <span>•</span>
-          <span>No Ads</span>
+          <span>No Ads From Us</span>
           <span>•</span>
-          <span>Zero Trackers</span>
+          <span>No Third-Party Tracking</span>
         </div>
       </div>
     ),

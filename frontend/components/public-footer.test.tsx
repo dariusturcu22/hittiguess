@@ -7,7 +7,7 @@ describe("PublicFooter", () => {
     render(<PublicFooter />);
 
     expect(screen.getByText("hittiguess")).toBeInTheDocument();
-    expect(screen.getByText(/No ads\. No tracking\. Free, always\./)).toBeInTheDocument();
+    expect(screen.getByText(/No ads from us\. No third-party tracking\. Free, always\./)).toBeInTheDocument();
   });
 
   it("renders all required public routes with valid links", () => {

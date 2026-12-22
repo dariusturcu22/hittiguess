@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mic, Music } from "lucide-react";
+import { MessageCircle, Music } from "lucide-react";
 
 export const metadata: Metadata = {
   title: { absolute: "hittiguess | Multiplayer Music Guessing Game" },
@@ -138,13 +138,13 @@ export default function LandingPage() {
             <div className="chat-bubble chat-bubble-start">No way that is 1984</div>
             <div className="chat-bubble chat-bubble-end">Bet it then</div>
             <div className="voice-indicator">
-              <span className="voice-mic-circle"><Mic className="size-4" aria-hidden="true" /></span>
-              <span>Voice chat live</span>
+              <span className="voice-mic-circle"><MessageCircle className="size-4" aria-hidden="true" /></span>
+              <span>Chat live</span>
             </div>
           </div>
           <div className="highlight-copy">
             <h2>PLAY TOGETHER.<br />TRUST BUILT IN.</h2>
-            <p className="text-pretty">Voice and text chat built in, no separate app needed. Official APIs only, GDPR-minded, <span>no ads, no tracking</span>, ever.</p>
+            <p className="text-pretty">Text chat built in, no separate app needed. Official APIs only, GDPR-minded, <span>no ads from us, no third-party tracking</span>, ever.</p>
           </div>
         </div>
       </section>
