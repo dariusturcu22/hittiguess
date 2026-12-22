@@ -108,6 +108,7 @@ public class SessionMapper {
                 session.getPausedAt(),
                 SessionAudioRules.requiredSharers(session).stream().map(Player::getId).toList(),
                 SessionAudioRules.blockingSharers(session).stream().map(Player::getId).toList(),
-                session.getDifficultyTier());
+                session.getDifficultyTier(),
+                session.getSkipsRemaining());
     }
 }

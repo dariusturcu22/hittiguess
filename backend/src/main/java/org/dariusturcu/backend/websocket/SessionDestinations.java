@@ -17,6 +17,7 @@ public final class SessionDestinations {
     private static final String GUESS_SEGMENT = "/guess";
     private static final String BET_SEGMENT = "/bet";
     private static final String SKIP_BETTING_SEGMENT = "/skip-betting";
+    private static final String SKIP_SONG_SEGMENT = "/skip-song";
     private static final String SONG_SIGNAL_SEGMENT = "/song/signal";
     private static final String SESSION_QUEUE_PREFIX = "/queue/sessions/";
     private static final String GUESS_RESULT_SEGMENT = "/guess-result";
@@ -68,6 +69,10 @@ public final class SessionDestinations {
 
     public static String skipBettingDestination(Long sessionId) {
         return SESSION_APP_PREFIX + sessionId + SKIP_BETTING_SEGMENT;
+    }
+
+    public static String skipSongDestination(Long sessionId) {
+        return SESSION_APP_PREFIX + sessionId + SKIP_SONG_SEGMENT;
     }
 
     public static String songSignalDestination(Long sessionId) {

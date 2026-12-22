@@ -1,5 +1,9 @@
 package org.dariusturcu.backend.session;
 
+import org.dariusturcu.backend.repository.SongConfirmationRepository;
+import org.dariusturcu.backend.repository.SongReportRepository;
+import org.dariusturcu.backend.service.AbuseVisibilityEvents;
+import org.dariusturcu.backend.service.SongReportService;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.mapper.SessionMapper;
@@ -112,10 +116,21 @@ public class SessionFlowTestConfig {
             GameSessionStore gameSessionStore,
             SessionAudioPauseService sessionAudioPauseService,
             SessionLifecycleService sessionLifecycleService,
+            SessionGuessService sessionGuessService,
+            SongReportService songReportService,
             ApplicationEventPublisher eventPublisher) {
         return new GameSessionRoundEngine(gameSessionRepository, playerRepository, roundRepository,
                 betRepository, songRepository, gameSessionStore, sessionAudioPauseService,
-                sessionLifecycleService, eventPublisher);
+                sessionLifecycleService, sessionGuessService, songReportService, eventPublisher);
+    }
+
+    @Bean
+    public SongReportService songReportService(
+            SongReportRepository songReportRepository,
+            SongConfirmationRepository songConfirmationRepository,
+            SongRepository songRepository) {
+        return new SongReportService(songReportRepository, songConfirmationRepository, songRepository,
+                org.mockito.Mockito.mock(AbuseVisibilityEvents.class));
     }
 
     @Bean

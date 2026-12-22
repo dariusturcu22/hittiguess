@@ -6,6 +6,7 @@ import org.dariusturcu.backend.model.session.GameActionErrorDTO;
 import org.dariusturcu.backend.model.session.PlaceBetRequest;
 import org.dariusturcu.backend.model.session.PlaceCardRequest;
 import org.dariusturcu.backend.model.session.PlacementPreviewRequest;
+import org.dariusturcu.backend.model.session.SkipSongRequest;
 import org.dariusturcu.backend.model.session.TitleArtistGuessRequest;
 import org.dariusturcu.backend.ratelimit.RateLimiterRegistry;
 import org.dariusturcu.backend.security.UserPrincipal;
@@ -28,7 +29,7 @@ import java.time.Duration;
 
 // The client-to-server action channel for a game session, the STOMP counterpart to
 // GroupController's REST actions. Mirrors SessionDestinations' /app/sessions/{sessionId}/
-// destinations exactly: preview, place, guess, bet, skip-betting.
+// destinations exactly: preview, place, guess, bet, skip-betting, skip-song.
 @Controller
 @RequiredArgsConstructor
 @Slf4j
@@ -38,6 +39,7 @@ public class GameActionController {
     private static final String GUESS_ACTION = "guess";
     private static final String BET_ACTION = "bet";
     private static final String SKIP_BETTING_ACTION = "skip-betting";
+    private static final String SKIP_SONG_ACTION = "skip-song";
     private static final String UNEXPECTED_ACTION_ERROR_MESSAGE = "That action did not go through. Try again.";
     static final String TOO_MANY_ACTIONS_MESSAGE = "Too many actions. Wait a few seconds and try again.";
     static final int MAXIMUM_ACTIONS_PER_WINDOW = 20;
@@ -46,7 +48,7 @@ public class GameActionController {
     private final GameSessionService gameSessionService;
     private final SimpMessagingTemplate messagingTemplate;
     private final ObjectMapper objectMapper;
-    // One bucket per player across place, guess, bet and skip, checked before the session row is locked.
+    // One bucket per player across place, guess, bet and both skips, checked before the session row is locked.
     private final RateLimiterRegistry actionRateLimiter =
             new RateLimiterRegistry(MAXIMUM_ACTIONS_PER_WINDOW, ACTION_RATE_LIMIT_WINDOW);
 
@@ -81,6 +83,13 @@ public class GameActionController {
         Long userId = resolveUserId(principal);
         runPlayerAction(sessionId, principal, SKIP_BETTING_ACTION,
                 () -> gameSessionService.skipBetting(sessionId, userId));
+    }
+
+    @MessageMapping("/sessions/{sessionId}/skip-song")
+    public void skipSong(@DestinationVariable Long sessionId, @Payload SkipSongRequest request, Principal principal) {
+        Long userId = resolveUserId(principal);
+        runPlayerAction(sessionId, principal, SKIP_SONG_ACTION,
+                () -> gameSessionService.skipSong(sessionId, userId, request.reason()));
     }
 
     // Refusals reach only the player who sent the action, so the client can show the reason and clear its pending state.

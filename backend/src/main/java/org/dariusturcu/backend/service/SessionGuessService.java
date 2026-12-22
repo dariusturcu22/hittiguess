@@ -121,6 +121,23 @@ public class SessionGuessService {
         }
     }
 
+    // Takes back the tallies and the token that guesses on a round earned, for a round that is thrown away.
+    public void revertGuessRewards(Round round) {
+        for (Guess guess : round.getGuesses()) {
+            Player guesser = guess.getPlayer();
+            if (guess.isArtistCorrect()) {
+                guesser.setTotalArtistsGuessed(guesser.getTotalArtistsGuessed() - 1);
+            }
+            if (guess.isTitleCorrect()) {
+                guesser.setTotalTitlesGuessed(guesser.getTotalTitlesGuessed() - 1);
+            }
+        }
+        Player activePlayer = round.getActivePlayer();
+        if (guessState(round, playerGuesses(round, activePlayer), activePlayer).tokenEarned()) {
+            activePlayer.setTokenCount(activePlayer.getTokenCount() - 1);
+        }
+    }
+
     @Transactional(readOnly = true)
     public GuessStateDTO getGuessState(Long sessionId, Long userId) {
         GameSession session = gameSessionStore.getSession(sessionId);

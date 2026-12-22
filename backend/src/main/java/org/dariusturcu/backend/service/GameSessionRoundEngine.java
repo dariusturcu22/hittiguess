@@ -15,6 +15,7 @@ import org.dariusturcu.backend.model.session.Round;
 import org.dariusturcu.backend.model.session.RoundStatus;
 import org.dariusturcu.backend.model.session.RoundTiming;
 import org.dariusturcu.backend.model.session.SessionStatus;
+import org.dariusturcu.backend.model.session.SongSkipReason;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.repository.BetRepository;
 import org.dariusturcu.backend.repository.GameSessionRepository;
@@ -43,6 +44,9 @@ import java.util.stream.Collectors;
 @Transactional
 public class GameSessionRoundEngine {
 
+    private static final Set<RoundStatus> SKIPPABLE_STATUSES =
+            Set.of(RoundStatus.AWAITING_PLACEMENT, RoundStatus.COUNTDOWN, RoundStatus.BETTING);
+
     private final GameSessionRepository gameSessionRepository;
     private final PlayerRepository playerRepository;
     private final RoundRepository roundRepository;
@@ -51,17 +55,70 @@ public class GameSessionRoundEngine {
     private final GameSessionStore gameSessionStore;
     private final SessionAudioPauseService sessionAudioPauseService;
     private final SessionLifecycleService sessionLifecycleService;
+    private final SessionGuessService sessionGuessService;
+    private final SongReportService songReportService;
     private final ApplicationEventPublisher eventPublisher;
 
     public void createRound(GameSession session, Player activePlayer, Player djPlayer) {
+        Round savedRound = startRound(session, activePlayer, djPlayer,
+                session.getCurrentRoundNumber() + 1, session.getCurrentGameRoundNumber());
+
+        gameSessionStore.publishRoundEvent(SessionEventType.ROUND_STARTED, session, savedRound);
+        if (savedRound.getRoundNumber() > 1) {
+            gameSessionStore.publishRoundEvent(SessionEventType.NEXT_ROUND, session, savedRound);
+        }
+    }
+
+    // Replaces the round rather than rewriting it, so deadlines, link-outs and client state tied to the
+    // old round id cannot apply to the new song.
+    public void skipSong(Long sessionId, Long userId, SongSkipReason reason) {
+        if (reason == null) {
+            throw new IllegalArgumentException("Pick a reason for skipping the song");
+        }
+        GameSession session = gameSessionStore.lockAndGetSession(sessionId);
+        Player player = gameSessionStore.findPlayerByUserId(session, userId);
+        Round round = gameSessionStore.requireCurrentRound(session);
+
+        if (!round.getDjPlayer().getId().equals(player.getId())) {
+            throw new AccessDeniedException("Only the DJ for this round can skip the song");
+        }
+        if (session.getStatus() != SessionStatus.IN_PROGRESS) {
+            throw new ConflictException("This game is no longer in progress");
+        }
+        sessionAudioPauseService.requireNotPaused(session);
+        if (!SKIPPABLE_STATUSES.contains(round.getStatus())) {
+            throw new ConflictException("The song is already revealed, so it cannot be skipped");
+        }
+        if (session.getSkipsRemaining() == 0) {
+            throw new ConflictException("No skips left in this game");
+        }
+
+        session.setSkipsUsed(session.getSkipsUsed() + 1);
+        songReportService.reportSkippedSong(player.getUser(), round.getSong(), reason);
+        returnBetTokens(round);
+        sessionGuessService.revertGuessRewards(round);
+        roundRepository.delete(round);
+        roundRepository.flush();
+
+        if (peekNextSongId(session).isEmpty()) {
+            gameSessionRepository.save(session);
+            sessionLifecycleService.completeSession(sessionId);
+            return;
+        }
+        Round replacement = startRound(session, round.getActivePlayer(), round.getDjPlayer(),
+                round.getRoundNumber(), round.getGameRoundNumber());
+        gameSessionStore.publishRoundEvent(SessionEventType.SONG_SKIPPED, session, replacement);
+    }
+
+    private Round startRound(GameSession session, Player activePlayer, Player djPlayer, int turnNumber, int gameRoundNumber) {
         Long nextSongId = popNextSongId(session);
         Song song = songRepository.findById(nextSongId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.SONG, nextSongId));
 
         Round round = new Round();
         round.setSession(session);
-        round.setRoundNumber(session.getCurrentRoundNumber() + 1);
-        round.setGameRoundNumber(session.getCurrentGameRoundNumber());
+        round.setRoundNumber(turnNumber);
+        round.setGameRoundNumber(gameRoundNumber);
         round.setActivePlayer(activePlayer);
         round.setDjPlayer(djPlayer);
         round.setSong(song);
@@ -71,10 +128,13 @@ public class GameSessionRoundEngine {
 
         session.setCurrentRoundNumber(savedRound.getRoundNumber());
         gameSessionRepository.save(session);
+        return savedRound;
+    }
 
-        gameSessionStore.publishRoundEvent(SessionEventType.ROUND_STARTED, session, savedRound);
-        if (savedRound.getRoundNumber() > 1) {
-            gameSessionStore.publishRoundEvent(SessionEventType.NEXT_ROUND, session, savedRound);
+    private void returnBetTokens(Round round) {
+        for (Bet bet : betRepository.findByRoundId(round.getId())) {
+            Player bettor = bet.getPlayer();
+            bettor.setTokenCount(bettor.getTokenCount() + 1);
         }
     }
 
