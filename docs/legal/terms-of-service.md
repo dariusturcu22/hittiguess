@@ -31,9 +31,8 @@ A song you add becomes part of the shared catalog. It stays there after you dele
 Do not:
 
 - add content that is illegal or that you have no right to use
-- harass, threaten or insult other people in chat or voice, or through a name or a picture
+- harass, threaten or insult other people in chat, or through a name or a picture
 - pretend to be another person
-- record other people in voice chat without their permission
 - disrupt, overload or scrape hittiguess, or get around its limits or access controls
 - use hittiguess to reach YouTube or another service in any way other than its official app, website or API
 
