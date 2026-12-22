@@ -12,6 +12,7 @@ import {
   Download,
   Eye,
   FileDown,
+  Flag,
   HelpCircle,
   LoaderCircle,
   LogOut,
@@ -29,6 +30,7 @@ import { ModalSurface } from "@/components/modal-surface";
 import { PhantomTrio } from "@/components/phantom-empty-state";
 import { PlaylistCoverMosaic } from "@/components/playlist-cover-mosaic";
 import { PlaylistMembers } from "@/components/playlist-members";
+import { ReportDialog } from "@/components/report-dialog";
 import type { SongDTO } from "@/hooks/models";
 import { SongDTOVerificationStatus } from "@/hooks/models";
 import { needsUserAttention } from "@/lib/song-attention";
@@ -115,6 +117,7 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
 
   const { data: playlist, isLoading, isError } = useGetPlaylist(playlistId, { includeSongs: false });
   const membersQuery = useGetMembers(playlistId);
+  const [isReportOpen, setIsReportOpen] = React.useState(false);
   const currentUserQuery = useGetCurrentUser();
   const activeMembershipQuery = useGetActiveMembership({ query: { retry: false } });
   const activeImportQuery = useActiveImport(playlistId, {
@@ -354,6 +357,13 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
             {isMobile ? "Export" : "Export cards"}
           </button>
 
+          {currentUserId !== undefined && !isOwnerViewer ? (
+            <button type="button" className="lib-btn lib-btn-secondary" onClick={() => setIsReportOpen(true)}>
+              <Flag className="size-4" aria-hidden="true" />
+              Report
+            </button>
+          ) : null}
+
           <button
             type="button"
             className="lib-btn lib-btn-danger"
@@ -365,7 +375,7 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
         </div>
 
         {members.length > 0 ? (
-          <PlaylistMembers playlistId={playlistId} members={members} isOwnerViewer={isOwnerViewer} />
+          <PlaylistMembers playlistId={playlistId} members={members} isOwnerViewer={isOwnerViewer} currentUserId={currentUserId} />
         ) : null}
       </div>
 
@@ -483,6 +493,10 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
           ) : null}
         </>
       )}
+
+      {isReportOpen ? (
+        <ReportDialog target={{ type: "playlist", playlistId, name: playlist.name }} onClose={() => setIsReportOpen(false)} />
+      ) : null}
 
       <ModalSurface
         open={isExportOpen}

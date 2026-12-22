@@ -169,6 +169,16 @@ describe("useGroupRealtime", () => {
     expect(queryClient.getQueryData(["group", TEST_GROUP_ID])).toBeUndefined();
   });
 
+  it("drops a chat message that an admin deleted", () => {
+    const queryClient = createQueryClientWithMember();
+    queryClient.setQueryData(["chat-history", TEST_GROUP_ID], [{ id: 2, content: "rude" }, { id: 1, content: "fine" }]);
+    renderHook(() => useGroupRealtime(TEST_GROUP_ID), { wrapper: createTestWrapper(queryClient) });
+
+    sendEvent("chat", { deletedMessageId: 2 });
+
+    expect(queryClient.getQueryData(["chat-history", TEST_GROUP_ID])).toEqual([{ id: 1, content: "fine" }]);
+  });
+
   it("keeps the chat history at the server page size", () => {
     const queryClient = createQueryClientWithMember();
     const fullHistory = Array.from({ length: CHAT_HISTORY_LIMIT }, (_, index) => ({ id: CHAT_HISTORY_LIMIT - index }));

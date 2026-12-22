@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Send, X } from "lucide-react";
+import { Flag, Send, X } from "lucide-react";
 
 import { useGetHistory } from "@/hooks/generated/group-chat/group-chat";
+import { GUEST_AUTH_PROVIDER, ReportDialog, type ReportTarget } from "@/components/report-dialog";
 import { Button } from "@/components/shadcn/button";
+import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { chatAvatarColorClass, formatChatMessageTime } from "@/lib/chat-display";
 
 const MAX_CHAT_MESSAGE_LENGTH = 500;
@@ -29,7 +31,11 @@ export function GroupChatOverlay({
   floatingAlign?: "left" | "right";
 }) {
   const historyQuery = useGetHistory(groupId, { query: { retry: false } });
+  const { data: currentUser } = useGetCurrentUser();
   const [message, setMessage] = useState("");
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  // Guests cannot report, and nobody reports their own message.
+  const canReport = currentUser !== undefined && currentUser.provider !== GUEST_AUTH_PROVIDER;
   const messageListReference = useRef<HTMLDivElement>(null);
   const isPinnedToLatestReference = useRef(true);
   const orderedHistory = [...(historyQuery.data ?? [])].reverse();
@@ -38,11 +44,11 @@ export function GroupChatOverlay({
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !reportTarget) onClose();
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose]);
+  }, [onClose, reportTarget]);
 
   useEffect(() => {
     const messageList = messageListReference.current;
@@ -93,13 +99,25 @@ export function GroupChatOverlay({
               <span className={`avatar-initial flex size-7 shrink-0 items-center justify-center rounded-full font-display text-[10px] text-primary-foreground ${chatAvatarColorClass(chatMessage.senderId)}`}>
                 {initial(chatMessage.senderDisplayName)}
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="flex gap-2">
                   <strong className="text-[11px] text-card-foreground">{chatMessage.senderDisplayName ?? "Player"}</strong>
                   <span className="text-[9px] text-muted-foreground">{formatChatMessageTime(chatMessage.createdAt)}</span>
                 </div>
                 <p className="mt-0.5 break-words text-xs text-card-foreground">{chatMessage.content}</p>
               </div>
+              {canReport && chatMessage.id !== undefined && chatMessage.senderId !== currentUser.id ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={`Report message from ${chatMessage.senderDisplayName ?? "Player"}`}
+                  onClick={() => setReportTarget({ type: "message", groupId, messageId: chatMessage.id as number, name: chatMessage.senderDisplayName ?? "Player" })}
+                  className="shrink-0 text-muted-foreground hover:text-destructive"
+                >
+                  <Flag className="size-3.5" />
+                </Button>
+              ) : null}
             </article>
           ))}
           {historyQuery.isLoading ? <p className="text-xs text-muted-foreground">Loading chat...</p> : null}
@@ -115,6 +133,7 @@ export function GroupChatOverlay({
           <span className="mt-1 block text-right text-[10px] text-muted-foreground">{message.length}/{MAX_CHAT_MESSAGE_LENGTH}</span>
         </form>
       </aside>
+      {reportTarget ? <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} /> : null}
     </>
   );
 }

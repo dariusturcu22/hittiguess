@@ -19,6 +19,8 @@ interface LobbyPlayersProps {
   /** Present only for the admin, whose avatars of other players open a menu. */
   onRemove?: (member: MemberDTO) => void;
   onPromote?: (member: MemberDTO) => void;
+  /** Absent for a guest, who cannot report. */
+  onReport?: (member: MemberDTO) => void;
 }
 
 function Avatar({ member }: { member: MemberDTO }) {
@@ -43,7 +45,7 @@ function memberFacts(member: MemberDTO): string {
   return [member.isAdmin ? "admin" : null, member.isConnected ? null : "away"].filter(Boolean).join(", ");
 }
 
-export function LobbyPlayers({ members, currentUserId, arrangement, onRemove, onPromote }: LobbyPlayersProps) {
+export function LobbyPlayers({ members, currentUserId, arrangement, onRemove, onPromote, onReport }: LobbyPlayersProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [openMenuMemberNumber, setOpenMenuMemberNumber] = useState<number | null>(null);
   const isOrbit = arrangement.kind === "orbit";
@@ -69,7 +71,8 @@ export function LobbyPlayers({ members, currentUserId, arrangement, onRemove, on
         const number = memberNumber(member);
         const isCurrentUser = member.userId === currentUserId;
         const facts = memberFacts(member);
-        const hasMenu = !isCurrentUser && Boolean(onRemove && onPromote);
+        const canManage = Boolean(onRemove && onPromote);
+        const hasMenu = !isCurrentUser && (canManage || Boolean(onReport));
         const seatStyle: CSSProperties | undefined = arrangement.kind === "orbit"
           ? {
             width: arrangement.orbit.seat.nameWidth,
@@ -98,8 +101,15 @@ export function LobbyPlayers({ members, currentUserId, arrangement, onRemove, on
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="min-w-[190px] rounded-2xl border-2 border-border p-1.5">
-                  <DropdownMenuItem className="min-h-11 rounded-xl px-3 font-semibold" onSelect={() => onPromote?.(member)}>Make group admin</DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive" className="min-h-11 rounded-xl px-3 font-semibold" onSelect={() => onRemove?.(member)}>Remove</DropdownMenuItem>
+                  {canManage ? (
+                    <>
+                      <DropdownMenuItem className="min-h-11 rounded-xl px-3 font-semibold" onSelect={() => onPromote?.(member)}>Make group admin</DropdownMenuItem>
+                      <DropdownMenuItem variant="destructive" className="min-h-11 rounded-xl px-3 font-semibold" onSelect={() => onRemove?.(member)}>Remove</DropdownMenuItem>
+                    </>
+                  ) : null}
+                  {onReport ? (
+                    <DropdownMenuItem className="min-h-11 rounded-xl px-3 font-semibold" onSelect={() => onReport(member)}>Report</DropdownMenuItem>
+                  ) : null}
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (

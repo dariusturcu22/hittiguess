@@ -7,6 +7,7 @@ import {
   Check,
   Crown,
   Eye,
+  Flag,
   MoreVertical,
   Plus,
   Trash2,
@@ -15,6 +16,7 @@ import {
 import { toast } from "sonner";
 
 import { ModalSurface } from "@/components/modal-surface";
+import { ReportDialog, type ReportTarget } from "@/components/report-dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/shadcn/popover";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -79,9 +81,11 @@ interface PlaylistMembersProps {
   playlistId: number;
   members: PlaylistMemberDTO[];
   isOwnerViewer: boolean;
+  /** Set where members can report each other. */
+  currentUserId?: number;
 }
 
-export function PlaylistMembers({ playlistId, members, isOwnerViewer }: PlaylistMembersProps) {
+export function PlaylistMembers({ playlistId, members, isOwnerViewer, currentUserId }: PlaylistMembersProps) {
   const isMobile = useIsMobile();
   const [popoverOpen, setPopoverOpen] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
@@ -123,6 +127,7 @@ export function PlaylistMembers({ playlistId, members, isOwnerViewer }: Playlist
               playlistId={playlistId}
               members={members}
               isOwnerViewer={isOwnerViewer}
+              currentUserId={currentUserId}
             />
           </div>
         </ModalSurface>
@@ -144,6 +149,7 @@ export function PlaylistMembers({ playlistId, members, isOwnerViewer }: Playlist
             playlistId={playlistId}
             members={members}
             isOwnerViewer={isOwnerViewer}
+            currentUserId={currentUserId}
           />
         </div>
       </PopoverContent>
@@ -155,10 +161,12 @@ function MembersList({
   playlistId,
   members,
   isOwnerViewer,
+  currentUserId,
 }: {
   playlistId: number;
   members: PlaylistMemberDTO[];
   isOwnerViewer: boolean;
+  currentUserId: number | undefined;
 }) {
   const queryClient = useQueryClient();
   const updateGrants = useUpdateMemberGrants();
@@ -166,6 +174,7 @@ function MembersList({
   const banMember = useBanMember();
   const [openPermissionsUserId, setOpenPermissionsUserId] = React.useState<number | null>(null);
   const [banTarget, setBanTarget] = React.useState<PlaylistMemberDTO | null>(null);
+  const [reportTarget, setReportTarget] = React.useState<ReportTarget | null>(null);
 
   React.useEffect(() => {
     if (openPermissionsUserId === null) {
@@ -271,6 +280,16 @@ function MembersList({
                 <Crown className="size-4" aria-hidden="true" />
               </span>
             ) : null}
+            {currentUserId !== undefined && member.userId != null && member.userId !== currentUserId ? (
+              <button
+                type="button"
+                className="lib-icon-btn lib-icon-btn-small"
+                aria-label={`Report ${name}`}
+                onClick={() => setReportTarget({ type: "user", userId: member.userId as number, name })}
+              >
+                <Flag className="size-4" aria-hidden="true" />
+              </button>
+            ) : null}
             {canManage ? (
               <div className="lib-member-actions">
                 <button
@@ -343,6 +362,7 @@ function MembersList({
           </div>
         );
       })}
+      {reportTarget ? <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} /> : null}
       <ModalSurface
         open={banTarget !== null}
         onOpenChange={(open) => {
