@@ -8,6 +8,7 @@ public enum ResourceType {
     PLAYLIST_MEMBER("Playlist member"),
     SAVED_PLAYLIST("Saved playlist"),
     GROUP("Group"),
+    CHAT_MESSAGE("Chat message"),
     MEMBER("Member"),
     PIPELINE_RUN("Pipeline run"),
     IMPORT_BATCH("Import batch");

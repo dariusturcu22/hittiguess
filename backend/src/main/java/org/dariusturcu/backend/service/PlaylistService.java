@@ -580,7 +580,7 @@ public class PlaylistService {
         User user = SecurityUtils.getCurrentUser();
         Playlist playlist = findPlaylist(playlistId);
 
-        if (!playlist.isPublic()) {
+        if (!playlist.isPublic() || playlist.isHiddenFromExplore()) {
             throw new ConflictException("Only a publicly published playlist can be saved");
         }
         if (playlist.isOwnedBy(user)) {

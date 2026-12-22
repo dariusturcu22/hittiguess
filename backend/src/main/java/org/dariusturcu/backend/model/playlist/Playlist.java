@@ -46,6 +46,10 @@ public class Playlist {
     @Column(nullable = false)
     private boolean isPublic = false;
 
+    // Set by an admin after a report; publishing again does not clear it.
+    @Column(name = "hidden_from_explore", nullable = false)
+    private boolean hiddenFromExplore = false;
+
     @Column(name = "cover_image")
     private byte[] coverImage;
 

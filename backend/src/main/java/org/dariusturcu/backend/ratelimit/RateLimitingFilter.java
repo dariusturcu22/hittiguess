@@ -64,7 +64,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private static final List<String> REPORT_PATH_PATTERNS = List.of(
             "/api/songs/*/reports",
-            "/api/songs/*/confirmations"
+            "/api/songs/*/confirmations",
+            "/api/playlists/*/reports",
+            "/api/users/*/reports",
+            "/api/groups/*/chat/messages/*/reports"
     );
 
     private static final List<String> TWO_FACTOR_MANAGEMENT_PATHS = List.of(
