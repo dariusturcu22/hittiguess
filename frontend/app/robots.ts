@@ -28,6 +28,7 @@ const ALLOWED_PUBLIC_PATHS = [
   "/about",
   "/credits",
   "/contact",
+  "/copyright",
   "/login",
   "/register",
   "/forgot-password",

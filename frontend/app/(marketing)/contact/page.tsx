@@ -1,6 +1,9 @@
+import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
 import {
   PublicFooter,
+  CONTACT_EMAIL,
+  CONTACT_MAILTO,
   GITHUB_ISSUES_URL,
   GITHUB_REPOSITORY_URL,
 } from "@/components/public-footer";
@@ -13,9 +16,6 @@ export const metadata = {
     canonical: "/contact",
   },
 };
-
-const CONTACT_EMAIL = "contact@hittiguess.com";
-const CONTACT_MAILTO = `mailto:${CONTACT_EMAIL}`;
 
 export default function ContactPage() {
   return (
@@ -102,6 +102,17 @@ export default function ContactPage() {
                 </a>{" "}
                 with the song title, artist, YouTube link, and a source for the earlier release
                 year.
+              </p>
+            </div>
+
+            <div className="pub-panel flex flex-col gap-2">
+              <h3 className="pub-h3">Report a copyright problem</h3>
+              <p className="pub-prose text-sm text-muted-foreground leading-relaxed">
+                The{" "}
+                <Link href="/copyright" className="pub-link">
+                  copyright page
+                </Link>{" "}
+                lists what a notice must contain and what happens next.
               </p>
             </div>
           </div>
