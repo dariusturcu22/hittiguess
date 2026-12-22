@@ -143,7 +143,7 @@ Lists songs by the month they were last checked, newest first. Only the newest m
 
 Lists every reviewable card ranked by the five-tier priority order in `SYSTEM_REFERENCE.md` (converging reports first, then non-converging, then confirmed-but-unreported, then unconfirmed; `VERIFIED` cards with no report never appear). Each row exposes the signals behind its rank: report count, convergence and target year, and confirmation count, rather than a single opaque score. Admins resolve a report manually by setting the correct year and `verificationStatus`; nothing here auto-applies a suggested year.
 
-The queue has two tabs, Songs and Content. Content lists reported playlists, people and chat messages, oldest first, with the text as reported, the report messages and their dates, and no reporter. A playlist offers Hide from Explore, a chat message offers Delete message, and a person or a missing target offers Mark handled. Every item offers Dismiss report. Hiding and deleting ask for confirmation.
+The queue has two tabs, Songs and Content. Content lists reported playlists, people and chat messages, oldest first, with the text as reported, the report messages and their dates, and no reporter. A playlist offers Hide from Explore, a chat message offers Delete message, and a person or a missing target offers Mark handled. Every item offers Dismiss report. Hiding and deleting ask for confirmation. An item with an account behind it offers Suspend account, which also asks for confirmation, or states that the account is suspended. Below the queue, Suspended accounts lists each suspended account with its date, marks guests, and offers Lift suspension. A suspended account sees "This account is suspended" on the login page.
 
 ### Audit log (`/admin/audit`)
 

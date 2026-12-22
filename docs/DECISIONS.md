@@ -2350,3 +2350,10 @@ Decision: content reports cover public or shared playlists, accounts and chat me
 
 Why: a report must reach only content the reporter can see, and a guest is limited to one game. The queue needs the wording that was reported.
 
+---
+
+## 2026-12-22 | Account suspension
+
+Decision: an admin suspends one account at a time, guest accounts included, and cannot suspend their own. Suspension ends every session and blocks every sign-in method until an admin lifts it. Lifting it restores sign-in only. The account keeps its content, its email address and its username. Suspending closes the open reports on the account as upheld. The content report queue is where admins suspend, and it lists suspended accounts to lift.
+
+Why: suspension has to stop access at once and stay reversible. Removing content is a separate admin action, and no other admin screen manages users.
