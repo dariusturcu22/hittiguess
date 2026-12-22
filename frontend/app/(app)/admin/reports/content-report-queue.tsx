@@ -18,6 +18,7 @@ import { pluralize } from "@/lib/pluralize";
 import { safeAvatarPreviewUrl } from "@/lib/safe-avatar-url";
 import { SuspendAccountButton, SuspendedAccounts } from "./account-suspension";
 import { ChatMutedAccounts, MuteChatButton } from "./chat-mute";
+import { TakedownButton } from "./takedown";
 
 const TARGET_PRESENTATION: Record<TargetType, { chip: string; chipClassName: string; owner: string }> = {
   PLAYLIST: { chip: "PLAYLIST", chipClassName: "bg-primary/20 text-primary", owner: "Owner" },
@@ -47,6 +48,12 @@ function removalFor(item: AdminContentReportItemDTO): Removal | null {
   if (item.targetType === "PLAYLIST") return "HIDE_PLAYLIST";
   if (item.targetType === "CHAT_MESSAGE") return "DELETE_MESSAGE";
   return null;
+}
+
+function takedownTypeFor(item: AdminContentReportItemDTO): "PLAYLIST" | "PROFILE_PICTURES" | null {
+  if (!item.targetExists) return null;
+  if (item.targetType === "PLAYLIST") return "PLAYLIST";
+  return item.targetType === "USER" && item.pictureUrls.length > 0 ? "PROFILE_PICTURES" : null;
 }
 
 function itemKey(item: AdminContentReportItemDTO): string {
@@ -83,6 +90,7 @@ function ContentDetail({ item, onClosed }: { item: AdminContentReportItemDTO; on
   const isBusy =
     resolveMutation.isPending || dismissMutation.isPending || hideMutation.isPending || deleteMutation.isPending;
   const removal = removalFor(item);
+  const takedownType = takedownTypeFor(item);
   const pictures = item.pictureUrls.flatMap((url) => safeAvatarPreviewUrl(url) ?? []);
 
   function handlers(successMessage: string) {
@@ -152,6 +160,16 @@ function ContentDetail({ item, onClosed }: { item: AdminContentReportItemDTO; on
           Dismiss report
         </button>
       </div>
+
+      {takedownType ? (
+        <div className="mt-3 flex">
+          <TakedownButton
+            subject={{ targetType: takedownType, targetId: item.targetId, label: item.label }}
+            className={SECONDARY_BUTTON_CLASSES}
+            onDone={onClosed}
+          />
+        </div>
+      ) : null}
 
       {item.accountId != null && !item.accountChatMuted ? (
         <div className="mt-3 flex">

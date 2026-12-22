@@ -58,6 +58,13 @@ vi.mock("@/hooks/generated/admin-content-report-review/admin-content-report-revi
   useDeleteChatMessage: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+const takeDownMutate = vi.fn();
+const findTarget = vi.fn();
+vi.mock("@/hooks/generated/admin-takedowns/admin-takedowns", () => ({
+  useTakeDown: () => ({ mutate: takeDownMutate, isPending: false }),
+  takedownTarget: (params: unknown) => findTarget(params),
+}));
+
 const suspendMutate = vi.fn();
 const muteChatMutate = vi.fn();
 const unmuteChatMutate = vi.fn();
@@ -236,5 +243,36 @@ describe("ReportQueuePage", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Content" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(contentQueueParams).toHaveBeenLastCalledWith({ page: 1, size: 20 });
+  });
+});
+
+describe("Takedown tab", () => {
+  beforeEach(() => {
+    takeDownMutate.mockReset();
+    findTarget.mockReset();
+  });
+
+  it("finds a linked playlist and takes it down only with a reason", async () => {
+    findTarget.mockResolvedValue({ targetType: "PLAYLIST", targetId: 12, label: "Copied mix" });
+    render(<ReportQueuePage />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Takedown" }));
+    fireEvent.change(screen.getByLabelText("Playlist link or id"), {
+      target: { value: "https://hittiguess.com/playlists/12" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Find" }));
+
+    const confirm = await screen.findByRole("button", { name: "Take down playlist" });
+    expect(findTarget).toHaveBeenCalledWith({ targetType: "PLAYLIST", reference: "12" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Reason or notice reference"), {
+      target: { value: "Emailed notice" },
+    });
+    fireEvent.click(confirm);
+
+    expect(takeDownMutate).toHaveBeenCalledWith(
+      { data: { targetType: "PLAYLIST", targetId: 12, reason: "Emailed notice" } },
+      expect.anything(),
+    );
   });
 });
