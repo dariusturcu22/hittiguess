@@ -13,6 +13,7 @@ from app.rate_limit import FAST_TIER_MAX_REQUESTS_PER_WINDOW, fast_tier_rate_lim
 YOUTUBE_URL = "https://youtube.com/watch?v=abc12345678"
 TOO_MANY_REQUESTS_STATUS_CODE = 429
 OK_STATUS_CODE = 200
+BAD_GATEWAY_STATUS_CODE = 502
 MATCHED_SONG_ID = 42
 
 
@@ -39,8 +40,8 @@ def test_a_busy_lane_hands_the_next_song_to_the_lane_that_frees_up_first():
 
 
 def test_date_fast_answers_from_one_lane_only(mocker):
-    musicbrainz_search = mocker.patch.object(musicbrainz, "search", return_value=[MusicBrainzCandidate(date="1999-05-01")])
-    wikipedia_search = mocker.patch.object(wikipedia, "search")
+    musicbrainz_search = mocker.patch.object(musicbrainz, "search_or_raise", return_value=[MusicBrainzCandidate(date="1999-05-01")])
+    wikipedia_search = mocker.patch.object(wikipedia, "search_or_raise")
 
     result = fast_tier.date_fast("Test Song", ["Test Artist"])
 
@@ -53,8 +54,8 @@ def test_date_fast_answers_from_one_lane_only(mocker):
 
 
 def test_date_fast_falls_back_to_the_other_lane_when_the_first_finds_nothing(mocker):
-    mocker.patch.object(musicbrainz, "search", return_value=[])
-    mocker.patch.object(wikipedia, "search", return_value=[WikipediaEntry(query="track", page_title="Test Song", extract="Released in 2004.")])
+    mocker.patch.object(musicbrainz, "search_or_raise", return_value=[])
+    mocker.patch.object(wikipedia, "search_or_raise", return_value=[WikipediaEntry(query="track", page_title="Test Song", extract="Released in 2004.")])
     extraction = mocker.Mock(release_year=2004)
     mocker.patch.object(fast_tier, "_run_wikipedia_extraction", return_value=extraction)
 
@@ -65,13 +66,32 @@ def test_date_fast_falls_back_to_the_other_lane_when_the_first_finds_nothing(moc
 
 
 def test_date_fast_reports_no_answer_when_both_lanes_come_up_empty(mocker):
-    mocker.patch.object(musicbrainz, "search", side_effect=RuntimeError("down"))
-    mocker.patch.object(wikipedia, "search", return_value=[])
+    mocker.patch.object(musicbrainz, "search_or_raise", return_value=[])
+    mocker.patch.object(wikipedia, "search_or_raise", return_value=[])
 
     result = fast_tier.date_fast("Test Song", ["Test Artist"])
 
     assert result.release_year is None
     assert result.lane is None
+
+
+def test_date_fast_raises_instead_of_answering_nothing_when_a_lane_fails(mocker):
+    mocker.patch.object(musicbrainz, "search_or_raise", side_effect=RuntimeError("down"))
+    mocker.patch.object(wikipedia, "search_or_raise", return_value=[])
+
+    with pytest.raises(fast_tier.FastTierLookupError):
+        fast_tier.date_fast("Test Song", ["Test Artist"])
+
+
+def test_date_fast_endpoint_answers_bad_gateway_when_the_lookup_fails(mocker):
+    mocker.patch.object(musicbrainz, "search_or_raise", side_effect=RuntimeError("down"))
+    mocker.patch.object(wikipedia, "search_or_raise", side_effect=RuntimeError("down"))
+    headers = {INTERNAL_API_KEY_HEADER: settings.internal_service_api_key}
+    body = {"title": "Test Song", "main_artists": ["Test Artist"]}
+
+    response = TestClient(app).post("/metadata/date-fast", json=body, headers=headers)
+
+    assert response.status_code == BAD_GATEWAY_STATUS_CODE
 
 
 def test_identify_returns_the_clean_song_without_dating_it(mocker):

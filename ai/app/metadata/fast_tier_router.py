@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 import httpx
 
 from app.auth import require_internal_api_key
-from app.metadata.fast_tier import date_fast, identify
+from app.metadata.fast_tier import FastTierLookupError, date_fast, identify
 from app.metadata.schemas import FastDateRequest, FastDateResponse, IdentifyRequest, IdentifyResponse
 from app.rate_limit import enforce_fast_tier_rate_limit
 from app.metadata.schemas import VideoDurationsRequest, VideoDurationsResponse
@@ -22,7 +22,10 @@ def identify_video(request: IdentifyRequest) -> IdentifyResponse:
 
 @router.post("/date-fast", response_model=FastDateResponse)
 def date_video_fast(request: FastDateRequest) -> FastDateResponse:
-    return date_fast(request.title, request.main_artists)
+    try:
+        return date_fast(request.title, request.main_artists)
+    except FastTierLookupError as lookup_error:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(lookup_error)) from lookup_error
 
 
 @router.post("/video-durations", response_model=VideoDurationsResponse)
