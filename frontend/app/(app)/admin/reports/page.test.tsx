@@ -39,9 +39,19 @@ vi.mock("@/hooks/generated/admin-song-report-review/admin-song-report-review", (
 
 const hideMutate = vi.fn();
 let contentItems: Record<string, unknown>[] = [];
+let contentTotalPages = 1;
+const contentQueueParams = vi.fn();
 
 vi.mock("@/hooks/generated/admin-content-report-review/admin-content-report-review", () => ({
-  useContentQueue: () => ({ data: contentItems, isLoading: false, isError: false, refetch: refetchQueue }),
+  useContentQueue: (params: { page: number }) => {
+    contentQueueParams(params);
+    return {
+      data: { items: contentItems, page: params.page, totalPages: contentTotalPages },
+      isLoading: false,
+      isError: false,
+      refetch: refetchQueue,
+    };
+  },
   useResolveContent: () => ({ mutate: vi.fn(), isPending: false }),
   useDismissContent: () => ({ mutate: vi.fn(), isPending: false }),
   useHidePlaylist: () => ({ mutate: hideMutate, isPending: false }),
@@ -73,6 +83,7 @@ vi.mock("@tanstack/react-query", () => ({
 describe("ReportQueuePage", () => {
   beforeEach(() => {
     reviewQueueLoading = false;
+    contentTotalPages = 1;
     queueOpenReports = [];
     resolveMutate.mockReset();
     dismissMutate.mockReset();
@@ -216,5 +227,14 @@ describe("ReportQueuePage", () => {
 
     expect(muteChatMutate).toHaveBeenCalledWith({ userId: 7 }, expect.anything());
     expect(unmuteChatMutate).toHaveBeenCalledWith({ userId: 9 }, expect.anything());
+  });
+
+  it("pages through the content queue", () => {
+    contentItems = [];
+    contentTotalPages = 2;
+    render(<ReportQueuePage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Content" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(contentQueueParams).toHaveBeenLastCalledWith({ page: 1, size: 20 });
   });
 });
