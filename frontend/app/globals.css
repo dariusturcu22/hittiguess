@@ -583,6 +583,38 @@ html.theme-transition .theme-toggle-thumb {
   [data-app-shell]:has([data-voice-toggle]) [data-results-footer] {
     padding-left: 66px;
   }
+
+  /* The fixed voice button sits in the game header row, beside the header actions. */
+  [data-app-shell]:has([data-game-header]) [data-voice-toggle] {
+    top: 24px;
+    width: 48px;
+    height: 48px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  [data-app-shell]:has([data-game-header]) [data-voice-count] {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    border-radius: 9999px;
+    background: var(--card);
+    border: 2px solid var(--border);
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  [data-app-shell]:has([data-voice-toggle]) [data-game-header-actions] {
+    margin-right: 56px;
+    gap: 8px;
+  }
+
+  [data-app-shell]:has([data-voice-toggle]) [data-game-header] h1 {
+    font-size: min(22px, 5.4vw);
+    white-space: nowrap;
+  }
 }
 
 @keyframes results-confetti-fall {
