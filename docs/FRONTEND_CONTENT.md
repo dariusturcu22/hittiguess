@@ -176,6 +176,35 @@ Public and reachable without signing in. Shows the project mailbox (`contact@hit
 
 Public and reachable without signing in. States what hittiguess holds (no music or video, song details and a YouTube video ID, user-published names and pictures), what a copyright notice contains, the project mailbox, and what happens next: review within 7 days, permanent removal and a kept record. Shares the public header and footer. `/contact` links to it.
 
+## How to play and first run
+
+A panel titled `How to play`: a bottom sheet on a phone and a side sheet from 768px. It opens from the landing page (`how to play`, beside `sign in`), the lobby (the help button beside `Group Lobby`), the desktop rail and the phone account menu. It opens by itself once for a new account on the first app screen that is not a game screen. Closing it records that on the account (`POST /api/users/me/how-to-play-seen`), so it does not open again on any device. Guests never get it.
+
+The panel copy is the five numbered steps in `docs/design/UI_STRINGS.md`, followed by these topics:
+
+| Heading | Text |
+| --- | --- |
+| Rounds | Everyone starts with one card and two tokens. A round gives each player one turn. You have 3 minutes to lock your card in. |
+| Tokens and bets | Get the title and at least one artist right on your turn to earn one token. After a lock-in, other players have 15 seconds to bet one token on a free spot. If the card is placed wrong, the first bet on a right spot wins it. Spent tokens do not come back. |
+| The DJ | One player is the DJ, rotating or fixed. The DJ opens the song on YouTube and does not place cards, guess or bet. Before the reveal, the DJ can skip a song, at most 3 times a game. The same player then gets a new song and bets are returned. |
+| One room | Play on your phones. The DJ plays the song out loud, and a TV or laptop can show the board. |
+| Online and the audio check | Online play needs Chrome or Edge on a Windows computer or a Mac. Before the game, each DJ shares their whole screen with system audio and keeps sharing until the game ends. |
+
+## Browser support notice
+
+A dismissible note in the style of the audio share warning. It stays dismissed for the browser session.
+
+| Where | When | Text |
+| --- | --- | --- |
+| Sign-up | Desktop browser that cannot share a song's audio | This browser can't share a song's audio, so it can't DJ an online game. Use Chrome or Edge on a Windows computer or a Mac. Games in one room work here. |
+| Sign-up and remote lobby | Browser without microphone capture or WebRTC | This browser can't use voice chat. Use a current version of Chrome, Edge, Firefox or Safari. |
+
+Phones get no song sharing note at sign-up, and a room lobby shows no browser note. The remote lobby keeps its audio share warning and phone notice.
+
+## Loading, empty, and error states
+
+Every list and page shows a loading state, an empty state where it can be empty, and an error message when its data cannot be loaded. A failed load never reads as an empty list.
+
 ## Scope boundaries
 
 Colors, typography, spacing, component styling, and layout belong to the design mockups and `FRONTEND_IMPLEMENTATION_GUIDE.md`. Exact UI copy not fixed by `DECISIONS.md` or `GAME_DESIGN.md` is authored during design and implementation.
