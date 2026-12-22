@@ -35,7 +35,8 @@ class AuthControllerRegistrationTest {
 
     private final MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new AuthController(authService, mock(TwoFactorService.class),
-                    registrationGate, mock(CookieUtil.class), mock(JwtUtil.class)))
+                    registrationGate, mock(CookieUtil.class), mock(JwtUtil.class),
+                    mock(org.dariusturcu.backend.security.AllowedOriginPolicy.class)))
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 

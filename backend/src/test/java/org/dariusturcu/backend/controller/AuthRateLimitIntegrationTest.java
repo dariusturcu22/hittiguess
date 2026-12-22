@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.controller;
 
+import org.dariusturcu.backend.security.AllowedOriginPolicy;
 import org.dariusturcu.backend.ratelimit.RateLimitTestSupport;
 import org.dariusturcu.backend.ratelimit.RateLimitingFilter;
 import org.dariusturcu.backend.repository.EmailVerificationTokenRepository;
@@ -130,7 +131,8 @@ class AuthRateLimitIntegrationTest {
         AuthController authController(AuthService authService, TwoFactorService twoFactorService,
                                        org.dariusturcu.backend.service.RegistrationGate registrationGate,
                                        CookieUtil cookieUtil, JwtUtil jwtUtil) {
-            return new AuthController(authService, twoFactorService, registrationGate, cookieUtil, jwtUtil);
+            return new AuthController(authService, twoFactorService, registrationGate, cookieUtil, jwtUtil,
+                    new AllowedOriginPolicy(List.of("http://localhost:3000")));
         }
 
         @Bean
