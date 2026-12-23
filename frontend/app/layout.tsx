@@ -80,9 +80,11 @@ const spaceGrotesk = localFont({
   ],
 });
 
-// Used only by printed song card previews, not page chrome.
+// Used only by printed song card previews, not page chrome. A preload would delay
+// the scripts of every page behind a font that the page does not show.
 const kanit = localFont({
   variable: "--font-kanit",
+  preload: false,
   src: [
     { path: "./fonts/kanit-300.woff2", weight: "300" },
     { path: "./fonts/kanit-400.woff2", weight: "400" },
