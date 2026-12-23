@@ -13,6 +13,8 @@ import { setChatPlayerMuted, useMutedChatPlayerIds } from "@/lib/muted-chat-play
 const MAX_CHAT_MESSAGE_LENGTH = 500;
 const SCROLL_PIN_THRESHOLD_PIXELS = 24;
 const CHAT_PANEL_MAX_HEIGHT_CLASSES = "max-h-[580px]";
+// A button near the right edge leaves no room for the panel on a phone, so the panel spans the screen there.
+const PHONE_RIGHT_ALIGNED_CLASSES = "right-0 max-sm:fixed max-sm:inset-x-3 max-sm:bottom-[84px] max-sm:mb-0 max-sm:w-auto max-sm:max-w-none max-sm:max-h-[calc(100dvh-6rem)]";
 const ADMIN_MUTED_NOTICE = "An admin muted your chat";
 
 function initial(name?: string): string { return name?.trim().charAt(0).toUpperCase() || "?"; }
@@ -96,7 +98,7 @@ export function GroupChatOverlay({
         className="fixed inset-0 z-10 cursor-default"
       />
       <aside
-        className={`absolute z-30 flex ${CHAT_PANEL_MAX_HEIGHT_CLASSES} w-[380px] max-w-[calc(100vw-3rem)] flex-col rounded-[18px] border-[3px] border-border bg-card/95 backdrop-blur-sm shadow-[6px_6px_0_var(--shadow-color)] ${floating ? `bottom-full mb-[12px] ${floatingAlign === "right" ? "right-0" : "left-0"}` : "bottom-0 left-0 sm:left-5"}`}
+        className={`absolute z-30 flex ${CHAT_PANEL_MAX_HEIGHT_CLASSES} w-[380px] max-w-[calc(100vw-3rem)] flex-col rounded-[18px] border-[3px] border-border bg-card/95 backdrop-blur-sm shadow-[6px_6px_0_var(--shadow-color)] ${floating ? `bottom-full mb-[12px] ${floatingAlign === "right" ? PHONE_RIGHT_ALIGNED_CLASSES : "left-0"}` : "bottom-0 left-0 sm:left-5"}`}
       >
         <header className="flex items-center justify-between border-b-2 border-border/70 px-5 py-4">
           <div>
