@@ -86,6 +86,13 @@ public class UserService {
         userRepository.markHowToPlaySeen(SecurityUtils.getCurrentUser().getId());
     }
 
+    public void acceptCurrentTerms() {
+        userRepository.recordTermsAcceptance(
+                SecurityUtils.getCurrentUser().getId(),
+                org.dariusturcu.backend.model.user.TermsVersion.CURRENT,
+                java.time.Instant.now());
+    }
+
     public void deleteUser() {
         deleteAccount(SecurityUtils.getCurrentUser());
     }

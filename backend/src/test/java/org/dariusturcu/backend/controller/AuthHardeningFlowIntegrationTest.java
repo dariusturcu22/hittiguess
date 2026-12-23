@@ -213,7 +213,7 @@ class AuthHardeningFlowIntegrationTest {
 
     private String registerRequestBody(String username, String email) {
         return """
-                {"username":"%s","email":"%s","password":"password123"}
+                {"username":"%s","email":"%s","password":"password123","acceptedTerms":true}
                 """.formatted(username, email);
     }
 

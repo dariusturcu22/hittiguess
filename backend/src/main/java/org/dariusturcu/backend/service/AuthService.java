@@ -91,6 +91,8 @@ public class AuthService {
         user.setAuthProvider(AuthProvider.LOCAL);
         user.setRole(Role.USER);
         user.setEmailVerified(false);
+        user.setAcceptedTermsVersion(org.dariusturcu.backend.model.user.TermsVersion.CURRENT);
+        user.setAcceptedTermsAt(Instant.now());
 
         User savedUser = userRepository.save(user);
         sendVerificationEmail(savedUser);

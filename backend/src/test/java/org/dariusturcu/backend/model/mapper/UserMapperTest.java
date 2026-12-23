@@ -2,6 +2,7 @@ package org.dariusturcu.backend.model.mapper;
 
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
+import org.dariusturcu.backend.model.user.TermsVersion;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.model.user.UserDetailDTO;
 import org.dariusturcu.backend.service.RemotePlayModeAllowlist;
@@ -66,6 +67,22 @@ class UserMapperTest {
         guest.setAuthProvider(AuthProvider.GUEST);
 
         assertThat(userMapper.toDetailDTO(guest, List.of()).howToPlayPromptPending()).isFalse();
+    }
+
+    @Test
+    void termsAcceptanceIsRequiredUntilTheCurrentVersionIsRecorded() {
+        User user = accountWithRole(Role.USER);
+        assertThat(userMapper.toDetailDTO(user, List.of()).termsAcceptanceRequired()).isTrue();
+
+        user.setAcceptedTermsVersion("2025-01-01");
+        assertThat(userMapper.toDetailDTO(user, List.of()).termsAcceptanceRequired()).isTrue();
+
+        user.setAcceptedTermsVersion(TermsVersion.CURRENT);
+        assertThat(userMapper.toDetailDTO(user, List.of()).termsAcceptanceRequired()).isFalse();
+
+        User guest = accountWithRole(Role.USER);
+        guest.setAuthProvider(AuthProvider.GUEST);
+        assertThat(userMapper.toDetailDTO(guest, List.of()).termsAcceptanceRequired()).isFalse();
     }
 
     private User accountWithRole(Role role) {
