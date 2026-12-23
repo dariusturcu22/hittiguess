@@ -1,8 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-12-22
-
-Status: draft for the owner's approval. It is not published as a page.
+Last updated: 2026-12-23
 
 This policy says what hittiguess stores about you, why, for how long, and what you can do about it. hittiguess is a multiplayer music guessing game.
 
@@ -12,7 +10,7 @@ Darius Turcu runs hittiguess as an individual and is the data controller. Contac
 
 ## Age
 
-You must be at least 16 to use hittiguess. Sign-up does not check age.
+You must be at least 16 to use hittiguess. Sign-up asks you to confirm that you meet this age.
 
 ## What is stored
 
@@ -24,6 +22,7 @@ You must be at least 16 to use hittiguess. Sign-up does not check age.
 - A profile picture that you upload.
 - If you turn on two-step sign-in: an encrypted secret and hashed backup codes.
 - The date the account was created, sign-in protection counters, whether the first-run guide was closed, whether an administrator removed a provider profile picture, and whether an administrator has suspended the account or muted its chat.
+- Which version of the Terms of Service and Privacy Policy you accepted, and when.
 - Hashes of the tokens that keep you signed in, verify your email address and reset your password.
 
 ### Playlists and songs
@@ -71,6 +70,8 @@ Voice chat runs directly between the browsers of the people in a group. hittigue
 
 hittiguess uses the data to run accounts, playlists and games, to show results and history, to set song difficulty, to limit abuse and handle reports, and to find and fix faults. hittiguess has no advertising, sells no data and uses no third-party analytics or tracking service.
 
+Under GDPR, hittiguess processes account, playlist, and game data to perform the service you ask for (contract performance). hittiguess processes rate-limit counters, security logs, moderation records, and error reports to keep the service safe and working (legitimate interest).
+
 ## Who receives data
 
 | Provider | What it does | What it receives |
@@ -93,7 +94,7 @@ Other users see your username, display names, pictures, public playlists, chat m
 
 ## Transfers outside your country
 
-Several providers in the table are based outside Romania, including in the United States, so data can be processed outside Romania and the European Economic Area.
+Several providers in the table are based outside Romania, including in the United States, so data can be processed outside Romania and the European Economic Area. US-based providers (Vercel, Neon, Cloudflare, Resend, Sentry, Google, OpenAI, and DeepInfra) rely on Standard Contractual Clauses or the EU-US Data Privacy Framework where applicable.
 
 ## How long data is kept
 
@@ -113,8 +114,9 @@ Several providers in the table are based outside Romania, including in the Unite
 | Internal events and song statistics for single turns | 365 days. Totals per song, which name no player, have no limit |
 | Open content report | Until an administrator reviews it |
 | Closed content report | 90 days after it is closed |
-| Song reports and confirmations | No fixed limit. Deleting your account removes your confirmations and unlinks your reports |
-| Administrator action records, including takedowns | No fixed limit |
+| Song reports and confirmations | Song reports are reviewed and removed after 2 years. Confirmations stay until deleted with your account |
+| Administrator action records, including takedowns | 2 years |
+| Copyright and abuse notices in the mailbox | 3 years |
 | Server logs, traces and error reports | 30 days at the providers |
 | Rate limit and sign-in counters | In memory, for minutes |
 
@@ -126,6 +128,7 @@ Expired records are removed by scheduled jobs, so removal can happen some time a
 - **Correct your data.** Change your username, email address and picture in Settings (`PATCH /api/users/me`).
 - **Delete your account.** Use the delete action in Settings (`DELETE /api/users/me`). Leave any running game first.
 - **Suspended accounts.** A suspended account can still export and delete its data. Sign in on the login page with your password and second step, or with Google, and follow the choices shown there.
+- **Object or restrict processing.** You can object to or ask to restrict processing based on legitimate interest, and you can complain to the Romanian data protection authority (ANSPDCP, https://www.dataprotection.ro).
 - **Anything else.** Write to contact@hittiguess.com.
 
 When you delete your account:

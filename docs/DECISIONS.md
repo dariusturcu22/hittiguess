@@ -2453,3 +2453,13 @@ Why: no collector sends Prometheus metrics from Azure, and adding one costs a ru
 Decision: the landing page keeps its approved look. It adds Play in three steps, with one screenshot per step in both themes, and a FAQ made of native `details` elements. The screenshots come from a local room game with made-up names.
 
 Why: the launch tasks ask for screenshots and answers about price, ads, accounts, browsers and where the music plays.
+
+---
+
+## 2026-12-23 | Legal terms, privacy choices, and launch defaults confirmed
+
+Decision: the privacy policy and terms of service are published from `docs/legal/` using Darius Turcu and `contact@hittiguess.com` with no personal address or phone number. Users grant a non-exclusive licence to run the service that ends on deletion (catalog songs stay without attribution). Contract performance and legitimate interest serve as the GDPR legal bases, with ANSPDCP listed as the supervisory authority. US providers rely on Standard Contractual Clauses or the EU-US Data Privacy Framework where applicable. Takedowns notify the uploader, suspend repeat infringers, accept email disputes, and keep mailbox notices for 3 years. Admin audit logs and song reports carry a 2-year retention target, and catalog songs stay indefinitely. Warranty and liability exclusions apply to the extent allowed by consumer law, Romanian law and courts govern subject to mandatory consumer rights, and material changes re-prompt signed-in accounts. Guest display names remain in other players' game history.
+
+Product and security defaults confirmed alongside the legal choices: skip a global password failure cap across all addresses (S-L3), keep the `JoinCodeGuard` 300-miss global cap for launch, hide the remote-mode `checksSongShare` warning on public `/register`, keep automatic DJ handoff when a DJ leaves mid-game, and target 300 verified songs per difficulty tier for launch.
+
+Why: these choices complete the legal drafts so `/privacy`, `/terms`, `/legal`, and sign-up consent can ship without blocking on further wording changes.

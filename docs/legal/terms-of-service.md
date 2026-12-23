@@ -1,8 +1,6 @@
 # Terms of Service
 
-Last updated: 2026-12-22
-
-Status: draft for the owner's approval. It is not published as a page.
+Last updated: 2026-12-23
 
 These terms cover your use of hittiguess, a multiplayer music guessing game. Darius Turcu runs it as an individual. Contact: contact@hittiguess.com. By using hittiguess you agree to these terms. The [Privacy Policy](privacy-policy.md) says how data is handled.
 
@@ -24,6 +22,8 @@ You can create an account with an email address and password, or with Google. Ke
 
 You can add songs, and names, descriptions, cover pictures, playlists, display names, profile pictures and chat messages. Add only content that you have the right to use. hittiguess shows it to the other people the feature is for: the members of a group or playlist, and everyone for a public playlist.
 
+You grant hittiguess a non-exclusive licence to store and display your playlists, names, descriptions, cover pictures, profile pictures, and chat messages only to run the service. That licence ends when you or an administrator deletes the content, except for catalog songs, which stay without your name.
+
 A song you add becomes part of the shared catalog. It stays there after you delete your account, without your name.
 
 ## Acceptable use
@@ -44,7 +44,7 @@ An administrator can remove content, hide a playlist, mute an account's chat or 
 
 ## Copyright
 
-hittiguess does not host music or video. To report content on hittiguess that uses a work without permission, follow the [copyright page](https://hittiguess.com/copyright). It lists what a notice must contain and what happens next. To have a video or its audio removed, write to YouTube.
+hittiguess does not host music or video. To report content on hittiguess that uses a work without permission, follow the [copyright page](https://hittiguess.com/copyright). It lists what a notice must contain and what happens next. When a playlist or picture is removed after a notice, hittiguess notifies the uploader. Accounts that repeatedly infringe are suspended. You can dispute a removal by writing to contact@hittiguess.com. Notices stay in the project mailbox for 3 years. To have a video or its audio removed, write to YouTube.
 
 ## Song data can be wrong
 
@@ -56,16 +56,16 @@ You can delete your account at any time in Settings. The [Privacy Policy](privac
 
 ## No warranty
 
-hittiguess is provided as is, without warranty of any kind, express or implied. It is a hobby and portfolio project with one developer. There is no guarantee of uptime, data durability or long-term availability.
+To the extent allowed by consumer law, hittiguess is provided as is, without warranty of any kind, express or implied. It is a hobby and portfolio project with one developer. There is no guarantee of uptime, data durability or long-term availability.
 
 ## Limitation of liability
 
-To the extent allowed by law, hittiguess and its developer are not liable for any indirect, incidental or consequential damages from the use of the service.
+To the extent allowed by consumer law, hittiguess and its developer are not liable for any indirect, incidental or consequential damages from the use of the service.
 
 ## Changes to the service and these terms
 
-Features can be added, changed or removed. These terms can change with the service. The date at the top shows the latest version.
+Features can be added, changed or removed. These terms can change with the service. The date at the top shows the latest version. Material changes prompt signed-in accounts to accept the updated terms at the next sign-in.
 
 ## Governing law
 
-Romanian law governs these terms.
+Romanian law governs these terms, and Romanian courts hear disputes, subject to any mandatory consumer rights where you live.

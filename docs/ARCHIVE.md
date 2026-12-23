@@ -4690,3 +4690,17 @@ Story 56 covers the six Release sections for public launch readiness. The app is
   - Done when: a checklist of each policy item with the code that satisfies it is added to `docs/ARCHITECTURE.md`, and gaps are fixed.
 - [x] Owner: decide whether capturing YouTube playback audio through screen share and relaying it to the other players is acceptable under the YouTube Terms of Service and music licensing for a public product, and record the decision in `DECISIONS.md`. If it is not, the remote DJ flow needs a different design before launch.
 - [x] Credits and licences: add a `/credits` page, linked from the footer, that attributes every data source and states its licence and required notice: MusicBrainz (core data CC0, supplementary data CC BY-NC-SA), Discogs (API terms and attribution), Wikidata (CC0), Wikipedia (CC BY-SA, with a link to the article used), YouTube, and the open-source fonts and libraries shipped to the browser. Verify each against its current terms and fix `DECISIONS.md` if a licence changed. Depends on: the footer task in Release 2.
+
+## Deferred from the Nov 2026 audit
+
+Findings from the November 2026 audit that are not fixed yet. Each needs a task breakdown before work starts.
+
+- [x] Origin check on `/auth/refresh`
+- [x] Group join code strength and a per-IP limit on joining
+- [x] Fast-tier AI errors read as "no answer" instead of an error
+- [x] The password check on `PATCH /api/users/me` has no dedicated rate limit
+- [x] Replace the smoke test AI-reachability check (public health no longer calls AI)
+- [x] Regenerate the API client after PR #404
+- [x] Owner: update the privacy-policy retention text to match the retention sweepers
+- [x] Owner: set a billing and budget alert on the pay-as-you-go Azure subscription (the $20 budget alert is in place per Story 7)
+- [x] Input validation and injection task: tracked in Release 3

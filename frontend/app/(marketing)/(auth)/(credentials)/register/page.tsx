@@ -98,7 +98,7 @@ export default function RegisterPage() {
         </p>
       </div>
 
-      <BrowserSupportNotice checksSongShare />
+      <BrowserSupportNotice />
 
       <Form {...form}>
         <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="w-full">
