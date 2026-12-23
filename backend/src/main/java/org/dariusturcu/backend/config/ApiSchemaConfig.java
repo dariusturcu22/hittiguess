@@ -18,7 +18,12 @@ public class ApiSchemaConfig {
     // generated frontend schemas accept an empty value.
     @Bean
     public OpenApiCustomizer requiredTextMinimumLength() {
-        return openApi -> openApi.getComponents().getSchemas().values().forEach(ApiSchemaConfig::requireText);
+        return openApi -> {
+            if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+                return;
+            }
+            openApi.getComponents().getSchemas().values().forEach(ApiSchemaConfig::requireText);
+        };
     }
 
     @SuppressWarnings("rawtypes")
