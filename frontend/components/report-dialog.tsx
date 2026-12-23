@@ -22,8 +22,9 @@ const TOO_MANY_REQUESTS_STATUS = 429;
 
 function reportErrorMessage(error: unknown): string {
   const response = (error as { response?: { status?: number; data?: { message?: string } } } | null)?.response;
-  if (response?.status === CONFLICT_STATUS && response.data?.message) return response.data.message;
-  if (response?.status === TOO_MANY_REQUESTS_STATUS) return "Too many reports. Try again in a minute.";
+  const isExplained = response?.status === CONFLICT_STATUS || response?.status === TOO_MANY_REQUESTS_STATUS;
+  if (isExplained && response?.data?.message) return response.data.message;
+  if (response?.status === TOO_MANY_REQUESTS_STATUS) return "Too many reports. Try again later.";
   return "Couldn't send that report. Try again.";
 }
 

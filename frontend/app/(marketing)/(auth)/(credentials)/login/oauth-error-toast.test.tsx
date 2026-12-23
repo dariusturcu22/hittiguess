@@ -17,6 +17,9 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => searchParams,
 }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark" }) }));
+vi.mock("@/hooks/generated/suspended-account-data/suspended-account-data", () => ({
+  useSignInSuspended: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock("@/hooks/generated/authentication-management/authentication-management", () => ({
   useLogin: () => ({ mutate: vi.fn(), isPending: false }),
   useVerifyTwoFactor: () => ({ mutate: vi.fn(), isPending: false }),

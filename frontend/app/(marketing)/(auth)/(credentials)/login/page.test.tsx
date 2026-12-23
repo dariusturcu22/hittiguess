@@ -37,6 +37,21 @@ vi.mock("@/hooks/generated/authentication-management/authentication-management",
   },
 }));
 
+const signInSuspendedMutate = vi.fn();
+const exportMutate = vi.fn();
+const deleteMutate = vi.fn();
+let signInSuspendedCallbacks: { onSuccess?: (data: unknown) => void } = {};
+
+vi.mock("@/hooks/generated/suspended-account-data/suspended-account-data", () => ({
+  useSignInSuspended: (options?: { mutation?: { onSuccess?: (data: unknown) => void } }) => {
+    signInSuspendedCallbacks = options?.mutation ?? {};
+    return { mutate: signInSuspendedMutate, isPending: false };
+  },
+  useVerifySuspendedTwoFactor: () => ({ mutate: vi.fn(), isPending: false }),
+  useExportSuspendedAccountData: () => ({ mutate: exportMutate, isPending: false }),
+  useDeleteSuspendedAccount: () => ({ mutate: deleteMutate, isPending: false }),
+}));
+
 vi.mock("sonner", () => ({ toast: { error: toastError, success: toastSuccess } }));
 
 const FORBIDDEN_STATUS = 403;
@@ -53,6 +68,35 @@ describe("LoginPage", () => {
     verifyTwoFactorMutate.mockReset();
     loginPush.mockReset();
     loginSearchParams = new URLSearchParams();
+  });
+
+  it("offers a suspended account only its data and deletion", async () => {
+    render(<LoginPage />);
+    expect(screen.queryByRole("button", { name: "Download or delete my data" })).toBeNull();
+    act(() => {
+      loginMutationCallbacks.onError?.(
+        { response: { status: FORBIDDEN_STATUS, data: { message: "This account is suspended" } } },
+        { data: { email: "player@example.com", password: "secret-password" } } as { data: { email: string } },
+      );
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Download or delete my data" }));
+    expect(signInSuspendedMutate).toHaveBeenCalledWith({ data: { email: "player@example.com", password: "secret-password" } });
+
+    act(() => signInSuspendedCallbacks.onSuccess?.({ accountDataToken: "data-token" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Download my data" }));
+    expect(exportMutate).toHaveBeenCalledWith({ data: { accountDataToken: "data-token" } });
+    expect(deleteMutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete for good" }));
+    expect(deleteMutate).toHaveBeenCalledWith({ data: { accountDataToken: "data-token" } });
+  });
+
+  it("takes a suspended Google sign-in from the fragment and clears it", () => {
+    window.history.replaceState(null, "", "/login?error=account_suspended#accountDataToken=data-token");
+    render(<LoginPage />);
+    expect(screen.getByRole("button", { name: "Download my data" })).toBeTruthy();
+    expect(window.location.hash).toBe("");
   });
 
   it("does not submit invalid credentials", async () => {

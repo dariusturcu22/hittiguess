@@ -25,8 +25,10 @@ import {
   useResendVerification,
   useVerifyTwoFactor,
 } from "@/hooks/generated/authentication-management/authentication-management";
+import { useSignInSuspended } from "@/hooks/generated/suspended-account-data/suspended-account-data";
+import { SuspendedAccountPanel, type SuspendedAccess } from "./suspended-account-panel";
 import { LoginBody } from "@/hooks/zod/authentication-management/authentication-management";
-import { isEmailNotVerifiedError, loginErrorMessage, resendVerificationErrorMessage } from "@/lib/login-error";
+import { isAccountSuspendedError, isEmailNotVerifiedError, loginErrorMessage, resendVerificationErrorMessage } from "@/lib/login-error";
 import { safeReturnToPath } from "@/lib/return-to";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearGuestRestoreToken } from "@/hooks/use-guest-join";
@@ -38,6 +40,8 @@ type LoginFormValues = z.infer<typeof LoginFormSchema>;
 const AUTH_INPUT_CLASSES = "pub-input";
 
 const TWO_FACTOR_PENDING_TOKEN_FRAGMENT_PARAMETER = "twoFactorPendingToken";
+const ACCOUNT_DATA_TOKEN_FRAGMENT_PARAMETER = "accountDataToken";
+const SUSPENDED_TWO_FACTOR_FRAGMENT_PARAMETER = "suspendedTwoFactorToken";
 const FRAGMENT_PREFIX_LENGTH = "#".length;
 
 const ACCOUNT_EXISTS_ERROR_CODE = "account_exists";
@@ -92,6 +96,26 @@ function TwoFactorHandoffCapture({ onCapture }: { onCapture: (pendingToken: stri
   return null;
 }
 
+// A Google sign-in by a suspended account hands its proof over in the fragment.
+function SuspendedHandoffCapture({ onCapture }: { onCapture: (access: SuspendedAccess) => void }) {
+  useEffect(() => {
+    const fragmentParameters = new URLSearchParams(window.location.hash.slice(FRAGMENT_PREFIX_LENGTH));
+    const accountDataToken = fragmentParameters.get(ACCOUNT_DATA_TOKEN_FRAGMENT_PARAMETER);
+    const twoFactorPendingToken = fragmentParameters.get(SUSPENDED_TWO_FACTOR_FRAGMENT_PARAMETER);
+    if (!accountDataToken && !twoFactorPendingToken) {
+      return;
+    }
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (accountDataToken) {
+      onCapture({ accountDataToken });
+    } else if (twoFactorPendingToken) {
+      onCapture({ twoFactorPendingToken });
+    }
+  }, [onCapture]);
+
+  return null;
+}
+
 function extractTwoFactorErrorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "response" in error) {
     const errorResponse = (error as { response?: { data?: { message?: string } } }).response;
@@ -111,6 +135,22 @@ export default function LoginPage() {
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const [twoFactorErrorMessage, setTwoFactorErrorMessage] = useState<string | null>(null);
 
+  const [suspendedCredentials, setSuspendedCredentials] = useState<{ email: string; password: string } | null>(null);
+  const [suspendedAccess, setSuspendedAccess] = useState<SuspendedAccess | null>(null);
+  const { mutate: signInSuspended, isPending: isSigningInSuspended } = useSignInSuspended({
+    mutation: {
+      onSuccess: ({ accountDataToken, twoFactorPendingToken }) => {
+        if (accountDataToken) {
+          setSuspendedAccess({ accountDataToken });
+        } else if (twoFactorPendingToken) {
+          setSuspendedAccess({ twoFactorPendingToken });
+        }
+        setSuspendedCredentials(null);
+      },
+      onError: (error) => toast.error(loginErrorMessage(error)),
+    },
+  });
+
   const { mutate, isPending } = useLogin({
     mutation: {
       onSuccess: (response) => {
@@ -126,6 +166,11 @@ export default function LoginPage() {
       },
       onError: (error, variables) => {
         setUnverifiedEmail(isEmailNotVerifiedError(error) ? variables.data.email : null);
+        setSuspendedCredentials(
+          isAccountSuspendedError(error)
+            ? { email: variables.data.email, password: variables.data.password }
+            : null,
+        );
         toast.error(loginErrorMessage(error));
       },
     },
@@ -168,6 +213,7 @@ export default function LoginPage() {
 
   function onSubmit(values: LoginFormValues) {
     setUnverifiedEmail(null);
+    setSuspendedCredentials(null);
     mutate({
       data: {
         email: values.email,
@@ -201,12 +247,15 @@ export default function LoginPage() {
   return (
     <>
       <TwoFactorHandoffCapture onCapture={setTwoFactorPendingToken} />
+      <SuspendedHandoffCapture onCapture={setSuspendedAccess} />
       <Suspense fallback={null}>
         <OAuthErrorToast />
         <ReturnToCapture onCapture={setReturnTo} />
       </Suspense>
 
-      {twoFactorPendingToken ? (
+      {suspendedAccess ? (
+        <SuspendedAccountPanel access={suspendedAccess} onAccessChange={setSuspendedAccess} />
+      ) : twoFactorPendingToken ? (
         <>
           <div className="w-full text-center">
             <h1 className="pub-h1 text-[28px]">
@@ -345,6 +394,21 @@ export default function LoginPage() {
             <Button type="submit" className="pub-btn pub-btn-primary pub-btn-wide auth-submit" disabled={isPending}>
               {isPending ? "Signing in..." : "Log in"}
             </Button>
+
+            {suspendedCredentials ? (
+              <div className="text-center text-[13px] text-muted-foreground" role="status">
+                <p>This account is suspended.</p>
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto p-0 text-[13px]"
+                  disabled={isSigningInSuspended}
+                  onClick={() => signInSuspended({ data: suspendedCredentials })}
+                >
+                  Download or delete my data
+                </Button>
+              </div>
+            ) : null}
 
             {unverifiedEmail ? (
               <div className="text-center text-[13px] text-muted-foreground" role="status">

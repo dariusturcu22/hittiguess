@@ -19,7 +19,8 @@ import java.time.Instant;
 /**
  * A report that a playlist, an account, or a chat message is abusive. The label and detail copy
  * the reported text at report time, so a later rename or deletion does not hide what was reported.
- * A reporter holds at most one open report per target.
+ * A reporter holds at most one open report per target. A report stays after the reported account is
+ * deleted, until the retention limit for closed reports removes it.
  */
 @Entity
 @Getter
@@ -43,7 +44,8 @@ public class ContentReport {
     @Column(name = "target_id", nullable = false)
     private Long targetId;
 
-    // The account the content belongs to; null for a playlist, whose ownership can move.
+    // The account the content belongs to; null for a playlist, whose ownership can move, and once
+    // that account is deleted.
     @Column(name = "target_user_id")
     private Long targetUserId;
 
@@ -62,4 +64,13 @@ public class ContentReport {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    // Null while the report is open.
+    @Column(name = "resolved_at")
+    private Instant resolvedAt;
+
+    public void close(ContentReportStatus outcome, Instant closedAt) {
+        status = outcome;
+        resolvedAt = closedAt;
+    }
 }

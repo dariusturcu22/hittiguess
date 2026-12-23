@@ -2,6 +2,7 @@ package org.dariusturcu.backend.service;
 
 import org.dariusturcu.backend.pipeline.PipelineJobRepository;
 import org.dariusturcu.backend.pipeline.PipelineRetentionService;
+import org.dariusturcu.backend.repository.ContentReportRepository;
 import org.dariusturcu.backend.repository.EmailVerificationTokenRepository;
 import org.dariusturcu.backend.repository.PasswordResetTokenRepository;
 import org.dariusturcu.backend.repository.RefreshTokenRepository;
@@ -41,6 +42,14 @@ class RetentionConfigurationValidationTest {
         assertThatThrownBy(() -> new PipelineRetentionService(mock(PipelineJobRepository.class), retentionDays))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("RETENTION_PIPELINE_JOBS_DAYS");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 6})
+    void contentReportRetentionShorterThanTheCooldownFailsAtStartup(int retentionDays) {
+        assertThatThrownBy(() -> new ContentReportRetentionService(mock(ContentReportRepository.class), retentionDays))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("RETENTION_CONTENT_REPORTS_DAYS");
     }
 
     @Test

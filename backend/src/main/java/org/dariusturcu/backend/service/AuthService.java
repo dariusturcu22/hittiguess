@@ -99,31 +99,7 @@ public class AuthService {
     }
 
     public LoginOutcome login(LoginRequest request, String clientAddress) {
-        String email = EmailAddresses.normalize(request.email());
-        // Reject locked sign-ins before checking password so valid guesses during lockout cannot succeed.
-        userRepository.findUserByEmail(email).ifPresent(existingUser -> {
-            loginAttemptService.requireNotLocked(existingUser);
-            loginAttemptService.requirePasswordNotLocked(existingUser.getId(), clientAddress);
-        });
-
-        try {
-            authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            email,
-                            request.password()
-                    )
-            );
-        } catch (IllegalArgumentException passwordlessAccountException) {
-            // BCrypt throws this for passwordless OAuth accounts; return generic credentials error.
-            recordFailedLogin(email, clientAddress);
-            throw new BadCredentialsException("Invalid username or password");
-        } catch (BadCredentialsException wrongCredentialsException) {
-            recordFailedLogin(email, clientAddress);
-            throw wrongCredentialsException;
-        }
-
-        User user = userRepository.findUserByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User user = authenticatePassword(request.email(), request.password(), clientAddress);
 
         // Checked after the password, so only the account holder learns of a suspension.
         requireNotSuspended(user);
@@ -140,6 +116,31 @@ public class AuthService {
 
         loginAttemptService.resetFailures(user);
         return new LoginOutcome.Completed(issueTokens(user, Boolean.TRUE.equals(request.rememberMe())));
+    }
+
+    // Proves the password under the sign-in lockout. It grants nothing by itself: each caller
+    // still applies its own account checks.
+    public User authenticatePassword(String rawEmail, String password, String clientAddress) {
+        String email = EmailAddresses.normalize(rawEmail);
+        // Reject locked sign-ins before checking password so valid guesses during lockout cannot succeed.
+        userRepository.findUserByEmail(email).ifPresent(existingUser -> {
+            loginAttemptService.requireNotLocked(existingUser);
+            loginAttemptService.requirePasswordNotLocked(existingUser.getId(), clientAddress);
+        });
+
+        try {
+            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(email, password));
+        } catch (IllegalArgumentException passwordlessAccountException) {
+            // BCrypt throws this for passwordless OAuth accounts; return generic credentials error.
+            recordFailedLogin(email, clientAddress);
+            throw new BadCredentialsException("Invalid username or password");
+        } catch (BadCredentialsException wrongCredentialsException) {
+            recordFailedLogin(email, clientAddress);
+            throw wrongCredentialsException;
+        }
+
+        return userRepository.findUserByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 
     private void recordFailedLogin(String email, String clientAddress) {

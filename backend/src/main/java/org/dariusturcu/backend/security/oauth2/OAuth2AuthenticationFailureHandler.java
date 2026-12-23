@@ -3,6 +3,8 @@ package org.dariusturcu.backend.security.oauth2;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.dariusturcu.backend.model.user.User;
+import org.dariusturcu.backend.security.util.JwtUtil;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -22,6 +24,19 @@ public class OAuth2AuthenticationFailureHandler extends SimpleUrlAuthenticationF
             CustomOAuth2UserService.REGISTRATION_PAUSED_ERROR_CODE,
             CustomOAuth2UserService.ACCOUNT_SUSPENDED_ERROR_CODE);
 
+    private static final String LOGIN_PATH = "/login";
+    private static final String ACCOUNT_DATA_FRAGMENT_PARAMETER = "accountDataToken";
+    private static final String TWO_FACTOR_PENDING_FRAGMENT_PARAMETER = "suspendedTwoFactorToken";
+
+    private final JwtUtil jwtUtil;
+
+    public OAuth2AuthenticationFailureHandler(JwtUtil jwtUtil) {
+        this.jwtUtil = jwtUtil;
+    }
+
+    @Value("${frontend.url}")
+    private String frontendUrl;
+
     @Value("${app.oauth2.redirect-uri}")
     private String redirectUri;
 
@@ -35,12 +50,27 @@ public class OAuth2AuthenticationFailureHandler extends SimpleUrlAuthenticationF
         String failureCode = failureCodeFor(exception);
         log.warn("OAuth2 sign-in failed: {} ({})", failureCode, exception.getClass().getSimpleName());
 
-        String targetUrl = UriComponentsBuilder.fromUriString(redirectUri)
-                .queryParam("error", failureCode)
-                .build()
-                .toUriString();
+        String targetUrl = exception instanceof SuspendedOAuth2AuthenticationException suspended
+                ? suspendedAccountUrl(suspended.getUser(), failureCode)
+                : UriComponentsBuilder.fromUriString(redirectUri)
+                        .queryParam("error", failureCode)
+                        .build()
+                        .toUriString();
 
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
+    }
+
+    // The account proved its identity, so it may still export or delete its data. The token
+    // travels in the URL fragment, which browsers never send to a server.
+    private String suspendedAccountUrl(User user, String failureCode) {
+        String fragment = user.isTwoFactorEnabled()
+                ? TWO_FACTOR_PENDING_FRAGMENT_PARAMETER + "=" + jwtUtil.generateSuspendedTwoFactorPendingToken(user)
+                : ACCOUNT_DATA_FRAGMENT_PARAMETER + "=" + jwtUtil.generateAccountDataToken(user);
+        return UriComponentsBuilder.fromUriString(frontendUrl + LOGIN_PATH)
+                .queryParam("error", failureCode)
+                .fragment(fragment)
+                .build()
+                .toUriString();
     }
 
     private String failureCodeFor(AuthenticationException exception) {

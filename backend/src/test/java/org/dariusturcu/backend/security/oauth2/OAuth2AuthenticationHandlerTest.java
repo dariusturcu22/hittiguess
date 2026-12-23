@@ -21,6 +21,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -191,7 +192,7 @@ class OAuth2AuthenticationHandlerTest {
 
     @Test
     void failureRedirectsWithAnErrorFlag() throws Exception {
-        OAuth2AuthenticationFailureHandler handler = new OAuth2AuthenticationFailureHandler();
+        OAuth2AuthenticationFailureHandler handler = new OAuth2AuthenticationFailureHandler(mock(JwtUtil.class));
         ReflectionTestUtils.setField(handler, "redirectUri", REDIRECT_URI);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -204,7 +205,7 @@ class OAuth2AuthenticationHandlerTest {
 
     @Test
     void failureForAnExistingPasswordAccountRedirectsWithItsOwnCode() throws Exception {
-        OAuth2AuthenticationFailureHandler handler = new OAuth2AuthenticationFailureHandler();
+        OAuth2AuthenticationFailureHandler handler = new OAuth2AuthenticationFailureHandler(mock(JwtUtil.class));
         ReflectionTestUtils.setField(handler, "redirectUri", REDIRECT_URI);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -217,7 +218,7 @@ class OAuth2AuthenticationHandlerTest {
 
     @Test
     void failureWhileRegistrationIsPausedRedirectsWithItsOwnCode() throws Exception {
-        OAuth2AuthenticationFailureHandler handler = new OAuth2AuthenticationFailureHandler();
+        OAuth2AuthenticationFailureHandler handler = new OAuth2AuthenticationFailureHandler(mock(JwtUtil.class));
         ReflectionTestUtils.setField(handler, "redirectUri", REDIRECT_URI);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -227,5 +228,39 @@ class OAuth2AuthenticationHandlerTest {
                         new OAuth2Error(CustomOAuth2UserService.REGISTRATION_PAUSED_ERROR_CODE)));
 
         assertThat(response.getRedirectedUrl()).isEqualTo(REDIRECT_URI + "?error=registration_paused");
+    }
+
+    @Test
+    void aSuspendedAccountIsSentToLoginWithADataTokenInTheFragment() throws Exception {
+        User user = new User();
+        JwtUtil jwtUtil = mock(JwtUtil.class);
+        when(jwtUtil.generateAccountDataToken(user)).thenReturn("data-token");
+
+        assertThat(suspendedRedirect(jwtUtil, user))
+                .isEqualTo(FRONTEND_URL + "/login?error=account_suspended#accountDataToken=data-token");
+    }
+
+    @Test
+    void aSuspendedTwoFactorAccountGetsOnlyAPendingToken() throws Exception {
+        User user = new User();
+        user.setTwoFactorEnabled(true);
+        JwtUtil jwtUtil = mock(JwtUtil.class);
+        when(jwtUtil.generateSuspendedTwoFactorPendingToken(user)).thenReturn("pending-token");
+
+        assertThat(suspendedRedirect(jwtUtil, user))
+                .isEqualTo(FRONTEND_URL + "/login?error=account_suspended#suspendedTwoFactorToken=pending-token");
+        verify(jwtUtil, never()).generateAccountDataToken(user);
+    }
+
+    private String suspendedRedirect(JwtUtil jwtUtil, User user) throws Exception {
+        OAuth2AuthenticationFailureHandler handler = new OAuth2AuthenticationFailureHandler(jwtUtil);
+        ReflectionTestUtils.setField(handler, "redirectUri", REDIRECT_URI);
+        ReflectionTestUtils.setField(handler, "frontendUrl", FRONTEND_URL);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler.onAuthenticationFailure(
+                new MockHttpServletRequest(), response, new SuspendedOAuth2AuthenticationException(user));
+
+        return response.getRedirectedUrl();
     }
 }

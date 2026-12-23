@@ -6,6 +6,7 @@ import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Member;
+import org.dariusturcu.backend.model.moderation.ContentReport;
 import org.dariusturcu.backend.model.moderation.ContentReportStatus;
 import org.dariusturcu.backend.model.moderation.ContentReportTargetType;
 import org.dariusturcu.backend.model.playlist.Playlist;
@@ -22,6 +23,7 @@ import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
+import org.dariusturcu.backend.service.ContentReportRetentionService;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,8 +42,11 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import tools.jackson.databind.ObjectMapper;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,6 +68,9 @@ class ContentReportEndpointIntegrationTest {
     private static final String REPORT_BODY = "{\"message\":\"This is abusive\"}";
     private static final int REPORTS_ALLOWED_PER_MINUTE = 5;
     private static final long MISSING_ID = 999_999L;
+    private static final int REPORTS_ALLOWED_PER_DAY = 20;
+    private static final int COOLDOWN_DAYS = 7;
+    private static final int RETENTION_DAYS = 90;
 
     private static final String TRANSACTIONAL_DATABASE_IMAGE = "pgvector/pgvector:pg18";
     private static final String ANALYTICS_DATABASE_IMAGE = "postgres:18";
@@ -123,6 +131,10 @@ class ContentReportEndpointIntegrationTest {
     private ContentReportRepository contentReportRepository;
     @Autowired
     private AdminAuditLogRepository adminAuditLogRepository;
+    @Autowired
+    private ContentReportRetentionService contentReportRetentionService;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void resetState() {
@@ -147,11 +159,19 @@ class ContentReportEndpointIntegrationTest {
         Playlist privatePlaylist = persistPlaylist(owner, false);
         Playlist publicPlaylist = persistPlaylist(owner, true);
 
-        report(viewer, "/api/playlists/" + privatePlaylist.getId() + "/reports").andExpect(status().isForbidden());
+        String hidden = report(viewer, "/api/playlists/" + privatePlaylist.getId() + "/reports")
+                .andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        String missing = report(viewer, "/api/playlists/" + MISSING_ID + "/reports")
+                .andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(errorMessage(hidden)).isEqualTo(errorMessage(missing)
+                .replace(String.valueOf(MISSING_ID), String.valueOf(privatePlaylist.getId())));
         report(owner, "/api/playlists/" + publicPlaylist.getId() + "/reports").andExpect(status().isConflict());
         report(viewer, "/api/playlists/" + publicPlaylist.getId() + "/reports").andExpect(status().isCreated());
         report(viewer, "/api/playlists/" + publicPlaylist.getId() + "/reports").andExpect(status().isConflict());
         report(viewer, "/api/playlists/" + MISSING_ID + "/reports").andExpect(status().isNotFound());
+        RateLimitTestSupport.reset(rateLimitingFilter);
         mockMvc.perform(post("/api/playlists/" + publicPlaylist.getId() + "/reports").with(csrf())
                         .with(authentication(authFor(viewer)))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\" \"}"))
@@ -207,9 +227,9 @@ class ContentReportEndpointIntegrationTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/admin/content-reports/queue").with(authentication(authFor(persistAdmin()))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].targetType").value(ContentReportTargetType.PLAYLIST.name()))
-                .andExpect(jsonPath("$[0].ownerUsername").value(owner.getUsername()))
-                .andExpect(jsonPath("$[0].reports[0].message").value("This is abusive"))
+                .andExpect(jsonPath("$.items[0].targetType").value(ContentReportTargetType.PLAYLIST.name()))
+                .andExpect(jsonPath("$.items[0].ownerUsername").value(owner.getUsername()))
+                .andExpect(jsonPath("$.items[0].reports[0].message").value("This is abusive"))
                 .andExpect(content().string(not(containsString(reporter.getUsername()))))
                 .andExpect(content().string(not(containsString("reporter"))));
     }
@@ -276,16 +296,129 @@ class ContentReportEndpointIntegrationTest {
     }
 
     @Test
-    void reportsAboutADeletedAccountGoWithTheAccount() throws Exception {
+    void reportsAboutADeletedAccountStayReviewable() throws Exception {
         User target = persistUser(unique("leaving"), Role.USER);
         User viewer = persistUser(unique("viewer"), Role.USER);
+        User admin = persistAdmin();
         Playlist playlist = persistPlaylist(target, true);
         report(viewer, "/api/users/" + target.getId() + "/reports").andExpect(status().isCreated());
 
         playlistRepository.delete(playlist);
         userRepository.delete(target);
 
-        assertThat(contentReportRepository.findAll()).isEmpty();
+        mockMvc.perform(get("/api/admin/content-reports/queue").with(authentication(authFor(admin))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].label").value(target.getUsername()))
+                .andExpect(jsonPath("$.items[0].targetExists").value(false))
+                .andExpect(jsonPath("$.items[0].accountId").isEmpty());
+        assertThat(contentReportRepository.findAll()).extracting(ContentReport::getTargetUserId)
+                .containsOnlyNulls();
+        adminPost(admin, "/api/admin/content-reports/USER/" + target.getId() + "/resolve")
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aDismissedTargetCannotBeReportedAgainByTheSameReporterDuringTheCooldown() throws Exception {
+        User target = persistUser(unique("target"), Role.USER);
+        User groupMate = persistUser(unique("mate"), Role.USER);
+        User admin = persistAdmin();
+        persistGroup(target, groupMate);
+        persistPlaylist(target, true);
+        String userPath = "/api/users/" + target.getId() + "/reports";
+
+        report(groupMate, userPath).andExpect(status().isCreated());
+        adminPost(admin, "/api/admin/content-reports/USER/" + target.getId() + "/dismiss")
+                .andExpect(status().isNoContent());
+
+        report(groupMate, userPath).andExpect(status().isConflict());
+        report(persistUser(unique("other"), Role.USER), userPath).andExpect(status().isCreated());
+
+        ContentReport dismissed = contentReportRepository
+                .findByStatusOrderByCreatedAtAscIdAsc(ContentReportStatus.DISMISSED).getFirst();
+        dismissed.setResolvedAt(Instant.now().minus(Duration.ofDays(COOLDOWN_DAYS + 1)));
+        contentReportRepository.save(dismissed);
+        report(groupMate, userPath).andExpect(status().isCreated());
+    }
+
+    @Test
+    void aReporterCannotPassTheDailyCap() throws Exception {
+        User reporter = persistUser(unique("busy"), Role.USER);
+        User owner = persistUser(unique("owner"), Role.USER);
+        for (int filed = 0; filed < REPORTS_ALLOWED_PER_DAY; filed++) {
+            RateLimitTestSupport.reset(rateLimitingFilter);
+            report(reporter, "/api/playlists/" + persistPlaylist(owner, true).getId() + "/reports")
+                    .andExpect(status().isCreated());
+        }
+        RateLimitTestSupport.reset(rateLimitingFilter);
+        String oneMore = "/api/playlists/" + persistPlaylist(owner, true).getId() + "/reports";
+
+        report(reporter, oneMore).andExpect(status().is(HttpStatus.TOO_MANY_REQUESTS.value()));
+
+        List<ContentReport> filed = contentReportRepository.findAll();
+        contentReportRepository.deleteAll();
+        filed.forEach(earlier -> persistReport(reporter, earlier.getTargetId(),
+                Instant.now().minus(Duration.ofDays(2))));
+        report(reporter, oneMore).andExpect(status().isCreated());
+    }
+
+    @Test
+    void queueIsPagedByTargetWithTheOldestFirst() throws Exception {
+        User owner = persistUser(unique("owner"), Role.USER);
+        User viewer = persistUser(unique("viewer"), Role.USER);
+        User admin = persistAdmin();
+        Playlist first = persistPlaylist(owner, true);
+        Playlist second = persistPlaylist(owner, true);
+        report(viewer, "/api/playlists/" + first.getId() + "/reports").andExpect(status().isCreated());
+        report(viewer, "/api/playlists/" + second.getId() + "/reports").andExpect(status().isCreated());
+        report(persistUser(unique("late"), Role.USER), "/api/playlists/" + first.getId() + "/reports")
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/admin/content-reports/queue").param("size", "1")
+                        .with(authentication(authFor(admin))))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].targetId").value(first.getId()))
+                .andExpect(jsonPath("$.items[0].reports.length()").value(2));
+        mockMvc.perform(get("/api/admin/content-reports/queue").param("size", "1").param("page", "1")
+                        .with(authentication(authFor(admin))))
+                .andExpect(jsonPath("$.items[0].targetId").value(second.getId()));
+        mockMvc.perform(get("/api/admin/content-reports/queue").param("size", "51")
+                        .with(authentication(authFor(admin))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theSweepRemovesOnlyClosedReportsPastTheRetentionLimit() {
+        User reporter = persistUser(unique("reporter"), Role.USER);
+        Instant expired = Instant.now().minus(Duration.ofDays(RETENTION_DAYS + 1));
+        ContentReport oldClosed = persistReport(reporter, 1L, expired);
+        oldClosed.close(ContentReportStatus.DISMISSED, expired);
+        contentReportRepository.save(oldClosed);
+        ContentReport recentlyClosed = persistReport(reporter, 2L, expired);
+        recentlyClosed.close(ContentReportStatus.UPHELD, Instant.now());
+        contentReportRepository.save(recentlyClosed);
+        ContentReport oldOpen = persistReport(reporter, 3L, expired);
+
+        assertThat(contentReportRetentionService.purgeClosedReports()).isEqualTo(1);
+
+        assertThat(contentReportRepository.findAll()).extracting(ContentReport::getId)
+                .containsExactlyInAnyOrder(recentlyClosed.getId(), oldOpen.getId());
+    }
+
+    private ContentReport persistReport(User reporter, long targetId, Instant createdAt) {
+        ContentReport report = new ContentReport();
+        report.setReporter(reporter);
+        report.setTargetType(ContentReportTargetType.PLAYLIST);
+        report.setTargetId(targetId);
+        report.setTargetLabel("label");
+        report.setMessage("message");
+        report.setCreatedAt(createdAt);
+        return contentReportRepository.save(report);
+    }
+
+    private String errorMessage(String body) {
+        return objectMapper.readTree(body).get("message").asString();
     }
 
     private ResultActions report(User user, String path) throws Exception {

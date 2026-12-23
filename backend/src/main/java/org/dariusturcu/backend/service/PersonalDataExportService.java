@@ -88,9 +88,13 @@ public class PersonalDataExportService {
     }
 
     public PersonalDataExportDTO exportCurrentUser() {
-        User contextUser = SecurityUtils.getCurrentUser();
-        User user = userRepository.findById(contextUser.getId())
-                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.USER, contextUser.getId()));
+        return exportAccount(SecurityUtils.getCurrentUser().getId());
+    }
+
+    // The caller is responsible for proving that the request comes from this account.
+    public PersonalDataExportDTO exportAccount(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.USER, userId));
 
         List<PlaylistMembershipExportDTO> playlists = playlistMembershipRepository.findByUserId(user.getId()).stream()
                 .map(membership -> toMembershipExportDTO(membership, user))

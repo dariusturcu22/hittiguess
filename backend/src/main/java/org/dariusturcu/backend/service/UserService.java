@@ -83,7 +83,11 @@ public class UserService {
     }
 
     public void deleteUser() {
-        User user = SecurityUtils.getCurrentUser();
+        deleteAccount(SecurityUtils.getCurrentUser());
+    }
+
+    // The caller is responsible for proving that the request comes from this account.
+    public void deleteAccount(User user) {
 
         // Active session rows reference Player until session purge.
         if (playerRepository.existsByUserId(user.getId())) {

@@ -228,7 +228,7 @@ Authoritative variants: add song uses the larger original frames, with the 520px
 | all admin routes | `RebuildAdminStates` D P, `RebuildAdminStatesBottom` P, `RebuildAdminStatesScrolled` P |
 | any /admin route | `RebuildAdminOnly` D P, `RebuildAdminTwoFactor` D P |
 
-Report actions, the report dialog, the Content tab of `/admin/reports` and its account suspension controls have no mockup. They reuse `ModalSurface`, the `lib-btn`, `lib-tabs` and `lib-icon-btn` classes, and the song report queue layout.
+Report actions, the report dialog, the Content tab of `/admin/reports` and its account suspension controls have no mockup, and neither do the suspended-account steps on `/login`. They reuse `ModalSurface`, the `lib-btn`, `lib-tabs` and `lib-icon-btn` classes, and the song report queue layout.
 
 ### Party mode (story 59)
 

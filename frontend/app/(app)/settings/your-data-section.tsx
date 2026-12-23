@@ -5,10 +5,9 @@ import { Download } from "lucide-react";
 import { toast } from "sonner";
 
 import { exportPersonalData } from "@/hooks/generated/user-management/user-management";
+import { downloadPersonalData } from "@/lib/download-personal-data";
 import { extractErrorMessage } from "./settings-errors";
 
-const ISO_DATE_SUBSTRING_LENGTH = 10;
-const JSON_INDENTATION_SPACES = 2;
 const EXPORT_FALLBACK_ERROR = "Couldn't download your data.";
 
 export function YourDataSection() {
@@ -20,18 +19,7 @@ export function YourDataSection() {
     setIsExporting(true);
 
     try {
-      const exportData = await exportPersonalData();
-      const exportJsonString = JSON.stringify(exportData, null, JSON_INDENTATION_SPACES);
-      const jsonBlob = new Blob([exportJsonString], { type: "application/json" });
-      const objectUrl = URL.createObjectURL(jsonBlob);
-      const currentDateStamp = new Date().toISOString().slice(0, ISO_DATE_SUBSTRING_LENGTH);
-      const downloadAnchor = document.createElement("a");
-      downloadAnchor.href = objectUrl;
-      downloadAnchor.download = `hittiguess-data-export-${currentDateStamp}.json`;
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      document.body.removeChild(downloadAnchor);
-      URL.revokeObjectURL(objectUrl);
+      downloadPersonalData(await exportPersonalData());
       toast.success("Downloaded");
     } catch (error) {
       const message = extractErrorMessage(error, EXPORT_FALLBACK_ERROR);

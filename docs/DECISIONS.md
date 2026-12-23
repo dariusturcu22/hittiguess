@@ -2365,3 +2365,19 @@ Why: suspension has to stop access at once and stay reversible. Removing content
 Decision: a player's mute of another player is a browser setting. It hides that player's messages and unread counts for that browser only, guests can use it, and the muted player is not told. An admin mute is stored on the account and refuses its chat sends in every group until an admin lifts it. It leaves reading, voice and play unchanged, is set from the content report queue, and leaves the open reports as they are.
 
 Why: a player needs relief at once without a review or a server record. The moderation policy lists muting a player's chat among admin actions, and a muted account should not need a suspension. The report stays open so the admin can still delete the message.
+
+---
+
+## 2026-12-22 | Content report limits and retention
+
+Decision: a report outlives the account it names. A closed report is purged 90 days after it was closed, and an open one stays until an admin reviews it. An account files at most 20 content reports in 24 hours and waits 7 days to report a target again after a dismissal. Admin accounts cannot be suspended.
+
+Why: deleting an account must not clear it from the review queue. The limits bound what one account can put in front of admins.
+
+---
+
+## 2026-12-22 | Suspended accounts can export and delete their data
+
+Decision: the owner decided that a suspended account can still export and delete its own data. It proves its identity with its password and second factor, or with Google, and receives a 10 minute token that only the export and deletion routes read. Every other suspension block stays. Deletion keeps the reports about the account and frees its email address for a new registration.
+
+Why: access to and erasure of personal data do not depend on the account's standing. A separate token and separate routes keep a suspended account out of everything else.

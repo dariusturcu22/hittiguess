@@ -71,6 +71,9 @@ const PRIMARY_BUTTON_CLASSES =
 const SECONDARY_BUTTON_CLASSES =
   "w-full flex-1 text-center py-[13px] px-4 rounded-full border-2 border-secondary font-sans font-semibold text-[13px] text-muted-foreground cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
 
+const PAGE_BUTTON_CLASSES =
+  "font-sans font-semibold text-[13px] text-muted-foreground border-2 border-secondary rounded-full px-5 py-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
+
 function ContentDetail({ item, onClosed }: { item: AdminContentReportItemDTO; onClosed: () => void }) {
   const resolveMutation = useResolveContent();
   const dismissMutation = useDismissContent();
@@ -193,11 +196,19 @@ function ContentDetail({ item, onClosed }: { item: AdminContentReportItemDTO; on
   );
 }
 
+const PAGE_SIZE = 20;
+const FIRST_PAGE_INDEX = 0;
+
 export function ContentReportQueue() {
-  const { data: queue, isLoading, isError, refetch } = useContentQueue();
+  const [page, setPage] = React.useState(FIRST_PAGE_INDEX);
+  const { data, isLoading, isError, refetch } = useContentQueue({ page, size: PAGE_SIZE });
   const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
 
-  const items = queue ?? [];
+  const items = data?.items ?? [];
+  const totalPages = data?.totalPages ?? 0;
+  const lastPage = Math.max(FIRST_PAGE_INDEX, totalPages - 1);
+  // Closing the only item of the last page leaves that page past the end.
+  if (data && page > lastPage) setPage(lastPage);
   const selectedItem = items.find((item) => itemKey(item) === selectedKey) ?? items[0] ?? null;
 
   function renderQueue() {
@@ -256,9 +267,27 @@ export function ContentReportQueue() {
     );
   }
 
+  function goToPage(nextPage: number) {
+    setSelectedKey(null);
+    setPage(nextPage);
+  }
+
   return (
     <>
       {renderQueue()}
+      {totalPages > 1 ? (
+        <nav aria-label="Report queue pages" className="mt-4 flex items-center gap-4">
+          <button type="button" className={PAGE_BUTTON_CLASSES} disabled={page <= FIRST_PAGE_INDEX} onClick={() => goToPage(page - 1)}>
+            Previous
+          </button>
+          <span className="text-[13px] text-muted-foreground tabular-nums">
+            Page {page + 1} of {totalPages}
+          </span>
+          <button type="button" className={PAGE_BUTTON_CLASSES} disabled={page >= lastPage} onClick={() => goToPage(page + 1)}>
+            Next
+          </button>
+        </nav>
+      ) : null}
       <SuspendedAccounts onChanged={() => void refetch()} />
       <ChatMutedAccounts onChanged={() => void refetch()} />
     </>
