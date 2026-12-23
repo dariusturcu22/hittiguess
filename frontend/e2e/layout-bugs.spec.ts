@@ -4,7 +4,7 @@ import path from "node:path";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 import { gameSession, GROUP_ID, mockApi, PLAYER_ID, SESSION_ID, type SessionState } from "./support/route-api-mock";
-import { waitForStableLayout } from "./support/layout-checks";
+import { findHorizontalOverflow, waitForStableLayout } from "./support/layout-checks";
 
 const API_ORIGIN = new URL(process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080").origin;
 const SCREENSHOT_DIRECTORY = process.env.LAYOUT_SCREENSHOT_DIRECTORY;
@@ -17,6 +17,9 @@ const DJ_VIEWPORTS = [
   { width: 390, height: PHONE_HEIGHT },
 ];
 const SAME_LINE_TOLERANCE_PIXELS = 2;
+const LEGAL_ROUTES = ["/privacy", "/terms", "/legal", "/copyright"];
+const HEADER_WIDTHS = [390, 375, 360, 320];
+const TWO_DIGIT_ROUND = 12;
 const SUBSCRIPTION_ID_HEADER = "id:";
 
 async function open(page: Page, context: BrowserContext, frontendOrigin: string, route: string, sessionState: SessionState, responses?: Record<string, unknown>) {
@@ -153,4 +156,50 @@ for (const viewport of DJ_VIEWPORTS) {
     );
     expect(overlaps).toEqual([]);
   });
+}
+
+for (const width of PHONE_WIDTHS) {
+  for (const route of LEGAL_ROUTES) {
+    test(`${route} fits at ${width}px`, async ({ page, context, baseURL }) => {
+      await page.setViewportSize({ width, height: PHONE_HEIGHT });
+      await open(page, context, new URL(baseURL!).origin, route, "signedOut");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await waitForStableLayout(page);
+      if (SCREENSHOT_DIRECTORY) {
+        const table = page.locator("table").first();
+        if (await table.count()) await table.scrollIntoViewIfNeeded();
+        await capture(page, `legal-${route.slice(1)}-${width}`);
+      }
+      expect(await findHorizontalOverflow(page)).toEqual([]);
+    });
+  }
+}
+
+for (const width of HEADER_WIDTHS) {
+  for (const roundNumber of [2, TWO_DIGIT_ROUND]) {
+    test(`round ${roundNumber} title is clear of the header buttons at ${width}px`, async ({ page, context, baseURL }) => {
+      await page.setViewportSize({ width, height: PHONE_HEIGHT });
+      const session = { ...gameSession(), currentRoundNumber: roundNumber };
+      session.currentRound.roundNumber = roundNumber;
+      await open(page, context, new URL(baseURL!).origin, `/sessions/${SESSION_ID}`, "inGame", { [`/api/sessions/${SESSION_ID}`]: session });
+      const title = page.getByRole("heading", { name: `Round ${roundNumber}` });
+      await expect(title).toBeVisible();
+      await expect(page.getByRole("button", { name: "Leave game" })).toBeVisible();
+      await expect(page.locator("[data-voice-toggle]")).toBeVisible();
+      await waitForStableLayout(page);
+      await capture(page, `header-round${roundNumber}-${width}`);
+      const collisions = await title.evaluate((heading) => {
+        const range = document.createRange();
+        range.selectNodeContents(heading);
+        const textRectangles = Array.from(range.getClientRects());
+        return Array.from(document.querySelectorAll("button"))
+          .filter((button) => {
+            const buttonRectangle = button.getBoundingClientRect();
+            return textRectangles.some((rectangle) => rectangle.left < buttonRectangle.right && buttonRectangle.left < rectangle.right && rectangle.top < buttonRectangle.bottom && buttonRectangle.top < rectangle.bottom);
+          })
+          .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+      });
+      expect(collisions).toEqual([]);
+    });
+  }
 }
