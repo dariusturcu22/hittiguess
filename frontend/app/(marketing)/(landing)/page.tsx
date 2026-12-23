@@ -105,7 +105,7 @@ export default function LandingPage() {
           </div>
           <div className="highlight-copy">
             <h2>YOUR MUSIC.<br />YOUR RULES.</h2>
-            <p className="text-pretty">Build your <span>own playlist</span>. Import one. Play someone else&apos;s, or let us generate one for you.</p>
+            <p className="text-pretty">Build your <span>own playlist</span>. Import one. Play someone else&apos;s, or jump in with a ready-made difficulty tier.</p>
           </div>
         </div>
       </section>
