@@ -32,7 +32,7 @@ Confirming a difficulty tier saves Easy, Medium, or Hard without picking songs y
 
 The DJ and the active player are separate roles.
 
-- DJ: opens the real YouTube page or app and plays the song there. Holds no in-app playback controls beyond the link-out action. Playback, pausing, and closing happen on YouTube. The round timers start when the active player locks a placement, with no separate DJ trigger. The DJ does not guess or earn tokens.
+- DJ: opens the real YouTube page or app and plays the song there. Holds no in-app playback controls beyond the link-out action. Playback, pausing, and closing happen on YouTube. The round timers start when the active player locks a placement, with no separate DJ trigger. The DJ does not guess or earn tokens. The DJ can skip a song before the reveal, at most 3 times per game.
 - Active player: the player taking the current turn. Listens to the song and places a guess on their own timeline.
 
 ## Each turn
@@ -51,6 +51,18 @@ A round is one full pass through the active-player rotation. Every player takes 
    - Winning bettor: wins the card instead of the active player. The card inserts automatically at its objective position on the winning bettor's own timeline, not at the gap index they bet on. All other bettors lose their spent tokens. A winning bettor receives only the card, never a bonus token.
    - Unclaimed wrong placement: if no accepted bet sits on a correct gap, the card is discarded.
 8. Next turn: after scoring resolves, the active-player role passes to the next player automatically. The DJ role stays fixed or rotates per the group setting.
+
+### Skipping a song
+
+Only the DJ of the current round can skip. A skip is allowed at any time before the reveal, also after lock-in during the countdown or betting. It is not allowed while the game is paused.
+
+- The same player keeps the turn and gets a new unused song with a fresh 3-minute timer. The DJ and the round number stay the same.
+- The skipped song does not come back in that game.
+- Bets are cancelled and their tokens return. Guesses on the skipped song are cleared, and tokens and artist or title tallies earned from them are taken back.
+- Other players see "Song skipped. New song coming up." with no title and no year.
+- A game has 3 skips in total.
+- The DJ picks a reason: Broken link, Not suitable, or Song was leaked. The song goes to the admin review queue with that reason.
+- When no unused song is left, the game ends.
 
 ## Earning tokens
 

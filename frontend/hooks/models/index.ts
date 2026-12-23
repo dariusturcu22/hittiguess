@@ -144,6 +144,7 @@ export * from './recommendedSongsDTO';
 export * from './recommendSongsParams';
 export * from './registerRequest';
 export * from './reportSummaryDTO';
+export * from './reportSummaryDTOReason';
 export * from './resendVerificationRequest';
 export * from './resolveReportRequest';
 export * from './resolveReportRequestVerificationStatus';

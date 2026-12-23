@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.exception.ResourceType;
+import org.dariusturcu.backend.model.session.SongSkipReason;
 import org.dariusturcu.backend.model.song.AdminReviewItemDTO;
 import org.dariusturcu.backend.model.song.ReportSummaryDTO;
 import org.dariusturcu.backend.model.song.ResolveReportRequest;
@@ -53,6 +54,8 @@ public class SongReportService {
     // Open report count at which a song is flagged for admin review.
     private static final long REVIEW_FLAG_REPORT_THRESHOLD = 3;
 
+    private static final String SKIP_REPORT_MESSAGE_PREFIX = "The DJ skipped this song during a game. Reason: ";
+
     private static final Set<VerificationStatus> CONFIRMABLE_VERIFICATION_STATUSES =
             Set.of(VerificationStatus.NEEDS_REVIEW, VerificationStatus.MANUAL_ENTRY);
 
@@ -65,7 +68,7 @@ public class SongReportService {
         User reporter = SecurityUtils.getCurrentUser();
         Song song = findSong(songId);
 
-        if (songReportRepository.existsByReporterIdAndSongId(reporter.getId(), songId)) {
+        if (songReportRepository.existsByReporterIdAndSongIdAndReasonIsNull(reporter.getId(), songId)) {
             throw new ConflictException("This song has already been reported by this user");
         }
 
@@ -85,6 +88,17 @@ public class SongReportService {
         if (openReportCount >= REVIEW_FLAG_REPORT_THRESHOLD) {
             logger.info("song_flagged_for_review song_id={} open_report_count={}", songId, openReportCount);
         }
+    }
+
+    public void reportSkippedSong(User reporter, Song song, SongSkipReason reason) {
+        SongReport report = new SongReport();
+        report.setReporter(reporter);
+        report.setSong(song);
+        report.setReason(reason);
+        report.setMessage(SKIP_REPORT_MESSAGE_PREFIX + reason.label());
+        report.setStatus(SongReportStatus.OPEN);
+        report.setCreatedAt(Instant.now());
+        songReportRepository.save(report);
     }
 
     public void submitConfirmation(Long songId) {
@@ -247,7 +261,8 @@ public class SongReportService {
     private ReportSummaryDTO toReportSummary(SongReport report) {
         return new ReportSummaryDTO(
                 report.getId(),
-                report.getReporter().getId(),
+                report.getReporter() == null ? null : report.getReporter().getId(),
+                report.getReason(),
                 report.getMessage(),
                 report.getSuggestedCorrectYear(),
                 report.getSources(),

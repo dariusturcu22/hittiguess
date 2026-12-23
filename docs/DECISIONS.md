@@ -2228,7 +2228,7 @@ Why: a visitor should be able to play at a party without an account, with the sm
 
 ## 2026-12-18 | The DJ can skip the song
 
-Decision: the DJ can skip the current song during a turn, before the reveal, when the song is broken, unsuitable or leaked. The same player keeps the turn and guesses a new song. A skipped song never returns in that game. Each game allows 3 skips, a cap the owner can still change. Each skip reports the song to the admin queue with the reason the DJ picks: Broken link, Not suitable or Song was leaked. Only the DJ can skip. The timer restarts for the new song, bets placed on the old song are cancelled, and the tokens return. Other players see a short Song skipped notice with no title and no year. The DJ still never places a card, guesses or bets, and the DJ screen never embeds a YouTube player. The mockups are `RebuildDjSkip*` in `docs/design/source`, and the task breakdown in `TASKS.md` is a draft until the owner approves them.
+Decision: the DJ can skip the current song during a turn, before the reveal, when the song is broken, unsuitable or leaked. The same player keeps the turn and guesses a new song. A skipped song never returns in that game. Each game allows 3 skips, a cap the owner can still change. Each skip reports the song to the admin queue with the reason the DJ picks: Broken link, Not suitable or Song was leaked. Only the DJ can skip. The timer restarts for the new song, bets placed on the old song are cancelled, and the tokens return. Other players see a short Song skipped notice with no title and no year. The DJ still never places a card, guesses or bets, and the DJ screen never embeds a YouTube player. The mockups are `RebuildDjSkip*` in `docs/design/source`, and the task breakdown is in `TASKS.md`.
 
 Why: a broken or unsuitable song, or a song that leaked its answer, should not end the turn or force a bad round. The report sends broken songs to the admin queue so they get fixed.
 
@@ -2333,3 +2333,11 @@ Why: a test chain with CSRF on stays closer to `SecurityConfig`. An error messag
 Decision: `backend/pom.xml` sets `tomcat.version` to 11.0.30. The override goes away when the Spring Boot parent manages 11.0.29 or later.
 
 Why: the dependency scan blocks on a critical advisory against Tomcat 11.0.27, and 11.0.29 is the first fixed release.
+
+---
+
+## 2026-12-22 | The song skip is approved and replaces the round
+
+Decision: the owner approved the `RebuildDjSkip*` mockups on 2026-12-19 and the build on 2026-12-22. The DJ can skip at any time before the reveal, including the countdown and betting. A skip cancels bets and returns their tokens, and clears the guesses on the skipped song with the token and the tallies they earned. The cap is 3 skips per game. A skip deletes the round row and creates a new one for the same turn.
+
+Why: a new round id makes every piece of state tied to the old song obsolete on the server and on each client, so no song version field is needed.

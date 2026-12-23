@@ -14,6 +14,7 @@ interface ModalSurfaceProps {
   footer?: React.ReactNode;
   width?: number;
   showCloseOnPhone?: boolean;
+  showHandleOnPhone?: boolean;
 }
 
 export function ModalSurface({
@@ -24,6 +25,7 @@ export function ModalSurface({
   footer,
   width,
   showCloseOnPhone = false,
+  showHandleOnPhone = false,
 }: ModalSurfaceProps) {
   const isMobile = useIsMobile();
   const contentClassName = isMobile ? "lib-sheet" : "lib-dialog";
@@ -37,6 +39,9 @@ export function ModalSurface({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="lib-scrim" />
         <DialogPrimitive.Content className={contentClassName} style={contentStyle}>
+          {isMobile && showHandleOnPhone ? (
+            <span aria-hidden="true" className="h-[5px] w-11 shrink-0 self-center rounded-full bg-muted-foreground/40" />
+          ) : null}
           {isMobile && showCloseOnPhone ? (
             <div className="lib-sheet-head">
               <DialogPrimitive.Title className="lib-dialog-title">{title}</DialogPrimitive.Title>

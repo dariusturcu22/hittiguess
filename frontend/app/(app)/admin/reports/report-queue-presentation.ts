@@ -6,6 +6,8 @@ import {
   AdminReviewItemDTOVerificationStatus,
   type AdminReviewItemDTOVerificationStatus as VerificationStatus,
 } from "@/hooks/models/adminReviewItemDTOVerificationStatus";
+import { SONG_SKIP_REASON_OPTIONS } from "@/lib/song-skip";
+import type { ReportSummaryDTO } from "@/hooks/models/reportSummaryDTO";
 import { ResolveReportRequestVerificationStatus } from "@/hooks/models/resolveReportRequestVerificationStatus";
 
 export interface TierPresentation {
@@ -76,4 +78,13 @@ export function toResolveVerificationStatus(
   status: VerificationStatus,
 ): ResolveReportRequestVerificationStatus {
   return RESOLVE_STATUS_BY_REVIEW_STATUS[status];
+}
+
+// Lists each skip reason among the reports with how often a DJ picked it.
+export function describeSkipReasons(reports: ReportSummaryDTO[] = []): string {
+  return SONG_SKIP_REASON_OPTIONS.flatMap(({ reason, label }) => {
+    const count = reports.filter((report) => report.reason === reason).length;
+    if (count === 0) return [];
+    return [count === 1 ? label : `${label} (${count})`];
+  }).join(", ");
 }

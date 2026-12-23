@@ -10,6 +10,7 @@ import org.dariusturcu.backend.model.session.PlacementPreviewRequest;
 import org.dariusturcu.backend.model.session.Round;
 import org.dariusturcu.backend.model.session.RoundLinkOutDTO;
 import org.dariusturcu.backend.model.session.SessionResultsDTO;
+import org.dariusturcu.backend.model.session.SongSkipReason;
 import org.dariusturcu.backend.model.session.TitleArtistGuessRequest;
 import org.springframework.stereotype.Service;
 
@@ -76,6 +77,10 @@ public class GameSessionService {
 
     public void skipBetting(Long sessionId, Long userId) {
         gameSessionRoundEngine.skipBetting(sessionId, userId);
+    }
+
+    public void skipSong(Long sessionId, Long userId, SongSkipReason reason) {
+        gameSessionRoundEngine.skipSong(sessionId, userId, reason);
     }
 
     public RoundLinkOutDTO getCurrentRoundLinkOut(Long sessionId, Long userId) {

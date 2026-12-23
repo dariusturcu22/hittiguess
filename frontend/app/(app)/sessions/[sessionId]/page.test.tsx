@@ -24,6 +24,7 @@ const previewPlacement = vi.fn(() => true);
 const submitGuess = vi.fn(() => true);
 const skipBetting = vi.fn(() => true);
 const placeBet = vi.fn(() => true);
+const skipSong = vi.fn(() => true);
 const SESSION_PARAMS = Promise.resolve({ sessionId: "1" });
 const WATCH_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 const ACTIVE_USER_ID = 11;
@@ -222,6 +223,7 @@ vi.mock("@/lib/lock-in-sound", () => ({
 vi.mock("@/hooks/use-game-session-realtime", () => ({
   PLACEMENT_PREVIEW_EVENT: "PLACEMENT_PREVIEW",
   GUESS_CORRECT_EVENT: "GUESS_CORRECT",
+  SONG_SKIPPED_EVENT: "SONG_SKIPPED",
   useGameSessionRealtime: (
     sessionIdArg: number,
     handler: (event: { type: string }) => void,
@@ -242,6 +244,7 @@ vi.mock("@/hooks/use-game-session-realtime", () => ({
       placeBet,
       skipBetting,
       submitGuess,
+      skipSong,
     };
   },
 }));
@@ -323,6 +326,7 @@ describe("GameSessionPage", () => {
     skipBetting.mockClear();
     placeBet.mockReset();
     placeBet.mockReturnValue(true);
+    skipSong.mockClear();
     mockConnectionState = "connected";
     shareAudio.mockClear();
     changeSharedScreen.mockClear();
@@ -1516,6 +1520,96 @@ describe("GameSessionPage", () => {
 
     expect(await screen.findByText("Your timeline will appear when the round starts.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Your card. Choose a timeline position." })).toBeNull();
+  });
+
+  function djRoomSession(skipsRemaining: number, round: Record<string, unknown> = {}): MockGameSession {
+    skipSong.mockClear();
+    mockCurrentUserId = DJ_USER_ID;
+    return { ...withRound(round), playMode: "ROOM", skipsRemaining } as MockGameSession;
+  }
+
+  it("sends the picked reason and disables the button until the server answers", async () => {
+    mockSessionData = djRoomSession(2);
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip song" }));
+    const dialog = screen.getByRole("dialog", { name: "Skip this song?" });
+    expect(within(dialog).getByRole("radio", { name: "Broken link" })).toBeChecked();
+    expect(within(dialog).getByText(/You have 2 skips left in this game/)).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Song was leaked" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Skip song" }));
+
+    expect(skipSong).toHaveBeenCalledWith("SONG_WAS_LEAKED");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Skipping…" })).toBeDisabled();
+
+    act(() => actionErrorHandler?.({ action: "skip-song", message: "No skips left in this game" }));
+
+    expect(screen.getByRole("button", { name: "Skip song" })).toBeEnabled();
+    expect(screen.getAllByText("No skips left in this game").length).toBeGreaterThan(0);
+  });
+
+  it("sends nothing when the DJ keeps playing", async () => {
+    mockSessionData = djRoomSession(3);
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Skip song" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep playing" }));
+
+    expect(skipSong).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("disables the skip button at the cap", async () => {
+    mockSessionData = djRoomSession(0);
+    await renderPage();
+
+    expect(screen.getByRole("button", { name: "Skip song" })).toBeDisabled();
+    expect(screen.getByText("No skips left")).toBeVisible();
+  });
+
+  it.each(["COUNTDOWN", "BETTING"])("keeps the skip button for the DJ during %s", async (status) => {
+    mockSessionData = djRoomSession(1, { status, placedPosition: 0 });
+    await renderPage();
+
+    expect(screen.getByRole("button", { name: "Skip song" })).toBeEnabled();
+    expect(screen.getByText("1 skip left")).toBeVisible();
+  });
+
+  it("offers no skip once the song is revealed", async () => {
+    mockSessionData = djRoomSession(2, { status: "REVEALED", placedPosition: 0 });
+    await renderPage();
+
+    expect(screen.queryByRole("button", { name: "Skip song" })).toBeNull();
+  });
+
+  it.each([ACTIVE_USER_ID, SPECTATOR_USER_ID])("offers no skip to a player who is not the DJ", async (userId) => {
+    mockCurrentUserId = userId;
+    mockSessionData = { ...MID_GAME_SESSION, skipsRemaining: 3 } as MockGameSession;
+    await renderPage();
+
+    expect(screen.queryByRole("button", { name: "Skip song" })).toBeNull();
+  });
+
+  it("tells the other players that the song was skipped without naming it", async () => {
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    const { container } = await renderPage();
+
+    act(() => roundEventHandler?.({ type: "SONG_SKIPPED", payload: { id: 31 } }));
+
+    const notice = container.querySelector("[data-song-skipped-notice]");
+    expect(notice).toHaveTextContent("Song skipped. New song coming up.");
+    expect(notice?.textContent).not.toMatch(/\d{4}|Levitating/);
+    expect(screen.getByRole("status")).toHaveTextContent("Song skipped. New song coming up.");
+  });
+
+  it("shows the DJ no skipped notice", async () => {
+    mockSessionData = djRoomSession(2);
+    const { container } = await renderPage();
+
+    act(() => roundEventHandler?.({ type: "SONG_SKIPPED", payload: { id: 31 } }));
+
+    expect(container.querySelector("[data-song-skipped-notice]")).toBeNull();
   });
 });
 

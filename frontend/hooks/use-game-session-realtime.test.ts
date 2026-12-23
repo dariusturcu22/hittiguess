@@ -3,6 +3,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement, type ReactNode } from "react";
 
+import { Client } from "@stomp/stompjs";
+
 import { useGameSessionRealtime } from "./use-game-session-realtime";
 
 let roundMessageHandler: ((message: { body: string }) => void) | undefined;
@@ -216,6 +218,27 @@ describe("useGameSessionRealtime", () => {
         return firstKey === "round-link-out";
       }),
     ).toHaveLength(1);
+  });
+
+  it("publishes a skip with its reason and fetches the link-out for the replacement round", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["session", 1], snapshotOf(ROUND_ID, "AWAITING_PLACEMENT"));
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+    const publish = vi.spyOn(Client.prototype, "publish");
+    const { result } = renderHook(() => useGameSessionRealtime(1), { wrapper: wrapperFor(queryClient) });
+    invalidateQueries.mockClear();
+    const replacement = snapshotOf(ROUND_ID + 1, "AWAITING_PLACEMENT");
+
+    act(() => {
+      result.current.skipSong("BROKEN_LINK");
+    });
+    roundMessageHandler?.({ body: JSON.stringify({ type: "SONG_SKIPPED", sessionId: 1, payload: replacement.currentRound, session: replacement }) });
+
+    expect(publish).toHaveBeenCalledWith(expect.objectContaining({
+      destination: "/app/sessions/1/skip-song",
+      body: JSON.stringify({ reason: "BROKEN_LINK" }),
+    }));
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["round-link-out", 1] }, { cancelRefetch: false });
   });
 
   it("refetches the link-out when the DJ changes in the same round", () => {

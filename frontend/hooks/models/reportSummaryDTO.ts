@@ -4,10 +4,12 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { ReportSummaryDTOReason } from './reportSummaryDTOReason';
 
 export interface ReportSummaryDTO {
   reportId?: number;
   reporterId?: number;
+  reason?: ReportSummaryDTOReason;
   message?: string;
   suggestedCorrectYear?: number;
   sources?: string;

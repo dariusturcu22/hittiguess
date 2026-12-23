@@ -166,11 +166,12 @@ class GameSessionServiceTest {
                 eventPublisher, groupSessionStateService);
         SessionAudioPauseService sessionAudioPauseService = new SessionAudioPauseService(
                 gameSessionStore, gameSessionRepository, roundRepository, playerRepository, new RemotePlayModePolicy());
-        GameSessionRoundEngine gameSessionRoundEngine = new GameSessionRoundEngine(
-                gameSessionRepository, playerRepository, roundRepository, betRepository, songRepository,
-                gameSessionStore, sessionAudioPauseService, sessionLifecycleService, eventPublisher);
         SessionGuessService sessionGuessService = new SessionGuessService(
                 gameSessionStore, guessRepository, playerRepository, eventPublisher);
+        GameSessionRoundEngine gameSessionRoundEngine = new GameSessionRoundEngine(
+                gameSessionRepository, playerRepository, roundRepository, betRepository, songRepository,
+                gameSessionStore, sessionAudioPauseService, sessionLifecycleService, sessionGuessService,
+                org.mockito.Mockito.mock(SongReportService.class), eventPublisher);
         GameSessionQueryService gameSessionQueryService = new GameSessionQueryService(
                 gameSessionStore, gameSessionRepository, sessionMapper);
         placementPreviewService = new PlacementPreviewService(

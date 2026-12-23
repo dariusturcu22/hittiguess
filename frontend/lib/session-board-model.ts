@@ -31,6 +31,7 @@ export interface SessionBoardModel {
   isAwaitingPlacement: boolean;
   isLocked: boolean;
   isRevealed: boolean;
+  skipsRemaining: number;
 }
 
 const FIRST_ROUND_NUMBER = 1;
@@ -86,5 +87,6 @@ export function buildSessionBoardModel({
     isAwaitingPlacement: roundStatus === AWAITING_PLACEMENT_STATUS,
     isLocked: isPlacementLocked(roundStatus),
     isRevealed: isRoundRevealed(roundStatus),
+    skipsRemaining: session?.skipsRemaining ?? 0,
   };
 }

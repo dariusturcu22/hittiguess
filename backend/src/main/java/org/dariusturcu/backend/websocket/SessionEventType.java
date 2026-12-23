@@ -14,6 +14,7 @@ public enum SessionEventType {
     REVEAL_TRIGGERED,
     ROUND_SCORED,
     NEXT_ROUND,
+    SONG_SKIPPED,
     PLAYER_LEFT,
     AUDIO_STATUS_CHANGED,
     SESSION_PAUSED,

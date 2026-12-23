@@ -12,6 +12,7 @@ import type { SessionResultsDTO } from "@/hooks/models/sessionResultsDTO";
 import { HISTORY_QUERY_KEY } from "@/hooks/game-history";
 import { clearGuestRestoreToken, readGuestRestoreToken } from "@/lib/guest-restore";
 import { saveGuestSessionResults } from "@/lib/guest-results";
+import type { SongSkipReason } from "@/lib/song-skip";
 import type { SessionActionError } from "@/lib/game-actions";
 import type { PlacementPreviewMessage, PlacementPreviewPhase } from "@/lib/placement-preview";
 import { AWAITING_PLACEMENT_STATUS, isRoundRevealed } from "@/lib/gameplay-round";
@@ -32,6 +33,8 @@ export const GUESS_CORRECT_EVENT = "GUESS_CORRECT";
 const GUESS_ACTION = "guess";
 const BET_ACTION = "bet";
 const SKIP_BETTING_ACTION = "skip-betting";
+const SKIP_SONG_ACTION = "skip-song";
+export const SONG_SKIPPED_EVENT = "SONG_SKIPPED";
 const ROUND_EVENT_PARSE_FAILURE_MESSAGE = "Unable to parse session round event";
 const GUESS_RESULT_PARSE_FAILURE_MESSAGE = "Unable to parse guess result";
 const SESSION_ENDED_PARSE_FAILURE_MESSAGE = "Unable to parse session ended event";
@@ -281,6 +284,8 @@ export function useGameSessionRealtime(
   const placeBet = useCallback((position: number) => publish(BET_ACTION, { position }), [publish]);
   const skipBetting = useCallback(() => publish(SKIP_BETTING_ACTION), [publish]);
 
+  const skipSong = useCallback((reason: SongSkipReason) => publish(SKIP_SONG_ACTION, { reason }), [publish]);
+
   return {
     connectionState: hasValidSessionId ? connectionState : "disconnected",
     previewPlacement,
@@ -288,5 +293,6 @@ export function useGameSessionRealtime(
     submitGuess,
     placeBet,
     skipBetting,
+    skipSong,
   };
 }

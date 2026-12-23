@@ -4,6 +4,7 @@ import org.dariusturcu.backend.controller.GameActionController;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.model.session.GameActionErrorDTO;
 import org.dariusturcu.backend.model.session.PlaceCardRequest;
+import org.dariusturcu.backend.model.session.SongSkipReason;
 import org.dariusturcu.backend.model.session.TitleArtistGuessRequest;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
@@ -287,4 +288,19 @@ class GameActionErrorWebSocketIntegrationTest {
         assertThat(actionErrorsFor(sessionId))
                 .containsExactly(new GameActionErrorDTO("skip-betting", "Betting is not open for this round"));
     }
+    @Test
+    void aSkipSongRefusalReachesTheActingPlayer() throws Exception {
+        Authentication authentication = authenticationFor();
+        String sessionId = "skip-song-action-session";
+        connectAndSubscribeToActionErrors(sessionId, authentication);
+        doThrow(new ConflictException("No skips left in this game"))
+                .when(gameSessionService).skipSong(SESSION_ID, USER_ID, SongSkipReason.BROKEN_LINK);
+
+        sendAction(sessionId, "skip-song", "{\"reason\":\"BROKEN_LINK\"}", authentication);
+        awaitUntil(() -> !actionErrorsFor(sessionId).isEmpty());
+
+        assertThat(actionErrorsFor(sessionId))
+                .containsExactly(new GameActionErrorDTO("skip-song", "No skips left in this game"));
+    }
+
 }

@@ -21,6 +21,8 @@ import java.util.List;
 @Table(name = "game_sessions")
 public class GameSession {
 
+    public static final int MAX_SKIPS_PER_GAME = 3;
+
     @Enumerated(EnumType.STRING)
     private org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier;
 
@@ -56,6 +58,13 @@ public class GameSession {
     private Instant createdAt;
 
     private Instant zeroConnectedSince;
+
+    @Column(name = "skips_used", nullable = false)
+    private int skipsUsed;
+
+    public int getSkipsRemaining() {
+        return Math.max(0, MAX_SKIPS_PER_GAME - skipsUsed);
+    }
 
     // Fixed DJ player ID; excluded from active-player rotation.
     private Long fixedDjPlayerId;

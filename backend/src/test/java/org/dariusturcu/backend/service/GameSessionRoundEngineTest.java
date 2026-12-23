@@ -11,6 +11,7 @@ import org.dariusturcu.backend.model.session.PlayerStatus;
 import org.dariusturcu.backend.model.session.Round;
 import org.dariusturcu.backend.model.session.RoundStatus;
 import org.dariusturcu.backend.model.session.RoundTiming;
+import org.dariusturcu.backend.model.session.SongSkipReason;
 import org.dariusturcu.backend.model.session.SessionStatus;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.model.user.User;
@@ -24,6 +25,8 @@ import org.dariusturcu.backend.websocket.SessionEventType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -41,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -56,6 +60,8 @@ class GameSessionRoundEngineTest {
     private static final long ACTIVE_PLAYER_ID = 4L;
     private static final long ACTIVE_USER_ID = 14L;
     private static final long DJ_PLAYER_ID = 5L;
+    private static final long DJ_USER_ID = 15L;
+    private static final long NEXT_SONG_ID = 7L;
     private static final long BETTOR_PLAYER_ID = 6L;
     private static final int ANCHOR_YEAR = 1990;
     private static final int SONG_YEAR = 2000;
@@ -79,6 +85,11 @@ class GameSessionRoundEngineTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    private SessionGuessService sessionGuessService;
+    @Mock
+    private SongReportService songReportService;
+
     private GameSessionRoundEngine engine;
     private GameSession session;
     private Player activePlayer;
@@ -89,7 +100,7 @@ class GameSessionRoundEngineTest {
     void setUp() {
         engine = new GameSessionRoundEngine(gameSessionRepository, playerRepository, roundRepository,
                 betRepository, songRepository, gameSessionStore, sessionAudioPauseService,
-                sessionLifecycleService, eventPublisher);
+                sessionLifecycleService, sessionGuessService, songReportService, eventPublisher);
         session = new GameSession();
         session.setId(SESSION_ID);
         session.setGroupId(10L);
@@ -402,6 +413,127 @@ class GameSessionRoundEngineTest {
         assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);
         assertThat(round.getPlacementCorrect()).isFalse();
         assertThat(round.getPlacedPosition()).isNull();
+    }
+
+    @Test
+    void skipSongReplacesTheRoundForTheSameTurnWithTheNextUnusedSong() {
+        Round round = skippableRound(RoundStatus.AWAITING_PLACEMENT);
+        Song nextSong = song(NEXT_SONG_ID, SONG_YEAR);
+        stubNextSong(nextSong);
+
+        Instant before = Instant.now();
+        engine.skipSong(SESSION_ID, DJ_USER_ID, SongSkipReason.BROKEN_LINK);
+
+        ArgumentCaptor<Round> replacement = ArgumentCaptor.forClass(Round.class);
+        verify(roundRepository).save(replacement.capture());
+        verify(roundRepository).delete(round);
+        verify(songReportService).reportSkippedSong(djPlayer.getUser(), song, SongSkipReason.BROKEN_LINK);
+        verify(sessionGuessService).revertGuessRewards(round);
+        assertThat(replacement.getValue()).isNotSameAs(round);
+        assertThat(replacement.getValue().getSong()).isSameAs(nextSong);
+        assertThat(replacement.getValue().getRoundNumber()).isEqualTo(round.getRoundNumber());
+        assertThat(replacement.getValue().getGameRoundNumber()).isEqualTo(round.getGameRoundNumber());
+        assertThat(replacement.getValue().getActivePlayer()).isSameAs(activePlayer);
+        assertThat(replacement.getValue().getDjPlayer()).isSameAs(djPlayer);
+        assertThat(replacement.getValue().getStatus()).isEqualTo(RoundStatus.AWAITING_PLACEMENT);
+        assertThat(replacement.getValue().getPlacedPosition()).isNull();
+        assertThat(replacement.getValue().getLockedInAt()).isNull();
+        assertThat(replacement.getValue().getPlacementEndsAt())
+                .isCloseTo(before.plus(RoundTiming.PLACEMENT_WINDOW), within(5, ChronoUnit.SECONDS));
+        assertThat(session.getSkipsUsed()).isEqualTo(1);
+        assertThat(session.getSongQueue()).isEmpty();
+        verify(gameSessionStore).publishRoundEvent(SessionEventType.SONG_SKIPPED, session, replacement.getValue());
+    }
+
+    @Test
+    void skipSongDuringBettingReturnsEveryBetToken() {
+        Round round = skippableRound(RoundStatus.BETTING);
+        Player bettor = player(session, BETTOR_PLAYER_ID, 16L, 2, 1980);
+        bettor.setTokenCount(1);
+        when(betRepository.findByRoundId(ROUND_ID)).thenReturn(List.of(bet(round, bettor, 0, Instant.now())));
+        stubNextSong(song(NEXT_SONG_ID, SONG_YEAR));
+
+        engine.skipSong(SESSION_ID, DJ_USER_ID, SongSkipReason.NOT_SUITABLE);
+
+        assertThat(bettor.getTokenCount()).isEqualTo(2);
+    }
+
+    @Test
+    void skipSongEndsTheGameWhenNoUnusedSongRemains() {
+        Round round = skippableRound(RoundStatus.COUNTDOWN);
+        session.setSongQueue(new ArrayList<>());
+        session.setNextQueuePosition(null);
+
+        engine.skipSong(SESSION_ID, DJ_USER_ID, SongSkipReason.SONG_WAS_LEAKED);
+
+        verify(roundRepository).delete(round);
+        verify(roundRepository, never()).save(any(Round.class));
+        verify(sessionLifecycleService).completeSession(SESSION_ID);
+        assertThat(session.getSkipsUsed()).isEqualTo(1);
+    }
+
+    @Test
+    void skipSongRefusesEveryoneButTheRoundDj() {
+        skippableRound(RoundStatus.AWAITING_PLACEMENT);
+        when(gameSessionStore.findPlayerByUserId(session, ACTIVE_USER_ID)).thenReturn(activePlayer);
+
+        assertThatThrownBy(() -> engine.skipSong(SESSION_ID, ACTIVE_USER_ID, SongSkipReason.BROKEN_LINK))
+                .isInstanceOf(AccessDeniedException.class);
+
+        assertSkipChangedNothing();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = RoundStatus.class, names = {"REVEALED", "SCORED"})
+    void skipSongRefusesARevealedRound(RoundStatus status) {
+        skippableRound(status);
+
+        assertThatThrownBy(() -> engine.skipSong(SESSION_ID, DJ_USER_ID, SongSkipReason.BROKEN_LINK))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("revealed");
+
+        assertSkipChangedNothing();
+    }
+
+    @Test
+    void skipSongRefusesAPausedGameAMissingReasonAndASpentCap() {
+        skippableRound(RoundStatus.AWAITING_PLACEMENT);
+        assertThatThrownBy(() -> engine.skipSong(SESSION_ID, DJ_USER_ID, null))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        doThrow(new ConflictException("paused")).when(sessionAudioPauseService).requireNotPaused(session);
+        assertThatThrownBy(() -> engine.skipSong(SESSION_ID, DJ_USER_ID, SongSkipReason.BROKEN_LINK))
+                .isInstanceOf(ConflictException.class).hasMessage("paused");
+        assertSkipChangedNothing();
+
+        doNothing().when(sessionAudioPauseService).requireNotPaused(session);
+        session.setSkipsUsed(GameSession.MAX_SKIPS_PER_GAME);
+        assertThatThrownBy(() -> engine.skipSong(SESSION_ID, DJ_USER_ID, SongSkipReason.BROKEN_LINK))
+                .isInstanceOf(ConflictException.class).hasMessage("No skips left in this game");
+        verify(roundRepository, never()).delete(any(Round.class));
+    }
+
+    private void assertSkipChangedNothing() {
+        assertThat(session.getSkipsUsed()).isZero();
+        verify(roundRepository, never()).delete(any(Round.class));
+        verify(songReportService, never()).reportSkippedSong(any(), any(), any());
+    }
+
+    private Round skippableRound(RoundStatus status) {
+        Round round = awaitingRound();
+        round.setStatus(status);
+        round.setRoundNumber(3);
+        round.setGameRoundNumber(2);
+        session.setCurrentRoundNumber(3);
+        lenient().when(gameSessionStore.lockAndGetSession(SESSION_ID)).thenReturn(session);
+        lenient().when(gameSessionStore.findPlayerByUserId(session, DJ_USER_ID)).thenReturn(djPlayer);
+        lenient().when(gameSessionStore.requireCurrentRound(session)).thenReturn(round);
+        return round;
+    }
+
+    private void stubNextSong(Song nextSong) {
+        session.setSongQueue(new ArrayList<>(List.of(nextSong.getId())));
+        session.setNextQueuePosition(null);
+        when(songRepository.findById(nextSong.getId())).thenReturn(Optional.of(nextSong));
     }
 
     private Round awaitingRound() {

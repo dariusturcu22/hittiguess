@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.model.session.SongSkipReason;
+import org.dariusturcu.backend.model.song.ReportSummaryDTO;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.model.song.AdminReviewItemDTO;
 import org.dariusturcu.backend.model.song.ResolveReportRequest;
@@ -149,6 +151,33 @@ class SongReportServiceTest {
         assertThatThrownBy(() -> songReportService.submitReport(song.getId(), reportSuggesting(OTHER_YEAR)))
                 .isInstanceOf(ConflictException.class);
         assertThat(songReportRepository.countBySongIdAndStatus(song.getId(), SongReportStatus.OPEN)).isEqualTo(1);
+    }
+
+    @Test
+    void aSkipReportDoesNotBlockTheUsersOwnReportOrALaterSkip() {
+        User reporter = persistUser("reporter", Role.USER);
+        Song song = persistSong("A song", VerificationStatus.NEEDS_REVIEW);
+        songReportService.reportSkippedSong(reporter, song, SongSkipReason.NOT_SUITABLE);
+        songReportService.reportSkippedSong(reporter, song, SongSkipReason.BROKEN_LINK);
+        authenticateAs(reporter);
+
+        songReportService.submitReport(song.getId(), reportSuggesting(NON_FUTURE_YEAR));
+
+        assertThat(songReportRepository.countBySongIdAndStatus(song.getId(), SongReportStatus.OPEN)).isEqualTo(3);
+    }
+
+    @Test
+    void aSkipReportStaysInTheQueueAfterTheReporterIsDeleted() {
+        User guest = persistUser("guest-dj", Role.USER);
+        Song song = persistSong("A song", VerificationStatus.NEEDS_REVIEW);
+        songReportService.reportSkippedSong(guest, song, SongSkipReason.SONG_WAS_LEAKED);
+
+        userRepository.deleteById(guest.getId());
+
+        ReportSummaryDTO summary = songReportService.reviewQueue().getFirst().openReports().getFirst();
+        assertThat(summary.reporterId()).isNull();
+        assertThat(summary.reason()).isEqualTo(SongSkipReason.SONG_WAS_LEAKED);
+        assertThat(summary.message()).isEqualTo("The DJ skipped this song during a game. Reason: Song was leaked");
     }
 
     @Test

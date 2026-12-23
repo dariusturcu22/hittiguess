@@ -162,8 +162,8 @@ const JOB_PAGE = {
 const REVIEW_QUEUE = [
   {
     songId: VERIFIED_SONG_ID, songTitle: LONG_ADMIN_TITLE, artistName: "Sample artist", releaseYear: 1999,
-    verificationStatus: "VERIFIED", priorityTier: "HIGH", openReportCount: 1, reportsConverge: false, confirmationCount: 2,
-    openReports: [{ reportId: 1, reporterId: OTHER_USER_ID, message: "The year looks wrong.", suggestedCorrectYear: 1998, sources: "https://example.test/source", createdAt: FIXED_TIMESTAMP }],
+    verificationStatus: "VERIFIED", priorityTier: "HIGH", openReportCount: 2, reportsConverge: false, confirmationCount: 2,
+    openReports: [{ reportId: 1, reporterId: OTHER_USER_ID, message: "The year looks wrong.", suggestedCorrectYear: 1998, sources: "https://example.test/source", createdAt: FIXED_TIMESTAMP }, { reportId: 2, reason: "BROKEN_LINK", message: "The DJ skipped this song during a game. Reason: Broken link", createdAt: FIXED_TIMESTAMP }],
   },
 ];
 

@@ -206,6 +206,26 @@ class SessionGuessServiceTest {
         assertThat(state.tokenEarned()).isFalse();
     }
 
+    @Test
+    void revertingARoundTakesBackTheTalliesAndTheTokenItsGuessesEarned() {
+        addGuess(activePlayer, "Main Artist", null, true, false);
+        addGuess(activePlayer, null, TITLE, false, true);
+        addGuess(guesser, null, TITLE, false, true);
+        activePlayer.setTotalArtistsGuessed(2);
+        activePlayer.setTotalTitlesGuessed(1);
+        activePlayer.setTokenCount(3);
+        guesser.setTotalTitlesGuessed(1);
+        guesser.setTokenCount(2);
+
+        service.revertGuessRewards(round);
+
+        assertThat(activePlayer.getTotalArtistsGuessed()).isEqualTo(1);
+        assertThat(activePlayer.getTotalTitlesGuessed()).isZero();
+        assertThat(activePlayer.getTokenCount()).isEqualTo(2);
+        assertThat(guesser.getTotalTitlesGuessed()).isZero();
+        assertThat(guesser.getTokenCount()).isEqualTo(2);
+    }
+
     private void addGuess(Player player, String artist, String title, boolean artistCorrect, boolean titleCorrect) {
         Guess guess = new Guess();
         guess.setRound(round);
