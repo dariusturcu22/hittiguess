@@ -5,10 +5,21 @@ from sentry_sdk.integrations.starlette import StarletteIntegration
 from app.config import settings
 from app.observability.redaction import redact_structure
 
+STRIPPED_EVENT_KEYS = ("user",)
+STRIPPED_REQUEST_KEYS = ("headers", "cookies", "query_string", "data", "env")
+
 
 def scrub_event(event: dict, hint: dict) -> dict:
-    """Mask credentials in every string of an outgoing event: exception text, stack frames, breadcrumbs, and request data."""
-    return redact_structure(event)
+    """Mask credentials and drop request headers, cookies, query data, bodies, env, and user details."""
+    scrubbed = redact_structure(event)
+    if isinstance(scrubbed, dict):
+        for event_key in STRIPPED_EVENT_KEYS:
+            scrubbed.pop(event_key, None)
+        request_data = scrubbed.get("request")
+        if isinstance(request_data, dict):
+            for request_key in STRIPPED_REQUEST_KEYS:
+                request_data.pop(request_key, None)
+    return scrubbed
 
 
 def init_sentry() -> None:

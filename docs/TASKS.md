@@ -238,7 +238,7 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Fix audit security finding S-L7 and S-L8, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Owner: approve the new refresh cookie path `/auth` for `docs/legal/privacy-policy.md`, which still names `/api/auth/refresh`
+- [ ] Owner: approve the refresh cookie path `/auth` in the `docs/legal/privacy-policy.md` draft (already updated from `/api/auth/refresh`)
 - [ ] Owner: set `TOTP_ENCRYPTION_KEY` in production and keep `JWT_SECRET` unchanged until the next start has moved the stored secrets (see `docs/DEV_SETUP.md`)
 - [ ] Owner: decide whether password sign-in also needs a high failure limit across all addresses (S-L3)
 - [x] Pool AI database connections and order the duplicate search by distance before the joins (A-L1, A-L2). Share one pooled `CoreDbClient` (and outage backoff) across `dedup`, `usage`, and `pace_state.py`, share one pooled `httpx.Client` in `http_retry.py`, share `MediaWikiClient` between `wikidata.py` and `wikipedia.py`, and replace untyped candidate dicts in `ai/app/metadata/` with Pydantic models
@@ -504,7 +504,7 @@ Implemented 2026-12-18 to 2026-12-19 (`DECISIONS.md`, 2026-12-18 and 2026-12-19)
 - [x] Keep guest results visible after the game ends. The `SESSION_ENDED` realtime event saves the results into `sessionStorage` under `hittiguess-guest-results-<sessionId>` before the guest is deleted. The results page renders the saved snapshot with no API call after the guest is gone, and shows a `Join another game` link. The 401 handler does not redirect a guest on a saved results path
   - Where: `frontend/lib/guest-results.ts`, `frontend/lib/guest-results.test.ts`, `frontend/hooks/use-game-session-realtime.ts`, `frontend/hooks/use-group-realtime.ts`, `frontend/lib/axios-instance.ts`, `frontend/app/(app)/sessions/[sessionId]/results/page.tsx`.
   - Tests: Vitest in `frontend/lib/guest-results.test.ts`, `frontend/lib/axios-instance.test.ts`, `frontend/hooks/use-game-session-realtime.test.ts`, `frontend/hooks/use-group-realtime.test.ts` and `frontend/app/(app)/sessions/[sessionId]/results/page.test.tsx`.
-- [ ] Owner: approve the guest privacy sentence, then an agent adds it to `docs/legal/privacy-policy.md`. Proposed wording: "A guest who joins a game by code has no account. We store only the name and the picture the guest picks, and we delete the guest once the game ends." Do not edit `docs/legal` until the owner approves this wording. The privacy policy draft states the guest facts from the code, which include that the guest's name stays in the game history of other players.
+- [ ] Owner: approve the guest privacy section in the `docs/legal/privacy-policy.md` draft, including whether a guest's name stays in other players' game history.
   - Where: `docs/legal/privacy-policy.md`.
   - Depends on: the guest identity task.
 
@@ -712,7 +712,7 @@ The user-facing screens come first. Admin screens and the legal pages are deprio
   - Done when: it states retention for every data category (see the retention task below), international transfers, the rights to access, correct, export and delete with the real routes, the age rule, and the cookie facts; the Supabase statement is gone.
   - Depends on: the Owner decision task above.
   - Also state the local storage key `hittiguess-muted-chat-players` (the player ids whose chat messages this browser hides) and that an admin can mute an account's chat.
-- [ ] Rewrite `docs/legal/terms-of-service.md`: acceptable use including chat and voice conduct, the licence users grant for names, playlists and avatars they publish, the copyright and takedown route (see the copyright task), suspension and termination, age, governing law, the YouTube Terms of Service reference, and a clear statement that song data comes from third parties and years can be wrong. The public terms cover the public features only and leave the private allowlisted remote mode out. Depends on: the Owner decision task above.
+- [ ] Rewrite `docs/legal/terms-of-service.md`: acceptable use including chat conduct, the licence users grant for names, playlists and avatars they publish, the copyright and takedown route (see the copyright task), suspension and termination, age, governing law, the YouTube Terms of Service reference, and a clear statement that song data comes from third parties and years can be wrong. The public terms cover the public features only and leave the private allowlisted remote mode out. Depends on: the Owner decision task above.
   - The rewrite covers every item except the licence grant, which waits for the legal choices below.
   - Depends on: the owner legal choices task.
 - [ ] Owner: decide the legal choices that the policy, terms and copyright page leave open

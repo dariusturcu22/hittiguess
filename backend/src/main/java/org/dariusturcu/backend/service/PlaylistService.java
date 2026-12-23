@@ -440,6 +440,7 @@ public class PlaylistService {
         checkSongBelongsToPlaylist(song, playlistId);
         checkSongEditable(song);
         checkEditorCanWriteEveryPlaylistWithSong(song);
+        songCatalogService.requireNotBlocked(request.youtubeId());
 
         song = songMapper.updateEntity(song, request);
         song.setNormalizedKey(GameSongList.normalizedKey(song));

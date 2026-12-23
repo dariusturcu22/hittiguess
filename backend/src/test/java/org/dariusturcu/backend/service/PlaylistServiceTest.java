@@ -249,6 +249,23 @@ class PlaylistServiceTest {
     }
 
     @Test
+    void updateSongRejectsABlockedVideoId() {
+        Song song = songWithStatus(VerificationStatus.UNVERIFIED);
+        UpdateSongRequest request = anyUpdateRequest();
+        when(songRepository.findById(SONG_ID)).thenReturn(Optional.of(song));
+        when(songRepository.existsByIdAndPlaylistsId(SONG_ID, PLAYLIST_ID)).thenReturn(true);
+        when(playlistAccessService.canWrite(playlist, currentUser)).thenReturn(true);
+        doThrow(new ConflictException("This video was removed after a notice and cannot be added again"))
+                .when(songCatalogService).requireNotBlocked(request.youtubeId());
+
+        assertThatThrownBy(() -> playlistService.updateSong(PLAYLIST_ID, SONG_ID, request))
+                .isInstanceOf(ConflictException.class);
+
+        verify(songMapper, never()).updateEntity(any(), any());
+        verify(playlistRepository, never()).save(any());
+    }
+
+    @Test
     void createSongLinksAnAlreadyKnownSongInsteadOfCreatingADuplicate() {
         CreateSongRequest request = anyCreateRequest();
         Song existingSong = songWithStatus(VerificationStatus.VERIFIED);

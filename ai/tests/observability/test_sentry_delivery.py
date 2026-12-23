@@ -6,6 +6,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 import sentry_sdk
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 from app.observability import sentry
 from app.observability.error_reporting import report_openai_failure
@@ -14,6 +16,7 @@ FLUSH_TIMEOUT_SECONDS = 5
 OK_STATUS_CODE = 200
 RELEASE = "local-verification"
 CREDENTIAL = "fake-key-value-for-tests"
+INTERNAL_API_KEY_VALUE = "fake-internal-service-key-value"
 PLAYER_TEXT = "what a player typed"
 
 
@@ -64,3 +67,61 @@ def test_an_error_is_delivered_with_its_release_and_without_secrets_or_local_var
     assert f'"release":"{RELEASE}"' in delivered
     assert CREDENTIAL not in delivered
     assert '"vars"' not in delivered
+
+
+def test_scrub_event_strips_request_headers_cookies_body_and_user():
+    event = {
+        "request": {
+            "method": "POST",
+            "url": f"https://api.example.test/metadata?key={CREDENTIAL}",
+            "headers": {
+                "x-internal-api-key": INTERNAL_API_KEY_VALUE,
+                "X-Internal-Api-Key": INTERNAL_API_KEY_VALUE,
+            },
+            "cookies": {"session": CREDENTIAL},
+            "query_string": f"key={CREDENTIAL}",
+            "data": {"prompt": PLAYER_TEXT},
+            "env": {"REMOTE_ADDR": "127.0.0.1"},
+        },
+        "user": {"id": "42", "email": "player@example.test"},
+    }
+
+    scrubbed = sentry.scrub_event(event, {})
+
+    assert "user" not in scrubbed
+    request_data = scrubbed["request"]
+    assert request_data["method"] == "POST"
+    assert CREDENTIAL not in request_data["url"]
+    assert "headers" not in request_data
+    assert "cookies" not in request_data
+    assert "query_string" not in request_data
+    assert "data" not in request_data
+    assert "env" not in request_data
+    assert INTERNAL_API_KEY_VALUE not in repr(scrubbed)
+
+
+def test_fastapi_error_envelope_drops_internal_api_key_header(ingest, mocker, monkeypatch):
+    port, envelopes = ingest
+    monkeypatch.setenv("SENTRY_RELEASE", RELEASE)
+    mocker.patch.object(sentry.settings, "sentry_dsn", f"http://public@127.0.0.1:{port}/1")
+    sentry.init_sentry()
+
+    test_app = FastAPI()
+
+    @test_app.get("/boom")
+    def fail_endpoint():
+        raise RuntimeError("Internal endpoint failure")
+
+    try:
+        client = TestClient(test_app, raise_server_exceptions=False)
+        response = client.get("/boom", headers={"X-Internal-Api-Key": INTERNAL_API_KEY_VALUE})
+        assert response.status_code == 500
+        sentry_sdk.flush(timeout=FLUSH_TIMEOUT_SECONDS)
+    finally:
+        sentry_sdk.get_client().close()
+        sentry_sdk.init(dsn="")
+
+    delivered = "".join(envelopes)
+    assert "Internal endpoint failure" in delivered
+    assert f'"release":"{RELEASE}"' in delivered
+    assert INTERNAL_API_KEY_VALUE not in delivered
