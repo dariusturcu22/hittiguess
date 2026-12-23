@@ -190,7 +190,11 @@ Public and reachable without signing in. Shows the project mailbox (`contact@hit
 
 ### Copyright (`/copyright`)
 
-Public and reachable without signing in. States what hittiguess holds (no music or video, song details and a YouTube video ID, user-published names and pictures), what a copyright notice contains, the project mailbox, and what happens next: review within 7 days, permanent removal and a kept record. Shares the public header and footer. `/contact` links to it.
+Public and reachable without signing in. States what hittiguess holds (no music or video, song details and a YouTube video ID, user-published names and pictures), what a copyright notice contains, the project mailbox, and what happens next: review within 7 days, permanent removal, uploader notification for playlist or picture removals, repeat-infringer suspension, email disputes, 3-year mailbox retention, and a kept record. Shares the public header and footer. `/contact` links to it.
+
+### Legal (`/legal`, `/privacy`, `/terms`)
+
+Public and reachable without signing in. `/privacy` and `/terms` render `docs/legal/privacy-policy.md` and `docs/legal/terms-of-service.md` directly with the last-updated date, accessible tables, and the shared public header and footer. `/legal` links to `/privacy`, `/terms`, `/copyright`, and `/credits`. The account menu links to `/legal`.
 
 ## How to play and first run
 
@@ -212,10 +216,9 @@ A dismissible note in the style of the audio share warning. It stays dismissed f
 
 | Where | When | Text |
 | --- | --- | --- |
-| Sign-up | Desktop browser that cannot share a song's audio | This browser can't share a song's audio, so it can't DJ an online game. Use Chrome or Edge on a Windows computer or a Mac. Games in one room work here. |
 | Sign-up and remote lobby | Browser without microphone capture or WebRTC | This browser can't use voice chat. Use a current version of Chrome, Edge, Firefox or Safari. |
 
-Phones get no song sharing note at sign-up, and a room lobby shows no browser note. The remote lobby keeps its audio share warning and phone notice.
+Public sign-up checks voice chat support only, because remote mode is allowlist-only. A room lobby shows no browser note. The remote lobby keeps its audio share warning and phone notice.
 
 ## Loading, empty, and error states
 
@@ -225,6 +228,6 @@ Every list and page shows a loading state, an empty state where it can be empty,
 
 Colors, typography, spacing, component styling, and layout belong to the design mockups and `FRONTEND_IMPLEMENTATION_GUIDE.md`. Exact UI copy not fixed by `DECISIONS.md` or `GAME_DESIGN.md` is authored during design and implementation.
 
-## Deferred legal views
+## Legal pages
 
-The privacy, terms, and legal index routes are not built yet. Their copy must reflect the actual providers, stored data, retention, and export scope documented in `docs/legal`.
+`/privacy`, `/terms`, and `/legal` are published from `docs/legal/`. Sign-up and login consent are added in the follow-up pull request.

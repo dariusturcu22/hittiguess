@@ -42,10 +42,10 @@ Goal: a playable in-room game by about 2026-12-21. Every player uses their own p
   - Where: `.handoff/verify/room-mode-scripts` (local), `frontend/e2e`.
   - Depends on: all tasks above.
   - Tests: the scripts themselves; every finding of the 2026-12-18 report is fixed or listed as open.
-- [ ] Owner: merge the open pull requests in this order: 487, 489, 490, 491, 492, 494, 495, 496, 498, then 493
+- [x] Owner: merge the open pull requests in this order: 487, 489, 490, 491, 492, 494, 495, 496, 498, then 493
 - [ ] Owner: give the go-ahead for a production deploy once the room game is verified
 - [ ] Owner: play a real two-device test on real phones. Not covered by the scripts: the real iOS or Android keyboard, a real YouTube open in the app and in YouTube Music, several devices on one network, and the 90 second skip of a disconnected player. Confirm that moving the DJ role to another player when the DJ leaves the game is wanted
-- [ ] Owner: confirm the password reset email arrives in production from the real sender domain (also listed under Release 2)
+- [x] Owner: confirm the password reset email arrives in production from the real sender domain (tracked under Story 7 and Release 2)
 - [x] Owner: decide the QR mode. Decided 2026-12-18: rejected, do not build it
 
 ### DJ skips the song
@@ -238,9 +238,9 @@ Findings of the December 2026 release audit. The IDs point into the local, untra
 - [x] Fix audit security finding S-L7 and S-L8, details in the local report
   - Where: `backend/`; `.handoff/audit/security.md` (local).
   - Tests: a regression test that fails before the fix and passes after it.
-- [ ] Owner: approve the refresh cookie path `/auth` in the `docs/legal/privacy-policy.md` draft (already updated from `/api/auth/refresh`)
+- [x] Owner: approve the refresh cookie path `/auth` in the `docs/legal/privacy-policy.md` draft (approved 2026-12-23)
 - [ ] Owner: set `TOTP_ENCRYPTION_KEY` in production and keep `JWT_SECRET` unchanged until the next start has moved the stored secrets (see `docs/DEV_SETUP.md`)
-- [ ] Owner: decide whether password sign-in also needs a high failure limit across all addresses (S-L3)
+- [x] Owner: decide whether password sign-in also needs a high failure limit across all addresses (S-L3). Decided 2026-12-23: skip it, because a global cap lets an attacker lock out all users
 - [x] Pool AI database connections and order the duplicate search by distance before the joins (A-L1, A-L2). Share one pooled `CoreDbClient` (and outage backoff) across `dedup`, `usage`, and `pace_state.py`, share one pooled `httpx.Client` in `http_retry.py`, share `MediaWikiClient` between `wikidata.py` and `wikipedia.py`, and replace untyped candidate dicts in `ai/app/metadata/` with Pydantic models
   - Where: `ai/app/dedup`, `ai/app/usage/recorder.py`, `ai/app/metadata/sources`, `ai/app/metadata/verification.py`, `ai/app/metadata/service.py`.
   - Tests: pytest for the pool, backoff, typed candidates, and unchanged search results, with an `EXPLAIN` that shows the vector index.
@@ -504,7 +504,7 @@ Implemented 2026-12-18 to 2026-12-19 (`DECISIONS.md`, 2026-12-18 and 2026-12-19)
 - [x] Keep guest results visible after the game ends. The `SESSION_ENDED` realtime event saves the results into `sessionStorage` under `hittiguess-guest-results-<sessionId>` before the guest is deleted. The results page renders the saved snapshot with no API call after the guest is gone, and shows a `Join another game` link. The 401 handler does not redirect a guest on a saved results path
   - Where: `frontend/lib/guest-results.ts`, `frontend/lib/guest-results.test.ts`, `frontend/hooks/use-game-session-realtime.ts`, `frontend/hooks/use-group-realtime.ts`, `frontend/lib/axios-instance.ts`, `frontend/app/(app)/sessions/[sessionId]/results/page.tsx`.
   - Tests: Vitest in `frontend/lib/guest-results.test.ts`, `frontend/lib/axios-instance.test.ts`, `frontend/hooks/use-game-session-realtime.test.ts`, `frontend/hooks/use-group-realtime.test.ts` and `frontend/app/(app)/sessions/[sessionId]/results/page.test.tsx`.
-- [ ] Owner: approve the guest privacy section in the `docs/legal/privacy-policy.md` draft, including whether a guest's name stays in other players' game history.
+- [x] Owner: approve the guest privacy section in the `docs/legal/privacy-policy.md` draft, including whether a guest's name stays in other players' game history. Approved 2026-12-23: keep the guest's display name in other players' game history
   - Where: `docs/legal/privacy-policy.md`.
   - Depends on: the guest identity task.
 
@@ -712,10 +712,10 @@ The user-facing screens come first. Admin screens and the legal pages are deprio
   - Done when: it states retention for every data category (see the retention task below), international transfers, the rights to access, correct, export and delete with the real routes, the age rule, and the cookie facts; the Supabase statement is gone.
   - Depends on: the Owner decision task above.
   - Also state the local storage key `hittiguess-muted-chat-players` (the player ids whose chat messages this browser hides) and that an admin can mute an account's chat.
-- [ ] Rewrite `docs/legal/terms-of-service.md`: acceptable use including chat conduct, the licence users grant for names, playlists and avatars they publish, the copyright and takedown route (see the copyright task), suspension and termination, age, governing law, the YouTube Terms of Service reference, and a clear statement that song data comes from third parties and years can be wrong. The public terms cover the public features only and leave the private allowlisted remote mode out. Depends on: the Owner decision task above.
+- [x] Rewrite `docs/legal/terms-of-service.md`: acceptable use including chat conduct, the licence users grant for names, playlists and avatars they publish, the copyright and takedown route (see the copyright task), suspension and termination, age, governing law, the YouTube Terms of Service reference, and a clear statement that song data comes from third parties and years can be wrong. The public terms cover the public features only and leave the private allowlisted remote mode out. Depends on: the Owner decision task above.
   - The rewrite covers every item except the licence grant, which waits for the legal choices below.
   - Depends on: the owner legal choices task.
-- [ ] Owner: decide the legal choices that the policy, terms and copyright page leave open
+- [x] Owner: decide the legal choices that the policy, terms and copyright page leave open. Decided 2026-12-23 and recorded in `docs/DECISIONS.md`
   - The licence users grant for names, playlists, pictures and songs they publish.
   - The GDPR legal basis for each use of data, the right to object or restrict, and the right to complain to the Romanian data protection authority.
   - The safeguard for transfers outside the European Economic Area.
@@ -723,8 +723,8 @@ The user-facing screens come first. Admin screens and the legal pages are deprio
   - A retention period for administrator action records, song reports and catalog songs.
   - Whether the "No warranty" and "Limitation of liability" texts stand under consumer law, which courts hear disputes, and how users learn of changed terms.
   - Whether a guest's name may stay in other players' game history.
-- [ ] Owner: approve the final privacy policy and terms (no lawyer review is planned for now)
-- [ ] Publish the policies as pages: `/privacy`, `/terms`, and a `/legal` index, rendered from the markdown in `docs/legal` (read at build time, so the repo files stay the single source), reachable without login.
+- [x] Owner: approve the final privacy policy and terms (no lawyer review is planned for now). Approved 2026-12-23
+- [x] Publish the policies as pages: `/privacy`, `/terms`, and a `/legal` index, rendered from the markdown in `docs/legal` (read at build time, so the repo files stay the single source), reachable without login.
   - Where: `frontend/app/(marketing)`, `PUBLIC_ROUTES` in `frontend/proxy.ts`, the landing footer in `frontend/app/(marketing)/(landing)/page.tsx` (its Legal links are plain text today), the user menu.
   - Done when: both pages render in both themes, show the last-updated date, are linked from the landing footer, the register page, and the user menu, and have tests for rendering and for being public.
   - Depends on: the two rewrite tasks above (publish placeholders only if the Owner approves).
@@ -791,17 +791,3 @@ Core participant history/statistics and analytics difficulty research already ex
 - [ ] Optional: removed-item exit motion beyond voice departure, with reduced-motion tests
 
 Genre enrichment and automatic Topic-upload upgrades are dropped. Pattern-based user moderation remains an unscoped future idea after usage/abuse data exists.
-
-## Deferred from the Nov 2026 audit
-
-Findings from the November 2026 audit that are not fixed yet. Each needs a task breakdown before work starts.
-
-- [x] Origin check on `/auth/refresh`
-- [x] Group join code strength and a per-IP limit on joining
-- [x] Fast-tier AI errors read as "no answer" instead of an error
-- [x] The password check on `PATCH /api/users/me` has no dedicated rate limit
-- [x] Replace the smoke test AI-reachability check (public health no longer calls AI)
-- [x] Regenerate the API client after PR #404
-- [ ] Owner: update the privacy-policy retention text to match the retention sweepers
-- [ ] Owner: set a billing and budget alert on the pay-as-you-go Azure subscription
-- [x] Input validation and injection task: tracked in Release 3

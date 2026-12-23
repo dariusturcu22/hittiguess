@@ -63,8 +63,11 @@ export default function CopyrightPage() {
           <h2 className="pub-h2 text-[22px]">What happens next</h2>
           <p className="pub-prose text-sm text-muted-foreground leading-relaxed">
             The administrator reviews the notice within 7 days. An infringing playlist, song card or
-            profile picture is removed for good. hittiguess keeps a record of what was removed, when
-            and why. If the notice lacks a detail, the reply asks for it.
+            profile picture is removed for good, and the uploader is notified when a playlist or
+            picture is removed. Accounts that repeatedly infringe are suspended. You can dispute a
+            removal by writing to <bdi>{CONTACT_EMAIL}</bdi>. Notices stay in the project mailbox
+            for 3 years, and hittiguess keeps a record of what was removed, when and why. If the
+            notice lacks a detail, the reply asks for it.
           </p>
         </section>
       </main>

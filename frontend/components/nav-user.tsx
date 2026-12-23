@@ -212,6 +212,10 @@ export function NavUser() {
                 <span className="flex-1">Log out</span>
                 <ChevronRight className="size-4" aria-hidden="true" />
               </button>
+              <Link href="/legal" onClick={() => setIsAccountSheetOpen(false)} className={ACCOUNT_ROW_CLASSES}>
+                <span className="flex-1 text-sm text-muted-foreground">Legal</span>
+                <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+              </Link>
             </div>
           </SheetContent>
         </Sheet>
@@ -262,6 +266,12 @@ export function NavUser() {
               <IconLogout className="size-4" aria-hidden="true" />
               Log out
             </button>
+            <Link
+              href="/legal"
+              className="text-center text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              Legal
+            </Link>
           </div>
         </DropdownMenuContent>
       </DropdownMenu>
