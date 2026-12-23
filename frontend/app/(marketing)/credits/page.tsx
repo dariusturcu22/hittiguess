@@ -131,7 +131,7 @@ export default function CreditsPage() {
             Licences
           </h1>
           <p className="pub-prose text-base text-muted-foreground leading-relaxed">
-            hittiguess is free, open source, and runs without ads or tracking. It uses public music
+            hittiguess is free, open source, and runs with no ads from us and no third-party tracking. It uses public music
             databases, open fonts, and open-source libraries, all credited below.
           </p>
         </section>

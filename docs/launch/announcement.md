@@ -12,7 +12,7 @@ I built hittiguess, a music guessing game for a room full of friends.
 
 One person plays a song on YouTube. You guess where it belongs on your timeline by release year. If you think someone placed it wrong, you can bet a token on it.
 
-It is free, open source, and has no ads or third-party trackers. It runs on Next.js, Spring Boot, and a Python service that works out release years from several music databases.
+It is free, open source, and has no ads from us and no third-party tracking. It runs on Next.js, Spring Boot, and a Python service that works out release years from several music databases.
 
 Try it: https://hittiguess.com
 Code: https://github.com/dariusturcu22/hittiguess
