@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.3</version>
+        <version>4.2.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>org.dariusturcu</groupId>
@@ -28,10 +28,10 @@
     </scm>
     <properties>
         <java.version>25</java.version>
-        <opentelemetry-instrumentation-bom.version>2.33.0</opentelemetry-instrumentation-bom.version>
+        <opentelemetry-instrumentation-bom.version>2.34.0-alpha</opentelemetry-instrumentation-bom.version>
         <!-- Overrides the version resend-java declares, for GHSA-ghc9-756g-vrcv. -->
         <org-json.version>20260719</org-json.version>
-        <sentry-spring-boot.version>8.68.0</sentry-spring-boot.version>
+        <sentry-spring-boot.version>8.69.0</sentry-spring-boot.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -52,7 +52,7 @@
             <dependency>
                 <groupId>io.opentelemetry.instrumentation</groupId>
                 <artifactId>opentelemetry-instrumentation-bom-alpha</artifactId>
-                <version>${opentelemetry-instrumentation-bom.version}-alpha</version>
+                <version>${opentelemetry-instrumentation-bom.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -189,19 +189,19 @@
         <dependency>
             <groupId>com.google.zxing</groupId>
             <artifactId>core</artifactId>
-            <version>3.5.4</version>
+            <version>3.6.0</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>com.google.zxing</groupId>
             <artifactId>javase</artifactId>
-            <version>3.5.4</version>
+            <version>3.6.0</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
-            <version>3.0.6</version>
+            <version>3.0.8</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
@@ -219,7 +219,7 @@
         <dependency>
             <groupId>com.resend</groupId>
             <artifactId>resend-java</artifactId>
-            <version>4.25.0</version>
+            <version>4.35.0</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
