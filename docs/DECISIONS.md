@@ -2445,3 +2445,11 @@ Why: a removed song could come back with the next import.
 Decision: the alert specifications use Azure Monitor metrics, Grafana log and trace queries, and external checks.
 
 Why: no collector sends Prometheus metrics from Azure, and adding one costs a running container.
+
+---
+
+## 2026-12-22 | The landing page adds screenshots and a FAQ
+
+Decision: the landing page keeps its approved look. It adds Play in three steps, with one screenshot per step in both themes, and a FAQ made of native `details` elements. The screenshots come from a local room game with made-up names.
+
+Why: the launch tasks ask for screenshots and answers about price, ads, accounts, browsers and where the music plays.

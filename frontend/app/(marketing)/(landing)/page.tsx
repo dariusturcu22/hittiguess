@@ -15,6 +15,8 @@ import { PublicFooter } from "@/components/public-footer";
 import { HowToPlayButton } from "@/components/how-to-play";
 import { LandingHeader } from "./landing-header";
 import { LandingAuthRedirect } from "./landing-auth-redirect";
+import { LandingFaq } from "./landing-faq";
+import { LandingSteps } from "./landing-steps";
 import "./landing.css";
 
 const ROUND_STEPS = [
@@ -82,6 +84,8 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <LandingSteps />
+
       <section className="landing-highlight highlight-music landing-dots">
         <div className="highlight-circle" aria-hidden="true" /><div className="highlight-square" aria-hidden="true" />
         <div className="highlight-grid">
@@ -144,6 +148,8 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      <LandingFaq />
 
       <section className="landing-ready landing-dots">
         <div className="ready-circle" aria-hidden="true" /><div className="ready-square" aria-hidden="true" />

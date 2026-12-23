@@ -6,7 +6,23 @@ This specification defines the data, states, and actions each frontend view need
 
 ### Landing (`/`)
 
-Public, unauthenticated. Shows the product name, a one-line explanation, and a call to action to sign in or register. No live data.
+Public, unauthenticated. No live data. In order, the page shows the hero with calls to action to register, join with a code, sign in and open How to play; How a round works; Play in three steps with screenshots; three highlights; the FAQ; a closing call to action; and the footer.
+
+Play in three steps shows one screenshot per step, in the light or dark theme of the page:
+
+1. Open a lobby: Sign up, pick your music and share the 4-letter code.
+2. Place the song: The DJ plays it on YouTube. Put your card on your timeline by release year.
+3. See the year: The card turns over. Collect enough cards to win.
+
+The FAQ is headed `Questions`. Each answer opens under its question:
+
+| Question | Answer |
+| - | - |
+| Is it free? | Yes. There are no paid plans and nothing to buy. |
+| Are there ads? | hittiguess shows no ads. Songs play on YouTube, which can show its own ads there. |
+| Do I need an account? | The person who opens a lobby needs an account. Friends can join a game in the same room with the 4-letter code, without one. |
+| Which browsers work? | A game in one room runs in the browser on a phone or computer, with nothing to install. Online play from separate places is open to invited accounts only and needs Chrome or Edge on a Windows computer or a Mac. |
+| Where does the music play? | On YouTube. The DJ opens the song in the YouTube page or app and plays it out loud for the room. hittiguess has no player of its own. |
 
 ### Login, Register, Forgot password (`(auth)`)
 

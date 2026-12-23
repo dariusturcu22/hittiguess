@@ -1,6 +1,6 @@
 # Launch copy
 
-Drafts for the owner to edit and publish. Screenshots and the demo video are not made yet.
+Drafts for the owner to edit and publish. Screenshots are in `screenshots`, the video script is in `demo-video.md` and the logo files are in `logo-kit`. The demo video is not recorded yet.
 
 ## Project description
 
@@ -25,4 +25,4 @@ hittiguess is live. It is a free music guessing game for friends in one room: he
 
 - Check each statement against the live site.
 - Keep the private remote mode out of public copy.
-- Add the screenshots or video.
+- Add the screenshots or video. The screenshots show a local game with made-up names.

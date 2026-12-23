@@ -58,6 +58,22 @@ describe("LandingPage", () => {
     expect(screen.getByText("Voice chat live")).toBeInTheDocument();
   });
 
+  it("shows the three steps with a screenshot per theme", () => {
+    render(<LandingPage />);
+
+    expect(screen.getByRole("heading", { name: "Play in three steps" })).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: "A lobby with three players and the code to join" })).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "3. See the year" })).toBeInTheDocument();
+  });
+
+  it("answers the launch questions", () => {
+    render(<LandingPage />);
+
+    for (const question of ["Is it free?", "Are there ads?", "Do I need an account?", "Which browsers work?", "Where does the music play?"]) {
+      expect(screen.getByText(question)).toBeInTheDocument();
+    }
+  });
+
   it("uses margin-inline-start on .hero-timeline for RTL support", () => {
     const cssPath = path.join(process.cwd(), "app/(marketing)/(landing)/landing.css");
     const cssContent = readFileSync(cssPath, "utf8");
