@@ -21,6 +21,12 @@ const PUBLIC_ROUTES_WITHOUT_A_SESSION = [
   "/join",
   "/playlists/join/abc123",
   "/groups/join/abc123",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/opengraph-image",
+  "/twitter-image",
 ];
 
 const PROTECTED_ROUTES = ["/playlists", "/sessions/abc", "/settings"];

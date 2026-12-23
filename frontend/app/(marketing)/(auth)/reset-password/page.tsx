@@ -71,7 +71,7 @@ export default function ResetPasswordPage() {
               with the new one.
             </p>
           ) : (
-            <form className="w-full" onSubmit={handleSubmit}>
+            <form method="post" className="w-full" onSubmit={handleSubmit}>
               <div className="space-y-5">
                 <div className="space-y-1.5 text-start">
                   <Label htmlFor="new-password" className="text-xs font-semibold text-muted-foreground ps-4">

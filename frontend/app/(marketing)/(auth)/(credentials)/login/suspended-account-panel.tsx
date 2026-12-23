@@ -42,6 +42,7 @@ function TwoFactorStep({ pendingToken, onVerified }: { pendingToken: string; onV
 
   return (
     <form
+      method="post"
       className="w-full space-y-[18px]"
       onSubmit={(event) => {
         event.preventDefault();
