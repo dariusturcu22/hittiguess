@@ -29,11 +29,23 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findUserByAuthProviderAndAuthProviderId(AuthProvider authProvider, String authProviderId);
 
-    List<User> findByEmailVerifiedFalseAndCreatedAtBefore(Instant cutoff);
+    List<User> findByEmailVerifiedFalseAndSuspendedAtIsNullAndCreatedAtBefore(Instant cutoff);
 
     List<User> findByTotpSecretIsNotNull();
 
     @Modifying
     @Query("update User user set user.tokenVersion = user.tokenVersion + 1 where user.id = :userId")
     void incrementTokenVersion(@Param("userId") Long userId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update User user set user.suspendedAt = :suspendedAt where user.id = :userId and user.suspendedAt is null")
+    int markSuspended(@Param("userId") Long userId, @Param("suspendedAt") Instant suspendedAt);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update User user set user.suspendedAt = null where user.id = :userId and user.suspendedAt is not null")
+    int clearSuspension(@Param("userId") Long userId);
+
+    boolean existsByIdAndSuspendedAtIsNotNull(Long userId);
+
+    List<User> findBySuspendedAtIsNotNullOrderBySuspendedAtDescIdDesc();
 }

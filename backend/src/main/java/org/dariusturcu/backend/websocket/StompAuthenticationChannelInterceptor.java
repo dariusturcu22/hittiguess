@@ -2,6 +2,8 @@ package org.dariusturcu.backend.websocket;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.exception.AccountSuspendedException;
+import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.CustomUserDetailsService;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.security.util.JwtUtil;
@@ -16,6 +18,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
+import java.security.Principal;
 import java.util.Map;
 
 // Authenticates STOMP CONNECT frames from the native Bearer header or handshake cookie attribute.
@@ -29,6 +32,7 @@ public class StompAuthenticationChannelInterceptor implements ChannelInterceptor
 
     private final JwtUtil jwtUtil;
     private final CustomUserDetailsService userDetailsService;
+    private final UserRepository userRepository;
 
     @Override
     public Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel) {
@@ -37,8 +41,19 @@ public class StompAuthenticationChannelInterceptor implements ChannelInterceptor
             if (accessor.getUser() == null) {
                 accessor.setUser(authenticate(accessor));
             }
+            refuseSuspendedAccount(accessor.getUser());
         }
         return message;
+    }
+
+    // The principal of the handshake can predate a suspension, and a socket opened while the
+    // suspension commits is not yet authenticated when the open sockets are closed.
+    private void refuseSuspendedAccount(Principal principal) {
+        if (principal instanceof Authentication authentication
+                && authentication.getPrincipal() instanceof UserPrincipal userPrincipal
+                && userRepository.existsByIdAndSuspendedAtIsNotNull(userPrincipal.getUser().getId())) {
+            throw new MessagingException(AccountSuspendedException.MESSAGE);
+        }
     }
 
     private Authentication authenticate(StompHeaderAccessor accessor) {

@@ -1,3 +1,4 @@
+export * from './admin-accounts/admin-accounts';
 export * from './admin-catalog-seeding/admin-catalog-seeding';
 export * from './admin-content-report-review/admin-content-report-review';
 export * from './admin-dashboard/admin-dashboard';

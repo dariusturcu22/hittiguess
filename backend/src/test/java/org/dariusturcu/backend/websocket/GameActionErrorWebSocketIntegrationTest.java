@@ -10,6 +10,7 @@ import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.MemberRepository;
 import org.dariusturcu.backend.repository.PlayerRepository;
+import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.CustomUserDetailsService;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.security.util.JwtUtil;
@@ -98,6 +99,11 @@ class GameActionErrorWebSocketIntegrationTest {
         @Bean
         CustomUserDetailsService userDetailsService() {
             return Mockito.mock(CustomUserDetailsService.class);
+        }
+
+        @Bean
+        UserRepository userRepository() {
+            return Mockito.mock(UserRepository.class);
         }
 
         @Bean

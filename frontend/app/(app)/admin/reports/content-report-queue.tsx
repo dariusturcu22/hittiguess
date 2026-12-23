@@ -16,6 +16,7 @@ import type { AdminContentReportItemDTO } from "@/hooks/models/adminContentRepor
 import type { AdminContentReportItemDTOTargetType as TargetType } from "@/hooks/models/adminContentReportItemDTOTargetType";
 import { pluralize } from "@/lib/pluralize";
 import { safeAvatarPreviewUrl } from "@/lib/safe-avatar-url";
+import { SuspendAccountButton, SuspendedAccounts } from "./account-suspension";
 
 const TARGET_PRESENTATION: Record<TargetType, { chip: string; chipClassName: string; owner: string }> = {
   PLAYLIST: { chip: "PLAYLIST", chipClassName: "bg-primary/20 text-primary", owner: "Owner" },
@@ -148,6 +149,19 @@ function ContentDetail({ item, onClosed }: { item: AdminContentReportItemDTO; on
         </button>
       </div>
 
+      {item.accountSuspended ? (
+        <p className="mt-4 text-[13px] text-muted-foreground">The account behind this is suspended.</p>
+      ) : item.accountId != null ? (
+        <div className="mt-3 flex">
+          <SuspendAccountButton
+            accountId={item.accountId}
+            username={item.ownerUsername ?? item.label}
+            className={SECONDARY_BUTTON_CLASSES}
+            onSuspended={onClosed}
+          />
+        </div>
+      ) : null}
+
       {removal && isConfirming ? (
         <ModalSurface
           open
@@ -178,57 +192,66 @@ export function ContentReportQueue() {
   const items = queue ?? [];
   const selectedItem = items.find((item) => itemKey(item) === selectedKey) ?? items[0] ?? null;
 
-  if (isLoading) {
+  function renderQueue() {
+    if (isLoading) {
+      return (
+        <div className="flex flex-col gap-6 flex-1 min-h-[440px] @3xl:flex-row" data-testid="content-queue-skeleton">
+          <Skeleton className="h-[200px] w-full shrink-0 rounded-xl @3xl:h-auto @3xl:w-[clamp(320px,42%,500px)]" />
+          <Skeleton className="min-h-[200px] flex-1 min-w-0 rounded-xl" />
+        </div>
+      );
+    }
+    if (isError) {
+      return <div className="text-destructive">Failed to load the content reports.</div>;
+    }
+    if (items.length === 0) {
+      return <div className="text-muted-foreground">No reported content. Nothing needs attention right now.</div>;
+    }
+
     return (
-      <div className="flex flex-col gap-6 flex-1 min-h-[440px] @3xl:flex-row" data-testid="content-queue-skeleton">
-        <Skeleton className="h-[200px] w-full shrink-0 rounded-xl @3xl:h-auto @3xl:w-[clamp(320px,42%,500px)]" />
-        <Skeleton className="min-h-[200px] flex-1 min-w-0 rounded-xl" />
+      <div className="flex gap-6 flex-1 min-h-[440px] min-w-0 animate-in fade-in-0 duration-200 @max-3xl:flex-col @max-3xl:min-h-0">
+        <div className="w-[clamp(320px,42%,500px)] shrink-0 min-w-0 bg-card border-[3px] border-border-strong rounded-xl shadow-lg box-border overflow-hidden flex flex-col @max-3xl:max-h-[360px] @max-3xl:w-full">
+          <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin-visible contain-size @max-3xl:contain-none">
+            {items.map((item) => (
+              <button
+                key={itemKey(item)}
+                type="button"
+                aria-current={selectedItem === item}
+                onClick={() => setSelectedKey(itemKey(item))}
+                className={`flex w-full items-center gap-[14px] px-[18px] py-[13px] border-b-2 border-background text-left last:border-b-0 cursor-pointer ${
+                  selectedItem === item ? "bg-accent/10" : ""
+                }`}
+              >
+                <TargetChip targetType={item.targetType} />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm text-card-foreground truncate">{item.label || "Untitled"}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground truncate">
+                    {pluralize(item.reports.length, "report")} · since {reportDate(item.oldestReportAt)}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {selectedItem ? (
+          <ContentDetail
+            key={itemKey(selectedItem)}
+            item={selectedItem}
+            onClosed={() => {
+              setSelectedKey(null);
+              void refetch();
+            }}
+          />
+        ) : null}
       </div>
     );
   }
-  if (isError) {
-    return <div className="text-destructive">Failed to load the content reports.</div>;
-  }
-  if (items.length === 0) {
-    return <div className="text-muted-foreground">No reported content. Nothing needs attention right now.</div>;
-  }
 
   return (
-    <div className="flex gap-6 flex-1 min-h-[440px] min-w-0 animate-in fade-in-0 duration-200 @max-3xl:flex-col @max-3xl:min-h-0">
-      <div className="w-[clamp(320px,42%,500px)] shrink-0 min-w-0 bg-card border-[3px] border-border-strong rounded-xl shadow-lg box-border overflow-hidden flex flex-col @max-3xl:max-h-[360px] @max-3xl:w-full">
-        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin-visible contain-size @max-3xl:contain-none">
-          {items.map((item) => (
-            <button
-              key={itemKey(item)}
-              type="button"
-              aria-current={selectedItem === item}
-              onClick={() => setSelectedKey(itemKey(item))}
-              className={`flex w-full items-center gap-[14px] px-[18px] py-[13px] border-b-2 border-background text-left last:border-b-0 cursor-pointer ${
-                selectedItem === item ? "bg-accent/10" : ""
-              }`}
-            >
-              <TargetChip targetType={item.targetType} />
-              <span className="flex-1 min-w-0">
-                <span className="block text-sm text-card-foreground truncate">{item.label || "Untitled"}</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground truncate">
-                  {pluralize(item.reports.length, "report")} · since {reportDate(item.oldestReportAt)}
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {selectedItem ? (
-        <ContentDetail
-          key={itemKey(selectedItem)}
-          item={selectedItem}
-          onClosed={() => {
-            setSelectedKey(null);
-            void refetch();
-          }}
-        />
-      ) : null}
-    </div>
+    <>
+      {renderQueue()}
+      <SuspendedAccounts onChanged={() => void refetch()} />
+    </>
   );
 }

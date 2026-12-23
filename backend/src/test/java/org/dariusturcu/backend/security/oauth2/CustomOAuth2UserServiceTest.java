@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.security.oauth2;
 
+import java.time.Instant;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
@@ -121,6 +122,18 @@ class CustomOAuth2UserServiceTest {
         assertThat(result.getImageUrl()).isEqualTo(GOOGLE_PICTURE);
         assertThat(result.isEmailVerified()).isTrue();
         verify(userRepository).save(user);
+    }
+
+    @Test
+    void aSuspendedGoogleAccountCannotSignInAndIsNotUpdated() {
+        User user = existingGoogleUser();
+        ReflectionTestUtils.setField(user, "suspendedAt", Instant.now());
+        when(userRepository.findUserByAuthProviderAndAuthProviderId(AuthProvider.GOOGLE, GOOGLE_SUBJECT))
+                .thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> processOAuth2User("google", userInfo()))
+                .isInstanceOf(OAuth2AuthenticationException.class);
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test

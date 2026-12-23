@@ -44,11 +44,14 @@ const ACCOUNT_EXISTS_ERROR_CODE = "account_exists";
 const ACCOUNT_EXISTS_MESSAGE = "An account with this email already exists. Log in with your password instead.";
 const REGISTRATION_PAUSED_ERROR_CODE = "registration_paused";
 const REGISTRATION_PAUSED_MESSAGE = "New sign-ups are paused during high demand. Please check back soon.";
+const ACCOUNT_SUSPENDED_ERROR_CODE = "account_suspended";
+const ACCOUNT_SUSPENDED_MESSAGE = "This account is suspended.";
 const GOOGLE_SIGN_IN_FAILED_MESSAGE = "Google sign-in failed. Try again or use email and password.";
 const OAUTH_ERROR_TOAST_ID = "oauth-sign-in-error";
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   [ACCOUNT_EXISTS_ERROR_CODE]: ACCOUNT_EXISTS_MESSAGE,
   [REGISTRATION_PAUSED_ERROR_CODE]: REGISTRATION_PAUSED_MESSAGE,
+  [ACCOUNT_SUSPENDED_ERROR_CODE]: ACCOUNT_SUSPENDED_MESSAGE,
 };
 
 function OAuthErrorToast() {

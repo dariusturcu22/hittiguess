@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.security.oauth2;
 
+import org.dariusturcu.backend.exception.AccountSuspendedException;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
@@ -21,6 +22,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
     public static final String ACCOUNT_EXISTS_ERROR_CODE = "account_exists";
     public static final String EMAIL_NOT_VERIFIED_ERROR_CODE = "email_not_verified";
     public static final String REGISTRATION_PAUSED_ERROR_CODE = "registration_paused";
+    public static final String ACCOUNT_SUSPENDED_ERROR_CODE = "account_suspended";
     private static final String ACCOUNT_EXISTS_MESSAGE =
             "An account with this email already exists, log in with your password instead";
 
@@ -63,6 +65,10 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
         if (userOptional.isPresent()) {
             User user = userOptional.get();
+            if (user.isSuspended()) {
+                throw new OAuth2AuthenticationException(
+                        new OAuth2Error(ACCOUNT_SUSPENDED_ERROR_CODE), AccountSuspendedException.MESSAGE);
+            }
             boolean emailTakenByAnotherAccount = !email.equalsIgnoreCase(user.getEmail())
                     && userRepository.existsUserByEmail(email);
             if (!emailTakenByAnotherAccount) {

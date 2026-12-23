@@ -97,13 +97,14 @@ public class JwtUtil {
     // Only a real access token authenticates a request. Access tokens carry no token-type
     // claim, so any token that does (the two-factor pending token) is refused here, which
     // covers both the HTTP filter and the STOMP CONNECT check. A token issued before the
-    // account's token version was raised is refused as well.
+    // account's token version was raised is refused as well, as is every token of a suspended account.
     public boolean validateToken(String token, UserPrincipal principal) {
         if (extractClaim(token, claims -> claims.get(TOKEN_TYPE_CLAIM, String.class)) != null) {
             return false;
         }
         User user = principal.getUser();
-        return extractUserId(token).equals(user.getId())
+        return !user.isSuspended()
+                && extractUserId(token).equals(user.getId())
                 && extractTokenVersion(token) == user.getTokenVersion()
                 && !isTokenExpired(token);
     }

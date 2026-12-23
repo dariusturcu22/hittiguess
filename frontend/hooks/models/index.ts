@@ -167,6 +167,7 @@ export * from './sessionResultsDTO';
 export * from './songArtistDTO';
 export * from './songArtistDTORole';
 export * from './songDTO';
+export * from './suspendedAccountDTO';
 export * from './songDTOCountry';
 export * from './songDTOVerificationStatus';
 export * from './songMetadataLookupRequest';

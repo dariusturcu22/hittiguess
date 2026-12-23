@@ -22,6 +22,10 @@ public record AdminContentReportItemDTO(
         // False once the playlist, account, or message no longer exists.
         @NotNull
         boolean targetExists,
+        // The account behind the content: the reported account, playlist owner, or message author.
+        Long accountId,
+        @NotNull
+        boolean accountSuspended,
         // Current pictures of a reported account.
         @NotNull
         List<String> pictureUrls,

@@ -2,8 +2,7 @@ package org.dariusturcu.backend.model.admin;
 
 /**
  * One code per admin write action that the audit log records. The name is stored as text, so an
- * entry keeps its meaning after the enum changes. Account suspension joins this list when the
- * moderation task adds the feature.
+ * entry keeps its meaning after the enum changes.
  */
 public enum AdminAuditAction {
     ADMISSION_SET,
@@ -33,5 +32,7 @@ public enum AdminAuditAction {
     CONTENT_REPORT_RESOLVE,
     CONTENT_REPORT_DISMISS,
     PLAYLIST_HIDE,
-    CHAT_MESSAGE_DELETE
+    CHAT_MESSAGE_DELETE,
+    ACCOUNT_SUSPEND,
+    ACCOUNT_UNSUSPEND
 }

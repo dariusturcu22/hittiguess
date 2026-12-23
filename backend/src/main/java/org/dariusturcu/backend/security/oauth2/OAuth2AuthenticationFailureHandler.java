@@ -19,7 +19,8 @@ public class OAuth2AuthenticationFailureHandler extends SimpleUrlAuthenticationF
     private static final String GENERIC_FAILURE_CODE = "oauth2_failed";
     private static final Set<String> REPORTED_FAILURE_CODES = Set.of(
             CustomOAuth2UserService.ACCOUNT_EXISTS_ERROR_CODE,
-            CustomOAuth2UserService.REGISTRATION_PAUSED_ERROR_CODE);
+            CustomOAuth2UserService.REGISTRATION_PAUSED_ERROR_CODE,
+            CustomOAuth2UserService.ACCOUNT_SUSPENDED_ERROR_CODE);
 
     @Value("${app.oauth2.redirect-uri}")
     private String redirectUri;

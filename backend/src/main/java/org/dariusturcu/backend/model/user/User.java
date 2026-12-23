@@ -61,6 +61,14 @@ public class User {
     @Column(nullable = false, updatable = false)
     private int tokenVersion = 0;
 
+    // Written only by the UserRepository suspension queries, so saving a stale entity cannot lift it.
+    @Column(name = "suspended_at", updatable = false)
+    private Instant suspendedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
+
+    public boolean isSuspended() {
+        return suspendedAt != null;
+    }
 }
