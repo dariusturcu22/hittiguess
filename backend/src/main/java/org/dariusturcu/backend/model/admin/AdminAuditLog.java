@@ -14,8 +14,8 @@ import lombok.Setter;
 import java.time.Instant;
 
 /**
- * One admin write action. Written once by AdminAuditService and never updated or deleted, so the
- * log is an append-only record. The actor username is stored beside the id so a later account
+ * One admin write action. Written once by AdminAuditService and never updated. Only the retention
+ * sweep deletes entries, once they pass their retention period. The actor username is stored beside the id so a later account
  * deletion (which nulls the id) still shows who acted.
  */
 @Entity

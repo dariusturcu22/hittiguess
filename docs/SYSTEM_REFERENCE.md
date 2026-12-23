@@ -361,7 +361,7 @@ Schema changes run through Flyway migrations in `backend/src/main/resources/db/m
 - `game_session_song_queue`, written once at session start, and `game_sessions.next_queue_position`, the index of the next unplayed row (`V63`). A null index marks a session stored without it, whose queue holds only unplayed songs and is consumed from the front.
 - `members.audio_check_status` (not null, default `NOT_SHARED`), nullable `players.audio_status`, nullable `game_sessions.paused_at`, and `groups.play_mode` plus `game_sessions.play_mode` (`V69`, not null, default `REMOTE`; `V70` sets the `groups.play_mode` default to `ROOM`).
 - Accepted two-factor time steps and login failures, betting skips, placement deadlines, session results, import quota usage, removed group users, full-pass round numbers, and pending-import origins with provisional and patient years.
-- `admin_audit_log` (`V67`), one append-only row per admin write action: `actor_user_id` (null on account deletion), `actor_username`, `action`, `target_type`, `target_id`, `detail`, `created_at`, indexed by `created_at` descending.
+- `admin_audit_log` (`V67`), one row per admin write action, removed after 2 years: `actor_user_id` (null on account deletion), `actor_username`, `action`, `target_type`, `target_id`, `detail`, `created_at`, indexed by `created_at` descending.
 - Foreign key cascades for user tokens, user deletions, and playlist ban deletions.
 
 ### Prepared difficulty and retained history
@@ -388,7 +388,7 @@ analytics_events
 
 ### Data retention and sweepers
 
-Sweepers (`AccountRetentionSweeper`, `TokenRetentionSweeper`, `PipelineRetentionSweeper`, `ContentReportRetentionSweeper`, `AnalyticsRetentionSweeper`, `GroupExpirySweeper`, `VoicePresenceSweeper`) and their schedules and defaults appear in [ARCHITECTURE.md](ARCHITECTURE.md).
+Sweepers (`AccountRetentionSweeper`, `TokenRetentionSweeper`, `PipelineRetentionSweeper`, `ContentReportRetentionSweeper`, `SongReportRetentionSweeper`, `AdminAuditRetentionSweeper`, `AnalyticsRetentionSweeper`, `GroupExpirySweeper`, `VoicePresenceSweeper`) and their schedules and defaults appear in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## State diagrams
 

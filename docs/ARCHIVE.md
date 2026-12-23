@@ -4750,3 +4750,9 @@ The user-facing screens come first. Admin screens and the legal pages are deprio
 - [x] Ask for consent at sign-up: a required checkbox "I am at least N years old and accept the Terms and Privacy Policy" on `/register`, and the same acceptance for a first Google sign-in; store the accepted terms version and time on the user (new Flyway migration, `User` entity, `AuthController` registration request and the OAuth success handler), and re-prompt when the version changes.
   - Done when: registration without the box is rejected by the API, not only by the form; existing users are asked on next login; backend and frontend tests cover both.
   - Depends on: the Owner decision task (age) and the page publishing task (links).
+
+## Retention cleanup
+
+The privacy policy removes song reports and administrator action records after 2 years. No job did this.
+
+- [x] Add daily cleanups in core for song reports and administrator action records older than 2 years. Keep song confirmations and blocked videos. Tests: unit tests for both services and Postgres integration tests just under and just over the period.

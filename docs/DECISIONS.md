@@ -2463,3 +2463,9 @@ Decision: the privacy policy and terms of service are published from `docs/legal
 Product and security defaults confirmed alongside the legal choices: skip a global password failure cap across all addresses (S-L3), keep the `JoinCodeGuard` 300-miss global cap for launch, hide the remote-mode `checksSongShare` warning on public `/register`, keep automatic DJ handoff when a DJ leaves mid-game, and target 300 verified songs per difficulty tier for launch.
 
 Why: these choices complete the legal drafts so `/privacy`, `/terms`, `/legal`, and sign-up consent can ship without blocking on further wording changes.
+
+## 2026-12-23 | Song reports and admin action records are deleted after 2 years
+
+Decision: two daily jobs in core delete song reports and `admin_audit_log` rows created more than 2 calendar years ago. Song reports of every status are deleted, open ones included. The period is a code constant. Song confirmations and `blocked_videos` rows are never removed by these jobs. The audit log is no longer strictly append-only: rows are never changed, and only the retention job deletes them.
+
+Why: the published privacy policy promises both periods, and takedown enforcement does not read the audit log.

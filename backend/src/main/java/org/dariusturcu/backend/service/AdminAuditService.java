@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Writes one append-only row per admin write action. The actor is the authenticated admin that
+ * Writes one row per admin write action. The actor is the authenticated admin that
  * triggered the action, read from the security context at call time.
  */
 @Service
