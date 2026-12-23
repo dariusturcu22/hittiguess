@@ -49,6 +49,13 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Record that the current user accepted the current Terms of Service and Privacy Policy")
+    @PostMapping("/me/accept-terms")
+    public ResponseEntity<Void> acceptCurrentTerms() {
+        userService.acceptCurrentTerms();
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Export the current user's own account, playlist, and song data for GDPR purposes")
     @GetMapping("/me/export")
     public ResponseEntity<PersonalDataExportDTO> exportPersonalData() {

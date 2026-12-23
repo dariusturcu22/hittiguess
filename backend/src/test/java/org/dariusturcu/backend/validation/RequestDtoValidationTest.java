@@ -125,10 +125,17 @@ class RequestDtoValidationTest {
 
     @Test
     void registerRequestEnforcesPasswordLength() {
-        RegisterRequest shortPassword = new RegisterRequest("testuser", "test@example.com", "12345");
+        RegisterRequest shortPassword = new RegisterRequest("testuser", "test@example.com", "12345", true);
         Set<ConstraintViolation<RegisterRequest>> violations = validator.validate(shortPassword);
         assertThat(violations).isNotEmpty();
         assertThat(violations).anyMatch(violation -> violation.getPropertyPath().toString().equals("password"));
+    }
+
+    @Test
+    void registerRequestRequiresTermsAcceptance() {
+        RegisterRequest unaccepted = new RegisterRequest("testuser", "test@example.com", "password123", false);
+        Set<ConstraintViolation<RegisterRequest>> violations = validator.validate(unaccepted);
+        assertThat(violations).anyMatch(violation -> violation.getPropertyPath().toString().equals("acceptedTerms"));
     }
 
     @Test
@@ -222,7 +229,7 @@ class RequestDtoValidationTest {
     @Test
     void registerRequestEnforcesEmailAndPasswordMaximums() {
         String overlongEmail = "e".repeat(250) + "@example.com";
-        RegisterRequest request = new RegisterRequest("testuser", overlongEmail, "p".repeat(129));
+        RegisterRequest request = new RegisterRequest("testuser", overlongEmail, "p".repeat(129), true);
 
         Set<ConstraintViolation<RegisterRequest>> violations = validator.validate(request);
 

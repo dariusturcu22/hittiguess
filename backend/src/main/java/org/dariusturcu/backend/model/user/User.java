@@ -77,6 +77,13 @@ public class User {
     @Column(name = "how_to_play_seen", nullable = false, updatable = false)
     private boolean howToPlaySeen = false;
 
+    // Written at registration and by UserRepository.recordTermsAcceptance, so saving a stale entity cannot revert consent.
+    @Column(name = "accepted_terms_version", length = 32, updatable = false)
+    private String acceptedTermsVersion;
+
+    @Column(name = "accepted_terms_at", updatable = false)
+    private Instant acceptedTermsAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 

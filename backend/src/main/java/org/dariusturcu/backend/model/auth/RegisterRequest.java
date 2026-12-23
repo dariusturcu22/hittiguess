@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.model.auth;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -16,6 +17,9 @@ public record RegisterRequest(
 
         @NotBlank(message = "Password is required")
         @Size(min = 6, max = 128, message = "Password must be between 6 and 128 characters")
-        String password
+        String password,
+
+        @AssertTrue(message = "You must be at least 16 and accept the Terms and Privacy Policy")
+        boolean acceptedTerms
 ) {
 }

@@ -34,6 +34,8 @@ public class UserMapper {
                 remotePlayModeAllowlist.isAllowed(user),
                 user.isChatMuted(),
                 !user.isHowToPlaySeen() && user.getAuthProvider() != AuthProvider.GUEST,
+                user.getAuthProvider() != AuthProvider.GUEST
+                        && !TermsVersion.CURRENT.equals(user.getAcceptedTermsVersion()),
                 playlists
         );
     }

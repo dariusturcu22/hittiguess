@@ -36,7 +36,7 @@ describe("RegisterPage", () => {
     expect(registerMutate).not.toHaveBeenCalled();
   });
 
-  it("submits matching valid details", async () => {
+  it("requires accepting the age and policy checkbox before submitting", async () => {
     render(<RegisterPage />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "player" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "player@example.com" } });
@@ -44,7 +44,34 @@ describe("RegisterPage", () => {
     fireEvent.change(passwordField, { target: { value: "CorrectHorseBatteryStaple1!" } });
     fireEvent.change(confirmationField, { target: { value: "CorrectHorseBatteryStaple1!" } });
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-    await waitFor(() => expect(registerMutate).toHaveBeenCalled());
+
+    expect(
+      await screen.findByText("Confirm that you are at least 16 and accept the Terms and Privacy Policy"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
+    expect(registerMutate).not.toHaveBeenCalled();
+  });
+
+  it("submits matching valid details", async () => {
+    render(<RegisterPage />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "player" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "player@example.com" } });
+    const [passwordField, confirmationField] = screen.getAllByLabelText(/password/i);
+    fireEvent.change(passwordField, { target: { value: "CorrectHorseBatteryStaple1!" } });
+    fireEvent.change(confirmationField, { target: { value: "CorrectHorseBatteryStaple1!" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() =>
+      expect(registerMutate).toHaveBeenCalledWith({
+        data: {
+          username: "player",
+          email: "player@example.com",
+          password: "CorrectHorseBatteryStaple1!",
+          acceptedTerms: true,
+        },
+      }),
+    );
   });
 
   it("returns to the join prompt after signup when one was requested", async () => {
@@ -55,6 +82,7 @@ describe("RegisterPage", () => {
     const [passwordField, confirmationField] = screen.getAllByLabelText(/password/i);
     fireEvent.change(passwordField, { target: { value: "CorrectHorseBatteryStaple1!" } });
     fireEvent.change(confirmationField, { target: { value: "CorrectHorseBatteryStaple1!" } });
+    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() => expect(registerMutate).toHaveBeenCalled());
     registerMutationCallbacks.onSuccess?.({});

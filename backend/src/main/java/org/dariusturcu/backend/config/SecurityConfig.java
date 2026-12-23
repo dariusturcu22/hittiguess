@@ -81,6 +81,7 @@ public class SecurityConfig {
             "/api/users/me/saved-playlists/**",
             "/api/users/me/avatar",
             "/api/users/me/how-to-play-seen",
+            "/api/users/me/accept-terms",
             "/api/users/me/export",
             "/api/users/me/history/**",
             "/api/users/me/statistics",

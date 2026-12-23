@@ -119,10 +119,11 @@ class AuthServiceTest {
 
     @Test
     void registerSendsAVerificationEmailAndDoesNotIssueTokens() {
-        RegisterRequest request = new RegisterRequest("player", "player@example.com", "password123");
+        RegisterRequest request = new RegisterRequest("player", "player@example.com", "password123", true);
         when(userRepository.existsUserByUsername("player")).thenReturn(false);
         when(userRepository.existsUserByEmail("player@example.com")).thenReturn(false);
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+        org.mockito.ArgumentCaptor<User> savedCaptor = org.mockito.ArgumentCaptor.forClass(User.class);
+        when(userRepository.save(savedCaptor.capture())).thenAnswer(invocation -> {
             User user = invocation.getArgument(0);
             user.setId(1L);
             return user;
@@ -131,13 +132,16 @@ class AuthServiceTest {
         RegisterResult result = authService.register(request);
 
         assertThat(result.id()).isEqualTo(1L);
+        assertThat(savedCaptor.getValue().getAcceptedTermsVersion())
+                .isEqualTo(org.dariusturcu.backend.model.user.TermsVersion.CURRENT);
+        assertThat(savedCaptor.getValue().getAcceptedTermsAt()).isNotNull();
         verify(emailService).sendVerificationEmail(eq("player@example.com"), anyString());
         verify(jwtUtil, never()).generateToken(any(User.class));
     }
 
     @Test
     void registerStoresAndChecksTheEmailInLowerCase() {
-        RegisterRequest request = new RegisterRequest("player", "  Player@Example.COM ", "password123");
+        RegisterRequest request = new RegisterRequest("player", "  Player@Example.COM ", "password123", true);
         when(userRepository.existsUserByUsername("player")).thenReturn(false);
         when(userRepository.existsUserByEmail("player@example.com")).thenReturn(false);
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -202,7 +206,7 @@ class AuthServiceTest {
 
     @Test
     void registerRejectsAnAlreadyTakenUsernameOrEmail() {
-        RegisterRequest request = new RegisterRequest("player", "player@example.com", "password123");
+        RegisterRequest request = new RegisterRequest("player", "player@example.com", "password123", true);
         when(userRepository.existsUserByUsername("player")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.register(request)).isInstanceOf(ConflictException.class);

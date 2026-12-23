@@ -4704,3 +4704,49 @@ Findings from the November 2026 audit that are not fixed yet. Each needs a task 
 - [x] Owner: update the privacy-policy retention text to match the retention sweepers
 - [x] Owner: set a billing and budget alert on the pay-as-you-go Azure subscription (the $20 budget alert is in place per Story 7)
 - [x] Input validation and injection task: tracked in Release 3
+
+## Last: admin screens and legal pages
+
+The user-facing screens come first. Admin screens and the legal pages are deprioritized and run after Release 5, together (`DECISIONS.md`, 2026-12-18). The admin screens need no fancy redesign.
+
+### Admin screens
+
+- [x] Draw the mockups for redesign batch 6: the admin pages
+  - Where: `docs/design/source`, registered in the canvas, with `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`.
+  - Tests: each mockup renders at its width with no overflow.
+  - Depends on: the batch 1 approval.
+- [x] Owner: approve the redesign batch 6 mockups. Approved 2026-12-18 in dark theme
+  - Depends on: the batch 6 mockup task.
+- [x] Rebuild the admin pages with card rows on phones, `overflow-x-auto` on wide tables, `@max-3xl:contain-none` and `min-w-0` on reports, responsive stage grids on backfill queue, and `tabular-nums` on counts
+  - Where: `frontend/app/(app)/admin`.
+  - Depends on: the batch 6 approval, the batch 1 build and the shared components. The desktop admin rail has one Admin link and the five sections are tabs at the top of each admin page.
+  - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
+
+### Legal pages
+
+- [x] Rewrite `docs/legal/privacy-policy.md` to match what the app does today, as plain statements of fact.
+  - Where: `docs/legal/privacy-policy.md`; facts come from the entities in `backend/src/main/java/org/dariusturcu/backend/model`, `analytics`, `history`, `research`, and the auth and email config.
+  - Must cover: account data (username, email, password hash, Google identifier, two-factor secret and backup codes), per-group display names and avatars, playlists and songs, group chat messages, voice (peer to peer, not recorded or stored by the server, relayed by Cloudflare TURN only when a direct link fails), remote-mode song audio (captured from the DJ's device and relayed peer to peer to session players, never recorded or stored by the server), game history and statistics, internal analytics events, IP addresses used for rate limiting and server logs, and error reports.
+  - Must list the processors and what each receives: Vercel (frontend hosting), Microsoft Azure Container Apps (backend hosting), Neon (databases), Cloudflare (TURN relay), Resend (transactional email), Sentry and Grafana Cloud (error reports, traces, metrics, logs), Google (sign-in and the YouTube API), DeepInfra and OpenAI (song metadata only, never account data), and YouTube (playback on its own site; link to the Google Privacy Policy as the YouTube API Services terms require).
+  - Done when: it states retention for every data category (see the retention task below), international transfers, the rights to access, correct, export and delete with the real routes, the age rule, and the cookie facts; the Supabase statement is gone.
+  - Depends on: the Owner decision task above.
+  - Also state the local storage key `hittiguess-muted-chat-players` (the player ids whose chat messages this browser hides) and that an admin can mute an account's chat.
+- [x] Rewrite `docs/legal/terms-of-service.md`: acceptable use including chat conduct, the licence users grant for names, playlists and avatars they publish, the copyright and takedown route (see the copyright task), suspension and termination, age, governing law, the YouTube Terms of Service reference, and a clear statement that song data comes from third parties and years can be wrong. The public terms cover the public features only and leave the private allowlisted remote mode out. Depends on: the Owner decision task above.
+  - The rewrite covers every item except the licence grant, which waits for the legal choices below.
+  - Depends on: the owner legal choices task.
+- [x] Owner: decide the legal choices that the policy, terms and copyright page leave open. Decided 2026-12-23 and recorded in `docs/DECISIONS.md`
+  - The licence users grant for names, playlists, pictures and songs they publish.
+  - The GDPR legal basis for each use of data, the right to object or restrict, and the right to complain to the Romanian data protection authority.
+  - The safeguard for transfers outside the European Economic Area.
+  - A counter-notice process, whether the uploader is told about a takedown, a repeat infringer rule, and how long notices stay in the mailbox.
+  - A retention period for administrator action records, song reports and catalog songs.
+  - Whether the "No warranty" and "Limitation of liability" texts stand under consumer law, which courts hear disputes, and how users learn of changed terms.
+  - Whether a guest's name may stay in other players' game history.
+- [x] Owner: approve the final privacy policy and terms (no lawyer review is planned for now). Approved 2026-12-23
+- [x] Publish the policies as pages: `/privacy`, `/terms`, and a `/legal` index, rendered from the markdown in `docs/legal` (read at build time, so the repo files stay the single source), reachable without login.
+  - Where: `frontend/app/(marketing)`, `PUBLIC_ROUTES` in `frontend/proxy.ts`, the landing footer in `frontend/app/(marketing)/(landing)/page.tsx` (its Legal links are plain text today), the user menu.
+  - Done when: both pages render in both themes, show the last-updated date, are linked from the landing footer, the register page, and the user menu, and have tests for rendering and for being public.
+  - Depends on: the two rewrite tasks above (publish placeholders only if the Owner approves).
+- [x] Ask for consent at sign-up: a required checkbox "I am at least N years old and accept the Terms and Privacy Policy" on `/register`, and the same acceptance for a first Google sign-in; store the accepted terms version and time on the user (new Flyway migration, `User` entity, `AuthController` registration request and the OAuth success handler), and re-prompt when the version changes.
+  - Done when: registration without the box is rejected by the API, not only by the form; existing users are asked on next login; backend and frontend tests cover both.
+  - Depends on: the Owner decision task (age) and the page publishing task (links).

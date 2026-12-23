@@ -203,7 +203,7 @@ class AuthRateLimitIntegrationTest {
 
     private String registerRequestBody(String username) {
         return """
-                {"username":"%s","email":"%s@example.com","password":"password123"}
+                {"username":"%s","email":"%s@example.com","password":"password123","acceptedTerms":true}
                 """.formatted(username, username);
     }
 

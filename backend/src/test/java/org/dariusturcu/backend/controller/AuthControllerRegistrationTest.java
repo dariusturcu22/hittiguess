@@ -28,7 +28,9 @@ class AuthControllerRegistrationTest {
 
     private static final String REGISTER_PATH = "/auth/register";
     private static final String REGISTER_BODY =
-            "{\"username\":\"newplayer\",\"email\":\"new@example.com\",\"password\":\"secret1\"}";
+            "{\"username\":\"newplayer\",\"email\":\"new@example.com\",\"password\":\"secret1\",\"acceptedTerms\":true}";
+    private static final String REGISTER_BODY_WITHOUT_TERMS =
+            "{\"username\":\"newplayer\",\"email\":\"new@example.com\",\"password\":\"secret1\",\"acceptedTerms\":false}";
 
     private final AuthService authService = mock(AuthService.class);
     private final RegistrationGate registrationGate = new RegistrationGate(false);
@@ -57,6 +59,14 @@ class AuthControllerRegistrationTest {
         mockMvc.perform(post(REGISTER_PATH).contentType(MediaType.APPLICATION_JSON).content(REGISTER_BODY))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(RegistrationGate.WAITLIST_MESSAGE)));
+
+        verify(authService, never()).register(any());
+    }
+
+    @Test
+    void refusesRegistrationWithoutAcceptedTerms() throws Exception {
+        mockMvc.perform(post(REGISTER_PATH).contentType(MediaType.APPLICATION_JSON).content(REGISTER_BODY_WITHOUT_TERMS))
+                .andExpect(status().isBadRequest());
 
         verify(authService, never()).register(any());
     }
