@@ -255,6 +255,27 @@ describe("ReportQueuePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(contentQueueParams).toHaveBeenLastCalledWith({ page: 1, size: 20 });
   });
+
+  it("shows uploaded pixel avatars and the remove pictures action", () => {
+    contentItems = [{
+      targetType: "USER",
+      targetId: 42,
+      label: "local-user",
+      targetExists: true,
+      accountId: 42,
+      accountSuspended: false,
+      accountChatMuted: false,
+      pictureUrls: ["/api/users/42/avatar"],
+      oldestReportAt: "2026-12-01T10:00:00Z",
+      reports: [{ message: "bad avatar", createdAt: "2026-12-01T10:00:00Z" }],
+    }];
+    contentTotalPages = 1;
+    render(<ReportQueuePage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Content" }));
+
+    expect(screen.getByRole("img", { name: "Reported picture" })).toHaveAttribute("src", expect.stringContaining("/api/users/42/avatar"));
+    expect(screen.getByRole("button", { name: "Remove pictures" })).toBeVisible();
+  });
 });
 
 describe("Takedown tab", () => {

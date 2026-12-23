@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.pipeline;
 
+import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.service.ApiUsageService;
 import org.dariusturcu.backend.service.LlmSpendGuard;
 import org.slf4j.Logger;
@@ -128,6 +129,8 @@ public class PipelineStageWorker {
             report(job, failure);
         } catch (LeaseNotHeldException lostLease) {
             LOGGER.info("Pipeline job {} no longer belongs to this worker", job.id());
+        } catch (ConflictException permanentConflict) {
+            failPermanentQuietly(job, permanentConflict.getMessage());
         } catch (RuntimeException failure) {
             failQuietly(job, "Stage processing failed: " + failure.getClass().getSimpleName());
         }
@@ -142,6 +145,15 @@ public class PipelineStageWorker {
             } else {
                 engine.failTransient(job.id(), owner, failure.getMessage(), failure.classification().keyRejected());
             }
+        } catch (RuntimeException reportFailure) {
+            LOGGER.warn("Pipeline job {} outcome not recorded, its lease will expire: {}", job.id(),
+                    reportFailure.getClass().getSimpleName());
+        }
+    }
+
+    private void failPermanentQuietly(PipelineJob job, String reason) {
+        try {
+            engine.failPermanent(job.id(), owner, reason);
         } catch (RuntimeException reportFailure) {
             LOGGER.warn("Pipeline job {} outcome not recorded, its lease will expire: {}", job.id(),
                     reportFailure.getClass().getSimpleName());

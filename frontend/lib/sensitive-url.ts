@@ -23,27 +23,32 @@ function isPlainObject(value: object): boolean {
   return prototype === Object.prototype || prototype === null;
 }
 
-function redactValue(value: unknown, copies: WeakMap<object, unknown>): unknown {
-  if (typeof value === "string") return value.replace(TOKEN_VALUE_PATTERN, REDACTED_VALUE);
+function redactValue(value: unknown, redact: (text: string) => string, copies: WeakMap<object, unknown>): unknown {
+  if (typeof value === "string") return redact(value);
   if (typeof value !== "object" || value === null) return value;
   const existingCopy = copies.get(value);
   if (existingCopy !== undefined) return existingCopy;
   if (Array.isArray(value)) {
     const arrayCopy: unknown[] = [];
     copies.set(value, arrayCopy);
-    value.forEach((item) => arrayCopy.push(redactValue(item, copies)));
+    value.forEach((item) => arrayCopy.push(redactValue(item, redact, copies)));
     return arrayCopy;
   }
   if (!isPlainObject(value)) return value;
   const objectCopy: Record<string, unknown> = {};
   copies.set(value, objectCopy);
   Object.entries(value).forEach(([key, entry]) => {
-    objectCopy[key] = redactValue(entry, copies);
+    objectCopy[key] = redactValue(entry, redact, copies);
   });
   return objectCopy;
 }
 
+/** Returns a copy of a telemetry payload with every string transformed safely across circular graphs. */
+export function redactStrings<Payload>(payload: Payload, redact: (text: string) => string): Payload {
+  return redactValue(payload, redact, new WeakMap()) as Payload;
+}
+
 /** Returns a copy of a telemetry payload with every token value removed from its strings. */
 export function redactTokens<Payload>(payload: Payload): Payload {
-  return redactValue(payload, new WeakMap()) as Payload;
+  return redactStrings(payload, (text) => text.replace(TOKEN_VALUE_PATTERN, REDACTED_VALUE));
 }

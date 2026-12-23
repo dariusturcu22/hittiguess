@@ -4,7 +4,7 @@ Drafts for the owner to edit and publish. Screenshots are in `screenshots`, the 
 
 ## Project description
 
-hittiguess is a free, open source music guessing game for friends in the same room. A song plays, and the player whose turn it is places it on their own timeline by release year. The others can bet a token on a different spot. The playlists can mix well-known hits with niche tracks. There are no ads and no third-party trackers.
+hittiguess is a free, open source music guessing game for friends in the same room. A song plays, and the player whose turn it is places it on their own timeline by release year. The others can bet a token on a different spot. The playlists can mix well-known hits with niche tracks. There are no ads from us and no third-party trackers.
 
 ## LinkedIn post
 

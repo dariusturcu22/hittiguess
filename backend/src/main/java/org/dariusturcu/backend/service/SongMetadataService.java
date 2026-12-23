@@ -66,6 +66,7 @@ public class SongMetadataService {
                     HttpStatus.BAD_REQUEST, "Invalid YouTube video URL or ID");
         }
         String youtubeId = parsedVideoId.get();
+        songCatalogService.requireNotBlocked(youtubeId);
         Long userId = SecurityUtils.getCurrentUserId();
         if (!usersWithRequestInFlight.add(userId)) {
             throw new RateLimitExceededException("A metadata request is already in progress");

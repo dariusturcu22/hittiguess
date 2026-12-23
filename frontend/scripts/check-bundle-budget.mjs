@@ -43,11 +43,18 @@ export function findBudgetViolations(routeStats, readChunk) {
   });
 }
 
+export function findMissingBudgetedRoutes(routeStats) {
+  const presentRoutes = new Set(routeStats.map(({ route }) => route));
+  return Object.keys(ROUTE_BUDGET_KILOBYTES)
+    .filter((route) => !presentRoutes.has(route))
+    .map((route) => `The budgeted route ${route} is missing from the build stats.`);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const frontendDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const readBuildFile = (relativePath) => readFileSync(path.join(frontendDirectory, relativePath));
   const routeStats = JSON.parse(readBuildFile(ROUTE_STATS_PATH).toString());
-  const violations = findBudgetViolations(routeStats, readBuildFile);
+  const violations = [...findMissingBudgetedRoutes(routeStats), ...findBudgetViolations(routeStats, readBuildFile)];
   if (violations.length > 0) {
     console.error(violations.join("\n"));
     process.exit(1);

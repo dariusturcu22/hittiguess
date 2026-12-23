@@ -6,7 +6,10 @@ import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.exception.ResourceType;
 import org.dariusturcu.backend.model.moderation.ChatMutedAccountDTO;
 import org.dariusturcu.backend.model.user.AuthProvider;
+import org.dariusturcu.backend.model.user.Role;
+import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.UserRepository;
+import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,13 +21,25 @@ import java.util.List;
 @Transactional
 public class ChatMuteService {
 
+    private static final String OWN_ACCOUNT_MESSAGE = "You cannot mute your own chat";
+    private static final String ADMIN_ACCOUNT_MESSAGE = "An admin account's chat cannot be muted";
     private static final String ALREADY_MUTED_MESSAGE = "This account's chat is already muted";
     private static final String NOT_MUTED_MESSAGE = "This account's chat is not muted";
 
     private final UserRepository userRepository;
 
     public void mute(Long userId) {
-        change(userId, true, ALREADY_MUTED_MESSAGE);
+        if (SecurityUtils.getCurrentUser().getId().equals(userId)) {
+            throw new ConflictException(OWN_ACCOUNT_MESSAGE);
+        }
+        User target = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.USER, userId));
+        if (target.getRole() == Role.ADMIN) {
+            throw new ConflictException(ADMIN_ACCOUNT_MESSAGE);
+        }
+        if (userRepository.updateChatMuted(userId, true) == 0) {
+            throw new ConflictException(ALREADY_MUTED_MESSAGE);
+        }
     }
 
     public void unmute(Long userId) {

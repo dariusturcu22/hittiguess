@@ -175,7 +175,7 @@ export function AppVoiceSidebar() {
           aria-expanded={isMobileSheetOpen}
           onClick={() => setIsMobileSheetOpen(true)}
           data-voice-toggle=""
-          className={`fixed right-4 top-3.5 z-[60] flex h-11 items-center gap-1.5 rounded-full border-2 border-border bg-card px-3.5 text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] ${isResultsPage ? "" : ""}`}
+          className="fixed right-4 top-3.5 z-[60] flex h-11 items-center gap-1.5 rounded-full border-2 border-border bg-card px-3.5 text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)]"
         >
           <Headphones className="size-5" aria-hidden="true" />
           {voiceMembers.length > 0 ? <span data-voice-count="" className="text-sm font-bold">{voiceMembers.length}</span> : null}

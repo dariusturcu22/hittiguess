@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_BUDGET_KILOBYTES, findBudgetViolations, ROUTE_BUDGET_KILOBYTES } from "./check-bundle-budget.mjs";
+import { DEFAULT_BUDGET_KILOBYTES, findBudgetViolations, findMissingBudgetedRoutes, ROUTE_BUDGET_KILOBYTES } from "./check-bundle-budget.mjs";
 
 const BYTES_PER_KILOBYTE = 1024;
 
@@ -31,5 +31,13 @@ describe("bundle budget", () => {
 
   it("fails a build that reports no routes", () => {
     expect(findBudgetViolations([], () => Buffer.alloc(0))).toHaveLength(1);
+  });
+
+  it("reports budgeted routes missing from the build stats", () => {
+    const present = Object.keys(ROUTE_BUDGET_KILOBYTES)
+      .filter((route) => route !== "/login")
+      .map((route) => ({ route }));
+
+    expect(findMissingBudgetedRoutes(present)).toEqual(["The budgeted route /login is missing from the build stats."]);
   });
 });

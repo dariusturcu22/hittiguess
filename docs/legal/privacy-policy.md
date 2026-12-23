@@ -23,7 +23,7 @@ You must be at least 16 to use hittiguess. Sign-up does not check age.
 - For Google sign-in, your Google account identifier and the address of your Google profile picture.
 - A profile picture that you upload.
 - If you turn on two-step sign-in: an encrypted secret and hashed backup codes.
-- The date the account was created, sign-in protection counters, and whether an administrator has suspended the account or muted its chat.
+- The date the account was created, sign-in protection counters, whether the first-run guide was closed, whether an administrator removed a provider profile picture, and whether an administrator has suspended the account or muted its chat.
 - Hashes of the tokens that keep you signed in, verify your email address and reset your password.
 
 ### Playlists and songs
@@ -80,7 +80,7 @@ hittiguess uses the data to run accounts, playlists and games, to show results a
 | Neon | Hosts the databases | The stored data |
 | Cloudflare | Helps browsers connect and relays audio | IP addresses and relayed audio |
 | Resend | Sends account email | Your email address and the message, with its verification or reset link |
-| Sentry | Collects error reports and traces | Error details and technical request data |
+| Sentry | Collects error reports and backend traces | Error details and technical request data. Browser traces are disabled |
 | Grafana Cloud | Collects logs, traces and metrics | Server logs, which can contain account identifiers and usernames |
 | Google | Google sign-in and the YouTube API | Sign-in data when you choose Google. Video and playlist identifiers |
 | DeepInfra and OpenAI | Help identify songs | Song and video details such as titles, artists and channel names. No account data |
@@ -169,6 +169,7 @@ All cookies and storage keys below are strictly necessary to run the service or 
 
 - `hittiguess-round-intro-seen-[sessionId]`: the round intro was shown.
 - `hittiguess.audioShareWarningDismissed`: a closed audio sharing notice.
+- `hittiguess.browserSupportNoticeDismissed.[issue]`: a closed browser support notice.
 - `hittiguess-guest-results-[sessionId]`: a guest's results after the game.
 - `bulk-import-progress-events`, `bulk-import-connection-state`: import progress.
 

@@ -172,6 +172,25 @@ class PipelineStageWorkerTest {
     }
 
     @Test
+    void aConflictFromCompletionFailsTheJobPermanently() {
+        PipelineJob leasedJob = job(1);
+        PipelineRun run = new PipelineRun(RUN_ID, "dQw4w9WgXcQ", null, PipelineLane.BACKFILL,
+                PipelineRunStatus.ACTIVE, null, null, Instant.now(), null, null);
+        when(engine.hasDueWork(PipelineStage.MUSICBRAINZ)).thenReturn(true);
+        when(engine.leaseWithinLimit(any(), anyString(), anyBoolean(), anyInt()))
+                .thenReturn(Optional.of(leasedJob), Optional.empty());
+        when(engine.findRun(RUN_ID)).thenReturn(Optional.of(run));
+        when(engine.jobsOfRun(RUN_ID)).thenReturn(java.util.List.of(leasedJob));
+        org.mockito.Mockito.doThrow(new org.dariusturcu.backend.exception.ConflictException("blocked video"))
+                .when(completion).complete(eq(leasedJob), anyString(), any());
+
+        worker.work(PipelineStage.MUSICBRAINZ);
+
+        verify(engine).failPermanent(eq(leasedJob.id()), anyString(), eq("blocked video"));
+        verify(engine, never()).failTransient(any(Long.class), anyString(), anyString(), anyBoolean());
+    }
+
+    @Test
     void configuredLimitsOverrideTheDefaultsAndRejectZero() {
         StageConcurrency configured = new StageConcurrency(Map.of(PipelineStage.DISCOGS, CONFIGURED_LIMIT));
         assertThat(configured.limit(PipelineStage.DISCOGS)).isEqualTo(CONFIGURED_LIMIT);

@@ -1547,6 +1547,7 @@ describe("GameSessionPage", () => {
 
     expect(screen.getByRole("button", { name: "Skip song" })).toBeEnabled();
     expect(screen.getAllByText("No skips left in this game").length).toBeGreaterThan(0);
+    expect(document.querySelector("[data-feedback-toast]")).toHaveTextContent("No skips left in this game");
   });
 
   it("sends nothing when the DJ keeps playing", async () => {

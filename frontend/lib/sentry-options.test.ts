@@ -9,6 +9,20 @@ describe("error reporting options", () => {
     });
   });
 
+  it("handles circular references and BigInt values without throwing", () => {
+    const payload: Record<string, unknown> = {
+      message: "player@example.com token=sample-value",
+      count: BigInt(42),
+    };
+    payload.self = payload;
+
+    const scrubbed = scrubTelemetry(payload);
+
+    expect(scrubbed.message).toBe("[redacted email] token=[redacted]");
+    expect(scrubbed.count).toBe(BigInt(42));
+    expect(scrubbed.self).toBe(scrubbed);
+  });
+
   it.each(["ui.click", "ui.input", "console"])("drops %s breadcrumbs", (category) => {
     expect(scrubBreadcrumb({ category, message: "what a player typed" })).toBeNull();
   });

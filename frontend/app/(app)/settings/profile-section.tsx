@@ -164,7 +164,7 @@ export function ProfileSection() {
         Change picture
       </PixelImageInput>
 
-      <form onSubmit={handleSaveProfile} noValidate className="set-profile-form">
+      <form method="post" onSubmit={handleSaveProfile} noValidate className="set-profile-form">
         <div className="set-field">
           <label htmlFor="username-input" className="lib-label">
             Username

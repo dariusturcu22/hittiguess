@@ -37,7 +37,7 @@ Not complete. Lines marked Open, the production smoke test, and the manual check
 | 3 | WebSocket security | Done | `WebSocketSecurityIntegrationTest` |
 | 3 | Moderation, suspension, chat mute | Done | `ContentReportServiceTest`, `AccountSuspensionIntegrationTest` |
 | 3 | Admin two-factor and audit log | Done | `AdminAuditControllerTest`, `AdminAuditServiceTest` |
-| 3 | ZAP baseline scan | Open | report summary in a pull request |
+| 3 | ZAP baseline scan | Done | PR #542, ARCHITECTURE.md |
 | 3 | Backup restore sign-off (owner) | Open | restore rehearsal record |
 | 4 | Alert rules and uptime monitor | Open | rule and check screenshots |
 | 4 | Error tracking end to end | Open | one issue per service in Sentry with release and readable stack |

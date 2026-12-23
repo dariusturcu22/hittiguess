@@ -193,4 +193,16 @@ class SongMetadataServiceTest {
 
         verify(importQuotaService, never()).reserveSongLookup(any());
     }
+
+    @Test
+    void aBlockedVideoIsRefusedBeforeReservingQuotaOrCallingAi() {
+        doThrow(new org.dariusturcu.backend.exception.ConflictException("blocked"))
+                .when(songCatalogService).requireNotBlocked("dQw4w9WgXcQ");
+
+        assertThatThrownBy(() -> songMetadataService.fetchMetadata(YOUTUBE_URL))
+                .isInstanceOf(org.dariusturcu.backend.exception.ConflictException.class);
+
+        verify(importQuotaService, never()).reserveSongLookup(any());
+        mockServer.verify();
+    }
 }
