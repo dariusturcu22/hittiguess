@@ -22,7 +22,7 @@ export function FirstRunHowToPlay() {
   const { mutate: markSeen } = useMarkHowToPlaySeen();
   const [dismissedUserId, setDismissedUserId] = useState<number | null>(null);
   const isPending = user?.howToPlayPromptPending === true && user.id !== dismissedUserId;
-  if (!isPending || pathname.startsWith(GAME_ROUTE_PREFIX)) return null;
+  if (!isPending || user?.termsAcceptanceRequired === true || pathname.startsWith(GAME_ROUTE_PREFIX)) return null;
 
   function dismiss() {
     setDismissedUserId(user?.id ?? null);

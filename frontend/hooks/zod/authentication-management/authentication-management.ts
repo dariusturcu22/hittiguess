@@ -52,7 +52,8 @@ export const registerBodyPasswordMax = 128;
 export const RegisterBody = zod.object({
   "username": zod.string().min(registerBodyUsernameMin).max(registerBodyUsernameMax),
   "email": zod.email().min(registerBodyEmailMin).max(registerBodyEmailMax),
-  "password": zod.string().min(registerBodyPasswordMin).max(registerBodyPasswordMax)
+  "password": zod.string().min(registerBodyPasswordMin).max(registerBodyPasswordMax),
+  "acceptedTerms": zod.boolean()
 })
 
 export const RegisterResponse = zod.unknown()

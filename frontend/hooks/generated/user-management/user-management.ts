@@ -340,6 +340,46 @@ export const useMarkHowToPlaySeen = <TError = unknown,
       > => {
       return useMutation(getMarkHowToPlaySeenMutationOptions(options), queryClient);
     }
+
+export const acceptCurrentTerms = (
+  options?: SecondParameter<typeof customInstance>,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>(
+    { url: `/api/users/me/accept-terms`, method: 'POST', signal },
+    options,
+  );
+};
+
+export const getAcceptCurrentTermsMutationKey = () => ['acceptCurrentTerms'] as const;
+
+export const getAcceptCurrentTermsMutationOptions = <TError = unknown, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof acceptCurrentTerms>>, TError, void, TContext>;
+  request?: SecondParameter<typeof customInstance>;
+}): UseMutationOptions<Awaited<ReturnType<typeof acceptCurrentTerms>>, TError, void, TContext> => {
+  const mutationKey = getAcceptCurrentTermsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptCurrentTerms>>, void> = () => {
+    return acceptCurrentTerms(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export const useAcceptCurrentTerms = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof acceptCurrentTerms>>, TError, void, TContext>;
+    request?: SecondParameter<typeof customInstance>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof acceptCurrentTerms>>, TError, void, TContext> => {
+  return useMutation(getAcceptCurrentTermsMutationOptions(options), queryClient);
+};
     /**
  * @summary Get current user information
  */

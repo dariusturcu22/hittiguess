@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -28,6 +29,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 const RegisterFormSchema = RegisterBody
   .extend({
     confirmPassword: z.string(),
+    acceptedTerms: z.boolean().refine((accepted) => accepted, {
+      message: "Confirm that you are at least 16 and accept the Terms and Privacy Policy",
+    }),
   })
   .refine((formData) => formData.password === formData.confirmPassword, {
     message: "Passwords do not match",
@@ -71,6 +75,7 @@ export default function RegisterPage() {
       email: "",
       password: "",
       confirmPassword: "",
+      acceptedTerms: false,
     },
   });
 
@@ -80,6 +85,7 @@ export default function RegisterPage() {
         username: values.username,
         email: values.email,
         password: values.password,
+        acceptedTerms: values.acceptedTerms,
       },
     });
   }
@@ -178,6 +184,41 @@ export default function RegisterPage() {
                       {...field}
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="acceptedTerms"
+              render={({ field }) => (
+                <FormItem className="gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <FormControl>
+                      <input
+                        id="register-accept-terms"
+                        type="checkbox"
+                        checked={field.value}
+                        onChange={(event) => field.onChange(event.target.checked)}
+                        className="mt-0.5 size-4 shrink-0 rounded border-2 border-border accent-primary"
+                      />
+                    </FormControl>
+                    <FormLabel
+                      htmlFor="register-accept-terms"
+                      className="text-xs font-normal leading-relaxed text-muted-foreground"
+                    >
+                      I am at least 16 years old and accept the{" "}
+                      <Link href="/terms" className="underline underline-offset-2 text-foreground hover:text-primary">
+                        Terms of Service
+                      </Link>{" "}
+                      and{" "}
+                      <Link href="/privacy" className="underline underline-offset-2 text-foreground hover:text-primary">
+                        Privacy Policy
+                      </Link>
+                      .
+                    </FormLabel>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
