@@ -495,6 +495,18 @@ class GameSessionRoundEngineTest {
     }
 
     @Test
+    void skipSongRefusesWhenTheActivePlayerHasLeft() {
+        Round round = skippableRound(RoundStatus.BETTING);
+        round.getActivePlayer().setStatus(PlayerStatus.LEFT);
+
+        assertThatThrownBy(() -> engine.skipSong(SESSION_ID, DJ_USER_ID, SongSkipReason.BROKEN_LINK))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("active player has left");
+
+        assertSkipChangedNothing();
+    }
+
+    @Test
     void skipSongRefusesAPausedGameAMissingReasonAndASpentCap() {
         skippableRound(RoundStatus.AWAITING_PLACEMENT);
         assertThatThrownBy(() -> engine.skipSong(SESSION_ID, DJ_USER_ID, null))

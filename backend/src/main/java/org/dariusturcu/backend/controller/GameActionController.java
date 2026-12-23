@@ -89,7 +89,7 @@ public class GameActionController {
     public void skipSong(@DestinationVariable Long sessionId, @Payload SkipSongRequest request, Principal principal) {
         Long userId = resolveUserId(principal);
         runPlayerAction(sessionId, principal, SKIP_SONG_ACTION,
-                () -> gameSessionService.skipSong(sessionId, userId, request.reason()));
+                () -> gameSessionService.skipSong(sessionId, userId, request != null ? request.reason() : null));
     }
 
     // Refusals reach only the player who sent the action, so the client can show the reason and clear its pending state.

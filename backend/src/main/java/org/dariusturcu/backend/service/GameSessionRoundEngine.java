@@ -86,6 +86,9 @@ public class GameSessionRoundEngine {
             throw new ConflictException("This game is no longer in progress");
         }
         sessionAudioPauseService.requireNotPaused(session);
+        if (round.getActivePlayer().getStatus() == PlayerStatus.LEFT) {
+            throw new ConflictException("The active player has left, so this round cannot be skipped");
+        }
         if (!SKIPPABLE_STATUSES.contains(round.getStatus())) {
             throw new ConflictException("The song is already revealed, so it cannot be skipped");
         }
