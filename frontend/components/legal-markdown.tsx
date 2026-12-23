@@ -147,23 +147,26 @@ function renderBlock(block: LegalBlock, key: string): ReactNode {
         </ul>
       );
     case "table":
+      // A phone has no room for columns, so each row stacks and each cell repeats its column name.
+      // The explicit roles keep the table semantics that a changed display value can remove.
       return (
-        <div key={key} className="w-full overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[420px] border-collapse text-start text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/50">
+        <div key={key} className="w-full rounded-lg border border-border">
+          <table role="table" className="w-full border-collapse text-start text-sm max-sm:block">
+            <thead role="rowgroup" className="max-sm:sr-only">
+              <tr role="row" className="border-b border-border bg-muted/50">
                 {block.headers.map((header, headerIndex) => (
-                  <th key={`${key}-h-${headerIndex}`} className="px-3 py-2 font-semibold text-foreground text-start">
+                  <th key={`${key}-h-${headerIndex}`} role="columnheader" className="px-3 py-2 font-semibold text-foreground text-start">
                     {header}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup" className="max-sm:block">
               {block.rows.map((row, rowIndex) => (
-                <tr key={`${key}-r-${rowIndex}`} className="border-b border-border last:border-b-0">
+                <tr key={`${key}-r-${rowIndex}`} role="row" className="border-b border-border last:border-b-0 max-sm:block max-sm:py-1">
                   {row.map((cell, cellIndex) => (
-                    <td key={`${key}-c-${rowIndex}-${cellIndex}`} className="px-3 py-2 text-muted-foreground align-top">
+                    <td key={`${key}-c-${rowIndex}-${cellIndex}`} role="cell" className="px-3 py-2 text-muted-foreground align-top break-words max-sm:block max-sm:py-1">
+                      <span aria-hidden="true" className="block text-xs font-semibold text-foreground sm:hidden">{block.headers.at(cellIndex)}</span>
                       {renderInline(cell)}
                     </td>
                   ))}

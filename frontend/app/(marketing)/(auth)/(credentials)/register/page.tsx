@@ -206,7 +206,7 @@ export default function RegisterPage() {
                     </FormControl>
                     <FormLabel
                       htmlFor="register-accept-terms"
-                      className="text-xs font-normal leading-relaxed text-muted-foreground"
+                      className="block text-xs font-normal leading-relaxed text-muted-foreground"
                     >
                       I am at least 16 years old and accept the{" "}
                       <Link href="/terms" className="underline underline-offset-2 text-foreground hover:text-primary">

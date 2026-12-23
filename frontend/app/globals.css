@@ -617,6 +617,19 @@ html.theme-transition .theme-toggle-thumb {
   }
 }
 
+/* A narrow phone has no room for the title beside the header buttons, so the round number wraps below it. */
+@media (max-width: 374px) {
+  [data-app-shell]:has([data-voice-toggle]) [data-game-header] {
+    gap: 6px;
+  }
+
+  [data-app-shell]:has([data-voice-toggle]) [data-game-header] h1 {
+    margin-left: -4px;
+    font-size: clamp(15px, calc(10vw - 17px), 19px);
+    white-space: normal;
+  }
+}
+
 @keyframes results-confetti-fall {
   0% { transform: translateY(-20px) rotate(0deg); opacity: 0; }
   12% { opacity: 1; }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   computeDjCardSize,
+  computeDjTimelineCardSize,
   computeGameplayCardSize,
   DJ_CARD_MAXIMUM_SIZE_PIXELS,
   DJ_CARD_MINIMUM_SIZE_PIXELS,
@@ -111,8 +112,15 @@ describe("card sizes on short windows", () => {
   });
 
   it("keeps the DJ card inside the space above the timeline", () => {
-    expect(computeDjCardSize(900, DESKTOP_CARD_SIZE_PIXELS)).toBe(190);
-    expect(computeDjCardSize(1024, TABLET_CARD_SIZE_PIXELS)).toBe(DJ_CARD_MAXIMUM_SIZE_PIXELS);
-    expect(computeDjCardSize(600, DESKTOP_CARD_SIZE_PIXELS)).toBe(DJ_CARD_MINIMUM_SIZE_PIXELS);
+    expect(computeDjCardSize(1440, 900, DESKTOP_CARD_SIZE_PIXELS)).toBe(DJ_CARD_MAXIMUM_SIZE_PIXELS);
+    expect(computeDjCardSize(1366, 650, 150)).toBe(216);
+    expect(computeDjCardSize(390, 844, PHONE_CARD_SIZE_PIXELS)).toBe(146);
+    expect(computeDjCardSize(1440, 500, DESKTOP_CARD_SIZE_PIXELS)).toBe(DJ_CARD_MINIMUM_SIZE_PIXELS);
+  });
+
+  it("shrinks the DJ timeline only when the controls need the height", () => {
+    expect(computeDjTimelineCardSize(900, DESKTOP_CARD_SIZE_PIXELS)).toBe(DESKTOP_CARD_SIZE_PIXELS);
+    expect(computeDjTimelineCardSize(650, 241)).toBe(150);
+    expect(computeDjTimelineCardSize(400, DESKTOP_CARD_SIZE_PIXELS)).toBe(PHONE_CARD_SIZE_PIXELS);
   });
 });
