@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import type { AxiosError } from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -13,6 +14,10 @@ import {
 
 const FAILURE_MESSAGE = "Couldn't update that account. Try again.";
 
+function refusalMessage(error: unknown): string {
+  return (error as AxiosError<{ message?: string }> | undefined)?.response?.data?.message ?? FAILURE_MESSAGE;
+}
+
 function useChatMuteHandlers(onChanged: () => void) {
   const queryClient = useQueryClient();
   return (successMessage: string) => ({
@@ -21,8 +26,8 @@ function useChatMuteHandlers(onChanged: () => void) {
       onChanged();
       toast.success(successMessage);
     },
-    onError: () => {
-      toast.error(FAILURE_MESSAGE);
+    onError: (error: unknown) => {
+      toast.error(refusalMessage(error));
     },
   });
 }

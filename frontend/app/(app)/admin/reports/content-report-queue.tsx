@@ -81,6 +81,16 @@ const SECONDARY_BUTTON_CLASSES =
 const PAGE_BUTTON_CLASSES =
   "font-sans font-semibold text-[13px] text-muted-foreground border-2 border-secondary rounded-full px-5 py-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
 
+const UPLOADED_AVATAR_PATH = /^\/api\/users\/\d+\/avatar$/;
+
+function picturePreviewUrl(rawUrl: string): string | null {
+  const trimmedUrl = rawUrl.trim();
+  if (UPLOADED_AVATAR_PATH.test(trimmedUrl)) {
+    return `${process.env.NEXT_PUBLIC_API_URL ?? ""}${trimmedUrl}`;
+  }
+  return safeAvatarPreviewUrl(trimmedUrl);
+}
+
 function ContentDetail({ item, onClosed }: { item: AdminContentReportItemDTO; onClosed: () => void }) {
   const resolveMutation = useResolveContent();
   const dismissMutation = useDismissContent();
@@ -91,7 +101,7 @@ function ContentDetail({ item, onClosed }: { item: AdminContentReportItemDTO; on
     resolveMutation.isPending || dismissMutation.isPending || hideMutation.isPending || deleteMutation.isPending;
   const removal = removalFor(item);
   const takedownType = takedownTypeFor(item);
-  const pictures = item.pictureUrls.flatMap((url) => safeAvatarPreviewUrl(url) ?? []);
+  const pictures = item.pictureUrls.flatMap((url) => picturePreviewUrl(url) ?? []);
 
   function handlers(successMessage: string) {
     return {
@@ -227,7 +237,7 @@ export function ContentReportQueue() {
   const lastPage = Math.max(FIRST_PAGE_INDEX, totalPages - 1);
   // Closing the only item of the last page leaves that page past the end.
   if (data && page > lastPage) setPage(lastPage);
-  const selectedItem = items.find((item) => itemKey(item) === selectedKey) ?? items[0] ?? null;
+  const selectedItem = items.find((item) => itemKey(item) === selectedKey) ?? items.at(0) ?? null;
 
   function renderQueue() {
     if (isLoading) {

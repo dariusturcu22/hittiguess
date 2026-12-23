@@ -96,6 +96,9 @@ public class TakedownService {
             case PROFILE_PICTURES -> {
                 User account = userRepository.findById(targetId)
                         .orElseThrow(() -> new ResourceNotFoundException(ResourceType.USER, targetId));
+                if (account.getAuthProvider() == AuthProvider.GUEST) {
+                    throw new IllegalArgumentException("Guests only use ready-made pictures");
+                }
                 String label = account.getUsername();
                 closeOpenReports(ContentReportTargetType.USER, targetId);
                 memberRepository.clearAvatarUrlsOfUser(targetId);

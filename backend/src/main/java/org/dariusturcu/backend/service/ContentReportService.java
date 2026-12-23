@@ -267,13 +267,15 @@ public class ContentReportService {
             case PLAYLIST -> {
                 Optional<Playlist> playlist = playlistRepository.findById(target.getTargetId());
                 targetExists = playlist.isPresent();
-                account = playlist.map(Playlist::getOwner);
+                account = playlist.map(Playlist::getOwner)
+                        .or(() -> Optional.ofNullable(latest.getTargetUserId()).flatMap(userRepository::findById));
                 ownerUsername = account.map(User::getUsername).orElse(null);
             }
             case CHAT_MESSAGE -> {
                 Optional<ChatMessage> message = chatMessageRepository.findById(target.getTargetId());
                 targetExists = message.isPresent();
-                account = message.map(ChatMessage::getSender);
+                account = message.map(ChatMessage::getSender)
+                        .or(() -> Optional.ofNullable(latest.getTargetUserId()).flatMap(userRepository::findById));
                 ownerUsername = account.map(User::getUsername).orElse(null);
             }
             default -> {
@@ -299,12 +301,15 @@ public class ContentReportService {
     }
 
     private List<String> picturesOf(User user) {
-        return Stream.concat(
-                        Stream.of(user.getImageUrl()),
-                        Stream.concat(
-                                memberRepository.findByUser(user).stream().map(Member::getAvatarUrl),
-                                playlistMembershipRepository.findByUserId(user.getId()).stream()
-                                        .map(PlaylistMembership::getAvatarUrl)))
+        String uploadedAvatar = user.getAvatarImage() != null && user.getAvatarImage().length > 0
+                ? "/api/users/" + user.getId() + "/avatar"
+                : null;
+        return Stream.of(
+                        Stream.of(user.getImageUrl(), uploadedAvatar),
+                        memberRepository.findByUser(user).stream().map(Member::getAvatarUrl),
+                        playlistMembershipRepository.findByUserId(user.getId()).stream()
+                                .map(PlaylistMembership::getAvatarUrl))
+                .flatMap(stream -> stream)
                 .filter(url -> url != null && !url.isBlank())
                 .distinct()
                 .toList();
