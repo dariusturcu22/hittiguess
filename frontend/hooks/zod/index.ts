@@ -6,6 +6,7 @@ export * from './admin-pipeline/admin-pipeline';
 export * from './admin-song-catalog/admin-song-catalog';
 export * from './admin-song-pipeline/admin-song-pipeline';
 export * from './admin-song-report-review/admin-song-report-review';
+export * from './admin-takedowns/admin-takedowns';
 export * from './admin-usage/admin-usage';
 export * from './authentication-management/authentication-management';
 export * from './bulk-import/bulk-import';

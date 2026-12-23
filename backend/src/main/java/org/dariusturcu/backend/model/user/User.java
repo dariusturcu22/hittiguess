@@ -69,6 +69,10 @@ public class User {
     @Column(nullable = false, updatable = false)
     private boolean chatMuted = false;
 
+    // Written only by UserRepository.removePictures, so saving a stale entity cannot restore the picture.
+    @Column(name = "provider_picture_removed", nullable = false, updatable = false)
+    private boolean providerPictureRemoved = false;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 

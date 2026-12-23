@@ -125,6 +125,19 @@ class CustomOAuth2UserServiceTest {
     }
 
     @Test
+    void returningGoogleLoginDoesNotRestoreARemovedPicture() {
+        User user = existingGoogleUser();
+        user.setImageUrl(null);
+        user.setProviderPictureRemoved(true);
+        when(userRepository.findUserByAuthProviderAndAuthProviderId(AuthProvider.GOOGLE, GOOGLE_SUBJECT))
+                .thenReturn(Optional.of(user));
+        when(userRepository.existsUserByUsername(GOOGLE_NAME)).thenReturn(false);
+        when(userRepository.save(user)).thenReturn(user);
+
+        assertThat(processOAuth2User("google", userInfo()).getImageUrl()).isNull();
+    }
+
+    @Test
     void aSuspendedGoogleAccountCannotSignInAndIsNotUpdated() {
         User user = existingGoogleUser();
         ReflectionTestUtils.setField(user, "suspendedAt", Instant.now());

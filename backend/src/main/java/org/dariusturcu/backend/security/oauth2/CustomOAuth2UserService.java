@@ -75,7 +75,9 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             if (!user.getUsername().equalsIgnoreCase(oAuth2UserInfo.getName())) {
                 user.setUsername(resolveUniqueUsername(oAuth2UserInfo.getName()));
             }
-            user.setImageUrl(oAuth2UserInfo.getImageUrl());
+            if (!user.isProviderPictureRemoved()) {
+                user.setImageUrl(oAuth2UserInfo.getImageUrl());
+            }
             // Google re-confirms this email on every login, so an existing account is kept
             // verified even if it somehow predates this flag.
             user.setEmailVerified(true);

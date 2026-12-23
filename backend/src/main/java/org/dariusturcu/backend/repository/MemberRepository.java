@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.repository;
 
+import org.springframework.data.jpa.repository.Modifying;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.user.User;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -24,4 +25,8 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     @Query("select count(m) > 0 from Member m where m.isInVoice = true and m.isConnected = false")
     boolean existsInVoiceDisconnected();
+
+    @Modifying
+    @Query("update Member entry set entry.avatarUrl = null where entry.user.id = :userId")
+    void clearAvatarUrlsOfUser(@Param("userId") Long userId);
 }

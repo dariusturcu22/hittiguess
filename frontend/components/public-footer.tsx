@@ -6,6 +6,8 @@ interface PublicFooterProps {
   className?: string;
 }
 
+export const CONTACT_EMAIL = "contact@hittiguess.com";
+export const CONTACT_MAILTO = `mailto:${CONTACT_EMAIL}`;
 export const GITHUB_REPOSITORY_URL = "https://github.com/dariusturcu22/hittiguess";
 export const GITHUB_ISSUES_URL = "https://github.com/dariusturcu22/hittiguess/issues";
 

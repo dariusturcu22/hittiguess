@@ -1,51 +1,72 @@
 # Terms of Service
 
-Last updated: 2026-10-30
+Last updated: 2026-12-22
 
-Status: draft, not yet published as a page. The release tasks in `docs/TASKS.md` (Release 1) rewrite and publish it using the owner decisions recorded in `docs/DECISIONS.md` (2026-12-16): Darius Turcu as individual controller, `contact@hittiguess.com`, minimum age 16, Romanian law, and no lawyer review for now.
+Status: draft for the owner's approval. It is not published as a page.
 
-These terms cover use of hittiguess, a multiplayer music guessing game. Using the app means agreeing to them.
+These terms cover your use of hittiguess, a multiplayer music guessing game. Darius Turcu runs it as an individual. Contact: contact@hittiguess.com. By using hittiguess you agree to these terms. The [Privacy Policy](privacy-policy.md) says how data is handled.
 
 ## The service
 
-hittiguess lets players hear a song, guess when it was released, and place it on a shared timeline, either in person or online. hittiguess uses YouTube API Services to retrieve catalog song metadata and playlist items. By using hittiguess, users agree to be bound by the YouTube Terms of Service (https://www.youtube.com/t/terms). Playback always happens on the real YouTube page or app; hittiguess never plays audio through a hidden or embedded player, and never uses an unofficial or reverse-engineered API for YouTube or any other external service. The public launch offers the in-room mode, where players hear the music from a separate device in the same room.
+Players hear a song, guess its release year and place it on a timeline. In a game, the players share a room and the music plays from one player's device. hittiguess never plays music in a hidden or embedded player. A song opens on YouTube's own page or app.
 
-## Accounts
+hittiguess uses YouTube API Services. By using hittiguess you also agree to the YouTube Terms of Service: https://www.youtube.com/t/terms.
 
-An account can be created directly or through a supported OAuth provider. Account holders are responsible for keeping their own credentials secure and for activity that happens under their account. An account can be deleted at any time (the account deletion endpoint exists and the settings page for it is still to be built); see the Privacy Policy for exactly what happens to a submitted song's attribution and to shared playlists when that happens.
+## Age
 
-## Content submitted by users
+You must be at least 16.
 
-Submitting a song (title, artist, release year, a YouTube video ID, and related metadata) adds it to hittiguess's shared catalog. A submitted song stays part of that catalog even after the submitting account is deleted, it's treated as catalog data, not personal data tied permanently to one account. Users are responsible for only submitting content they have the right to reference, and for the accuracy of what they submit.
+## Accounts and guests
+
+You can create an account with an email address and password, or with Google. Keep your sign-in details secret. You are responsible for what happens under your account. A guest can join one game by code without an account. These terms also apply to guests.
+
+## Content you add
+
+You can add songs, and names, descriptions, cover pictures, playlists, display names, profile pictures and chat messages. Add only content that you have the right to use. hittiguess shows it to the other people the feature is for: the members of a group or playlist, and everyone for a public playlist.
+
+A song you add becomes part of the shared catalog. It stays there after you delete your account, without your name.
 
 ## Acceptable use
 
-Users agree not to:
+Do not:
 
-- Submit content that is illegal, or that they don't have the right to reference
-- Attempt to bypass, scrape, or interfere with hittiguess's normal operation
-- Use hittiguess to access YouTube or any other third-party service through anything other than that service's own official API or official app/website
+- add content that is illegal or that you have no right to use
+- harass, threaten or insult other people in chat or voice, or through a name or a picture
+- pretend to be another person
+- record other people in voice chat without their permission
+- disrupt, overload or scrape hittiguess, or get around its limits or access controls
+- use hittiguess to reach YouTube or another service in any way other than its official app, website or API
+
+## Reports, moderation and suspension
+
+You can report a song, a public or shared playlist, an account and a chat message. hittiguess reviews reports and hides or removes content that breaks these terms within 7 days of the report. hittiguess does not scan content in advance.
+
+An administrator can remove content, hide a playlist, mute an account's chat or suspend an account that breaks these terms. A suspended account cannot sign in or play. It can still export its data and delete itself.
+
+## Copyright
+
+hittiguess does not host music or video. To report content on hittiguess that uses a work without permission, follow the [copyright page](https://hittiguess.com/copyright). It lists what a notice must contain and what happens next. To have a video or its audio removed, write to YouTube.
+
+## Song data can be wrong
+
+Song titles, artists and release years come from users and from third-party sources. A year can be wrong. Use the report action on a song to ask for a correction.
+
+## Ending your use
+
+You can delete your account at any time in Settings. The [Privacy Policy](privacy-policy.md) says what is deleted and what stays.
 
 ## No warranty
 
-hittiguess is provided as is, without warranty of any kind, express or implied. As a solo-developer hobby and portfolio project, there's no guarantee of uptime, data durability, or long-term availability. See `docs/PROJECT_STATE.md` for the project's actual current state if that matters to how you use it.
+hittiguess is provided as is, without warranty of any kind, express or implied. It is a hobby and portfolio project with one developer. There is no guarantee of uptime, data durability or long-term availability.
 
 ## Limitation of liability
 
-To the extent allowed by law, hittiguess and its developer aren't liable for any indirect, incidental, or consequential damages arising from use of the service.
+To the extent allowed by law, hittiguess and its developer are not liable for any indirect, incidental or consequential damages from the use of the service.
 
 ## Changes to the service and these terms
 
-Features may be added, changed, or removed at any time, this is an actively developed project. These terms may be updated as the service changes; material changes will be reflected here with an updated date at the top.
+Features can be added, changed or removed. These terms can change with the service. The date at the top shows the latest version.
 
-## Termination
+## Governing law
 
-An account can be deleted by its owner at any time. hittiguess also reserves the right to suspend or remove an account for violating the acceptable use terms above.
-
-## Contact
-
-Questions can be raised as an issue on the project's GitHub repository, or sent to dariusturcu22@gmail.com.
-
-## Not legal advice
-
-hittiguess is a solo-developer hobby and portfolio project, not a company with legal counsel. These terms describe how the app is actually meant to be used as plainly as possible, but they aren't a substitute for professional legal review, and shouldn't be treated as one.
+Romanian law governs these terms.

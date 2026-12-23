@@ -2381,3 +2381,11 @@ Why: deleting an account must not clear it from the review queue. The limits bou
 Decision: the owner decided that a suspended account can still export and delete its own data. It proves its identity with its password and second factor, or with Google, and receives a 10 minute token that only the export and deletion routes read. Every other suspension block stays. Deletion keeps the reports about the account and frees its email address for a new registration.
 
 Why: access to and erasure of personal data do not depend on the account's standing. A separate token and separate routes keep a suspended account out of everything else.
+
+---
+
+## 2026-12-22 | Copyright takedowns are permanent and recorded in the audit log
+
+Decision: a takedown deletes a playlist, an account's profile pictures or a catalog song. The admin audit log is the takedown record and holds the removed name or title and the reason. A removed Google picture stays removed on later Google sign-ins. A guest has ready-made pictures only, so pictures are taken down by account. The `/copyright` page sends notices to `contact@hittiguess.com` and states the 7 day review time of the moderation decision.
+
+Why: hiding a playlist leaves it readable by its address, which does not remove infringing content. The audit log is already append-only and names the admin and the time, so no second record is needed.

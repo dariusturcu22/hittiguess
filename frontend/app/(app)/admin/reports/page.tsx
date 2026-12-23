@@ -20,13 +20,21 @@ import {
   VERIFICATION_STATUS_OPTIONS,
 } from "./report-queue-presentation";
 import { ContentReportQueue } from "./content-report-queue";
+import { TakedownButton, TakedownForm } from "./takedown";
 
 const QUEUE_TABS = [
   { queue: "SONGS", label: "Songs" },
   { queue: "CONTENT", label: "Content" },
+  { queue: "TAKEDOWN", label: "Takedown" },
 ] as const;
 
 type QueueName = (typeof QUEUE_TABS)[number]["queue"];
+
+const QUEUE_DESCRIPTIONS: Record<QueueName, string> = {
+  SONGS: "Ranked by priority, not submission time. Every resolution is a manual call, nothing here auto-applies a suggested year.",
+  CONTENT: "Reported playlists, people and chat messages, oldest first. Each one is due within 7 days of its first report.",
+  TAKEDOWN: "Removes a playlist, profile pictures or a song for good. The audit log records each takedown and its reason.",
+};
 
 function TierChip({ tier }: { tier: AdminReviewItemDTO["priorityTier"] }) {
   const { label, chipClassName } = presentPriorityTier(tier);
@@ -274,6 +282,15 @@ function ReportDetail({
           {dismissMutation.isPending ? "Dismissing..." : "Dismiss report"}
         </button>
       </div>
+      {songId != null ? (
+        <div className="mt-3 flex">
+          <TakedownButton
+            subject={{ targetType: "SONG", targetId: songId, label: item.songTitle ?? "" }}
+            className="w-full flex-1 text-center py-[13px] px-4 rounded-full border-2 border-secondary font-sans font-semibold text-[13px] text-muted-foreground cursor-pointer"
+            onDone={onResolved}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -301,9 +318,7 @@ export default function ReportQueuePage() {
         </span>
       </div>
       <p className="text-[13px] text-muted-foreground mb-4">
-        {activeQueue === "SONGS"
-          ? "Ranked by priority, not submission time. Every resolution is a manual call, nothing here auto-applies a suggested year."
-          : "Reported playlists, people and chat messages, oldest first. Each one is due within 7 days of its first report."}
+        {QUEUE_DESCRIPTIONS[activeQueue]}
       </p>
       <div className="lib-tabs mb-4 self-start" role="tablist" aria-label="Report queues">
         {QUEUE_TABS.map((tab) => (
@@ -320,7 +335,9 @@ export default function ReportQueuePage() {
         ))}
       </div>
 
-      {activeQueue === "CONTENT" ? (
+      {activeQueue === "TAKEDOWN" ? (
+        <TakedownForm />
+      ) : activeQueue === "CONTENT" ? (
         <ContentReportQueue />
       ) : isLoading ? (
         <div className="flex flex-col gap-6 flex-1 min-h-[440px] @3xl:flex-row" data-testid="report-queue-skeleton">

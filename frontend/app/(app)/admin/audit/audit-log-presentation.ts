@@ -33,6 +33,9 @@ const ACTION_LABELS: Record<AdminAuditLogDTOAction, string> = {
   [AdminAuditLogDTOAction.ACCOUNT_UNSUSPEND]: "Lift account suspension",
   [AdminAuditLogDTOAction.ACCOUNT_CHAT_MUTE]: "Mute account chat",
   [AdminAuditLogDTOAction.ACCOUNT_CHAT_UNMUTE]: "Unmute account chat",
+  [AdminAuditLogDTOAction.PLAYLIST_TAKEDOWN]: "Take down playlist",
+  [AdminAuditLogDTOAction.PICTURES_TAKEDOWN]: "Remove profile pictures",
+  [AdminAuditLogDTOAction.SONG_TAKEDOWN]: "Take down song",
 };
 
 export function presentAuditAction(action: AdminAuditLogDTOAction): string {
