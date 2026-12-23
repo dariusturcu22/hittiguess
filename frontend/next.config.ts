@@ -1,3 +1,4 @@
+import path from "node:path";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
@@ -22,6 +23,12 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_SENTRY_RELEASE: sentryRelease },
   poweredByHeader: false,
   allowedDevOrigins: extraDevOrigin === undefined ? [] : [extraDevOrigin],
+  outputFileTracingRoot: path.join(__dirname, ".."),
+  outputFileTracingIncludes: {
+    "/privacy": ["../docs/legal/privacy-policy.md"],
+    "/terms": ["../docs/legal/terms-of-service.md"],
+    "/legal": ["../docs/legal/privacy-policy.md", "../docs/legal/terms-of-service.md"],
+  },
   async headers() {
     return [{
       source: "/(.*)",

@@ -8,6 +8,7 @@ const ABOUT_PRIORITY = 0.8;
 const CREDITS_PRIORITY = 0.7;
 const CONTACT_PRIORITY = 0.7;
 const COPYRIGHT_PRIORITY = 0.5;
+const LEGAL_PRIORITY = 0.5;
 const AUTH_PAGE_PRIORITY = 0.5;
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -43,6 +44,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: currentDate,
       changeFrequency: "monthly",
       priority: COPYRIGHT_PRIORITY,
+    },
+    {
+      url: `${appBaseUrl}/legal`,
+      lastModified: currentDate,
+      changeFrequency: "monthly",
+      priority: LEGAL_PRIORITY,
+    },
+    {
+      url: `${appBaseUrl}/privacy`,
+      lastModified: currentDate,
+      changeFrequency: "monthly",
+      priority: LEGAL_PRIORITY,
+    },
+    {
+      url: `${appBaseUrl}/terms`,
+      lastModified: currentDate,
+      changeFrequency: "monthly",
+      priority: LEGAL_PRIORITY,
     },
     {
       url: `${appBaseUrl}/login`,
