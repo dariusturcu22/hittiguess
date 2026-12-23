@@ -6,5 +6,9 @@
  */
 
 export interface SongMetadataLookupRequest {
-  youtubeUrl?: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  youtubeUrl: string;
 }

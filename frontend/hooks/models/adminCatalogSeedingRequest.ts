@@ -6,6 +6,16 @@
  */
 
 export interface AdminCatalogSeedingRequest {
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
   playlistLink?: string;
+  /**
+     * @minItems 0
+     * @maxItems 1000
+     * @items.minLength 0
+     * @items.maxLength 2000
+     */
   youtubeIds?: string[];
 }

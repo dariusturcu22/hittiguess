@@ -6,5 +6,9 @@
  */
 
 export interface RunNowRequest {
-  youtubeId?: string;
+  /**
+     * @minLength 1
+     * @pattern ^[a-zA-Z0-9_-]{11}$
+     */
+  youtubeId: string;
 }

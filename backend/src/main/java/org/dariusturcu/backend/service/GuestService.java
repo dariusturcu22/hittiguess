@@ -1,7 +1,6 @@
 package org.dariusturcu.backend.service;
 
 import org.dariusturcu.backend.exception.ConflictException;
-import org.dariusturcu.backend.exception.RateLimitExceededException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupStatus;
@@ -13,7 +12,6 @@ import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
-import org.dariusturcu.backend.ratelimit.RateLimiterRegistry;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.GuestRepository;
 import org.dariusturcu.backend.repository.UserRepository;
@@ -22,28 +20,20 @@ import org.dariusturcu.backend.security.util.TokenHasher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
 // Lets a person join one in-room game with no account, by the group's 4-letter join code.
 // A guest user carries the guest through the normal member slot. The guest can play only
-// while the lobby is open and not full. Code guesses are rate limited per caller address.
+// while the lobby is open and not full. JoinCodeGuard limits wrong code guesses.
 @Service
 @Transactional
 public class GuestService {
-
-    static final int MAX_CODE_ATTEMPTS_PER_WINDOW = 10;
-    static final Duration CODE_ATTEMPT_WINDOW = Duration.ofMinutes(10);
 
     private final GroupRepository groupRepository;
     private final UserRepository userRepository;
     private final GuestRepository guestRepository;
     private final JwtUtil jwtUtil;
-
-    // A short join code is easy to guess, so each caller address gets a few tries per window.
-    private final RateLimiterRegistry codeAttemptLimiter =
-            new RateLimiterRegistry(MAX_CODE_ATTEMPTS_PER_WINDOW, CODE_ATTEMPT_WINDOW);
 
     public GuestService(GroupRepository groupRepository, UserRepository userRepository,
                         GuestRepository guestRepository, JwtUtil jwtUtil) {
@@ -56,10 +46,7 @@ public class GuestService {
     public record GuestSession(String accessToken, String restoreToken, Long groupId) {
     }
 
-    public GuestSession join(String joinCode, String name, String pictureId, String callerAddress) {
-        if (!codeAttemptLimiter.tryConsume(callerAddress)) {
-            throw new RateLimitExceededException("Too many code attempts. Wait a few minutes and try again.");
-        }
+    public GuestSession join(String joinCode, String name, String pictureId) {
         if (!GuestNameFilter.isValid(name)) {
             throw new ConflictException("Pick a name of 1 to 30 characters with no control characters");
         }

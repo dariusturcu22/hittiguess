@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.dariusturcu.backend.ratelimit.ClientAddressKey;
+import org.dariusturcu.backend.ratelimit.JoinCodeGuard;
 import org.dariusturcu.backend.security.util.JwtUtil;
 import org.dariusturcu.backend.service.GuestService;
 import org.dariusturcu.backend.service.GuestService.GuestSession;
@@ -29,7 +30,11 @@ public class GuestController {
     private final CookieUtil cookieUtil;
     private final JwtUtil jwtUtil;
 
-    public GuestController(GuestService guestService, CookieUtil cookieUtil, JwtUtil jwtUtil) {
+    private final JoinCodeGuard joinCodeGuard;
+
+    public GuestController(GuestService guestService, CookieUtil cookieUtil, JwtUtil jwtUtil,
+                           JoinCodeGuard joinCodeGuard) {
+        this.joinCodeGuard = joinCodeGuard;
         this.guestService = guestService;
         this.cookieUtil = cookieUtil;
         this.jwtUtil = jwtUtil;
@@ -53,9 +58,9 @@ public class GuestController {
             @Valid @RequestBody GuestJoinRequest request,
             HttpServletRequest servletRequest,
             HttpServletResponse response) {
-        GuestSession session = guestService.join(
-                request.code(), request.name(), request.pictureId(),
-                ClientAddressKey.of(servletRequest.getRemoteAddr()));
+        GuestSession session = joinCodeGuard.guard(
+                ClientAddressKey.of(servletRequest.getRemoteAddr()),
+                () -> guestService.join(request.code(), request.name(), request.pictureId()));
         return respondWithSession(session, response);
     }
 

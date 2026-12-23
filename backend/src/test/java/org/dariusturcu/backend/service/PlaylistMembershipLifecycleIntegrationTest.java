@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.repository.BlockedVideoRepository;
 import org.dariusturcu.backend.model.mapper.PlaylistMapper;
 import org.dariusturcu.backend.model.mapper.SongMapper;
 import org.dariusturcu.backend.model.mapper.UserMapper;
@@ -81,8 +82,9 @@ class PlaylistMembershipLifecycleIntegrationTest {
 
         @Bean
         SongCatalogService songCatalogService(SongRepository songRepository,
-                                              org.dariusturcu.backend.repository.AlternateYoutubeIdRepository alternateYoutubeIdRepository) {
-            return new SongCatalogService(songRepository, alternateYoutubeIdRepository);
+                                              org.dariusturcu.backend.repository.AlternateYoutubeIdRepository alternateYoutubeIdRepository,
+                org.dariusturcu.backend.repository.BlockedVideoRepository blockedVideoRepository) {
+            return new SongCatalogService(songRepository, alternateYoutubeIdRepository, blockedVideoRepository);
         }
 
         @Bean

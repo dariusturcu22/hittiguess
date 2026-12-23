@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.repository.BlockedVideoRepository;
 import org.dariusturcu.backend.model.group.ChatMessage;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupStatus;
@@ -93,8 +94,9 @@ class PersonalDataExportIntegrationTest {
         @Bean
         SongCatalogService songCatalogService(
                 SongRepository songRepository,
-                org.dariusturcu.backend.repository.AlternateYoutubeIdRepository alternateYoutubeIdRepository) {
-            return new SongCatalogService(songRepository, alternateYoutubeIdRepository);
+                org.dariusturcu.backend.repository.AlternateYoutubeIdRepository alternateYoutubeIdRepository,
+                org.dariusturcu.backend.repository.BlockedVideoRepository blockedVideoRepository) {
+            return new SongCatalogService(songRepository, alternateYoutubeIdRepository, blockedVideoRepository);
         }
 
         @Bean

@@ -81,9 +81,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ImportImmediatelyMutationError = unknown
     export type ImportImmediatelyMutationVariables = {data: BulkImportRequest}
 
-    /**
- * @summary Import a list of YouTube video IDs or links immediately, optionally linking every resolved or already-known song into a target playlist
- */
+    /** @summary Import a list of YouTube video IDs or links immediately, optionally linking every resolved or already-known song into a target playlist */
 export const useImportImmediately = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importImmediately>>, TError,ImportImmediatelyMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -148,9 +146,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ExpandPlaylistMutationError = unknown
     export type ExpandPlaylistMutationVariables = {data: ExpandPlaylistLinkRequest}
 
-    /**
- * @summary Expand a YouTube playlist link or id into its video ids for review before importing
- */
+    /** @summary Expand a YouTube playlist link or id into its video ids for review before importing */
 export const useExpandPlaylist = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof expandPlaylist>>, TError,ExpandPlaylistMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<

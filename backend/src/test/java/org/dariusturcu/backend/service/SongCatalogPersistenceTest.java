@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.repository.BlockedVideoRepository;
 import org.dariusturcu.backend.model.ai.AiResponse;
 import org.dariusturcu.backend.model.ai.SongMetadataResponse;
 import org.dariusturcu.backend.model.song.ArtistRole;
@@ -48,8 +49,11 @@ class SongCatalogPersistenceTest {
     @Mock
     private org.dariusturcu.backend.repository.AlternateYoutubeIdRepository alternateYoutubeIdRepository;
 
+    @Mock
+    private org.dariusturcu.backend.repository.BlockedVideoRepository blockedVideoRepository;
+
     private SongCatalogService catalog() {
-        return new SongCatalogService(songRepository, alternateYoutubeIdRepository);
+        return new SongCatalogService(songRepository, alternateYoutubeIdRepository, blockedVideoRepository);
     }
 
     private AiResponse successResponse(String verificationStatus) {

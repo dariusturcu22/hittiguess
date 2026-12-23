@@ -6,6 +6,6 @@
  */
 
 export type ListParams = {
-page?: number;
-pageSize?: number;
+  page?: number;
+  pageSize?: number;
 };

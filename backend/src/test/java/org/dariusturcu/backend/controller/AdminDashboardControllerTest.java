@@ -7,11 +7,13 @@ import org.dariusturcu.backend.model.admin.DashboardSongCountsDTO;
 import org.dariusturcu.backend.model.usage.AdminUsageDTO;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
+import org.dariusturcu.backend.observability.AiServiceHealthIndicator;
 import org.dariusturcu.backend.security.AdminAccessGuard;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.AdminDashboardService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.health.contributor.Health;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,8 +43,11 @@ class AdminDashboardControllerTest {
 
     private final AdminDashboardService adminDashboardService = mock(AdminDashboardService.class);
 
+    private final AiServiceHealthIndicator aiServiceHealthIndicator = mock(AiServiceHealthIndicator.class);
+
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new AdminDashboardController(adminDashboardService, new AdminAccessGuard()))
+            .standaloneSetup(new AdminDashboardController(
+                    adminDashboardService, new AdminAccessGuard(), aiServiceHealthIndicator))
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 
@@ -85,5 +90,17 @@ class AdminDashboardControllerTest {
         mockMvc.perform(get(DASHBOARD_PATH)).andExpect(status().isForbidden());
 
         verify(adminDashboardService, never()).dashboard();
+    }
+
+    @Test
+    void anAdminSeesWhetherCoreReachesTheAiService() throws Exception {
+        authenticateWithRole(Role.ADMIN);
+        when(aiServiceHealthIndicator.health()).thenReturn(Health.down().build(), Health.up().build());
+
+        mockMvc.perform(get(DASHBOARD_PATH + "/ai-service"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reachable").value(false));
+        mockMvc.perform(get(DASHBOARD_PATH + "/ai-service"))
+                .andExpect(jsonPath("$.reachable").value(true));
     }
 }

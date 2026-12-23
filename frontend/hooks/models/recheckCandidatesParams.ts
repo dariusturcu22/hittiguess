@@ -6,10 +6,10 @@
  */
 
 export type RecheckCandidatesParams = {
-/**
- * Month as yyyy-MM, or unknown
- */
-month: string;
-page?: number;
-size?: number;
+  /** Month as yyyy-MM, or unknown */
+  month: string;
+  /** 0-based page number, default 0 */
+  page?: number;
+  /** Rows per page, default 50, maximum 100 */
+  size?: number;
 };

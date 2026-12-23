@@ -7,5 +7,5 @@
 import type { ExportPlaylistDuplexPaperSize } from './exportPlaylistDuplexPaperSize';
 
 export type ExportPlaylistDuplexParams = {
-paperSize?: ExportPlaylistDuplexPaperSize;
+  paperSize?: ExportPlaylistDuplexPaperSize;
 };

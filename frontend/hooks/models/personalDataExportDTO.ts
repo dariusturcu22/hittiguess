@@ -4,22 +4,39 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { ChatMessageExportDTO } from './chatMessageExportDTO';
 import type { ContentReportExportDTO } from './contentReportExportDTO';
 import type { GameSummary } from './gameSummary';
+import type { GroupMembershipExportDTO } from './groupMembershipExportDTO';
+import type { ImportQuotaUsageExportDTO } from './importQuotaUsageExportDTO';
+import type { PlaylistImportJobExportDTO } from './playlistImportJobExportDTO';
 import type { PlaylistMembershipExportDTO } from './playlistMembershipExportDTO';
+import type { SavedPlaylistExportDTO } from './savedPlaylistExportDTO';
+import type { SongConfirmationExportDTO } from './songConfirmationExportDTO';
 import type { SongDTO } from './songDTO';
 import type { SongPlayObservation } from './songPlayObservation';
+import type { SongReportExportDTO } from './songReportExportDTO';
 
 export interface PersonalDataExportDTO {
   id?: number;
   username?: string;
   email?: string;
   imageUrl?: string;
+  avatarImage?: string;
+  twoFactorEnabled?: boolean;
   authProvider?: string;
   authProviderId?: string;
+  createdAt?: string;
   playlists?: PlaylistMembershipExportDTO[];
   submittedSongs?: SongDTO[];
+  activeGroup?: GroupMembershipExportDTO;
+  chatMessages?: ChatMessageExportDTO[];
+  songReports?: SongReportExportDTO[];
   contentReports?: ContentReportExportDTO[];
+  songConfirmations?: SongConfirmationExportDTO[];
+  savedPlaylists?: SavedPlaylistExportDTO[];
+  importQuotaUsage?: ImportQuotaUsageExportDTO[];
+  playlistImportJobs?: PlaylistImportJobExportDTO[];
   gameHistory?: GameSummary[];
   researchObservations?: SongPlayObservation[];
 }

@@ -91,9 +91,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type VerifyEmailMutationError = unknown
     export type VerifyEmailMutationVariables = {data: VerifyEmailRequest}
 
-    /**
- * @summary Verify an email address using a verification token
- */
+    /** @summary Verify an email address using a verification token */
 export const useVerifyEmail = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyEmail>>, TError,VerifyEmailMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -158,9 +156,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ResendVerificationMutationError = unknown
     export type ResendVerificationMutationVariables = {data: ResendVerificationRequest}
 
-    /**
- * @summary Resend the email verification link, rate-limited
- */
+    /** @summary Resend the email verification link, rate-limited */
 export const useResendVerification = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendVerification>>, TError,ResendVerificationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -225,9 +221,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RegisterMutationError = unknown
     export type RegisterMutationVariables = {data: RegisterRequest}
 
-    /**
- * @summary Register a new user
- */
+    /** @summary Register a new user */
 export const useRegister = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,RegisterMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -290,9 +284,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RefreshMutationError = unknown
 
 
-    /**
- * @summary Refresh access token using refresh token cookie
- */
+    /** @summary Refresh access token using refresh token cookie */
 export const useRefresh = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refresh>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -357,9 +349,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RequestPasswordResetMutationError = unknown
     export type RequestPasswordResetMutationVariables = {data: PasswordResetRequest}
 
-    /**
- * @summary Request a password reset email, always succeeds regardless of whether the email exists
- */
+    /** @summary Request a password reset email, always succeeds regardless of whether the email exists */
 export const useRequestPasswordReset = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestPasswordReset>>, TError,RequestPasswordResetMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -424,9 +414,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmPasswordResetMutationError = unknown
     export type ConfirmPasswordResetMutationVariables = {data: PasswordResetConfirmRequest}
 
-    /**
- * @summary Confirm a password reset using a reset token
- */
+    /** @summary Confirm a password reset using a reset token */
 export const useConfirmPasswordReset = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmPasswordReset>>, TError,ConfirmPasswordResetMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -489,9 +477,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogoutMutationError = unknown
 
 
-    /**
- * @summary Logout and clear auth tokens
- */
+    /** @summary Logout and clear auth tokens */
 export const useLogout = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -556,9 +542,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LoginMutationError = unknown
     export type LoginMutationVariables = {data: LoginRequest}
 
-    /**
- * @summary Login with username/email and password
- */
+    /** @summary Login with username/email and password */
 export const useLogin = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -623,9 +607,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type VerifyTwoFactorMutationError = unknown
     export type VerifyTwoFactorMutationVariables = {data: TwoFactorVerifyRequest}
 
-    /**
- * @summary Complete login for a two-factor-enabled account
- */
+    /** @summary Complete login for a two-factor-enabled account */
 export const useVerifyTwoFactor = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyTwoFactor>>, TError,VerifyTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -688,9 +670,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetupTwoFactorMutationError = unknown
 
 
-    /**
- * @summary Start TOTP two-factor setup for the current account
- */
+    /** @summary Start TOTP two-factor setup for the current account */
 export const useSetupTwoFactor = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setupTwoFactor>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -755,9 +735,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DisableTwoFactorMutationError = unknown
     export type DisableTwoFactorMutationVariables = {data: TwoFactorDisableRequest}
 
-    /**
- * @summary Disable two-factor authentication, requires the current password or a valid code
- */
+    /** @summary Disable two-factor authentication, requires the current password or a valid code */
 export const useDisableTwoFactor = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableTwoFactor>>, TError,DisableTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -822,9 +800,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmTwoFactorMutationError = unknown
     export type ConfirmTwoFactorMutationVariables = {data: TwoFactorConfirmRequest}
 
-    /**
- * @summary Confirm TOTP two-factor setup with a code from the authenticator app
- */
+    /** @summary Confirm TOTP two-factor setup with a code from the authenticator app */
 export const useConfirmTwoFactor = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmTwoFactor>>, TError,ConfirmTwoFactorMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<

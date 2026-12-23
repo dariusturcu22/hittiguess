@@ -10,7 +10,7 @@ import * as zod from 'zod';
 /**
  * @summary Permanently remove a playlist, a profile's pictures, or a song, and record it, admin only
  */
-export const takeDownBodyReasonMin = 0;
+export const takeDownBodyReasonMin = 1;
 export const takeDownBodyReasonMax = 300;
 
 

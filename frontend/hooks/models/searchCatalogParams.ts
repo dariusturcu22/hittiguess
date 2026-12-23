@@ -7,24 +7,14 @@
 import type { SearchCatalogStatus } from './searchCatalogStatus';
 
 export type SearchCatalogParams = {
-/**
- * Search text, trimmed; at least 3 characters when present
- */
-query?: string;
-/**
- * Only rows with this status; counts ignore it
- */
-status?: SearchCatalogStatus;
-/**
- * Only rows with a proposed release year
- */
-proposedYear?: boolean;
-/**
- * 0-based page number, default 0
- */
-page?: number;
-/**
- * Rows per page, default and maximum 25
- */
-size?: number;
+  /** Search text, trimmed; at least 3 characters when present */
+  query?: string;
+  /** Only rows with this status; counts ignore it */
+  status?: SearchCatalogStatus;
+  /** Only rows with a proposed release year */
+  proposedYear?: boolean;
+  /** 0-based page number, default 0 */
+  page?: number;
+  /** Rows per page, default and maximum 25 */
+  size?: number;
 };

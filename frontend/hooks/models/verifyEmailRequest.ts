@@ -6,6 +6,9 @@
  */
 
 export interface VerifyEmailRequest {
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 512
+     */
   token: string;
 }

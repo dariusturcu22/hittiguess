@@ -11,11 +11,14 @@ export interface RegisterRequest {
      * @maxLength 20
      */
   username: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
   email: string;
   /**
      * @minLength 6
-     * @maxLength 2147483647
+     * @maxLength 128
      */
   password: string;
 }

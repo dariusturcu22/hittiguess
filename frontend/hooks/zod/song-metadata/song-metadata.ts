@@ -10,8 +10,13 @@ import * as zod from 'zod';
 /**
  * @summary Fetch song metadata from a YouTube URL
  */
+export const lookUpSongMetadataBodyYoutubeUrlMin = 1;
+export const lookUpSongMetadataBodyYoutubeUrlMax = 2000;
+
+
+
 export const LookUpSongMetadataBody = zod.object({
-  "youtubeUrl": zod.string().optional()
+  "youtubeUrl": zod.string().min(lookUpSongMetadataBodyYoutubeUrlMin).max(lookUpSongMetadataBodyYoutubeUrlMax)
 })
 
 export const LookUpSongMetadataResponse = zod.unknown()

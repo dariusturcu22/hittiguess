@@ -6,5 +6,5 @@
  */
 
 export type RetryFailedRunsParams = {
-stage?: string;
+  stage?: string;
 };

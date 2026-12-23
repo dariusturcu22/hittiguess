@@ -25,6 +25,7 @@ import org.dariusturcu.backend.model.auth.TwoFactorVerifyRequest;
 import org.dariusturcu.backend.model.auth.VerifyEmailRequest;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.ratelimit.ClientAddressKey;
+import org.dariusturcu.backend.security.AllowedOriginPolicy;
 import org.dariusturcu.backend.security.util.JwtUtil;
 import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.dariusturcu.backend.service.AuthService;
@@ -47,11 +48,14 @@ public class AuthController {
     static final String REFRESH_TOKEN_COOKIE_NAME = CookieUtil.REFRESH_TOKEN_COOKIE_NAME;
     static final String NO_REFRESH_TOKEN_MESSAGE = "No refresh token present";
 
+    static final String FOREIGN_ORIGIN_MESSAGE = "Origin not allowed";
+
     private final AuthService authService;
     private final TwoFactorService twoFactorService;
     private final RegistrationGate registrationGate;
     private final CookieUtil cookieUtil;
     private final JwtUtil jwtUtil;
+    private final AllowedOriginPolicy allowedOriginPolicy;
 
     @Operation(summary = "Register a new user")
     @PostMapping("/register")
@@ -165,6 +169,9 @@ public class AuthController {
             HttpServletRequest request,
             HttpServletResponse response
     ) {
+        if (!allowedOriginPolicy.permits(request.getHeader(HttpHeaders.ORIGIN))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, FOREIGN_ORIGIN_MESSAGE);
+        }
         String refreshToken = cookieUtil.extractFromCookies(request, REFRESH_TOKEN_COOKIE_NAME)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, NO_REFRESH_TOKEN_MESSAGE));
 

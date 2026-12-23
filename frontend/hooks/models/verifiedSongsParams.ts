@@ -7,5 +7,5 @@
 import type { Pageable } from './pageable';
 
 export type VerifiedSongsParams = {
-pageable: Pageable;
+  pageable: Pageable;
 };

@@ -17,30 +17,55 @@ export const UnpublishPlaylistParams = zod.object({
 export const UnpublishPlaylistResponse = zod.unknown()
 
 /**
+ * @summary Get the playlist's songs, paged in the order they entered the catalog, with a title or artist search
+ */
+export const GetPlaylistSongsParams = zod.object({
+  "playlistId": zod.int()
+})
+
+export const getPlaylistSongsQueryPageDefault = 0;
+export const getPlaylistSongsQuerySizeDefault = 50;
+export const getPlaylistSongsQuerySearchDefault = ``;
+
+export const GetPlaylistSongsQueryParams = zod.object({
+  "page": zod.int().default(getPlaylistSongsQueryPageDefault),
+  "size": zod.int().default(getPlaylistSongsQuerySizeDefault),
+  "search": zod.string().default(getPlaylistSongsQuerySearchDefault)
+})
+
+export const GetPlaylistSongsResponse = zod.unknown()
+
+/**
  * @summary Add a new song to the playlist
  */
 export const CreateSongParams = zod.object({
   "playlistId": zod.int()
 })
 
+export const createSongBodyArtistMin = 1;
+export const createSongBodyArtistMax = 255;
 
+export const createSongBodyTitleMin = 1;
+export const createSongBodyTitleMax = 255;
 
 export const createSongBodyReleaseYearMin = 1000;
 
+export const createSongBodyYoutubeIdMin = 1;
 
 
 export const createSongBodyYoutubeIdRegExp = new RegExp('^[a-zA-Z0-9_-]{11}$');
+export const createSongBodyColorMin = 1;
 
 
 export const createSongBodyColorRegExp = new RegExp('^[0-9a-fA-F]{6}$');
 
 
 export const CreateSongBody = zod.object({
-  "artist": zod.string().min(1),
-  "title": zod.string().min(1),
+  "artist": zod.string().min(createSongBodyArtistMin).max(createSongBodyArtistMax),
+  "title": zod.string().min(createSongBodyTitleMin).max(createSongBodyTitleMax),
   "releaseYear": zod.int().min(createSongBodyReleaseYearMin).optional(),
-  "youtubeId": zod.string().min(1).regex(createSongBodyYoutubeIdRegExp),
-  "color": zod.string().min(1).regex(createSongBodyColorRegExp),
+  "youtubeId": zod.string().min(createSongBodyYoutubeIdMin).regex(createSongBodyYoutubeIdRegExp),
+  "color": zod.string().min(createSongBodyColorMin).regex(createSongBodyColorRegExp),
   "country": zod.enum(['NONE', 'RO']).optional(),
   "metadataConfirmed": zod.boolean().optional()
 })
@@ -108,10 +133,16 @@ export const ImportFromPlaylistBody = zod.object({
 export const ImportFromPlaylistResponse = zod.unknown()
 
 /**
- * @summary Get playlist information
+ * @summary Get playlist information; includeSongs=false leaves the song list out
  */
 export const GetPlaylistParams = zod.object({
   "playlistId": zod.int()
+})
+
+export const getPlaylistQueryIncludeSongsDefault = true;
+
+export const GetPlaylistQueryParams = zod.object({
+  "includeSongs": zod.boolean().default(getPlaylistQueryIncludeSongsDefault)
 })
 
 export const GetPlaylistResponse = zod.unknown()
@@ -132,6 +163,9 @@ export const UpdatePlaylistParams = zod.object({
   "playlistId": zod.int()
 })
 
+export const updatePlaylistBodyNameMin = 0;
+export const updatePlaylistBodyNameMax = 255;
+
 export const updatePlaylistBodyColorRegExp = new RegExp('(?i)^(cba6f7|fab387|a6e3a1|89b4fa|f5c2e7|f9e2af|94e2d5|e78284)$');
 export const updatePlaylistBodyDescriptionMin = 0;
 export const updatePlaylistBodyDescriptionMax = 300;
@@ -139,7 +173,7 @@ export const updatePlaylistBodyDescriptionMax = 300;
 
 
 export const UpdatePlaylistBody = zod.object({
-  "name": zod.string().optional(),
+  "name": zod.string().min(updatePlaylistBodyNameMin).max(updatePlaylistBodyNameMax).optional(),
   "color": zod.string().regex(updatePlaylistBodyColorRegExp).optional(),
   "description": zod.string().min(updatePlaylistBodyDescriptionMin).max(updatePlaylistBodyDescriptionMax).optional()
 })
@@ -174,24 +208,30 @@ export const UpdateSongParams = zod.object({
   "songId": zod.int()
 })
 
+export const updateSongBodyArtistMin = 1;
+export const updateSongBodyArtistMax = 255;
 
+export const updateSongBodyTitleMin = 1;
+export const updateSongBodyTitleMax = 255;
 
 export const updateSongBodyReleaseYearMin = 1000;
 
+export const updateSongBodyYoutubeIdMin = 1;
 
 
 export const updateSongBodyYoutubeIdRegExp = new RegExp('^[a-zA-Z0-9_-]{11}$');
+export const updateSongBodyColorMin = 1;
 
 
 export const updateSongBodyColorRegExp = new RegExp('^[0-9a-fA-F]{6}$');
 
 
 export const UpdateSongBody = zod.object({
-  "artist": zod.string().min(1),
-  "title": zod.string().min(1),
+  "artist": zod.string().min(updateSongBodyArtistMin).max(updateSongBodyArtistMax),
+  "title": zod.string().min(updateSongBodyTitleMin).max(updateSongBodyTitleMax),
   "releaseYear": zod.int().min(updateSongBodyReleaseYearMin).optional(),
-  "youtubeId": zod.string().min(1).regex(updateSongBodyYoutubeIdRegExp),
-  "color": zod.string().min(1).regex(updateSongBodyColorRegExp),
+  "youtubeId": zod.string().min(updateSongBodyYoutubeIdMin).regex(updateSongBodyYoutubeIdRegExp),
+  "color": zod.string().min(updateSongBodyColorMin).regex(updateSongBodyColorRegExp),
   "country": zod.enum(['NONE', 'RO']).optional()
 })
 

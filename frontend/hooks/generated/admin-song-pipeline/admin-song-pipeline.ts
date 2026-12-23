@@ -85,9 +85,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateCatalogSongMutationError = unknown
     export type UpdateCatalogSongMutationVariables = {id: number;data: UpdateCatalogSongRequest}
 
-    /**
- * @summary Set the release year or verification status of a catalog song
- */
+    /** @summary Set the release year or verification status of a catalog song */
 export const useUpdateCatalogSong = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCatalogSong>>, TError,UpdateCatalogSongMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -150,9 +148,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteCatalogSongMutationError = unknown
     export type DeleteCatalogSongMutationVariables = {id: number}
 
-    /**
- * @summary Delete a catalog song and its links, refused while an active game uses it
- */
+    /** @summary Delete a catalog song and its links, refused while an active game uses it */
 export const useDeleteCatalogSong = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogSong>>, TError,DeleteCatalogSongMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -216,9 +212,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type MergeSongsMutationError = unknown
     export type MergeSongsMutationVariables = {keepId: number;dropId: number}
 
-    /**
- * @summary Merge a duplicate catalog song into another song
- */
+    /** @summary Merge a duplicate catalog song into another song */
 export const useMergeSongs = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mergeSongs>>, TError,MergeSongsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -281,9 +275,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RerunSongPipelineMutationError = unknown
     export type RerunSongPipelineMutationVariables = {id: number}
 
-    /**
- * @summary Run the pipeline again for a catalog song
- */
+    /** @summary Run the pipeline again for a catalog song */
 export const useRerunSongPipeline = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rerunSongPipeline>>, TError,RerunSongPipelineMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -348,9 +340,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RecheckSongsMutationError = unknown
     export type RecheckSongsMutationVariables = {data: RecheckSongsRequest}
 
-    /**
- * @summary Queue low-priority recheck runs for songs, skipping those in active games
- */
+    /** @summary Queue low-priority recheck runs for songs, skipping those in active games */
 export const useRecheckSongs = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recheckSongs>>, TError,RecheckSongsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -415,9 +405,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DismissProposalsMutationError = unknown
     export type DismissProposalsMutationVariables = {data: ProposalBatchRequest}
 
-    /**
- * @summary Dismiss the proposed release years of several songs without changing their years
- */
+    /** @summary Dismiss the proposed release years of several songs without changing their years */
 export const useDismissProposals = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dismissProposals>>, TError,DismissProposalsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -482,9 +470,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AcceptProposalsMutationError = unknown
     export type AcceptProposalsMutationVariables = {data: ProposalBatchRequest}
 
-    /**
- * @summary Accept the proposed release years of several songs, skipping songs without a proposal or in active games
- */
+    /** @summary Accept the proposed release years of several songs, skipping songs without a proposal or in active games */
 export const useAcceptProposals = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptProposals>>, TError,AcceptProposalsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -547,9 +533,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DismissProposalMutationError = unknown
     export type DismissProposalMutationVariables = {id: number}
 
-    /**
- * @summary Dismiss the proposed release year for a catalog song
- */
+    /** @summary Dismiss the proposed release year for a catalog song */
 export const useDismissProposal = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dismissProposal>>, TError,DismissProposalMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<

@@ -640,7 +640,11 @@ Existing protections to build on: JWT cookie authentication (`JwtAuthenticationF
 Story 7 holds the cost alerts and the cost-control test; the load test, admission limit, metrics and delivery checks are built. The tasks below add what a public launch needs on top of them.
 
 - [ ] Alert rules and an uptime monitor: define alerts for 5xx rate, p95 latency, core or AI container restarts, database connection failures, a stalled pipeline stage, YouTube quota near the daily limit, and LLM spend, plus external uptime checks for the site, the API health endpoint, and a WebSocket connect. Notifications go to the email address on the existing Grafana Cloud and Sentry accounts (`DECISIONS.md`, 2026-12-16). Configure the rules as code or document them in `docs/ARCHITECTURE.md`.
+  - Done: the specifications are in `docs/ARCHITECTURE.md`, "Alerts and uptime checks", and core logs a line for a YouTube quota hold and an expired stage lease.
+  - Open: create the Azure Monitor, Grafana, and Sentry rules and the uptime checks, approve the Azure alert cost, confirm that Grafana can alert on the latency query, and see one notification arrive.
 - [ ] Error tracking verified end to end for the frontend, core, and AI: release tagging, source maps uploaded for the frontend, personal data scrubbing (no default PII, no tokens, no chat text), sampling rates, and one alert rule per service. Test by triggering one error per service in a non-production environment.
+  - Done: release tagging, scrubbing, sampling, and frontend source map upload in code. Core and AI errors reach a local stand-in ingest in tests, and a browser error was checked the same way by hand. Core now reports handled 500 errors.
+  - Open: set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT` on Vercel, trigger one error per service against real non-production Sentry projects, check the release and the readable stack, and create the alert rules.
 - [x] Log hygiene and retention: grep the logs of a full game for emails, tokens, cookies, IP addresses and chat text, remove or mask what appears, and set and document retention for application logs and traces. Test: a log-capture test on login, password reset and chat asserts none of those values is written.
   - Finding: core log statements today do not interpolate raw email, token, cookie or IP, and `ChatService` logs nothing; exception messages are generic. The AI service already masks credential query parameters (`ai/app/observability/redaction.py`). The gap is a central masking safety net on the core log encoder and an explicit log and trace retention period.
   - Add a reusable `LogRedactor` (core `observability/logging`) that masks email addresses, bearer and JWT-like tokens, `Cookie`/`Set-Cookie` header values, and IPv4 and IPv6 literals in a string. Apply it in `JsonLineEncoder` to the rendered message, every MDC value, and the exception text, before escaping, and in `RedactingLogRecordExporter` to the records sent over OTLP. Leave `requestId`, `traceId` and `spanId` untouched because they are opaque ids, not personal data.
@@ -662,6 +666,7 @@ Story 7 holds the cost alerts and the cost-control test; the load test, admissio
   - Where: core `service/RegistrationGate`, `controller/AuthController`, a new `controller/AdminRegistrationController` with `model/admin/RegistrationStatusDTO` and `RegistrationWaitlistRequest`, `model/admin/AdminAuditAction`; `docs/ARCHITECTURE.md`, `docs/DEV_SETUP.md`.
   - Tests: a `RegistrationGate` unit test; an `AuthController` test that registration is refused with the waitlist message and no account is created while the switch is on, and works while off; an admin toggle MockMvc test (admin vs non-admin, and one audit row); a config-default test; a frontend test that the register page shows the waitlist message.
 - [ ] Incident runbook `docs/RUNBOOK.md`: restart a service, roll back a deploy, pause the pipeline, rotate each secret, restore a database, disable registration, and where each dashboard lives. Depends on: the tasks above and the rollback task in Release 6.
+  - Done: `docs/RUNBOOK.md` is written. Open: check its steps during the rollback and restore rehearsals, and finish the alert task.
 - [x] Owner: decide whether a public status page is wanted; if yes, an agent wires it to the uptime checks. Decided: no public status page
 
 ## Release 5: Product polish
@@ -735,9 +740,13 @@ The user-facing screens come first. Admin screens and the legal pages are deprio
 - [x] Privacy-friendly analytics: no external analytics script or third-party account is added at launch (owner decision 2026-12-16). Internal first-party analytics stays in scope.
 - [ ] Marketing assets in a `docs/launch` folder or the owner's own storage: screenshots at 1440x900 in both themes (lobby, round, reveal, results), a 30 to 60 second demo video script and shot list, and the logo kit from `logo-export/`. Owner: record and edit the video. Depends on: the desktop and mobile landing visual pass, which is done.
 - [ ] LinkedIn post and launch copy: draft the post, a short announcement for other channels, and a one-paragraph project description in `docs/launch/announcement.md`, in the plain style of the repo. Owner: edit and publish. Depends on: the marketing assets task.
+  - Done: drafts are in `docs/launch/announcement.md`. Open: the marketing assets, then the owner edits and publishes.
 - [ ] Pre-launch checklist `docs/launch/checklist.md`: one line for every task in Releases 1 to 5 with its proof (page URL, test name, or console screenshot), the production smoke test (health, HTTPS API, WSS, login, import, full two-device game with voice and DJ audio, results), a mobile check of the landing page, and a final read-through of the legal pages. Depends on: all other tasks above.
+  - Done: `docs/launch/checklist.md` lists every Release 1 to 5 task with its state and proof. Open: the lines marked Open there, the production smoke test, the phone check, and the legal read-through.
 - [ ] Rollback plan in `docs/RUNBOOK.md`: how to return core and AI to the previous Azure Container Apps revision, how to promote the previous Vercel deployment, why Flyway migrations are forward-only and the rule that a migration shipped in the launch release must be backward compatible with the previous app version, a database backup taken immediately before launch, and who decides to roll back. Rehearse the backend and frontend rollback once in the isolated environment. Depends on: the hosting decision in the audit fixes, which changes where the backend runs.
+  - Done: the plan is in `docs/RUNBOOK.md`. Open: rehearse the backend and frontend rollback once, and take the database dump before launch.
 - [ ] Launch-day watch: a short written plan for the first 48 hours (who watches which dashboard, alert thresholds, the registration switch, where feedback arrives) added to the runbook. Owner: staff the watch.
+  - Done: the 48 hour plan is in `docs/RUNBOOK.md`. Open: the owner confirms the thresholds and who watches, after the alerts exist.
 - [ ] Owner: after launch, review the feedback channel and the issue templates in `.github/ISSUE_TEMPLATE` and decide what goes into the next roadmap round
 
 ## Story 60: Native mobile apps, after the public launch
@@ -784,12 +793,12 @@ Genre enrichment and automatic Topic-upload upgrades are dropped. Pattern-based 
 
 Findings from the November 2026 audit that are not fixed yet. Each needs a task breakdown before work starts.
 
-- [ ] Origin check on `/auth/refresh`
-- [ ] Group join code strength and a per-IP limit on joining
-- [ ] Fast-tier AI errors read as "no answer" instead of an error
-- [ ] The password check on `PATCH /api/users/me` has no dedicated rate limit
-- [ ] Replace the smoke test AI-reachability check (public health no longer calls AI)
-- [ ] Regenerate the API client after PR #404
+- [x] Origin check on `/auth/refresh`
+- [x] Group join code strength and a per-IP limit on joining
+- [x] Fast-tier AI errors read as "no answer" instead of an error
+- [x] The password check on `PATCH /api/users/me` has no dedicated rate limit
+- [x] Replace the smoke test AI-reachability check (public health no longer calls AI)
+- [x] Regenerate the API client after PR #404
 - [ ] Owner: update the privacy-policy retention text to match the retention sweepers
 - [ ] Owner: set a billing and budget alert on the pay-as-you-go Azure subscription
 - [x] Input validation and injection task: tracked in Release 3

@@ -7,9 +7,15 @@
 import type { UpdateSongRequestCountry } from './updateSongRequestCountry';
 
 export interface UpdateSongRequest {
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
   artist: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
   title: string;
   /** @minimum 1000 */
   releaseYear?: number;

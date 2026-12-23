@@ -80,9 +80,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LookUpSongMetadataMutationError = unknown
     export type LookUpSongMetadataMutationVariables = {data: SongMetadataLookupRequest}
 
-    /**
- * @summary Fetch song metadata from a YouTube URL
- */
+    /** @summary Fetch song metadata from a YouTube URL */
 export const useLookUpSongMetadata = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookUpSongMetadata>>, TError,LookUpSongMetadataMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<

@@ -66,9 +66,10 @@ export const verifiedSongs = (
 
 
 export const getVerifiedSongsQueryKey = (params?: VerifiedSongsParams,) => {
-    return [
+    const queryKey = [
     `/api/ground-truth/songs`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof verifiedSongs>>, unknown>;
     }
 
 
@@ -87,13 +88,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof verifiedSongs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof verifiedSongs>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof verifiedSongs>>, TError> }
 }
 
 export type VerifiedSongsQueryResult = NonNullable<Awaited<ReturnType<typeof verifiedSongs>>>
 export type VerifiedSongsQueryError = unknown
 
 
+/** @summary Page through verified (artist, title, release year) triples */
 export function useVerifiedSongs<TData = Awaited<ReturnType<typeof verifiedSongs>>, TError = unknown>(
  params: VerifiedSongsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifiedSongs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -103,7 +105,8 @@ export function useVerifiedSongs<TData = Awaited<ReturnType<typeof verifiedSongs
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof verifiedSongs>>, TError> }
+/** @summary Page through verified (artist, title, release year) triples */
 export function useVerifiedSongs<TData = Awaited<ReturnType<typeof verifiedSongs>>, TError = unknown>(
  params: VerifiedSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifiedSongs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -113,23 +116,21 @@ export function useVerifiedSongs<TData = Awaited<ReturnType<typeof verifiedSongs
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof verifiedSongs>>, TError> }
+/** @summary Page through verified (artist, title, release year) triples */
 export function useVerifiedSongs<TData = Awaited<ReturnType<typeof verifiedSongs>>, TError = unknown>(
  params: VerifiedSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifiedSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Page through verified (artist, title, release year) triples
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof verifiedSongs>>, TError> }
+/** @summary Page through verified (artist, title, release year) triples */
 export function useVerifiedSongs<TData = Awaited<ReturnType<typeof verifiedSongs>>, TError = unknown>(
  params: VerifiedSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof verifiedSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof verifiedSongs>>, TError> } {
 
   const queryOptions = getVerifiedSongsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof verifiedSongs>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

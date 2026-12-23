@@ -6,5 +6,5 @@
  */
 
 export type BatchesParams = {
-page?: number;
+  page?: number;
 };

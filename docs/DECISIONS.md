@@ -2421,3 +2421,27 @@ Why: these pairs failed WCAG AA contrast. The fade made card text unreadable for
 Decision: CI fails when the gzipped first-load JavaScript of a route is over its budget, or when on-demand code is part of it. The budgets sit a few percent above the measured sizes.
 
 Why: the check needs no browser or server, and it catches a large import as soon as it is added.
+
+---
+
+## 2026-12-22 | Join codes stay 4 letters behind guess limits
+
+Decision: join codes keep 4 letters. Account and guest joins share a limit of 10 missed codes per address and 300 overall in 10 minutes.
+
+Why: the 4-letter code is an approved part of the screens. The limits slow a search from one address or many. A longer code is a later owner choice.
+
+---
+
+## 2026-12-22 | A taken-down video cannot be added again
+
+Decision: a song takedown blocks the video ids of the song. Adding or importing one answers 409.
+
+Why: a removed song could come back with the next import.
+
+---
+
+## 2026-12-22 | Alerts run without shipped metrics
+
+Decision: the alert specifications use Azure Monitor metrics, Grafana log and trace queries, and external checks.
+
+Why: no collector sends Prometheus metrics from Azure, and adding one costs a running container.

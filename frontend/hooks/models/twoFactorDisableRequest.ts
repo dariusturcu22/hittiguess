@@ -6,6 +6,14 @@
  */
 
 export interface TwoFactorDisableRequest {
+  /**
+     * @minLength 0
+     * @maxLength 255
+     */
   currentPassword?: string;
+  /**
+     * @minLength 0
+     * @maxLength 32
+     */
   code?: string;
 }

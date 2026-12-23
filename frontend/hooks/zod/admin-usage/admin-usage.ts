@@ -8,7 +8,7 @@ import * as zod from 'zod';
 
 
 /**
- * @summary External API usage, admin only: YouTube quota units for the current Pacific quota day, and DeepInfra and OpenAI calls, tokens, and estimated cost for today and the month in UTC
+ * @summary External API usage, admin only: YouTube quota units for the current Pacific quota day, DeepInfra and OpenAI calls, tokens, and estimated cost for today and the month in UTC, and whether an LLM cost ceiling has paused the reconciliation stage
  */
 export const UsageResponse = zod.unknown()
 

@@ -6,6 +6,6 @@
  */
 
 export type RecommendSongsParams = {
-page?: number;
-size?: number;
+  page?: number;
+  size?: number;
 };

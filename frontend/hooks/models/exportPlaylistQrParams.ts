@@ -7,5 +7,5 @@
 import type { ExportPlaylistQrPaperSize } from './exportPlaylistQrPaperSize';
 
 export type ExportPlaylistQrParams = {
-paperSize?: ExportPlaylistQrPaperSize;
+  paperSize?: ExportPlaylistQrPaperSize;
 };

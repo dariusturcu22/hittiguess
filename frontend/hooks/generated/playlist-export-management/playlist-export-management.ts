@@ -69,9 +69,10 @@ export const exportPlaylistQr = (
 
 export const getExportPlaylistQrQueryKey = (playlistId: number,
     params?: ExportPlaylistQrParams,) => {
-    return [
+    const queryKey = [
     `/api/playlists/${playlistId}/export/qr`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportPlaylistQr>>, unknown>;
     }
 
 
@@ -91,13 +92,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistQr>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistQr>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistQr>>, TError> }
 }
 
 export type ExportPlaylistQrQueryResult = NonNullable<Awaited<ReturnType<typeof exportPlaylistQr>>>
 export type ExportPlaylistQrQueryError = unknown
 
 
+/** @summary Generate QR PDF for playlist songs */
 export function useExportPlaylistQr<TData = Awaited<ReturnType<typeof exportPlaylistQr>>, TError = unknown>(
  playlistId: number,
     params: undefined |  ExportPlaylistQrParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistQr>>, TError, TData>> & Pick<
@@ -108,7 +110,8 @@ export function useExportPlaylistQr<TData = Awaited<ReturnType<typeof exportPlay
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistQr>>, TError> }
+/** @summary Generate QR PDF for playlist songs */
 export function useExportPlaylistQr<TData = Awaited<ReturnType<typeof exportPlaylistQr>>, TError = unknown>(
  playlistId: number,
     params?: ExportPlaylistQrParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistQr>>, TError, TData>> & Pick<
@@ -119,25 +122,23 @@ export function useExportPlaylistQr<TData = Awaited<ReturnType<typeof exportPlay
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistQr>>, TError> }
+/** @summary Generate QR PDF for playlist songs */
 export function useExportPlaylistQr<TData = Awaited<ReturnType<typeof exportPlaylistQr>>, TError = unknown>(
  playlistId: number,
     params?: ExportPlaylistQrParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistQr>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Generate QR PDF for playlist songs
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistQr>>, TError> }
+/** @summary Generate QR PDF for playlist songs */
 export function useExportPlaylistQr<TData = Awaited<ReturnType<typeof exportPlaylistQr>>, TError = unknown>(
  playlistId: number,
     params?: ExportPlaylistQrParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistQr>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistQr>>, TError> } {
 
   const queryOptions = getExportPlaylistQrQueryOptions(playlistId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistQr>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -169,9 +170,10 @@ export const exportPlaylistInfo = (
 
 export const getExportPlaylistInfoQueryKey = (playlistId: number,
     params?: ExportPlaylistInfoParams,) => {
-    return [
+    const queryKey = [
     `/api/playlists/${playlistId}/export/info`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportPlaylistInfo>>, unknown>;
     }
 
 
@@ -191,13 +193,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistInfo>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistInfo>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistInfo>>, TError> }
 }
 
 export type ExportPlaylistInfoQueryResult = NonNullable<Awaited<ReturnType<typeof exportPlaylistInfo>>>
 export type ExportPlaylistInfoQueryError = unknown
 
 
+/** @summary Generate info PDF for playlist songs */
 export function useExportPlaylistInfo<TData = Awaited<ReturnType<typeof exportPlaylistInfo>>, TError = unknown>(
  playlistId: number,
     params: undefined |  ExportPlaylistInfoParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistInfo>>, TError, TData>> & Pick<
@@ -208,7 +211,8 @@ export function useExportPlaylistInfo<TData = Awaited<ReturnType<typeof exportPl
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistInfo>>, TError> }
+/** @summary Generate info PDF for playlist songs */
 export function useExportPlaylistInfo<TData = Awaited<ReturnType<typeof exportPlaylistInfo>>, TError = unknown>(
  playlistId: number,
     params?: ExportPlaylistInfoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistInfo>>, TError, TData>> & Pick<
@@ -219,25 +223,23 @@ export function useExportPlaylistInfo<TData = Awaited<ReturnType<typeof exportPl
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistInfo>>, TError> }
+/** @summary Generate info PDF for playlist songs */
 export function useExportPlaylistInfo<TData = Awaited<ReturnType<typeof exportPlaylistInfo>>, TError = unknown>(
  playlistId: number,
     params?: ExportPlaylistInfoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistInfo>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Generate info PDF for playlist songs
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistInfo>>, TError> }
+/** @summary Generate info PDF for playlist songs */
 export function useExportPlaylistInfo<TData = Awaited<ReturnType<typeof exportPlaylistInfo>>, TError = unknown>(
  playlistId: number,
     params?: ExportPlaylistInfoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistInfo>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistInfo>>, TError> } {
 
   const queryOptions = getExportPlaylistInfoQueryOptions(playlistId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistInfo>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -269,9 +271,10 @@ export const exportPlaylistDuplex = (
 
 export const getExportPlaylistDuplexQueryKey = (playlistId: number,
     params?: ExportPlaylistDuplexParams,) => {
-    return [
+    const queryKey = [
     `/api/playlists/${playlistId}/export/duplex`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportPlaylistDuplex>>, unknown>;
     }
 
 
@@ -291,13 +294,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: playlistId !== null && playlistId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError> }
 }
 
 export type ExportPlaylistDuplexQueryResult = NonNullable<Awaited<ReturnType<typeof exportPlaylistDuplex>>>
 export type ExportPlaylistDuplexQueryError = unknown
 
 
+/** @summary Generate interleaved info+QR PDF for playlist songs, printer duplex */
 export function useExportPlaylistDuplex<TData = Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError = unknown>(
  playlistId: number,
     params: undefined |  ExportPlaylistDuplexParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError, TData>> & Pick<
@@ -308,7 +312,8 @@ export function useExportPlaylistDuplex<TData = Awaited<ReturnType<typeof export
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError> }
+/** @summary Generate interleaved info+QR PDF for playlist songs, printer duplex */
 export function useExportPlaylistDuplex<TData = Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError = unknown>(
  playlistId: number,
     params?: ExportPlaylistDuplexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError, TData>> & Pick<
@@ -319,25 +324,23 @@ export function useExportPlaylistDuplex<TData = Awaited<ReturnType<typeof export
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError> }
+/** @summary Generate interleaved info+QR PDF for playlist songs, printer duplex */
 export function useExportPlaylistDuplex<TData = Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError = unknown>(
  playlistId: number,
     params?: ExportPlaylistDuplexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Generate interleaved info+QR PDF for playlist songs, printer duplex
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError> }
+/** @summary Generate interleaved info+QR PDF for playlist songs, printer duplex */
 export function useExportPlaylistDuplex<TData = Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError = unknown>(
  playlistId: number,
     params?: ExportPlaylistDuplexParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError> } {
 
   const queryOptions = getExportPlaylistDuplexQueryOptions(playlistId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportPlaylistDuplex>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

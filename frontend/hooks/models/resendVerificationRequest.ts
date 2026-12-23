@@ -6,6 +6,9 @@
  */
 
 export interface ResendVerificationRequest {
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
   email: string;
 }

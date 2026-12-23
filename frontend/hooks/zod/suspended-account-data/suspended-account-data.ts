@@ -52,10 +52,10 @@ export const DeleteSuspendedAccountResponse = zod.unknown()
 /**
  * @summary Complete the two-factor step for a suspended account
  */
-export const verifySuspendedTwoFactorBodyPendingTokenMin = 0;
+export const verifySuspendedTwoFactorBodyPendingTokenMin = 1;
 export const verifySuspendedTwoFactorBodyPendingTokenMax = 512;
 
-export const verifySuspendedTwoFactorBodyCodeMin = 0;
+export const verifySuspendedTwoFactorBodyCodeMin = 1;
 export const verifySuspendedTwoFactorBodyCodeMax = 32;
 
 

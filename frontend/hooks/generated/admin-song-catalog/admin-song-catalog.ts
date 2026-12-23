@@ -70,9 +70,10 @@ export const searchCatalog = (
 
 
 export const getSearchCatalogQueryKey = (params?: SearchCatalogParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/songs`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof searchCatalog>>, unknown>;
     }
 
 
@@ -91,13 +92,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchCatalog>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchCatalog>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalog>>, TError> }
 }
 
 export type SearchCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof searchCatalog>>>
 export type SearchCatalogQueryError = unknown
 
 
+/** @summary Song catalog, admin only: songs and backlog items without a song yet, newest first, with counts per status; search text of 3 or more characters matches title or artist by substring, or an exact YouTube ID; 400 for shorter search text, a negative page, or a size outside 1 to 25 */
 export function useSearchCatalog<TData = Awaited<ReturnType<typeof searchCatalog>>, TError = unknown>(
  params: undefined |  SearchCatalogParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalog>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -107,7 +109,8 @@ export function useSearchCatalog<TData = Awaited<ReturnType<typeof searchCatalog
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalog>>, TError> }
+/** @summary Song catalog, admin only: songs and backlog items without a song yet, newest first, with counts per status; search text of 3 or more characters matches title or artist by substring, or an exact YouTube ID; 400 for shorter search text, a negative page, or a size outside 1 to 25 */
 export function useSearchCatalog<TData = Awaited<ReturnType<typeof searchCatalog>>, TError = unknown>(
  params?: SearchCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalog>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -117,23 +120,21 @@ export function useSearchCatalog<TData = Awaited<ReturnType<typeof searchCatalog
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalog>>, TError> }
+/** @summary Song catalog, admin only: songs and backlog items without a song yet, newest first, with counts per status; search text of 3 or more characters matches title or artist by substring, or an exact YouTube ID; 400 for shorter search text, a negative page, or a size outside 1 to 25 */
 export function useSearchCatalog<TData = Awaited<ReturnType<typeof searchCatalog>>, TError = unknown>(
  params?: SearchCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalog>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Song catalog, admin only: songs and backlog items without a song yet, newest first, with counts per status; search text of 3 or more characters matches title or artist by substring, or an exact YouTube ID; 400 for shorter search text, a negative page, or a size outside 1 to 25
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalog>>, TError> }
+/** @summary Song catalog, admin only: songs and backlog items without a song yet, newest first, with counts per status; search text of 3 or more characters matches title or artist by substring, or an exact YouTube ID; 400 for shorter search text, a negative page, or a size outside 1 to 25 */
 export function useSearchCatalog<TData = Awaited<ReturnType<typeof searchCatalog>>, TError = unknown>(
  params?: SearchCatalogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalog>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalog>>, TError> } {
 
   const queryOptions = getSearchCatalogQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalog>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -162,9 +163,10 @@ export const songDetail = (
 
 
 export const getSongDetailQueryKey = (songId: number,) => {
-    return [
+    const queryKey = [
     `/api/admin/songs/${songId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof songDetail>>, unknown>;
     }
 
 
@@ -183,13 +185,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: songId !== null && songId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof songDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: songId !== null && songId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof songDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof songDetail>>, TError> }
 }
 
 export type SongDetailQueryResult = NonNullable<Awaited<ReturnType<typeof songDetail>>>
 export type SongDetailQueryError = unknown
 
 
+/** @summary Read-only song detail, admin only: catalog fields, stored verification status, confidence, and Wikidata sitelinks, open report count, and the backlog history for its YouTube ID */
 export function useSongDetail<TData = Awaited<ReturnType<typeof songDetail>>, TError = unknown>(
  songId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof songDetail>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -199,7 +202,8 @@ export function useSongDetail<TData = Awaited<ReturnType<typeof songDetail>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof songDetail>>, TError> }
+/** @summary Read-only song detail, admin only: catalog fields, stored verification status, confidence, and Wikidata sitelinks, open report count, and the backlog history for its YouTube ID */
 export function useSongDetail<TData = Awaited<ReturnType<typeof songDetail>>, TError = unknown>(
  songId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof songDetail>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -209,23 +213,115 @@ export function useSongDetail<TData = Awaited<ReturnType<typeof songDetail>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof songDetail>>, TError> }
+/** @summary Read-only song detail, admin only: catalog fields, stored verification status, confidence, and Wikidata sitelinks, open report count, and the backlog history for its YouTube ID */
 export function useSongDetail<TData = Awaited<ReturnType<typeof songDetail>>, TError = unknown>(
  songId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof songDetail>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Read-only song detail, admin only: catalog fields, stored verification status, confidence, and Wikidata sitelinks, open report count, and the backlog history for its YouTube ID
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof songDetail>>, TError> }
+/** @summary Read-only song detail, admin only: catalog fields, stored verification status, confidence, and Wikidata sitelinks, open report count, and the backlog history for its YouTube ID */
 export function useSongDetail<TData = Awaited<ReturnType<typeof songDetail>>, TError = unknown>(
  songId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof songDetail>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof songDetail>>, TError> } {
 
   const queryOptions = getSongDetailQueryOptions(songId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof songDetail>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary One page of a month's songs with a YouTube ID for choosing songs to recheck, admin only: title, artists, year, verification status, whether an active game uses it, and when it last finished the pipeline (or was added), newest first; 400 for a negative page or a size outside 1 to 100
+ */
+export const recheckCandidates = (
+    params: RecheckCandidatesParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<RecheckCandidatePageDTO>(
+      {url: `/api/admin/songs/recheck-candidates`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getRecheckCandidatesQueryKey = (params?: RecheckCandidatesParams,) => {
+    const queryKey = [
+    `/api/admin/songs/recheck-candidates`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof recheckCandidates>>, unknown>;
+    }
+
+
+export const getRecheckCandidatesQueryOptions = <TData = Awaited<ReturnType<typeof recheckCandidates>>, TError = unknown>(params: RecheckCandidatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRecheckCandidatesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof recheckCandidates>>> = ({ signal }) => recheckCandidates(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidates>>, TError> }
+}
+
+export type RecheckCandidatesQueryResult = NonNullable<Awaited<ReturnType<typeof recheckCandidates>>>
+export type RecheckCandidatesQueryError = unknown
+
+
+/** @summary One page of a month's songs with a YouTube ID for choosing songs to recheck, admin only: title, artists, year, verification status, whether an active game uses it, and when it last finished the pipeline (or was added), newest first; 400 for a negative page or a size outside 1 to 100 */
+export function useRecheckCandidates<TData = Awaited<ReturnType<typeof recheckCandidates>>, TError = unknown>(
+ params: RecheckCandidatesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof recheckCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof recheckCandidates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidates>>, TError> }
+/** @summary One page of a month's songs with a YouTube ID for choosing songs to recheck, admin only: title, artists, year, verification status, whether an active game uses it, and when it last finished the pipeline (or was added), newest first; 400 for a negative page or a size outside 1 to 100 */
+export function useRecheckCandidates<TData = Awaited<ReturnType<typeof recheckCandidates>>, TError = unknown>(
+ params: RecheckCandidatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof recheckCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof recheckCandidates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidates>>, TError> }
+/** @summary One page of a month's songs with a YouTube ID for choosing songs to recheck, admin only: title, artists, year, verification status, whether an active game uses it, and when it last finished the pipeline (or was added), newest first; 400 for a negative page or a size outside 1 to 100 */
+export function useRecheckCandidates<TData = Awaited<ReturnType<typeof recheckCandidates>>, TError = unknown>(
+ params: RecheckCandidatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidates>>, TError> }
+/** @summary One page of a month's songs with a YouTube ID for choosing songs to recheck, admin only: title, artists, year, verification status, whether an active game uses it, and when it last finished the pipeline (or was added), newest first; 400 for a negative page or a size outside 1 to 100 */
+export function useRecheckCandidates<TData = Awaited<ReturnType<typeof recheckCandidates>>, TError = unknown>(
+ params: RecheckCandidatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidates>>, TError> } {
+
+  const queryOptions = getRecheckCandidatesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidates>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -254,9 +350,10 @@ export const recheckCandidateMonths = (
 
 
 export const getRecheckCandidateMonthsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/admin/songs/recheck-candidates/months`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof recheckCandidateMonths>>, unknown>;
     }
 
 
@@ -275,13 +372,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof recheckCandidateMonths>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof recheckCandidateMonths>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidateMonths>>, TError> }
 }
 
 export type RecheckCandidateMonthsQueryResult = NonNullable<Awaited<ReturnType<typeof recheckCandidateMonths>>>
 export type RecheckCandidateMonthsQueryError = unknown
 
 
+/** @summary Months that hold songs to recheck, admin only: song count and count of songs an active game uses, newest month first */
 export function useRecheckCandidateMonths<TData = Awaited<ReturnType<typeof recheckCandidateMonths>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidateMonths>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -291,7 +389,8 @@ export function useRecheckCandidateMonths<TData = Awaited<ReturnType<typeof rech
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidateMonths>>, TError> }
+/** @summary Months that hold songs to recheck, admin only: song count and count of songs an active game uses, newest month first */
 export function useRecheckCandidateMonths<TData = Awaited<ReturnType<typeof recheckCandidateMonths>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidateMonths>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -301,116 +400,21 @@ export function useRecheckCandidateMonths<TData = Awaited<ReturnType<typeof rech
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidateMonths>>, TError> }
+/** @summary Months that hold songs to recheck, admin only: song count and count of songs an active game uses, newest month first */
 export function useRecheckCandidateMonths<TData = Awaited<ReturnType<typeof recheckCandidateMonths>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidateMonths>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Months that hold songs to recheck, admin only: song count and count of songs an active game uses, newest month first
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidateMonths>>, TError> }
+/** @summary Months that hold songs to recheck, admin only: song count and count of songs an active game uses, newest month first */
 export function useRecheckCandidateMonths<TData = Awaited<ReturnType<typeof recheckCandidateMonths>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidateMonths>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidateMonths>>, TError> } {
 
   const queryOptions = getRecheckCandidateMonthsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * @summary One page of a month's songs with a YouTube ID for choosing songs to recheck, admin only, newest first
- */
-export const recheckCandidates = (
-    params: RecheckCandidatesParams,
- options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
-) => {
-
-
-      return customInstance<RecheckCandidatePageDTO>(
-      {url: `/api/admin/songs/recheck-candidates`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getRecheckCandidatesQueryKey = (params?: RecheckCandidatesParams,) => {
-    return [
-    `/api/admin/songs/recheck-candidates`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getRecheckCandidatesQueryOptions = <TData = Awaited<ReturnType<typeof recheckCandidates>>, TError = unknown>(params: RecheckCandidatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getRecheckCandidatesQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof recheckCandidates>>> = ({ signal }) => recheckCandidates(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type RecheckCandidatesQueryResult = NonNullable<Awaited<ReturnType<typeof recheckCandidates>>>
-export type RecheckCandidatesQueryError = unknown
-
-
-export function useRecheckCandidates<TData = Awaited<ReturnType<typeof recheckCandidates>>, TError = unknown>(
- params: RecheckCandidatesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof recheckCandidates>>,
-          TError,
-          Awaited<ReturnType<typeof recheckCandidates>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRecheckCandidates<TData = Awaited<ReturnType<typeof recheckCandidates>>, TError = unknown>(
- params: RecheckCandidatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof recheckCandidates>>,
-          TError,
-          Awaited<ReturnType<typeof recheckCandidates>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRecheckCandidates<TData = Awaited<ReturnType<typeof recheckCandidates>>, TError = unknown>(
- params: RecheckCandidatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One page of a month's songs with a YouTube ID for choosing songs to recheck, admin only, newest first
- */
-
-export function useRecheckCandidates<TData = Awaited<ReturnType<typeof recheckCandidates>>, TError = unknown>(
- params: RecheckCandidatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof recheckCandidates>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getRecheckCandidatesQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof recheckCandidateMonths>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

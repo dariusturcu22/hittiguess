@@ -6,6 +6,16 @@
  */
 
 export interface StartPlaylistImportRequest {
+  /**
+     * @minItems 0
+     * @maxItems 200
+     * @items.minLength 0
+     * @items.maxLength 2000
+     */
   videoIdsOrLinks?: string[];
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
   playlistLink?: string;
 }

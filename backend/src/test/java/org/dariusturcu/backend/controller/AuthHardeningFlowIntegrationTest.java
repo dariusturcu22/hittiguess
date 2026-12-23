@@ -1,8 +1,10 @@
 package org.dariusturcu.backend.controller;
 
+import java.util.List;
 import com.jayway.jsonpath.JsonPath;
 import dev.samstevens.totp.code.DefaultCodeGenerator;
 import dev.samstevens.totp.time.SystemTimeProvider;
+import org.dariusturcu.backend.security.AllowedOriginPolicy;
 import org.dariusturcu.backend.exception.GlobalExceptionHandler;
 import org.dariusturcu.backend.repository.EmailVerificationTokenRepository;
 import org.dariusturcu.backend.repository.PasswordResetTokenRepository;
@@ -129,7 +131,8 @@ class AuthHardeningFlowIntegrationTest {
         AuthController authController(AuthService authService, TwoFactorService twoFactorService,
                                        org.dariusturcu.backend.service.RegistrationGate registrationGate,
                                        CookieUtil cookieUtil, JwtUtil jwtUtil) {
-            return new AuthController(authService, twoFactorService, registrationGate, cookieUtil, jwtUtil);
+            return new AuthController(authService, twoFactorService, registrationGate, cookieUtil, jwtUtil,
+                    new AllowedOriginPolicy(List.of("http://localhost:3000")));
         }
 
         @Bean

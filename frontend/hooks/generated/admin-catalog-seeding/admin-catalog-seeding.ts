@@ -80,9 +80,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EnqueueMutationError = unknown
     export type EnqueueMutationVariables = {data: AdminCatalogSeedingRequest}
 
-    /**
- * @summary Bulk-enqueue a YouTube playlist link and/or video IDs into the stage pipeline, admin only; already-known songs are skipped
- */
+    /** @summary Bulk-enqueue a YouTube playlist link and/or video IDs into the stage pipeline, admin only; already-known songs are skipped */
 export const useEnqueue = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enqueue>>, TError,EnqueueMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<

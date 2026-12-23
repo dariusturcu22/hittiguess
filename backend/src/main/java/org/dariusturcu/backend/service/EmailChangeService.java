@@ -2,9 +2,11 @@ package org.dariusturcu.backend.service;
 
 import lombok.RequiredArgsConstructor;
 import org.dariusturcu.backend.exception.ConflictException;
+import org.dariusturcu.backend.exception.RateLimitExceededException;
 import org.dariusturcu.backend.model.EmailVerificationToken;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.User;
+import org.dariusturcu.backend.ratelimit.RateLimiterRegistry;
 import org.dariusturcu.backend.repository.EmailVerificationTokenRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
@@ -15,6 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -31,6 +34,13 @@ public class EmailChangeService {
     private static final String PROVIDER_MANAGED_MESSAGE =
             "The email of an account that signs in with Google is managed by Google";
 
+    static final int MAX_PASSWORD_CHECKS_PER_WINDOW = 5;
+    private static final Duration PASSWORD_CHECK_WINDOW = Duration.ofMinutes(15);
+    private static final String TOO_MANY_PASSWORD_CHECKS_MESSAGE =
+            "Too many password attempts. Wait a few minutes and try again.";
+
+    private final RateLimiterRegistry passwordCheckLimiter =
+            new RateLimiterRegistry(MAX_PASSWORD_CHECKS_PER_WINDOW, PASSWORD_CHECK_WINDOW);
     private final UserRepository userRepository;
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final PasswordEncoder passwordEncoder;
@@ -52,9 +62,8 @@ public class EmailChangeService {
         if (user.getAuthProvider() != AuthProvider.LOCAL) {
             throw new ConflictException(PROVIDER_MANAGED_MESSAGE);
         }
-        if (user.getPassword() != null
-                && (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword()))) {
-            throw new IllegalArgumentException(PASSWORD_REQUIRED_MESSAGE);
+        if (user.getPassword() != null) {
+            requireCurrentPassword(user, currentPassword);
         }
         if (userRepository.existsUserByEmail(newEmail)) {
             throw new ConflictException(EMAIL_IN_USE_MESSAGE);
@@ -72,5 +81,17 @@ public class EmailChangeService {
         emailVerificationTokenRepository.save(token);
 
         emailService.sendVerificationEmail(newEmail, frontendUrl + "/verify-email#token=" + rawToken);
+    }
+
+    private void requireCurrentPassword(User user, String currentPassword) {
+        if (currentPassword == null) {
+            throw new IllegalArgumentException(PASSWORD_REQUIRED_MESSAGE);
+        }
+        if (!passwordCheckLimiter.tryConsume(String.valueOf(user.getId()))) {
+            throw new RateLimitExceededException(TOO_MANY_PASSWORD_CHECKS_MESSAGE);
+        }
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException(PASSWORD_REQUIRED_MESSAGE);
+        }
     }
 }

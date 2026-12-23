@@ -14,9 +14,20 @@ export const StartImportParams = zod.object({
   "playlistId": zod.int()
 })
 
+export const startImportBodyVideoIdsOrLinksItemMin = 0;
+export const startImportBodyVideoIdsOrLinksItemMax = 2000;
+
+export const startImportBodyVideoIdsOrLinksMin = 0;
+export const startImportBodyVideoIdsOrLinksMax = 200;
+
+export const startImportBodyPlaylistLinkMin = 0;
+export const startImportBodyPlaylistLinkMax = 2000;
+
+
+
 export const StartImportBody = zod.object({
-  "videoIdsOrLinks": zod.array(zod.string()).optional(),
-  "playlistLink": zod.string().optional()
+  "videoIdsOrLinks": zod.array(zod.string().min(startImportBodyVideoIdsOrLinksItemMin).max(startImportBodyVideoIdsOrLinksItemMax)).min(startImportBodyVideoIdsOrLinksMin).max(startImportBodyVideoIdsOrLinksMax).optional(),
+  "playlistLink": zod.string().min(startImportBodyPlaylistLinkMin).max(startImportBodyPlaylistLinkMax).optional()
 })
 
 export const StartImportResponse = zod.unknown()

@@ -3,6 +3,7 @@ package org.dariusturcu.backend.catalog;
 import org.dariusturcu.backend.model.ai.AiResponse;
 import org.dariusturcu.backend.model.ai.SongMetadataResponse;
 import org.dariusturcu.backend.repository.AlternateYoutubeIdRepository;
+import org.dariusturcu.backend.repository.BlockedVideoRepository;
 import org.dariusturcu.backend.repository.PendingImportRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.service.CatalogSeedingService;
@@ -72,8 +73,9 @@ class CatalogSeedingConcurrencyIntegrationTest {
 
         @Bean
         SongCatalogService songCatalogService(SongRepository songRepository,
-                                              AlternateYoutubeIdRepository alternateYoutubeIdRepository) {
-            return new SongCatalogService(songRepository, alternateYoutubeIdRepository);
+                                              AlternateYoutubeIdRepository alternateYoutubeIdRepository,
+                                              BlockedVideoRepository blockedVideoRepository) {
+            return new SongCatalogService(songRepository, alternateYoutubeIdRepository, blockedVideoRepository);
         }
 
         @Bean

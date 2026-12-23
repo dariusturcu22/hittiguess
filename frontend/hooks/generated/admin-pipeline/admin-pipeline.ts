@@ -113,9 +113,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RetryRunMutationError = unknown
     export type RetryRunMutationVariables = {id: number}
 
-    /**
- * @summary Retry a failed pipeline run with fresh attempts
- */
+    /** @summary Retry a failed pipeline run with fresh attempts */
 export const useRetryRun = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryRun>>, TError,RetryRunMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -178,9 +176,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DiscardRunMutationError = unknown
     export type DiscardRunMutationVariables = {id: number}
 
-    /**
- * @summary Discard an active or failed pipeline run
- */
+    /** @summary Discard an active or failed pipeline run */
 export const useDiscardRun = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof discardRun>>, TError,DiscardRunMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -243,9 +239,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BumpRunMutationError = unknown
     export type BumpRunMutationVariables = {id: number}
 
-    /**
- * @summary Raise a run above other waiting work in its lane
- */
+    /** @summary Raise a run above other waiting work in its lane */
 export const useBumpRun = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bumpRun>>, TError,BumpRunMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -308,9 +302,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ResumeStageMutationError = unknown
     export type ResumeStageMutationVariables = {stage: string}
 
-    /**
- * @summary Resume a paused stage
- */
+    /** @summary Resume a paused stage */
 export const useResumeStage = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resumeStage>>, TError,ResumeStageMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -373,9 +365,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PauseStageMutationError = unknown
     export type PauseStageMutationVariables = {stage: string}
 
-    /**
- * @summary Pause a stage after its current job finishes
- */
+    /** @summary Pause a stage after its current job finishes */
 export const usePauseStage = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pauseStage>>, TError,PauseStageMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -439,9 +429,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RetryFailedRunsMutationError = unknown
     export type RetryFailedRunsMutationVariables = {params?: RetryFailedRunsParams}
 
-    /**
- * @summary Retry all failed runs that have no other active run for the same video
- */
+    /** @summary Retry all failed runs that have no other active run for the same video */
 export const useRetryFailedRuns = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryFailedRuns>>, TError,RetryFailedRunsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -506,9 +494,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RunPipelineNowMutationError = unknown
     export type RunPipelineNowMutationVariables = {data: RunNowRequest}
 
-    /**
- * @summary Queue one video at the highest backfill priority
- */
+    /** @summary Queue one video at the highest backfill priority */
 export const useRunPipelineNow = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runPipelineNow>>, TError,RunPipelineNowMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -571,9 +557,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ResumePipelineMutationError = unknown
 
 
-    /**
- * @summary Resume all stage queues
- */
+    /** @summary Resume all stage queues */
 export const useResumePipeline = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resumePipeline>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -636,9 +620,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PausePipelineMutationError = unknown
 
 
-    /**
- * @summary Pause all stage queues
- */
+    /** @summary Pause all stage queues */
 export const usePausePipeline = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pausePipeline>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -703,9 +685,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EnqueuePipelineMutationError = unknown
     export type EnqueuePipelineMutationVariables = {data: AdminCatalogSeedingRequest}
 
-    /**
- * @summary Add a playlist or video IDs to a batch and report skipped known or queued videos
- */
+    /** @summary Add a playlist or video IDs to a batch and report skipped known or queued videos */
 export const useEnqueuePipeline = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enqueuePipeline>>, TError,EnqueuePipelineMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -768,9 +748,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CancelBatchMutationError = unknown
     export type CancelBatchMutationVariables = {id: number}
 
-    /**
- * @summary Cancel a batch and discard late results from jobs already running
- */
+    /** @summary Cancel a batch and discard late results from jobs already running */
 export const useCancelBatch = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelBatch>>, TError,CancelBatchMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -801,9 +779,10 @@ export const runs = (
 
 
 export const getRunsQueryKey = (params?: RunsParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/runs`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof runs>>, unknown>;
     }
 
 
@@ -822,13 +801,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof runs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof runs>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runs>>, TError> }
 }
 
 export type RunsQueryResult = NonNullable<Awaited<ReturnType<typeof runs>>>
 export type RunsQueryError = unknown
 
 
+/** @summary Pipeline songs with their stage progress, filtered by run status and lane, 25 per page */
 export function useRuns<TData = Awaited<ReturnType<typeof runs>>, TError = unknown>(
  params: undefined |  RunsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof runs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -838,7 +818,8 @@ export function useRuns<TData = Awaited<ReturnType<typeof runs>>, TError = unkno
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runs>>, TError> }
+/** @summary Pipeline songs with their stage progress, filtered by run status and lane, 25 per page */
 export function useRuns<TData = Awaited<ReturnType<typeof runs>>, TError = unknown>(
  params?: RunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -848,23 +829,21 @@ export function useRuns<TData = Awaited<ReturnType<typeof runs>>, TError = unkno
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runs>>, TError> }
+/** @summary Pipeline songs with their stage progress, filtered by run status and lane, 25 per page */
 export function useRuns<TData = Awaited<ReturnType<typeof runs>>, TError = unknown>(
  params?: RunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Pipeline songs with their stage progress, filtered by run status and lane, 25 per page
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runs>>, TError> }
+/** @summary Pipeline songs with their stage progress, filtered by run status and lane, 25 per page */
 export function useRuns<TData = Awaited<ReturnType<typeof runs>>, TError = unknown>(
  params?: RunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runs>>, TError> } {
 
   const queryOptions = getRunsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runs>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -893,9 +872,10 @@ export const queues = (
 
 
 export const getQueuesQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/admin/queues`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof queues>>, unknown>;
     }
 
 
@@ -914,13 +894,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof queues>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof queues>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof queues>>, TError> }
 }
 
 export type QueuesQueryResult = NonNullable<Awaited<ReturnType<typeof queues>>>
 export type QueuesQueryError = unknown
 
 
+/** @summary Stage queues, counts, pace, cooldowns, estimates, and the YouTube reserve */
 export function useQueues<TData = Awaited<ReturnType<typeof queues>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof queues>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -930,7 +911,8 @@ export function useQueues<TData = Awaited<ReturnType<typeof queues>>, TError = u
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof queues>>, TError> }
+/** @summary Stage queues, counts, pace, cooldowns, estimates, and the YouTube reserve */
 export function useQueues<TData = Awaited<ReturnType<typeof queues>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof queues>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -940,23 +922,21 @@ export function useQueues<TData = Awaited<ReturnType<typeof queues>>, TError = u
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof queues>>, TError> }
+/** @summary Stage queues, counts, pace, cooldowns, estimates, and the YouTube reserve */
 export function useQueues<TData = Awaited<ReturnType<typeof queues>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof queues>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Stage queues, counts, pace, cooldowns, estimates, and the YouTube reserve
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof queues>>, TError> }
+/** @summary Stage queues, counts, pace, cooldowns, estimates, and the YouTube reserve */
 export function useQueues<TData = Awaited<ReturnType<typeof queues>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof queues>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof queues>>, TError> } {
 
   const queryOptions = getQueuesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof queues>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -988,9 +968,10 @@ export const jobs = (
 
 export const getJobsQueryKey = (stage: string,
     params?: JobsParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/queues/${stage}/jobs`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof jobs>>, unknown>;
     }
 
 
@@ -1010,13 +991,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: stage !== null && stage !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof jobs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: stage !== null && stage !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof jobs>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof jobs>>, TError> }
 }
 
 export type JobsQueryResult = NonNullable<Awaited<ReturnType<typeof jobs>>>
 export type JobsQueryError = unknown
 
 
+/** @summary Jobs of one stage, filtered by status including RETRYING, 25 per page */
 export function useJobs<TData = Awaited<ReturnType<typeof jobs>>, TError = unknown>(
  stage: string,
     params: undefined |  JobsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof jobs>>, TError, TData>> & Pick<
@@ -1027,7 +1009,8 @@ export function useJobs<TData = Awaited<ReturnType<typeof jobs>>, TError = unkno
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof jobs>>, TError> }
+/** @summary Jobs of one stage, filtered by status including RETRYING, 25 per page */
 export function useJobs<TData = Awaited<ReturnType<typeof jobs>>, TError = unknown>(
  stage: string,
     params?: JobsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof jobs>>, TError, TData>> & Pick<
@@ -1038,25 +1021,23 @@ export function useJobs<TData = Awaited<ReturnType<typeof jobs>>, TError = unkno
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof jobs>>, TError> }
+/** @summary Jobs of one stage, filtered by status including RETRYING, 25 per page */
 export function useJobs<TData = Awaited<ReturnType<typeof jobs>>, TError = unknown>(
  stage: string,
     params?: JobsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof jobs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Jobs of one stage, filtered by status including RETRYING, 25 per page
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof jobs>>, TError> }
+/** @summary Jobs of one stage, filtered by status including RETRYING, 25 per page */
 export function useJobs<TData = Awaited<ReturnType<typeof jobs>>, TError = unknown>(
  stage: string,
     params?: JobsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof jobs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof jobs>>, TError> } {
 
   const queryOptions = getJobsQueryOptions(stage,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof jobs>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1086,9 +1067,10 @@ export const batches = (
 
 
 export const getBatchesQueryKey = (params?: BatchesParams,) => {
-    return [
+    const queryKey = [
     `/api/admin/batches`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof batches>>, unknown>;
     }
 
 
@@ -1107,13 +1089,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof batches>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof batches>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof batches>>, TError> }
 }
 
 export type BatchesQueryResult = NonNullable<Awaited<ReturnType<typeof batches>>>
 export type BatchesQueryError = unknown
 
 
+/** @summary Import batches with progress, skipped duplicates, and drain estimates, 25 per page */
 export function useBatches<TData = Awaited<ReturnType<typeof batches>>, TError = unknown>(
  params: undefined |  BatchesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof batches>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1123,7 +1106,8 @@ export function useBatches<TData = Awaited<ReturnType<typeof batches>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof batches>>, TError> }
+/** @summary Import batches with progress, skipped duplicates, and drain estimates, 25 per page */
 export function useBatches<TData = Awaited<ReturnType<typeof batches>>, TError = unknown>(
  params?: BatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof batches>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1133,23 +1117,21 @@ export function useBatches<TData = Awaited<ReturnType<typeof batches>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof batches>>, TError> }
+/** @summary Import batches with progress, skipped duplicates, and drain estimates, 25 per page */
 export function useBatches<TData = Awaited<ReturnType<typeof batches>>, TError = unknown>(
  params?: BatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof batches>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Import batches with progress, skipped duplicates, and drain estimates, 25 per page
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof batches>>, TError> }
+/** @summary Import batches with progress, skipped duplicates, and drain estimates, 25 per page */
 export function useBatches<TData = Awaited<ReturnType<typeof batches>>, TError = unknown>(
  params?: BatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof batches>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof batches>>, TError> } {
 
   const queryOptions = getBatchesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof batches>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

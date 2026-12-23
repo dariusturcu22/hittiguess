@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 import { buildStaticSecurityHeaders } from "./lib/security-headers";
@@ -14,7 +15,11 @@ const extraDevOrigin = lanDevOrigin();
 const isProduction = process.env.NODE_ENV === "production";
 const staticSecurityHeaders = buildStaticSecurityHeaders(isProduction);
 
+// Vercel sets the commit of the deployment, which names the release in error reports.
+const sentryRelease = process.env.VERCEL_GIT_COMMIT_SHA ?? "";
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_SENTRY_RELEASE: sentryRelease },
   allowedDevOrigins: extraDevOrigin === undefined ? [] : [extraDevOrigin],
   async headers() {
     return [{
@@ -24,4 +29,15 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Source maps are built and uploaded only where an upload token is set, and are removed from
+// the deployed output afterwards.
+export default process.env.SENTRY_AUTH_TOKEN
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      release: { name: sentryRelease || undefined },
+      sourcemaps: { deleteSourcemapsAfterUpload: true },
+      telemetry: false,
+    })
+  : nextConfig;

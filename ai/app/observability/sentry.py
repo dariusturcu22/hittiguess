@@ -20,6 +20,9 @@ def init_sentry() -> None:
         dsn=settings.sentry_dsn,
         integrations=[StarletteIntegration(), FastApiIntegration()],
         traces_sample_rate=settings.sentry_traces_sample_rate,
+        # Stack variables and request bodies can hold what a player typed.
+        include_local_variables=False,
+        max_request_body_size="never",
         before_send=scrub_event,
         before_send_transaction=scrub_event,
     )

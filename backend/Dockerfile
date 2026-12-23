@@ -2,7 +2,13 @@ FROM eclipse-temurin:25-jdk-alpine@sha256:22edbb1021420ae6e248519d1af07577742314
 WORKDIR /app
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
-RUN ./mvnw -B dependency:go-offline
+# The wrapper downloads Maven on first use, and that download sometimes fails.
+ARG MAVEN_DOWNLOAD_ATTEMPTS=5
+ARG MAVEN_RETRY_DELAY_SECONDS=15
+RUN for attempt in $(seq "$MAVEN_DOWNLOAD_ATTEMPTS"); do \
+      ./mvnw -B dependency:go-offline && exit 0; \
+      sleep "$MAVEN_RETRY_DELAY_SECONDS"; \
+    done; exit 1
 COPY src src
 RUN ./mvnw -B clean package -DskipTests
 
@@ -12,6 +18,9 @@ RUN addgroup -S spring && adduser -S spring -G spring
 COPY --from=build /app/target/*.jar app.jar
 USER spring
 EXPOSE 8080
+# Names the release in error reports.
+ARG SOURCE_REVISION=local
+ENV SENTRY_RELEASE=${SOURCE_REVISION}
 ENV APP_ENV_REQUIRED=true
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 ENTRYPOINT ["java", "-jar", "app.jar"]

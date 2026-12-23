@@ -6,7 +6,7 @@
  */
 
 export type GetPlaylistSongsParams = {
-page?: number;
-size?: number;
-search?: string;
+  page?: number;
+  size?: number;
+  search?: string;
 };

@@ -4,16 +4,20 @@ import lombok.RequiredArgsConstructor;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.exception.ResourceType;
 import org.dariusturcu.backend.model.admin.AdminAuditAction;
+import org.dariusturcu.backend.model.moderation.BlockedVideo;
 import org.dariusturcu.backend.model.moderation.ContentReportStatus;
 import org.dariusturcu.backend.model.moderation.ContentReportTargetType;
 import org.dariusturcu.backend.model.moderation.TakedownRequest;
 import org.dariusturcu.backend.model.moderation.TakedownTargetDTO;
 import org.dariusturcu.backend.model.moderation.TakedownTargetType;
 import org.dariusturcu.backend.model.playlist.Playlist;
+import org.dariusturcu.backend.model.song.AlternateYoutubeId;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.pipeline.AdminSongPipelineService;
+import org.dariusturcu.backend.repository.AlternateYoutubeIdRepository;
+import org.dariusturcu.backend.repository.BlockedVideoRepository;
 import org.dariusturcu.backend.repository.ContentReportRepository;
 import org.dariusturcu.backend.repository.MemberRepository;
 import org.dariusturcu.backend.repository.PlayerRepository;
@@ -25,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -49,6 +54,8 @@ public class TakedownService {
     private final PlayerRepository playerRepository;
     private final ContentReportRepository contentReportRepository;
     private final AdminAuditService auditService;
+    private final AlternateYoutubeIdRepository alternateYoutubeIdRepository;
+    private final BlockedVideoRepository blockedVideoRepository;
 
     // Playlists and songs are named by id, profile pictures by the account's username.
     @Transactional(readOnly = true)
@@ -99,11 +106,27 @@ public class TakedownService {
                         targetId, label, reason);
             }
             case SONG -> {
-                String label = titleOf(song(targetId));
+                Song removedSong = song(targetId);
+                String label = titleOf(removedSong);
+                blockVideos(removedSong);
                 adminSongPipelineService.delete(targetId);
                 record(AdminAuditAction.SONG_TAKEDOWN, TakedownTargetType.SONG.name(), targetId, label, reason);
             }
         }
+    }
+
+    // Runs before the delete, which removes the alternate upload ids.
+    private void blockVideos(Song song) {
+        List<String> youtubeIds = new ArrayList<>(alternateYoutubeIdRepository.findBySongId(song.getId()).stream()
+                .map(AlternateYoutubeId::getYoutubeId)
+                .toList());
+        if (song.getYoutubeId() != null) {
+            youtubeIds.add(song.getYoutubeId());
+        }
+        Instant blockedAt = Instant.now();
+        blockedVideoRepository.saveAll(youtubeIds.stream()
+                .map(youtubeId -> new BlockedVideo(youtubeId, blockedAt))
+                .toList());
     }
 
     private void record(AdminAuditAction action, String targetType, Long targetId, String label, String reason) {

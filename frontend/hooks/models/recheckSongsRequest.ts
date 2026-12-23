@@ -6,8 +6,21 @@
  */
 
 export interface RecheckSongsRequest {
+  /**
+     * @minItems 0
+     * @maxItems 1000
+     */
   songIds?: number[];
   all?: boolean;
+  /**
+     * @minItems 0
+     * @maxItems 1200
+     * @items.pattern \d{4}-\d{2}|unknown
+     */
   months?: string[];
+  /**
+     * @minItems 0
+     * @maxItems 1000
+     */
   excludedSongIds?: number[];
 }

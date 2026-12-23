@@ -53,7 +53,7 @@ class GuestServiceTest {
         group.setPlayMode(PlayMode.REMOTE);
         when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
 
-        assertThatThrownBy(() -> guestService.join("abcd", "Sam", "fox", "127.0.0.1"))
+        assertThatThrownBy(() -> guestService.join("abcd", "Sam", "fox"))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("room-mode");
         verify(userRepository, never()).save(org.mockito.ArgumentMatchers.any());

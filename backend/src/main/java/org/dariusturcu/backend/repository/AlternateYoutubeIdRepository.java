@@ -11,4 +11,6 @@ public interface AlternateYoutubeIdRepository extends JpaRepository<AlternateYou
     boolean existsByYoutubeId(String youtubeId);
 
     List<AlternateYoutubeId> findByYoutubeIdIn(Collection<String> youtubeIds);
+
+    List<AlternateYoutubeId> findBySongId(Long songId);
 }

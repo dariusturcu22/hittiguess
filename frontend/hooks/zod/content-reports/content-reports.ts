@@ -14,7 +14,7 @@ export const ReportUserParams = zod.object({
   "userId": zod.int()
 })
 
-export const reportUserBodyMessageMin = 0;
+export const reportUserBodyMessageMin = 1;
 export const reportUserBodyMessageMax = 1000;
 
 
@@ -32,7 +32,7 @@ export const ReportPlaylistParams = zod.object({
   "playlistId": zod.int()
 })
 
-export const reportPlaylistBodyMessageMin = 0;
+export const reportPlaylistBodyMessageMin = 1;
 export const reportPlaylistBodyMessageMax = 1000;
 
 
@@ -51,7 +51,7 @@ export const ReportChatMessageParams = zod.object({
   "messageId": zod.int()
 })
 
-export const reportChatMessageBodyMessageMin = 0;
+export const reportChatMessageBodyMessageMin = 1;
 export const reportChatMessageBodyMessageMax = 1000;
 
 

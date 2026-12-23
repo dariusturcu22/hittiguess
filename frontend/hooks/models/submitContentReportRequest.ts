@@ -7,7 +7,7 @@
 
 export interface SubmitContentReportRequest {
   /**
-     * @minLength 0
+     * @minLength 1
      * @maxLength 1000
      */
   message: string;

@@ -193,6 +193,33 @@ class SecurityWorkflowTest(unittest.TestCase):
         self.assertEqual({(update["package-ecosystem"], update["directory"]) for update in updates}, DEPENDABOT_ECOSYSTEMS)
 
 
+class MavenDownloadResilienceTest(unittest.TestCase):
+
+    def test_pull_request_checks_retry_the_maven_download_before_the_tests(self) -> None:
+        steps = load_workflow(CHECKS_WORKFLOW_NAME)["jobs"]["backend"]["steps"]
+        commands = [step.get("run", "") for step in steps]
+        download_index = next(index for index, command in enumerate(commands) if "mvnw -B --version" in command)
+        test_index = next(index for index, command in enumerate(commands) if "mvnw -B test" in command)
+        self.assertIn("for attempt in", commands[download_index])
+        self.assertLess(download_index, test_index)
+
+    def test_the_core_image_build_retries_the_maven_download(self) -> None:
+        dockerfile_text = (REPOSITORY_ROOT / "backend" / "Dockerfile").read_text(encoding="utf-8")
+        self.assertRegex(dockerfile_text, r"for attempt in [^;]+; do[\s\\]+\./mvnw -B dependency:go-offline")
+
+
+class ReleaseNamingTest(unittest.TestCase):
+
+    def test_published_images_are_built_with_the_commit_as_their_release(self) -> None:
+        publish_steps = load_workflow(DEPLOY_WORKFLOW_NAME)["jobs"]["publish"]["steps"]
+        build_arguments = "".join(step.get("with", {}).get("build-args", "") for step in publish_steps)
+        self.assertIn("SOURCE_REVISION=${{ github.sha }}", build_arguments)
+        for service in ("backend", "ai"):
+            with self.subTest(service=service):
+                dockerfile_text = (REPOSITORY_ROOT / service / "Dockerfile").read_text(encoding="utf-8")
+                self.assertIn("ENV SENTRY_RELEASE=${SOURCE_REVISION}", dockerfile_text)
+
+
 class DockerImagePinningTest(unittest.TestCase):
 
     def test_every_external_base_image_is_pinned_to_a_digest(self) -> None:

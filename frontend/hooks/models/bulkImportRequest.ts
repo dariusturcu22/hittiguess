@@ -6,8 +6,22 @@
  */
 
 export interface BulkImportRequest {
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
   playlistLink?: string;
+  /**
+     * @minItems 0
+     * @maxItems 200
+     * @items.minLength 0
+     * @items.maxLength 2000
+     */
   videoIdsOrLinks?: string[];
   targetPlaylistId?: number;
+  /**
+     * @minLength 0
+     * @maxLength 255
+     */
   importJobId?: string;
 }

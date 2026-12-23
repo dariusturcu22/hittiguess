@@ -8,6 +8,9 @@ import type { AudioCheckStatusRequestStatus } from './audioCheckStatusRequestSta
 
 export interface AudioCheckStatusRequest {
   status: AudioCheckStatusRequestStatus;
-  /** @maxLength 128 */
+  /**
+     * @minLength 0
+     * @maxLength 128
+     */
   captureId?: string;
 }

@@ -111,9 +111,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateGroupMutationError = unknown
     export type CreateGroupMutationVariables = {data: CreateGroupRequest}
 
-    /**
- * @summary Create a group, the creator becomes its admin
- */
+    /** @summary Create a group, the creator becomes its admin */
 export const useCreateGroup = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGroup>>, TError,CreateGroupMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -176,9 +174,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LeaveVoiceMutationError = unknown
     export type LeaveVoiceMutationVariables = {groupId: number}
 
-    /**
- * @summary Leave the group's voice room
- */
+    /** @summary Leave the group's voice room */
 export const useLeaveVoice = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof leaveVoice>>, TError,LeaveVoiceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -241,9 +237,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type JoinVoiceMutationError = unknown
     export type JoinVoiceMutationVariables = {groupId: number}
 
-    /**
- * @summary Join the group's voice room
- */
+    /** @summary Join the group's voice room */
 export const useJoinVoice = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinVoice>>, TError,JoinVoiceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -255,7 +249,7 @@ export const useJoinVoice = <TError = unknown,
       return useMutation(getJoinVoiceMutationOptions(options), queryClient);
     }
     /**
- * @summary Open the pre-game audio check from the group's settings, admin only; the game starts from the check
+ * @summary Start the game from the group's settings, admin only; remote mode opens the pre-game audio check first and room mode starts directly
  */
 export const startGameSession = (
     groupId: number,
@@ -306,9 +300,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type StartGameSessionMutationError = unknown
     export type StartGameSessionMutationVariables = {groupId: number}
 
-    /**
- * @summary Open the pre-game audio check from the group's settings, admin only; the game starts from the check
- */
+    /** @summary Start the game from the group's settings, admin only; remote mode opens the pre-game audio check first and room mode starts directly */
 export const useStartGameSession = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startGameSession>>, TError,StartGameSessionMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -372,9 +364,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemoveMemberMutationError = unknown
     export type RemoveMemberMutationVariables = {groupId: number;memberId: number}
 
-    /**
- * @summary Remove another member from the group for good, admin only, not during a game session
- */
+    /** @summary Remove another member from the group for good, admin only, not during a game session */
 export const useRemoveMember = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMember>>, TError,RemoveMemberMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -438,9 +428,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PromoteMember1MutationError = unknown
     export type PromoteMember1MutationVariables = {groupId: number;memberId: number}
 
-    /**
- * @summary Promote another member to admin, admin only
- */
+    /** @summary Promote another member to admin, admin only */
 export const usePromoteMember1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof promoteMember1>>, TError,PromoteMember1MutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -503,9 +491,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LeaveGroupMutationError = unknown
     export type LeaveGroupMutationVariables = {groupId: number}
 
-    /**
- * @summary Leave a group, removing the membership entirely
- */
+    /** @summary Leave a group, removing the membership entirely */
 export const useLeaveGroup = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof leaveGroup>>, TError,LeaveGroupMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -571,9 +557,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ReportAudioCheckStatusMutationError = unknown
     export type ReportAudioCheckStatusMutationVariables = {groupId: number;data: AudioCheckStatusRequest}
 
-    /**
- * @summary Report the calling member's own audio share during the audio check
- */
+    /** @summary Report the calling member's own audio share during the audio check */
 export const useReportAudioCheckStatus = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportAudioCheckStatus>>, TError,ReportAudioCheckStatusMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -636,9 +620,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type StartGameAfterAudioCheckMutationError = unknown
     export type StartGameAfterAudioCheckMutationVariables = {groupId: number}
 
-    /**
- * @summary Start the game once every required DJ's audio share passed, admin only, locks the group to new members
- */
+    /** @summary Start the game once every required DJ's audio share passed, admin only, locks the group to new members */
 export const useStartGameAfterAudioCheck = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startGameAfterAudioCheck>>, TError,StartGameAfterAudioCheckMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -704,9 +686,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SwitchToFixedDjMutationError = unknown
     export type SwitchToFixedDjMutationVariables = {groupId: number;data: SwitchToFixedDjRequest}
 
-    /**
- * @summary Switch the game to a fixed DJ chosen among members whose audio share passed, admin only
- */
+    /** @summary Switch the game to a fixed DJ chosen among members whose audio share passed, admin only */
 export const useSwitchToFixedDj = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof switchToFixedDj>>, TError,SwitchToFixedDjMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -769,9 +749,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CancelAudioCheckMutationError = unknown
     export type CancelAudioCheckMutationVariables = {groupId: number}
 
-    /**
- * @summary Cancel the audio check and return the group to its lobby, admin only
- */
+    /** @summary Cancel the audio check and return the group to its lobby, admin only */
 export const useCancelAudioCheck = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelAudioCheck>>, TError,CancelAudioCheckMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -837,9 +815,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ReportAudioCapabilityMutationError = unknown
     export type ReportAudioCapabilityMutationVariables = {groupId: number;data: AudioCapabilityRequest}
 
-    /**
- * @summary Report whether the calling member's browser can capture audio, which decides if they can be the DJ
- */
+    /** @summary Report whether the calling member's browser can capture audio, which decides if they can be the DJ */
 export const useReportAudioCapability = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportAudioCapability>>, TError,ReportAudioCapabilityMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -904,9 +880,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type JoinGroupMutationError = unknown
     export type JoinGroupMutationVariables = {data: JoinGroupRequest}
 
-    /**
- * @summary Join a group via invite link or join code
- */
+    /** @summary Join a group via invite link or join code */
 export const useJoinGroup = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinGroup>>, TError,JoinGroupMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -972,9 +946,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateGroupSettingsMutationError = unknown
     export type UpdateGroupSettingsMutationVariables = {groupId: number;data: UpdateGroupSettingsRequest}
 
-    /**
- * @summary Update group settings, admin only
- */
+    /** @summary Update group settings, admin only */
 export const useUpdateGroupSettings = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGroupSettings>>, TError,UpdateGroupSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1004,9 +976,10 @@ export const getGroup = (
 
 
 export const getGetGroupQueryKey = (groupId: number,) => {
-    return [
+    const queryKey = [
     `/api/groups/${groupId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getGroup>>, unknown>;
     }
 
 
@@ -1025,13 +998,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGroup>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGroup>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGroup>>, TError> }
 }
 
 export type GetGroupQueryResult = NonNullable<Awaited<ReturnType<typeof getGroup>>>
 export type GetGroupQueryError = unknown
 
 
+/** @summary Get group information */
 export function useGetGroup<TData = Awaited<ReturnType<typeof getGroup>>, TError = unknown>(
  groupId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroup>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1041,7 +1015,8 @@ export function useGetGroup<TData = Awaited<ReturnType<typeof getGroup>>, TError
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGroup>>, TError> }
+/** @summary Get group information */
 export function useGetGroup<TData = Awaited<ReturnType<typeof getGroup>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroup>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1051,23 +1026,21 @@ export function useGetGroup<TData = Awaited<ReturnType<typeof getGroup>>, TError
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGroup>>, TError> }
+/** @summary Get group information */
 export function useGetGroup<TData = Awaited<ReturnType<typeof getGroup>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get group information
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGroup>>, TError> }
+/** @summary Get group information */
 export function useGetGroup<TData = Awaited<ReturnType<typeof getGroup>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGroup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGroup>>, TError> } {
 
   const queryOptions = getGetGroupQueryOptions(groupId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGroup>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1096,9 +1069,10 @@ export const getVoiceTurnCredentials = (
 
 
 export const getGetVoiceTurnCredentialsQueryKey = (groupId: number,) => {
-    return [
+    const queryKey = [
     `/api/groups/${groupId}/voice/turn-credentials`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getVoiceTurnCredentials>>, unknown>;
     }
 
 
@@ -1117,13 +1091,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError> }
 }
 
 export type GetVoiceTurnCredentialsQueryResult = NonNullable<Awaited<ReturnType<typeof getVoiceTurnCredentials>>>
 export type GetVoiceTurnCredentialsQueryError = unknown
 
 
+/** @summary Get the ICE server list for the group's voice room, member only */
 export function useGetVoiceTurnCredentials<TData = Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError = unknown>(
  groupId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1133,7 +1108,8 @@ export function useGetVoiceTurnCredentials<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError> }
+/** @summary Get the ICE server list for the group's voice room, member only */
 export function useGetVoiceTurnCredentials<TData = Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1143,23 +1119,21 @@ export function useGetVoiceTurnCredentials<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError> }
+/** @summary Get the ICE server list for the group's voice room, member only */
 export function useGetVoiceTurnCredentials<TData = Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get the ICE server list for the group's voice room, member only
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError> }
+/** @summary Get the ICE server list for the group's voice room, member only */
 export function useGetVoiceTurnCredentials<TData = Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError> } {
 
   const queryOptions = getGetVoiceTurnCredentialsQueryOptions(groupId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1188,9 +1162,10 @@ export const getInvitePreview1 = (
 
 
 export const getGetInvitePreview1QueryKey = (inviteCode: string,) => {
-    return [
+    const queryKey = [
     `/api/groups/invites/${inviteCode}/preview`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getInvitePreview1>>, unknown>;
     }
 
 
@@ -1209,13 +1184,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: inviteCode !== null && inviteCode !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInvitePreview1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: inviteCode !== null && inviteCode !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInvitePreview1>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInvitePreview1>>, TError> }
 }
 
 export type GetInvitePreview1QueryResult = NonNullable<Awaited<ReturnType<typeof getInvitePreview1>>>
 export type GetInvitePreview1QueryError = unknown
 
 
+/** @summary Preview a group by invite code, no membership or authentication required */
 export function useGetInvitePreview1<TData = Awaited<ReturnType<typeof getInvitePreview1>>, TError = unknown>(
  inviteCode: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitePreview1>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1225,7 +1201,8 @@ export function useGetInvitePreview1<TData = Awaited<ReturnType<typeof getInvite
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInvitePreview1>>, TError> }
+/** @summary Preview a group by invite code, no membership or authentication required */
 export function useGetInvitePreview1<TData = Awaited<ReturnType<typeof getInvitePreview1>>, TError = unknown>(
  inviteCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitePreview1>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1235,23 +1212,21 @@ export function useGetInvitePreview1<TData = Awaited<ReturnType<typeof getInvite
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInvitePreview1>>, TError> }
+/** @summary Preview a group by invite code, no membership or authentication required */
 export function useGetInvitePreview1<TData = Awaited<ReturnType<typeof getInvitePreview1>>, TError = unknown>(
  inviteCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitePreview1>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Preview a group by invite code, no membership or authentication required
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInvitePreview1>>, TError> }
+/** @summary Preview a group by invite code, no membership or authentication required */
 export function useGetInvitePreview1<TData = Awaited<ReturnType<typeof getInvitePreview1>>, TError = unknown>(
  inviteCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvitePreview1>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInvitePreview1>>, TError> } {
 
   const queryOptions = getGetInvitePreview1QueryOptions(inviteCode,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getInvitePreview1>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1280,9 +1255,10 @@ export const getActiveMembership = (
 
 
 export const getGetActiveMembershipQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/groups/active`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getActiveMembership>>, unknown>;
     }
 
 
@@ -1301,13 +1277,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getActiveMembership>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getActiveMembership>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveMembership>>, TError> }
 }
 
 export type GetActiveMembershipQueryResult = NonNullable<Awaited<ReturnType<typeof getActiveMembership>>>
 export type GetActiveMembershipQueryError = unknown
 
 
+/** @summary Check the logged-in user's active group membership, if any */
 export function useGetActiveMembership<TData = Awaited<ReturnType<typeof getActiveMembership>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveMembership>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1317,7 +1294,8 @@ export function useGetActiveMembership<TData = Awaited<ReturnType<typeof getActi
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveMembership>>, TError> }
+/** @summary Check the logged-in user's active group membership, if any */
 export function useGetActiveMembership<TData = Awaited<ReturnType<typeof getActiveMembership>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveMembership>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1327,23 +1305,21 @@ export function useGetActiveMembership<TData = Awaited<ReturnType<typeof getActi
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveMembership>>, TError> }
+/** @summary Check the logged-in user's active group membership, if any */
 export function useGetActiveMembership<TData = Awaited<ReturnType<typeof getActiveMembership>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveMembership>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Check the logged-in user's active group membership, if any
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveMembership>>, TError> }
+/** @summary Check the logged-in user's active group membership, if any */
 export function useGetActiveMembership<TData = Awaited<ReturnType<typeof getActiveMembership>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveMembership>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveMembership>>, TError> } {
 
   const queryOptions = getGetActiveMembershipQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveMembership>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

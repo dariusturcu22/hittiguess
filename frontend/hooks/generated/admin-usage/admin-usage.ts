@@ -46,7 +46,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary External API usage, admin only: YouTube quota units for the current Pacific quota day, and DeepInfra and OpenAI calls, tokens, and estimated cost for today and the month in UTC
+ * @summary External API usage, admin only: YouTube quota units for the current Pacific quota day, DeepInfra and OpenAI calls, tokens, and estimated cost for today and the month in UTC, and whether an LLM cost ceiling has paused the reconciliation stage
  */
 export const usage = (
 
@@ -64,9 +64,10 @@ export const usage = (
 
 
 export const getUsageQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/admin/usage`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof usage>>, unknown>;
     }
 
 
@@ -85,13 +86,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof usage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof usage>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usage>>, TError> }
 }
 
 export type UsageQueryResult = NonNullable<Awaited<ReturnType<typeof usage>>>
 export type UsageQueryError = unknown
 
 
+/** @summary External API usage, admin only: YouTube quota units for the current Pacific quota day, DeepInfra and OpenAI calls, tokens, and estimated cost for today and the month in UTC, and whether an LLM cost ceiling has paused the reconciliation stage */
 export function useUsage<TData = Awaited<ReturnType<typeof usage>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usage>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -101,7 +103,8 @@ export function useUsage<TData = Awaited<ReturnType<typeof usage>>, TError = unk
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usage>>, TError> }
+/** @summary External API usage, admin only: YouTube quota units for the current Pacific quota day, DeepInfra and OpenAI calls, tokens, and estimated cost for today and the month in UTC, and whether an LLM cost ceiling has paused the reconciliation stage */
 export function useUsage<TData = Awaited<ReturnType<typeof usage>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usage>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -111,23 +114,21 @@ export function useUsage<TData = Awaited<ReturnType<typeof usage>>, TError = unk
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usage>>, TError> }
+/** @summary External API usage, admin only: YouTube quota units for the current Pacific quota day, DeepInfra and OpenAI calls, tokens, and estimated cost for today and the month in UTC, and whether an LLM cost ceiling has paused the reconciliation stage */
 export function useUsage<TData = Awaited<ReturnType<typeof usage>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary External API usage, admin only: YouTube quota units for the current Pacific quota day, and DeepInfra and OpenAI calls, tokens, and estimated cost for today and the month in UTC
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usage>>, TError> }
+/** @summary External API usage, admin only: YouTube quota units for the current Pacific quota day, DeepInfra and OpenAI calls, tokens, and estimated cost for today and the month in UTC, and whether an LLM cost ceiling has paused the reconciliation stage */
 export function useUsage<TData = Awaited<ReturnType<typeof usage>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usage>>, TError> } {
 
   const queryOptions = getUsageQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usage>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

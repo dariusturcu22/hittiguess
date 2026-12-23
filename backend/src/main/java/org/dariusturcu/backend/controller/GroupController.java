@@ -9,6 +9,9 @@ import org.dariusturcu.backend.model.group.GroupInvitePreviewDTO;
 import org.dariusturcu.backend.model.group.JoinGroupRequest;
 import org.dariusturcu.backend.model.group.SwitchToFixedDjRequest;
 import org.dariusturcu.backend.model.group.UpdateGroupSettingsRequest;
+import jakarta.servlet.http.HttpServletRequest;
+import org.dariusturcu.backend.ratelimit.ClientAddressKey;
+import org.dariusturcu.backend.ratelimit.JoinCodeGuard;
 import org.dariusturcu.backend.model.voice.TurnCredentialsResponse;
 import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.service.GroupService;
@@ -28,6 +31,7 @@ public class GroupController {
     private final GroupService groupService;
     private final GameSessionService gameSessionService;
     private final TurnCredentialsService turnCredentialsService;
+    private final JoinCodeGuard joinCodeGuard;
 
     @Operation(summary = "Create a group, the creator becomes its admin")
     @PostMapping
@@ -40,8 +44,13 @@ public class GroupController {
     @Operation(summary = "Join a group via invite link or join code")
     @PostMapping("/join")
     public ResponseEntity<GroupDetailDTO> joinGroup(
-            @Valid @RequestBody JoinGroupRequest request) {
-        GroupDetailDTO group = groupService.joinGroup(request);
+            @Valid @RequestBody JoinGroupRequest request,
+            HttpServletRequest servletRequest) {
+        boolean byJoinCode = request.joinCode() != null && !request.joinCode().isBlank();
+        GroupDetailDTO group = byJoinCode
+                ? joinCodeGuard.guard(ClientAddressKey.of(servletRequest.getRemoteAddr()),
+                        () -> groupService.joinGroup(request))
+                : groupService.joinGroup(request);
         return ResponseEntity.ok(group);
     }
 
