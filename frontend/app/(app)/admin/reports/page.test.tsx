@@ -68,6 +68,7 @@ vi.mock("@/hooks/generated/admin-takedowns/admin-takedowns", () => ({
 const suspendMutate = vi.fn();
 const muteChatMutate = vi.fn();
 const unmuteChatMutate = vi.fn();
+let accountListsFail = false;
 let chatMutedAccountItems: Record<string, unknown>[] = [];
 const unsuspendMutate = vi.fn();
 let suspendedAccountItems: Record<string, unknown>[] = [];
@@ -75,10 +76,10 @@ let suspendedAccountItems: Record<string, unknown>[] = [];
 vi.mock("@/hooks/generated/admin-accounts/admin-accounts", () => ({
   getSuspendedAccountsQueryKey: () => ["suspended-accounts"],
   getChatMutedAccountsQueryKey: () => ["chat-muted-accounts"],
-  useChatMutedAccounts: () => ({ data: chatMutedAccountItems, isError: false }),
+  useChatMutedAccounts: () => ({ data: chatMutedAccountItems, isError: accountListsFail }),
   useMuteAccountChat: () => ({ mutate: muteChatMutate, isPending: false }),
   useUnmuteAccountChat: () => ({ mutate: unmuteChatMutate, isPending: false }),
-  useSuspendedAccounts: () => ({ data: suspendedAccountItems, isError: false }),
+  useSuspendedAccounts: () => ({ data: suspendedAccountItems, isError: accountListsFail }),
   useSuspendAccount: () => ({ mutate: suspendMutate, isPending: false }),
   useUnsuspendAccount: () => ({ mutate: unsuspendMutate, isPending: false }),
 }));
@@ -90,6 +91,7 @@ vi.mock("@tanstack/react-query", () => ({
 describe("ReportQueuePage", () => {
   beforeEach(() => {
     reviewQueueLoading = false;
+    accountListsFail = false;
     contentTotalPages = 1;
     queueOpenReports = [];
     resolveMutate.mockReset();
@@ -209,6 +211,15 @@ describe("ReportQueuePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lift suspension of sam" }));
 
     expect(unsuspendMutate).toHaveBeenCalledWith({ userId: 9 }, expect.anything());
+  });
+
+  it("announces account lists that fail to load", () => {
+    accountListsFail = true;
+    render(<ReportQueuePage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Content" }));
+
+    const messages = screen.getAllByRole("alert").map((alert) => alert.textContent);
+    expect(messages).toEqual(expect.arrayContaining(["Failed to load the suspended accounts.", "Failed to load the muted accounts."]));
   });
 
   it("mutes the chat of the account behind a report and lifts a mute", () => {

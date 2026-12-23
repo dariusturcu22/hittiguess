@@ -74,6 +74,8 @@ public class TestAccountSeeder implements ApplicationRunner {
         user.setAuthProvider(AuthProvider.LOCAL);
         user.setRole(testAccount.role());
         user.setEmailVerified(true);
+        // Scripted journeys sign in with these accounts, so the first-run panel stays closed.
+        user.setHowToPlaySeen(true);
         userRepository.save(user);
     }
 }

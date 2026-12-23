@@ -73,6 +73,10 @@ public class User {
     @Column(name = "provider_picture_removed", nullable = false, updatable = false)
     private boolean providerPictureRemoved = false;
 
+    // Written only by UserRepository.markHowToPlaySeen, so saving a stale entity cannot reopen the prompt.
+    @Column(name = "how_to_play_seen", nullable = false, updatable = false)
+    private boolean howToPlaySeen = false;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 

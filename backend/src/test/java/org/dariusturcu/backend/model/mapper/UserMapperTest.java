@@ -51,6 +51,23 @@ class UserMapperTest {
         assertThat(deniedMapper.toDetailDTO(user, List.of()).remotePlayModeAllowed()).isFalse();
     }
 
+    @Test
+    void theHowToPlayPromptIsPendingUntilTheAccountHasSeenIt() {
+        User user = accountWithRole(Role.USER);
+        assertThat(userMapper.toDetailDTO(user, List.of()).howToPlayPromptPending()).isTrue();
+
+        user.setHowToPlaySeen(true);
+        assertThat(userMapper.toDetailDTO(user, List.of()).howToPlayPromptPending()).isFalse();
+    }
+
+    @Test
+    void aGuestNeverGetsTheHowToPlayPrompt() {
+        User guest = accountWithRole(Role.USER);
+        guest.setAuthProvider(AuthProvider.GUEST);
+
+        assertThat(userMapper.toDetailDTO(guest, List.of()).howToPlayPromptPending()).isFalse();
+    }
+
     private User accountWithRole(Role role) {
         User user = new User();
         user.setId(USER_ID);

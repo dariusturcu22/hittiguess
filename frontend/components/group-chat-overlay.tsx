@@ -147,7 +147,8 @@ export function GroupChatOverlay({
             </article>
           ))}
           {historyQuery.isLoading ? <p className="text-xs text-muted-foreground">Loading chat...</p> : null}
-          {orderedHistory.length === 0 && !historyQuery.isLoading ? <p className="text-xs text-muted-foreground">No messages yet.</p> : null}
+          {historyQuery.isError ? <p role="alert" className="text-xs text-destructive">Couldn&apos;t load messages.</p> : null}
+          {orderedHistory.length === 0 && !historyQuery.isLoading && !historyQuery.isError ? <p className="text-xs text-muted-foreground">No messages yet.</p> : null}
         </div>
         {mutedSenders.size > 0 ? (
           <ul aria-label="Muted players" className="max-h-24 overflow-y-auto border-t-2 border-border/70 px-5 py-2">

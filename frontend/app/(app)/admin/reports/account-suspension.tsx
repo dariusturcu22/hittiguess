@@ -98,7 +98,7 @@ export function SuspendedAccounts({ onChanged }: { onChanged: () => void }) {
   const handlers = useSuspensionHandlers(onChanged);
 
   if (isError) {
-    return <div className="text-destructive">Failed to load the suspended accounts.</div>;
+    return <div role="alert" className="text-destructive">Failed to load the suspended accounts.</div>;
   }
   if (!accounts?.length) {
     return null;

@@ -49,6 +49,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("update User user set user.chatMuted = :chatMuted where user.id = :userId and user.chatMuted <> :chatMuted")
     int updateChatMuted(@Param("userId") Long userId, @Param("chatMuted") boolean chatMuted);
 
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update User user set user.howToPlaySeen = true where user.id = :userId")
+    void markHowToPlaySeen(@Param("userId") Long userId);
+
     List<User> findByUsernameIgnoreCase(String username);
 
     // Also clears the persistence context, so no loaded entity can write an old picture back.

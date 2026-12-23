@@ -3,6 +3,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { AppVoiceSidebar } from "@/components/app-voice-sidebar";
 import { ActiveSessionWidget } from "@/components/active-session-widget";
 import { RealtimeReconnectBanner } from "@/components/realtime-reconnect-banner";
+import { FirstRunHowToPlay } from "@/components/first-run-how-to-play";
 
 export const metadata: Metadata = {
   robots: {
@@ -26,6 +27,7 @@ export default function AppLayout({
       <AppVoiceSidebar />
       <ActiveSessionWidget />
       <RealtimeReconnectBanner />
+      <FirstRunHowToPlay />
     </div>
   );
 }

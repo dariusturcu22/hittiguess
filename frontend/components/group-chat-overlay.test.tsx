@@ -11,10 +11,10 @@ interface TestChatMessage {
   createdAt: string;
 }
 
-const historyState = vi.hoisted(() => ({ messages: [] as TestChatMessage[], isLoading: false }));
+const historyState = vi.hoisted(() => ({ messages: [] as TestChatMessage[], isLoading: false, isError: false }));
 
 vi.mock("@/hooks/generated/group-chat/group-chat", () => ({
-  useGetHistory: () => ({ data: historyState.messages, isLoading: historyState.isLoading }),
+  useGetHistory: () => ({ data: historyState.messages, isLoading: historyState.isLoading, isError: historyState.isError }),
 }));
 
 const GROUP_IDENTIFIER = 42;
@@ -60,6 +60,7 @@ describe("GroupChatOverlay", () => {
   beforeEach(() => {
     historyState.messages = [];
     historyState.isLoading = false;
+    historyState.isError = false;
     userState.provider = "LOCAL";
     userState.chatMuted = false;
     window.localStorage.clear();
@@ -76,6 +77,14 @@ describe("GroupChatOverlay", () => {
     historyState.isLoading = true;
     render(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={vi.fn()} sendChat={vi.fn(() => true)} />);
 
+    expect(screen.queryByText("No messages yet.")).not.toBeInTheDocument();
+  });
+
+  it("says when the history fails to load instead of claiming the chat is empty", () => {
+    historyState.isError = true;
+    render(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={vi.fn()} sendChat={vi.fn(() => true)} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load messages.");
     expect(screen.queryByText("No messages yet.")).not.toBeInTheDocument();
   });
 

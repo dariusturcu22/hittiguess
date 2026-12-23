@@ -98,13 +98,14 @@ export function SongSearchStep({
   const isQueryLongEnough = trimmedQuery.length >= MIN_QUERY_LENGTH;
   const isDebouncingSearch = trimmedQuery !== debouncedQuery;
 
-  const { data: results, isLoading } = useSearchSongs(
+  const { data: results, isLoading, isError: isSearchError } = useSearchSongs(
     { query: debouncedQuery },
     { query: { enabled: debouncedQuery.length >= MIN_QUERY_LENGTH } },
   );
   const {
     data: recommendedPages,
     isLoading: isLoadingRecommendations,
+    isError: hasRecommendationError,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -156,12 +157,19 @@ export function SongSearchStep({
             {isQueryLongEnough
               ? isLoading || isDebouncingSearch
                 ? "Searching..."
-                : pluralize(results?.length ?? 0, "result")
+                : isSearchError
+                  ? "Results"
+                  : pluralize(results?.length ?? 0, "result")
               : "Suggested"}
           </span>
 
           <div className="lib-list">
-            {!isQueryLongEnough && recommendedSongs.length === 0 && !isLoadingRecommendations ? (
+            {!isQueryLongEnough && hasRecommendationError && recommendedSongs.length === 0 ? (
+              <p role="alert" className="edit-error">
+                Couldn&apos;t load suggestions. Search by title or artist instead.
+              </p>
+            ) : null}
+            {!isQueryLongEnough && !hasRecommendationError && recommendedSongs.length === 0 && !isLoadingRecommendations ? (
               <p className="add-empty-text">
                 No recommendations yet. Newly verified songs show up here.
               </p>
@@ -188,6 +196,11 @@ export function SongSearchStep({
                   {isFetchingNextPage ? "Fetching..." : "Fetch more recommendations"}
                 </button>
               </div>
+            ) : null}
+            {isQueryLongEnough && !isDebouncingSearch && isSearchError ? (
+              <p role="alert" className="edit-error">
+                Couldn&apos;t search right now. Change the search to try again.
+              </p>
             ) : null}
             {isQueryLongEnough && !isLoading && !isDebouncingSearch && results?.length === 0 ? (
               <p className="add-empty-text">

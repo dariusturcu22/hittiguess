@@ -17,6 +17,8 @@ interface PickablePlaylist {
 interface CustomPickerProps {
   playlists: PickablePlaylist[];
   selectedPlaylistIds: number[];
+  isLoading?: boolean;
+  isLoadFailed?: boolean;
   isSaving: boolean;
   error: string;
   onToggle: (playlistId: number | undefined) => void;
@@ -25,7 +27,7 @@ interface CustomPickerProps {
   onClose: () => void;
 }
 
-export function LobbyCustomPicker({ playlists, selectedPlaylistIds, isSaving, error, onToggle, onConfirm, onBack, onClose }: CustomPickerProps) {
+export function LobbyCustomPicker({ playlists, selectedPlaylistIds, isLoading = false, isLoadFailed = false, isSaving, error, onToggle, onConfirm, onBack, onClose }: CustomPickerProps) {
   const selectedPlaylists = playlists.filter((playlist) => playlist.id !== undefined && selectedPlaylistIds.includes(playlist.id));
   const selectedNames = selectedPlaylists.map((playlist) => playlist.name).join(", ");
   const selectedSongCount = selectedPlaylists.reduce((total, playlist) => total + (playlist.songCount ?? 0), 0);
@@ -43,6 +45,9 @@ export function LobbyCustomPicker({ playlists, selectedPlaylistIds, isSaving, er
         <p className="mb-3 text-[13px] text-muted-foreground">
           {selectedPlaylistIds.length === 0 ? "No playlists selected" : `Chosen: ${selectedNames} (${pluralize(selectedSongCount, "song")})`}
         </p>
+        {isLoading ? <p role="status" className="mb-3 text-[13px] text-muted-foreground">Loading playlists...</p> : null}
+        {isLoadFailed ? <p role="alert" className="mb-3 text-sm text-destructive">Couldn&apos;t load your playlists.</p> : null}
+        {!isLoading && !isLoadFailed && playlists.length === 0 ? <p className="mb-3 text-[13px] text-muted-foreground">No playlists yet. Make one in Playlists.</p> : null}
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {playlists.map((playlist) => {
             const isSelected = playlist.id !== undefined && selectedPlaylistIds.includes(playlist.id);

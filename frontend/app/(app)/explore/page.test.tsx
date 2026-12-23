@@ -222,3 +222,23 @@ describe("ExplorePlaylistsPage filters", () => {
     );
   });
 });
+
+describe("ExplorePlaylistsPage empty and error states", () => {
+  beforeEach(() => {
+    fetchPublicPlaylists.mockReset();
+  });
+
+  it("says when there are no public playlists", async () => {
+    fetchPublicPlaylists.mockResolvedValue({ items: [], page: 0, size: 24, totalElements: 0, hasMore: false });
+    renderPage();
+
+    expect(await screen.findByText("No public playlists yet")).toBeVisible();
+  });
+
+  it("says when the playlists cannot be loaded", async () => {
+    fetchPublicPlaylists.mockRejectedValue(new Error("Network error"));
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load playlists.");
+  });
+});

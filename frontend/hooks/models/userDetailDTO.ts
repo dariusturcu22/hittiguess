@@ -17,5 +17,6 @@ export interface UserDetailDTO {
   twoFactorEnabled?: boolean;
   remotePlayModeAllowed?: boolean;
   chatMuted?: boolean;
+  howToPlayPromptPending?: boolean;
   playlists?: PlaylistSummaryDTO[];
 }

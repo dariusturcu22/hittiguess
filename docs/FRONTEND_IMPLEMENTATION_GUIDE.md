@@ -22,7 +22,7 @@ An open `AlertDialog` hides the toaster from assistive technology and blocks its
 
 ## App shell behavior
 
-Below 768px the app shell shows a fixed bottom bar with Play, Playlists, Explore, History and Account instead of the two side rails. Play opens a bottom sheet for a new lobby or a join code, Account opens a bottom sheet with stats, Profile settings, How to play, theme, Admin when allowed and Log out, and How to play opens the five-step panel in a bottom sheet. Remote voice shows a headphones pill that opens the Voice sheet; Voice settings open in a second sheet. The away game bar sits above the bottom bar. From 768px up the left rail shows visible labels under each icon and keeps How to play, theme and Profile at the bottom. The shell uses `h-dvh`.
+Below 768px the app shell shows a fixed bottom bar with Play, Playlists, Explore, History and Account instead of the two side rails. Play opens a bottom sheet for a new lobby or a join code, Account opens a bottom sheet with stats, Profile settings, How to play, theme, Admin when allowed and Log out, and How to play opens a bottom sheet with the five steps and the rule topics listed in `FRONTEND_CONTENT.md`. Remote voice shows a headphones pill that opens the Voice sheet; Voice settings open in a second sheet. The away game bar sits above the bottom bar. From 768px up the left rail shows visible labels under each icon and keeps How to play, theme and Profile at the bottom. The shell uses `h-dvh`.
 
 ## Story 58 game screen mockups
 

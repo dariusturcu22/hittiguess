@@ -54,7 +54,8 @@
 .landing-join-pill:hover { border-color: var(--primary); }
 .landing-join-pill:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .hero-signin { font-family: var(--font-bungee), sans-serif; font-size: 13px; color: var(--muted-foreground); margin-top: 0; }
-.hero-signin a { color: var(--marketing-accent); text-decoration: underline; text-underline-offset: 3px; }
+.hero-signin a, .hero-how-to-play { color: var(--marketing-accent); text-decoration: underline; text-underline-offset: 3px; }
+.hero-how-to-play { cursor: pointer; font: inherit; }
 .hero-timeline { position: relative; z-index: 1; margin-inline-start: auto; margin-inline-end: 64px; margin-top: -190px; display: flex; align-items: center; gap: 8px; }
 .timeline-card { width: 216px; height: 216px; flex-shrink: 0; border: 5px solid var(--border-strong); border-radius: 26px; box-shadow: 8px 8px 0 var(--shadow-color); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; text-align: center; color: var(--background); }
 .dark .timeline-card { border-color: #1e1e2e; color: #11111b; }

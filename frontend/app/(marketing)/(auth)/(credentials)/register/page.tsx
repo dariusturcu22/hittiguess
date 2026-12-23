@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
 import { PasswordInput } from "@/components/password-input";
+import { BrowserSupportNotice } from "@/components/browser-support-notice";
 import { registerErrorMessage } from "@/lib/register-error";
 import {
   Form,
@@ -96,6 +97,8 @@ export default function RegisterPage() {
           Create an account and start guessing.
         </p>
       </div>
+
+      <BrowserSupportNotice checksSongShare />
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="w-full">

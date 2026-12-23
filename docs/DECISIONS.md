@@ -2389,3 +2389,19 @@ Why: access to and erasure of personal data do not depend on the account's stand
 Decision: a takedown deletes a playlist, an account's profile pictures or a catalog song. The admin audit log is the takedown record and holds the removed name or title and the reason. A removed Google picture stays removed on later Google sign-ins. A guest has ready-made pictures only, so pictures are taken down by account. The `/copyright` page sends notices to `contact@hittiguess.com` and states the 7 day review time of the moderation decision.
 
 Why: hiding a playlist leaves it readable by its address, which does not remove infringing content. The audit log is already append-only and names the admin and the time, so no second record is needed.
+
+---
+
+## 2026-12-22 | The first-run How to play panel is recorded on the account
+
+Decision: a new account sees the How to play panel once. The account stores that it was closed, and accounts created before the change count as having seen it. Guests never get it. The panel reuses the approved How to play sheet, with rule topics added under the five steps.
+
+Why: a browser flag would show the panel again on every device and after a storage reset.
+
+---
+
+## 2026-12-22 | Browser notes follow the features a player can use
+
+Decision: no browser note appears for a room game. A phone gets no song sharing note at sign-up. Voice support is detected from the browser's features and song sharing from the supported list in `GAME_DESIGN.md`.
+
+Why: room mode is the default and works on phones. Current Safari and Firefox run voice chat and only lack song sharing.

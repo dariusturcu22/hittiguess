@@ -345,7 +345,7 @@ export default function ReportQueuePage() {
           <Skeleton className="min-h-[200px] flex-1 min-w-0 rounded-xl" />
         </div>
       ) : isError ? (
-        <div className="text-destructive">Failed to load the review queue.</div>
+        <div role="alert" className="text-destructive">Failed to load the review queue.</div>
       ) : items.length === 0 ? (
         <div className="text-muted-foreground">
           The review queue is empty. Nothing needs attention right now.

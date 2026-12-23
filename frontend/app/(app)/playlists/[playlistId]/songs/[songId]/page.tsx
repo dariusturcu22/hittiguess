@@ -1,6 +1,7 @@
 "use client";
 
 import React, { use } from "react";
+import Link from "next/link";
 import { SongForm } from "./SongForm";
 import { SongReadOnlyView } from "./SongReadOnlyView";
 import {
@@ -24,13 +25,22 @@ export default function SongDetailPage({ params }: PageProps) {
   const songId = parseInt(rawSongId, 10);
   const backPath = `/playlists/${playlistId}`;
 
-  const { data: song, isLoading } = useGetSong(playlistId, songId);
+  const { data: song, isLoading, isError } = useGetSong(playlistId, songId);
   const { data: playlist } = useGetPlaylist(playlistId, { includeSongs: false });
+
+  if (isError && !song) {
+    return (
+      <main className="add-page">
+        <p role="alert" className="edit-error">Couldn&apos;t load this song.</p>
+        <Link href={backPath} className="edit-back-link">Back to playlist</Link>
+      </main>
+    );
+  }
 
   if (isLoading || !song) {
     return (
       <main className="add-page">
-        <p className="add-empty-text">Loading song...</p>
+        <p role="status" className="add-empty-text">Loading song...</p>
       </main>
     );
   }

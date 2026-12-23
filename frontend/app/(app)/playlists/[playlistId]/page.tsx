@@ -18,7 +18,7 @@ export default function PlaylistPage({ params }: PageProps) {
   if (isLoading) {
     return (
       <div className="flex h-full flex-col p-6 md:p-11">
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <p role="status" className="text-sm text-muted-foreground">Loading...</p>
       </div>
     );
   }
@@ -26,7 +26,7 @@ export default function PlaylistPage({ params }: PageProps) {
   if (isError || !currentPlaylist) {
     return (
       <div className="flex h-full flex-col p-6 md:p-11">
-        <p className="text-sm text-destructive">Couldn&apos;t load this playlist.</p>
+        <p role="alert" className="text-sm text-destructive">Couldn&apos;t load this playlist.</p>
       </div>
     );
   }

@@ -7,6 +7,7 @@ import { SEARCH_DEBOUNCE_MILLISECONDS } from "@/hooks/use-debounced-value";
 
 const mocks = vi.hoisted(() => ({ useSearchSongs: vi.fn() }));
 const fetchNextPage = vi.fn();
+let haveRecommendationsFailed = false;
 const toggleQueued = vi.fn();
 
 const recommendedSong = {
@@ -42,7 +43,8 @@ vi.mock("@/hooks/generated/song-search/song-search", () => ({
 
 vi.mock("@/hooks/use-recommended-songs", () => ({
   useRecommendedSongs: () => ({
-    data: { pages: [{ songs: [recommendedSong], hasMore: true }], pageParams: [0] },
+    data: haveRecommendationsFailed ? undefined : { pages: [{ songs: [recommendedSong], hasMore: true }], pageParams: [0] },
+    isError: haveRecommendationsFailed,
     isLoading: false,
     fetchNextPage,
     hasNextPage: true,
@@ -58,6 +60,7 @@ describe("SongSearchStep recommendations", () => {
         ? { data: [searchHit], isLoading: false }
         : { data: undefined, isLoading: false },
     );
+    haveRecommendationsFailed = false;
     fetchNextPage.mockReset();
     toggleQueued.mockReset();
   });
@@ -74,6 +77,29 @@ describe("SongSearchStep recommendations", () => {
       />,
     );
   }
+
+  it("says when suggestions fail to load instead of claiming there are none", () => {
+    haveRecommendationsFailed = true;
+    renderStep();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load suggestions.");
+    expect(screen.queryByText(/No recommendations yet/)).not.toBeInTheDocument();
+  });
+
+  it("says when the search itself fails", async () => {
+    vi.useFakeTimers();
+    mocks.useSearchSongs.mockImplementation(({ query }: { query: string }) =>
+      ({ data: undefined, isLoading: false, isError: query.trim().length >= 2 }),
+    );
+    renderStep();
+
+    fireEvent.change(screen.getByLabelText("Search by title or artist"), { target: { value: "abba" } });
+    await act(async () => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MILLISECONDS));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't search right now.");
+    expect(screen.queryByText("0 results")).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
 
   it("shows recommendations by default with a fetch-more action", () => {
     renderStep();

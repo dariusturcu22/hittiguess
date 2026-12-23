@@ -67,7 +67,7 @@ export default function AuditLogPage() {
           <Skeleton className="h-10 w-full rounded-md" />
         </div>
       ) : isError ? (
-        <div className="text-destructive">Failed to load the audit log.</div>
+        <div role="alert" className="text-destructive">Failed to load the audit log.</div>
       ) : items.length === 0 ? (
         <div className="text-muted-foreground">
           No admin actions are recorded yet.

@@ -42,6 +42,13 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
+    @Operation(summary = "Record that the current user has seen the first-run How to play panel")
+    @PostMapping("/me/how-to-play-seen")
+    public ResponseEntity<Void> markHowToPlaySeen() {
+        userService.markHowToPlaySeen();
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Export the current user's own account, playlist, and song data for GDPR purposes")
     @GetMapping("/me/export")
     public ResponseEntity<PersonalDataExportDTO> exportPersonalData() {
