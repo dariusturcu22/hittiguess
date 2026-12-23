@@ -136,7 +136,8 @@ class PersonalDataExportIntegrationTest {
                 org.dariusturcu.backend.repository.SongConfirmationRepository songConfirmationRepository,
                 SavedPlaylistRepository savedPlaylistRepository,
                 org.dariusturcu.backend.repository.ImportQuotaUsageRepository importQuotaUsageRepository,
-                org.dariusturcu.backend.repository.PlaylistImportJobRepository playlistImportJobRepository) {
+                org.dariusturcu.backend.repository.PlaylistImportJobRepository playlistImportJobRepository,
+                org.dariusturcu.backend.repository.ContentReportRepository contentReportRepository) {
             return new PersonalDataExportService(
                     userRepository,
                     playlistMembershipRepository,
@@ -145,6 +146,7 @@ class PersonalDataExportIntegrationTest {
                     memberRepository,
                     chatMessageRepository,
                     songReportRepository,
+                    contentReportRepository,
                     songConfirmationRepository,
                     savedPlaylistRepository,
                     importQuotaUsageRepository,

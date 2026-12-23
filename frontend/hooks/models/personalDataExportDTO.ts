@@ -4,6 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { ContentReportExportDTO } from './contentReportExportDTO';
 import type { GameSummary } from './gameSummary';
 import type { PlaylistMembershipExportDTO } from './playlistMembershipExportDTO';
 import type { SongDTO } from './songDTO';
@@ -18,6 +19,7 @@ export interface PersonalDataExportDTO {
   authProviderId?: string;
   playlists?: PlaylistMembershipExportDTO[];
   submittedSongs?: SongDTO[];
+  contentReports?: ContentReportExportDTO[];
   gameHistory?: GameSummary[];
   researchObservations?: SongPlayObservation[];
 }

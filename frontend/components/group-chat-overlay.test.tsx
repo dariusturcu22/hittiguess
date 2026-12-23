@@ -18,6 +18,7 @@ vi.mock("@/hooks/generated/group-chat/group-chat", () => ({
 }));
 
 const GROUP_IDENTIFIER = 42;
+const { FIRST_USER_ID } = vi.hoisted(() => ({ FIRST_USER_ID: 7 }));
 const MESSAGE_TEXT = "Ready to play";
 const FIRST_SENDER_ID = 7;
 const SECOND_SENDER_ID = 8;
@@ -42,10 +43,25 @@ function fullHistoryEndingAt(newestId: number): TestChatMessage[] {
   }));
 }
 
+const userState = vi.hoisted(() => ({ provider: "LOCAL" }));
+const reportMutate = vi.hoisted(() => vi.fn());
+
+vi.mock("@/hooks/generated/user-management/user-management", () => ({
+  useGetCurrentUser: () => ({ data: { id: FIRST_USER_ID, provider: userState.provider } }),
+}));
+
+vi.mock("@/hooks/generated/content-reports/content-reports", () => ({
+  useReportChatMessage: () => ({ mutate: reportMutate, isPending: false }),
+  useReportPlaylist: () => ({ mutate: vi.fn(), isPending: false }),
+  useReportUser: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
 describe("GroupChatOverlay", () => {
   beforeEach(() => {
     historyState.messages = [];
     historyState.isLoading = false;
+    userState.provider = "LOCAL";
+    reportMutate.mockReset();
   });
 
   it("announces new messages through a log", () => {
@@ -310,5 +326,33 @@ describe("GroupChatOverlay", () => {
     const panel = screen.getByRole("complementary");
     expect(panel?.className).toContain("right-0");
     expect(panel?.className).not.toContain("left-0");
+  });
+
+  it("reports another member's message and never the player's own", () => {
+    historyState.messages = [
+      { id: 2, senderId: SECOND_SENDER_ID, senderDisplayName: SECOND_SENDER_NAME, content: MESSAGE_TEXT, createdAt: NEWEST_MESSAGE_TIMESTAMP },
+      { id: 1, senderId: FIRST_SENDER_ID, senderDisplayName: FIRST_SENDER_NAME, content: MESSAGE_TEXT, createdAt: OLDEST_MESSAGE_TIMESTAMP },
+    ];
+    render(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={vi.fn()} sendChat={vi.fn(() => true)} />);
+    expect(screen.queryByRole("button", { name: `Report message from ${FIRST_SENDER_NAME}` })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: `Report message from ${SECOND_SENDER_NAME}` }));
+    fireEvent.change(screen.getByRole("textbox", { name: "What is wrong?" }), { target: { value: " rude " } });
+    fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+
+    expect(reportMutate).toHaveBeenCalledWith(
+      { groupId: GROUP_IDENTIFIER, messageId: 2, data: { message: "rude" } },
+      expect.anything(),
+    );
+  });
+
+  it("offers a guest no report action", () => {
+    userState.provider = "GUEST";
+    historyState.messages = [
+      { id: 2, senderId: SECOND_SENDER_ID, senderDisplayName: SECOND_SENDER_NAME, content: MESSAGE_TEXT, createdAt: NEWEST_MESSAGE_TIMESTAMP },
+    ];
+    render(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={vi.fn()} sendChat={vi.fn(() => true)} />);
+
+    expect(screen.queryByRole("button", { name: /^Report message/ })).not.toBeInTheDocument();
   });
 });

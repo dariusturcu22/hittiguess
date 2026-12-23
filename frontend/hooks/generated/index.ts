@@ -1,4 +1,5 @@
 export * from './admin-catalog-seeding/admin-catalog-seeding';
+export * from './admin-content-report-review/admin-content-report-review';
 export * from './admin-dashboard/admin-dashboard';
 export * from './admin-pipeline/admin-pipeline';
 export * from './admin-song-catalog/admin-song-catalog';
@@ -8,6 +9,7 @@ export * from './admin-usage/admin-usage';
 export * from './authentication-management/authentication-management';
 export * from './bulk-import/bulk-import';
 export * from './community-song-reports/community-song-reports';
+export * from './content-reports/content-reports';
 export * from './enums/enums';
 export * from './game-history-controller/game-history-controller';
 export * from './game-session/game-session';

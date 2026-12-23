@@ -27,6 +27,7 @@ public interface PlaylistRepository extends JpaRepository<Playlist, Long> {
 
     String DISCOVERABLE_PLAYLIST_CONDITIONS = """
             where playlist.isPublic = true
+              and playlist.hiddenFromExplore = false
               and owner.id <> :viewerId
               and not exists (select membership.id from PlaylistMembership membership
                               where membership.playlist = playlist and membership.user.id = :viewerId)

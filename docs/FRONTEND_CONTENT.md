@@ -103,6 +103,10 @@ Data: a minimized summary of session state (active player, round number, own tok
 
 Data (on a normal session end): the winner, a podium of the first three players by cards, and leaderboards for most cards, most artists guessed and most songs guessed. A player keeps the avatar and color of the game. Shared ranks show the same number, and a guess board where nobody scored says so. From 1024px the three leaderboards stand side by side. Smaller screens show one leaderboard with songs, artists and cards tabs. Actions: download the results as PDF, text or CSV, play again, and return to the group lobby.
 
+## Report actions
+
+A signed-in player who is not a guest can report abusive content. The playlist page has a Report button for anyone who does not own the playlist, and its member list has a report button per other member. In the group lobby the menu on another player's picture has Report. The chat overlay has a report button on each message from another player. Each action opens a dialog with a required "What is wrong?" field.
+
 ## Admin views
 
 The dashboard, backfill queue, song catalog, report, and audit log routes require the `ADMIN` role and two-factor authentication. An admin without two-factor sees a prompt that links to `/settings` in place of the page. Their rail entries share the admin accent color. The backfill queue is at `/admin/backfill-queue`.
@@ -138,6 +142,8 @@ Lists songs by the month they were last checked, newest first. Only the newest m
 ### Report review queue
 
 Lists every reviewable card ranked by the five-tier priority order in `SYSTEM_REFERENCE.md` (converging reports first, then non-converging, then confirmed-but-unreported, then unconfirmed; `VERIFIED` cards with no report never appear). Each row exposes the signals behind its rank: report count, convergence and target year, and confirmation count, rather than a single opaque score. Admins resolve a report manually by setting the correct year and `verificationStatus`; nothing here auto-applies a suggested year.
+
+The queue has two tabs, Songs and Content. Content lists reported playlists, people and chat messages, oldest first, with the text as reported, the report messages and their dates, and no reporter. A playlist offers Hide from Explore, a chat message offers Delete message, and a person or a missing target offers Mark handled. Every item offers Dismiss report. Hiding and deleting ask for confirmation.
 
 ### Audit log (`/admin/audit`)
 

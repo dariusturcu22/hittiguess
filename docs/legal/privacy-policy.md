@@ -14,6 +14,8 @@ This policy describes what hittiguess collects, why, and what a user can do abou
 
 **Game and group data.** A group stores its members with a per-group display name and avatar, its settings, and its text chat messages for as long as the group exists. A finished or abandoned game saves a compact record of the players and results to a history database, which powers a player's history and statistics. Voice chat runs directly between players' browsers and is not recorded or stored; when a direct connection fails, Cloudflare relays the audio without storing it.
 
+**Reports.** When you report a song, a playlist, an account or a chat message, the report stores your account, what you wrote and, for a playlist, account or message, a copy of the reported text. Only administrators see reports. The copy stays with the report after the content is deleted. A report about your account or your messages is removed when you delete your account.
+
 **Technical data.** Servers see the IP address of each request and use it for rate limiting. Error reports, traces, and logs go to Sentry and Grafana Cloud. Internal analytics events (a table of session starts, logins, failed logins, and similar counts) exist in a separate database with a 365-day retention, and the code that writes them is still being finished.
 
 **No tracking.** hittiguess does not use any third-party advertising or tracking service. If usage analytics is added later, this policy will be updated first, and a first-party or cookieless analytics system is the only kind planned.

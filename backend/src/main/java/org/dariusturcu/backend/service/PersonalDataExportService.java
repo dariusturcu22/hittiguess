@@ -6,6 +6,7 @@ import org.dariusturcu.backend.model.mapper.SongMapper;
 import org.dariusturcu.backend.model.playlist.PlaylistMembership;
 import org.dariusturcu.backend.model.song.SongDTO;
 import org.dariusturcu.backend.model.user.ChatMessageExportDTO;
+import org.dariusturcu.backend.model.user.ContentReportExportDTO;
 import org.dariusturcu.backend.model.user.GroupMembershipExportDTO;
 import org.dariusturcu.backend.model.user.ImportQuotaUsageExportDTO;
 import org.dariusturcu.backend.model.user.PersonalDataExportDTO;
@@ -34,7 +35,7 @@ import java.util.List;
 
 // Builds the GDPR personal-data export: the requesting user's own account fields, every
 // playlist they own or are a member of, submitted songs, active group membership, chat messages,
-// their own song reports and confirmations, saved playlists, import quota usage, and the playlist
+// their own song and content reports and song confirmations, saved playlists, import quota usage, and the playlist
 // import jobs they started. Pipeline run rows and fingerprints hold no per-user data.
 @Service
 @Transactional(readOnly = true)
@@ -47,6 +48,7 @@ public class PersonalDataExportService {
     private final ChatMessageRepository chatMessageRepository;
     private final SongReportRepository songReportRepository;
     private final SongConfirmationRepository songConfirmationRepository;
+    private final org.dariusturcu.backend.repository.ContentReportRepository contentReportRepository;
     private final SavedPlaylistRepository savedPlaylistRepository;
     private final ImportQuotaUsageRepository importQuotaUsageRepository;
     private final PlaylistImportJobRepository playlistImportJobRepository;
@@ -62,6 +64,7 @@ public class PersonalDataExportService {
             MemberRepository memberRepository,
             ChatMessageRepository chatMessageRepository,
             SongReportRepository songReportRepository,
+            org.dariusturcu.backend.repository.ContentReportRepository contentReportRepository,
             SongConfirmationRepository songConfirmationRepository,
             SavedPlaylistRepository savedPlaylistRepository,
             ImportQuotaUsageRepository importQuotaUsageRepository,
@@ -75,6 +78,7 @@ public class PersonalDataExportService {
         this.memberRepository = memberRepository;
         this.chatMessageRepository = chatMessageRepository;
         this.songReportRepository = songReportRepository;
+        this.contentReportRepository = contentReportRepository;
         this.songConfirmationRepository = songConfirmationRepository;
         this.savedPlaylistRepository = savedPlaylistRepository;
         this.importQuotaUsageRepository = importQuotaUsageRepository;
@@ -130,6 +134,17 @@ public class PersonalDataExportService {
                         report.getCreatedAt()))
                 .toList();
 
+        List<ContentReportExportDTO> contentReports = contentReportRepository
+                .findByReporterIdOrderByCreatedAtAsc(user.getId()).stream()
+                .map(report -> new ContentReportExportDTO(
+                        report.getId(),
+                        report.getTargetType(),
+                        report.getTargetId(),
+                        report.getMessage(),
+                        report.getStatus(),
+                        report.getCreatedAt()))
+                .toList();
+
         List<SongConfirmationExportDTO> songConfirmations = songConfirmationRepository.findByUserId(user.getId()).stream()
                 .map(confirmation -> new SongConfirmationExportDTO(
                         confirmation.getId(),
@@ -175,6 +190,7 @@ public class PersonalDataExportService {
                 activeGroup,
                 chatMessages,
                 songReports,
+                contentReports,
                 songConfirmations,
                 savedPlaylists,
                 importQuotaUsage,

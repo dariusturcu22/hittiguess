@@ -368,6 +368,7 @@ class HistoryResearchIntegrationTest {
                 mock(org.dariusturcu.backend.repository.MemberRepository.class),
                 mock(org.dariusturcu.backend.repository.ChatMessageRepository.class),
                 mock(org.dariusturcu.backend.repository.SongReportRepository.class),
+                mock(org.dariusturcu.backend.repository.ContentReportRepository.class),
                 mock(org.dariusturcu.backend.repository.SongConfirmationRepository.class),
                 mock(org.dariusturcu.backend.repository.SavedPlaylistRepository.class),
                 mock(org.dariusturcu.backend.repository.ImportQuotaUsageRepository.class),

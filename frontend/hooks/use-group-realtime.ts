@@ -12,7 +12,7 @@ import type { UserDetailDTO } from "@/hooks/models/userDetailDTO";
 import { refetchOnce, writeSnapshot } from "@/lib/query-snapshot";
 import { readGuestRestoreToken } from "@/lib/guest-restore";
 import { hasGuestSessionResultsForPath } from "@/lib/guest-results";
-import { chatMessageSchema, groupSnapshotEventSchema, parsePayload } from "@/lib/realtime-payloads";
+import { chatDeletionSchema, chatMessageSchema, groupSnapshotEventSchema, parsePayload } from "@/lib/realtime-payloads";
 import { createRealtimeTransport, type ConnectionState, type RealtimeTransport } from "@/lib/realtime-transport";
 
 const GROUP_TOPIC_PREFIX = "/topic/groups";
@@ -115,9 +115,20 @@ function applyChatMessage(queryClient: QueryClient, groupId: number, message: Ch
   return !isDuplicate;
 }
 
+function removeChatMessage(queryClient: QueryClient, groupId: number, messageId: number) {
+  queryClient.setQueryData<ChatMessageDTO[]>(getGetHistoryQueryKey(groupId), (history) =>
+    history?.filter((existing) => existing.id !== messageId),
+  );
+}
+
 function handleTopicMessage(queryClient: QueryClient, groupId: number, topic: string, body: string) {
   try {
     if (topic === CHAT_TOPIC) {
+      const deletion = chatDeletionSchema.safeParse(JSON.parse(body));
+      if (deletion.success) {
+        removeChatMessage(queryClient, groupId, deletion.data.deletedMessageId);
+        return;
+      }
       const chatMessage = parsePayload(body, chatMessageSchema);
       const isNewMessage = applyChatMessage(queryClient, groupId, chatMessage);
       const currentUserId = queryClient.getQueryData<UserDetailDTO>(getGetCurrentUserQueryKey())?.id;

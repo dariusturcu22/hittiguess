@@ -81,6 +81,10 @@ export const chatMessageSchema = shapedAs<ChatMessageDTO>(z.looseObject({
   content: z.string(),
 }));
 
+export const chatDeletionSchema = z.looseObject({
+  deletedMessageId: z.number(),
+});
+
 export const voiceEventSchema = shapedAs<{ type: string }>(z.looseObject({ type: z.string() }));
 
 export const meshSignalSchema = shapedAs<MeshSignal>(z.looseObject({

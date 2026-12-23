@@ -164,7 +164,8 @@ describe("GroupLobbyPage start options", () => {
   it("hides transfer controls from non-admin members", async () => {
     lobbyMembers = lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 }));
     await renderPage();
-    expect(screen.queryByRole("button", { name: /options$/ })).not.toBeInTheDocument();
+    await openPlayerMenu("Sam");
+    expect(screen.queryByRole("menuitem", { name: "Make group admin" })).not.toBeInTheDocument();
   });
   beforeEach(() => {
     lobbyState.status = "OPEN";
@@ -649,7 +650,10 @@ describe("GroupLobbyPage start options", () => {
     ];
     await renderPage();
 
-    expect(screen.queryByRole("button", { name: /options$/ })).not.toBeInTheDocument();
+    await openPlayerMenu("Sam");
+
+    expect(screen.getByRole("menuitem", { name: "Report" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Remove" })).not.toBeInTheDocument();
   });
 
   it("leaves the settings open until the admin closes them", async () => {

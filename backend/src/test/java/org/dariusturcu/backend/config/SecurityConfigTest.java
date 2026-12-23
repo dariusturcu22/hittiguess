@@ -102,7 +102,9 @@ class SecurityConfigTest {
         assertThat(SecurityConfig.GUEST_DENIED_ENDPOINTS).contains(
                 "/api/users/me/history/**",
                 "/api/users/me/statistics",
-                "/api/metadata/**"
+                "/api/metadata/**",
+                "/api/users/*/reports",
+                "/api/groups/*/chat/messages/*/reports"
         );
     }
 

@@ -25,6 +25,10 @@ const ACTION_LABELS: Record<AdminAuditLogDTOAction, string> = {
   [AdminAuditLogDTOAction.SONG_REPORT_RESOLVE]: "Resolve song report",
   [AdminAuditLogDTOAction.SONG_REPORT_DISMISS]: "Dismiss song report",
   [AdminAuditLogDTOAction.REGISTRATION_WAITLIST_SET]: "Set registration waitlist",
+  [AdminAuditLogDTOAction.CONTENT_REPORT_RESOLVE]: "Mark content report handled",
+  [AdminAuditLogDTOAction.CONTENT_REPORT_DISMISS]: "Dismiss content report",
+  [AdminAuditLogDTOAction.PLAYLIST_HIDE]: "Hide playlist",
+  [AdminAuditLogDTOAction.CHAT_MESSAGE_DELETE]: "Delete chat message",
 };
 
 export function presentAuditAction(action: AdminAuditLogDTOAction): string {

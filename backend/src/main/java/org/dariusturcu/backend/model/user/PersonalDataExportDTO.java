@@ -22,6 +22,7 @@ public record PersonalDataExportDTO(
         GroupMembershipExportDTO activeGroup,
         List<ChatMessageExportDTO> chatMessages,
         List<SongReportExportDTO> songReports,
+        List<ContentReportExportDTO> contentReports,
         List<SongConfirmationExportDTO> songConfirmations,
         List<SavedPlaylistExportDTO> savedPlaylists,
         List<ImportQuotaUsageExportDTO> importQuotaUsage,

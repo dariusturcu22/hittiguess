@@ -25,6 +25,7 @@ import { isForbiddenOrNotFoundError } from "@/lib/query-error";
 import { copyText } from "@/lib/clipboard";
 import { writeSnapshot } from "@/lib/query-snapshot";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
+import { GUEST_AUTH_PROVIDER, ReportDialog, type ReportTarget } from "@/components/report-dialog";
 import { AudioShareWarning, useBrowserCanShareAudio } from "@/components/audio-share-warning";
 import { PhoneRemoteNotice } from "@/components/phone-remote-notice";
 import { AudioCheckRoute } from "@/components/audio-check/audio-check-route";
@@ -37,7 +38,7 @@ import { LobbySettingsPanel, LobbySettingsSummary, type LobbySettings } from "@/
 import { LeaveLobbyButton, MinimumPlayersDialog, PromoteMemberDialog, RemoveMemberDialog } from "@/components/lobby/lobby-dialogs";
 import { useGroupRealtime } from "@/hooks/use-group-realtime";
 import { useIsPhoneLobby, useLobbyOrbit } from "@/hooks/use-lobby-orbit";
-import { MINIMUM_PLAYERS_TO_START, buildLobbyModel, clampWinCondition } from "@/lib/lobby-model";
+import { MINIMUM_PLAYERS_TO_START, buildLobbyModel, clampWinCondition, memberName } from "@/lib/lobby-model";
 import { PLAY_MODE_ROOM, isRoomPlayMode } from "@/lib/play-mode";
 import { useGuestSessionRestore } from "@/hooks/use-guest-join";
 
@@ -133,6 +134,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   const [settingsError, setSettingsError] = useState("");
   const isChatOpen = panel === "chat";
   const groupRealtime = useGroupRealtime(groupId, groupQuery.data !== undefined, isChatOpen);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const { data: currentUser } = useGetCurrentUser();
   const playlistsQuery = useGetUserPlaylists({ query: { retry: false } });
   const startSession = useStartGameSession();
@@ -486,6 +488,9 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
           arrangement={arrangement}
           onRemove={isCurrentUserAdmin ? setMemberPendingRemoval : undefined}
           onPromote={isCurrentUserAdmin ? setMemberPendingPromotion : undefined}
+          onReport={currentUser && currentUser.provider !== GUEST_AUTH_PROVIDER
+            ? (member) => setReportTarget({ type: "user", userId: member.userId as number, name: memberName(member) })
+            : undefined}
         />
 
         <div className="mt-auto flex w-full max-w-[420px] shrink-0 flex-col items-center gap-2.5 px-4 pt-2 md:contents">
@@ -560,6 +565,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
         onConfirm={handleConfirmPromotion}
         onClose={() => { setPromotionError(null); setMemberPendingPromotion(null); }}
       />
+      {reportTarget ? <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} /> : null}
       <MinimumPlayersDialog isOpen={panel === "minimumPlayers"} onClose={closePanel} />
     </main>
   );
