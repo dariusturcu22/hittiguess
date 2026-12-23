@@ -52,7 +52,7 @@ export default function AuditLogPage() {
         <h1 className="font-display text-2xl text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)] sm:text-3xl">
           Admin audit log
         </h1>
-        <span className="inline-flex items-center gap-[5px] bg-destructive/15 text-destructive font-display text-[10px] px-[11px] py-[5px] rounded-full">
+        <span className="inline-flex items-center gap-[5px] bg-destructive/15 text-destructive-ink font-display text-[10px] px-[11px] py-[5px] rounded-full">
           ADMIN
         </span>
       </div>

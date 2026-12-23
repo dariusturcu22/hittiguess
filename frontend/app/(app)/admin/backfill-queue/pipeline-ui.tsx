@@ -135,7 +135,7 @@ export function SmallButton({
       type="button"
       size="sm"
       variant="secondary"
-      className={`h-auto rounded-full px-3 py-2 font-display font-normal text-[10px] ${danger ? "bg-destructive/15 text-destructive" : primary ? "bg-primary text-primary-foreground shadow-sm" : "bg-secondary text-secondary-foreground"} ${className}`}
+      className={`h-auto rounded-full px-3 py-2 font-display font-normal text-[10px] ${danger ? "bg-destructive/15 text-destructive-ink" : primary ? "bg-primary text-primary-foreground shadow-sm" : "bg-secondary text-secondary-foreground"} ${className}`}
       {...props}
     />
   );
@@ -185,7 +185,7 @@ export function PageHeader({
           <h1 className="min-w-0 font-display text-[30px] leading-[1.2] text-accent [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">
             {title}
           </h1>
-          <span className="rounded-full bg-destructive/15 px-[11px] py-[5px] font-display text-[10px] text-destructive">
+          <span className="rounded-full bg-destructive/15 px-[11px] py-[5px] font-display text-[10px] text-destructive-ink">
             ADMIN
           </span>
         </div>
@@ -200,7 +200,7 @@ export function PageHeader({
 export function StatePill({ state }: { state?: string }) {
   return (
     <span
-      className={`whitespace-nowrap rounded-full px-2.5 py-1 font-display text-[9px] ${state === "PAUSED" ? "bg-warning/20 text-foreground dark:text-warning" : state === "COOLING_DOWN" ? "bg-peach/20 text-peach" : "bg-green/20 text-green"}`}
+      className={`whitespace-nowrap rounded-full px-2.5 py-1 font-display text-[9px] ${state === "PAUSED" ? "bg-warning/20 text-foreground dark:text-warning-ink" : state === "COOLING_DOWN" ? "bg-peach/20 text-peach-ink" : "bg-green/20 text-green"}`}
     >
       {state?.replaceAll("_", " ") ?? "Unknown"}
     </span>
@@ -417,7 +417,7 @@ export function StageChips({ jobs }: { jobs?: QueueJobDTO[] }) {
             : state === "IN_PROGRESS"
               ? "bg-blue/20 text-blue ring-2 ring-blue"
               : state === "RETRYING"
-                ? "bg-peach/20 text-peach ring-2 ring-peach"
+                ? "bg-peach/20 text-peach-ink ring-2 ring-peach"
                 : state === "FAILED"
                   ? "bg-destructive/20 text-destructive ring-2 ring-destructive"
                   : state === "SKIPPED"

@@ -33,7 +33,7 @@ html {
 .dark .global-scrollbar-thumb { background: rgba(166,173,200,.55); }
 
 :root {
-  --playlist-title-cba6f7: #8839ef;
+  --playlist-title-cba6f7: #7f2ee6;
   --playlist-title-fab387: #c2410c;
   --playlist-title-a6e3a1: #166534;
   --playlist-title-89b4fa: #1d4ed8;
@@ -219,7 +219,7 @@ html.theme-transition .theme-toggle-thumb {
   --popover: #ffffff;
   --popover-foreground: #4c4f69;
 
-  --primary: #b84308;
+  --primary: #a63b06;
   --primary-foreground: #ffffff;
 
   --secondary: #ccd0da;
@@ -240,6 +240,12 @@ html.theme-transition .theme-toggle-thumb {
   --input: #ccd0da;
   --ring: #b84308;
 
+  /* Darker shades for text, since the fill colors are too light to read on a page or a card. */
+  --warning-ink: #8a5300;
+  --peach-ink: #8a5300;
+  --pink-ink: #a8268a;
+  --destructive-ink: #a80b2e;
+
   /* Player and message colors cycled by index across avatars, cards, and chat. */
   --blue: #2563eb;
   --blue-foreground: #ffffff;
@@ -247,7 +253,7 @@ html.theme-transition .theme-toggle-thumb {
   --teal-foreground: #ffffff;
   --pink: #e387cb;
   --pink-foreground: #1e1e2e;
-  --green: #2f7d24;
+  --green: #25661d;
   --green-foreground: #ffffff;
   --peach: #d49032;
   --peach-foreground: #1e1e2e;
@@ -310,6 +316,11 @@ html.theme-transition .theme-toggle-thumb {
   --input: #45475a;
   --ring: #fab387;
 
+  --warning-ink: #f9e2af;
+  --peach-ink: #fab387;
+  --pink-ink: #f5c2e7;
+  --destructive-ink: #f0a0a2;
+
   --blue: #89b4fa;
   --blue-foreground: #11111b;
   --teal: #94e2d5;
@@ -358,6 +369,10 @@ html.theme-transition .theme-toggle-thumb {
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-peach-ink: var(--peach-ink);
+  --color-pink-ink: var(--pink-ink);
+  --color-destructive-ink: var(--destructive-ink);
   --color-warning-foreground: var(--warning-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -619,6 +634,12 @@ html.theme-transition .theme-toggle-thumb {
 
 .animate-waveform-bar {
   animation: waveform-bar 1500ms ease-in-out infinite;
+}
+
+/* Entry, exit and looping motion stops; state changes apply at once. Loading spinners keep turning. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .animate-in, .animate-out, .animate-pulse, .animate-waveform-bar { animation: none !important; }
 }
 
 @keyframes gameplay-wobble {
@@ -3590,7 +3611,7 @@ html.theme-transition .theme-toggle-thumb {
   top: 64%;
   height: 29%;
   font-style: normal;
-  font-weight: 500;
+  font-weight: 700;
   font-size: 7.8cqw;
 }
 
@@ -4332,7 +4353,6 @@ html.theme-transition .theme-toggle-thumb {
 .hist-standing-head {
   margin: 0 -12px;
   padding: 12px;
-  color: #11111b;
 }
 
 .hist-standing-rank {

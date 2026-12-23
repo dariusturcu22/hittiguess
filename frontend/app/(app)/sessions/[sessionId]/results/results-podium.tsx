@@ -26,13 +26,13 @@ const WINNER_RING = "var(--warning)";
 const RUNNER_UP_RING = "var(--border)";
 
 const WIDE_PLACES: PlaceStyle[] = [
-  { width: "w-[240px]", height: 180, avatar: 112, rankSize: 56, borderClass: "border-warning", textClass: "text-warning", ringColor: WINNER_RING },
+  { width: "w-[240px]", height: 180, avatar: 112, rankSize: 56, borderClass: "border-warning", textClass: "text-warning-ink", ringColor: WINNER_RING },
   { width: "w-[200px]", height: 124, avatar: 88, rankSize: 42, borderClass: "border-border", textClass: "text-blue", ringColor: RUNNER_UP_RING },
   { width: "w-[200px]", height: 92, avatar: 88, rankSize: 42, borderClass: "border-border", textClass: "text-primary", ringColor: RUNNER_UP_RING },
 ];
 
 const PHONE_PLACES: PlaceStyle[] = [
-  { width: "w-[118px]", height: 118, avatar: 80, rankSize: 42, borderClass: "border-warning", textClass: "text-warning", ringColor: WINNER_RING },
+  { width: "w-[118px]", height: 118, avatar: 80, rankSize: 42, borderClass: "border-warning", textClass: "text-warning-ink", ringColor: WINNER_RING },
   { width: "w-[104px]", height: 84, avatar: 64, rankSize: 28, borderClass: "border-border", textClass: "text-blue", ringColor: RUNNER_UP_RING },
   { width: "w-[104px]", height: 64, avatar: 64, rankSize: 28, borderClass: "border-border", textClass: "text-primary", ringColor: RUNNER_UP_RING },
 ];
@@ -64,7 +64,7 @@ export function ResultsPodium({ rows, isPhone, unit, isAnimated }: {
             {isWinner ? (
               <Crown
                 aria-hidden="true"
-                className={`shrink-0 fill-current text-warning ${isAnimated ? "results-crown-bob" : ""}`}
+                className={`shrink-0 fill-current text-warning-ink ${isAnimated ? "results-crown-bob" : ""}`}
                 style={{ width: scaled(CROWN_SIZE), height: scaled(CROWN_SIZE) }}
               />
             ) : null}

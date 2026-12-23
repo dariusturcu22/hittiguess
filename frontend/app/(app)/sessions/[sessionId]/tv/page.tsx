@@ -52,6 +52,9 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
   if (roundStatus === BETTING_STATUS) turnTitle = "Betting";
   else if (activePlayer?.displayName) turnTitle = `${activePlayer.displayName}'s turn`;
 
+  const outcomeText = currentRound?.placementCorrect ? "Correct" : "Wrong";
+  const phaseAnnouncement = isRevealed ? `Round ${roundNumber}. ${outcomeText}` : `Round ${roundNumber}. ${turnTitle}`;
+
   if (!session) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
     {sessionQuery.isError ? <>
       <p role="alert" className="text-sm text-muted-foreground">Couldn&apos;t load this game.</p>
@@ -72,7 +75,7 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
         <span>{djPlayer.displayName}</span>
       </div> : <span className="w-24" />}
     </header>
-    <span role="status" aria-live="polite" className="sr-only">{isNoticeVisible ? SONG_SKIPPED_NOTICE_TEXT : ""}</span>
+    <span role="status" aria-live="polite" className="sr-only">{isNoticeVisible ? SONG_SKIPPED_NOTICE_TEXT : phaseAnnouncement}</span>
     {isNoticeVisible ? <SongSkippedNotice className="top-28" /> : null}
 
     <section className="flex flex-1 flex-col items-center justify-center gap-8" aria-label="Table">
@@ -80,7 +83,7 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
         <MysteryCard size="hidden" />
       </div> : null}
       {isRevealed ? <div className="inline-flex items-center gap-3 rounded-full border-2 border-border bg-card px-6 py-3 font-display text-[18px] text-card-foreground">
-        {currentRound?.placementCorrect ? "Correct" : "Wrong"}
+        {outcomeText}
       </div> : null}
       {timelineCards.length > 0 ? <div className="flex flex-wrap items-center justify-center gap-5" style={{ ["--card-size" as string]: TV_TIMELINE_CARD_SIZE }}>
         {timelineCards.map((card) => (

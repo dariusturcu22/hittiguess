@@ -80,7 +80,7 @@ export function PlaylistTierPanel({ selectedTier, isTierSource, isSaving, error,
         <div className="flex flex-wrap items-center justify-between gap-2">
           {DIFFICULTY_TIERS.map((tier) => {
             const isSelected = isTierSource && selectedTier === tier;
-            const iconColor = isSelected ? "text-primary-foreground" : tier === "EASY" ? "text-green" : tier === "HARD" ? "text-destructive" : "text-warning";
+            const iconColor = isSelected ? "text-primary-foreground" : tier === "EASY" ? "text-green" : tier === "HARD" ? "text-destructive" : "text-warning-ink";
             return (
               <button key={tier} type="button" onClick={() => onSelectTier(tier)} aria-pressed={isSelected} className={optionClasses(isSelected)}>
                 <Gauge className={`size-3.5 ${iconColor}`} />

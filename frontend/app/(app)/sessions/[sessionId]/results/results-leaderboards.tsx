@@ -22,7 +22,7 @@ interface BoardStyle {
 }
 
 const BOARD_STYLES: Record<BoardKey, BoardStyle> = {
-  cards: { title: "Most cards", tabLabel: "Cards", Icon: Square, textClass: "text-warning", borderClass: "border-warning", activeTabClass: "data-[state=active]:bg-warning data-[state=active]:text-warning-foreground", orderClass: "order-2" },
+  cards: { title: "Most cards", tabLabel: "Cards", Icon: Square, textClass: "text-warning-ink", borderClass: "border-warning", activeTabClass: "data-[state=active]:bg-warning data-[state=active]:text-warning-foreground", orderClass: "order-2" },
   artists: { title: "Most artists guessed", tabLabel: "Artists", Icon: MicVocal, textClass: "text-green", borderClass: "border-green", activeTabClass: "data-[state=active]:bg-green data-[state=active]:text-green-foreground", orderClass: "order-1" },
   songs: { title: "Most songs guessed", tabLabel: "Songs", Icon: Music, textClass: "text-blue", borderClass: "border-blue", activeTabClass: "data-[state=active]:bg-blue data-[state=active]:text-blue-foreground", orderClass: "order-3" },
 };

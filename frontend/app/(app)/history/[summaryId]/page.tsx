@@ -16,13 +16,13 @@ import { pluralize } from "@/lib/pluralize";
 const PLAYER_LEFT = "LEFT";
 const TARGET_REACHED = "TARGET_REACHED";
 const STANDING_ACCENT_COLORS = [
-  "var(--primary)",
-  "var(--blue)",
-  "var(--warning)",
-  "var(--pink)",
-  "var(--green)",
-  "var(--accent)",
-  "var(--teal)",
+  { backgroundColor: "var(--primary)", color: "var(--primary-foreground)" },
+  { backgroundColor: "var(--blue)", color: "var(--blue-foreground)" },
+  { backgroundColor: "var(--warning)", color: "var(--warning-foreground)" },
+  { backgroundColor: "var(--pink)", color: "var(--pink-foreground)" },
+  { backgroundColor: "var(--green)", color: "var(--green-foreground)" },
+  { backgroundColor: "var(--accent)", color: "var(--accent-foreground)" },
+  { backgroundColor: "var(--teal)", color: "var(--teal-foreground)" },
 ];
 
 function playerInitial(displayName: string): string {
@@ -121,7 +121,7 @@ export default function GameHistoryDetailPage({
                 >
                   <div
                     className="hist-standing-head"
-                    style={{ backgroundColor: accentColor }}
+                    style={accentColor}
                   >
                     <div className="hist-standing-rank">
                       {participant.cardRank}
@@ -134,7 +134,7 @@ export default function GameHistoryDetailPage({
                   <div className="hist-standing-player">
                     <span
                       className="hist-standing-avatar"
-                      style={{ backgroundColor: accentColor }}
+                      style={accentColor}
                       aria-hidden="true"
                     >
                       {playerInitial(participant.displayName)}

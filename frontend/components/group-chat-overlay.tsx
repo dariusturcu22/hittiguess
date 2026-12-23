@@ -42,6 +42,8 @@ export function GroupChatOverlay({
   // Guests cannot report, and nobody reports their own message.
   const canReport = currentUser !== undefined && currentUser.provider !== GUEST_AUTH_PROVIDER;
   const messageListReference = useRef<HTMLDivElement>(null);
+  // Read while rendering, before the message field takes focus.
+  const [openerElement] = useState(() => (typeof document === "undefined" ? null : document.activeElement));
   const isPinnedToLatestReference = useRef(true);
   const orderedHistory = [...(historyQuery.data ?? [])].reverse();
   const visibleHistory = orderedHistory.filter((chatMessage) => chatMessage.senderId === undefined || !mutedPlayerIds.includes(chatMessage.senderId));
@@ -62,6 +64,11 @@ export function GroupChatOverlay({
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onClose, reportTarget]);
+
+  useEffect(() => () => {
+    const isFocusLost = document.activeElement === null || document.activeElement === document.body;
+    if (isFocusLost && openerElement instanceof HTMLElement && openerElement.isConnected) openerElement.focus();
+  }, [openerElement]);
 
   useEffect(() => {
     const messageList = messageListReference.current;

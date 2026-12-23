@@ -63,9 +63,11 @@
 .timeline-card .year { font-family: var(--font-bungee), sans-serif; font-size: 50px; line-height: 1; }
 .timeline-card .title { font-size: 13px; font-weight: 500; opacity: .85; }
 .timeline-first { background: var(--landing-green); transform: rotate(-8deg); }
+.timeline-first .title { opacity: 1; }
 .timeline-unknown { background: #ccd0da; color: #6c6f85; transform: rotate(4deg); margin-top: 48px; }
 .dark .timeline-unknown { background: #313244; color: #fab387; border-color: #45475a; }
-.timeline-last { background: var(--landing-yellow); transform: rotate(-4deg); margin-top: -24px; }
+.timeline-last { background: var(--landing-yellow); color: var(--landing-card-ink); transform: rotate(-4deg); margin-top: -24px; }
+.timeline-last .title { opacity: 1; }
 .landing-round { position: relative; padding: 72px 64px; display: flex; flex-direction: column; gap: 44px; }
 .section-title { position: relative; z-index: 1; font-family: var(--font-bungee), sans-serif; font-size: 32px; color: var(--marketing-accent); text-shadow: 4px 4px 0 var(--text-shadow-on-page); line-height: 1.1; text-align: center; }
 .round-circle { position: absolute; top: -140px; inset-inline-start: -160px; width: 460px; height: 460px; border-radius: 50%; background: var(--muted); opacity: .25; pointer-events: none; }
@@ -123,7 +125,8 @@
 .bet-card .artist { font-size: 13px; font-weight: 700; }
 .bet-card .year { font-family: var(--font-bungee), sans-serif; font-size: 44px; line-height: 1; }
 .bet-card .title { font-size: 12px; font-weight: 600; }
-.bet-card-revealed { background: var(--landing-blue); transform: rotate(-6deg); }
+.bet-card-revealed { background: var(--landing-blue); color: #fff; transform: rotate(-6deg); }
+.dark .bet-card-revealed { color: var(--landing-card-ink); }
 .bet-card-hidden { background: var(--card); border-color: var(--border); color: var(--primary); transform: rotate(6deg); }
 .bet-card-hidden .year { font-size: 62px; }
 .bet-token-badge { position: relative; z-index: 2; width: 72px; height: 72px; border-radius: 50%; background: var(--landing-yellow); border: 5px solid var(--landing-card-ink); color: var(--landing-card-ink); font-family: var(--font-bungee), sans-serif; font-size: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 4px 4px 0 var(--shadow-color); margin-inline: -16px; flex-shrink: 0; }

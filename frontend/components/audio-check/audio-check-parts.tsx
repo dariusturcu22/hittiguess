@@ -58,7 +58,7 @@ const STATUS_TEXT_CLASSES: Record<AudioShareStatus, string> = {
   [OK_STATUS]: "text-green",
   [TESTING_STATUS]: "text-blue",
   [NOT_SHARED_STATUS]: "text-muted-foreground",
-  [FAILED_STATUS]: "text-warning",
+  [FAILED_STATUS]: "text-warning-ink",
   [CANNOT_SHARE_STATUS]: "text-destructive",
 };
 
@@ -71,7 +71,7 @@ export function AudioStatusBadge({ status }: { status: AudioShareStatus }) {
 
 export function NoSoundHelp() {
   return <div className="mt-3 rounded-xl border-2 border-warning/40 bg-warning/[0.08] px-4 py-3 text-[13px] leading-normal text-muted-foreground sm:ml-[54px]">
-    <p className="mb-1.5 font-bold text-warning">The share has no sound</p>
+    <p className="mb-1.5 font-bold text-warning-ink">The share has no sound</p>
     <p>In the share window, pick <b className="text-foreground">Entire screen</b> and tick <b className="text-foreground">Share system audio</b> at the bottom left. Tab and window shares do not carry sound.</p>
   </div>;
 }
@@ -95,7 +95,7 @@ export function AudioCheckRow({ name, colorIndex, status, isAdmin = false, isYou
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2 text-base font-semibold text-card-foreground">
           <span className="truncate">{name}</span>
-          {isAdmin ? <Crown className="size-3.5 shrink-0 fill-warning text-warning" aria-label="Host" /> : null}
+          {isAdmin ? <Crown className="size-3.5 shrink-0 fill-warning text-warning-ink" aria-label="Host" /> : null}
           {isYou ? <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold uppercase tracking-[1px] text-muted-foreground">You</span> : null}
         </div>
         {fixDetail ? <p className="mt-0.5 text-xs text-muted-foreground">{fixDetail}</p> : null}
@@ -126,7 +126,7 @@ export function OwnShareCard({ shareTest }: { shareTest: Pick<AudioShareTest, "i
       <p className="mt-4 text-sm leading-normal text-muted-foreground sm:ml-[38px]">A window from your browser opens. Pick <b className="text-foreground">Entire screen</b> and tick <b className="text-foreground">Share system audio</b>.</p>
       <div className="mt-5 sm:ml-[38px]">
         <button type="button" onClick={() => { void shareTest.share(); }} className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-primary px-6 py-[18px] font-display text-base text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5"><MonitorUp className="size-5" strokeWidth={2.4} />Share your audio</button>
-        {shareTest.shareErrorKind === "no-audio-track" ? <NoSoundHelpInCard /> : shareTest.shareErrorMessage ? <p role="alert" className="mt-3 text-[13px] font-semibold text-warning">{shareTest.shareErrorMessage}</p> : null}
+        {shareTest.shareErrorKind === "no-audio-track" ? <NoSoundHelpInCard /> : shareTest.shareErrorMessage ? <p role="alert" className="mt-3 text-[13px] font-semibold text-warning-ink">{shareTest.shareErrorMessage}</p> : null}
       </div>
       <div className="my-7 h-0.5 bg-border" />
       <div className="flex items-center gap-3"><StepNumber step={2} isMuted /><h2 className="text-[17px] font-bold text-muted-foreground/70">Test the audio</h2></div>
@@ -159,7 +159,7 @@ export function OwnShareCard({ shareTest }: { shareTest: Pick<AudioShareTest, "i
 
 function NoSoundHelpInCard() {
   return <div role="alert" className="mt-4 rounded-xl border-2 border-warning/40 bg-warning/[0.08] px-4 py-3 text-[13px] leading-normal text-muted-foreground">
-    <p className="mb-1.5 font-bold text-warning">The share has no sound</p>
+    <p className="mb-1.5 font-bold text-warning-ink">The share has no sound</p>
     <p>In the share window, pick <b className="text-foreground">Entire screen</b> and tick <b className="text-foreground">Share system audio</b> at the bottom left. Tab and window shares do not carry sound.</p>
   </div>;
 }

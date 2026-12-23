@@ -69,7 +69,7 @@ Data: the active player's timeline (ordered cards showing artist, title, and yea
 
 Betting and reveal: after lock-in the screen shows the countdown, then the betting clock, with the player to bet against. Eligible bettors (every active player except the active player and the DJ) see every open gap and a Skip bet button, which reads Skipped afterwards. Other viewers see the placed bets with each bettor's initial. The reveal shows the result toast ("Correct! It's yours.", "Correct! <player> keeps it.", "Wrong. You steal it!", "Wrong. <player> steals it." or "Wrong. Card discarded.") and names the next player and DJ.
 
-On-screen text: the screen shows no win-condition line, placement caption, or guessing rules. The status region gives screen readers the turn, the win condition during placement, and the gap where the card is dragged or placed.
+On-screen text: the screen shows no win-condition line, placement caption, or guessing rules. The status region gives screen readers the turn, the win condition during placement, and the gap where the card is dragged or placed. On the own turn it also announces "Less than 60 seconds to lock in.", then the same for 30 and 10 seconds. The TV board announces the round with the turn, or the result at the reveal.
 
 Actions: drag-and-drop a card to place a guess (before, after, or between existing cards), lock in, submit an artist/title guess in a box available until lock-in (every player except the DJ), place a bet during the betting window if holding a token (never the active player or the DJ), and skip-betting.
 

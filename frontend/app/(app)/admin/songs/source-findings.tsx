@@ -57,7 +57,7 @@ export function SourceFindings({
                   <span className="w-24 shrink-0 text-xs font-bold">
                     {stageLabel(stage)}
                   </span>
-                  <span className={`w-11 shrink-0 font-display text-sm ${typeof year === "number" && releaseYear != null && year !== releaseYear ? "text-peach" : "text-green"}`}>
+                  <span className={`w-11 shrink-0 font-display text-sm ${typeof year === "number" && releaseYear != null && year !== releaseYear ? "text-peach-ink" : "text-green"}`}>
                     {typeof year === "number" ? year : ""}
                   </span>
                   <span className="min-w-0 flex-1 break-words text-[11px] text-muted-foreground">

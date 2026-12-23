@@ -251,7 +251,7 @@ export function StageQueuePage({ stage }: { stage: string }) {
                   </td>
                   <td className="px-2 py-[9px] max-md:p-0">
                     <span
-                      className={`inline-block rounded-full px-2 py-1 text-[10px] font-semibold ${job.lane === "USER_IMPORT" ? "bg-pink/20 text-pink" : "bg-secondary text-muted-foreground"}`}
+                      className={`inline-block rounded-full px-2 py-1 text-[10px] font-semibold ${job.lane === "USER_IMPORT" ? "bg-pink/20 text-pink-ink" : "bg-secondary text-secondary-foreground"}`}
                     >
                       {job.lane === "USER_IMPORT"
                         ? "User import"

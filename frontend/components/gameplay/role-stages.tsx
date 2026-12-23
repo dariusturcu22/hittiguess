@@ -91,8 +91,8 @@ export function DjPlayInstructions({ linkOut, isCapturing, userAgent, cardSizePi
         : null}
       <p className="text-sm leading-relaxed text-muted-foreground [@media(max-height:780px)]:hidden">Play it out loud. Everyone else finds out what it is when the card gets revealed.</p>
       {isCapturing
-        ? <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[12px] font-bold text-warning"><Volume2 className="size-4" aria-hidden="true" />Sharing your audio with the group</div>
-        : <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[12px] font-bold text-warning"><TriangleAlert className="size-4" aria-hidden="true" />Play it out loud for the room.</div>}
+        ? <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[12px] font-bold text-warning-ink"><Volume2 className="size-4" aria-hidden="true" />Sharing your audio with the group</div>
+        : <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[12px] font-bold text-warning-ink"><TriangleAlert className="size-4" aria-hidden="true" />Play it out loud for the room.</div>}
       {skipControl}
     </div>
   </div>;

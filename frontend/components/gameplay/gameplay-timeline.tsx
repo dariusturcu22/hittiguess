@@ -117,7 +117,7 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
 
   return <div className="relative w-full">
     <div ref={trackReference} data-timeline-track="" onScroll={updateScrollState} onWheel={scrollWithWheel} className={`w-full overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isRevealStage ? "-my-8" : ""}`} style={{ maskImage: edgeFade, WebkitMaskImage: edgeFade }}>
-      <div className={`mx-auto flex w-max items-center ${isRevealStage ? "py-14" : "py-6"} transition-[filter,opacity] duration-300 ${isDimmed ? "opacity-60 saturate-[0.55]" : ""}`} style={{ gap: `${gapPixels}px`, paddingLeft: `${edgePaddingPixels}px`, paddingRight: `${edgePaddingPixels}px` }}>
+      <div className={`mx-auto flex w-max items-center ${isRevealStage ? "py-14" : "py-6"} transition-[filter,opacity] duration-300 ${isDimmed ? "saturate-[0.55]" : ""}`} style={{ gap: `${gapPixels}px`, paddingLeft: `${edgePaddingPixels}px`, paddingRight: `${edgePaddingPixels}px` }}>
         {timelineEntries(cards).map((entry) => {
           if (entry.kind === "gap") {
             const slot = slots.get(entry.gapIndex);
