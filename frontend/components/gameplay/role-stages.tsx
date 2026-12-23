@@ -82,14 +82,14 @@ export function DjPlayInstructions({ linkOut, isCapturing, userAgent, cardSizePi
     <div style={{ [CARD_SIZE_VARIABLE]: `${cardSizePixels}px` } as CSSProperties}>
       <SongCard artist={linkOut?.artist} title={linkOut?.title} year={linkOut?.releaseYear} color={linkOut?.color} />
     </div>
-    <div className="flex max-w-[340px] flex-col items-center gap-4 text-center sm:items-start sm:text-left">
+    <div className="flex max-w-[340px] flex-col items-center gap-4 text-center sm:items-start sm:text-left max-sm:gap-2 [@media(max-height:780px)]:gap-2">
       {watchUrl
         ? <a href={youtubeLinkOutHref(watchUrl, userAgent)} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className="inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-accent px-6 font-display text-[15px] text-accent-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5">Open on YouTube to play<ExternalLink className="size-[18px]" aria-hidden="true" /></a>
         : <span className="inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-accent px-6 font-display text-[15px] text-accent-foreground opacity-55">Open on YouTube to play<ExternalLink className="size-[18px]" aria-hidden="true" /></span>}
       {musicUrl
         ? <a href={musicUrl} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className="inline-flex min-h-[44px] items-center gap-2.5 rounded-full border-2 border-border bg-card px-5 font-display text-[13px] text-card-foreground transition-transform hover:-translate-y-0.5">Open in YouTube Music<ExternalLink className="size-4" aria-hidden="true" /></a>
         : null}
-      <p className="text-sm leading-relaxed text-muted-foreground [@media(max-height:780px)]:hidden">Play it out loud. Everyone else finds out what it is when the card gets revealed.</p>
+      <p className="text-sm leading-relaxed text-muted-foreground max-sm:hidden [@media(max-height:780px)]:hidden">Play it out loud. Everyone else finds out what it is when the card gets revealed.</p>
       {isCapturing
         ? <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[12px] font-bold text-warning-ink"><Volume2 className="size-4" aria-hidden="true" />Sharing your audio with the group</div>
         : <div className="inline-flex items-center gap-2 rounded-full border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[12px] font-bold text-warning-ink"><TriangleAlert className="size-4" aria-hidden="true" />Play it out loud for the room.</div>}
