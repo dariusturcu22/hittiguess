@@ -255,7 +255,7 @@ export function TwoStepSection() {
           </div>
         </div>
 
-        <form onSubmit={handleConfirm2faSetup} noValidate className="set-dialog-form">
+        <form method="post" onSubmit={handleConfirm2faSetup} noValidate className="set-dialog-form">
           {setupErrorMessage ? (
             <p id="totp-confirm-error" role="alert" className="set-dialog-error">
               {setupErrorMessage}
@@ -353,7 +353,7 @@ export function TwoStepSection() {
         width={384}
       >
         <p className="lib-dialog-text set-prose">Enter your password or a code.</p>
-        <form onSubmit={handleConfirmDisable2fa} noValidate className="set-dialog-form">
+        <form method="post" onSubmit={handleConfirmDisable2fa} noValidate className="set-dialog-form">
           {disableErrorMessage ? (
             <p id="disable-2fa-error" role="alert" className="set-dialog-error">
               {disableErrorMessage}

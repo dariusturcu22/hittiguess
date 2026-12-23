@@ -29,6 +29,7 @@ describe("Cookie and browser storage audit", () => {
   const AUDITED_SESSION_STORAGE_PREFIXES = [
     "hittiguess-round-intro-seen-",
     "hittiguess.audioShareWarningDismissed",
+    "hittiguess.browserSupportNoticeDismissed",
     "bulk-import-progress-events",
     "bulk-import-connection-state",
     "hittiguess-guest-results-",
@@ -99,6 +100,7 @@ describe("Cookie and browser storage audit", () => {
 
     const literalCookieRegex = /cookies\.has\("([^"]+)"\)|cookies\.get\("([^"]+)"\)|document\.cookie\s*=\s*`?([a-zA-Z0-9_-]+)=/g;
     const literalStorageRegex = /(?:localStorage|sessionStorage)\.(?:getItem|setItem|removeItem)\((?:`([^`$]+)|"([^"]+)")/g;
+    const templateConstantStorageRegex = /(?:localStorage|sessionStorage)\.(?:getItem|setItem|removeItem)\(`\$\{([A-Z0-9_]+)\}/g;
 
     const discoveredKeys = new Set<string>();
 
@@ -114,6 +116,15 @@ describe("Cookie and browser storage audit", () => {
       while ((storageMatch = literalStorageRegex.exec(content)) !== null) {
         const storageKey = storageMatch[1] || storageMatch[2];
         if (storageKey) discoveredKeys.add(storageKey);
+      }
+
+      let templateMatch: RegExpExecArray | null;
+      while ((templateMatch = templateConstantStorageRegex.exec(content)) !== null) {
+        const constantName = templateMatch[1];
+        const constantDeclaration = content.match(new RegExp(`const\\s+${constantName}\\s*=\\s*"([^"]+)"`));
+        if (constantDeclaration?.[1]) {
+          discoveredKeys.add(constantDeclaration[1]);
+        }
       }
     }
 

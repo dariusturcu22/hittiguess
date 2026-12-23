@@ -1,6 +1,6 @@
 import type { Breadcrumb } from "@sentry/nextjs";
 
-import { redactTokens } from "@/lib/sensitive-url";
+import { redactStrings, redactTokens } from "@/lib/sensitive-url";
 
 const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const REDACTED_EMAIL = "[redacted email]";
@@ -10,7 +10,7 @@ const DROPPED_BREADCRUMB_PREFIXES = ["ui.", "console"];
 const TRACES_SAMPLE_RATE = 0;
 
 function redactEmails<Payload>(payload: Payload): Payload {
-  return JSON.parse(JSON.stringify(payload).replace(EMAIL_PATTERN, REDACTED_EMAIL)) as Payload;
+  return redactStrings(payload, (text) => text.replace(EMAIL_PATTERN, REDACTED_EMAIL));
 }
 
 export function scrubTelemetry<Payload>(payload: Payload): Payload {

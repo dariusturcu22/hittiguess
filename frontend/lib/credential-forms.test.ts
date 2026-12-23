@@ -4,16 +4,21 @@ import path from "path";
 
 import nextConfig from "../next.config";
 
-const AUTH_PAGES_DIRECTORY = path.resolve(__dirname, "../app/(marketing)/(auth)");
+const CREDENTIAL_PAGE_DIRECTORIES = [
+  path.resolve(__dirname, "../app/(marketing)/(auth)"),
+  path.resolve(__dirname, "../app/(app)/settings"),
+];
 
 function formTags(): { file: string; tag: string }[] {
-  return fs
-    .readdirSync(AUTH_PAGES_DIRECTORY, { recursive: true, encoding: "utf8" })
-    .filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"))
-    .flatMap((file) => {
-      const source = fs.readFileSync(path.join(AUTH_PAGES_DIRECTORY, file), "utf8");
-      return (source.match(/<form\b[\s\S]*?(?<!=)>/g) ?? []).map((tag) => ({ file, tag }));
-    });
+  return CREDENTIAL_PAGE_DIRECTORIES.flatMap((directory) =>
+    fs
+      .readdirSync(directory, { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"))
+      .flatMap((file) => {
+        const source = fs.readFileSync(path.join(directory, file), "utf8");
+        return (source.match(/<form\b[\s\S]*?(?<!=)>/g) ?? []).map((tag) => ({ file, tag }));
+      }),
+  );
 }
 
 describe("credential forms", () => {

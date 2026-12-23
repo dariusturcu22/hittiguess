@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { DismissibleWarning } from "@/components/dismissible-warning";
 import {
   AUDIO_SHARE_WARNING_MESSAGES,
@@ -11,8 +11,14 @@ import {
 } from "@/lib/audio-share-warning";
 import { canShareSongAudio } from "@/lib/youtube-link-out";
 
+const subscribeToNothing = () => () => {};
+
 export function useBrowserCanShareAudio(): boolean {
-  return typeof navigator === "undefined" || canShareSongAudio(navigator.userAgent, navigator.maxTouchPoints);
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => canShareSongAudio(navigator.userAgent, navigator.maxTouchPoints),
+    () => true,
+  );
 }
 
 // Compact and dismissible for the rest of the browser session, so it never nags during play.
