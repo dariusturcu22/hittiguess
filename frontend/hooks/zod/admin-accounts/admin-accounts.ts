@@ -17,6 +17,15 @@ export const UnsuspendAccountParams = zod.object({
 export const UnsuspendAccountResponse = zod.unknown()
 
 /**
+ * @summary Let a muted account send chat messages again, admin only
+ */
+export const UnmuteAccountChatParams = zod.object({
+  "userId": zod.int()
+})
+
+export const UnmuteAccountChatResponse = zod.unknown()
+
+/**
  * @summary Suspend an account and end its sessions, admin only
  */
 export const SuspendAccountParams = zod.object({
@@ -26,7 +35,21 @@ export const SuspendAccountParams = zod.object({
 export const SuspendAccountResponse = zod.unknown()
 
 /**
+ * @summary Stop an account from sending chat messages, admin only
+ */
+export const MuteAccountChatParams = zod.object({
+  "userId": zod.int()
+})
+
+export const MuteAccountChatResponse = zod.unknown()
+
+/**
  * @summary Suspended accounts, newest first, admin only
  */
 export const SuspendedAccountsResponse = zod.unknown()
+
+/**
+ * @summary Accounts with muted chat, by username, admin only
+ */
+export const ChatMutedAccountsResponse = zod.unknown()
 

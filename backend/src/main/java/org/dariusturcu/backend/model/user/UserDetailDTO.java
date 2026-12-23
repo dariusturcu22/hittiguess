@@ -13,6 +13,7 @@ public record UserDetailDTO(
         Role role,
         boolean twoFactorEnabled,
         boolean remotePlayModeAllowed,
+        boolean chatMuted,
         List<PlaylistSummaryDTO> playlists
 ) {
 }

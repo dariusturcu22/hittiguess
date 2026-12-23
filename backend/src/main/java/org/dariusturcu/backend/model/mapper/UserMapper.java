@@ -32,6 +32,7 @@ public class UserMapper {
                 user.getRole(),
                 user.isTwoFactorEnabled(),
                 remotePlayModeAllowlist.isAllowed(user),
+                user.isChatMuted(),
                 playlists
         );
     }

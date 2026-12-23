@@ -42,6 +42,7 @@ export * from './betDTO';
 export * from './bulkImportRequest';
 export * from './bulkImportResultDTO';
 export * from './chatMessageDTO';
+export * from './chatMutedAccountDTO';
 export * from './contentReportEntryDTO';
 export * from './contentReportExportDTO';
 export * from './contentReportExportDTOStatus';

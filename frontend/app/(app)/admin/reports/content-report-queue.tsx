@@ -17,6 +17,7 @@ import type { AdminContentReportItemDTOTargetType as TargetType } from "@/hooks/
 import { pluralize } from "@/lib/pluralize";
 import { safeAvatarPreviewUrl } from "@/lib/safe-avatar-url";
 import { SuspendAccountButton, SuspendedAccounts } from "./account-suspension";
+import { ChatMutedAccounts, MuteChatButton } from "./chat-mute";
 
 const TARGET_PRESENTATION: Record<TargetType, { chip: string; chipClassName: string; owner: string }> = {
   PLAYLIST: { chip: "PLAYLIST", chipClassName: "bg-primary/20 text-primary", owner: "Owner" },
@@ -149,6 +150,13 @@ function ContentDetail({ item, onClosed }: { item: AdminContentReportItemDTO; on
         </button>
       </div>
 
+      {item.accountId != null && !item.accountChatMuted ? (
+        <div className="mt-3 flex">
+          <MuteChatButton accountId={item.accountId} className={SECONDARY_BUTTON_CLASSES} onMuted={onClosed} />
+        </div>
+      ) : null}
+      {item.accountChatMuted ? <p className="mt-4 text-[13px] text-muted-foreground">Chat is muted for the account behind this.</p> : null}
+
       {item.accountSuspended ? (
         <p className="mt-4 text-[13px] text-muted-foreground">The account behind this is suspended.</p>
       ) : item.accountId != null ? (
@@ -252,6 +260,7 @@ export function ContentReportQueue() {
     <>
       {renderQueue()}
       <SuspendedAccounts onChanged={() => void refetch()} />
+      <ChatMutedAccounts onChanged={() => void refetch()} />
     </>
   );
 }

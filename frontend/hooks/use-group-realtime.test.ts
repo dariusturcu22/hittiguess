@@ -267,6 +267,20 @@ describe("useGroupRealtime", () => {
     expect(hookResult.result.current.unreadChatCount).toBe(1);
   });
 
+  it("does not count messages from a muted player as unread", () => {
+    window.localStorage.setItem("hittiguess-muted-chat-players", JSON.stringify([OTHER_USER_ID]));
+    const queryClient = createQueryClientWithMember();
+    queryClient.setQueryData(["chat-history", TEST_GROUP_ID], []);
+    const hookResult = renderHook(() => useGroupRealtime(TEST_GROUP_ID), { wrapper: createTestWrapper(queryClient) });
+
+    act(() => {
+      sendEvent("chat", { id: 2, content: "newest", senderId: OTHER_USER_ID });
+    });
+
+    expect(hookResult.result.current.unreadChatCount).toBe(0);
+    window.localStorage.clear();
+  });
+
   it("clears the unread count when chat opens and does not count while it is open", () => {
     const queryClient = createQueryClientWithMember();
     queryClient.setQueryData(["chat-history", TEST_GROUP_ID], []);

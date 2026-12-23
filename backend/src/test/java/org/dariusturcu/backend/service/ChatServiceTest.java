@@ -108,6 +108,17 @@ class ChatServiceTest {
     }
 
     @Test
+    void sendMessageRejectsAnAccountAnAdminMuted() {
+        Member mutedMember = group.getMembers().getFirst();
+        mutedMember.getUser().setChatMuted(true);
+
+        assertThatThrownBy(() -> chatService.sendMessage(GROUP_ID, mutedMember.getUser().getId(), "hello"))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessage(ChatService.MUTED_MESSAGE);
+        verify(chatMessageRepository, never()).save(any());
+    }
+
+    @Test
     void sendMessageRejectsANonMember() {
         assertThatThrownBy(() -> chatService.sendMessage(GROUP_ID, NON_MEMBER_USER_ID, "hello"))
                 .isInstanceOf(AccessDeniedException.class);

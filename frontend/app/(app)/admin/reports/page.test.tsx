@@ -49,11 +49,18 @@ vi.mock("@/hooks/generated/admin-content-report-review/admin-content-report-revi
 }));
 
 const suspendMutate = vi.fn();
+const muteChatMutate = vi.fn();
+const unmuteChatMutate = vi.fn();
+let chatMutedAccountItems: Record<string, unknown>[] = [];
 const unsuspendMutate = vi.fn();
 let suspendedAccountItems: Record<string, unknown>[] = [];
 
 vi.mock("@/hooks/generated/admin-accounts/admin-accounts", () => ({
   getSuspendedAccountsQueryKey: () => ["suspended-accounts"],
+  getChatMutedAccountsQueryKey: () => ["chat-muted-accounts"],
+  useChatMutedAccounts: () => ({ data: chatMutedAccountItems, isError: false }),
+  useMuteAccountChat: () => ({ mutate: muteChatMutate, isPending: false }),
+  useUnmuteAccountChat: () => ({ mutate: unmuteChatMutate, isPending: false }),
   useSuspendedAccounts: () => ({ data: suspendedAccountItems, isError: false }),
   useSuspendAccount: () => ({ mutate: suspendMutate, isPending: false }),
   useUnsuspendAccount: () => ({ mutate: unsuspendMutate, isPending: false }),
@@ -184,5 +191,30 @@ describe("ReportQueuePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lift suspension of sam" }));
 
     expect(unsuspendMutate).toHaveBeenCalledWith({ userId: 9 }, expect.anything());
+  });
+
+  it("mutes the chat of the account behind a report and lifts a mute", () => {
+    contentItems = [{
+      targetType: "CHAT_MESSAGE",
+      targetId: 4,
+      label: "a rude message",
+      targetExists: true,
+      accountId: 7,
+      accountSuspended: false,
+      accountChatMuted: false,
+      pictureUrls: [],
+      oldestReportAt: "2026-12-01T10:00:00Z",
+      reports: [{ message: "abusive", createdAt: "2026-12-01T10:00:00Z" }],
+    }];
+    suspendedAccountItems = [];
+    chatMutedAccountItems = [{ userId: 9, username: "sam", guest: false }];
+    render(<ReportQueuePage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Content" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Mute chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Unmute chat of sam" }));
+
+    expect(muteChatMutate).toHaveBeenCalledWith({ userId: 7 }, expect.anything());
+    expect(unmuteChatMutate).toHaveBeenCalledWith({ userId: 9 }, expect.anything());
   });
 });
