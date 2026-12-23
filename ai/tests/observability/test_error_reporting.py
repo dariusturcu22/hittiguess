@@ -1,4 +1,6 @@
 import logging
+import re
+from urllib.parse import urlparse
 
 import httpx
 import openai
@@ -8,7 +10,9 @@ from app.observability import error_reporting
 from app.observability.logging_config import JsonLineFormatter
 
 SECRET_KEY_VALUE = "secret-key-value"
-PROVIDER_URL = f"https://api.example.com/v1/search?key={SECRET_KEY_VALUE}"
+PROVIDER_HOST = "api.example.com"
+PROVIDER_URL = f"https://{PROVIDER_HOST}/v1/search?key={SECRET_KEY_VALUE}"
+LOGGED_URL_PATTERN = re.compile(r"https://[^\s'\"\\]+")
 HTTP_UNAUTHORIZED = 401
 HTTP_NOT_FOUND = 404
 HTTP_TOO_MANY_REQUESTS = 429
@@ -105,7 +109,8 @@ def test_an_error_trace_still_has_its_secrets_redacted(mocker, caplog):
 
     (record,) = caplog.records
     formatted = JsonLineFormatter().format(record)
-    assert "api.example.com" in formatted
+    logged_hosts = {urlparse(url).hostname for url in LOGGED_URL_PATTERN.findall(formatted)}
+    assert logged_hosts == {PROVIDER_HOST}
     assert SECRET_KEY_VALUE not in formatted
 
 

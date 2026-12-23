@@ -1,5 +1,6 @@
 import unittest
 from typing import Any, Dict
+from unittest.mock import patch
 
 from scripts.observability.import_dashboard import (
     load_dashboard_definition,
@@ -9,7 +10,6 @@ from scripts.observability.setup_uptime_monitoring import (
     build_synthetic_monitoring_specification,
 )
 from scripts.observability.verify_telemetry_delivery import (
-    mask_secret,
     verify_otlp_delivery,
     verify_prometheus_delivery,
     verify_sentry_delivery,
@@ -36,12 +36,19 @@ class ObservabilityToolingTest(unittest.TestCase):
         self.assertEqual(spec["frequency"], 60000)
         self.assertEqual(spec["settings"]["http"]["validStatusCodes"], [200])
 
-    def test_mask_secret(self) -> None:
-        self.assertEqual(mask_secret(""), "[REDACTED]")
-        self.assertEqual(mask_secret("short"), "[REDACTED]")
-        masked = mask_secret("supersecretkey123456")
-        self.assertTrue(masked.startswith("sup..."))
-        self.assertTrue(masked.endswith("456 (length 20)"))
+    def test_failed_delivery_never_echoes_the_credential(self) -> None:
+        secret_value = "supersecretkey123456"
+        leaking_error = ValueError(f"Invalid header value {secret_value}")
+        with patch("urllib.request.urlopen", side_effect=leaking_error):
+            results = [
+                verify_sentry_delivery(f"https://{secret_value}@sentry.example.test/1"),
+                verify_otlp_delivery("https://otlp.example.test", f"Authorization={secret_value}"),
+                verify_prometheus_delivery("https://prometheus.example.test", "user", secret_value),
+            ]
+
+        for status, details in results:
+            self.assertEqual(status, "FAIL")
+            self.assertNotIn(secret_value, details)
 
     def test_telemetry_delivery_credential_gated_skips_when_unset(self) -> None:
         sentry_status, sentry_reason = verify_sentry_delivery(None)

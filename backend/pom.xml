@@ -32,6 +32,8 @@
         <!-- Overrides the version resend-java declares, for GHSA-ghc9-756g-vrcv. -->
         <org-json.version>20260719</org-json.version>
         <sentry-spring-boot.version>8.68.0</sentry-spring-boot.version>
+        <!-- Overrides the version Spring Boot manages, for GHSA-hjgg-fgrg-v37h. -->
+        <tomcat.version>11.0.30</tomcat.version>
     </properties>
     <dependencyManagement>
         <dependencies>
