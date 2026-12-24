@@ -1,6 +1,8 @@
 package org.dariusturcu.backend.security.util;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.security.UserPrincipal;
@@ -8,9 +10,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.security.KeyPair;
 import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JwtUtilTest {
 
@@ -36,6 +40,19 @@ class JwtUtilTest {
         assertThat(jwtUtil.extractClaim(token, Claims::getSubject)).isEqualTo(String.valueOf(USER_ID));
         Function<Claims, Boolean> holdsEmail = claims -> claims.values().contains(user.getEmail());
         assertThat(jwtUtil.extractClaim(token, holdsEmail)).isFalse();
+    }
+
+    @Test
+    void aCompressedEncryptedTokenIsRejected() {
+        KeyPair keyPair = Jwts.SIG.RS256.keyPair().build();
+        String encryptedToken = Jwts.builder()
+                .subject(String.valueOf(USER_ID))
+                .compressWith(Jwts.ZIP.DEF)
+                .encryptWith(keyPair.getPublic(), Jwts.KEY.RSA_OAEP_256, Jwts.ENC.A256GCM)
+                .compact();
+
+        assertThatThrownBy(() -> jwtUtil.extractClaim(encryptedToken, Claims::getSubject))
+                .isInstanceOf(JwtException.class);
     }
 
     @Test

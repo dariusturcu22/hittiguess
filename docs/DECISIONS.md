@@ -2469,3 +2469,9 @@ Why: these choices complete the legal drafts so `/privacy`, `/terms`, `/legal`, 
 Decision: two daily jobs in core delete song reports and `admin_audit_log` rows created more than 2 calendar years ago. Song reports of every status are deleted, open ones included. The period is a code constant. Song confirmations and `blocked_videos` rows are never removed by these jobs. The audit log is no longer strictly append-only: rows are never changed, and only the retention job deletes them.
 
 Why: the published privacy policy promises both periods, and takedown enforcement does not read the audit log.
+
+## 2026-12-24 | GHSA-j78m-9g88-c867 is ignored until 2027-02-01
+
+Decision: `backend/osv-scanner.toml` ignores this `jjwt-impl` advisory. The entry expires on 2027-02-01. A test holds that the token parser rejects a compressed encrypted token. The exception is removed when a fixed `jjwt` release exists, and it is removed or reviewed before core gains any decryption key.
+
+Why: the finding affects encrypted tokens only. Core parses signed tokens only and configures no decryption key. No fixed release exists, so the security check would otherwise fail on every pull request.
