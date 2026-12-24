@@ -1,0 +1,6 @@
+# Exceptions for the OSV-Scanner run on backend/pom.xml. Each entry states why the finding
+# cannot affect core and expires, so that it is reviewed again.
+[[IgnoredVulns]]
+id = "GHSA-j78m-9g88-c867"
+ignoreUntil = 2027-02-01
+reason = "Affects encrypted tokens only. Core parses signed tokens only and configures no decryption key. No fixed release exists."

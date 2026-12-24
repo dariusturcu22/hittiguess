@@ -99,10 +99,10 @@ uv export --locked --no-emit-project --format requirements-txt --output-file /tm
 uvx pip-audit@2.10.1 --requirement /tmp/requirements.txt --require-hashes --disable-pip
 ```
 
-Core, from the repository root, with Docker running. The container gets a copy of `pom.xml` only, so no local file with secrets is mounted:
+Core, from the repository root, with Docker running. The container gets a copy of `pom.xml` and `osv-scanner.toml` only, so no local file with secrets is mounted:
 
 ```
-mkdir -p /tmp/osv/backend && cp backend/pom.xml /tmp/osv/backend/
+mkdir -p /tmp/osv/backend && cp backend/pom.xml backend/osv-scanner.toml /tmp/osv/backend/
 docker run --rm -v /tmp/osv:/github/workspace -w /github/workspace ghcr.io/google/osv-scanner-action:v2.7.1 "$(printf -- '--lockfile=backend/pom.xml\n--all-packages\n--format=json\n--output-file=osv-results.json')"
 python3 scripts/check_osv_report.py /tmp/osv/osv-results.json --minimum-packages 150
 ```
