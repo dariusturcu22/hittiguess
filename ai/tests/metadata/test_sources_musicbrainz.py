@@ -614,7 +614,7 @@ def test_a_server_that_stays_busy_fails_after_the_attempt_limit(mocker):
     mocker.patch("app.metadata.sources.pacing.time.sleep")
     route = respx.get(url__regex=_SEARCH_PATTERN).mock(return_value=httpx.Response(503, headers=_BUSY_HEADERS))
 
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(musicbrainz.MusicBrainzBusy):
         musicbrainz.search_release_group("Test Song", "Test Artist")
 
     assert route.call_count == musicbrainz.MAXIMUM_ATTEMPTS_WHEN_SERVER_BUSY
