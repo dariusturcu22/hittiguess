@@ -10,6 +10,13 @@ Sub-bullets (`Where`, `Done when`, `Depends on`, `Tests`) belong to their task a
 
 Feature work requires a Ready story and tasks checked against current code. Story 34 replaces existing abuse-event log stubs with analytics writes without changing enforcement.
 
+## Import fixes
+
+- [x] Replace the reconciliation model that OpenAI shut down. Songs whose sources disagree fail with a 404 at the reconcile stage
+  - Where: `ai/app/config.py`.
+  - Tests: `pytest`; one live structured call per sample case with the new model.
+- [ ] Owner: after the deploy, queue the songs again that failed at the reconcile stage
+
 ## Playable in-room game (priority 1)
 
 Goal: a playable in-room game by about 2026-12-21. Every player uses their own phone or laptop, and one device shows the TV. Work this section before any redesign batch, audit fix or release task. The decisions are in `DECISIONS.md` (2026-12-18): the DJ never bets, in remote and in room mode, and the host's device is the TV. The ordered plan for all agents is in the local `.handoff/PRIORITIES.md`. A phone test of room mode on 2026-12-18 (PR 498, four players, one full game) found the failures below. Evidence is in the local `.handoff/verify/evidence/20261218-room-mode-phone`. The room mode test scripts are in the local `.handoff/verify/room-mode-scripts`. New branches stack on `feature/room-play-mode` (PR 498).
