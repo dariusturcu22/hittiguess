@@ -171,7 +171,7 @@ function JoinByCode() {
           <button type="button" onClick={() => { setError(""); setStep("code"); }} className="text-sm text-muted-foreground underline">Back to the code</button>
         </section>
       )}
-      <RejoinDialog seat={seat} onRejoin={(groupId) => router.replace(`/groups/${groupId}`)} onDismiss={account ? dismissSeat : undefined} />
+      <RejoinDialog seat={seat} onRejoin={(groupId) => router.push(`/groups/${groupId}`)} onDismiss={account ? dismissSeat : undefined} />
     </main>
   );
 }

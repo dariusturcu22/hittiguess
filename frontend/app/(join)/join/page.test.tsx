@@ -11,14 +11,13 @@ vi.mock("next/link", () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
-const routerReplace = vi.hoisted(() => vi.fn());
 const membershipState = vi.hoisted(() => ({ value: undefined as { id: number; status: string; joinCode: string } | undefined }));
 const linkedQuery = vi.hoisted(() => ({ value: "" }));
 const currentAccount = vi.hoisted(() => ({ value: undefined as { username: string; provider: string } | undefined }));
 const accountJoinMutate = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: routerPush, replace: routerReplace }),
+  useRouter: () => ({ push: routerPush }),
   useSearchParams: () => new URLSearchParams(linkedQuery.value),
 }));
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
@@ -55,7 +54,6 @@ describe("GuestJoinPage", () => {
     linkedQuery.value = "";
     currentAccount.value = undefined;
     accountJoinMutate.mockReset();
-    routerReplace.mockReset();
     membershipState.value = undefined;
   });
 
@@ -68,7 +66,7 @@ describe("GuestJoinPage", () => {
     expect(screen.queryByRole("button", { name: "Not now" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Rejoin" }));
 
-    expect(routerReplace).toHaveBeenCalledWith("/groups/4");
+    expect(routerPush).toHaveBeenCalledWith("/groups/4");
     expect(guestJoinMutate).not.toHaveBeenCalled();
   });
 

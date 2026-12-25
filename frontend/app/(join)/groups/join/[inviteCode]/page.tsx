@@ -359,7 +359,7 @@ export default function JoinGroupPage({ params }: PageProps) {
           </Link>
         </div>
       </main>
-      <RejoinDialog seat={seat} onRejoin={(groupId) => router.replace(`/groups/${groupId}`)} onDismiss={currentUser?.provider === GUEST_AUTH_PROVIDER ? undefined : dismissSeat} />
+      <RejoinDialog seat={seat} onRejoin={(groupId) => router.push(`/groups/${groupId}`)} onDismiss={currentUser?.provider === GUEST_AUTH_PROVIDER ? undefined : dismissSeat} />
     </div>
   );
 }

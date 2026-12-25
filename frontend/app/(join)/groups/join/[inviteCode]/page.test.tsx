@@ -20,7 +20,7 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: routerPush, replace: routerPush }),
+  useRouter: () => ({ push: routerPush }),
 }));
 
 const routerPush = vi.hoisted(() => vi.fn());
