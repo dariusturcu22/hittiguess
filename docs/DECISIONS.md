@@ -2481,3 +2481,9 @@ Why: the finding affects encrypted tokens only. Core parses signed tokens only a
 Decision: core runs with a minimum of 0 replicas to hold down the hosting and database bills. While pipeline jobs are processed, core requests its own public liveness address every 60 seconds, so that the request-based scale rule does not stop a queue run. The requests end 35 minutes after the last job, which covers the longest retry delay. This supersedes the one always-on replica of 2026-10-17 for core.
 
 Why: an always-on replica costs too much and keeps the database busy. A scale rule that reads the queue from the database would also keep the database awake.
+
+## 2026-12-25 | `gpt-6-luna` reconciles the sources
+
+Decision: the default reconciliation model is `gpt-6-luna`. It replaces `gpt-5-nano`. `DeepSeek-V4-Flash` still reads Wikipedia.
+
+Why: OpenAI shut down `gpt-5-nano` on 2026-12-11 and names `gpt-6-luna` as its replacement. On the 70-song test with `gpt-6-luna`, the new model scored 66 of 70 when it reconciled every song, and so did the production rules. Two misses had no usable source data or two sources on the same wrong year. In the other two, the model chose between sources that disagreed. The sources were fetched again, so the figure is not a like-for-like comparison with the 69 of 70 measured with `gpt-5-nano`.

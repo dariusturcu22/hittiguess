@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     discogs_consumer_key: str
     discogs_consumer_secret: str
     internal_service_api_key: str
-    reconciliation_model: str = "gpt-5-nano"
+    reconciliation_model: str = "gpt-6-luna"
     embedding_model: str = "text-embedding-3-small"
 
     deepinfra_api_key: str
