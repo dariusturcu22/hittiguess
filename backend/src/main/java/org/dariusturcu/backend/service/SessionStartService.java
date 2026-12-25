@@ -117,6 +117,7 @@ public class SessionStartService {
         if (djMode == DjMode.FIXED) {
             firstDj = fixedDjPlayer(group, ordered);
             savedSession.setFixedDjPlayerId(firstDj.getId());
+            firstDj.setHeldFixedDj(true);
             savedSession = gameSessionRepository.save(savedSession);
             firstActive = ordered.get((ordered.indexOf(firstDj) + 1) % ordered.size());
         } else {

@@ -3,6 +3,7 @@ package org.dariusturcu.backend.history;
 import org.dariusturcu.backend.model.session.*;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.RoundRepository;
+import org.dariusturcu.backend.service.CompetitorRules;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
@@ -46,6 +47,7 @@ public class GameHistoryService {
     public void completed(GameCompleted completion) {
         GameSession session = completion.session();
         List<Round> sessionRounds = rounds.findBySessionOrderByRoundNumberAsc(session);
+        List<Player> competitors = CompetitorRules.competitors(session, sessionRounds);
         String groupName = groups.findById(session.getGroupId())
                 .map(group -> "Group " + group.getJoinCode()).orElse("Game group");
         List<Long> inserted = core.query("""
@@ -56,14 +58,14 @@ public class GameHistoryService {
                 Timestamp.from(session.getCreatedAt()), Timestamp.from(Instant.now()),
                 session.getDifficultyTier() == null ? CUSTOM_MODE : DIFFICULTY_MODE,
                 session.getDifficultyTier() == null ? null : session.getDifficultyTier().name(),
-                session.getWinConditionCardCount(), session.getPlayers().size(),
+                session.getWinConditionCardCount(), competitors.size(),
                 sessionRounds.stream().filter(round -> round.getStatus() == RoundStatus.SCORED).count(),
                 completion.endingReason(), RULES_VERSION);
         if (inserted.isEmpty()) {
             return;
         }
         long summaryId = inserted.getFirst();
-        for (Player player : session.getPlayers()) {
+        for (Player player : competitors) {
             List<Round> placements = sessionRounds.stream()
                     .filter(round -> round.getActivePlayer().getId().equals(player.getId()))
                     .filter(round -> round.getStatus() == RoundStatus.SCORED && round.getPlacedPosition() != null).toList();

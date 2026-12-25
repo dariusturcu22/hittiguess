@@ -149,7 +149,9 @@ public class SessionLifecycleService {
     }
 
     private SessionResultsDTO buildResults(GameSession session) {
-        List<Player> byCardCountDescending = session.getPlayers().stream()
+        List<Player> competitors = CompetitorRules.competitors(session,
+                roundRepository.findBySessionOrderByRoundNumberAsc(session));
+        List<Player> byCardCountDescending = competitors.stream()
                 .sorted(Comparator.comparingInt((Player player) -> player.getTimeline().size()).reversed())
                 .toList();
         List<PlayerResultDTO> ranking = byCardCountDescending.stream()
@@ -159,12 +161,12 @@ public class SessionLifecycleService {
                 .toList();
 
         return new SessionResultsDTO(session.getGroupId(), ranking,
-                leaderboard(session, Player::getTotalArtistsGuessed),
-                leaderboard(session, Player::getTotalTitlesGuessed));
+                leaderboard(competitors, Player::getTotalArtistsGuessed),
+                leaderboard(competitors, Player::getTotalTitlesGuessed));
     }
 
-    private List<LeaderboardEntryDTO> leaderboard(GameSession session, ToIntFunction<Player> value) {
-        List<Player> byValueDescending = session.getPlayers().stream()
+    private List<LeaderboardEntryDTO> leaderboard(List<Player> competitors, ToIntFunction<Player> value) {
+        List<Player> byValueDescending = competitors.stream()
                 .sorted(Comparator.comparingInt(value).reversed())
                 .toList();
         return byValueDescending.stream()
