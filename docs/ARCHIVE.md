@@ -4821,3 +4821,8 @@ Room mode holds 16 members, the DJ included. The TV is not a member. Remote mode
 - [x] Frontend: the lobby, invite page, settings, game, TV and results work with 16 members.
   - Where: `lobby-model`, lobby, invite, session, TV and results pages.
   - Tests: Vitest for the capacity per mode, the disabled remote option and the invite slots; screenshots with a full room at phone and desktop sizes.
+
+## Link preview image
+
+- [x] Frontend: the share image shows the logo, song cards and a timeline in the app's colours. Invite links use the same image.
+- [x] Test that the image renders at 1200x630 with the bundled fonts.

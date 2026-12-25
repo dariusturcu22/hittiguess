@@ -2571,3 +2571,9 @@ Why: automatic translation rewrites text on the page, and the app then crashes t
 Decision: a room group holds 16 members, the DJ included, and the TV is not a member. A remote group stays at 8, and a group with more than 8 members cannot switch to remote. This replaces the room mode limit of 2 to 8 players. A game starts with the saved card target lowered to the maximum for its player count. The WebSocket send buffer limit rises from 1 MiB to 2 MiB per socket, which holds three of the largest session snapshots. Request rate limits do not change.
 
 Why: a party has more than 8 players, and room mode has no peer voice mesh. Members can join after the admin saves a target of up to 20 cards. A snapshot of 16 full timelines is about 1.5 times the largest one for 8 players.
+
+## 2026-12-25 | One link preview image for every link
+
+Decision: site links and invite links share one preview image. It shows the logo, a row of song cards and a timeline in the app's colours. `app/fonts` holds TTF copies of Baloo 2, Bungee and Space Grotesk for it.
+
+Why: the old image did not match the app. The image renderer cannot read WOFF2 fonts.
