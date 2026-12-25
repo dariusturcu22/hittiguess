@@ -29,11 +29,6 @@ Feature work requires a Ready story and tasks checked against current code. Stor
   - Where: `ai/app/metadata/sources/musicbrainz.py`.
   - Tests: `pytest`.
 
-## Link preview image
-
-- [x] Frontend: the share image shows the logo, song cards and a timeline in the app's colours. Invite links use the same image.
-- [x] Test that the image renders at 1200x630 with the bundled fonts.
-
 ## Later: TV mode
 
 - [ ] Owner: approve a mockup for TV mode before any build. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.

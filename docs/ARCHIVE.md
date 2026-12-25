@@ -4772,3 +4772,8 @@ The privacy policy removes song reports and administrator action records after 2
 ## Translation crash
 
 - [x] Turn off browser translation on every page, with a test for the layout metadata.
+
+## Link preview image
+
+- [x] Frontend: the share image shows the logo, song cards and a timeline in the app's colours. Invite links use the same image.
+- [x] Test that the image renders at 1200x630 with the bundled fonts.
