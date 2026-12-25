@@ -591,15 +591,17 @@ def test_a_romanized_title_finds_the_recording_stored_under_its_original_script(
 
 
 _SEARCH_PATTERN = r"musicbrainz\.org/ws/2/release-group/"
-_BUSY_HEADERS = {"x-ratelimit-zone": "global", "retry-after": "1"}
+_BUSY_HEADERS = {"x-ratelimit-zone": "global", "x-ratelimit-who": "global", "retry-after": "1"}
+_SHED_HEADERS = {"x-ratelimit-zone": "search", "x-ratelimit-who": "search-shed", "retry-after": "1"}
 
 
 @respx.mock
-def test_a_busy_server_is_retried_without_slowing_the_pace(mocker):
+@pytest.mark.parametrize("refusal_headers", [_BUSY_HEADERS, _SHED_HEADERS], ids=["global", "search-shed"])
+def test_a_busy_server_is_retried_without_slowing_the_pace(mocker, refusal_headers):
     mocker.patch("app.metadata.sources.pacing.time.sleep")
     record_failure = mocker.spy(musicbrainz._rate_limiter, "record_failure")
     route = respx.get(url__regex=_SEARCH_PATTERN).mock(
-        side_effect=[httpx.Response(503, headers=_BUSY_HEADERS), httpx.Response(200, json={"release-groups": []})]
+        side_effect=[httpx.Response(503, headers=refusal_headers), httpx.Response(200, json={"release-groups": []})]
     )
 
     assert musicbrainz.search_release_group("Test Song", "Test Artist") == {"release-groups": []}
@@ -629,7 +631,7 @@ def test_a_refusal_of_this_caller_slows_the_pace(mocker, caplog):
 
     assert route.call_count == musicbrainz.MAXIMUM_ATTEMPTS_WHEN_THROTTLED
     assert record_failure.call_count == musicbrainz.MAXIMUM_ATTEMPTS_WHEN_THROTTLED
-    assert "status 503, zone None" in caplog.text
+    assert "status 503, zone None, who None" in caplog.text
 
 
 @respx.mock

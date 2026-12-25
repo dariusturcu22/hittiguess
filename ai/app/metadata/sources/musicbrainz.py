@@ -76,9 +76,10 @@ BACKOFF_MULTIPLIER = 1.5
 MAX_DELAY_SECONDS = 10.0
 MAXIMUM_ATTEMPTS_WHEN_THROTTLED = 4
 FIRST_THROTTLE_PAUSE_SECONDS = 5.0
-# MusicBrainz marks a refusal caused by the load of the whole server, not by this caller.
+# MusicBrainz names who a refusal is for. These values mean server load, not this caller.
 RATE_LIMIT_ZONE_HEADER = "x-ratelimit-zone"
-SERVER_WIDE_ZONE = "global"
+RATE_LIMIT_SUBJECT_HEADER = "x-ratelimit-who"
+SERVER_LOAD_SUBJECTS = frozenset({"global", "search-shed"})
 MAXIMUM_ATTEMPTS_WHEN_SERVER_BUSY = 8
 # Long enough to cover the longest job retry delay.
 RESPONSE_CACHE_LIFETIME_SECONDS = 3600.0
@@ -152,17 +153,18 @@ _response_cache = _ResponseCache()
 def _is_server_busy(failure: httpx.HTTPError) -> bool:
     return (
         isinstance(failure, httpx.HTTPStatusError)
-        and failure.response.headers.get(RATE_LIMIT_ZONE_HEADER) == SERVER_WIDE_ZONE
+        and failure.response.headers.get(RATE_LIMIT_SUBJECT_HEADER) in SERVER_LOAD_SUBJECTS
     )
 
 
 def _log_refusal(failure: httpx.HTTPError) -> None:
-    """Record which limit refused a request, since only a server-wide one keeps the pace."""
+    """Record which limit refused a request, since only server load keeps the pace."""
     if isinstance(failure, httpx.HTTPStatusError):
         logger.warning(
-            "MusicBrainz refused a request: status %s, zone %s",
+            "MusicBrainz refused a request: status %s, zone %s, who %s",
             failure.response.status_code,
             failure.response.headers.get(RATE_LIMIT_ZONE_HEADER),
+            failure.response.headers.get(RATE_LIMIT_SUBJECT_HEADER),
         )
     else:
         logger.warning("MusicBrainz request failed: %s", type(failure).__name__)

@@ -2493,3 +2493,9 @@ Why: OpenAI shut down `gpt-5-nano` on 2026-12-11 and names `gpt-6-luna` as its r
 Decision: a refusal that MusicBrainz marks as server-wide (`x-ratelimit-zone: global`) is retried at the normal pace, up to 8 attempts per request. Any other refusal slows the pace as before. The AI service keeps successful responses in memory for one hour, at most 256, so a retried song repeats only the failed searches. The baseline pace rises from 67% to 100% of the documented limit of 1 request per second.
 
 Why: MusicBrainz refused most requests during a large import because its server was busy. Slowing down did not reduce the refusals and stretched the import past a day.
+
+## 2026-12-25 | Search load shedding counts as server load
+
+Decision: the pace is kept when `x-ratelimit-who` is `global` or `search-shed`. This replaces the check on the `global` zone alone.
+
+Why: production refusals are split between the two, and both describe the load on the MusicBrainz servers, not the pace of this caller.
