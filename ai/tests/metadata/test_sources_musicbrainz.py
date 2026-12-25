@@ -588,3 +588,55 @@ def test_a_romanized_title_finds_the_recording_stored_under_its_original_script(
     candidates = musicbrainz.search("Kyouran Hey Kids!!", ["THE ORAL CIGARETTES"])
 
     assert [candidate.date for candidate in candidates] == ["2015-10-02"]
+
+
+_SEARCH_PATTERN = r"musicbrainz\.org/ws/2/release-group/"
+_BUSY_HEADERS = {"x-ratelimit-zone": "global", "retry-after": "1"}
+
+
+@respx.mock
+def test_a_busy_server_is_retried_without_slowing_the_pace(mocker):
+    mocker.patch("app.metadata.sources.pacing.time.sleep")
+    record_failure = mocker.spy(musicbrainz._rate_limiter, "record_failure")
+    route = respx.get(url__regex=_SEARCH_PATTERN).mock(
+        side_effect=[httpx.Response(503, headers=_BUSY_HEADERS), httpx.Response(200, json={"release-groups": []})]
+    )
+
+    assert musicbrainz.search_release_group("Test Song", "Test Artist") == {"release-groups": []}
+    assert route.call_count == 2
+    record_failure.assert_not_called()
+
+
+@respx.mock
+def test_a_server_that_stays_busy_fails_after_the_attempt_limit(mocker):
+    mocker.patch("app.metadata.sources.pacing.time.sleep")
+    route = respx.get(url__regex=_SEARCH_PATTERN).mock(return_value=httpx.Response(503, headers=_BUSY_HEADERS))
+
+    with pytest.raises(httpx.HTTPStatusError):
+        musicbrainz.search_release_group("Test Song", "Test Artist")
+
+    assert route.call_count == musicbrainz.MAXIMUM_ATTEMPTS_WHEN_SERVER_BUSY
+
+
+@respx.mock
+def test_a_refusal_of_this_caller_slows_the_pace(mocker):
+    mocker.patch("app.metadata.sources.pacing.time.sleep")
+    record_failure = mocker.patch.object(musicbrainz._rate_limiter, "record_failure")
+    route = respx.get(url__regex=_SEARCH_PATTERN).mock(return_value=httpx.Response(503))
+
+    with pytest.raises(httpx.HTTPStatusError):
+        musicbrainz.search_release_group("Test Song", "Test Artist")
+
+    assert route.call_count == musicbrainz.MAXIMUM_ATTEMPTS_WHEN_THROTTLED
+    assert record_failure.call_count == musicbrainz.MAXIMUM_ATTEMPTS_WHEN_THROTTLED
+
+
+@respx.mock
+def test_a_retried_search_reuses_the_response_that_already_succeeded(mocker):
+    mocker.patch("app.metadata.sources.pacing.time.sleep")
+    route = respx.get(url__regex=_SEARCH_PATTERN).mock(return_value=httpx.Response(200, json={"release-groups": []}))
+
+    musicbrainz.search_release_group("Test Song", "Test Artist")
+    musicbrainz.search_release_group("Test Song", "Test Artist")
+
+    assert route.call_count == 1

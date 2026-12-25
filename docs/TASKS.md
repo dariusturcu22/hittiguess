@@ -16,6 +16,9 @@ Feature work requires a Ready story and tasks checked against current code. Stor
   - Where: `ai/app/config.py`.
   - Tests: `pytest`; one live structured call per sample case with the new model.
 - [ ] Owner: after the deploy, queue the songs again that failed at the reconcile stage
+- [x] Keep the MusicBrainz pace when its server is busy, and keep the searches that succeeded when a song is retried, and pace at the full documented limit
+  - Where: `ai/app/metadata/sources/musicbrainz.py`.
+  - Tests: unit tests for a busy server, a refused caller, the attempt limit and the reused response; `pytest`.
 
 ## Playable in-room game (priority 1)
 

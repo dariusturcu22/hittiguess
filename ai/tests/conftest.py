@@ -12,6 +12,7 @@ os.environ.setdefault("SENTRY_DSN", "")
 
 import pytest
 
+from app.metadata.sources import musicbrainz
 from app.dedup.database import core_db_client
 from app.metadata.sources import pace_state
 from app.usage import recorder
@@ -33,6 +34,12 @@ def pace_sources_in_memory(monkeypatch):
     """Keeps every source pacer off the database, pacing in memory as it does when
     stage_pace is unavailable. Tests of the persisted pace state set their own store."""
     monkeypatch.setattr(pace_state, "shared_store", None)
+
+
+@pytest.fixture(autouse=True)
+def forget_musicbrainz_responses():
+    """Keeps a cached response from one test out of the next."""
+    musicbrainz._response_cache.clear()
 
 
 @pytest.fixture(autouse=True)
