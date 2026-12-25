@@ -199,7 +199,7 @@ describe("JoinGroupPage", () => {
     groupPreviewState = { data: { memberCount: 3, members: [], playMode }, isError: false };
     await renderPage();
 
-    expect(document.querySelectorAll(".grid-cols-4 > span")).toHaveLength(slotCount);
+    expect(screen.getByTestId("lobby-slots").children).toHaveLength(slotCount);
   });
 
   it("hides the desktop-only notice for a room invite", async () => {

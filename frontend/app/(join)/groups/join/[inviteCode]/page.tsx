@@ -151,6 +151,8 @@ export default function JoinGroupPage({ params }: PageProps) {
     "?";
   const memberCount = invitePreview?.memberCount ?? 0;
   const lobbySlotCount = maximumGroupMembers(invitePreview?.playMode);
+  const isCrowdedLobby = lobbySlotCount > SLOT_COLORS.length;
+  const slotSizeClass = isCrowdedLobby ? "size-9 sm:size-12 lg:size-14" : "size-16 sm:size-24 lg:size-[104px]";
 
   if (isInvitePreviewError) {
     return (
@@ -197,7 +199,8 @@ export default function JoinGroupPage({ params }: PageProps) {
       <main className="pub-main-split">
         <div className="flex flex-col items-center gap-6 text-center">
           <div
-            className="grid grid-cols-4 gap-3 sm:gap-6"
+            data-testid="lobby-slots"
+            className={isCrowdedLobby ? "grid grid-cols-8 gap-1.5 sm:gap-3" : "grid grid-cols-4 gap-3 sm:gap-6"}
             aria-hidden="true"
           >
             {Array.from({ length: lobbySlotCount }, (_, slotIndex) => {
@@ -208,12 +211,12 @@ export default function JoinGroupPage({ params }: PageProps) {
                   key={slotIndex}
                   className={
                     isFilled
-                      ? "flex size-16 sm:size-24 lg:size-[104px] items-center justify-center rounded-full border-4 border-[var(--pub-card-ink)] text-[var(--pub-card-ink)] shadow-[4px_4px_0_var(--shadow-color)]"
-                      : "flex size-16 sm:size-24 lg:size-[104px] rounded-full border-[3px] border-dashed border-border"
+                      ? `flex ${slotSizeClass} items-center justify-center rounded-full border-4 border-[var(--pub-card-ink)] text-[var(--pub-card-ink)] shadow-[4px_4px_0_var(--shadow-color)]`
+                      : `flex ${slotSizeClass} rounded-full border-[3px] border-dashed border-border`
                   }
                   style={isFilled ? { background: slotColor } : undefined}
                 >
-                  {isFilled ? <UsersRound className="size-7 sm:size-9" /> : null}
+                  {isFilled ? <UsersRound className={isCrowdedLobby ? "size-4 sm:size-6" : "size-7 sm:size-9"} /> : null}
                 </span>
               );
             })}
