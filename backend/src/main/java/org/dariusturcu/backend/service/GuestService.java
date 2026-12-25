@@ -9,6 +9,7 @@ import org.dariusturcu.backend.model.group.GuestNameFilter;
 import org.dariusturcu.backend.model.group.GuestPictures;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
+import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
@@ -17,6 +18,9 @@ import org.dariusturcu.backend.repository.GuestRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.util.JwtUtil;
 import org.dariusturcu.backend.security.util.TokenHasher;
+import org.dariusturcu.backend.websocket.GroupBroadcastEvent;
+import org.dariusturcu.backend.websocket.GroupEventType;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,13 +34,20 @@ import java.util.UUID;
 @Transactional
 public class GuestService {
 
+    private static final String USERNAME_SUFFIX_SEPARATOR = "#";
+
     private final GroupRepository groupRepository;
     private final UserRepository userRepository;
     private final GuestRepository guestRepository;
     private final JwtUtil jwtUtil;
+    private final GroupMapper groupMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public GuestService(GroupRepository groupRepository, UserRepository userRepository,
-                        GuestRepository guestRepository, JwtUtil jwtUtil) {
+                        GuestRepository guestRepository, JwtUtil jwtUtil, GroupMapper groupMapper,
+                        ApplicationEventPublisher eventPublisher) {
+        this.groupMapper = groupMapper;
+        this.eventPublisher = eventPublisher;
         this.groupRepository = groupRepository;
         this.userRepository = userRepository;
         this.guestRepository = guestRepository;
@@ -69,7 +80,7 @@ public class GuestService {
         String cleanName = GuestNameFilter.clean(name);
 
         User guestUser = new User();
-        guestUser.setUsername(cleanName);
+        guestUser.setUsername(freeUsername(cleanName));
         guestUser.setAuthProvider(AuthProvider.GUEST);
         guestUser.setRole(Role.USER);
         guestUser.setEmailVerified(false);
@@ -92,7 +103,9 @@ public class GuestService {
         guest.setTokenHash(TokenHasher.hash(rawRestoreToken));
         guest.setCreatedAt(now);
         guestRepository.save(guest);
-        groupRepository.save(group);
+        Group savedGroup = groupRepository.save(group);
+        eventPublisher.publishEvent(new GroupBroadcastEvent(
+                GroupEventType.MEMBER_JOINED, groupMapper.toDetailDTO(savedGroup)));
 
         String accessToken = jwtUtil.generateToken(savedGuestUser);
         return new GuestSession(accessToken, rawRestoreToken, group.getId());
@@ -151,6 +164,15 @@ public class GuestService {
         guestRepository.delete(guest);
         guestRepository.flush();
         userRepository.delete(guest.getUser());
+    }
+
+    // Usernames are unique, and a guest may pick a name that someone already has. The member
+    // keeps the chosen name, and only the account behind it gets a suffix.
+    private String freeUsername(String name) {
+        if (userRepository.findByUsernameIgnoreCase(name).isEmpty()) {
+            return name;
+        }
+        return name + USERNAME_SUFFIX_SEPARATOR + UUID.randomUUID();
     }
 
     private String normalizeCode(String joinCode) {
