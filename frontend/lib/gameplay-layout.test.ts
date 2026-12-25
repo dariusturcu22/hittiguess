@@ -103,8 +103,8 @@ describe("fitFontSize", () => {
 
 describe("card sizes on short windows", () => {
   it("shrinks a card to leave room for the rows above and below", () => {
-    expect(computeGameplayCardSize(1366, 650)).toBe(241);
-    expect(computeGameplayCardSize(1440, 900)).toBe(DESKTOP_CARD_SIZE_PIXELS);
+    expect(computeGameplayCardSize(1366, 650)).toBe(182);
+    expect(computeGameplayCardSize(1440, 900)).toBe(252);
     expect(computeGameplayCardSize(1440, 300)).toBe(PHONE_CARD_SIZE_PIXELS);
   });
 

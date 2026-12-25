@@ -113,7 +113,6 @@ function withRound(round: Record<string, unknown>): MockGameSession {
 const guestRestoreState = vi.hoisted(() => ({ isRestoring: false }));
 const useGroupRealtimeSpy = vi.hoisted(() => vi.fn());
 const useGameSessionRealtimeSpy = vi.hoisted(() => vi.fn());
-import { toast } from "sonner";
 
 vi.mock("@/hooks/use-guest-join", () => ({
   useGuestSessionRestore: () => ({ isRestoring: guestRestoreState.isRestoring }),
@@ -747,7 +746,6 @@ describe("GameSessionPage", () => {
   });
 
   it("animates a new token award once without animating a partial correct guess", async () => {
-    const errorToast = vi.spyOn(toast, "error");
     await renderPage();
     const view = { container: document.body };
     await screen.findByText("Your turn");
@@ -760,7 +758,7 @@ describe("GameSessionPage", () => {
     act(() => guessResultHandler?.({ roundId: RESULT_ROUND_ID, titleCorrect: true, tokenAwarded: true, state: { roundId: RESULT_ROUND_ID, tokenEarned: true } }));
     expect(view.container.querySelector(".token-earned-drop")).toBe(earnedCoin);
     act(() => guessResultHandler?.({ roundId: RESULT_ROUND_ID, artistCorrect: false, titleCorrect: false }));
-    expect(errorToast).toHaveBeenCalledWith("Wrong title. The title is closed for this round.", expect.anything());
+    expect(document.querySelector("[data-guess-log] .incorrect-guess-feedback")).toHaveTextContent("Wrong title. The title is closed for this round.");
   });
 
   it("tells the guesser how their artist guess went", async () => {
@@ -1700,7 +1698,7 @@ describe("GameSessionPage viewport layout", () => {
     await screen.findByText("Your turn");
 
     const stage = screen.getByRole("region", { name: "Game stage" });
-    expect(stage.className).toContain("grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]");
+    expect(stage.className).toContain("grid-rows-[minmax(min-content,1fr)_auto_minmax(min-content,1fr)]");
     expect(stage.className).toContain("overflow-hidden");
     expect(stage.querySelector('[class*="calc(50%"]:not(label)')).toBeNull();
     expect(stage).toContainElement(screen.getByRole("textbox", { name: "Guess the artist" }));
@@ -1853,14 +1851,13 @@ describe("GameSessionPage viewport layout", () => {
   });
 
   it("shows another player's correct guess as a toast", async () => {
-    const successToast = vi.spyOn(toast, "success");
     await renderPage();
 
     act(() => {
       roundEventHandler?.({ type: "GUESS_CORRECT", payload: { roundId: 30, playerId: 9, displayName: "Jo", artistGuessed: true, titleGuessed: false } });
     });
 
-    expect(successToast).toHaveBeenCalledWith("Jo guessed the artist", expect.anything());
+    expect(document.querySelector("[data-guess-log]")).toHaveTextContent("Jo guessed the artist");
   });
 
   it("closes the sound control on Escape and outside clicks", async () => {

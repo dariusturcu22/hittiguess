@@ -60,7 +60,8 @@ import {
   type PlacementPreviewThrottle,
 } from "@/lib/placement-preview";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
-import { OwnTimelineStrip } from "@/components/gameplay/own-timeline-strip";
+import { GuessLog, type GuessLogEntry } from "@/components/gameplay/guess-log";
+import { ownStripCardSizePixels, OwnTimelineStrip } from "@/components/gameplay/own-timeline-strip";
 import { BetTarget, BetToken, PhaseTimer } from "@/components/gameplay/betting";
 import { RevealedCard, RevealToast, revealMessage } from "@/components/gameplay/reveal";
 import { TaggedName } from "@/components/gameplay/turn-tag";
@@ -138,8 +139,6 @@ function mutationErrorMessage(error: unknown): string {
   }
   return "Something went wrong. Try again.";
 }
-
-const GAME_TOAST_OPTIONS = { duration: 2500, closeButton: false, classNames: { toast: "game-toast" } };
 
 function correctGuessHeadline(toast: CorrectGuessToast): string {
   const name = toast.displayName ?? "A player";
@@ -351,6 +350,13 @@ export default function GameSessionPage({ params }: PageProps) {
   const [receivedPlacementPreview, setReceivedPlacementPreview] = useState<SpectatorPlacementPreview | null>(null);
   const [artistGuess, setArtistGuess] = useState("");
   const [titleGuess, setTitleGuess] = useState("");
+  const [guessLogEntries, setGuessLogEntries] = useState<GuessLogEntry[]>([]);
+  const guessLogSequence = useRef(0);
+  const addGuessLogEntry = useCallback((roundId: number, entryText: string, tone: GuessLogEntry["tone"]) => {
+    guessLogSequence.current += 1;
+    const id = `guess-${guessLogSequence.current}`;
+    setGuessLogEntries((entries) => [...entries, { id, roundId, text: entryText, tone }]);
+  }, []);
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [earnedTokenRoundId, setEarnedTokenRoundId] = useState<number | undefined>(undefined);
   const lockInButtonReference = useRef<HTMLButtonElement>(null);
@@ -477,8 +483,7 @@ export default function GameSessionPage({ params }: PageProps) {
     setIsGuessResultCorrect(Boolean(result.artistCorrect || result.titleCorrect));
     const resultMessage = guessResultMessage(result, lastArtistGuessReference.current);
     setFeedbackMessage(resultMessage);
-    if (result.artistCorrect || result.titleCorrect) toast.success(resultMessage, GAME_TOAST_OPTIONS);
-    else toast.error(resultMessage, { ...GAME_TOAST_OPTIONS, classNames: { ...GAME_TOAST_OPTIONS.classNames, title: "incorrect-guess-feedback" } });
+    addGuessLogEntry(result.roundId ?? 0, resultMessage, result.artistCorrect || result.titleCorrect ? "correct" : "wrong");
     if (result.state) queryClient.setQueryData(getGetGuessStateQueryKey(sessionId), result.state);
   }, [queryClient, sessionId]);
   const handleSessionEnded = useCallback((ended: SessionEnded) => {
@@ -740,12 +745,10 @@ export default function GameSessionPage({ params }: PageProps) {
   // Other players' correct guesses stack with the player's own results.
   const ownPlayerId = currentPlayer?.id;
   useEffect(() => {
-    if (!correctGuessToast || correctGuessToast.playerId === ownPlayerId) return;
-    toast.success(correctGuessHeadline(correctGuessToast), {
-      ...GAME_TOAST_OPTIONS,
-      id: `correct-guess-${currentRound?.id}-${correctGuessToast.playerId}-${correctGuessToast.artistGuessed}-${correctGuessToast.titleGuessed}`,
-    });
+    if (!correctGuessToast || correctGuessToast.playerId === ownPlayerId || currentRound?.id === undefined) return;
+    addGuessLogEntry(currentRound.id, correctGuessHeadline(correctGuessToast), "correct");
   }, [correctGuessToast, ownPlayerId, currentRound?.id]);
+  const guessLog = <GuessLog entries={guessLogEntries.filter((entry) => entry.roundId === currentRound?.id)} />;
 
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
   if (guestRestore.isRestoring || sessionQuery.isLoading || (!session && sessionQuery.isError && activeMembershipQuery.isLoading)) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
@@ -1134,7 +1137,7 @@ export default function GameSessionPage({ params }: PageProps) {
   }
 
   // A placed or revealed card stands taller than the row, so the owner label moves up to stay clear of it.
-  let timelineOwnerLiftClassName = "top-0.5";
+  let timelineOwnerLiftClassName = "top-1";
   if (isRevealed) timelineOwnerLiftClassName = "-top-7";
   else if (isDroppedPlacement) timelineOwnerLiftClassName = "-top-3";
   const phoneNoticeTopClassName = isAwaitingPlacement ? "max-md:top-[166px] md:top-[112px]" : "max-md:top-[142px]";
@@ -1149,11 +1152,11 @@ export default function GameSessionPage({ params }: PageProps) {
           {currentPlayer && !isRoomMode ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
         </div>
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 max-md:translate-y-[60px]">
-          <div data-turn-tag="" className={`pointer-events-auto inline-flex max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap font-display ${tagBorderClassName} ${statusClassName} ${isAwaitingPlacement ? "h-auto flex-col gap-1.5 rounded-none border-0 bg-transparent px-0 text-[22px] leading-tight" : "h-12 rounded-full border-2 bg-card px-6 text-[17px]"}`}>
+          <div data-turn-tag="" className={`pointer-events-auto inline-flex max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap font-display ${tagBorderClassName} ${statusClassName} ${isAwaitingPlacement ? "h-auto flex-col gap-1.5 rounded-none border-0 bg-transparent px-0 text-[22px] leading-tight max-md:text-[20px] md:gap-0.5 max-md:[@media(max-height:700px)]:gap-0 max-md:[@media(max-height:700px)]:text-[18px]" : "h-12 rounded-full border-2 bg-card px-6 text-[17px]"}`}>
             <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
             <span aria-live="assertive" data-time-warning="" className="sr-only">{timeWarning}</span>
-            <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"} ${isAwaitingPlacement ? "block max-w-[calc(100vw-2rem)]" : ""}`}>{statusLabel}</span>
-            {turnSecondsLeft !== undefined && !isPaused ? <b className={`font-sans text-xl font-bold tabular-nums text-foreground ${isAwaitingPlacement ? "text-[32px] leading-tight" : ""}`}>{formatClock(turnSecondsLeft)}</b> : null}
+            <span className={isAwaitingPlacement ? "block max-w-[min(520px,calc(100vw-2rem))] truncate" : `flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"}`}>{statusLabel}</span>
+            {turnSecondsLeft !== undefined && !isPaused ? <b className={`font-sans text-xl font-bold tabular-nums text-foreground ${isAwaitingPlacement ? "text-[32px] leading-tight max-md:[@media(max-height:700px)]:text-[26px]" : ""}`}>{formatClock(turnSecondsLeft)}</b> : null}
           </div>
         </div>
         <div data-game-header-actions="" className="relative z-10 ml-auto flex items-center gap-3.5">
@@ -1199,12 +1202,13 @@ export default function GameSessionPage({ params }: PageProps) {
       {djRoomStage ? <section className={`absolute inset-x-0 bottom-[80px] top-[88px] flex flex-col items-center overflow-y-auto px-4 py-2 ${phoneNoticeTopClassName}`} aria-label="Game stage">
         <div className="my-auto flex w-full flex-col items-center gap-3">
           {djRoomStage}
+          {isAwaitingPlacement ? guessLog : null}
           {feedbackMessage && isGuessResultCorrect === null ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] text-muted-foreground`}>{feedbackMessage}</p> : null}
         </div>
-      </section> : <section className={`absolute inset-0 grid grid-cols-1 overflow-hidden px-1 ${isDjPlayStage ? "grid-rows-[minmax(0,1fr)_auto] pb-[72px] pt-[148px] max-md:pt-[200px] max-md:[@media(max-height:700px)]:pt-[172px]" : "grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] max-md:grid-rows-[minmax(0,1fr)_auto_minmax(min-content,1fr)]"}`} aria-label="Game stage">
+      </section> : <section className={`absolute inset-0 grid grid-cols-1 overflow-hidden px-1 ${isDjPlayStage ? "grid-rows-[minmax(0,1fr)_auto] pb-[72px] pt-[112px] max-md:pt-[180px] max-md:[@media(max-height:700px)]:pt-[146px]" : `grid-rows-[minmax(min-content,1fr)_auto_minmax(min-content,1fr)] ${isAwaitingPlacement ? "pt-[108px] md:[@media(max-height:780px)]:pt-[92px] md:pb-3 max-md:pt-[180px] max-md:[@media(max-height:700px)]:pt-[150px]" : ""}`}`} aria-label="Game stage">
         {isDjPlayStage
           // Auto margins center the DJ controls and keep the top reachable when they are taller than the space.
-          ? <div className="relative z-10 flex min-h-0 min-w-0 flex-col items-center overflow-y-auto px-4 pb-2"><div className="my-auto flex max-w-full justify-center">{aboveTimeline}</div></div>
+          ? <div className="relative z-10 flex min-h-0 min-w-0 flex-col items-center overflow-y-auto px-4 pb-6"><div className="my-auto flex max-w-full flex-col items-center gap-2">{aboveTimeline}{isAwaitingPlacement ? guessLog : null}</div></div>
           : <div className="pointer-events-none relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1 *:pointer-events-auto [@media(max-height:780px)]:gap-1.5">
             {aboveTimeline}
           </div>}
@@ -1214,7 +1218,8 @@ export default function GameSessionPage({ params }: PageProps) {
           {spectatorCardPreview ? <SpectatorCardPreview preview={spectatorCardPreview} levelsSource={audioLevelsSource} horizontalFraction={spectatorCardX} verticalFraction={spectatorCardY} isReducedMotion={prefersReducedMotion} /> : null}
         </div>
         {isDjPlayStage ? null : <div className="relative z-10 flex min-w-0 flex-col items-center gap-4 px-4 pt-3 text-center max-md:gap-2 max-md:pt-2 max-md:pb-[100px] max-md:[@media(max-height:780px)]:pb-[80px] [@media(max-height:780px)]:gap-2 [@media(max-height:780px)]:pt-0">
-          {ownStripCards ? <div className="w-full md:max-w-[480px] max-md:[@media(max-height:700px)]:-mt-3"><OwnTimelineStrip cards={ownStripCards} targetCardCount={winConditionCardCount} /></div> : null}
+          {isAwaitingPlacement ? guessLog : null}
+          {ownStripCards ? <div className="w-full md:max-w-[480px]"><OwnTimelineStrip cards={ownStripCards} maximumCardSizePixels={ownStripCardSizePixels(viewportSize.width, viewportSize.height)} targetCardCount={winConditionCardCount} /></div> : null}
           {shouldShowGuessFields ? <div className="flex w-full justify-center gap-3 max-md:order-2 max-md:mt-auto max-md:flex-col max-md:gap-2">{guessFields}</div> : null}
           {shouldShowGuessFields && isActivePlayer ? <div className="flex min-h-[52px] shrink-0 items-center justify-center max-md:order-1 xl:min-h-12">
             {isLockInVisible ? <button ref={lockInButtonReference} type="button" onClick={lockIn} disabled={isPlacementPending} aria-label={isPlacementPending ? undefined : "Lock in answer"} className="inline-flex min-h-[52px] w-[180px] items-center justify-center gap-2 rounded-full bg-primary font-display text-[17px] text-primary-foreground shadow-[4px_4px_0_rgba(0,0,0,0.4)] disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">

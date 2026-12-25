@@ -2580,4 +2580,4 @@ Why: the old image did not match the app. The image renderer cannot read WOFF2 f
 
 ## Game screen on phone and desktop (2026-12-26)
 
-The DJ screen never shows the song's card. Desktop shows the turn text with the timer under it, the timeline owner label and the viewer's own timeline strip, as the phone does. Guess results show as compact stacked toasts that close after 2.5 seconds.
+The DJ screen never shows the song's card. Desktop shows the turn text with the timer under it, the timeline owner label and the viewer's own timeline strip, as the phone does. Guess results stack in a fixed slot inside the game screen, two at most, instead of floating toasts that cover other elements.

@@ -234,6 +234,4 @@ Colors, typography, spacing, component styling, and layout belong to the design 
 
 `/privacy`, `/terms`, and `/legal` are published from `docs/legal/`. Sign-up on `/register` requires confirming age 16 or older and accepting the Terms of Service and Privacy Policy. Signed-in non-guest accounts that have not accepted the current version (including first Google sign-in and existing accounts after a terms update) see a blocking acceptance dialog before using the app.
 
-Guess results during a game, the player's own and other players' correct guesses, show as stacked toasts.
-
-Desktop and phone both show the turn text with the timer under it, the timeline owner label and the viewer's own timeline strip. The DJ screen shows no song card. Guess toasts are compact, close on their own after 2.5 seconds, and on a phone sit over the round title.
+Desktop and phone both show the turn text with the timer under it, the timeline owner label and the viewer's own timeline strip. The DJ screen shows no song card. The round's last two guess results stack in a fixed slot inside the screen and cover nothing.

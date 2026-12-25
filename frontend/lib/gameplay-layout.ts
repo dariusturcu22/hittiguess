@@ -10,7 +10,7 @@ export const DESKTOP_MINIMUM_WIDTH_PIXELS = 1280;
 export const LARGE_MINIMUM_WIDTH_PIXELS = 1600;
 
 // A card never takes more than this share of the window height, so the rows around it keep their room.
-export const CARD_SIZE_MAXIMUM_HEIGHT_RATIO = 0.37;
+export const CARD_SIZE_MAXIMUM_HEIGHT_RATIO = 0.28;
 
 // The header and turn notice above the DJ stage, the footer below it, and the timeline row padding.
 const DJ_STAGE_RESERVED_HEIGHT_PIXELS = 284;
@@ -29,11 +29,14 @@ export const TABLET_HIDDEN_CARD_SIZE_PIXELS = 104;
 export const DESKTOP_HIDDEN_CARD_SIZE_PIXELS = 112;
 // A short phone shrinks the hidden card so it does not cover the timer.
 export const SHORT_PHONE_MAXIMUM_HEIGHT_PIXELS = 700;
-export const SHORT_PHONE_HIDDEN_CARD_SIZE_PIXELS = 72;
+export const SHORT_PHONE_HIDDEN_CARD_SIZE_PIXELS = 56;
+export const SHORT_PHONE_CARD_SIZE_PIXELS = 112;
+export const HIDDEN_CARD_MAXIMUM_HEIGHT_RATIO = 0.1;
 
 const FONT_SEARCH_PRECISION_PIXELS = 0.25;
 
 export function computeGameplayCardSize(viewportWidth: number, viewportHeight: number = Number.POSITIVE_INFINITY): number {
+  if (viewportWidth < TABLET_MINIMUM_WIDTH_PIXELS && viewportHeight <= SHORT_PHONE_MAXIMUM_HEIGHT_PIXELS) return SHORT_PHONE_CARD_SIZE_PIXELS;
   const heightLimit = Math.max(PHONE_CARD_SIZE_PIXELS, Math.round(viewportHeight * CARD_SIZE_MAXIMUM_HEIGHT_RATIO));
   return Math.min(cardSizeForWidth(viewportWidth), heightLimit);
 }
@@ -66,9 +69,10 @@ export function computeTimelineFade(viewportWidth: number): number {
 // The hidden card waits small above the timeline until a drag picks it up.
 export function computeHiddenCardSize(viewportWidth: number, viewportHeight: number = Number.POSITIVE_INFINITY): number {
   if (viewportWidth < TABLET_MINIMUM_WIDTH_PIXELS && viewportHeight <= SHORT_PHONE_MAXIMUM_HEIGHT_PIXELS) return SHORT_PHONE_HIDDEN_CARD_SIZE_PIXELS;
-  if (viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS) return DESKTOP_HIDDEN_CARD_SIZE_PIXELS;
-  if (viewportWidth >= TABLET_MINIMUM_WIDTH_PIXELS) return TABLET_HIDDEN_CARD_SIZE_PIXELS;
-  return PHONE_HIDDEN_CARD_SIZE_PIXELS;
+  const heightLimit = Math.round(viewportHeight * HIDDEN_CARD_MAXIMUM_HEIGHT_RATIO);
+  if (viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS) return Math.min(DESKTOP_HIDDEN_CARD_SIZE_PIXELS, heightLimit);
+  if (viewportWidth >= TABLET_MINIMUM_WIDTH_PIXELS) return Math.min(TABLET_HIDDEN_CARD_SIZE_PIXELS, heightLimit);
+  return Math.min(PHONE_HIDDEN_CARD_SIZE_PIXELS, heightLimit);
 }
 
 // A row wider than the track opens in its middle, so the first view shows both neighbors.
