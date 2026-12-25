@@ -12,10 +12,7 @@ import { MAXIMUM_GROUP_MEMBERS, memberColorClass, memberInitial, memberName, mem
 import { COMPACT_SEAT, seatFraction } from "@/lib/lobby-orbit";
 
 const INITIAL_SIZE_SHARE_OF_AVATAR = 0.36;
-// A lobby with more places than this gets more columns, so every place fits without scrolling.
-const ROOMY_GRID_PLACES = 9;
-const ROOMY_GRID = { phoneColumns: 3, wideColumns: 4, classes: "grid-cols-3 md:grid-cols-4" };
-const CROWDED_GRID = { phoneColumns: 4, wideColumns: 8, classes: "grid-cols-4 md:grid-cols-8" };
+const GRID_COLUMNS = 4;
 // The seat follows the height that the rest of the lobby leaves, shared by the rows of the grid.
 const GRID_SEAT_SIZE_CLASSES = "size-[clamp(24px,calc(100cqh/var(--seat-rows)-28px),72px)] text-[length:clamp(11px,calc((100cqh/var(--seat-rows)-28px)*0.36),26px)]";
 
@@ -64,10 +61,8 @@ export function LobbyPlayers({ members, currentUserId, arrangement, onRemove, on
     ? undefined
     : { width: avatarSize, height: avatarSize, fontSize: Math.round(avatarSize * INITIAL_SIZE_SHARE_OF_AVATAR) };
   const avatarSizeClass = isOrbit ? "" : GRID_SEAT_SIZE_CLASSES;
-  const grid = capacity > ROOMY_GRID_PLACES ? CROWDED_GRID : ROOMY_GRID;
   const gridStyle: CSSProperties | undefined = isOrbit ? undefined : {
-    ["--phone-seat-rows" as string]: Math.ceil(capacity / grid.phoneColumns),
-    ["--wide-seat-rows" as string]: Math.ceil(capacity / grid.wideColumns),
+    ["--seat-rows" as string]: Math.ceil(MAXIMUM_GROUP_MEMBERS / GRID_COLUMNS),
   };
 
   return (
@@ -78,7 +73,7 @@ export function LobbyPlayers({ members, currentUserId, arrangement, onRemove, on
       style={gridStyle}
       className={isOrbit
         ? `pointer-events-none absolute inset-0 z-10 ${prefersReducedMotion ? "" : "lobby-orbit-turning"}`
-        : `grid min-h-0 w-full max-w-[420px] flex-1 basis-0 content-center gap-y-1.5 px-4 pt-3 [--seat-rows:var(--phone-seat-rows)] [container-type:size] md:max-w-[960px] md:[--seat-rows:var(--wide-seat-rows)] ${grid.classes}`}
+        : "grid min-h-0 w-full max-w-[420px] flex-1 basis-0 grid-cols-4 content-center gap-y-1.5 px-4 pt-3 [container-type:size]"}
     >
       {members.map((member, memberIndex) => {
         const name = memberName(member);

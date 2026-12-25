@@ -4756,3 +4756,10 @@ The user-facing screens come first. Admin screens and the legal pages are deprio
 The privacy policy removes song reports and administrator action records after 2 years. No job did this.
 
 - [x] Add daily cleanups in core for song reports and administrator action records older than 2 years. Keep song confirmations and blocked videos. Tests: unit tests for both services and Postgres integration tests just under and just over the period.
+
+## Lobby bugs from the playtest
+
+- [x] Frontend: the lobby does not scroll on a phone or a desktop screen, with a full group and with a short browser window.
+- [x] Frontend: the join code is smaller on a phone.
+- [x] Core and frontend: a guest's picture shows wherever that guest's avatar shows, with tests.
+- [x] Frontend: focusing a text field on a phone does not zoom the page. User zoom stays on. A test covers the rule.

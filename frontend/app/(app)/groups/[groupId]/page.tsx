@@ -465,7 +465,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
           ) : null}
         </div>
 
-        <section aria-label="Join code" className="flex shrink-0 flex-col items-center max-md:pt-1">
+        <section aria-label="Join code" className="flex shrink-0 flex-col items-center max-md:pt-2.5">
           <p data-orbit-obstacle="" className="whitespace-nowrap text-[13px] font-semibold uppercase leading-4 tracking-[3px] text-muted-foreground">Enter code to join</p>
           <p data-orbit-obstacle="" className="mt-[18px] whitespace-nowrap pl-2.5 font-display text-[min(40px,11vw)] leading-none tracking-[10px] max-md:mt-1.5 text-foreground md:mt-5 md:text-[96px] md:very-short:mt-3 md:very-short:text-[80px] xl:text-[104px] xl:very-short:text-[80px]">
             {groupQuery.data.joinCode ?? "----"}
@@ -515,7 +515,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
               Start game
             </button>
           ) : (
-            <p role="status" data-orbit-obstacle="" className={`${START_SLOT_CLASSES} shrink-0 border-2 border-dashed border-border px-4 text-muted-foreground md:w-auto md:max-w-[360px] md:px-6 xl:w-auto`}>
+            <p role="status" data-orbit-obstacle="" className={`${START_SLOT_CLASSES} shrink-0 border-2 border-dashed border-border px-4 text-muted-foreground max-md:text-sm md:w-auto md:max-w-[360px] md:px-6 xl:w-auto`}>
               <span className="truncate">Waiting for {lobby.adminName}</span>
             </p>
           )}

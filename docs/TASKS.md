@@ -29,15 +29,6 @@ Feature work requires a Ready story and tasks checked against current code. Stor
   - Where: `ai/app/metadata/sources/musicbrainz.py`.
   - Tests: `pytest`.
 
-## Lobby bugs from the playtest
-
-- [ ] Frontend: the lobby does not scroll on a phone or a desktop screen, with 16 players and with a short browser window.
-- [ ] Frontend: the join code is smaller on a phone.
-- [ ] Core and frontend: a guest's picture shows wherever that guest's avatar shows, with tests.
-- [ ] Frontend: focusing a text field on a phone does not zoom the page. User zoom stays on. A test covers the rule.
-- [ ] Check the lobby after a difficulty is confirmed on the host screen, and check how fast a joining guest appears.
-- [ ] Assess the database pool settings against the dropped connection warnings.
-
 ## Playable in-room game (priority 1)
 
 Goal: a playable in-room game by about 2026-12-21. Every player uses their own phone or laptop, and one device shows the TV. Work this section before any redesign batch, audit fix or release task. The decisions are in `DECISIONS.md` (2026-12-18): the DJ never bets, in remote and in room mode, and the host's device is the TV. The ordered plan for all agents is in the local `.handoff/PRIORITIES.md`. A phone test of room mode on 2026-12-18 (PR 498, four players, one full game) found the failures below. Evidence is in the local `.handoff/verify/evidence/20261218-room-mode-phone`. The room mode test scripts are in the local `.handoff/verify/room-mode-scripts`. New branches stack on `feature/room-play-mode` (PR 498).

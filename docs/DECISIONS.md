@@ -2505,3 +2505,15 @@ Why: production refusals are split between the two, and both describe the load o
 Decision: when every attempt at a MusicBrainz request is refused because of server load, the stage answers 429 with a retry delay of 60 seconds. Core reschedules the song and counts no failed attempt.
 
 Why: MusicBrainz can refuse every request for minutes. Songs must not fail for good because of it.
+
+## 2026-12-25 | A guest picture is stored in the avatar field
+
+Decision: a guest's ready-made picture is stored as `guest-picture:<id>` in the member's avatar field. Players, results and chat messages copy that value, and the client draws the picture for it.
+
+Why: every place that shows an avatar already receives this field, so no schema change is needed. A user request cannot set it, because a request accepts only a Google image address.
+
+## 2026-12-25 | Touch screens use 16px text fields
+
+Decision: on a coarse pointer, inputs, text areas and selects use at least 16px text. Page zoom stays enabled.
+
+Why: a phone browser zooms the page into a focused field with smaller text.

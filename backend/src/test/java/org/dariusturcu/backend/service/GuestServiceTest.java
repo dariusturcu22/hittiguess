@@ -5,6 +5,7 @@ import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Guest;
+import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.GroupRepository;
@@ -43,6 +44,20 @@ class GuestServiceTest {
     @BeforeEach
     void setUp() {
         guestService = new GuestService(groupRepository, userRepository, guestRepository, jwtUtil);
+    }
+
+    @Test
+    void theChosenPictureBecomesTheMembersAvatar() {
+        Group group = new Group();
+        group.setId(9L);
+        group.setStatus(GroupStatus.OPEN);
+        group.setPlayMode(PlayMode.ROOM);
+        when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
+        when(userRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        guestService.join("abcd", "Sam", "owl");
+
+        assertThat(group.getMembers()).extracting(Member::getAvatarUrl).containsExactly("guest-picture:owl");
     }
 
     @Test
