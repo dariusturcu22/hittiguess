@@ -619,7 +619,7 @@ def test_a_server_that_stays_busy_fails_after_the_attempt_limit(mocker):
 
 
 @respx.mock
-def test_a_refusal_of_this_caller_slows_the_pace(mocker):
+def test_a_refusal_of_this_caller_slows_the_pace(mocker, caplog):
     mocker.patch("app.metadata.sources.pacing.time.sleep")
     record_failure = mocker.patch.object(musicbrainz._rate_limiter, "record_failure")
     route = respx.get(url__regex=_SEARCH_PATTERN).mock(return_value=httpx.Response(503))
@@ -629,6 +629,7 @@ def test_a_refusal_of_this_caller_slows_the_pace(mocker):
 
     assert route.call_count == musicbrainz.MAXIMUM_ATTEMPTS_WHEN_THROTTLED
     assert record_failure.call_count == musicbrainz.MAXIMUM_ATTEMPTS_WHEN_THROTTLED
+    assert "status 503, zone None" in caplog.text
 
 
 @respx.mock
