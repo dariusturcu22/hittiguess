@@ -2535,3 +2535,9 @@ Why: every place that shows an avatar already receives this field, so no schema 
 Decision: on a coarse pointer, inputs, text areas and selects use at least 16px text. Page zoom stays enabled.
 
 Why: a phone browser zooms the page into a focused field with smaller text.
+
+## 2026-12-25 | The admin can remove any player during a game
+
+Decision: the admin can remove an account or guest player while a game runs. The player leaves the game as `Left`, and turns, the DJ role and the two-player minimum follow the rules for leaving. A `Left` player can no longer read the game or subscribe to it.
+
+Why: a stuck or missing player blocked the others in a playtest.

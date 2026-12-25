@@ -98,7 +98,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/groups/{groupId}/voice/turn-credentials` | `GroupController`, member only (checked with existence queries, without loading the group), returns `RTCPeerConnection` ICE servers (always STUN, plus Cloudflare TURN when configured) |
 | GET | `/api/sessions/groups/{groupId}/active` | Group member, returns active session if present |
 | GET | `/api/groups/invites/{inviteCode}/preview` | Invite preview with group-specific member names and avatars, and the group `playMode` so the join page hides the desktop-only notice for a room group |
-| POST | `/api/groups/{groupId}/members/{memberId}/remove` | Admin only while open; blocks rejoin and closes removed member sockets |
+| POST | `/api/groups/{groupId}/members/{memberId}/remove` | Admin only, also while a game runs; blocks rejoin and closes removed member sockets. A removed player leaves the game as `LEFT`, and the session reads and session topics refuse `LEFT` players |
 | GET | `/api/groups/{groupId}/chat/messages` | Group member only; bounded recent chat history |
 | GET | `/api/playlists/{playlistId}/export/duplex` | Requires read access; alternating info and QR pages for duplex printing |
 | GET | `/api/sessions/{sessionId}` | `GameSessionController` |
