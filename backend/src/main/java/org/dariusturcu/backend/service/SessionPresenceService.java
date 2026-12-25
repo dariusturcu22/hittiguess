@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerStatus;
@@ -152,8 +153,11 @@ public class SessionPresenceService {
 
     private void handOverFixedDjRole(GameSession session, Player currentActivePlayer, Player leavingDj) {
         Long currentActivePlayerId = currentActivePlayer != null ? currentActivePlayer.getId() : null;
+        // Room mode shares no audio, so any player there can take over the DJ role.
+        boolean isRoomMode = session.getPlayMode() == PlayMode.ROOM;
         Optional<Player> replacement = session.getPlayers().stream()
-                .filter(candidate -> candidate.getStatus() == PlayerStatus.ACTIVE && candidate.isCanDj())
+                .filter(candidate -> candidate.getStatus() == PlayerStatus.ACTIVE)
+                .filter(candidate -> isRoomMode || candidate.isCanDj())
                 .filter(candidate -> !candidate.getId().equals(currentActivePlayerId))
                 .min(Comparator.comparing((Player candidate) -> candidate.getAudioStatus() != AudioCheckStatus.OK)
                         .thenComparingInt(candidate -> turnDistance(session, leavingDj, candidate)));
@@ -163,7 +167,7 @@ public class SessionPresenceService {
         Player newFixedDj = replacement.get();
         session.setFixedDjPlayerId(newFixedDj.getId());
         gameSessionRepository.save(session);
-        if (newFixedDj.getAudioStatus() != AudioCheckStatus.OK) {
+        if (!isRoomMode && newFixedDj.getAudioStatus() != AudioCheckStatus.OK) {
             newFixedDj.setAudioStatus(AudioCheckStatus.NOT_SHARED);
             newFixedDj.setAudioCaptureId(null);
             playerRepository.save(newFixedDj);
