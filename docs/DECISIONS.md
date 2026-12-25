@@ -2523,3 +2523,15 @@ Why: a playtest showed that drag and drop works well on a phone.
 Decision: room play works with no TV by default, and the lobby creator plays. A later settings toggle turns on TV mode. The host picks which joined player is the TV. That screen does not play. It shows what players see, with more information. It needs a mockup first.
 
 Why: a playtest showed that a game on phones alone is playable.
+
+## 2026-12-25 | A guest picture is stored in the avatar field
+
+Decision: a guest's ready-made picture is stored as `guest-picture:<id>` in the member's avatar field. Players, results and chat messages copy that value, and the client draws the picture for it.
+
+Why: every place that shows an avatar already receives this field, so no schema change is needed. A user request cannot set it, because a request accepts only a Google image address.
+
+## 2026-12-25 | Touch screens use 16px text fields
+
+Decision: on a coarse pointer, inputs, text areas and selects use at least 16px text. Page zoom stays enabled.
+
+Why: a phone browser zooms the page into a focused field with smaller text.

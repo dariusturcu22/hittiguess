@@ -103,6 +103,7 @@ interface DjRoomStageProps {
   userAgent: string;
   activePlayerName?: string;
   activePlayerColorIndex: number;
+  activePlayerAvatarUrl?: string;
   timeLeft?: string;
   levelsSource: AudioLevelsSource;
   skipControl: ReactNode;
@@ -110,7 +111,7 @@ interface DjRoomStageProps {
 
 // The room DJ never places or bets. The left panel opens the song, the right panel shows
 // which player is placing and the time left, matching the room DJ mockup.
-export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayerColorIndex, timeLeft, levelsSource, skipControl }: DjRoomStageProps) {
+export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayerColorIndex, activePlayerAvatarUrl, timeLeft, levelsSource, skipControl }: DjRoomStageProps) {
   const watchUrl = linkOut?.watchUrl;
   const musicUrl = watchUrl ? youtubeMusicHref(watchUrl) : null;
   const placingName = activePlayerName ?? "the player";
@@ -128,7 +129,7 @@ export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayer
     </section>
     <section className="flex flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-border bg-card p-5 text-center sm:gap-4 sm:p-8">
       <span className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">Now placing</span>
-      <PlayerAvatar name={activePlayerName} colorIndex={activePlayerColorIndex} className="size-14 text-lg sm:size-16 sm:text-xl" />
+      <PlayerAvatar name={activePlayerName} avatarUrl={activePlayerAvatarUrl} colorIndex={activePlayerColorIndex} className="size-14 text-lg sm:size-16 sm:text-xl" />
       <span className="max-w-full truncate font-display text-xl text-card-foreground">{placingName}</span>
       {timeLeft ? <span className="inline-flex items-center gap-2 rounded-full border-2 border-peach px-4 py-1.5 font-display text-[13px] text-primary">Time left<b className="font-sans tabular-nums text-foreground">{timeLeft}</b></span> : null}
       <SoundBars levelsSource={levelsSource} widthClassName="w-12" heightClassName="h-8 sm:h-10" />

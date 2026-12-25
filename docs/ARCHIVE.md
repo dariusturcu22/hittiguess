@@ -4761,3 +4761,10 @@ The privacy policy removes song reports and administrator action records after 2
 
 - [x] Core and frontend: the betting window lasts 30 seconds, in the timers, the how to play text and the docs.
 - [x] Unit test for the window length on both sides.
+
+## Lobby bugs from the playtest
+
+- [x] Frontend: the lobby does not scroll on a phone or a desktop screen, with a full group and with a short browser window.
+- [x] Frontend: the join code is smaller on a phone.
+- [x] Core and frontend: a guest's picture shows wherever that guest's avatar shows, with tests.
+- [x] Frontend: focusing a text field on a phone does not zoom the page. User zoom stays on. A test covers the rule.

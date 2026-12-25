@@ -78,6 +78,7 @@ export default function GuestJoinPage() {
             onChange={(event) => setCode(event.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, CODE_LENGTH))}
             onKeyDown={(event) => { if (event.key === "Enter") goToIdentity(); }}
             placeholder="CODE"
+            data-large-text=""
             className="w-full rounded-2xl border-2 border-border bg-background px-4 py-5 text-center font-display text-4xl tracking-[0.5em] text-foreground outline-none focus-visible:border-primary"
           />
           <Button type="button" className="w-full" onClick={goToIdentity} disabled={!isCodeComplete}>Join game</Button>

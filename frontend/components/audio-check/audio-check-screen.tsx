@@ -71,6 +71,7 @@ export function AudioCheckScreen({ group, currentMemberId, ownBrowserName, share
     return <AudioCheckRow
       key={member.id}
       name={member.displayName ?? "Player"}
+      avatarUrl={member.avatarUrl}
       colorIndex={colorIndexOf(member)}
       status={memberAudioStatus(member)}
       isAdmin={member.isAdmin}

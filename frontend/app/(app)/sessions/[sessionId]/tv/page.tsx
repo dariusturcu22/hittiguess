@@ -71,7 +71,7 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
       </div>
       {djPlayer?.displayName ? <div className="inline-flex items-center gap-2.5 rounded-full border-2 border-border bg-card px-5 py-2.5 font-display text-[15px] text-card-foreground">
         <span className="text-muted-foreground">DJ</span>
-        <PlayerAvatar name={djPlayer.displayName} colorIndex={colorIndexOf(djPlayer.id)} className="size-7 text-xs" />
+        <PlayerAvatar name={djPlayer.displayName} avatarUrl={djPlayer.avatarUrl} colorIndex={colorIndexOf(djPlayer.id)} className="size-7 text-xs" />
         <span>{djPlayer.displayName}</span>
       </div> : <span className="w-24" />}
     </header>
@@ -94,7 +94,7 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
 
     <footer className="flex items-center gap-3" aria-label="Players">
       {players.map((player) => (
-        <PlayerAvatar key={player.id} name={player.displayName} colorIndex={colorIndexOf(player.id)} className="size-11 text-sm" />
+        <PlayerAvatar key={player.id} name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player.id)} className="size-11 text-sm" />
       ))}
     </footer>
   </main>;

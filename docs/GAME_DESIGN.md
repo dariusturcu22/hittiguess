@@ -153,7 +153,7 @@ New groups start in room mode. The admin can still pick room or remote in the lo
 - The TV shows every player's timeline, the active player, the turn timer, and the reveal. It never shows the song title, artist, release year, or placement result before the reveal.
 - Each round has a DJ player, rotating by default or fixed. The DJ opens the song on the real YouTube page or app from their own phone and plays it out loud for the room. The DJ never places a card, guesses, or bets, and keeps the starting tokens unused. The DJ screen shows the link-out and no place, guess, bet, or Lock in controls. Room mode has no screen share, so the DJ only runs the song.
 - The active player enters title and artist guesses on their phone. Other players place bets from their phones during the 30-second betting window. Tokens, scoring, and the win condition are the same as online play.
-- Guests can join a room game by the 4-letter code with no account. See the guest play rules in `DECISIONS.md` (2026-12-18). Guests choose a name and a ready-made picture, cannot use playlists, history or uploads, and can use chat.
+- Guests can join a room game by the 4-letter code with no account. See the guest play rules in `DECISIONS.md` (2026-12-18). Guests choose a name and a ready-made picture, which shows wherever their avatar shows, cannot use playlists, history or uploads, and can use chat.
 - Room mode holds 2 to 8 players, the group limit.
 - A disconnected active player keeps their cards and turn order. After 90 seconds their turn skips without marking them `Left`, and they can rejoin their next turn. An explicit leave marks them `Left`, but a placement locked before leaving still scores.
 

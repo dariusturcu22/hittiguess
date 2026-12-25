@@ -51,7 +51,7 @@ const UNREAD_BADGE_MAXIMUM = 99;
 type LobbyPanel = "tiers" | "customPlaylists" | "settings" | "chat" | "minimumPlayers";
 
 const OUTLINE_BUTTON_CLASSES = "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border px-4 text-[13px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:max-xl:text-sm xl:h-[34px] xl:px-3";
-const START_SLOT_CLASSES = "flex h-14 w-full items-center justify-center gap-2 rounded-full font-display text-base md:mt-10 md:w-[220px] md:very-short:mt-5 xl:h-12 xl:w-[200px]";
+const START_SLOT_CLASSES = "flex h-14 w-full items-center justify-center gap-2 rounded-full font-display text-base max-md:h-12 max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:px-4 md:mt-10 md:w-[220px] md:very-short:mt-5 xl:h-12 xl:w-[200px]";
 
 function mutationErrorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "response" in error) {
@@ -442,7 +442,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
         data-lobby-stage=""
         className={`relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden pb-3.5 md:justify-center-safe md:pb-0 ${isOrbit ? "" : "md:py-28"}`}
       >
-        <header className="flex h-[76px] shrink-0 items-center justify-center md:absolute md:left-6 md:top-6 md:h-auto">
+        <header className="flex h-[76px] shrink-0 items-center justify-center max-md:h-12 md:absolute md:left-6 md:top-6 md:h-auto">
           <div data-orbit-obstacle="" className="flex items-center gap-1.5">
             <h1 className="text-sm font-semibold text-muted-foreground">Group Lobby</h1>
             <HowToPlayButton className="flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
@@ -474,12 +474,12 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
           ) : null}
         </div>
 
-        <section aria-label="Join code" className="flex shrink-0 flex-col items-center max-md:pt-6">
+        <section aria-label="Join code" className="flex shrink-0 flex-col items-center max-md:pt-2.5">
           <p data-orbit-obstacle="" className="whitespace-nowrap text-[13px] font-semibold uppercase leading-4 tracking-[3px] text-muted-foreground">Enter code to join</p>
-          <p data-orbit-obstacle="" className="mt-[18px] whitespace-nowrap pl-2.5 font-display text-[min(72px,19vw)] leading-none tracking-[10px] text-foreground md:mt-5 md:text-[96px] md:very-short:mt-3 md:very-short:text-[80px] xl:text-[104px] xl:very-short:text-[80px]">
+          <p data-orbit-obstacle="" className="mt-[18px] whitespace-nowrap pl-2.5 font-display text-[min(40px,11vw)] leading-none tracking-[10px] max-md:mt-1.5 text-foreground md:mt-5 md:text-[96px] md:very-short:mt-3 md:very-short:text-[80px] xl:text-[104px] xl:very-short:text-[80px]">
             {groupQuery.data.joinCode ?? "----"}
           </p>
-          <div data-orbit-obstacle="" className="mt-[22px] flex gap-2 md:mt-8 md:very-short:mt-4 xl:mt-9 xl:very-short:mt-4">
+          <div data-orbit-obstacle="" className="mt-[22px] flex gap-2 max-md:mt-2.5 md:mt-8 md:very-short:mt-4 xl:mt-9 xl:very-short:mt-4">
             <button type="button" onClick={copyInviteLink} className={OUTLINE_BUTTON_CLASSES}>
               <Copy className="size-3.5" aria-hidden="true" />
               {isLinkCopied ? "Copied" : "Copy link"}
@@ -510,7 +510,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
             : undefined}
         />
 
-        <div className="mt-auto flex w-full max-w-[420px] shrink-0 flex-col items-center gap-2.5 px-4 pt-2 md:contents">
+        <div className="mt-auto flex w-full max-w-[420px] shrink-0 flex-row flex-wrap items-center justify-center gap-2.5 px-4 pt-1 md:contents">
           {isPhone ? notices : null}
           {isCurrentUserLoading ? null : isCurrentUserAdmin ? (
             <button
@@ -524,7 +524,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
               Start game
             </button>
           ) : (
-            <p role="status" data-orbit-obstacle="" className={`${START_SLOT_CLASSES} shrink-0 border-2 border-dashed border-border px-4 text-muted-foreground md:w-auto md:max-w-[360px] md:px-6 xl:w-auto`}>
+            <p role="status" data-orbit-obstacle="" className={`${START_SLOT_CLASSES} shrink-0 border-2 border-dashed border-border px-4 text-muted-foreground max-md:text-sm md:w-auto md:max-w-[360px] md:px-6 xl:w-auto`}>
               <span className="truncate">Waiting for {lobby.adminName}</span>
             </p>
           )}

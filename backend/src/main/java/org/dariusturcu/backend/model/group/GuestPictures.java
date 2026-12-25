@@ -18,10 +18,17 @@ public final class GuestPictures {
             "koala",
             "penguin");
 
+    // Marks a member or player avatar as a ready-made picture instead of an image address.
+    private static final String AVATAR_PREFIX = "guest-picture:";
+
     private static final Set<String> ALLOWED = Set.copyOf(PICTURE_IDS);
 
     public static boolean isValid(String pictureId) {
         return pictureId != null && ALLOWED.contains(pictureId);
+    }
+
+    public static String avatarOf(String pictureId) {
+        return AVATAR_PREFIX + pictureId;
     }
 
     private GuestPictures() {

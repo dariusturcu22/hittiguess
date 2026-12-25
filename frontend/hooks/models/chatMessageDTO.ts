@@ -12,4 +12,5 @@ export interface ChatMessageDTO {
   senderDisplayName?: string;
   content?: string;
   createdAt?: string;
+  senderAvatarUrl?: string;
 }
