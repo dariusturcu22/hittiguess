@@ -68,8 +68,7 @@ public class SessionStartService {
     private GameSession createSession(Group group, List<Member> connectedMembers, List<Song> songPool) {
         PlayMode playMode = group.getPlayMode() == null ? PlayMode.REMOTE : group.getPlayMode();
         boolean isRoomMode = playMode == PlayMode.ROOM;
-        // Room mode has no DJ role, so every player takes turns in the active rotation.
-        DjMode djMode = isRoomMode ? DjMode.ROTATING : group.getDjMode();
+        DjMode djMode = group.getDjMode();
         GameSession session = new GameSession();
         session.setGroupId(group.getId());
         session.setDifficultyTier(group.getDifficultyTier());
