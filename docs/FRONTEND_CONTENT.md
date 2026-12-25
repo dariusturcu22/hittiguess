@@ -235,3 +235,4 @@ Colors, typography, spacing, component styling, and layout belong to the design 
 `/privacy`, `/terms`, and `/legal` are published from `docs/legal/`. Sign-up on `/register` requires confirming age 16 or older and accepting the Terms of Service and Privacy Policy. Signed-in non-guest accounts that have not accepted the current version (including first Google sign-in and existing accounts after a terms update) see a blocking acceptance dialog before using the app.
 
 Desktop and phone both show the turn text with the timer under it, the timeline owner label and the viewer's own timeline strip. The DJ screen shows no song card. The round's last two guess results stack in a fixed slot inside the screen and cover nothing.
+On a phone the next player and DJ show on two lines and the result message sits centered under them. The get ready banner does not show while a card is being placed.

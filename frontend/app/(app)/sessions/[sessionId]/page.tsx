@@ -1033,7 +1033,7 @@ export default function GameSessionPage({ params }: PageProps) {
     tagBorderClassName = "border-border";
     statusLabel = <>
       <span>Next</span><TaggedName name={nextTurn.nextActive?.displayName} avatarUrl={nextTurn.nextActive?.avatarUrl} colorIndex={colorIndexOf(nextTurn.nextActive)} />
-      {!isRoomMode && nextTurn.nextDj ? <><span aria-hidden="true" className="h-6 w-px bg-border" /><span>DJ</span><TaggedName name={nextTurn.nextDj.displayName} avatarUrl={nextTurn.nextDj.avatarUrl} colorIndex={colorIndexOf(nextTurn.nextDj)} /></> : null}
+      {!isRoomMode && nextTurn.nextDj ? <><span aria-hidden="true" className="h-6 w-px bg-border max-md:hidden" /><span>DJ</span><TaggedName name={nextTurn.nextDj.displayName} avatarUrl={nextTurn.nextDj.avatarUrl} colorIndex={colorIndexOf(nextTurn.nextDj)} /></> : null}
     </>;
   }
 
@@ -1152,10 +1152,10 @@ export default function GameSessionPage({ params }: PageProps) {
           {currentPlayer && !isRoomMode ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
         </div>
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 max-md:translate-y-[60px]">
-          <div data-turn-tag="" className={`pointer-events-auto inline-flex max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap font-display ${tagBorderClassName} ${statusClassName} ${isAwaitingPlacement ? "h-auto flex-col gap-1.5 rounded-none border-0 bg-transparent px-0 text-[22px] leading-tight max-md:text-[20px] md:gap-0.5 max-md:[@media(max-height:700px)]:gap-0 max-md:[@media(max-height:700px)]:text-[18px]" : "h-12 rounded-full border-2 bg-card px-6 text-[17px]"}`}>
+          <div data-turn-tag="" className={`pointer-events-auto inline-flex max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap font-display ${tagBorderClassName} ${statusClassName} ${isAwaitingPlacement ? "h-auto flex-col gap-1.5 rounded-none border-0 bg-transparent px-0 text-[22px] leading-tight max-md:text-[20px] md:gap-0.5 max-md:[@media(max-height:700px)]:gap-0 max-md:[@media(max-height:700px)]:text-[18px]" : `border-2 bg-card px-6 text-[17px] ${isRevealed ? "h-12 rounded-full max-md:h-auto max-md:rounded-2xl max-md:px-4 max-md:py-2 max-md:text-[14px]" : "h-12 rounded-full"}`}`}>
             <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
             <span aria-live="assertive" data-time-warning="" className="sr-only">{timeWarning}</span>
-            <span className={isAwaitingPlacement ? "block max-w-[min(520px,calc(100vw-2rem))] truncate" : `flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"}`}>{statusLabel}</span>
+            <span className={isAwaitingPlacement ? "block max-w-[min(520px,calc(100vw-2rem))] truncate" : `flex items-center gap-3 ${isRevealed ? "max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)] max-md:gap-y-1" : isLocked ? "" : "max-w-[min(360px,70vw)] truncate"}`}>{statusLabel}</span>
             {turnSecondsLeft !== undefined && !isPaused ? <b className={`font-sans text-xl font-bold tabular-nums text-foreground ${isAwaitingPlacement ? "text-[32px] leading-tight max-md:[@media(max-height:700px)]:text-[26px]" : ""}`}>{formatClock(turnSecondsLeft)}</b> : null}
           </div>
         </div>
@@ -1189,7 +1189,7 @@ export default function GameSessionPage({ params }: PageProps) {
         </div>
       </header>
 
-      {turnNoticePlayer && !showsIntro ? <div className={`absolute left-1/2 top-[88px] ${phoneNoticeTopClassName} z-30 flex w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 items-center justify-between gap-4 rounded-full border-[3px] border-primary bg-card px-5 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-top-2"}`}>
+      {turnNoticePlayer && !showsIntro && !isAwaitingPlacement ? <div className={`absolute left-1/2 top-[88px] ${phoneNoticeTopClassName} z-30 flex w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 items-center justify-between gap-4 rounded-full border-[3px] border-primary bg-card px-5 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-top-2"}`}>
         <span className="flex min-w-0 items-center gap-3"><Bell className="size-5 shrink-0 text-primary" aria-hidden="true" /><span className="truncate text-sm font-bold text-primary">{turnNoticeText}</span></span>
         <span className="shrink-0 text-xs text-muted-foreground">Round {roundNumber}</span>
       </div> : null}

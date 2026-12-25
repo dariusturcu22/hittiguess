@@ -45,7 +45,7 @@ export function revealMessage({ isCorrect, viewerId, activePlayerId, winnerId, w
 
 export function RevealToast({ text, isGoodNews }: { text: string; isGoodNews: boolean }) {
   const Icon = isGoodNews ? Check : X;
-  return <div data-reveal-toast="" aria-hidden="true" className="absolute right-4 top-[88px] z-30 flex h-[52px] max-w-[calc(100vw-2rem)] items-center gap-2.5 whitespace-nowrap rounded-2xl border-2 border-border bg-card pl-2.5 pr-[18px] text-sm font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] animate-in fade-in-0 slide-in-from-right-4 motion-reduce:animate-none max-lg:top-[148px] xl:right-6">
+  return <div data-reveal-toast="" aria-hidden="true" className="absolute right-4 top-[88px] z-30 flex h-[52px] max-w-[calc(100vw-2rem)] items-center gap-2.5 whitespace-nowrap rounded-2xl border-2 border-border bg-card pl-2.5 pr-[18px] text-sm font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] animate-in fade-in-0 slide-in-from-right-4 motion-reduce:animate-none max-lg:top-[148px] max-md:left-4 max-md:right-4 max-md:top-[176px] max-md:[@media(max-height:700px)]:top-[170px] max-md:mx-auto max-md:w-fit xl:right-6">
     <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-background ${isGoodNews ? "bg-green" : "bg-destructive"}`}><Icon className="size-4" strokeWidth={3} /></span>
     {text}
   </div>;
