@@ -1,5 +1,10 @@
 package org.dariusturcu.backend.service;
 
+import org.springframework.context.ApplicationEventPublisher;
+import org.mockito.ArgumentCaptor;
+import org.dariusturcu.backend.websocket.GroupEventType;
+import org.dariusturcu.backend.websocket.GroupBroadcastEvent;
+import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.model.group.Group;
@@ -23,6 +28,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,12 +44,17 @@ class GuestServiceTest {
     private GuestRepository guestRepository;
     @Mock
     private JwtUtil jwtUtil;
+    @Mock
+    private GroupMapper groupMapper;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private GuestService guestService;
 
     @BeforeEach
     void setUp() {
-        guestService = new GuestService(groupRepository, userRepository, guestRepository, jwtUtil);
+        guestService = new GuestService(groupRepository, userRepository, guestRepository, jwtUtil,
+                groupMapper, eventPublisher);
     }
 
     @Test
@@ -73,6 +84,24 @@ class GuestServiceTest {
                 .hasMessageContaining("room-mode");
         verify(userRepository, never()).save(org.mockito.ArgumentMatchers.any());
         verify(guestRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void joinAnnouncesTheNewMemberToTheGroup() {
+        Group group = new Group();
+        group.setId(9L);
+        group.setStatus(GroupStatus.OPEN);
+        group.setPlayMode(PlayMode.ROOM);
+        when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
+        when(userRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(groupRepository.save(group)).thenReturn(group);
+
+        guestService.join("abcd", "Sam", "fox");
+
+        ArgumentCaptor<GroupBroadcastEvent> published = ArgumentCaptor.forClass(GroupBroadcastEvent.class);
+        verify(eventPublisher).publishEvent(published.capture());
+        assertThat(published.getValue().type()).isEqualTo(GroupEventType.MEMBER_JOINED);
+        verify(groupMapper).toDetailDTO(group, (Long) null);
     }
 
     @Test

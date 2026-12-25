@@ -4757,6 +4757,11 @@ The privacy policy removes song reports and administrator action records after 2
 
 - [x] Add daily cleanups in core for song reports and administrator action records older than 2 years. Keep song confirmations and blocked videos. Tests: unit tests for both services and Postgres integration tests just under and just over the period.
 
+## Betting window of 30 seconds
+
+- [x] Core and frontend: the betting window lasts 30 seconds, in the timers, the how to play text and the docs.
+- [x] Unit test for the window length on both sides.
+
 ## Lobby bugs from the playtest
 
 - [x] Frontend: the lobby does not scroll on a phone or a desktop screen, with a full group and with a short browser window.

@@ -28,6 +28,7 @@ import org.dariusturcu.backend.model.session.PlaceCardRequest;
 import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerStatus;
 import org.dariusturcu.backend.model.session.Round;
+import org.dariusturcu.backend.model.session.RoundTiming;
 import org.dariusturcu.backend.model.session.RoundStatus;
 import org.dariusturcu.backend.model.session.SessionResultsDTO;
 import org.dariusturcu.backend.model.song.ArtistRole;
@@ -111,7 +112,8 @@ class GameSessionLifecycleIntegrationTest {
 
     private static final int MAX_ROUNDS_BEFORE_GIVING_UP = 30;
     private static final int MAX_DISPATCH_PASSES = 20;
-    private static final Duration ROUND_STEPS_HORIZON = Duration.ofSeconds(30);
+    private static final Duration ROUND_STEPS_HORIZON = RoundTiming.LOCK_IN_COUNTDOWN
+            .plus(RoundTiming.BETTING_WINDOW).plus(RoundTiming.REVEAL_HOLD);
     private static final Duration DJ_GRACE_HORIZON = Duration.ofSeconds(11);
     private static final Duration AUTO_ABANDON_HORIZON = Duration.ofMinutes(11);
     private static final int DEFAULT_WIN_CONDITION_CARD_COUNT = 5;

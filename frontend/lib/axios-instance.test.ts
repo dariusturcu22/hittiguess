@@ -240,3 +240,45 @@ describe("guest restore on unauthorized", () => {
     expect(window.location.pathname).toBe("/sessions/42");
   });
 });
+
+describe("a session that cannot be renewed", () => {
+  const originalAdapter = AXIOS_INSTANCE.defaults.adapter;
+
+  afterEach(() => {
+    AXIOS_INSTANCE.defaults.adapter = originalAdapter;
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  async function loseSession() {
+    const replace = vi.fn();
+    vi.stubGlobal("location", { pathname: "/playlists", replace });
+    const requestedPaths: string[] = [];
+    vi.spyOn(axios, "post").mockRejectedValue(
+      Object.assign(new Error("Rejected"), { isAxiosError: true, response: { status: UNAUTHORIZED_STATUS } }),
+    );
+    AXIOS_INSTANCE.defaults.adapter = (config) => {
+      requestedPaths.push(config.url ?? "");
+      return respond(config, config.url === "/auth/logout" ? OK_STATUS : UNAUTHORIZED_STATUS, {});
+    };
+    await expect(AXIOS_INSTANCE.get("/api/users/me")).rejects.toThrow();
+    return { replace, requestedPaths };
+  }
+
+  it("clears the session cookies before showing the sign-in page", async () => {
+    const { replace, requestedPaths } = await loseSession();
+
+    expect(requestedPaths).toContain("/auth/logout");
+    expect(replace).toHaveBeenCalledWith("/login");
+  });
+
+  it("returns a guest to the landing page", async () => {
+    saveGuestRestoreToken("expired-guest");
+
+    const { replace } = await loseSession();
+
+    expect(replace).toHaveBeenCalledWith("/");
+    expect(readGuestRestoreToken()).toBeNull();
+  });
+});
