@@ -7,6 +7,7 @@ import { useGetHistory } from "@/hooks/generated/group-chat/group-chat";
 import { GUEST_AUTH_PROVIDER, ReportDialog, type ReportTarget } from "@/components/report-dialog";
 import { Button } from "@/components/shadcn/button";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
+import { guestPictureEmoji } from "@/lib/guest-pictures";
 import { chatAvatarColorClass, formatChatMessageTime } from "@/lib/chat-display";
 import { setChatPlayerMuted, useMutedChatPlayerIds } from "@/lib/muted-chat-players";
 
@@ -119,7 +120,7 @@ export function GroupChatOverlay({
           {visibleHistory.map((chatMessage) => (
             <article key={chatMessage.id ?? `${chatMessage.senderId}-${chatMessage.createdAt}`} className="flex gap-2.5">
               <span className={`avatar-initial flex size-7 shrink-0 items-center justify-center rounded-full font-display text-[10px] text-primary-foreground ${chatAvatarColorClass(chatMessage.senderId)}`}>
-                {initial(chatMessage.senderDisplayName)}
+                {guestPictureEmoji(chatMessage.senderAvatarUrl) ?? initial(chatMessage.senderDisplayName)}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex gap-2">

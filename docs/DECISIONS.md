@@ -151,7 +151,7 @@ Why: separating group and session keeps chat, voice, settings, and replay alive 
 Notes:
 - Group lifecycle uses fixed timers, not activity resets. Groups expire 30 minutes after creation if no session starts, or 30 minutes after a session ends. An active session with zero connected players abandons after 10 minutes.
 - Reconnect runs through account state on app load; invite links work for first join only.
-- Win condition is admin-configured: minimum 5 cards always, maximum 20 for 2-3 players, maximum 15 for 4-8 players.
+- Win condition is admin-configured: minimum 5 cards always, maximum 20 for 2-3 players, maximum 15 for 4 or more players.
 - References: story 10, story 39, stories 9, 12, and 13 in `PROJECT_STATE.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`.
 
 ---
@@ -2505,6 +2505,36 @@ Why: production refusals are split between the two, and both describe the load o
 Decision: when every attempt at a MusicBrainz request is refused because of server load, the stage answers 429 with a retry delay of 60 seconds. Core reschedules the song and counts no failed attempt.
 
 Why: MusicBrainz can refuse every request for minutes. Songs must not fail for good because of it.
+
+## 2026-12-25 | The betting window lasts 30 seconds
+
+Decision: the betting window lasts 30 seconds. This replaces the 15 seconds in the earlier round timer and betting decisions. A bet stays final, and a player cannot withdraw it.
+
+Why: a playtest showed that 15 seconds is too short to choose a spot.
+
+## 2026-12-25 | Phone players drag their card
+
+Decision: a phone player places a card by drag and drop, the same way as on a desktop. This replaces arrow buttons on the phone.
+
+Why: a playtest showed that drag and drop works well on a phone.
+
+## 2026-12-25 | TV mode is an optional setting, built later
+
+Decision: room play works with no TV by default, and the lobby creator plays. A later settings toggle turns on TV mode. The host picks which joined player is the TV. That screen does not play. It shows what players see, with more information. It needs a mockup first.
+
+Why: a playtest showed that a game on phones alone is playable.
+
+## 2026-12-25 | A guest picture is stored in the avatar field
+
+Decision: a guest's ready-made picture is stored as `guest-picture:<id>` in the member's avatar field. Players, results and chat messages copy that value, and the client draws the picture for it.
+
+Why: every place that shows an avatar already receives this field, so no schema change is needed. A user request cannot set it, because a request accepts only a Google image address.
+
+## 2026-12-25 | Touch screens use 16px text fields
+
+Decision: on a coarse pointer, inputs, text areas and selects use at least 16px text. Page zoom stays enabled.
+
+Why: a phone browser zooms the page into a focused field with smaller text.
 
 ## 2026-12-25 | Room mode holds 16 members
 

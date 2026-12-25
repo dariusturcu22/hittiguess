@@ -1,5 +1,5 @@
 import axios, { AxiosRequestConfig, AxiosResponse, isAxiosError } from "axios";
-import { clearGuestRestoreToken, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
+import { clearGuestRestoreToken, hasPlayedAsGuest, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
 import { hasGuestSessionResultsForPath } from "@/lib/guest-results";
 
 declare module "axios" {
@@ -9,6 +9,9 @@ declare module "axios" {
 }
 
 const UNAUTHORIZED_STATUS = 401;
+const LOGOUT_PATH = "/auth/logout";
+const SIGN_IN_PAGE = "/login";
+const LANDING_PAGE = "/";
 const FORBIDDEN_STATUS = 403;
 const CSRF_REJECTION_PATTERN = /CSRF token/i;
 
@@ -33,6 +36,18 @@ AXIOS_INSTANCE.interceptors.request.use((config) => {
   }
   return config;
 });
+
+// A dead session leaves cookies behind that keep sending the visitor back to the sign-in page.
+// Only the server can remove them, so it is asked to before the browser moves on.
+export async function endSession(destination: string): Promise<void> {
+  try {
+    await AXIOS_INSTANCE.post(LOGOUT_PATH);
+  } catch (logoutError) {
+    console.warn("Unable to clear the ended session", logoutError);
+  }
+  clearGuestRestoreToken();
+  window.location.replace(destination);
+}
 
 let refreshInFlight: Promise<void> | null = null;
 
@@ -96,8 +111,7 @@ AXIOS_INSTANCE.interceptors.response.use(
         }
 
         if (!originalRequest.skipAuthRedirect && !hasGuestSessionResultsForPath(window.location.pathname)) {
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          window.location.href = "/login";
+          await endSession(hasPlayedAsGuest() ? LANDING_PAGE : SIGN_IN_PAGE);
         }
         return Promise.reject(error);
       }

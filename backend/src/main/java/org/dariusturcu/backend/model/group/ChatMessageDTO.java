@@ -11,5 +11,6 @@ public record ChatMessageDTO(
         Long senderId,
         String senderDisplayName,
         String content,
-        Instant createdAt) {
+        Instant createdAt,
+        String senderAvatarUrl) {
 }

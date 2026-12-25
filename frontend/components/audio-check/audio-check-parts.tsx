@@ -79,6 +79,7 @@ export function NoSoundHelp() {
 export interface AudioCheckRowProps {
   name: string;
   colorIndex: number;
+  avatarUrl?: string;
   status: AudioShareStatus;
   isAdmin?: boolean;
   isYou?: boolean;
@@ -87,11 +88,11 @@ export interface AudioCheckRowProps {
   isLast?: boolean;
 }
 
-export function AudioCheckRow({ name, colorIndex, status, isAdmin = false, isYou = false, detail, onShareAgain, isLast = false }: AudioCheckRowProps) {
+export function AudioCheckRow({ name, avatarUrl, colorIndex, status, isAdmin = false, isYou = false, detail, onShareAgain, isLast = false }: AudioCheckRowProps) {
   const fixDetail = status === CANNOT_SHARE_STATUS ? (isYou && detail ? `${detail}. ${BROWSER_FIX_MESSAGE}` : BROWSER_FIX_MESSAGE) : detail;
   return <li className={`py-[11px] ${isLast ? "" : "border-b-2 border-border"}`} data-audio-status={status}>
     <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 sm:flex-nowrap">
-      <PlayerAvatar name={name} colorIndex={colorIndex} className="size-10 text-[15px]" />
+      <PlayerAvatar name={name} avatarUrl={avatarUrl} colorIndex={colorIndex} className="size-10 text-[15px]" />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2 text-base font-semibold text-card-foreground">
           <span className="truncate">{name}</span>

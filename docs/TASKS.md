@@ -29,6 +29,10 @@ Feature work requires a Ready story and tasks checked against current code. Stor
   - Where: `ai/app/metadata/sources/musicbrainz.py`.
   - Tests: `pytest`.
 
+## Later: TV mode
+
+- [ ] Owner: approve a mockup for TV mode before any build. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.
+
 ## Playable in-room game (priority 1)
 
 Goal: a playable in-room game by about 2026-12-21. Every player uses their own phone or laptop, and one device shows the TV. Work this section before any redesign batch, audit fix or release task. The decisions are in `DECISIONS.md` (2026-12-18): the DJ never bets, in remote and in room mode, and the host's device is the TV. The ordered plan for all agents is in the local `.handoff/PRIORITIES.md`. A phone test of room mode on 2026-12-18 (PR 498, four players, one full game) found the failures below. Evidence is in the local `.handoff/verify/evidence/20261218-room-mode-phone`. The room mode test scripts are in the local `.handoff/verify/room-mode-scripts`. New branches stack on `feature/room-play-mode` (PR 498).
@@ -494,7 +498,7 @@ One room: the device that starts the lobby is the TV and shows the timeline. Eve
 
 ### Guest play by join code
 
-Implemented 2026-12-18 to 2026-12-19 (`DECISIONS.md`, 2026-12-18 and 2026-12-19). Guests join in-room (party) games only. A guest joins by the 4-letter code with no account, chooses a name and one of 8 ready-made pictures (no upload), and gets a temporary token bound to that one lobby. A page refresh restores the guest. The guest record is deleted on voluntary leave from an open lobby, on host removal from an open lobby, and when the game ends. Code guessing is rate limited per caller address (10 attempts in 10 minutes), a code works only while its lobby is `OPEN` in room mode and not full, a lobby holds 8 players at most, the host can remove anyone, and names pass `GuestNameFilter`. Guests cannot use playlists, history, statistics, metadata, uploads, imports or export, and can use chat. The server stores only the chosen name, picture id, lobby, hashed restore token and removal time. The screens are the `RebuildGuestJoin` mockups. Guests join by the 4-letter code only, so the group invite page has no "Play as guest" button.
+Implemented 2026-12-18 to 2026-12-19 (`DECISIONS.md`, 2026-12-18 and 2026-12-19). Guests join in-room (party) games only. A guest joins by the 4-letter code with no account, chooses a name and one of 8 ready-made pictures (no upload), and gets a temporary token bound to that one lobby. A page refresh restores the guest. The guest record is deleted on voluntary leave from an open lobby, on host removal from an open lobby, and when the game ends. Code guessing is rate limited per caller address (10 attempts in 10 minutes), a code works only while its lobby is `OPEN` in room mode and not full, a lobby holds 16 members at most, the host can remove anyone, and names pass `GuestNameFilter`. Guests cannot use playlists, history, statistics, metadata, uploads, imports or export, and can use chat. The server stores only the chosen name, picture id, lobby, hashed restore token and removal time. The screens are the `RebuildGuestJoin` mockups. Guests join by the 4-letter code only, so the group invite page has no "Play as guest" button.
 
 - [x] Add guest identity: a guest record with name and ready-made picture id, a token bound to one lobby, deletion shortly after the game ends, and name filtering
   - Where: core `model/group/Guest`, `model/group/GuestNameFilter`, `model/group/GuestPictures`, `security/UserPrincipal`, `service/GuestService`, migrations `V71__add_guests.sql`, `V72__guests_group_fk_cascade.sql` and `V73__guest_removed_at.sql`.

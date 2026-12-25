@@ -219,7 +219,7 @@ class SessionStartServiceTest {
     }
 
     @Test
-    void aRoomSessionIgnoresAFixedDjSettingSoEveryoneTakesTurns() {
+    void aRoomSessionKeepsTheFixedDjChosenInTheLobby() {
         Group group = group(DjMode.FIXED, List.of(201L, 202L, 203L, 204L));
         group.setPlayMode(PlayMode.ROOM);
         group.setFixedDjMemberId(group.getMembers().getLast().getId());
@@ -231,10 +231,11 @@ class SessionStartServiceTest {
 
         org.mockito.ArgumentCaptor<GameSession> savedSession =
                 org.mockito.ArgumentCaptor.forClass(GameSession.class);
-        verify(gameSessionRepository).save(savedSession.capture());
+        verify(gameSessionRepository, org.mockito.Mockito.atLeastOnce()).save(savedSession.capture());
         GameSession session = savedSession.getValue();
-        assertThat(session.getDjMode()).isEqualTo(DjMode.ROTATING);
-        assertThat(session.getFixedDjPlayerId()).isNull();
+        assertThat(session.getDjMode()).isEqualTo(DjMode.FIXED);
+        assertThat(session.getPlayers().getLast().getDisplayName())
+                .isEqualTo(group.getMembers().getLast().getDisplayName());
         verify(gameSessionRoundEngine).createRound(eq(session), eq(session.getPlayers().getFirst()),
                 eq(session.getPlayers().getLast()));
     }

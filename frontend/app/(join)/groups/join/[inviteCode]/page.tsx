@@ -341,6 +341,12 @@ export default function JoinGroupPage({ params }: PageProps) {
             </Button>
           )}
 
+          {isCurrentUserError && invitePreview && isRoomPlayMode(invitePreview.playMode) ? (
+            <Link href="/join" className="pub-btn pub-btn-secondary pub-btn-wide">
+              Play without an account
+            </Link>
+          ) : null}
+
           <Link href="/playlists" className="pub-btn pub-btn-quiet">
             Not now
           </Link>

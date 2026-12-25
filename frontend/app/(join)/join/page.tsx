@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { AxiosError } from "axios";
 
 import { Button } from "@/components/shadcn/button";
 import { LogoIcon } from "@/components/logo";
 import { GUEST_PICTURES } from "@/lib/guest-pictures";
+import { GUEST_AUTH_PROVIDER } from "@/components/report-dialog";
+import { useJoinGroup } from "@/hooks/generated/group-management/group-management";
+import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
+import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
 import { saveGuestRestoreToken, useGuestJoin } from "@/hooks/use-guest-join";
 
 const CODE_LENGTH = 4;
@@ -24,11 +28,29 @@ function errorMessage(error: unknown): string {
   return "Something went wrong. Try again.";
 }
 
+function toJoinCode(value: string): string {
+  return value.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, CODE_LENGTH);
+}
+
 export default function GuestJoinPage() {
+  return (
+    <Suspense fallback={null}>
+      <JoinByCode />
+    </Suspense>
+  );
+}
+
+// An invite link carries the code, so it opens straight on the second step.
+function JoinByCode() {
   const router = useRouter();
+  const linkedCode = toJoinCode(useSearchParams().get("code") ?? "");
   const guestJoin = useGuestJoin();
-  const [step, setStep] = useState<Step>("code");
-  const [code, setCode] = useState("");
+  const accountJoin = useJoinGroup();
+  const { openGroup } = useCreateGroupAndOpen();
+  const { data: currentUser } = useGetCurrentUser({ query: { retry: false }, request: { skipAuthRedirect: true } });
+  const account = currentUser && currentUser.provider !== GUEST_AUTH_PROVIDER ? currentUser : null;
+  const [step, setStep] = useState<Step>(linkedCode.length === CODE_LENGTH ? "identity" : "code");
+  const [code, setCode] = useState(linkedCode);
   const [name, setName] = useState("");
   const [pictureId, setPictureId] = useState(GUEST_PICTURES[0]!.id);
   const [error, setError] = useState("");
@@ -40,6 +62,18 @@ export default function GuestJoinPage() {
     if (!isCodeComplete) return;
     setError("");
     setStep("identity");
+  }
+
+  function joinWithAccount() {
+    if (accountJoin.isPending) return;
+    setError("");
+    accountJoin.mutate(
+      { data: { joinCode: code } },
+      {
+        onSuccess: (group) => openGroup(group.id, undefined, group),
+        onError: (joinError) => setError(errorMessage(joinError)),
+      },
+    );
   }
 
   function join() {
@@ -75,12 +109,21 @@ export default function GuestJoinPage() {
             autoFocus
             maxLength={CODE_LENGTH}
             value={code}
-            onChange={(event) => setCode(event.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, CODE_LENGTH))}
+            onChange={(event) => setCode(toJoinCode(event.target.value))}
             onKeyDown={(event) => { if (event.key === "Enter") goToIdentity(); }}
             placeholder="CODE"
+            data-large-text=""
             className="w-full rounded-2xl border-2 border-border bg-background px-4 py-5 text-center font-display text-4xl tracking-[0.5em] text-foreground outline-none focus-visible:border-primary"
           />
           <Button type="button" className="w-full" onClick={goToIdentity} disabled={!isCodeComplete}>Join game</Button>
+          {error ? <p role="alert" className="text-sm font-semibold text-destructive">{error}</p> : null}
+        </section>
+      ) : account ? (
+        <section aria-label="Join with your account" className="flex flex-1 flex-col items-center justify-center gap-5">
+          <h1 className="text-center font-display text-3xl text-accent">You&rsquo;re invited</h1>
+          <Button type="button" className="w-full" onClick={joinWithAccount} disabled={accountJoin.isPending}>
+            {accountJoin.isPending ? "Joining..." : `Join as ${account.username}`}
+          </Button>
           {error ? <p role="alert" className="text-sm font-semibold text-destructive">{error}</p> : null}
         </section>
       ) : (

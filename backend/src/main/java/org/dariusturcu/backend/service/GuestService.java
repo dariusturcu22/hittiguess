@@ -7,6 +7,7 @@ import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Guest;
 import org.dariusturcu.backend.model.group.GuestNameFilter;
 import org.dariusturcu.backend.model.group.GuestPictures;
+import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
@@ -44,14 +45,14 @@ public class GuestService {
     private final ApplicationEventPublisher eventPublisher;
 
     public GuestService(GroupRepository groupRepository, UserRepository userRepository,
-                        GuestRepository guestRepository, JwtUtil jwtUtil, GroupMapper groupMapper,
-                        ApplicationEventPublisher eventPublisher) {
-        this.groupMapper = groupMapper;
-        this.eventPublisher = eventPublisher;
+                        GuestRepository guestRepository, JwtUtil jwtUtil,
+                        GroupMapper groupMapper, ApplicationEventPublisher eventPublisher) {
         this.groupRepository = groupRepository;
         this.userRepository = userRepository;
         this.guestRepository = guestRepository;
         this.jwtUtil = jwtUtil;
+        this.groupMapper = groupMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     public record GuestSession(String accessToken, String restoreToken, Long groupId) {
@@ -89,6 +90,7 @@ public class GuestService {
         Member member = new Member();
         member.setUser(savedGuestUser);
         member.setDisplayName(cleanName);
+        member.setAvatarUrl(GuestPictures.avatarOf(pictureId));
         member.setAdmin(false);
         member.setConnected(true);
         member.setInVoice(false);
@@ -104,8 +106,10 @@ public class GuestService {
         guest.setCreatedAt(now);
         guestRepository.save(guest);
         Group savedGroup = groupRepository.save(group);
+        // A guest joins with no signed-in user, so the snapshot is built for no particular viewer.
+        Long noViewer = null;
         eventPublisher.publishEvent(new GroupBroadcastEvent(
-                GroupEventType.MEMBER_JOINED, groupMapper.toDetailDTO(savedGroup, savedGuestUser.getId())));
+                GroupEventType.MEMBER_JOINED, groupMapper.toDetailDTO(savedGroup, noViewer)));
 
         String accessToken = jwtUtil.generateToken(savedGuestUser);
         return new GuestSession(accessToken, rawRestoreToken, group.getId());

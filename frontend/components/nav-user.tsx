@@ -24,6 +24,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { UserDetailDTORole } from "@/hooks/models";
 import { stopSongCapture } from "@/lib/song-capture";
 import { clearGuestRestoreToken } from "@/hooks/use-guest-join";
+import { hasPlayedAsGuest } from "@/lib/guest-restore";
 
 const ACCOUNT_ROW_CLASSES =
   "flex min-h-12 w-full items-center gap-3 border-b-2 border-border px-1 py-3 text-left font-semibold text-card-foreground";
@@ -48,7 +49,7 @@ export function NavUser() {
         stopSongCapture();
         clearGuestRestoreToken();
         queryClient.clear();
-        router.push("/login");
+        router.push(hasPlayedAsGuest() ? "/" : "/login");
       },
     },
   });

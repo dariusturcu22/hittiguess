@@ -17,3 +17,12 @@ export const GUEST_PICTURES: GuestPicture[] = [
   { id: "koala", emoji: "🐨", label: "Koala" },
   { id: "penguin", emoji: "🐧", label: "Penguin" },
 ];
+
+// The server stores a guest's picture in the avatar field, behind this prefix.
+const GUEST_PICTURE_PREFIX = "guest-picture:";
+
+export function guestPictureEmoji(avatarUrl: string | null | undefined): string | null {
+  if (!avatarUrl?.startsWith(GUEST_PICTURE_PREFIX)) return null;
+  const pictureId = avatarUrl.slice(GUEST_PICTURE_PREFIX.length);
+  return GUEST_PICTURES.find((picture) => picture.id === pictureId)?.emoji ?? null;
+}

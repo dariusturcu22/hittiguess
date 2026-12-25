@@ -17,7 +17,7 @@ const HOW_TO_PLAY_STEPS: { heading: string; text: string }[] = [
 
 const HOW_TO_PLAY_TOPICS: { heading: string; text: string }[] = [
   { heading: "Rounds", text: "Everyone starts with one card and two tokens. A round gives each player one turn. You have 3 minutes to lock your card in." },
-  { heading: "Tokens and bets", text: "Get the title and at least one artist right on your turn to earn one token. After a lock-in, other players have 15 seconds to bet one token on a free spot. If the card is placed wrong, the first bet on a right spot wins it. Spent tokens do not come back." },
+  { heading: "Tokens and bets", text: "Get the title and at least one artist right on your turn to earn one token. After a lock-in, other players have 30 seconds to bet one token on a free spot. If the card is placed wrong, the first bet on a right spot wins it. Spent tokens do not come back." },
   { heading: "The DJ", text: "One player is the DJ, rotating or fixed. The DJ opens the song on YouTube and does not place cards, guess or bet. Before the reveal, the DJ can skip a song, at most 3 times a game. The same player then gets a new song and bets are returned." },
   { heading: "One room", text: "Play on your phones. The DJ plays the song out loud, and a TV or laptop can show the board." },
   { heading: "Online and the audio check", text: "Online play needs Chrome or Edge on a Windows computer or a Mac. Before the game, each DJ shares their whole screen with system audio and keeps sharing until the game ends." },

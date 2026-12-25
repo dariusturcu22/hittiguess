@@ -1,18 +1,17 @@
 package org.dariusturcu.backend.service;
 
+import org.springframework.context.ApplicationEventPublisher;
+import org.mockito.ArgumentCaptor;
+import org.dariusturcu.backend.websocket.GroupEventType;
+import org.dariusturcu.backend.websocket.GroupBroadcastEvent;
+import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Guest;
+import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
-import org.dariusturcu.backend.model.group.MemberDTO;
-import org.dariusturcu.backend.model.mapper.GroupMapper;
-import org.dariusturcu.backend.model.mapper.PlaylistMapper;
-import org.dariusturcu.backend.websocket.GroupBroadcastEvent;
-import org.dariusturcu.backend.websocket.GroupEventType;
-import org.mockito.ArgumentCaptor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.GuestRepository;
@@ -46,7 +45,8 @@ class GuestServiceTest {
     private GuestRepository guestRepository;
     @Mock
     private JwtUtil jwtUtil;
-
+    @Mock
+    private GroupMapper groupMapper;
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
@@ -55,26 +55,21 @@ class GuestServiceTest {
     @BeforeEach
     void setUp() {
         guestService = new GuestService(groupRepository, userRepository, guestRepository, jwtUtil,
-                new GroupMapper(new PlaylistMapper(null, null)), eventPublisher);
+                groupMapper, eventPublisher);
     }
 
     @Test
-    void joinTellsTheLobbyThatAMemberJoined() {
+    void theChosenPictureBecomesTheMembersAvatar() {
         Group group = new Group();
         group.setId(9L);
         group.setStatus(GroupStatus.OPEN);
         group.setPlayMode(PlayMode.ROOM);
         when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
-        when(userRepository.findByUsernameIgnoreCase("Sam")).thenReturn(List.of());
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(groupRepository.save(group)).thenReturn(group);
+        when(userRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        guestService.join("abcd", "Sam", "fox");
+        guestService.join("abcd", "Sam", "owl");
 
-        ArgumentCaptor<GroupBroadcastEvent> event = ArgumentCaptor.forClass(GroupBroadcastEvent.class);
-        verify(eventPublisher).publishEvent(event.capture());
-        assertThat(event.getValue().type()).isEqualTo(GroupEventType.MEMBER_JOINED);
-        assertThat(event.getValue().group().members()).extracting(MemberDTO::displayName).containsExactly("Sam");
+        assertThat(group.getMembers()).extracting(Member::getAvatarUrl).containsExactly("guest-picture:owl");
     }
 
     @Test
@@ -90,6 +85,42 @@ class GuestServiceTest {
                 .hasMessageContaining("room-mode");
         verify(userRepository, never()).save(org.mockito.ArgumentMatchers.any());
         verify(guestRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void joinAnnouncesTheNewMemberToTheGroup() {
+        Group group = new Group();
+        group.setId(9L);
+        group.setStatus(GroupStatus.OPEN);
+        group.setPlayMode(PlayMode.ROOM);
+        when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
+        when(userRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(groupRepository.save(group)).thenReturn(group);
+
+        guestService.join("abcd", "Sam", "fox");
+
+        ArgumentCaptor<GroupBroadcastEvent> published = ArgumentCaptor.forClass(GroupBroadcastEvent.class);
+        verify(eventPublisher).publishEvent(published.capture());
+        assertThat(published.getValue().type()).isEqualTo(GroupEventType.MEMBER_JOINED);
+        verify(groupMapper).toDetailDTO(group, (Long) null);
+    }
+
+    @Test
+    void joinKeepsATakenNameOnTheMemberAndSuffixesTheAccount() {
+        Group group = new Group();
+        group.setId(9L);
+        group.setStatus(GroupStatus.OPEN);
+        group.setPlayMode(PlayMode.ROOM);
+        when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
+        when(userRepository.findByUsernameIgnoreCase("Sam")).thenReturn(List.of(new User()));
+        ArgumentCaptor<User> savedUser = ArgumentCaptor.forClass(User.class);
+        when(userRepository.save(savedUser.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(groupRepository.save(group)).thenReturn(group);
+
+        guestService.join("abcd", "Sam", "fox");
+
+        assertThat(savedUser.getValue().getUsername()).startsWith("Sam#");
+        assertThat(group.getMembers()).extracting(member -> member.getDisplayName()).containsExactly("Sam");
     }
 
     @Test

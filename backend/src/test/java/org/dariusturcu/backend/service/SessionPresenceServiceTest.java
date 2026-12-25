@@ -2,6 +2,7 @@ package org.dariusturcu.backend.service;
 
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.DjMode;
+import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerStatus;
@@ -187,6 +188,25 @@ class SessionPresenceServiceTest {
         assertThat(thirdPlayer.getAudioStatus()).isEqualTo(AudioCheckStatus.NOT_SHARED);
         assertThat(thirdPlayer.getAudioCaptureId()).isNull();
         verify(gameSessionRepository).save(session);
+    }
+
+    @Test
+    void aFixedDjLeavingARoomGameHandsTheRoleOnWithoutAnyAudioState() {
+        session.setPlayMode(PlayMode.ROOM);
+        session.setDjMode(DjMode.FIXED);
+        session.setFixedDjPlayerId(SECOND_PLAYER_ID);
+        firstPlayer.setCanDj(false);
+        secondPlayer.setCanDj(false);
+        thirdPlayer.setCanDj(false);
+        Round round = awaitingRound(RoundStatus.COUNTDOWN);
+        round.setActivePlayer(firstPlayer);
+        round.setDjPlayer(secondPlayer);
+        when(gameSessionStore.getCurrentRound(session)).thenReturn(round);
+
+        service.leavePlayer(SESSION_ID, SECOND_USER_ID);
+
+        assertThat(session.getFixedDjPlayerId()).isEqualTo(THIRD_PLAYER_ID);
+        assertThat(thirdPlayer.getAudioStatus()).isNull();
     }
 
     private Round awaitingRound(RoundStatus status) {
