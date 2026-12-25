@@ -491,6 +491,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
         </section>
 
         <LobbyPlayers
+          capacity={lobby.capacity}
           members={members}
           currentUserId={currentUser?.id}
           arrangement={arrangement}

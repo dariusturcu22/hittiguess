@@ -92,7 +92,7 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
       </div> : <p className="text-lg text-muted-foreground">The timeline appears when the round starts.</p>}
     </section>
 
-    <footer className="flex items-center gap-3" aria-label="Players">
+    <footer className="flex flex-wrap items-center gap-3" aria-label="Players">
       {players.map((player) => (
         <PlayerAvatar key={player.id} name={player.displayName} colorIndex={colorIndexOf(player.id)} className="size-11 text-sm" />
       ))}

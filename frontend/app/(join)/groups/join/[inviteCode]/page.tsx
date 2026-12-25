@@ -13,6 +13,7 @@ import { PhoneRemoteNotice } from "@/components/phone-remote-notice";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGroupInvitePreview } from "@/hooks/use-group-invite-preview";
 import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
+import { maximumGroupMembers } from "@/lib/lobby-model";
 import { isRoomPlayMode } from "@/lib/play-mode";
 import {
   useGetActiveMembership,
@@ -40,7 +41,6 @@ const BAD_REQUEST_STATUS = 400;
 const NOT_FOUND_STATUS = 404;
 const CONFLICT_STATUS = 409;
 const DISPLAY_NAME_MAX_LENGTH = 30;
-const MAX_LOBBY_SLOTS = 8;
 const INVALID_INVITE_MESSAGE = "That invite link isn’t valid.";
 const GENERIC_JOIN_ERROR_MESSAGE = "Something went wrong. Try again.";
 const SLOT_COLORS = [
@@ -150,6 +150,7 @@ export default function JoinGroupPage({ params }: PageProps) {
     currentUser?.username?.trim().charAt(0).toUpperCase() ||
     "?";
   const memberCount = invitePreview?.memberCount ?? 0;
+  const lobbySlotCount = maximumGroupMembers(invitePreview?.playMode);
 
   if (isInvitePreviewError) {
     return (
@@ -199,9 +200,9 @@ export default function JoinGroupPage({ params }: PageProps) {
             className="grid grid-cols-4 gap-3 sm:gap-6"
             aria-hidden="true"
           >
-            {Array.from({ length: MAX_LOBBY_SLOTS }, (_, slotIndex) => {
+            {Array.from({ length: lobbySlotCount }, (_, slotIndex) => {
               const isFilled = slotIndex < memberCount;
-              const slotColor = SLOT_COLORS[slotIndex] ?? "var(--pub-lavender)";
+              const slotColor = SLOT_COLORS[slotIndex % SLOT_COLORS.length];
               return (
                 <span
                   key={slotIndex}

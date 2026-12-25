@@ -1,9 +1,11 @@
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { pluralize } from "@/lib/pluralize";
-import { isRoomPlayMode } from "@/lib/play-mode";
+import { PLAY_MODE_REMOTE, isRoomPlayMode } from "@/lib/play-mode";
 
-export const MAXIMUM_GROUP_MEMBERS = 8;
+export const MAXIMUM_ROOM_MEMBERS = 16;
+// Remote play connects every member to every other one for voice, which caps it lower.
+export const MAXIMUM_REMOTE_MEMBERS = 8;
 export const MINIMUM_PLAYERS_TO_START = 2;
 export const MINIMUM_WIN_CONDITION = 5;
 const SMALL_GROUP_MAX_SIZE = 3;
@@ -19,6 +21,10 @@ const MEMBER_COLOR_CLASSES = [
   "bg-green text-green-foreground",
   "bg-accent text-accent-foreground",
 ];
+
+export function maximumGroupMembers(playMode: string | undefined): number {
+  return playMode === PLAY_MODE_REMOTE ? MAXIMUM_REMOTE_MEMBERS : MAXIMUM_ROOM_MEMBERS;
+}
 
 export function maximumWinCondition(memberCount: number): number {
   return memberCount <= SMALL_GROUP_MAX_SIZE ? MAX_WIN_CONDITION_SMALL_GROUP : MAX_WIN_CONDITION_LARGE_GROUP;
@@ -79,6 +85,7 @@ function summarizePlaylists(group: GroupDetailDTO | undefined): LobbyPlaylistSum
 
 export interface LobbyModel {
   members: MemberDTO[];
+  capacity: number;
   currentMember: MemberDTO | undefined;
   isCurrentUserAdmin: boolean;
   adminName: string;
@@ -97,6 +104,7 @@ export function buildLobbyModel(group: GroupDetailDTO | undefined, currentUserId
   const isRoomMode = isRoomPlayMode(group?.playMode);
   return {
     members,
+    capacity: maximumGroupMembers(group?.playMode),
     currentMember,
     isCurrentUserAdmin: Boolean(currentMember?.isAdmin),
     adminName: admin ? memberName(admin) : "The admin",

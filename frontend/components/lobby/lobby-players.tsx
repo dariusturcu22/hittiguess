@@ -7,12 +7,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import type { LobbyArrangement } from "@/hooks/use-lobby-orbit";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { MAXIMUM_GROUP_MEMBERS, memberColorClass, memberInitial, memberName, memberNumber } from "@/lib/lobby-model";
+import { memberColorClass, memberInitial, memberName, memberNumber } from "@/lib/lobby-model";
 import { COMPACT_SEAT, seatFraction } from "@/lib/lobby-orbit";
 
 const INITIAL_SIZE_SHARE_OF_AVATAR = 0.36;
 
 interface LobbyPlayersProps {
+  capacity: number;
   members: MemberDTO[];
   currentUserId: number | undefined;
   arrangement: LobbyArrangement;
@@ -45,13 +46,13 @@ function memberFacts(member: MemberDTO): string {
   return [member.isAdmin ? "admin" : null, member.isConnected ? null : "away"].filter(Boolean).join(", ");
 }
 
-export function LobbyPlayers({ members, currentUserId, arrangement, onRemove, onPromote, onReport }: LobbyPlayersProps) {
+export function LobbyPlayers({ capacity, members, currentUserId, arrangement, onRemove, onPromote, onReport }: LobbyPlayersProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [openMenuMemberNumber, setOpenMenuMemberNumber] = useState<number | null>(null);
   const isOrbit = arrangement.kind === "orbit";
   const avatarSize = isOrbit ? arrangement.orbit.seat.avatar : null;
   const isCompact = avatarSize === COMPACT_SEAT.avatar;
-  const freeSeatCount = isOrbit ? 0 : Math.max(0, MAXIMUM_GROUP_MEMBERS - members.length);
+  const freeSeatCount = isOrbit ? 0 : Math.max(0, capacity - members.length);
   const avatarStyle: CSSProperties | undefined = avatarSize === null
     ? undefined
     : { width: avatarSize, height: avatarSize, fontSize: Math.round(avatarSize * INITIAL_SIZE_SHARE_OF_AVATAR) };
@@ -59,7 +60,7 @@ export function LobbyPlayers({ members, currentUserId, arrangement, onRemove, on
 
   return (
     <ul
-      aria-label={`Players, ${members.length} of ${MAXIMUM_GROUP_MEMBERS}`}
+      aria-label={`Players, ${members.length} of ${capacity}`}
       data-arrangement={arrangement.kind}
       data-paused={openMenuMemberNumber !== null || undefined}
       className={isOrbit
