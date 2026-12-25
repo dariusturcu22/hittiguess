@@ -2475,3 +2475,9 @@ Why: the published privacy policy promises both periods, and takedown enforcemen
 Decision: `backend/osv-scanner.toml` ignores this `jjwt-impl` advisory. The entry expires on 2027-02-01. A test holds that the token parser rejects a compressed encrypted token. The exception is removed when a fixed `jjwt` release exists, and it is removed or reviewed before core gains any decryption key.
 
 Why: the finding affects encrypted tokens only. Core parses signed tokens only and configures no decryption key. No fixed release exists, so the security check would otherwise fail on every pull request.
+
+## 2026-12-25 | Core keeps itself awake while it processes songs
+
+Decision: core runs with a minimum of 0 replicas to hold down the hosting and database bills. While pipeline jobs are processed, core requests its own public liveness address every 60 seconds, so that the request-based scale rule does not stop a queue run. The requests end 35 minutes after the last job, which covers the longest retry delay. This supersedes the one always-on replica of 2026-10-17 for core.
+
+Why: an always-on replica costs too much and keeps the database busy. A scale rule that reads the queue from the database would also keep the database awake.
