@@ -1129,7 +1129,7 @@ export default function GameSessionPage({ params }: PageProps) {
           <div data-turn-tag="" className={`pointer-events-auto inline-flex h-12 max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap rounded-full border-2 bg-card px-6 font-display text-[17px] ${tagBorderClassName} ${statusClassName} ${isAwaitingPlacement ? "max-md:h-auto max-md:flex-col max-md:gap-1.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-0 max-md:text-[22px] max-md:leading-tight" : ""}`}>
             <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
             <span aria-live="assertive" data-time-warning="" className="sr-only">{timeWarning}</span>
-            <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"}`}>{statusLabel}</span>
+            <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"} ${isAwaitingPlacement ? "max-md:block max-md:max-w-[calc(100vw-2rem)]" : ""}`}>{statusLabel}</span>
             {turnSecondsLeft !== undefined && !isPaused ? <b className={`font-sans text-xl font-bold tabular-nums text-foreground ${isAwaitingPlacement ? "max-md:text-[32px] max-md:leading-tight" : ""}`}>{formatClock(turnSecondsLeft)}</b> : null}
           </div>
         </div>
@@ -1196,7 +1196,7 @@ export default function GameSessionPage({ params }: PageProps) {
           {spectatorCardPreview ? <SpectatorCardPreview preview={spectatorCardPreview} levelsSource={audioLevelsSource} horizontalFraction={spectatorCardX} verticalFraction={spectatorCardY} isReducedMotion={prefersReducedMotion} /> : null}
         </div>
         {isDjPlayStage ? null : <div className="relative z-10 flex min-w-0 flex-col items-center gap-4 px-4 pt-3 text-center max-md:gap-2 max-md:pt-2 max-md:pb-[100px] max-md:[@media(max-height:780px)]:pb-[80px] [@media(max-height:780px)]:gap-2 [@media(max-height:780px)]:pt-0">
-          {ownStripCards ? <div className="w-full px-0 md:hidden"><OwnTimelineStrip cards={ownStripCards} targetCardCount={winConditionCardCount} /></div> : null}
+          {ownStripCards ? <div className="w-full md:hidden max-md:[@media(max-height:700px)]:-mt-3"><OwnTimelineStrip cards={ownStripCards} targetCardCount={winConditionCardCount} /></div> : null}
           {shouldShowGuessFields ? <div className="flex w-full justify-center gap-3 max-md:order-2 max-md:mt-auto max-md:flex-col max-md:gap-2">{guessFields}</div> : null}
           {shouldShowGuessFields && isActivePlayer ? <div className="flex min-h-[52px] shrink-0 items-center justify-center max-md:order-1 xl:min-h-12">
             {isLockInVisible ? <button ref={lockInButtonReference} type="button" onClick={lockIn} disabled={isPlacementPending} aria-label={isPlacementPending ? undefined : "Lock in answer"} className="inline-flex min-h-[52px] w-[180px] items-center justify-center gap-2 rounded-full bg-primary font-display text-[17px] text-primary-foreground shadow-[4px_4px_0_rgba(0,0,0,0.4)] disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">
@@ -1204,7 +1204,7 @@ export default function GameSessionPage({ params }: PageProps) {
             </button> : null}
           </div> : null}
           {isSkipBetVisible ? <>
-            <div aria-hidden="true" className="h-12 shrink-0 xl:h-11" />
+            <div aria-hidden="true" className={`h-12 shrink-0 xl:h-11 ${ownStripCards ? "max-md:[@media(max-height:780px)]:hidden" : ""}`} />
             <div className="flex min-h-[52px] shrink-0 items-center justify-center xl:min-h-12">
               <button type="button" onClick={skipBetting} disabled={isSkipBettingPending || hasSkippedBetting} className="inline-flex min-h-[52px] w-[180px] items-center justify-center rounded-full border-2 border-border bg-card text-base font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-colors enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">{skipBetText}</button>
             </div>
