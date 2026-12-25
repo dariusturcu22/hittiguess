@@ -214,6 +214,8 @@ class GameSessionLifecycleIntegrationTest {
     @Autowired
     private GameSessionService gameSessionService;
     @Autowired
+    private org.dariusturcu.backend.service.SessionPresenceService sessionPresenceService;
+    @Autowired
     private SessionMapper sessionMapper;
     @Autowired
     private GroupRepository groupRepository;
@@ -657,6 +659,53 @@ class GameSessionLifecycleIntegrationTest {
         assertThat(gameSessionRepository.findById(session.getId())).isEmpty();
         assertThat(groupRepository.findById(session.getGroupId()).orElseThrow().getMembers())
                 .noneMatch(member -> member.getUser().getId().equals(userId));
+    }
+
+    @Test
+    void theAdminRemovingTheActivePlayerTakesThemOutOfTheGameAndShutsThemOut() {
+        GameSession session = startRotatingSession("remove-active", 3);
+        Round round = firstRound(session);
+        User admin = groupRepository.findById(session.getGroupId()).orElseThrow().getAdmin().orElseThrow().getUser();
+        Player removed = round.getActivePlayer().getUser().getId().equals(admin.getId())
+                ? bystanderOf(session, round) : round.getActivePlayer();
+
+        removeAsAdmin(session, admin, removed);
+
+        assertThat(playerRepository.findById(removed.getId()).orElseThrow().getStatus()).isEqualTo(PlayerStatus.LEFT);
+        assertThat(playerRepository.existsBySessionIdAndUserId(session.getId(), removed.getUser().getId())).isFalse();
+        assertThat(playerRepository.existsBySessionIdAndUserId(session.getId(), admin.getId())).isTrue();
+        assertThat(gameSessionRepository.findById(session.getId())).isPresent();
+    }
+
+    @Test
+    void theAdminRemovingTheOnlyOtherPlayerEndsTheGame() {
+        GameSession session = startTwoPlayerRotatingSession("remove-too-few");
+        Long sessionId = session.getId();
+        User admin = groupRepository.findById(session.getGroupId()).orElseThrow().getAdmin().orElseThrow().getUser();
+        Player removed = session.getPlayers().stream()
+                .filter(player -> !player.getUser().getId().equals(admin.getId()))
+                .findFirst()
+                .orElseThrow();
+
+        removeAsAdmin(session, admin, removed);
+
+        assertThat(gameSessionRepository.findById(sessionId)).isEmpty();
+    }
+
+    // The listener runs after commit, which a rolled back test never reaches, so it is called here.
+    private void removeAsAdmin(GameSession session, User admin, Player removed) {
+        Long removedUserId = removed.getUser().getId();
+        Long memberId = groupRepository.findById(session.getGroupId()).orElseThrow().getMembers().stream()
+                .filter(member -> member.getUser().getId().equals(removedUserId))
+                .findFirst()
+                .orElseThrow()
+                .getId();
+        authenticateAs(admin);
+        groupService.removeMember(session.getGroupId(), memberId);
+        new org.dariusturcu.backend.service.MemberRemovalListener(
+                org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class),
+                sessionPresenceService, gameSessionRepository)
+                .onMemberRemoved(new org.dariusturcu.backend.websocket.GroupMemberRemovedEvent(session.getGroupId(), removedUserId));
     }
 
     private void dispatchStoredDeadlinesWithin(Duration horizon) {

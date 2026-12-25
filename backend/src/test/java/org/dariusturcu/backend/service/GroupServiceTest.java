@@ -403,16 +403,17 @@ class GroupServiceTest {
     }
 
     @Test
-    void removeMemberRejectsRemovingAnyoneWhileAGameSessionRuns() {
+    void removeMemberLetsTheAdminRemoveAnAccountPlayerDuringAGameSession() {
         Group group = groupWithAdmin();
         Member secondMember = memberOf(group, otherUser, false, Instant.now());
         group.setStatus(GroupStatus.LOCKED);
         when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
 
-        assertThatThrownBy(() -> groupService.removeMember(10L, secondMember.getId()))
-                .isInstanceOf(ConflictException.class);
-        assertThat(group.getMembers()).hasSize(2);
-        verify(eventPublisher, never()).publishEvent(any());
+        GroupDetailDTO result = groupService.removeMember(10L, secondMember.getId());
+
+        assertThat(result.members()).extracting(MemberDTO::userId).containsExactly(adminUser.getId());
+        assertThat(group.getRemovedUserIds()).containsExactly(otherUser.getId());
+        verify(eventPublisher).publishEvent(new GroupMemberRemovedEvent(10L, otherUser.getId()));
     }
 
     @Test
