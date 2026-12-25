@@ -2541,3 +2541,9 @@ Why: a phone browser zooms the page into a focused field with smaller text.
 Decision: every page asks the browser not to translate it.
 
 Why: automatic translation rewrites text on the page, and the app then crashes to the error page on its next update. Players saw this on phones with translation on.
+
+## 2026-12-25 | One link preview image for every link
+
+Decision: site links and invite links share one preview image. It shows the logo, a row of song cards and a timeline in the app's colours. `app/fonts` holds TTF copies of Baloo 2, Bungee and Space Grotesk for it.
+
+Why: the old image did not match the app. The image renderer cannot read WOFF2 fonts.
