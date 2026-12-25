@@ -16,7 +16,10 @@ import java.util.Optional;
 public interface PlayerRepository extends JpaRepository<Player, Long> {
     List<Player> findBySessionOrderByTurnOrderAsc(GameSession session);
 
-    boolean existsBySessionIdAndUserId(Long sessionId, Long userId);
+    // A player who left or was removed no longer reaches the game's sockets.
+    @Query("select count(player) > 0 from Player player where player.session.id = :sessionId "
+            + "and player.user.id = :userId and player.status <> org.dariusturcu.backend.model.session.PlayerStatus.LEFT")
+    boolean existsBySessionIdAndUserId(@Param("sessionId") Long sessionId, @Param("userId") Long userId);
 
     @Query("select player.session.id from Player player where player.id = :playerId")
     Optional<Long> findSessionIdById(@Param("playerId") Long playerId);

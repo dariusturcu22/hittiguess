@@ -142,7 +142,7 @@ public class GroupController {
         return ResponseEntity.ok(group);
     }
 
-    @Operation(summary = "Remove another member from the group for good, admin only, not during a game session")
+    @Operation(summary = "Remove another member from the group for good, admin only; a player in a running game also leaves it")
     @PostMapping("/{groupId}/members/{memberId}/remove")
     public ResponseEntity<GroupDetailDTO> removeMember(
             @PathVariable Long groupId,

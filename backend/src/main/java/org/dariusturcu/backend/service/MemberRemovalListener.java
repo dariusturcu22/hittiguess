@@ -13,11 +13,11 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.Optional;
 
-// Cleans up a removed guest after the removal commits. A guest removed during a game
-// leaves the session as a player first; one removed from the lobby is deleted at once.
+// Cleans up after a member removal commits. A member removed during a game also leaves the
+// session as a player. A guest removed from the lobby is deleted at once.
 @Component
 @RequiredArgsConstructor
-public class GuestMemberRemovalListener {
+public class MemberRemovalListener {
 
     private final GuestService guestService;
     private final SessionPresenceService sessionPresenceService;
@@ -29,6 +29,9 @@ public class GuestMemberRemovalListener {
         Optional<GameSession> activeSession = gameSessionRepository.findByGroupId(event.groupId())
                 .filter(session -> session.getStatus() == SessionStatus.IN_PROGRESS);
         guestService.removeGuestOfRemovedMember(event.groupId(), event.removedUserId(), activeSession.isPresent());
-        activeSession.ifPresent(session -> sessionPresenceService.leavePlayer(session.getId(), event.removedUserId()));
+        // A member who was not connected at the start is in the group but not in the game.
+        activeSession.filter(session -> session.getPlayers().stream()
+                        .anyMatch(player -> player.getUser().getId().equals(event.removedUserId())))
+                .ifPresent(session -> sessionPresenceService.leavePlayer(session.getId(), event.removedUserId()));
     }
 }
