@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 import threading
 import time
@@ -17,6 +18,8 @@ from app.metadata.sources.pace_state import STAGE_MUSICBRAINZ
 from app.metadata.sources.pacing import PersistedRequestPacer
 from app.metadata.sources.util import METADATA_SOURCE_USER_AGENT, escape_lucene, normalize_name
 from app.observability.error_reporting import report_source_failure
+
+logger = logging.getLogger(__name__)
 
 SOURCE_NAME = "musicbrainz"
 
@@ -153,6 +156,18 @@ def _is_server_busy(failure: httpx.HTTPError) -> bool:
     )
 
 
+def _log_refusal(failure: httpx.HTTPError) -> None:
+    """Record which limit refused a request, since only a server-wide one keeps the pace."""
+    if isinstance(failure, httpx.HTTPStatusError):
+        logger.warning(
+            "MusicBrainz refused a request: status %s, zone %s",
+            failure.response.status_code,
+            failure.response.headers.get(RATE_LIMIT_ZONE_HEADER),
+        )
+    else:
+        logger.warning("MusicBrainz request failed: %s", type(failure).__name__)
+
+
 def _is_retryable(failure: httpx.HTTPError) -> bool:
     if isinstance(failure, httpx.HTTPStatusError):
         return failure.response.status_code in RETRYABLE_HTTP_STATUS_CODES
@@ -176,6 +191,7 @@ def _request_within_pace(url: str) -> httpx.Response:
         except httpx.HTTPError as failure:
             if not _is_retryable(failure):
                 raise
+            _log_refusal(failure)
             if _is_server_busy(failure):
                 busy_attempts += 1
                 if busy_attempts >= MAXIMUM_ATTEMPTS_WHEN_SERVER_BUSY:
