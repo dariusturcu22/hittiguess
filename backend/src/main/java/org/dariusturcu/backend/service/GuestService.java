@@ -7,6 +7,7 @@ import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Guest;
 import org.dariusturcu.backend.model.group.GuestNameFilter;
 import org.dariusturcu.backend.model.group.GuestPictures;
+import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.user.AuthProvider;
@@ -17,6 +18,9 @@ import org.dariusturcu.backend.repository.GuestRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.util.JwtUtil;
 import org.dariusturcu.backend.security.util.TokenHasher;
+import org.dariusturcu.backend.websocket.GroupBroadcastEvent;
+import org.dariusturcu.backend.websocket.GroupEventType;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,13 +38,18 @@ public class GuestService {
     private final UserRepository userRepository;
     private final GuestRepository guestRepository;
     private final JwtUtil jwtUtil;
+    private final GroupMapper groupMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public GuestService(GroupRepository groupRepository, UserRepository userRepository,
-                        GuestRepository guestRepository, JwtUtil jwtUtil) {
+                        GuestRepository guestRepository, JwtUtil jwtUtil,
+                        GroupMapper groupMapper, ApplicationEventPublisher eventPublisher) {
         this.groupRepository = groupRepository;
         this.userRepository = userRepository;
         this.guestRepository = guestRepository;
         this.jwtUtil = jwtUtil;
+        this.groupMapper = groupMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     public record GuestSession(String accessToken, String restoreToken, Long groupId) {
@@ -92,7 +101,11 @@ public class GuestService {
         guest.setTokenHash(TokenHasher.hash(rawRestoreToken));
         guest.setCreatedAt(now);
         guestRepository.save(guest);
-        groupRepository.save(group);
+        Group savedGroup = groupRepository.save(group);
+        // A guest joins with no signed-in user, so the snapshot is built for no particular viewer.
+        Long noViewer = null;
+        eventPublisher.publishEvent(new GroupBroadcastEvent(
+                GroupEventType.MEMBER_JOINED, groupMapper.toDetailDTO(savedGroup, noViewer)));
 
         String accessToken = jwtUtil.generateToken(savedGuestUser);
         return new GuestSession(accessToken, rawRestoreToken, group.getId());
