@@ -10,6 +10,10 @@ import { Input } from "@/components/shadcn/input";
 import { Label } from "@/components/shadcn/label";
 import { PublicHeader } from "@/components/public-header";
 import { PhoneRemoteNotice } from "@/components/phone-remote-notice";
+import { RejoinDialog } from "@/components/rejoin-dialog";
+import { useHeldSeat } from "@/hooks/use-held-seat";
+import { GUEST_AUTH_PROVIDER } from "@/components/report-dialog";
+import { useRouter } from "next/navigation";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGroupInvitePreview } from "@/hooks/use-group-invite-preview";
 import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
@@ -74,13 +78,14 @@ function joinFailureFromError(joinError: unknown): JoinFailure {
 
 export default function JoinGroupPage({ params }: PageProps) {
   const { inviteCode } = use(params);
+  const router = useRouter();
   const { openGroup } = useCreateGroupAndOpen();
 
   const { data: currentUser, isLoading: isCurrentUserLoading, isError: isCurrentUserError } = useGetCurrentUser({
     query: { retry: false },
     request: { skipAuthRedirect: true },
   });
-  const { mutate: joinGroup, isPending } = useJoinGroup();
+  const { mutate: joinGroup, isPending, isSuccess: isJoined } = useJoinGroup();
   const [isReplacingGroup, setIsReplacingGroup] = useState(false);
   const isLeavingGroup = isPending && isReplacingGroup;
   const { data: activeMembership } = useGetActiveMembership({
@@ -96,6 +101,12 @@ export default function JoinGroupPage({ params }: PageProps) {
   const previewAvatarUrl = safeAvatarPreviewUrl(avatarUrl);
   const [isEditingIdentity, setIsEditingIdentity] = useState(false);
   const [joinFailure, setJoinFailure] = useState<JoinFailure | null>(null);
+
+  const { seat, dismissSeat } = useHeldSeat({
+    currentUser,
+    isSuppressed: Boolean(isPending || isJoined),
+    isAskedFor: (group) => group.inviteCode === inviteCode,
+  });
 
   const submitJoin = (replaceCurrentGroup = false) => {
     const trimmedName = displayName.trim();
@@ -348,6 +359,7 @@ export default function JoinGroupPage({ params }: PageProps) {
           </Link>
         </div>
       </main>
+      <RejoinDialog seat={seat} onRejoin={(groupId) => router.replace(`/groups/${groupId}`)} onDismiss={currentUser?.provider === GUEST_AUTH_PROVIDER ? undefined : dismissSeat} />
     </div>
   );
 }

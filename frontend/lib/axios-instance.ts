@@ -1,5 +1,5 @@
 import axios, { AxiosRequestConfig, AxiosResponse, isAxiosError } from "axios";
-import { clearGuestRestoreToken, hasPlayedAsGuest, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
+import { clearGuestRestoreToken, hasPlayedAsGuest, isGuestSeatGone, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
 import { hasGuestSessionResultsForPath } from "@/lib/guest-results";
 
 declare module "axios" {
@@ -105,7 +105,8 @@ AXIOS_INSTANCE.interceptors.response.use(
           try {
             await restoreGuestSessionOnce(guestRestoreToken);
             return AXIOS_INSTANCE(originalRequest);
-          } catch {
+          } catch (restoreError) {
+            if (!isGuestSeatGone(restoreError)) return Promise.reject(restoreError);
             clearGuestRestoreToken();
           }
         }

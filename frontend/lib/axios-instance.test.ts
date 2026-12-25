@@ -6,6 +6,8 @@ import { saveGuestSessionResults } from "./guest-results";
 
 const FORBIDDEN_STATUS = 403;
 const UNAUTHORIZED_STATUS = 401;
+const BUSY_STATUS = 429;
+const NOT_FOUND_STATUS = 404;
 const OK_STATUS = 200;
 const STALE_TOKEN = "stale-token";
 const CURRENT_TOKEN = "current-token";
@@ -194,9 +196,10 @@ describe("guest restore on unauthorized", () => {
 
   it("clears a gone guest token and rejects when neither session can be restored", async () => {
     saveGuestRestoreToken("gone-token");
-    const post = vi.spyOn(axios, "post").mockRejectedValue(
-      Object.assign(new Error("No session"), { isAxiosError: true, response: { status: UNAUTHORIZED_STATUS } }),
-    );
+    const post = vi.spyOn(axios, "post").mockImplementation((url) => Promise.reject(Object.assign(new Error("Rejected"), {
+      isAxiosError: true,
+      response: { status: String(url).includes("/guest/restore") ? NOT_FOUND_STATUS : UNAUTHORIZED_STATUS },
+    })));
     AXIOS_INSTANCE.defaults.adapter = (config) =>
       respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
 
@@ -256,9 +259,10 @@ describe("a session that cannot be renewed", () => {
     const replace = vi.fn();
     vi.stubGlobal("location", { pathname: "/playlists", replace });
     const requestedPaths: string[] = [];
-    vi.spyOn(axios, "post").mockRejectedValue(
-      Object.assign(new Error("Rejected"), { isAxiosError: true, response: { status: UNAUTHORIZED_STATUS } }),
-    );
+    vi.spyOn(axios, "post").mockImplementation((url) => Promise.reject(Object.assign(new Error("Rejected"), {
+      isAxiosError: true,
+      response: { status: String(url).includes("/guest/restore") ? NOT_FOUND_STATUS : UNAUTHORIZED_STATUS },
+    })));
     AXIOS_INSTANCE.defaults.adapter = (config) => {
       requestedPaths.push(config.url ?? "");
       return respond(config, config.url === "/auth/logout" ? OK_STATUS : UNAUTHORIZED_STATUS, {});
@@ -290,5 +294,18 @@ describe("a session that cannot be renewed", () => {
     const { replace } = await loseSession();
 
     expect(replace).toHaveBeenCalledWith("/");
+  });
+
+  it("keeps the guest seat when the restore fails for another reason than a gone seat", async () => {
+    saveGuestRestoreToken("guest-token");
+    vi.spyOn(axios, "post").mockImplementation((url) => {
+      const status = String(url).includes("/auth/refresh") ? UNAUTHORIZED_STATUS : BUSY_STATUS;
+      return Promise.reject(Object.assign(new Error("Refused"), { isAxiosError: true, response: { status } }));
+    });
+    AXIOS_INSTANCE.defaults.adapter = (config) => respond(config, UNAUTHORIZED_STATUS, { message: "Expired" });
+
+    await expect(AXIOS_INSTANCE.get("/api/users/me")).rejects.toThrow();
+
+    expect(readGuestRestoreToken()).toBe("guest-token");
   });
 });

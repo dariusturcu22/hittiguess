@@ -6,6 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { customInstance } from "@/lib/axios-instance";
 import {
   clearGuestRestoreToken,
+  isGuestSeatGone,
   readGuestRestoreToken,
   restoreGuestSession,
   restoreGuestSessionOnce,
@@ -20,6 +21,7 @@ export interface GuestJoinInput {
   code: string;
   name: string;
   pictureId: string;
+  restoreToken?: string;
 }
 
 export function useGuestJoin() {
@@ -55,8 +57,8 @@ export function useGuestSessionRestore() {
     }
     let isCancelled = false;
     restorePromiseReference.current
-      .catch(() => {
-        clearGuestRestoreToken();
+      .catch((restoreError) => {
+        if (isGuestSeatGone(restoreError)) clearGuestRestoreToken();
       })
       .finally(() => {
         if (!isCancelled) setIsRestoring(false);

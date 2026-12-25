@@ -11,12 +11,14 @@ vi.mock("next/link", () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
+const routerReplace = vi.hoisted(() => vi.fn());
+const membershipState = vi.hoisted(() => ({ value: undefined as { id: number; status: string; joinCode: string } | undefined }));
 const linkedQuery = vi.hoisted(() => ({ value: "" }));
 const currentAccount = vi.hoisted(() => ({ value: undefined as { username: string; provider: string } | undefined }));
 const accountJoinMutate = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: routerPush }),
+  useRouter: () => ({ push: routerPush, replace: routerReplace }),
   useSearchParams: () => new URLSearchParams(linkedQuery.value),
 }));
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
@@ -24,6 +26,7 @@ vi.mock("@/hooks/generated/user-management/user-management", () => ({
 }));
 vi.mock("@/hooks/generated/group-management/group-management", () => ({
   useJoinGroup: () => ({ mutate: accountJoinMutate, isPending: false }),
+  useGetActiveMembership: () => ({ data: membershipState.value, isFetchedAfterMount: true, isFetching: false }),
 }));
 vi.mock("@/hooks/use-create-group-and-open", () => ({
   useCreateGroupAndOpen: () => ({ openGroup: vi.fn() }),
@@ -35,6 +38,7 @@ let joinPending = false;
 vi.mock("@/hooks/use-guest-join", () => ({
   useGuestJoin: () => ({ mutate: guestJoinMutate, isPending: joinPending }),
   saveGuestRestoreToken: saveRestoreToken,
+  readGuestRestoreToken: () => null,
 }));
 
 function enterCodeAndContinue(code: string) {
@@ -51,6 +55,41 @@ describe("GuestJoinPage", () => {
     linkedQuery.value = "";
     currentAccount.value = undefined;
     accountJoinMutate.mockReset();
+    routerReplace.mockReset();
+    membershipState.value = undefined;
+  });
+
+  it("asks a guest who came back to rejoin their own seat", () => {
+    currentAccount.value = { username: "Sam", provider: "GUEST" };
+    membershipState.value = { id: 4, status: "LOCKED", joinCode: "KQXJ" };
+    render(<GuestJoinPage />);
+
+    expect(screen.getByText("You left the game. Rejoin?")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Not now" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Rejoin" }));
+
+    expect(routerReplace).toHaveBeenCalledWith("/groups/4");
+    expect(guestJoinMutate).not.toHaveBeenCalled();
+  });
+
+  it("asks an account about its lobby and lets it decline", () => {
+    currentAccount.value = { username: "sam", provider: "LOCAL" };
+    membershipState.value = { id: 4, status: "OPEN", joinCode: "KQXJ" };
+    render(<GuestJoinPage />);
+
+    expect(screen.getByText("You left the lobby. Rejoin?")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+
+    expect(screen.queryByText("You left the lobby. Rejoin?")).toBeNull();
+  });
+
+  it("does not ask an account that follows the link of another open lobby", () => {
+    linkedQuery.value = "code=ABCD";
+    currentAccount.value = { username: "sam", provider: "LOCAL" };
+    membershipState.value = { id: 4, status: "OPEN", joinCode: "KQXJ" };
+    render(<GuestJoinPage />);
+
+    expect(screen.queryByRole("button", { name: "Rejoin" })).toBeNull();
   });
 
   it("opens an invite link on the name and picture step", () => {
