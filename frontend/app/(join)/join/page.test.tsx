@@ -11,9 +11,24 @@ vi.mock("next/link", () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
+const linkedQuery = vi.hoisted(() => ({ value: "" }));
+const currentAccount = vi.hoisted(() => ({ value: undefined as { username: string; provider: string } | undefined }));
+const accountJoinMutate = vi.hoisted(() => vi.fn());
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: routerPush }),
+  useSearchParams: () => new URLSearchParams(linkedQuery.value),
 }));
+vi.mock("@/hooks/generated/user-management/user-management", () => ({
+  useGetCurrentUser: () => ({ data: currentAccount.value }),
+}));
+vi.mock("@/hooks/generated/group-management/group-management", () => ({
+  useJoinGroup: () => ({ mutate: accountJoinMutate, isPending: false }),
+}));
+vi.mock("@/hooks/use-create-group-and-open", () => ({
+  useCreateGroupAndOpen: () => ({ openGroup: vi.fn() }),
+}));
+vi.mock("@/components/report-dialog", () => ({ GUEST_AUTH_PROVIDER: "GUEST" }));
 
 let joinPending = false;
 
@@ -33,6 +48,26 @@ describe("GuestJoinPage", () => {
     guestJoinMutate.mockReset();
     saveRestoreToken.mockReset();
     joinPending = false;
+    linkedQuery.value = "";
+    currentAccount.value = undefined;
+    accountJoinMutate.mockReset();
+  });
+
+  it("opens an invite link on the name and picture step", () => {
+    linkedQuery.value = "code=kqxj";
+    render(<GuestJoinPage />);
+
+    expect(screen.getByText("Who are you?")).toBeVisible();
+  });
+
+  it("lets a signed-in account join an invite link as itself", () => {
+    linkedQuery.value = "code=KQXJ";
+    currentAccount.value = { username: "Sam", provider: "LOCAL" };
+    render(<GuestJoinPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Join as Sam" }));
+
+    expect(accountJoinMutate).toHaveBeenCalledWith({ data: { joinCode: "KQXJ" } }, expect.anything());
   });
 
   it("moves to the identity step only after a full code", () => {
