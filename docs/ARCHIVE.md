@@ -4788,3 +4788,7 @@ The owner approved the mockup for the phone in-game screen. The large timeline d
 - [x] Draw the dragged card smaller and above the timeline row, with the drop position still set by the finger
   - Where: `frontend/lib/gameplay-drag.ts`, the session page.
   - Tests: unit tests for the card position; the existing drag tests; vitest, lint and build.
+
+## Translation crash
+
+- [x] Turn off browser translation on every page, with a test for the layout metadata.
