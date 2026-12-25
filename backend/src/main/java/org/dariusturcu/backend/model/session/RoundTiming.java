@@ -10,7 +10,7 @@ public final class RoundTiming {
     // song, so this only stops an idle player from holding the round forever.
     public static final Duration PLACEMENT_WINDOW = Duration.ofMinutes(3);
     public static final Duration LOCK_IN_COUNTDOWN = Duration.ofSeconds(4);
-    public static final Duration BETTING_WINDOW = Duration.ofSeconds(15);
+    public static final Duration BETTING_WINDOW = Duration.ofSeconds(30);
     public static final Duration REVEAL_HOLD = Duration.ofSeconds(6);
     public static final Duration ACTIVE_PLAYER_TURN_TIMEOUT = Duration.ofSeconds(90);
     public static final Duration DJ_DISCONNECT_GRACE = Duration.ofSeconds(10);
