@@ -434,7 +434,7 @@ class GameSessionBettingConcurrencyIntegrationTest {
         authenticateAs(admin);
         GroupDetailDTO createdGroup = groupService.createGroup(new CreateGroupRequest(null, null));
 
-        int membersNeededBeforeRace = Group.MAX_MEMBERS - CONCURRENT_GROUP_JOIN_ATTEMPTS;
+        int membersNeededBeforeRace = Group.MAX_ROOM_MEMBERS - CONCURRENT_GROUP_JOIN_ATTEMPTS;
         for (int memberNumber = 0; memberNumber < membersNeededBeforeRace; memberNumber++) {
             User existingMember = persistUser("group-join-race-member-" + memberNumber + "-" + System.nanoTime());
             authenticateAs(existingMember);
@@ -461,7 +461,7 @@ class GameSessionBettingConcurrencyIntegrationTest {
             }
 
             assertThat(successfulJoinCount).isEqualTo(1);
-            assertThat(memberRepository.countByGroupId(createdGroup.id())).isEqualTo(Group.MAX_MEMBERS);
+            assertThat(memberRepository.countByGroupId(createdGroup.id())).isEqualTo(Group.MAX_ROOM_MEMBERS);
         } finally {
             executorService.shutdownNow();
             SecurityContextHolder.clearContext();

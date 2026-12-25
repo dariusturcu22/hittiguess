@@ -314,9 +314,69 @@ class GroupServiceTest {
     }
 
     @Test
+    void aRemoteGroupRejectsAJoinPastTheRemoteLimit() {
+        Group group = groupWithAdmin();
+        group.setPlayMode(PlayMode.REMOTE);
+        fillGroupTo(group, Group.MAX_REMOTE_MEMBERS);
+        when(groupRepository.findByInviteCodeForUpdate("invite-code")).thenReturn(Optional.of(group));
+        authenticateAs(otherUser);
+
+        assertThatThrownBy(() -> groupService.joinGroup(new JoinGroupRequest("invite-code", null, null, null)))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("full");
+        assertThat(group.getMembers()).hasSize(Group.MAX_REMOTE_MEMBERS);
+    }
+
+    @Test
+    void aRoomGroupAcceptsItsLastFreeSlot() {
+        Group group = groupWithAdmin();
+        fillGroupTo(group, Group.MAX_ROOM_MEMBERS - 1);
+        when(groupRepository.findByInviteCodeForUpdate("invite-code")).thenReturn(Optional.of(group));
+        authenticateAs(otherUser);
+
+        groupService.joinGroup(new JoinGroupRequest("invite-code", null, null, null));
+
+        assertThat(group.getMembers()).hasSize(Group.MAX_ROOM_MEMBERS);
+    }
+
+    @Test
+    void updateGroupSettingsRejectsRemotePlayForMoreThanTheRemoteLimit() {
+        Group group = groupWithAdmin();
+        fillGroupTo(group, Group.MAX_REMOTE_MEMBERS + 1);
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+
+        assertThatThrownBy(() -> groupService.updateGroupSettings(
+                10L, new UpdateGroupSettingsRequest(null, null, null, null, null, PlayMode.REMOTE)))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Remote play");
+        assertThat(group.getPlayMode()).isEqualTo(PlayMode.ROOM);
+    }
+
+    @Test
+    void updateGroupSettingsAcceptsRemotePlayAtTheRemoteLimit() {
+        Group group = groupWithAdmin();
+        fillGroupTo(group, Group.MAX_REMOTE_MEMBERS);
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+
+        GroupDetailDTO result = groupService.updateGroupSettings(
+                10L, new UpdateGroupSettingsRequest(null, null, null, null, null, PlayMode.REMOTE));
+
+        assertThat(result.playMode()).isEqualTo(PlayMode.REMOTE);
+    }
+
+    private void fillGroupTo(Group group, int memberCount) {
+        for (int fillerNumber = group.getMembers().size(); fillerNumber < memberCount; fillerNumber++) {
+            User filler = new User();
+            filler.setId(FIRST_FILLER_USER_ID + fillerNumber);
+            filler.setUsername("filler-" + fillerNumber);
+            memberOf(group, filler, false, Instant.now());
+        }
+    }
+
+    @Test
     void joinGroupRejectsAFullGroup() {
         Group group = groupWithAdmin();
-        int remainingSlots = Group.MAX_MEMBERS - group.getMembers().size();
+        int remainingSlots = Group.MAX_ROOM_MEMBERS - group.getMembers().size();
         for (int fillerNumber = 0; fillerNumber < remainingSlots; fillerNumber++) {
             User filler = new User();
             filler.setId(FIRST_FILLER_USER_ID + fillerNumber);
@@ -329,7 +389,7 @@ class GroupServiceTest {
         assertThatThrownBy(() -> groupService.joinGroup(new JoinGroupRequest("invite-code", null, null, null)))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("full");
-        assertThat(group.getMembers()).hasSize(Group.MAX_MEMBERS);
+        assertThat(group.getMembers()).hasSize(Group.MAX_ROOM_MEMBERS);
         verify(eventPublisher, never()).publishEvent(any());
     }
 
@@ -1204,7 +1264,7 @@ class GroupServiceTest {
         Group targetGroup = new Group();
         targetGroup.setId(20L);
         targetGroup.setStatus(GroupStatus.OPEN);
-        for (int fillerIndex = 0; fillerIndex < Group.MAX_MEMBERS; fillerIndex++) {
+        for (int fillerIndex = 0; fillerIndex < Group.MAX_ROOM_MEMBERS; fillerIndex++) {
             User fillerUser = new User();
             fillerUser.setId(FIRST_FILLER_USER_ID + fillerIndex);
             fillerUser.setUsername("filler-" + fillerIndex);
