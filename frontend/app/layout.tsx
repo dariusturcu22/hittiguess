@@ -14,6 +14,10 @@ const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || PRODUCTION_URL;
 
 export const metadata: Metadata = {
   metadataBase: new URL(appBaseUrl),
+  // Browser translation rewrites text nodes under React, which then crashes on the next update.
+  other: {
+    google: "notranslate",
+  },
   title: {
     template: "%s | hittiguess",
     default: "hittiguess | Multiplayer Music Guessing Game",
@@ -101,7 +105,7 @@ export default async function RootLayout({
   await connection();
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" dir="ltr" suppressHydrationWarning>
+    <html lang="en" dir="ltr" translate="no" suppressHydrationWarning>
       <body
         className={`${bungee.variable} ${baloo2.variable} ${spaceGrotesk.variable} ${kanit.variable} antialiased`}
       >
