@@ -72,7 +72,7 @@ import { RoundIntro } from "@/components/gameplay/round-intro";
 import { SkipSongDialog, SkipSongRow, SongSkippedNotice } from "@/components/gameplay/skip-song";
 import { useSongSkippedNotice } from "@/hooks/use-song-skipped-notice";
 import { SONG_SKIPPED_NOTICE_TEXT, type SongSkipReason } from "@/lib/song-skip";
-import { computeDjCardSize, computeDjTimelineCardSize, computeGameplayCardSize, computeHiddenCardSize, TABLET_MINIMUM_WIDTH_PIXELS } from "@/lib/gameplay-layout";
+import { computeDjTimelineCardSize, computeGameplayCardSize, computeHiddenCardSize, TABLET_MINIMUM_WIDTH_PIXELS } from "@/lib/gameplay-layout";
 import { useViewportSize } from "@/hooks/use-viewport-size";
 import { buildSessionBoardModel } from "@/lib/session-board-model";
 import { recordServerTime, useServerNow } from "@/lib/server-clock";
@@ -138,6 +138,8 @@ function mutationErrorMessage(error: unknown): string {
   }
   return "Something went wrong. Try again.";
 }
+
+const GAME_TOAST_OPTIONS = { duration: 2500, closeButton: false, classNames: { toast: "game-toast" } };
 
 function correctGuessHeadline(toast: CorrectGuessToast): string {
   const name = toast.displayName ?? "A player";
@@ -235,7 +237,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const sessionId = Number(sessionIdParam);
   const viewportSize = useViewportSize();
   const cardSizePixels = computeGameplayCardSize(viewportSize.width, viewportSize.height);
-  const hiddenCardSizePixels = computeHiddenCardSize(viewportSize.width);
+  const hiddenCardSizePixels = computeHiddenCardSize(viewportSize.width, viewportSize.height);
   const prefersReducedMotion = usePrefersReducedMotion();
   const router = useRouter();
   const guestRestore = useGuestSessionRestore();
@@ -285,7 +287,6 @@ export default function GameSessionPage({ params }: PageProps) {
   } = board;
   const isDjPlayStage = isAwaitingPlacement && isDj && !isRoomMode;
   const timelineCardSizePixels = isDjPlayStage ? computeDjTimelineCardSize(viewportSize.height, cardSizePixels) : cardSizePixels;
-  const djCardSizePixels = computeDjCardSize(viewportSize.width, viewportSize.height, timelineCardSizePixels);
   const guessStateQuery = useGetGuessState(sessionId, { query: { enabled: isAuthReady && Boolean(currentRound) && !isDj, retry: false } });
   const guessState = guessStateQuery.data?.roundId === currentRound?.id ? guessStateQuery.data : undefined;
   const linkOutQuery = useGetCurrentRoundLinkOut(sessionId, { query: { enabled: isAuthReady && isDj && !isRoundRevealed(roundStatus), retry: false } });
@@ -476,8 +477,8 @@ export default function GameSessionPage({ params }: PageProps) {
     setIsGuessResultCorrect(Boolean(result.artistCorrect || result.titleCorrect));
     const resultMessage = guessResultMessage(result, lastArtistGuessReference.current);
     setFeedbackMessage(resultMessage);
-    if (result.artistCorrect || result.titleCorrect) toast.success(resultMessage);
-    else toast.error(resultMessage, { classNames: { title: "incorrect-guess-feedback" } });
+    if (result.artistCorrect || result.titleCorrect) toast.success(resultMessage, GAME_TOAST_OPTIONS);
+    else toast.error(resultMessage, { ...GAME_TOAST_OPTIONS, classNames: { ...GAME_TOAST_OPTIONS.classNames, title: "incorrect-guess-feedback" } });
     if (result.state) queryClient.setQueryData(getGetGuessStateQueryKey(sessionId), result.state);
   }, [queryClient, sessionId]);
   const handleSessionEnded = useCallback((ended: SessionEnded) => {
@@ -741,6 +742,7 @@ export default function GameSessionPage({ params }: PageProps) {
   useEffect(() => {
     if (!correctGuessToast || correctGuessToast.playerId === ownPlayerId) return;
     toast.success(correctGuessHeadline(correctGuessToast), {
+      ...GAME_TOAST_OPTIONS,
       id: `correct-guess-${currentRound?.id}-${correctGuessToast.playerId}-${correctGuessToast.artistGuessed}-${correctGuessToast.titleGuessed}`,
     });
   }, [correctGuessToast, ownPlayerId, currentRound?.id]);
@@ -1044,7 +1046,7 @@ export default function GameSessionPage({ params }: PageProps) {
   } else if (isAwaitingPlacement && isDj && isRoomMode) {
     // The room DJ stage is handled as a full stage below, not in the aboveTimeline slot.
   } else if (isAwaitingPlacement && isDj) {
-    aboveTimeline = <DjPlayInstructions cardSizePixels={djCardSizePixels} linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)} isCapturing={songMesh.isCapturing} userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent} skipControl={skipSongRow} />;
+    aboveTimeline = <DjPlayInstructions linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)} isCapturing={songMesh.isCapturing} userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent} skipControl={skipSongRow} />;
   } else if ((roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
     const isBettingOpen = roundStatus === BETTING_STATUS;
     const deadline = isBettingOpen ? currentRound?.bettingWindowEndsAt : currentRound?.countdownEndsAt;
@@ -1135,7 +1137,7 @@ export default function GameSessionPage({ params }: PageProps) {
   let timelineOwnerLiftClassName = "top-0.5";
   if (isRevealed) timelineOwnerLiftClassName = "-top-7";
   else if (isDroppedPlacement) timelineOwnerLiftClassName = "-top-3";
-  const phoneNoticeTopClassName = isAwaitingPlacement ? "max-md:top-[166px]" : "max-md:top-[142px]";
+  const phoneNoticeTopClassName = isAwaitingPlacement ? "max-md:top-[166px] md:top-[112px]" : "max-md:top-[142px]";
 
   return <main style={{ [CARD_SIZE_VARIABLE]: `${timelineCardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${hiddenCardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:780px)]:gap-2 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:780px)]:pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] [@media(max-height:780px)]:pt-[max(0.75rem,env(safe-area-inset-top))]">
     <div className="contents" inert={isPaused}>
@@ -1147,11 +1149,11 @@ export default function GameSessionPage({ params }: PageProps) {
           {currentPlayer && !isRoomMode ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
         </div>
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 max-md:translate-y-[60px]">
-          <div data-turn-tag="" className={`pointer-events-auto inline-flex h-12 max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap rounded-full border-2 bg-card px-6 font-display text-[17px] ${tagBorderClassName} ${statusClassName} ${isAwaitingPlacement ? "max-md:h-auto max-md:flex-col max-md:gap-1.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-0 max-md:text-[22px] max-md:leading-tight" : ""}`}>
+          <div data-turn-tag="" className={`pointer-events-auto inline-flex max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap font-display ${tagBorderClassName} ${statusClassName} ${isAwaitingPlacement ? "h-auto flex-col gap-1.5 rounded-none border-0 bg-transparent px-0 text-[22px] leading-tight" : "h-12 rounded-full border-2 bg-card px-6 text-[17px]"}`}>
             <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
             <span aria-live="assertive" data-time-warning="" className="sr-only">{timeWarning}</span>
-            <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"} ${isAwaitingPlacement ? "max-md:block max-md:max-w-[calc(100vw-2rem)]" : ""}`}>{statusLabel}</span>
-            {turnSecondsLeft !== undefined && !isPaused ? <b className={`font-sans text-xl font-bold tabular-nums text-foreground ${isAwaitingPlacement ? "max-md:text-[32px] max-md:leading-tight" : ""}`}>{formatClock(turnSecondsLeft)}</b> : null}
+            <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"} ${isAwaitingPlacement ? "block max-w-[calc(100vw-2rem)]" : ""}`}>{statusLabel}</span>
+            {turnSecondsLeft !== undefined && !isPaused ? <b className={`font-sans text-xl font-bold tabular-nums text-foreground ${isAwaitingPlacement ? "text-[32px] leading-tight" : ""}`}>{formatClock(turnSecondsLeft)}</b> : null}
           </div>
         </div>
         <div data-game-header-actions="" className="relative z-10 ml-auto flex items-center gap-3.5">
@@ -1199,7 +1201,7 @@ export default function GameSessionPage({ params }: PageProps) {
           {djRoomStage}
           {feedbackMessage && isGuessResultCorrect === null ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] text-muted-foreground`}>{feedbackMessage}</p> : null}
         </div>
-      </section> : <section className={`absolute inset-0 grid grid-cols-1 overflow-hidden px-1 ${isDjPlayStage ? "grid-rows-[minmax(0,1fr)_auto] pb-[72px] pt-[148px] max-md:pt-[200px]" : "grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] max-md:grid-rows-[minmax(0,1fr)_auto_minmax(min-content,1fr)]"}`} aria-label="Game stage">
+      </section> : <section className={`absolute inset-0 grid grid-cols-1 overflow-hidden px-1 ${isDjPlayStage ? "grid-rows-[minmax(0,1fr)_auto] pb-[72px] pt-[148px] max-md:pt-[200px] max-md:[@media(max-height:700px)]:pt-[172px]" : "grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] max-md:grid-rows-[minmax(0,1fr)_auto_minmax(min-content,1fr)]"}`} aria-label="Game stage">
         {isDjPlayStage
           // Auto margins center the DJ controls and keep the top reachable when they are taller than the space.
           ? <div className="relative z-10 flex min-h-0 min-w-0 flex-col items-center overflow-y-auto px-4 pb-2"><div className="my-auto flex max-w-full justify-center">{aboveTimeline}</div></div>
@@ -1207,12 +1209,12 @@ export default function GameSessionPage({ params }: PageProps) {
             {aboveTimeline}
           </div>}
         <div className="relative w-full justify-self-center">
-          {currentRound ? <p data-timeline-owner="" className={`pointer-events-none absolute inset-x-0 ${timelineOwnerLiftClassName} z-10 truncate px-6 text-center text-xs font-semibold tracking-[0.5px] text-foreground opacity-50 md:hidden`}>{timelineOwnerText}</p> : null}
+          {currentRound ? <p data-timeline-owner="" className={`pointer-events-none absolute inset-x-0 ${timelineOwnerLiftClassName} z-10 truncate px-6 text-center text-xs font-semibold tracking-[0.5px] text-foreground opacity-50 md:text-sm`}>{timelineOwnerText}</p> : null}
           {currentRound ? <GameplayTimeline key={activePlayer?.id} cardSizePixels={timelineCardSizePixels} cards={cards} slots={slots} slotKeys={slotKeys} floatingGapIndices={floatingGapIndices} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} isLockedStage={isLocked} isRevealStage={isRevealed} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
           {spectatorCardPreview ? <SpectatorCardPreview preview={spectatorCardPreview} levelsSource={audioLevelsSource} horizontalFraction={spectatorCardX} verticalFraction={spectatorCardY} isReducedMotion={prefersReducedMotion} /> : null}
         </div>
         {isDjPlayStage ? null : <div className="relative z-10 flex min-w-0 flex-col items-center gap-4 px-4 pt-3 text-center max-md:gap-2 max-md:pt-2 max-md:pb-[100px] max-md:[@media(max-height:780px)]:pb-[80px] [@media(max-height:780px)]:gap-2 [@media(max-height:780px)]:pt-0">
-          {ownStripCards ? <div className="w-full md:hidden max-md:[@media(max-height:700px)]:-mt-3"><OwnTimelineStrip cards={ownStripCards} targetCardCount={winConditionCardCount} /></div> : null}
+          {ownStripCards ? <div className="w-full md:max-w-[480px] max-md:[@media(max-height:700px)]:-mt-3"><OwnTimelineStrip cards={ownStripCards} targetCardCount={winConditionCardCount} /></div> : null}
           {shouldShowGuessFields ? <div className="flex w-full justify-center gap-3 max-md:order-2 max-md:mt-auto max-md:flex-col max-md:gap-2">{guessFields}</div> : null}
           {shouldShowGuessFields && isActivePlayer ? <div className="flex min-h-[52px] shrink-0 items-center justify-center max-md:order-1 xl:min-h-12">
             {isLockInVisible ? <button ref={lockInButtonReference} type="button" onClick={lockIn} disabled={isPlacementPending} aria-label={isPlacementPending ? undefined : "Lock in answer"} className="inline-flex min-h-[52px] w-[180px] items-center justify-center gap-2 rounded-full bg-primary font-display text-[17px] text-primary-foreground shadow-[4px_4px_0_rgba(0,0,0,0.4)] disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">
@@ -1220,7 +1222,7 @@ export default function GameSessionPage({ params }: PageProps) {
             </button> : null}
           </div> : null}
           {isSkipBetVisible ? <>
-            <div aria-hidden="true" className={`h-12 shrink-0 xl:h-11 ${ownStripCards ? "max-md:[@media(max-height:780px)]:hidden" : ""}`} />
+            <div aria-hidden="true" className={`h-12 shrink-0 xl:h-11 ${ownStripCards ? "[@media(max-height:780px)]:hidden" : ""}`} />
             <div className="flex min-h-[52px] shrink-0 items-center justify-center xl:min-h-12">
               <button type="button" onClick={skipBetting} disabled={isSkipBettingPending || hasSkippedBetting} className="inline-flex min-h-[52px] w-[180px] items-center justify-center rounded-full border-2 border-border bg-card text-base font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-colors enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">{skipBetText}</button>
             </div>

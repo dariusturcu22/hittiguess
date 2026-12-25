@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  computeDjCardSize,
   computeDjTimelineCardSize,
   computeGameplayCardSize,
-  DJ_CARD_MAXIMUM_SIZE_PIXELS,
-  DJ_CARD_MINIMUM_SIZE_PIXELS,
   computeHiddenCardSize,
   computeTimelineFade,
   computeTimelineGap,
@@ -109,13 +106,6 @@ describe("card sizes on short windows", () => {
     expect(computeGameplayCardSize(1366, 650)).toBe(241);
     expect(computeGameplayCardSize(1440, 900)).toBe(DESKTOP_CARD_SIZE_PIXELS);
     expect(computeGameplayCardSize(1440, 300)).toBe(PHONE_CARD_SIZE_PIXELS);
-  });
-
-  it("keeps the DJ card inside the space above the timeline", () => {
-    expect(computeDjCardSize(1440, 900, DESKTOP_CARD_SIZE_PIXELS)).toBe(DJ_CARD_MAXIMUM_SIZE_PIXELS);
-    expect(computeDjCardSize(1366, 650, 150)).toBe(216);
-    expect(computeDjCardSize(390, 844, PHONE_CARD_SIZE_PIXELS)).toBe(146);
-    expect(computeDjCardSize(1440, 500, DESKTOP_CARD_SIZE_PIXELS)).toBe(DJ_CARD_MINIMUM_SIZE_PIXELS);
   });
 
   it("shrinks the DJ timeline only when the controls need the height", () => {

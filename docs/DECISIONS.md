@@ -2577,3 +2577,7 @@ Why: a party has more than 8 players, and room mode has no peer voice mesh. Memb
 Decision: site links and invite links share one preview image. It shows the logo, a row of song cards and a timeline in the app's colours. `app/fonts` holds TTF copies of Baloo 2, Bungee and Space Grotesk for it.
 
 Why: the old image did not match the app. The image renderer cannot read WOFF2 fonts.
+
+## Game screen on phone and desktop (2026-12-26)
+
+The DJ screen never shows the song's card. Desktop shows the turn text with the timer under it, the timeline owner label and the viewer's own timeline strip, as the phone does. Guess results show as compact stacked toasts that close after 2.5 seconds.

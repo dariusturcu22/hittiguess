@@ -12,16 +12,8 @@ export const LARGE_MINIMUM_WIDTH_PIXELS = 1600;
 // A card never takes more than this share of the window height, so the rows around it keep their room.
 export const CARD_SIZE_MAXIMUM_HEIGHT_RATIO = 0.37;
 
-export const DJ_CARD_MINIMUM_SIZE_PIXELS = 96;
-export const DJ_CARD_MAXIMUM_SIZE_PIXELS = 300;
-export const DJ_STACKED_CARD_MAXIMUM_SIZE_PIXELS = 200;
-// Below this width the DJ controls sit under the card instead of beside it.
-const DJ_STACKED_BREAKPOINT_PIXELS = 640;
 // The header and turn notice above the DJ stage, the footer below it, and the timeline row padding.
 const DJ_STAGE_RESERVED_HEIGHT_PIXELS = 284;
-// A phone puts the turn tag on its own row under the header.
-const DJ_STACKED_HEADER_EXTRA_PIXELS = 52;
-const DJ_STACKED_CONTROLS_HEIGHT_PIXELS = 230;
 const DJ_SIDE_CONTROLS_HEIGHT_PIXELS = 216;
 
 export const PHONE_TIMELINE_GAP_PIXELS = 8;
@@ -35,6 +27,9 @@ export const DESKTOP_TIMELINE_FADE_PIXELS = 110;
 export const PHONE_HIDDEN_CARD_SIZE_PIXELS = 96;
 export const TABLET_HIDDEN_CARD_SIZE_PIXELS = 104;
 export const DESKTOP_HIDDEN_CARD_SIZE_PIXELS = 112;
+// A short phone shrinks the hidden card so it does not cover the timer.
+export const SHORT_PHONE_MAXIMUM_HEIGHT_PIXELS = 700;
+export const SHORT_PHONE_HIDDEN_CARD_SIZE_PIXELS = 72;
 
 const FONT_SEARCH_PRECISION_PIXELS = 0.25;
 
@@ -47,15 +42,6 @@ export function computeGameplayCardSize(viewportWidth: number, viewportHeight: n
 export function computeDjTimelineCardSize(viewportHeight: number, cardSizePixels: number): number {
   const spaceLeft = viewportHeight - DJ_STAGE_RESERVED_HEIGHT_PIXELS - DJ_SIDE_CONTROLS_HEIGHT_PIXELS;
   return Math.min(cardSizePixels, Math.max(PHONE_CARD_SIZE_PIXELS, spaceLeft));
-}
-
-// The DJ's copy of the card sits between the header and the timeline.
-export function computeDjCardSize(viewportWidth: number, viewportHeight: number, timelineCardSizePixels: number): number {
-  const isStacked = viewportWidth < DJ_STACKED_BREAKPOINT_PIXELS;
-  const stackedHeight = isStacked ? DJ_STACKED_HEADER_EXTRA_PIXELS + DJ_STACKED_CONTROLS_HEIGHT_PIXELS : 0;
-  const spaceAboveTimeline = viewportHeight - DJ_STAGE_RESERVED_HEIGHT_PIXELS - timelineCardSizePixels - stackedHeight;
-  const maximumSize = isStacked ? DJ_STACKED_CARD_MAXIMUM_SIZE_PIXELS : DJ_CARD_MAXIMUM_SIZE_PIXELS;
-  return Math.min(maximumSize, Math.max(DJ_CARD_MINIMUM_SIZE_PIXELS, spaceAboveTimeline));
 }
 
 function cardSizeForWidth(viewportWidth: number): number {
@@ -78,7 +64,8 @@ export function computeTimelineFade(viewportWidth: number): number {
 }
 
 // The hidden card waits small above the timeline until a drag picks it up.
-export function computeHiddenCardSize(viewportWidth: number): number {
+export function computeHiddenCardSize(viewportWidth: number, viewportHeight: number = Number.POSITIVE_INFINITY): number {
+  if (viewportWidth < TABLET_MINIMUM_WIDTH_PIXELS && viewportHeight <= SHORT_PHONE_MAXIMUM_HEIGHT_PIXELS) return SHORT_PHONE_HIDDEN_CARD_SIZE_PIXELS;
   if (viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS) return DESKTOP_HIDDEN_CARD_SIZE_PIXELS;
   if (viewportWidth >= TABLET_MINIMUM_WIDTH_PIXELS) return TABLET_HIDDEN_CARD_SIZE_PIXELS;
   return PHONE_HIDDEN_CARD_SIZE_PIXELS;

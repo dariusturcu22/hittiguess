@@ -941,7 +941,7 @@ describe("GameSessionPage", () => {
     mockCurrentUserId = DJ_USER_ID;
     await renderPage();
 
-    expect(screen.getByText("Levitating")).toBeVisible();
+    expect(screen.queryByText("Levitating")).toBeNull();
     expect(screen.getByText("You're the DJ")).toBeVisible();
     expect(screen.queryByPlaceholderText("Artist")).toBeNull();
     expect(screen.queryByRole("button", { name: /Share your audio/ })).toBeNull();

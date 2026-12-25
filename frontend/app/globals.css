@@ -59,8 +59,11 @@ html {
   --app-rail-width: 0px;
 }
 
-:root:has([data-app-shell]) {
-  --app-rail-width: 76px;
+/* Phones hide the rails, so nothing is reserved for them there. */
+@media (min-width: 768px) {
+  :root:has([data-app-shell]) {
+    --app-rail-width: 76px;
+  }
 }
 
 /* Toasts. The extra class outranks the styles that Sonner injects at runtime. */
@@ -5045,5 +5048,29 @@ html.theme-transition .theme-toggle-thumb {
     flex-direction: column;
     align-items: center;
     gap: 36px;
+  }
+}
+
+/* Game toasts stay compact so a stack of them leaves the game visible. */
+.toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"].game-toast {
+  gap: 8px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 999px;
+}
+
+.toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"].game-toast [data-icon] {
+  width: 20px;
+  height: 20px;
+}
+
+.toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"].game-toast [data-title] {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+/* On a phone they sit over the round title, above the turn text and timer. */
+@media (max-width: 767px) {
+  .toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"].game-toast {
+    translate: 0 -62px;
   }
 }
