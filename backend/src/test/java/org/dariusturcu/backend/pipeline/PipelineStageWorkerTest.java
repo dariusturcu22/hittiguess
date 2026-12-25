@@ -60,6 +60,18 @@ class PipelineStageWorkerTest {
     }
 
     @Test
+    void aLeasedJobRecordsWhenTheWorkerLastWorked() {
+        assertThat(worker.lastWorkedAt()).isEmpty();
+        when(engine.leaseWithinLimit(any(), anyString(), anyBoolean(), anyInt()))
+                .thenReturn(Optional.of(job(1)), Optional.empty());
+        when(engine.findRun(RUN_ID)).thenReturn(Optional.empty());
+
+        worker.drain(PipelineStage.MUSICBRAINZ, () -> { });
+
+        assertThat(worker.lastWorkedAt()).isPresent();
+    }
+
+    @Test
     void anIdleTickReadsOnlyTheDueWorkCheck() {
         worker.work(PipelineStage.YOUTUBE_METADATA);
         verify(engine).hasDueWork(PipelineStage.YOUTUBE_METADATA);
