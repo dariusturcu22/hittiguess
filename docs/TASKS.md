@@ -29,6 +29,10 @@ Feature work requires a Ready story and tasks checked against current code. Stor
   - Where: `ai/app/metadata/sources/musicbrainz.py`.
   - Tests: `pytest`.
 
+## Translation crash
+
+- [x] Turn off browser translation on every page, with a test for the layout metadata.
+
 ## Later: TV mode
 
 - [ ] Owner: approve a mockup for TV mode before any build. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.

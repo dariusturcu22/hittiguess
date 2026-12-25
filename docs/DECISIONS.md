@@ -2535,3 +2535,9 @@ Why: every place that shows an avatar already receives this field, so no schema 
 Decision: on a coarse pointer, inputs, text areas and selects use at least 16px text. Page zoom stays enabled.
 
 Why: a phone browser zooms the page into a focused field with smaller text.
+
+## 2026-12-25 | Browser translation is turned off
+
+Decision: every page asks the browser not to translate it.
+
+Why: automatic translation rewrites text on the page, and the app then crashes to the error page on its next update. Players saw this on phones with translation on.
