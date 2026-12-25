@@ -6,6 +6,7 @@ export interface GuestSessionResponse {
 }
 
 const GUEST_RESTORE_TOKEN_KEY = "hittiguess-guest-restore-token";
+const GUEST_TAB_KEY = "hittiguess-guest-tab";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 let guestRestoreInFlight: Promise<GuestSessionResponse> | null = null;
@@ -13,6 +14,7 @@ let guestRestoreInFlight: Promise<GuestSessionResponse> | null = null;
 export function saveGuestRestoreToken(restoreToken: string) {
   if (typeof window !== "undefined") {
     window.localStorage.setItem(GUEST_RESTORE_TOKEN_KEY, restoreToken);
+    window.sessionStorage.setItem(GUEST_TAB_KEY, "true");
   }
 }
 
@@ -20,7 +22,14 @@ export function readGuestRestoreToken(): string | null {
   if (typeof window === "undefined") {
     return null;
   }
-  return window.localStorage.getItem(GUEST_RESTORE_TOKEN_KEY);
+  const restoreToken = window.localStorage.getItem(GUEST_RESTORE_TOKEN_KEY);
+  if (restoreToken !== null) window.sessionStorage.setItem(GUEST_TAB_KEY, "true");
+  return restoreToken;
+}
+
+// Outlives the restore token, which is cleared as soon as the server refuses it.
+export function hasPlayedAsGuest(): boolean {
+  return typeof window !== "undefined" && window.sessionStorage.getItem(GUEST_TAB_KEY) !== null;
 }
 
 export function clearGuestRestoreToken() {
