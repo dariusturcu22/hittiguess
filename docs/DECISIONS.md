@@ -2535,3 +2535,9 @@ Why: every place that shows an avatar already receives this field, so no schema 
 Decision: on a coarse pointer, inputs, text areas and selects use at least 16px text. Page zoom stays enabled.
 
 Why: a phone browser zooms the page into a focused field with smaller text.
+
+## 2026-12-25 | A fixed DJ is not a competitor
+
+Decision: results, rankings, the winner, game history, statistics and in-game player counts leave out a fixed DJ. A rotating DJ is a normal player. When a fixed DJ leaves and the role passes on, the new DJ stays in the results only with turns of their own before the handover.
+
+Why: a fixed DJ never plays, but showed up in the final results of a playtest.
