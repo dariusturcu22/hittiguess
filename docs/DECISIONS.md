@@ -2499,3 +2499,9 @@ Why: MusicBrainz refused most requests during a large import because its server 
 Decision: the pace is kept when `x-ratelimit-who` is `global` or `search-shed`. This replaces the check on the `global` zone alone.
 
 Why: production refusals are split between the two, and both describe the load on the MusicBrainz servers, not the pace of this caller.
+
+## 2026-12-25 | A busy MusicBrainz server does not use up attempts
+
+Decision: when every attempt at a MusicBrainz request is refused because of server load, the stage answers 429 with a retry delay of 60 seconds. Core reschedules the song and counts no failed attempt.
+
+Why: MusicBrainz can refuse every request for minutes. Songs must not fail for good because of it.

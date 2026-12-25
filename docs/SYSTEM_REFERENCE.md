@@ -189,7 +189,7 @@ Stage failures return `{stage, provider, providerHint, cause, upstreamStatus, me
 | `NO_USABLE_METADATA` | 422, for an invalid or missing YouTube video |
 | `OTHER` | 500 |
 
-Pace deferrals return 429 with `{stage, retryAfterSeconds, message}` and a `Retry-After` header. Delays round up to whole seconds (minimum 1). Slots over 30 seconds away are not reserved, and core reschedules without charging an attempt. Provider rate limits return `HTTP_ERROR` with `upstreamStatus: 429`. `/metadata/resolve` keeps uncapped pace waits and best-effort fallbacks, while stage reconciliation propagates DeepInfra extraction and OpenAI reconciliation failures.
+Pace deferrals return 429 with `{stage, retryAfterSeconds, message}` and a `Retry-After` header. A MusicBrainz server that stays busy through every attempt is a deferral too. Delays round up to whole seconds (minimum 1). Slots over 30 seconds away are not reserved, and core reschedules without charging an attempt. Provider rate limits return `HTTP_ERROR` with `upstreamStatus: 429`. `/metadata/resolve` keeps uncapped pace waits and best-effort fallbacks, while stage reconciliation propagates DeepInfra extraction and OpenAI reconciliation failures.
 
 ### Correlation id
 

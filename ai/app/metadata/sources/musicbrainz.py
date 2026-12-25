@@ -14,7 +14,7 @@ from app.metadata.sources.http_retry import (
     get_with_backoff,
     parse_retry_after_seconds,
 )
-from app.metadata.sources.pace_state import STAGE_MUSICBRAINZ
+from app.metadata.sources.pace_state import STAGE_MUSICBRAINZ, PaceWaitTooLong
 from app.metadata.sources.pacing import PersistedRequestPacer
 from app.metadata.sources.util import METADATA_SOURCE_USER_AGENT, escape_lucene, normalize_name
 from app.observability.error_reporting import report_source_failure
@@ -81,6 +81,7 @@ RATE_LIMIT_ZONE_HEADER = "x-ratelimit-zone"
 RATE_LIMIT_SUBJECT_HEADER = "x-ratelimit-who"
 SERVER_LOAD_SUBJECTS = frozenset({"global", "search-shed"})
 MAXIMUM_ATTEMPTS_WHEN_SERVER_BUSY = 8
+BUSY_SERVER_RETRY_SECONDS = 60.0
 # Long enough to cover the longest job retry delay.
 RESPONSE_CACHE_LIFETIME_SECONDS = 3600.0
 RESPONSE_CACHE_MAXIMUM_ENTRIES = 256
@@ -114,6 +115,13 @@ class _AdaptiveRateLimiter:
 
 
 _rate_limiter = _AdaptiveRateLimiter()
+
+
+class MusicBrainzBusy(PaceWaitTooLong):
+    """The server stayed busy. A pipeline stage defers the song without counting a failed attempt."""
+
+    def __init__(self) -> None:
+        super().__init__(BUSY_SERVER_RETRY_SECONDS, STAGE_MUSICBRAINZ)
 
 
 class _ResponseCache:
@@ -197,7 +205,7 @@ def _request_within_pace(url: str) -> httpx.Response:
             if _is_server_busy(failure):
                 busy_attempts += 1
                 if busy_attempts >= MAXIMUM_ATTEMPTS_WHEN_SERVER_BUSY:
-                    raise
+                    raise MusicBrainzBusy() from failure
                 time.sleep(parse_retry_after_seconds(failure.response.headers.get("Retry-After")) or 0.0)
                 continue
             _rate_limiter.record_failure()

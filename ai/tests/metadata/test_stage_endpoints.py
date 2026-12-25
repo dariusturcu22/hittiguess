@@ -590,6 +590,21 @@ def test_an_over_cap_wait_inside_the_sitelinks_lookup_still_returns_429(client, 
 
 
 @respx.mock
+def test_a_musicbrainz_server_that_stays_busy_defers_the_song(client, mocker):
+    mocker.patch("app.metadata.sources.pacing.time.sleep")
+    # Slots reserved by earlier tests would otherwise exceed the stage's wait cap.
+    mocker.patch.object(musicbrainz, "_rate_limiter", musicbrainz._AdaptiveRateLimiter())
+    respx.get(url__startswith=MUSICBRAINZ_URL).mock(
+        return_value=httpx.Response(503, headers={"x-ratelimit-who": "global", "retry-after": "1"})
+    )
+
+    response = client.post("/stages/musicbrainz", json=SOURCE_BODY, headers=_headers())
+
+    assert response.status_code == HTTP_TOO_MANY_REQUESTS
+    assert response.json()["retryAfterSeconds"] == musicbrainz.BUSY_SERVER_RETRY_SECONDS
+
+
+@respx.mock
 def test_resolve_sleeps_through_a_wait_over_the_cap_instead_of_returning_429(monkeypatch, mocker):
     store = CappedStore(OVER_CAP_WAIT_SECONDS)
     monkeypatch.setattr(pace_state, "shared_store", store)
