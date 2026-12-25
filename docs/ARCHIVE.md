@@ -4774,3 +4774,7 @@ The privacy policy removes song reports and administrator action records after 2
 - [x] Let the host remove a player during a running game, so that a stuck or missing player never blocks the others
   - Where: `GroupService.removeMember`, `MemberRemovalListener`, the session access checks and the players panel on the session page.
   - Tests: core unit and integration tests for removal during a game and refused access after it; Vitest for the remove control.
+
+## Translation crash
+
+- [x] Turn off browser translation on every page, with a test for the layout metadata.

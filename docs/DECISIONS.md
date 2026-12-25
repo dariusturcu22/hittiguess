@@ -2541,3 +2541,9 @@ Why: a phone browser zooms the page into a focused field with smaller text.
 Decision: the admin can remove an account or guest player while a game runs. The player leaves the game as `Left`, and turns, the DJ role and the two-player minimum follow the rules for leaving. A `Left` player can no longer read the game or subscribe to it.
 
 Why: a stuck or missing player blocked the others in a playtest.
+
+## 2026-12-25 | Browser translation is turned off
+
+Decision: every page asks the browser not to translate it.
+
+Why: automatic translation rewrites text on the page, and the app then crashes to the error page on its next update. Players saw this on phones with translation on.
