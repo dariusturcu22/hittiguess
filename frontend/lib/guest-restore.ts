@@ -7,6 +7,7 @@ export interface GuestSessionResponse {
 
 const GUEST_RESTORE_TOKEN_KEY = "hittiguess-guest-restore-token";
 const GUEST_TAB_KEY = "hittiguess-guest-tab";
+const SEAT_GONE_STATUS = 404;
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 let guestRestoreInFlight: Promise<GuestSessionResponse> | null = null;
@@ -36,6 +37,11 @@ export function clearGuestRestoreToken() {
   if (typeof window !== "undefined") {
     window.localStorage.removeItem(GUEST_RESTORE_TOKEN_KEY);
   }
+}
+
+// A network error or a busy server leaves the seat in place, so the token must survive them.
+export function isGuestSeatGone(error: unknown): boolean {
+  return (error as { response?: { status?: number } } | undefined)?.response?.status === SEAT_GONE_STATUS;
 }
 
 export function restoreGuestSession(restoreToken: string) {

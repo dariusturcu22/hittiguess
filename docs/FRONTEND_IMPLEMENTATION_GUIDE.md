@@ -69,6 +69,11 @@ Game screen, all widths:
 - Reveal: the revealed card is lifted with a green outline and sparkles, or a red outline when the placement is wrong. The result is a small toast with a few words, under the sound and leave buttons. The tag names the next player and DJ. The flip runs for 280ms. Reduced motion stops the flip and the sparkles.
 - A locked row keeps room beside its end cards for the outer gaps. A side with nothing beyond it has no fade and no arrow there.
 - Below 1024px the betting and reveal tag moves under the header row.
+- Below 768px, while a card is being placed, the turn is plain text with no border: Bungee 22px, with the timer under it in Space Grotesk bold 32px. Countdown, betting and reveal keep the bordered tag. A long player name ends in an ellipsis.
+- Below 768px a faded 12px owner label sits above the timeline. It moves up while a card is placed or revealed.
+- Below 768px the viewer's own cards sit under another player's timeline (`components/gameplay/own-timeline-strip.tsx`): card color, rounded corners, dark outline, shadow and a Bungee year. The strip does not scroll and keeps one height. Up to 12 cards use one row of squares up to 42px. From 13 cards it uses two rows of squares up to 19px.
+- Below 768px the dragged card is 0.72 of its size. While the finger is in the drop zone the card stays above the timeline row, and the finger position still picks the gap (`lib/gameplay-drag.ts`).
+- Below 768px the artist and title fields sit 100px above the bottom of the screen, or 80px on a screen up to 780px high.
 
 Sizes by width:
 

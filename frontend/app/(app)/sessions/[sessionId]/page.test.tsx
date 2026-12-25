@@ -12,7 +12,8 @@ let actionErrorHandler: ((error: { action?: string; message?: string }) => void)
 let mockGuessState: Record<string, unknown> | undefined;
 let mockUnreadChatCount = 0;
 const markChatRead = vi.fn();
-let mockGroupMembers: { userId?: number; isAdmin?: boolean }[] = [];
+let mockGroupMembers: { id?: number; userId?: number; isAdmin?: boolean; displayName?: string }[] = [];
+const removeMemberMutate = vi.fn();
 const routerReplace = vi.fn();
 const routerPush = vi.fn();
 const leaveSessionMutate = vi.fn();
@@ -150,6 +151,7 @@ vi.mock("@/hooks/generated/game-session/game-session", () => ({
 }));
 
 vi.mock("@/hooks/generated/group-management/group-management", () => ({
+  useRemoveMember: () => ({ mutate: removeMemberMutate, isPending: false }),
   useGetActiveMembership: () => ({ data: mockMembership, isLoading: mockMembershipIsLoading }),
   getGetActiveMembershipQueryKey: () => ["/api/groups/active"],
   getGetGroupQueryKey: (groupId: number) => [`/api/groups/${groupId}`],
@@ -373,6 +375,34 @@ describe("GameSessionPage", () => {
     expect(screen.getByText("Your turn")).toBeVisible();
     expect(screen.queryByText("Midnight Radio")).toBeNull();
     expect(screen.queryByText("32 songs")).toBeNull();
+  });
+
+  it("labels the large timeline as the viewer's own on their turn and shows no strip", async () => {
+    await renderPage();
+
+    expect(document.querySelector("[data-timeline-owner]")).toHaveTextContent("Your timeline");
+    expect(screen.queryByRole("region", { name: "Your timeline" })).toBeNull();
+  });
+
+  it("shows a viewer their own cards under another player's timeline", async () => {
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    const ownTimeline = [{ songId: 3, artist: "Blondie", title: "Atomic", releaseYear: 1979, color: "f5c2e7", position: 0 }];
+    mockSessionData = { ...MID_GAME_SESSION, players: MID_GAME_SESSION.players.map((player) => (player.userId === SPECTATOR_USER_ID ? { ...player, timeline: ownTimeline } : player)) };
+
+    await renderPage();
+
+    expect(document.querySelector("[data-timeline-owner]")).toHaveTextContent("Alex's timeline");
+    const strip = screen.getByRole("region", { name: "Your timeline" });
+    expect(within(strip).getByText("1979")).toBeVisible();
+    expect(within(strip).getByText("1/8")).toBeVisible();
+  });
+
+  it.each([["the DJ", DJ_USER_ID], ["someone outside the game", 99]])("shows no strip to %s", async (_viewer, userId) => {
+    mockCurrentUserId = userId;
+
+    await renderPage();
+
+    expect(screen.queryByRole("region", { name: "Your timeline" })).toBeNull();
   });
 
   it("announces the phase in the status region", async () => {
@@ -1942,5 +1972,34 @@ describe("GameSessionPage guest restore", () => {
     fireEvent.click(screen.getByRole("button", { name: "Players (2)" }));
 
     expect(within(screen.getByRole("region", { name: "Players" })).getByText("DJ")).toBeVisible();
+  });
+
+  it("lets the host remove another player during the game", async () => {
+    mockGroupMembers = [{ id: 100, userId: ACTIVE_USER_ID, isAdmin: true }, { id: 101, userId: SPECTATOR_USER_ID, displayName: "Jo" }];
+    removeMemberMutate.mockReset();
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Players (3)" }));
+    expect(screen.queryByRole("button", { name: "Remove Alex" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Jo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(removeMemberMutate).toHaveBeenCalledWith({ groupId: 2, memberId: 101 }, expect.anything());
+  });
+
+  it("gives a player who is not the host no remove control", async () => {
+    mockGroupMembers = [{ id: 100, userId: DJ_USER_ID, isAdmin: true }, { id: 101, userId: SPECTATOR_USER_ID }];
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Players (3)" }));
+
+    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
+  });
+
+  it("shuts a removed player out of the game", async () => {
+    mockSessionData = { ...MID_GAME_SESSION, players: MID_GAME_SESSION.players.map((player) => (player.userId === ACTIVE_USER_ID ? { ...player, status: "LEFT" } : player)) };
+    await renderPage();
+
+    expect(screen.getByText("You no longer have access to this game.")).toBeVisible();
   });
 });

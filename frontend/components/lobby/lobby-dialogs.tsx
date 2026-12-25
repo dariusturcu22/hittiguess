@@ -17,13 +17,15 @@ import {
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { MINIMUM_PLAYERS_TO_START } from "@/lib/lobby-model";
 
-export function RemoveMemberDialog({ member, onConfirm, onClose }: { member: MemberDTO | null; onConfirm: () => void; onClose: () => void }) {
+const LOBBY_REMOVAL_DESCRIPTION = "They leave the lobby right away and can't rejoin this group.";
+
+export function RemoveMemberDialog({ member, onConfirm, onClose, description = LOBBY_REMOVAL_DESCRIPTION }: { member: MemberDTO | null; onConfirm: () => void; onClose: () => void; description?: string }) {
   return (
     <AlertDialog open={member !== null} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Remove {member?.displayName || "this player"}?</AlertDialogTitle>
-          <AlertDialogDescription>They leave the lobby right away and can&apos;t rejoin this group.</AlertDialogDescription>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>

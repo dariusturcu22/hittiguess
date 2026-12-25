@@ -38,8 +38,11 @@ interface DraggedPlacementCardProps {
 export function DraggedPlacementCard({ ghostReference, levelsSource, liftPixels, isReducedMotion = false }: DraggedPlacementCardProps) {
   return <div ref={ghostReference} data-dragged-placement-card="" aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-50 will-change-transform">
     <div style={{ transform: `translate(-50%, calc(-50% - ${liftPixels}px)) rotate(-4deg)` }}>
-      <div className={isReducedMotion ? undefined : "gameplay-drag-grow"}>
-        <MysteryCard levelsSource={levelsSource} className="gameplay-dragged-card shadow-[14px_22px_0_var(--shadow-color)]" />
+      {/* The scale sits inside the lift, so a phone card is smaller without moving its center. */}
+      <div className="max-md:scale-[0.72]">
+        <div className={isReducedMotion ? undefined : "gameplay-drag-grow"}>
+          <MysteryCard levelsSource={levelsSource} className="gameplay-dragged-card shadow-[14px_22px_0_var(--shadow-color)] max-md:shadow-[8px_10px_0_var(--shadow-color)]" />
+        </div>
       </div>
     </div>
   </div>;

@@ -16,7 +16,7 @@ Only the admin can start a game session. In remote mode, selecting Start game in
 
 The admin can remove another member while the group is open. Removal blocks that account from rejoining the same group and closes its sockets after commit. Admin transfer is separate from removal.
 
-A group is deleted if the admin does not start a session within 30 minutes of creation, or within 30 minutes of the previous session ending. If the admin leaves, another member takes over as admin; if nobody remains, the group is deleted. Closing the app does not remove anyone; only leaving explicitly does. Reopening the app returns a player to their active group.
+A group is deleted if the admin does not start a session within 30 minutes of creation, or within 30 minutes of the previous session ending. If the admin leaves, another member takes over as admin; if nobody remains, the group is deleted. Closing the app does not remove anyone; only leaving explicitly does. Reopening the app returns a player to their active group. A player who left by accident is asked "You left the game. Rejoin?" (or "lobby") on the join screens, and an account also when it opens the app or uses Back. A guest who opens the app goes back to their place at once. A returning browser keeps its seat and never takes a second one.
 
 ## Setup and song selection
 
@@ -78,7 +78,7 @@ Reaching the win-condition card count does not end the game mid-round. The curre
 
 A disconnected player (closed tab or dropped network) stays in the session with their timeline, tokens, and turn order unchanged. Reopening the app prompts them to rejoin their active session.
 
-If the active player is disconnected when their turn starts, or disconnects mid-turn, they have 90 seconds to reconnect. After 90 seconds, their turn skips automatically and they remain in the session with their status unchanged. An explicit leave marks the player `Left`. A placement locked before an explicit leave still resolves and scores normally. A player marked `Left` stays visible with a distinct marker and drops out of future turns and DJ rotation, while cards already on their timeline still count toward final results.
+If the active player is disconnected when their turn starts, or disconnects mid-turn, they have 90 seconds to reconnect. After 90 seconds, their turn skips automatically and they remain in the session with their status unchanged. An explicit leave marks the player `Left`. A placement locked before an explicit leave still resolves and scores normally. The admin can remove a player during a game from the players list. A removed player is marked `Left` the same way, cannot read the game any more, and cannot rejoin the group. A player marked `Left` stays visible with a distinct marker and drops out of future turns and DJ rotation, while cards already on their timeline still count toward final results.
 
 After a backend restart, active sessions retain their cards, tokens, and turn state. Players start disconnected until their sockets return, and timed transitions resume from stored deadlines. A transition that fails is retried until it succeeds, so a game never stalls on a failed timer. Ten minutes with no connected players abandons the session. A player who reconnects before then clears that countdown, and a later drop of everyone starts a fresh 10 minutes.
 

@@ -43,7 +43,8 @@ public class GuestController {
     public record GuestJoinRequest(
             @NotBlank String code,
             @NotBlank String name,
-            @NotBlank String pictureId) {
+            @NotBlank String pictureId,
+            String restoreToken) {
     }
 
     public record GuestRestoreRequest(@NotBlank String restoreToken) {
@@ -60,7 +61,8 @@ public class GuestController {
             HttpServletResponse response) {
         GuestSession session = joinCodeGuard.guard(
                 ClientAddressKey.of(servletRequest.getRemoteAddr()),
-                () -> guestService.join(request.code(), request.name(), request.pictureId()));
+                () -> guestService.join(request.code(), request.name(), request.pictureId(),
+                        request.restoreToken()));
         return respondWithSession(session, response);
     }
 

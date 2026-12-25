@@ -67,7 +67,7 @@ class GuestServiceTest {
         when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
         when(userRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        guestService.join("abcd", "Sam", "owl");
+        guestService.join("abcd", "Sam", "owl", null);
 
         assertThat(group.getMembers()).extracting(Member::getAvatarUrl).containsExactly("guest-picture:owl");
     }
@@ -80,7 +80,7 @@ class GuestServiceTest {
         group.setPlayMode(PlayMode.REMOTE);
         when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
 
-        assertThatThrownBy(() -> guestService.join("abcd", "Sam", "fox"))
+        assertThatThrownBy(() -> guestService.join("abcd", "Sam", "fox", null))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("room-mode");
         verify(userRepository, never()).save(org.mockito.ArgumentMatchers.any());
@@ -97,7 +97,7 @@ class GuestServiceTest {
         when(userRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(groupRepository.save(group)).thenReturn(group);
 
-        guestService.join("abcd", "Sam", "fox");
+        guestService.join("abcd", "Sam", "fox", null);
 
         ArgumentCaptor<GroupBroadcastEvent> published = ArgumentCaptor.forClass(GroupBroadcastEvent.class);
         verify(eventPublisher).publishEvent(published.capture());
@@ -117,10 +117,60 @@ class GuestServiceTest {
         when(userRepository.save(savedUser.capture())).thenAnswer(invocation -> invocation.getArgument(0));
         when(groupRepository.save(group)).thenReturn(group);
 
-        guestService.join("abcd", "Sam", "fox");
+        guestService.join("abcd", "Sam", "fox", null);
 
         assertThat(savedUser.getValue().getUsername()).startsWith("Sam#");
         assertThat(group.getMembers()).extracting(member -> member.getDisplayName()).containsExactly("Sam");
+    }
+
+    @Test
+    void aBrowserThatHoldsASeatGetsItBackAfterTheStart() {
+        Guest guest = guestInGroup(9L);
+        Group group = guest.getGroup();
+        group.setStatus(GroupStatus.LOCKED);
+        group.setPlayMode(PlayMode.ROOM);
+        Member member = new Member();
+        member.setUser(guest.getUser());
+        group.getMembers().add(member);
+        when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
+        when(guestRepository.findByTokenHash(any())).thenReturn(Optional.of(guest));
+        when(jwtUtil.generateToken(guest.getUser())).thenReturn("access");
+
+        GuestService.GuestSession session = guestService.join("abcd", "Sam", "fox", "held-token");
+
+        assertThat(session.groupId()).isEqualTo(9L);
+        assertThat(session.restoreToken()).isEqualTo("held-token");
+        verify(userRepository, never()).save(any());
+        verify(guestRepository, never()).save(any());
+    }
+
+    @Test
+    void aSeatInAnotherGroupDoesNotOpenAStartedGame() {
+        Guest guest = guestInGroup(7L);
+        Group group = new Group();
+        group.setId(9L);
+        group.setStatus(GroupStatus.LOCKED);
+        group.setPlayMode(PlayMode.ROOM);
+        when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
+        when(guestRepository.findByTokenHash(any())).thenReturn(Optional.of(guest));
+
+        assertThatThrownBy(() -> guestService.join("abcd", "Sam", "fox", "held-token"))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("already started");
+    }
+
+    @Test
+    void aGuestWhoLeftTheGroupDoesNotGetTheSeatBack() {
+        Guest guest = guestInGroup(9L);
+        Group group = guest.getGroup();
+        group.setStatus(GroupStatus.LOCKED);
+        group.setPlayMode(PlayMode.ROOM);
+        when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
+        when(guestRepository.findByTokenHash(any())).thenReturn(Optional.of(guest));
+
+        assertThatThrownBy(() -> guestService.join("abcd", "Sam", "fox", "held-token"))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("already started");
     }
 
     @Test

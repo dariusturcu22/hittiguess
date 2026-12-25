@@ -2541,3 +2541,27 @@ Why: a phone browser zooms the page into a focused field with smaller text.
 Decision: results, rankings, the winner, game history, statistics and in-game player counts leave out a fixed DJ. A rotating DJ is a normal player. When a fixed DJ leaves and the role passes on, the new DJ stays in the results only with turns of their own before the handover.
 
 Why: a fixed DJ never plays, but showed up in the final results of a playtest.
+
+## 2026-12-25 | A returning browser keeps its seat
+
+Decision: the guest join request carries the restore token that the browser holds. When the token belongs to a seat in the same group, core returns that seat and creates no new one, also after the start. The client drops the token only when core answers that the seat is gone. A player who left by accident gets a Rejoin prompt.
+
+Why: in a playtest, people who came back joined again as new players and filled the room.
+
+## 2026-12-25 | The admin can remove any player during a game
+
+Decision: the admin can remove an account or guest player while a game runs. The player leaves the game as `Left`, and turns, the DJ role and the two-player minimum follow the rules for leaving. A `Left` player can no longer read the game or subscribe to it.
+
+Why: a stuck or missing player blocked the others in a playtest.
+
+## 2026-12-25 | A phone shows the viewer's own cards in a strip
+
+Decision: below 768px, a player who is neither placing nor the DJ sees their own timeline as a strip of small cards under the active player's timeline. The large timeline keeps its size and behaviour.
+
+Why: a player needs their own years to judge a bet and to follow the race, and the owner approved the strip as a mockup.
+
+## 2026-12-25 | Browser translation is turned off
+
+Decision: every page asks the browser not to translate it.
+
+Why: automatic translation rewrites text on the page, and the app then crashes to the error page on its next update. Players saw this on phones with translation on.

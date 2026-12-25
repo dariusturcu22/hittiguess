@@ -17,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import org.dariusturcu.backend.ratelimit.JoinCodeGuard;
 import static org.mockito.Mockito.when;
 
@@ -41,7 +42,7 @@ class GuestControllerTest {
     @Test
     void joinSetsTheAccessAndSessionHintCookies() {
         GuestSession session = new GuestSession("access-token", "restore-token", 7L);
-        when(guestService.join(eq("KQXJ"), eq("Sam"), eq("fox"))).thenReturn(session);
+        when(guestService.join(eq("KQXJ"), eq("Sam"), eq("fox"), isNull())).thenReturn(session);
         when(cookieUtil.createAccessTokenCookie("access-token", ACCESS_SECONDS))
                 .thenReturn(ResponseCookie.from("access_token", "access-token").build());
         when(cookieUtil.createSessionHintCookie(REFRESH_SECONDS))
@@ -50,7 +51,7 @@ class GuestControllerTest {
         when(jwtUtil.getRefreshExpirationSeconds()).thenReturn(REFRESH_SECONDS);
 
         ResponseEntity<GuestController.GuestSessionResponse> response = controller().join(
-                new GuestController.GuestJoinRequest("KQXJ", "Sam", "fox"), new MockHttpServletRequest(), servletResponse);
+                new GuestController.GuestJoinRequest("KQXJ", "Sam", "fox", null), new MockHttpServletRequest(), servletResponse);
 
         assertThat(response.getBody()).isEqualTo(new GuestController.GuestSessionResponse("restore-token", 7L));
         assertThat(servletResponse.getHeaders(HttpHeaders.SET_COOKIE))

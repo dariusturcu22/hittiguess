@@ -597,7 +597,8 @@ public class GroupService {
         return result;
     }
 
-    // Publishes GroupMemberRemovedEvent so open sockets close and re-check membership.
+    // Publishes GroupMemberRemovedEvent so open sockets close and re-check membership,
+    // and so a removed player leaves a running game.
     public GroupDetailDTO removeMember(Long groupId, Long memberId) {
         Group group = findGroup(groupId);
         Member admin = requireAdmin(group, SecurityUtils.getCurrentUser());
@@ -610,10 +611,6 @@ public class GroupService {
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.MEMBER, memberId));
         User removedUser = target.getUser();
-        boolean isGuest = removedUser.getAuthProvider() == AuthProvider.GUEST;
-        if (group.getStatus() == GroupStatus.LOCKED && !isGuest) {
-            throw new ConflictException("Members can't be removed while a game session is running");
-        }
 
         group.removeMember(target);
         group.getRemovedUserIds().add(removedUser.getId());

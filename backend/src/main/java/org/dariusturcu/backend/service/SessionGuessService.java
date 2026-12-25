@@ -8,6 +8,7 @@ import org.dariusturcu.backend.model.session.Guess;
 import org.dariusturcu.backend.model.session.GuessResultDTO;
 import org.dariusturcu.backend.model.session.GuessStateDTO;
 import org.dariusturcu.backend.model.session.Player;
+import org.dariusturcu.backend.model.session.PlayerStatus;
 import org.dariusturcu.backend.model.session.Round;
 import org.dariusturcu.backend.model.session.RoundStatus;
 import org.dariusturcu.backend.model.session.TitleArtistGuessRequest;
@@ -47,6 +48,9 @@ public class SessionGuessService {
         Player player = gameSessionStore.findPlayerByUserId(session, userId);
         Round round = gameSessionStore.requireCurrentRound(session);
 
+        if (player.getStatus() == PlayerStatus.LEFT) {
+            throw new AccessDeniedException("You are no longer in this game");
+        }
         if (round.getDjPlayer().getId().equals(player.getId())) {
             throw new AccessDeniedException("The DJ cannot submit an artist/title guess");
         }
