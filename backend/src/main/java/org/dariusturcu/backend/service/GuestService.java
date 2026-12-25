@@ -105,7 +105,7 @@ public class GuestService {
         guestRepository.save(guest);
         Group savedGroup = groupRepository.save(group);
         eventPublisher.publishEvent(new GroupBroadcastEvent(
-                GroupEventType.MEMBER_JOINED, groupMapper.toDetailDTO(savedGroup)));
+                GroupEventType.MEMBER_JOINED, groupMapper.toDetailDTO(savedGroup, savedGuestUser.getId())));
 
         String accessToken = jwtUtil.generateToken(savedGuestUser);
         return new GuestSession(accessToken, rawRestoreToken, group.getId());

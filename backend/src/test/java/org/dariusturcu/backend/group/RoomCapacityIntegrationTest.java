@@ -6,12 +6,15 @@ import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.MemberDTO;
 import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.UpdateGroupSettingsRequest;
+import org.dariusturcu.backend.model.playlist.Playlist;
+import org.dariusturcu.backend.model.playlist.PlaylistMembership;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.ratelimit.RateLimitTestSupport;
 import org.dariusturcu.backend.ratelimit.RateLimitingFilter;
 import org.dariusturcu.backend.repository.MemberRepository;
+import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.GroupService;
@@ -34,6 +37,10 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -48,6 +55,7 @@ class RoomCapacityIntegrationTest {
 
     private static final String FRONTEND_URL = "http://localhost:3000";
     private static final String HOME_ADDRESS = "203.0.113.7";
+    private static final int INVITE_CODE_LENGTH = 8;
 
     @Container
     static final PostgreSQLContainer<?> transactionalDatabase = new PostgreSQLContainer<>("pgvector/pgvector:pg18");
@@ -90,6 +98,8 @@ class RoomCapacityIntegrationTest {
     @Autowired
     private GroupService groupService;
     @Autowired
+    private PlaylistRepository playlistRepository;
+    @Autowired
     private UserRepository userRepository;
     @Autowired
     private MemberRepository memberRepository;
@@ -111,6 +121,7 @@ class RoomCapacityIntegrationTest {
     @Test
     void sixteenPlayersFromOneAddressJoinARoomAndTheSeventeenthIsRefused() throws Exception {
         GroupDetailDTO group = createHostedGroup();
+        choosePlaylist(group.id());
 
         for (int memberCount = 2; memberCount <= Group.MAX_ROOM_MEMBERS; memberCount++) {
             joinAsGuest(group.joinCode(), "Guest " + memberCount).andExpect(status().isOk());
@@ -158,6 +169,23 @@ class RoomCapacityIntegrationTest {
         savedHost = userRepository.save(host);
         signInHost();
         return groupService.createGroup(new CreateGroupRequest(null, null));
+    }
+
+    // A lobby with a playlist chosen needs a viewer to describe it, which an anonymous join lacks.
+    private void choosePlaylist(Long groupId) {
+        signInHost();
+        Playlist playlist = new Playlist();
+        playlist.setName("party-" + savedHost.getId());
+        playlist.setColor("123456");
+        playlist.setInviteCode(UUID.randomUUID().toString().substring(0, INVITE_CODE_LENGTH));
+        playlist.setOwner(savedHost);
+        PlaylistMembership membership = new PlaylistMembership();
+        membership.setUser(savedHost);
+        membership.setDisplayName(savedHost.getUsername());
+        membership.setJoinedAt(Instant.now());
+        playlist.addMembership(membership);
+        Long playlistId = playlistRepository.save(playlist).getId();
+        groupService.updateGroupSettings(groupId, new UpdateGroupSettingsRequest(Set.of(playlistId), null, null, null));
     }
 
     // A request through MockMvc clears the security context that the service calls read.
