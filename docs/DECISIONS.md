@@ -2487,3 +2487,9 @@ Why: an always-on replica costs too much and keeps the database busy. A scale ru
 Decision: the default reconciliation model is `gpt-6-luna`. It replaces `gpt-5-nano`. `DeepSeek-V4-Flash` still reads Wikipedia.
 
 Why: OpenAI shut down `gpt-5-nano` on 2026-12-11 and names `gpt-6-luna` as its replacement. The 70-song accuracy test has not been run again with the new model.
+
+## 2026-12-25 | A busy MusicBrainz server does not slow the pace
+
+Decision: a refusal that MusicBrainz marks as server-wide (`x-ratelimit-zone: global`) is retried at the normal pace, up to 8 attempts per request. Any other refusal slows the pace as before. The AI service keeps successful responses in memory for one hour, at most 256, so a retried song repeats only the failed searches. The baseline pace rises from 67% to 100% of the documented limit of 1 request per second.
+
+Why: MusicBrainz refused most requests during a large import because its server was busy. Slowing down did not reduce the refusals and stretched the import past a day.

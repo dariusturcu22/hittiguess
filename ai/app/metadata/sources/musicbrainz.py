@@ -1,9 +1,18 @@
+import json
 import re
+import threading
 import time
+from collections import OrderedDict
 from urllib.parse import quote
 
+import httpx
+
 from app.metadata.candidates import ALBUM_QUERY, TRACK_QUERY, MusicBrainzCandidate
-from app.metadata.sources.http_retry import get_with_backoff
+from app.metadata.sources.http_retry import (
+    RETRYABLE_HTTP_STATUS_CODES,
+    get_with_backoff,
+    parse_retry_after_seconds,
+)
 from app.metadata.sources.pace_state import STAGE_MUSICBRAINZ
 from app.metadata.sources.pacing import PersistedRequestPacer
 from app.metadata.sources.util import METADATA_SOURCE_USER_AGENT, escape_lucene, normalize_name
@@ -56,12 +65,21 @@ TITLE_VERSION_MARKERS = frozenset(
 )
 
 MUSICBRAINZ_LIMIT_PER_MINUTE = 60  # Documented limit is 1 request/second per IP.
-RATE_LIMIT_TARGET_UTILIZATION = 0.67
+RATE_LIMIT_TARGET_UTILIZATION = 1.0
 BASELINE_DELAY_SECONDS = 60 / (MUSICBRAINZ_LIMIT_PER_MINUTE * RATE_LIMIT_TARGET_UTILIZATION)
 SUCCESS_STREAK_BEFORE_EASING = 5  # Require multiple clean calls before reducing backoff.
 EASE_STEP_SECONDS = 0.1
 BACKOFF_MULTIPLIER = 1.5
 MAX_DELAY_SECONDS = 10.0
+MAXIMUM_ATTEMPTS_WHEN_THROTTLED = 4
+FIRST_THROTTLE_PAUSE_SECONDS = 5.0
+# MusicBrainz marks a refusal caused by the load of the whole server, not by this caller.
+RATE_LIMIT_ZONE_HEADER = "x-ratelimit-zone"
+SERVER_WIDE_ZONE = "global"
+MAXIMUM_ATTEMPTS_WHEN_SERVER_BUSY = 8
+# Long enough to cover the longest job retry delay.
+RESPONSE_CACHE_LIFETIME_SECONDS = 3600.0
+RESPONSE_CACHE_MAXIMUM_ENTRIES = 256
 
 
 class _AdaptiveRateLimiter:
@@ -94,18 +112,101 @@ class _AdaptiveRateLimiter:
 _rate_limiter = _AdaptiveRateLimiter()
 
 
-def _get(url: str) -> dict:
-    _rate_limiter.wait()
-    request_started_at = time.monotonic()
-    response = get_with_backoff(
-        url,
-        headers={"User-Agent": METADATA_SOURCE_USER_AGENT},
-        timeout=REQUEST_TIMEOUT_SECONDS,
-        on_retry=_rate_limiter.record_failure,
+class _ResponseCache:
+    """Keep recent successful bodies, so that a retried song repeats only the requests that failed."""
+
+    def __init__(self) -> None:
+        self._entries: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def get(self, url: str) -> bytes | None:
+        with self._lock:
+            entry = self._entries.get(url)
+            if entry is None:
+                return None
+            stored_at, body = entry
+            if time.monotonic() - stored_at > RESPONSE_CACHE_LIFETIME_SECONDS:
+                del self._entries[url]
+                return None
+            self._entries.move_to_end(url)
+            return body
+
+    def put(self, url: str, body: bytes) -> None:
+        with self._lock:
+            self._entries[url] = (time.monotonic(), body)
+            self._entries.move_to_end(url)
+            while len(self._entries) > RESPONSE_CACHE_MAXIMUM_ENTRIES:
+                self._entries.popitem(last=False)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._entries.clear()
+
+
+_response_cache = _ResponseCache()
+
+
+def _is_server_busy(failure: httpx.HTTPError) -> bool:
+    return (
+        isinstance(failure, httpx.HTTPStatusError)
+        and failure.response.headers.get(RATE_LIMIT_ZONE_HEADER) == SERVER_WIDE_ZONE
     )
-    _rate_limiter.record_response_time(time.monotonic() - request_started_at)
-    _rate_limiter.record_success()
-    return response.json()
+
+
+def _is_retryable(failure: httpx.HTTPError) -> bool:
+    if isinstance(failure, httpx.HTTPStatusError):
+        return failure.response.status_code in RETRYABLE_HTTP_STATUS_CODES
+    return isinstance(failure, httpx.TransportError)
+
+
+def _request_within_pace(url: str) -> httpx.Response:
+    """Retry a busy server at the normal pace, and slow down only when this caller is refused."""
+    busy_attempts = 0
+    throttled_attempts = 0
+    while True:
+        _rate_limiter.wait()
+        request_started_at = time.monotonic()
+        try:
+            response = get_with_backoff(
+                url,
+                headers={"User-Agent": METADATA_SOURCE_USER_AGENT},
+                timeout=REQUEST_TIMEOUT_SECONDS,
+                max_retries=1,
+            )
+        except httpx.HTTPError as failure:
+            if not _is_retryable(failure):
+                raise
+            if _is_server_busy(failure):
+                busy_attempts += 1
+                if busy_attempts >= MAXIMUM_ATTEMPTS_WHEN_SERVER_BUSY:
+                    raise
+                time.sleep(parse_retry_after_seconds(failure.response.headers.get("Retry-After")) or 0.0)
+                continue
+            _rate_limiter.record_failure()
+            throttled_attempts += 1
+            if throttled_attempts >= MAXIMUM_ATTEMPTS_WHEN_THROTTLED:
+                raise
+            requested_pause_seconds = 0.0
+            if isinstance(failure, httpx.HTTPStatusError):
+                requested_pause_seconds = (
+                    parse_retry_after_seconds(failure.response.headers.get("Retry-After")) or 0.0
+                )
+            backoff_seconds = FIRST_THROTTLE_PAUSE_SECONDS * 2 ** (throttled_attempts - 1)
+            time.sleep(max(requested_pause_seconds, backoff_seconds))
+            continue
+        _rate_limiter.record_response_time(time.monotonic() - request_started_at)
+        _rate_limiter.record_success()
+        return response
+
+
+def _get(url: str) -> dict:
+    cached_body = _response_cache.get(url)
+    if cached_body is not None:
+        return json.loads(cached_body)
+    response = _request_within_pace(url)
+    payload = response.json()
+    _response_cache.put(url, response.content)
+    return payload
 
 
 def _artist_credit_names(artist_credit: list[dict]) -> list[str]:
