@@ -192,7 +192,12 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
       return;
     }
 
-    await copyText(`${window.location.origin}/groups/join/${inviteCode}`);
+    // Room players need no account, so their link opens the same screen as joining by code.
+    const joinCode = groupQuery.data?.joinCode;
+    const invitePath = joinCode && isRoomPlayMode(groupQuery.data?.playMode)
+      ? `/join?code=${joinCode}`
+      : `/groups/join/${inviteCode}`;
+    await copyText(`${window.location.origin}${invitePath}`);
     setIsLinkCopied(true);
   }
 
