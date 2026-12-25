@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -33,6 +34,7 @@ public class PipelineStageWorker {
     private final String owner = UUID.randomUUID().toString();
     private final AtomicBoolean spendHoldActive = new AtomicBoolean();
     private final AtomicBoolean quotaHoldActive = new AtomicBoolean();
+    private volatile Instant lastWorkedAt;
 
     public PipelineStageWorker(PipelineJobService engine, StagePayloads payloads, AiStageClient client,
             PipelineCompletionService completion, ApiUsageService usage, LlmSpendGuard llmSpendGuard,
@@ -92,10 +94,17 @@ public class PipelineStageWorker {
                 return processed;
             }
             processed++;
+            lastWorkedAt = Instant.now();
             afterLease.run();
             execute(leased.get());
+            lastWorkedAt = Instant.now();
         }
         return processed;
+    }
+
+    /** When this process last started or finished a job. Empty until the first one. */
+    public Optional<Instant> lastWorkedAt() {
+        return Optional.ofNullable(lastWorkedAt);
     }
 
     private boolean isBackfillWithinQuota() {

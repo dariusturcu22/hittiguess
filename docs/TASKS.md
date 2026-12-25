@@ -560,6 +560,7 @@ Implemented 2026-12-18 to 2026-12-19 (`DECISIONS.md`, 2026-12-18 and 2026-12-19)
 Azure Container Apps hosts core and AI in one EU environment. Vercel hosts the frontend. Core stays single-replica because game and STOMP state are process-local. The whole-deployment ceiling is $20/month. The Azure subscription moved from the free trial to pay-as-you-go on 2026-11-06 after the trial subscription was disabled and both apps stopped; they recovered and the production smoke test passes.
 
 - [x] Restrict the new YouTube API key to the YouTube Data API; the exposed key is deleted
+- [ ] Owner: after the keep-awake deploy, confirm on production with core at 0 minimum replicas that a queue of about 100 songs finishes with no page open, and that core scales back to 0 afterwards
 - [ ] Owner: add Azure cost anomaly alerts and a $12 shutdown Action Group that stops both Container Apps; the Log Analytics daily cap (0.25 GB, 30-day retention) and the $20 budget with email alerts are in place. An agent can write the script in `scripts/azure` once the Owner confirms what the action group does
   - Depends on: the hosting decision (A-H1) in the audit fixes.
 - [ ] Owner: cost-control test, running the alerts and shutdown against an isolated resource group
