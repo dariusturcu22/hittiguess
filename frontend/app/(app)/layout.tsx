@@ -4,6 +4,7 @@ import { AppVoiceSidebar } from "@/components/app-voice-sidebar";
 import { ActiveSessionWidget } from "@/components/active-session-widget";
 import { RealtimeReconnectBanner } from "@/components/realtime-reconnect-banner";
 import { FirstRunHowToPlay } from "@/components/first-run-how-to-play";
+import { GuestRouteGuard } from "@/components/guest-route-guard";
 import { TermsConsentGate } from "@/components/terms-consent-gate";
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default function AppLayout({
       <ActiveSessionWidget />
       <RealtimeReconnectBanner />
       <TermsConsentGate />
+      <GuestRouteGuard />
       <FirstRunHowToPlay />
     </div>
   );

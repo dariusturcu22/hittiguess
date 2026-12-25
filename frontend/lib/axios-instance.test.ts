@@ -247,6 +247,7 @@ describe("a session that cannot be renewed", () => {
   afterEach(() => {
     AXIOS_INSTANCE.defaults.adapter = originalAdapter;
     window.localStorage.clear();
+    window.sessionStorage.clear();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -280,5 +281,14 @@ describe("a session that cannot be renewed", () => {
 
     expect(replace).toHaveBeenCalledWith("/");
     expect(readGuestRestoreToken()).toBeNull();
+  });
+
+  it("still returns a guest to the landing page after the restore token is gone", async () => {
+    saveGuestRestoreToken("expired-guest");
+    window.localStorage.clear();
+
+    const { replace } = await loseSession();
+
+    expect(replace).toHaveBeenCalledWith("/");
   });
 });
