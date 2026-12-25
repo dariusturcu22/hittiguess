@@ -592,6 +592,8 @@ def test_an_over_cap_wait_inside_the_sitelinks_lookup_still_returns_429(client, 
 @respx.mock
 def test_a_musicbrainz_server_that_stays_busy_defers_the_song(client, mocker):
     mocker.patch("app.metadata.sources.pacing.time.sleep")
+    # Slots reserved by earlier tests would otherwise exceed the stage's wait cap.
+    mocker.patch.object(musicbrainz, "_rate_limiter", musicbrainz._AdaptiveRateLimiter())
     respx.get(url__startswith=MUSICBRAINZ_URL).mock(
         return_value=httpx.Response(503, headers={"x-ratelimit-who": "global", "retry-after": "1"})
     )
