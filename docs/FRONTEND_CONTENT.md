@@ -83,6 +83,8 @@ Every member can open Settings. A guest reads the stored play mode, the DJ mode 
 
 Data: the active player's timeline (ordered cards showing artist, title, and year once revealed), whose turn it is, the DJ, each player's token count, the current round phase (`playing`, `guess-lock-in`, `countdown`, `betting`, `reveal`, `scored`). The header shows the round number only, with no playlist name or difficulty tier, and says Reconnecting while the connection is down.
 
+On a phone the large timeline carries a faded label with its owner, "Your timeline" or "<player>'s timeline". While the large timeline belongs to someone else, a second "Your timeline" strip under it shows the viewer's own cards with their years and a count against the cards to win. The DJ and people who are not playing get no strip.
+
 Betting and reveal: after lock-in the screen shows the countdown, then the betting clock, with the player to bet against. Eligible bettors (every active player except the active player and the DJ) see every open gap and a Skip bet button, which reads Skipped afterwards. Other viewers see the placed bets with each bettor's initial. The reveal shows the result toast ("Correct! It's yours.", "Correct! <player> keeps it.", "Wrong. You steal it!", "Wrong. <player> steals it." or "Wrong. Card discarded.") and names the next player and DJ.
 
 On-screen text: the screen shows no win-condition line, placement caption, or guessing rules. The status region gives screen readers the turn, the win condition during placement, and the gap where the card is dragged or placed. On the own turn it also announces "Less than 60 seconds to lock in.", then the same for 30 and 10 seconds. The TV board announces the round with the turn, or the result at the reveal.
