@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -55,6 +56,9 @@ class SessionStartServiceTest {
     private static final int WIN_CONDITION_CARD_COUNT = 2;
     private static final int STARTING_TOKEN_COUNT = 2;
     private static final long SHUFFLE_SEED = 7L;
+    private static final int LARGE_GROUP_PLAYER_COUNT = 4;
+    private static final int LARGE_POOL_SIZE =
+            LARGE_GROUP_PLAYER_COUNT * WinConditionLimits.MAX_CARD_COUNT_LARGE_GROUP;
 
     @Mock
     private GameSessionRepository gameSessionRepository;
@@ -151,6 +155,22 @@ class SessionStartServiceTest {
 
         assertThatThrownBy(() -> service.startSession(GROUP_ID)).isInstanceOf(ConflictException.class);
         verify(admissionGuard, org.mockito.Mockito.times(2)).requireAdmissionCapacity();
+    }
+
+    @Test
+    void aStartLowersASavedCardTargetToTheLimitForThePlayersWhoJoined() {
+        Group group = group(DjMode.ROTATING, LongStream.range(0, LARGE_POOL_SIZE).map(offset -> offset + 1_000).boxed().toList());
+        Instant joinedAt = Instant.now();
+        for (long userId = OTHER_USER_ID + 1; userId <= LARGE_GROUP_PLAYER_COUNT; userId++) {
+            member(group, user(userId, "player-" + userId), false, joinedAt.plusSeconds(userId),
+                    AudioCheckStatus.NOT_SHARED, null);
+        }
+        group.setWinConditionCardCount(WinConditionLimits.MAX_CARD_COUNT_SMALL_GROUP);
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+
+        GameSession session = service.startSession(GROUP_ID);
+
+        assertThat(session.getWinConditionCardCount()).isEqualTo(WinConditionLimits.MAX_CARD_COUNT_LARGE_GROUP);
     }
 
     @Test

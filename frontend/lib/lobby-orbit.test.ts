@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { COMPACT_SEAT, NARROW_SEAT, REGULAR_SEAT, computeLobbyOrbit, orbitPath, seatFraction, seatRectangles, type LobbyOrbit, type Rectangle } from "./lobby-orbit";
 
-const SEAT_COUNTS = [2, 3, 4, 5, 6, 7, 8];
+const SEAT_COUNTS = [2, 3, 4, 5, 6, 7, 8, 16];
 const POSITION_SAMPLES = 360;
 
 function centredRectangle(width: number, top: number, bottom: number, stageWidth: number): Rectangle {

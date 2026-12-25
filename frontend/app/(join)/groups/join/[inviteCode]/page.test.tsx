@@ -195,6 +195,13 @@ describe("JoinGroupPage", () => {
     expect(screen.getByText("Join this group to play together")).toBeVisible();
   });
 
+  it.each([["ROOM", 16], ["REMOTE", 8]])("shows the member slots of a %s invite", async (playMode, slotCount) => {
+    groupPreviewState = { data: { memberCount: 3, members: [], playMode }, isError: false };
+    await renderPage();
+
+    expect(screen.getByTestId("lobby-slots").children).toHaveLength(slotCount);
+  });
+
   it("hides the desktop-only notice for a room invite", async () => {
     groupPreviewState = { data: { memberCount: 3, members: [], playMode: "ROOM" }, isError: false };
     await renderPage();

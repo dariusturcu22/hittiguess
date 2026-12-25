@@ -19,7 +19,8 @@ const AWAITING_PLACEMENT_STATUS = "AWAITING_PLACEMENT";
 const BETTING_STATUS = "BETTING";
 const COUNTDOWN_STATUS = "COUNTDOWN";
 const CLOCK_TICK_MILLISECONDS = 1_000;
-const TV_TIMELINE_CARD_SIZE = "160px";
+// Follows the screen, so a long timeline leaves room for the player row below it.
+const TV_TIMELINE_CARD_SIZE = "min(160px, 8.5vw, 15vh)";
 const TV_HIDDEN_CARD_SIZE = "112px";
 
 // The TV is a display only. It never shows the hidden song of the current turn, no
@@ -81,7 +82,7 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
     <span role="status" aria-live="polite" className="sr-only">{isNoticeVisible ? SONG_SKIPPED_NOTICE_TEXT : phaseAnnouncement}</span>
     {isNoticeVisible ? <SongSkippedNotice className="top-28" /> : null}
 
-    <section className="flex flex-1 flex-col items-center justify-center gap-8" aria-label="Table">
+    <section className="flex min-h-0 flex-1 flex-col items-center justify-center gap-8 overflow-y-auto" aria-label="Table">
       {!isRevealed && currentRound ? <div style={{ [HIDDEN_CARD_SIZE_VARIABLE]: TV_HIDDEN_CARD_SIZE } as CSSProperties}>
         <MysteryCard size="hidden" />
       </div> : null}
@@ -95,7 +96,7 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
       </div> : <p className="text-lg text-muted-foreground">The timeline appears when the round starts.</p>}
     </section>
 
-    <footer className="flex items-center gap-3" aria-label="Players">
+    <footer className="flex flex-wrap items-center gap-3" aria-label="Players">
       {competitors.map((player) => (
         <PlayerAvatar key={player.id} name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player.id)} className="size-11 text-sm" />
       ))}

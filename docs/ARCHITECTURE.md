@@ -158,7 +158,7 @@ hittiguess integrates with YouTube API Services under Google Developer Policies 
 
 ### Group (core service)
 
-A group is the persistent wrapper around game sessions. Any user can create a group and become its admin. Membership uses invite links or join codes, caps at 8 members, and allows at most one active group per user.
+A group is the persistent wrapper around game sessions. Any user can create a group and become its admin. Membership uses invite links or join codes, caps at 16 members in room mode and 8 in remote mode, and allows at most one active group per user.
 
 The admin sets game options (play mode, playlists, DJ mode, win-condition card count), which update live as read-only for other members. Chat and voice work as soon as the group exists. Only the admin can start a game session. In remote mode, starting opens an audio check first, where members can still join and required DJs share and test their audio. In room mode, starting locks the group and creates the session directly with no audio check. Once the session starts, the group locks to new members.
 
@@ -204,7 +204,7 @@ Group and game session state sync over WebSocket/STOMP. Group and session creati
 
 The STOMP inbound channel (`clientInboundChannel`) runs on an explicit executor: a fixed pool of `websocket.inbound.pool-size` threads (default 16) and a bounded queue of `websocket.inbound.queue-capacity` messages (default 500). Game actions wait on the database, so the pool is larger than the CPU count of the 1 vCPU core container. When the pool and the queue are full, the rejection policy is `CallerRunsPolicy`: the thread that received the frame runs the action itself. That slows only the sending socket, never drops an action, and keeps the memory use of waiting messages bounded. The outbound channel keeps the Spring default executor.
 
-The STOMP transport has explicit limits. One inbound message holds at most 16 KiB (`websocket.transport.message-size-limit-bytes`), and a larger message closes the socket. The largest real inbound message is a WebRTC offer of about 1.5 KiB. A socket buffers at most 1 MiB of outbound data (`websocket.transport.send-buffer-size-limit-bytes`) and one send takes at most 15 seconds (`websocket.transport.send-time-limit`). A session snapshot with 8 players, 20 cards each and 255 three-byte characters in every text field is about 274 KiB. A test sends that snapshot and fails when the send buffer holds less than three of them.
+The STOMP transport has explicit limits. One inbound message holds at most 16 KiB (`websocket.transport.message-size-limit-bytes`), and a larger message closes the socket. The largest real inbound message is a WebRTC offer of about 1.5 KiB. A socket buffers at most 2 MiB of outbound data (`websocket.transport.send-buffer-size-limit-bytes`) and one send takes at most 15 seconds (`websocket.transport.send-time-limit`). A session snapshot with 16 players, 15 cards each and 255 three-byte characters in every text field is about 416 KiB. A test sends that snapshot and fails when the send buffer holds less than three of them.
 
 Events carry full snapshots: group events carry the whole `GroupDetailDTO`, and session events carry the whole `GameSessionDTO` next to the changed `RoundDTO`. The frontend writes each snapshot into its query cache and sends no request per event. REST serves the first load and the refetch after a socket connects or reconnects. The frontend keeps one shared group socket per group. This keeps a game start with many players below the general limit of 60 requests a minute for each user, because the request count for each player no longer grows with the number of players.
 
@@ -227,7 +227,7 @@ The DJ never sees an embedded YouTube player.
 
 Voice and text chat belong to the group's lifetime, from group creation until deletion, across any number of game sessions.
 
-Voice uses a peer-to-peer mesh with no media server, acting as a standing room members can join or leave anytime. Signaling runs over the existing WebSocket connection. Groups cap at 8 participants. Cloudflare TURN (pay-as-you-go) acts as fallback only when direct peer connections fail. Video is out of scope because mesh video bandwidth and CPU do not scale and a media server adds operational cost.
+Voice uses a peer-to-peer mesh with no media server, acting as a standing room members can join or leave anytime. Signaling runs over the existing WebSocket connection. Remote groups cap at 8 participants. Cloudflare TURN (pay-as-you-go) acts as fallback only when direct peer connections fail. Video is out of scope because mesh video bandwidth and CPU do not scale and a media server adds operational cost.
 
 Text chat sends plain messages over the same WebSocket connection. Messages stay stored for the group's lifetime and are deleted with the group.
 

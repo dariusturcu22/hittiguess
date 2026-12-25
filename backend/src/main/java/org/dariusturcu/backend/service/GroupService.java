@@ -59,9 +59,6 @@ public class GroupService {
     private static final DjMode DEFAULT_DJ_MODE = DjMode.ROTATING;
     private static final PlayMode DEFAULT_PLAY_MODE = PlayMode.ROOM;
     private static final int MIN_WIN_CONDITION_CARD_COUNT = 5;
-    private static final int SMALL_GROUP_MAX_SIZE = 3;
-    private static final int MAX_WIN_CONDITION_CARD_COUNT_SMALL_GROUP = 20;
-    private static final int MAX_WIN_CONDITION_CARD_COUNT_LARGE_GROUP = 15;
 
     private final GroupRepository groupRepository;
     private final MemberRepository memberRepository;
@@ -270,6 +267,9 @@ public class GroupService {
 
         if (request.playMode() != null) {
             remotePlayModeAllowlist.requireAllowed(request.playMode(), SecurityUtils.getCurrentUser());
+        }
+        if (request.playMode() == PlayMode.REMOTE && group.getMembers().size() > Group.MAX_REMOTE_MEMBERS) {
+            throw new ConflictException("Remote play holds at most " + Group.MAX_REMOTE_MEMBERS + " players");
         }
         if (request.playlistIds() != null) {
             Set<Playlist> playlists = request.playlistIds().stream()
@@ -733,9 +733,7 @@ public class GroupService {
     }
 
     private void validateWinConditionCardCount(int requestedCount, int memberCount) {
-        int maxAllowed = memberCount <= SMALL_GROUP_MAX_SIZE
-                ? MAX_WIN_CONDITION_CARD_COUNT_SMALL_GROUP
-                : MAX_WIN_CONDITION_CARD_COUNT_LARGE_GROUP;
+        int maxAllowed = WinConditionLimits.maximumCardCount(memberCount);
 
         if (requestedCount < MIN_WIN_CONDITION_CARD_COUNT || requestedCount > maxAllowed) {
             throw new IllegalArgumentException(

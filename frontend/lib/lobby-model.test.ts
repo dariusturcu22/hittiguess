@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildLobbyModel, parseWinConditionDraft } from "./lobby-model";
+import { buildLobbyModel, maximumGroupMembers, parseWinConditionDraft } from "./lobby-model";
 
 const MEMBERS = [
   { id: 2, userId: 12, displayName: "Sam", isAdmin: false, joinedAt: "2026-01-02T00:00:00" },
@@ -43,6 +43,12 @@ describe("buildLobbyModel", () => {
 
     expect(model.playModeSummary).toBe("Play mode: Remote");
     expect(model.djModeSummary).toBe("DJ: Fixed, Sam");
+  });
+
+  it("holds 16 members in room mode and 8 in remote mode", () => {
+    expect(maximumGroupMembers("ROOM")).toBe(16);
+    expect(maximumGroupMembers(undefined)).toBe(16);
+    expect(maximumGroupMembers("REMOTE")).toBe(8);
   });
 
   it("keeps a typed win condition inside the limits", () => {
