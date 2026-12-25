@@ -24,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -102,6 +103,24 @@ class GuestServiceTest {
         verify(eventPublisher).publishEvent(published.capture());
         assertThat(published.getValue().type()).isEqualTo(GroupEventType.MEMBER_JOINED);
         verify(groupMapper).toDetailDTO(group, (Long) null);
+    }
+
+    @Test
+    void joinKeepsATakenNameOnTheMemberAndSuffixesTheAccount() {
+        Group group = new Group();
+        group.setId(9L);
+        group.setStatus(GroupStatus.OPEN);
+        group.setPlayMode(PlayMode.ROOM);
+        when(groupRepository.findByJoinCodeForUpdate("ABCD")).thenReturn(Optional.of(group));
+        when(userRepository.findByUsernameIgnoreCase("Sam")).thenReturn(List.of(new User()));
+        ArgumentCaptor<User> savedUser = ArgumentCaptor.forClass(User.class);
+        when(userRepository.save(savedUser.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(groupRepository.save(group)).thenReturn(group);
+
+        guestService.join("abcd", "Sam", "fox");
+
+        assertThat(savedUser.getValue().getUsername()).startsWith("Sam#");
+        assertThat(group.getMembers()).extracting(member -> member.getDisplayName()).containsExactly("Sam");
     }
 
     @Test
