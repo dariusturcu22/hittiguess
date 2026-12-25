@@ -233,3 +233,5 @@ Colors, typography, spacing, component styling, and layout belong to the design 
 ## Legal pages
 
 `/privacy`, `/terms`, and `/legal` are published from `docs/legal/`. Sign-up on `/register` requires confirming age 16 or older and accepting the Terms of Service and Privacy Policy. Signed-in non-guest accounts that have not accepted the current version (including first Google sign-in and existing accounts after a terms update) see a blocking acceptance dialog before using the app.
+
+Guess results during a game, the player's own and other players' correct guesses, show as stacked toasts.

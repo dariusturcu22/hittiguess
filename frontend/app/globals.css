@@ -66,7 +66,7 @@ html {
 /* Toasts. The extra class outranks the styles that Sonner injects at runtime. */
 .toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
   gap: 10px;
-  padding: 12px 16px;
+  padding: 10px 44px 10px 12px;
   border-width: 2px;
   box-shadow: var(--shadow-md);
   font-family: var(--font-sans);
@@ -89,8 +89,8 @@ html {
 
 .toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] {
   --toast-tone: var(--blue);
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   margin: 0;
   justify-content: center;
   border-radius: 999px;
@@ -103,6 +103,10 @@ html {
 .toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"][data-type="error"] [data-icon] { --toast-tone: var(--destructive); }
 
 .toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+  top: 50%;
+  right: 10px;
+  left: auto;
+  transform: translateY(-50%);
   width: 24px;
   height: 24px;
   border: 2px solid var(--border);

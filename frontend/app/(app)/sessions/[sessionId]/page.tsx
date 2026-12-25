@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { FORBIDDEN_HTTP_STATUS, NOT_FOUND_HTTP_STATUS, queryErrorStatus } from "@/lib/query-error";
-import { ArrowDown, ArrowRight, Bell, Check, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, UserX, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowRight, Bell, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, UserX, Volume2, VolumeX } from "lucide-react";
 
 import Link from "next/link";
 import { toast } from "sonner";
@@ -474,7 +474,10 @@ export default function GameSessionPage({ params }: PageProps) {
       setEarnedTokenRoundId(resultRoundId);
     }
     setIsGuessResultCorrect(Boolean(result.artistCorrect || result.titleCorrect));
-    setFeedbackMessage(guessResultMessage(result, lastArtistGuessReference.current));
+    const resultMessage = guessResultMessage(result, lastArtistGuessReference.current);
+    setFeedbackMessage(resultMessage);
+    if (result.artistCorrect || result.titleCorrect) toast.success(resultMessage);
+    else toast.error(resultMessage, { classNames: { title: "incorrect-guess-feedback" } });
     if (result.state) queryClient.setQueryData(getGetGuessStateQueryKey(sessionId), result.state);
   }, [queryClient, sessionId]);
   const handleSessionEnded = useCallback((ended: SessionEnded) => {
@@ -733,6 +736,15 @@ export default function GameSessionPage({ params }: PageProps) {
     setIsIntroDismissed(true);
   }, [sessionId]);
 
+  // Other players' correct guesses stack with the player's own results.
+  const ownPlayerId = currentPlayer?.id;
+  useEffect(() => {
+    if (!correctGuessToast || correctGuessToast.playerId === ownPlayerId) return;
+    toast.success(correctGuessHeadline(correctGuessToast), {
+      id: `correct-guess-${currentRound?.id}-${correctGuessToast.playerId}-${correctGuessToast.artistGuessed}-${correctGuessToast.titleGuessed}`,
+    });
+  }, [correctGuessToast, ownPlayerId, currentRound?.id]);
+
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
   if (guestRestore.isRestoring || sessionQuery.isLoading || (!session && sessionQuery.isError && activeMembershipQuery.isLoading)) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
   if ((hasEnded && sessionGroupId !== undefined && !hasLeftGame) || (hasLeftGame && (isSessionGone || isSessionForbidden || !session))) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
@@ -893,6 +905,7 @@ export default function GameSessionPage({ params }: PageProps) {
         pendingTitleGuessReference.current = { roundId: currentRound?.id, value };
         setTitleGuess("");
       }
+      setIsGuessResultCorrect(null);
       setIsGuessResultCorrect(null);
       setFeedbackMessage("Checking your guess…");
     } else {
@@ -1179,17 +1192,12 @@ export default function GameSessionPage({ params }: PageProps) {
       {showsSongSkippedNotice ? <SongSkippedNotice className={`top-[88px] ${phoneNoticeTopClassName} ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-top-2"}`} /> : null}
 
       {revealOutcome && !isPaused ? <RevealToast text={revealOutcome.text} isGoodNews={revealOutcome.isGoodNews} /> : null}
-      {!isRevealed && correctGuessToast && correctGuessToast.playerId !== currentPlayer?.id ? <div data-correct-guess-toast className={`absolute right-4 top-[84px] z-30 flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-2xl border-2 border-border bg-card px-4 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] xl:right-6 ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-right-4"}`}>
-        <PlayerAvatar name={correctGuessToast.displayName} avatarUrl={players.find((player) => player.id === correctGuessToast.playerId)?.avatarUrl} colorIndex={Math.max(0, players.findIndex((player) => player.id === correctGuessToast.playerId))} />
-        <span className="text-xs font-bold text-card-foreground">{correctGuessHeadline(correctGuessToast)}</span>
-        <Check className="size-4 text-green" strokeWidth={3} aria-hidden="true" />
-      </div> : null}
       {songMesh.isPlaybackBlocked ? <button type="button" onClick={songMesh.resumePlayback} className="absolute left-4 top-[84px] z-30 inline-flex items-center gap-2 rounded-full border-2 border-primary bg-card px-4 py-2 text-xs font-semibold text-primary shadow-[3px_3px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5 xl:left-6"><Volume2 className="size-3.5" aria-hidden="true" />Click to enable sound</button> : null}
 
       {djRoomStage ? <section className={`absolute inset-x-0 bottom-[80px] top-[88px] flex flex-col items-center overflow-y-auto px-4 py-2 ${phoneNoticeTopClassName}`} aria-label="Game stage">
         <div className="my-auto flex w-full flex-col items-center gap-3">
           {djRoomStage}
-          {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}
+          {feedbackMessage && isGuessResultCorrect === null ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] text-muted-foreground`}>{feedbackMessage}</p> : null}
         </div>
       </section> : <section className={`absolute inset-0 grid grid-cols-1 overflow-hidden px-1 ${isDjPlayStage ? "grid-rows-[minmax(0,1fr)_auto] pb-[72px] pt-[148px] max-md:pt-[200px]" : "grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] max-md:grid-rows-[minmax(0,1fr)_auto_minmax(min-content,1fr)]"}`} aria-label="Game stage">
         {isDjPlayStage
@@ -1218,7 +1226,7 @@ export default function GameSessionPage({ params }: PageProps) {
             </div>
           </> : null}
           {isDj && !isAwaitingPlacement ? skipSongRow : null}
-          {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] max-md:order-3 ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}
+          {feedbackMessage && isGuessResultCorrect === null ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className="rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs text-muted-foreground shadow-[3px_3px_0_var(--shadow-color)] max-md:order-3">{feedbackMessage}</p> : null}
         </div>}
       </section>}
 
