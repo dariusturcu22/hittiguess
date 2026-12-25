@@ -2536,6 +2536,12 @@ Decision: on a coarse pointer, inputs, text areas and selects use at least 16px 
 
 Why: a phone browser zooms the page into a focused field with smaller text.
 
+## 2026-12-25 | A fixed DJ is not a competitor
+
+Decision: results, rankings, the winner, game history, statistics and in-game player counts leave out a fixed DJ. A rotating DJ is a normal player. When a fixed DJ leaves and the role passes on, the new DJ stays in the results only with turns of their own before the handover.
+
+Why: a fixed DJ never plays, but showed up in the final results of a playtest.
+
 ## 2026-12-25 | A returning browser keeps its seat
 
 Decision: the guest join request carries the restore token that the browser holds. When the token belongs to a seat in the same group, core returns that seat and creates no new one, also after the start. The client drops the token only when core answers that the seat is gone. A player who left by accident gets a Rejoin prompt.

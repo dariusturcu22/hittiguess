@@ -167,11 +167,12 @@ public class SessionPresenceService {
         Player newFixedDj = replacement.get();
         session.setFixedDjPlayerId(newFixedDj.getId());
         gameSessionRepository.save(session);
+        newFixedDj.setHeldFixedDj(true);
         if (!isRoomMode && newFixedDj.getAudioStatus() != AudioCheckStatus.OK) {
             newFixedDj.setAudioStatus(AudioCheckStatus.NOT_SHARED);
             newFixedDj.setAudioCaptureId(null);
-            playerRepository.save(newFixedDj);
         }
+        playerRepository.save(newFixedDj);
     }
 
     private int turnDistance(GameSession session, Player from, Player to) {

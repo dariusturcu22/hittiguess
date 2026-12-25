@@ -131,7 +131,7 @@ Selecting Start game in the lobby in remote mode moves the group into an audio c
 
 - Rotating mode requires every connected player to share and pass the test, because everyone DJs equally often. Any player whose browser cannot share blocks start and sees instructions to open the game in Chrome or Edge on Windows or Mac.
 - Fixed mode requires only the selected DJ to share and pass; other players wait.
-- The host can switch a rotating check to a fixed DJ chosen from players whose share has passed. A fixed DJ never takes a guessing turn.
+- The host can switch a rotating check to a fixed DJ chosen from players whose share has passed. A fixed DJ never takes a guessing turn. A fixed DJ is not a competitor: results, rankings, the winner, game history, statistics and the in-game player count leave them out. They are still shown as DJ. A player who takes the role over after having turns of their own stays in the results.
 - If nobody in the group can share, the game cannot start, and the only exit is Back to lobby, which cancels the check.
 
 Each required player shares their entire screen with system audio once. The test monitors the shared track's level and passes once it stays above threshold for half a second. A share with no audio track fails immediately with instructions to enable Share system audio. A share with no sound for 20 seconds displays "No audio detected" while continuing to listen. Because the game tab's own audio is excluded, the test asks the player to play external audio such as a song on YouTube. Status updates live for everyone. Start game stays disabled until every required player passes, enforced by the server as well.

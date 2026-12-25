@@ -4769,6 +4769,12 @@ The privacy policy removes song reports and administrator action records after 2
 - [x] Core and frontend: a guest's picture shows wherever that guest's avatar shows, with tests.
 - [x] Frontend: focusing a text field on a phone does not zoom the page. User zoom stays on. A test covers the rule.
 
+## Fixed DJ outside the results
+
+- [x] Leave a fixed DJ out of results, rankings, winner, history and the in-game player lists
+  - Where: `CompetitorRules`, `SessionLifecycleService`, `GameHistoryService`, the session and TV pages, migration V83.
+  - Tests: unit test for the rule, core integration test with a role handover, Vitest for the players panel.
+
 ## Rejoin after leaving by accident
 
 - [x] Ask a player who left by accident to rejoin, in the lobby and in a game, and never give a returning browser a second seat

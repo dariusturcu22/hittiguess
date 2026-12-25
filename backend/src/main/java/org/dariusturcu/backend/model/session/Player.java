@@ -60,6 +60,9 @@ public class Player {
     @Column(name = "can_dj", nullable = false)
     private boolean canDj = true;
 
+    @Column(name = "held_fixed_dj", nullable = false)
+    private boolean heldFixedDj;
+
     // Null if never shared; non-OK on a required sharer pauses the game.
     @Enumerated(EnumType.STRING)
     @Column(name = "audio_status")

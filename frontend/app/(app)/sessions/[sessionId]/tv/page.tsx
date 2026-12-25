@@ -14,6 +14,7 @@ import { useServerNow } from "@/lib/server-clock";
 import { SongCard } from "@/components/gameplay/song-card";
 import { HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar } from "@/components/gameplay/game-pieces";
 
+const FIXED_DJ_MODE = "FIXED";
 const AWAITING_PLACEMENT_STATUS = "AWAITING_PLACEMENT";
 const BETTING_STATUS = "BETTING";
 const COUNTDOWN_STATUS = "COUNTDOWN";
@@ -43,6 +44,8 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
   const isRevealed = isRoundRevealed(roundStatus);
 
   const colorIndexOf = (playerId?: number) => Math.max(0, players.findIndex((candidate) => candidate.id === playerId));
+
+  const competitors = players.filter((player) => session?.djMode !== FIXED_DJ_MODE || player.id !== djPlayer?.id);
 
   const deadline = roundStatus === BETTING_STATUS ? currentRound?.bettingWindowEndsAt : currentRound?.placementEndsAt;
   const secondsLeft = deadline ? secondsUntil(deadline, now) : undefined;
@@ -93,7 +96,7 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
     </section>
 
     <footer className="flex items-center gap-3" aria-label="Players">
-      {players.map((player) => (
+      {competitors.map((player) => (
         <PlayerAvatar key={player.id} name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player.id)} className="size-11 text-sm" />
       ))}
     </footer>

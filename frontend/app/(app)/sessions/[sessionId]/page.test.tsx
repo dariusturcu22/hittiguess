@@ -1965,6 +1965,15 @@ describe("GameSessionPage guest restore", () => {
     expect(useGameSessionRealtimeSpy).toHaveBeenCalledWith(1, MID_GAME_SESSION.groupId);
   });
 
+  it("shows a fixed DJ as DJ and not as a player", async () => {
+    mockSessionData = { ...MID_GAME_SESSION, djMode: "FIXED" };
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Players (2)" }));
+
+    expect(within(screen.getByRole("region", { name: "Players" })).getByText("DJ")).toBeVisible();
+  });
+
   it("lets the host remove another player during the game", async () => {
     mockGroupMembers = [{ id: 100, userId: ACTIVE_USER_ID, isAdmin: true }, { id: 101, userId: SPECTATOR_USER_ID, displayName: "Jo" }];
     removeMemberMutate.mockReset();

@@ -103,6 +103,7 @@ const NEXT_ROUND_EVENT = "NEXT_ROUND";
 const STACK_VISIBLE_AVATARS = 3;
 const CHAT_BADGE_MAXIMUM_COUNT = 99;
 const ANNOUNCED_TURN_SECONDS = [60, 30, 10];
+const FIXED_DJ_MODE = "FIXED";
 const LEFT_PLAYER_STATUS = "LEFT";
 const IN_GAME_REMOVAL_DESCRIPTION = "They leave the game right away and can't rejoin this group. The game continues without them.";
 
@@ -1078,8 +1079,11 @@ export default function GameSessionPage({ params }: PageProps) {
   else if (isSkipBettingPending) skipBetText = "Skipping…";
 
   const isSittingOut = isActivePlayer && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS);
-  const stackPlayers = players.slice(0, STACK_VISIBLE_AVATARS);
-  const overflowingPlayers = Math.max(0, players.length - stackPlayers.length);
+  // A fixed DJ does not play: listed as DJ, never counted or scored as a player.
+  const fixedDjPlayerId = session.djMode === FIXED_DJ_MODE ? djPlayer?.id : undefined;
+  const competitors = players.filter((player) => player.id !== fixedDjPlayerId);
+  const stackPlayers = competitors.slice(0, STACK_VISIBLE_AVATARS);
+  const overflowingPlayers = Math.max(0, competitors.length - stackPlayers.length);
   const unreadBadgeText = unreadChatCount > CHAT_BADGE_MAXIMUM_COUNT ? `${CHAT_BADGE_MAXIMUM_COUNT}+` : String(unreadChatCount);
   const chatButtonLabel = unreadChatCount > 0 ? `Chat, ${unreadChatCount} unread` : isChatOpen ? "Close chat" : "Open chat";
   const turnNoticeText = turnNoticePlayer ? (turnNoticePlayer.id === currentPlayer?.id ? "Your turn: get ready" : `${turnNoticePlayer.displayName ?? "A player"}'s turn: get ready`) : "";
@@ -1220,13 +1224,13 @@ export default function GameSessionPage({ params }: PageProps) {
 
       <footer className="absolute inset-x-4 bottom-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
         <div ref={playersPanelReference} className="relative flex items-center">
-          <button type="button" onClick={() => setIsPlayersPanelOpen((isOpen) => !isOpen)} aria-label={`Players (${players.length})`} aria-expanded={isPlayersPanelOpen} className={`inline-flex min-h-12 items-center rounded-full p-0 ${isPlayersPanelOpen ? "bg-card" : ""}`}>
+          <button type="button" onClick={() => setIsPlayersPanelOpen((isOpen) => !isOpen)} aria-label={`Players (${competitors.length})`} aria-expanded={isPlayersPanelOpen} className={`inline-flex min-h-12 items-center rounded-full p-0 ${isPlayersPanelOpen ? "bg-card" : ""}`}>
             {stackPlayers.map((player, playerIndex) => <PlayerAvatar key={player.id ?? playerIndex} name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className={`size-11 border-[3px] border-background text-base ${playerIndex > 0 ? "-ml-2.5" : ""} ${player.id === activePlayer?.id ? "relative z-[1] shadow-[0_0_0_3px_var(--peach)]" : ""}`} />)}
             {overflowingPlayers > 0 ? <span className="flex size-11 items-center justify-center rounded-full border-[3px] border-background bg-border text-xs font-display text-foreground -ml-2.5">+{overflowingPlayers}</span> : null}
           </button>
           {isPlayersPanelOpen ? <section aria-label="Players" className="absolute bottom-[calc(100%+12px)] left-0 z-30 w-[460px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[18px] border-[3px] border-sidebar bg-card shadow-[6px_6px_0_rgba(0,0,0,0.4)]">
             <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] items-end border-b-2 border-background px-3 pb-2 pl-4 pt-3 text-center text-xs text-muted-foreground">
-              <span className="text-left font-display text-card-foreground">Players ({players.length})</span>
+              <span className="text-left font-display text-card-foreground">Players ({competitors.length})</span>
               <span className="flex flex-col items-center gap-1"><Square className="size-4" aria-hidden="true" />Cards</span>
               <span className="flex flex-col items-center gap-1"><UserRound className="size-4" aria-hidden="true" />Artists</span>
               <span className="flex flex-col items-center gap-1"><Music2 className="size-4" aria-hidden="true" />Songs</span>
@@ -1240,12 +1244,14 @@ export default function GameSessionPage({ params }: PageProps) {
                 {player.id === activePlayer?.id ? <span className="shrink-0 rounded-full bg-peach px-[7px] py-px text-xs font-bold text-peach-foreground">Turn</span> : null}
                 {player.status === LEFT_PLAYER_STATUS ? <span className="shrink-0 rounded-full border border-border px-[7px] py-px text-xs text-muted-foreground">Left</span> : null}
                 {removableMember(player) ? <button type="button" onClick={() => setMemberPendingRemoval(removableMember(player) ?? null)} aria-label={`Remove ${player.displayName ?? "player"}`} title="Remove from game" className="flex size-11 shrink-0 items-center justify-center rounded-full text-destructive transition-colors hover:bg-destructive/10"><UserX className="size-4" aria-hidden="true" /></button> : null}
-                {!isRoomMode && player.id === djPlayer?.id ? <span className={`shrink-0 rounded-full px-[7px] py-px text-xs font-bold ${avatarForegroundColorClass(colorIndexOf(player))} ${avatarColorClass(colorIndexOf(player))}`}>DJ</span> : null}
+                {(!isRoomMode && player.id === djPlayer?.id) || player.id === fixedDjPlayerId ? <span className={`shrink-0 rounded-full px-[7px] py-px text-xs font-bold ${avatarForegroundColorClass(colorIndexOf(player))} ${avatarColorClass(colorIndexOf(player))}`}>DJ</span> : null}
               </span>
-              <span className="font-display text-xl tabular-nums text-card-foreground">{player.timeline?.length ?? 0}</span>
-              <span className="font-display text-base tabular-nums text-green">{player.totalArtistsGuessed ?? 0}</span>
-              <span className="font-display text-base tabular-nums text-blue">{player.totalTitlesGuessed ?? 0}</span>
-              <span className="font-display text-base tabular-nums text-warning-ink">{player.tokenCount ?? 0}</span>
+              {player.id === fixedDjPlayerId ? null : <>
+                <span className="font-display text-xl tabular-nums text-card-foreground">{player.timeline?.length ?? 0}</span>
+                <span className="font-display text-base tabular-nums text-green">{player.totalArtistsGuessed ?? 0}</span>
+                <span className="font-display text-base tabular-nums text-blue">{player.totalTitlesGuessed ?? 0}</span>
+                <span className="font-display text-base tabular-nums text-warning-ink">{player.tokenCount ?? 0}</span>
+              </>}
             </div>)}
           </section> : null}
         </div>

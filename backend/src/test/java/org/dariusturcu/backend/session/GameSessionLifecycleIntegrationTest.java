@@ -662,6 +662,63 @@ class GameSessionLifecycleIntegrationTest {
     }
 
     @Test
+    void aFixedDjIsLeftOutOfResultsAndHistoryIncludingOneWhoTookTheRoleOverWithoutATurn() {
+        User admin = persistUser("fixed-dj-admin-" + System.nanoTime());
+        authenticateAs(admin);
+        GroupDetailDTO createdGroup = groupService.createGroup(new CreateGroupRequest(null, null));
+        for (int playerIndex = 0; playerIndex < 3; playerIndex++) {
+            authenticateAs(persistUser("fixed-dj-player-" + playerIndex + "-" + System.nanoTime()));
+            groupService.joinGroup(new JoinGroupRequest(createdGroup.inviteCode(), null, null, null));
+        }
+        Playlist playlist = new Playlist();
+        playlist.setName("Fixed DJ Playlist");
+        playlist.setColor("556677");
+        playlist.setInviteCode("fixed-dj-playlist-" + System.nanoTime());
+        playlist.setOwner(admin);
+        Playlist savedPlaylist = playlistRepository.save(playlist);
+        for (int songIndex = 0; songIndex < 40; songIndex++) {
+            persistSong(savedPlaylist, admin, 1960 + songIndex, "Fixed DJ Song " + songIndex);
+        }
+        authenticateAs(admin);
+        Long adminMemberId = createdGroup.members().getFirst().id();
+        groupService.updateGroupSettings(createdGroup.id(), new UpdateGroupSettingsRequest(
+                Set.of(savedPlaylist.getId()), DjMode.FIXED, 5, adminMemberId, null, PlayMode.ROOM));
+        gameSessionService.beginAudioCheck(createdGroup.id());
+
+        GameSession session = gameSessionRepository.findByGroupId(createdGroup.id()).orElseThrow();
+        Long sessionId = session.getId();
+        gameSessionService.leaveGame(sessionId, admin.getId());
+
+        GameSession afterHandover = gameSessionRepository.findById(sessionId).orElseThrow();
+        Long newDjUserId = afterHandover.getPlayers().stream()
+                .filter(player -> player.getId().equals(afterHandover.getFixedDjPlayerId()))
+                .findFirst()
+                .orElseThrow()
+                .getUser()
+                .getId();
+        int roundsPlayed = 0;
+        while (gameSessionRepository.findById(sessionId).isPresent() && roundsPlayed < MAX_ROUNDS_BEFORE_GIVING_UP) {
+            Round currentRound = firstRound(gameSessionRepository.findById(sessionId).orElseThrow());
+            Player activePlayer = currentRound.getActivePlayer();
+            int releaseYear = currentRound.getSong().getReleaseYear();
+            int correctPosition = (int) activePlayer.getTimeline().stream()
+                    .filter(card -> card.getReleaseYear() < releaseYear)
+                    .count();
+            gameSessionService.lockInPlacement(sessionId, activePlayer.getUser().getId(), new PlaceCardRequest(correctPosition));
+            dispatchStoredDeadlinesWithin(ROUND_STEPS_HORIZON);
+            roundsPlayed++;
+        }
+
+        SessionResultsStore.PlayedResults played = resultsStore.get(createdGroup.id()).orElseThrow();
+        assertThat(played.results().cardCountRanking()).hasSize(2);
+        assertThat(played.results().mostArtistsGuessed()).hasSize(2);
+        assertThat(played.results().mostTitlesGuessed()).hasSize(2);
+        assertThat(played.playerUserIds()).contains(admin.getId(), newDjUserId);
+        assertThat(history.export(admin.getId())).isEmpty();
+        assertThat(history.export(newDjUserId)).isEmpty();
+    }
+
+    @Test
     void theAdminRemovingTheActivePlayerTakesThemOutOfTheGameAndShutsThemOut() {
         GameSession session = startRotatingSession("remove-active", 3);
         Round round = firstRound(session);

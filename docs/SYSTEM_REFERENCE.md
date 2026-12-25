@@ -451,6 +451,7 @@ During `InSession`, `GameSessionDTO` includes `playMode`, `pausedAt`, `audioRequ
 - When a required DJ's socket disconnects, the server waits a 10-second reload grace period before setting their status to `NOT_SHARED` and pausing; reconnecting within the grace period cancels the pause.
 - `SessionEventType` emits `AUDIO_STATUS_CHANGED`, `SESSION_PAUSED`, and `SESSION_RESUMED`, each carrying the current `RoundDTO`.
 - When a fixed DJ leaves, `fixedDjPlayerId` passes to a remaining eligible player who is not the active player, preferring an `OK` share; a replacement without `OK` gets `NOT_SHARED` and pauses the session.
+- `players.held_fixed_dj` marks every player who held the fixed DJ role. Results and game history leave out a marked player who never had a turn.
 - `GameSession` rows are deleted when the session ends or is abandoned, while compact participant-only history survives both outcomes. The latest normal completion also stays available as the group results export.
 
 `GameSessionService` exposes the session operations to controllers and the deadline dispatcher and delegates each call to a focused service. `GameSessionStore` holds the shared row locking and event publication, `PlayModePolicy` (implemented by `RemotePlayModePolicy`) controls required audio shares and pause rules, and `GroupSessionStateService` owns the group-side audio-check start, direct room start, and session-ended transitions. `SessionAudioRules` returns no sharers for room sessions. `GroupService` starts sessions through `SessionStartService`.
