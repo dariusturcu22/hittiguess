@@ -20,9 +20,9 @@ interface RoundIntroProps {
   roundNumber: number;
   countdownSeconds: number;
   endsAt?: string;
-  dj?: { name?: string; colorIndex: number };
+  dj?: { name?: string; avatarUrl?: string; colorIndex: number };
   showDj?: boolean;
-  activePlayer?: { name?: string; colorIndex: number };
+  activePlayer?: { name?: string; avatarUrl?: string; colorIndex: number };
   onFinished: () => void;
 }
 
@@ -99,14 +99,14 @@ function RoleAnnouncement({
   label: string;
   labelClassName: string;
   ringClassName: string;
-  player?: { name?: string; colorIndex: number };
+  player?: { name?: string; avatarUrl?: string; colorIndex: number };
   animationDelay?: string;
 }) {
   return (
     <div className="gameplay-role-float flex flex-col items-center gap-4 lg:gap-5" style={animationDelay ? { animationDelay } : undefined}>
       <span className={`text-[12px] font-bold uppercase tracking-[3px] ${labelClassName}`}>{label}</span>
       <div className={`rounded-full ${ringClassName}`}>
-        <PlayerAvatar name={player?.name} colorIndex={player?.colorIndex ?? 0} className="size-[88px] text-[28px] lg:size-[140px] lg:text-[50px]" />
+        <PlayerAvatar name={player?.name} avatarUrl={player?.avatarUrl} colorIndex={player?.colorIndex ?? 0} className="size-[88px] text-[28px] lg:size-[140px] lg:text-[50px]" />
       </div>
       <span className="font-display text-[18px] text-foreground lg:text-[20px]">{player?.name ?? "Player"}</span>
     </div>

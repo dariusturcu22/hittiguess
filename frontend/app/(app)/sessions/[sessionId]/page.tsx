@@ -940,7 +940,7 @@ export default function GameSessionPage({ params }: PageProps) {
     }
   }
   function setBetToken(gapIndex: number, bettor: PlayerDTO | undefined, isStaged: boolean) {
-    slots.set(gapIndex, <BetToken bettorName={bettor?.displayName} colorIndex={colorIndexOf(bettor)} isStaged={isStaged} />);
+    slots.set(gapIndex, <BetToken bettorName={bettor?.displayName} bettorAvatarUrl={bettor?.avatarUrl} colorIndex={colorIndexOf(bettor)} isStaged={isStaged} />);
     slotKeys.set(gapIndex, `bet-${gapIndex}`);
     floatingGapIndices.add(gapIndex);
   }
@@ -958,7 +958,7 @@ export default function GameSessionPage({ params }: PageProps) {
   let statusLabel: ReactNode = null;
   let statusClassName = "text-primary";
   let tagBorderClassName = "border-peach";
-  const activeTag = { name: activePlayer?.displayName, colorIndex: colorIndexOf(activePlayer) };
+  const activeTag = { name: activePlayer?.displayName, avatarUrl: activePlayer?.avatarUrl, colorIndex: colorIndexOf(activePlayer) };
   const revealOutcome = isRevealed
     ? revealMessage({ isCorrect: Boolean(currentRound?.placementCorrect), viewerId: currentPlayer?.id, activePlayerId: activePlayer?.id, winnerId: cardWinner?.id, winnerName: cardWinner?.displayName })
     : null;
@@ -979,8 +979,8 @@ export default function GameSessionPage({ params }: PageProps) {
     statusClassName = "text-muted-foreground";
     tagBorderClassName = "border-border";
     statusLabel = <>
-      <span>Next</span><TaggedName name={nextTurn.nextActive?.displayName} colorIndex={colorIndexOf(nextTurn.nextActive)} />
-      {!isRoomMode && nextTurn.nextDj ? <><span aria-hidden="true" className="h-6 w-px bg-border" /><span>DJ</span><TaggedName name={nextTurn.nextDj.displayName} colorIndex={colorIndexOf(nextTurn.nextDj)} /></> : null}
+      <span>Next</span><TaggedName name={nextTurn.nextActive?.displayName} avatarUrl={nextTurn.nextActive?.avatarUrl} colorIndex={colorIndexOf(nextTurn.nextActive)} />
+      {!isRoomMode && nextTurn.nextDj ? <><span aria-hidden="true" className="h-6 w-px bg-border" /><span>DJ</span><TaggedName name={nextTurn.nextDj.displayName} avatarUrl={nextTurn.nextDj.avatarUrl} colorIndex={colorIndexOf(nextTurn.nextDj)} /></> : null}
     </>;
   }
 
@@ -1020,6 +1020,7 @@ export default function GameSessionPage({ params }: PageProps) {
     userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent}
     activePlayerName={activePlayer?.displayName}
     activePlayerColorIndex={colorIndexOf(activePlayer)}
+    activePlayerAvatarUrl={activePlayer?.avatarUrl}
     timeLeft={djRoomTurnSecondsLeft !== undefined ? formatClock(djRoomTurnSecondsLeft) : undefined}
     levelsSource={audioLevelsSource}
     skipControl={skipSongRow}
@@ -1081,7 +1082,7 @@ export default function GameSessionPage({ params }: PageProps) {
 
   return <main style={{ [CARD_SIZE_VARIABLE]: `${timelineCardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${hiddenCardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:780px)]:gap-2 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:780px)]:pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] [@media(max-height:780px)]:pt-[max(0.75rem,env(safe-area-inset-top))]">
     <div className="contents" inert={isPaused}>
-      {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, colorIndex: colorIndexOf(djPlayer) }} showDj={!isRoomMode} activePlayer={{ name: activePlayer?.displayName, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
+      {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, avatarUrl: djPlayer?.avatarUrl, colorIndex: colorIndexOf(djPlayer) }} showDj={!isRoomMode} activePlayer={{ name: activePlayer?.displayName, avatarUrl: activePlayer?.avatarUrl, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
       <header data-game-header="" className="absolute inset-x-4 top-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
         <div className="relative z-10 ml-[60px] min-w-0 xl:ml-0">
           <h1 className="font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] [@media(max-height:480px)]:text-xl">Round {roundNumber}</h1>
@@ -1135,7 +1136,7 @@ export default function GameSessionPage({ params }: PageProps) {
 
       {revealOutcome && !isPaused ? <RevealToast text={revealOutcome.text} isGoodNews={revealOutcome.isGoodNews} /> : null}
       {!isRevealed && correctGuessToast && correctGuessToast.playerId !== currentPlayer?.id ? <div data-correct-guess-toast className={`absolute right-4 top-[84px] z-30 flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-2xl border-2 border-border bg-card px-4 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] xl:right-6 ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-right-4"}`}>
-        <PlayerAvatar name={correctGuessToast.displayName} colorIndex={Math.max(0, players.findIndex((player) => player.id === correctGuessToast.playerId))} />
+        <PlayerAvatar name={correctGuessToast.displayName} avatarUrl={players.find((player) => player.id === correctGuessToast.playerId)?.avatarUrl} colorIndex={Math.max(0, players.findIndex((player) => player.id === correctGuessToast.playerId))} />
         <span className="text-xs font-bold text-card-foreground">{correctGuessHeadline(correctGuessToast)}</span>
         <Check className="size-4 text-green" strokeWidth={3} aria-hidden="true" />
       </div> : null}
@@ -1178,7 +1179,7 @@ export default function GameSessionPage({ params }: PageProps) {
       <footer className="absolute inset-x-4 bottom-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
         <div ref={playersPanelReference} className="relative flex items-center">
           <button type="button" onClick={() => setIsPlayersPanelOpen((isOpen) => !isOpen)} aria-label={`Players (${players.length})`} aria-expanded={isPlayersPanelOpen} className={`inline-flex min-h-12 items-center rounded-full p-0 ${isPlayersPanelOpen ? "bg-card" : ""}`}>
-            {stackPlayers.map((player, playerIndex) => <PlayerAvatar key={player.id ?? playerIndex} name={player.displayName} colorIndex={colorIndexOf(player)} className={`size-11 border-[3px] border-background text-base ${playerIndex > 0 ? "-ml-2.5" : ""} ${player.id === activePlayer?.id ? "relative z-[1] shadow-[0_0_0_3px_var(--peach)]" : ""}`} />)}
+            {stackPlayers.map((player, playerIndex) => <PlayerAvatar key={player.id ?? playerIndex} name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className={`size-11 border-[3px] border-background text-base ${playerIndex > 0 ? "-ml-2.5" : ""} ${player.id === activePlayer?.id ? "relative z-[1] shadow-[0_0_0_3px_var(--peach)]" : ""}`} />)}
             {overflowingPlayers > 0 ? <span className="flex size-11 items-center justify-center rounded-full border-[3px] border-background bg-border text-xs font-display text-foreground -ml-2.5">+{overflowingPlayers}</span> : null}
           </button>
           {isPlayersPanelOpen ? <section aria-label="Players" className="absolute bottom-[calc(100%+12px)] left-0 z-30 w-[460px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[18px] border-[3px] border-sidebar bg-card shadow-[6px_6px_0_rgba(0,0,0,0.4)]">
@@ -1191,7 +1192,7 @@ export default function GameSessionPage({ params }: PageProps) {
             </div>
             {players.map((player) => <div key={player.id} className="grid h-14 grid-cols-[minmax(0,1fr)_repeat(4,60px)] items-center border-b border-background px-3 pl-4 text-center last:border-b-0">
               <span className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold text-card-foreground">
-                <PlayerAvatar name={player.displayName} colorIndex={colorIndexOf(player)} className="size-[30px] text-xs" />
+                <PlayerAvatar name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className="size-[30px] text-xs" />
                 <span className="truncate">{player.displayName}</span>
                 {isGroupAdmin(player) ? <span title="Group admin" aria-label="Group admin" role="img" className="flex shrink-0 text-peach-ink"><Crown className="size-3.5" aria-hidden="true" /></span> : null}
                 {player.id === activePlayer?.id ? <span className="shrink-0 rounded-full bg-peach px-[7px] py-px text-xs font-bold text-peach-foreground">Turn</span> : null}

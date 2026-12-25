@@ -78,6 +78,7 @@ public class GuestService {
         Member member = new Member();
         member.setUser(savedGuestUser);
         member.setDisplayName(cleanName);
+        member.setAvatarUrl(GuestPictures.avatarOf(pictureId));
         member.setAdmin(false);
         member.setConnected(true);
         member.setInVoice(false);

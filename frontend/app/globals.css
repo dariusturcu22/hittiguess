@@ -460,6 +460,16 @@ html.theme-transition .theme-toggle-thumb {
   }
 }
 
+/* A phone browser zooms the page into a focused field whose text is under 16px. Fields that are
+   already larger keep their own size. */
+@media (pointer: coarse) {
+  input:not([data-large-text], .edit-name-input, .set-name-field input),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 @layer utilities {
   .bg-dotted {
     background-image: radial-gradient(circle, var(--dot-color) 1.5px, transparent 1.5px);

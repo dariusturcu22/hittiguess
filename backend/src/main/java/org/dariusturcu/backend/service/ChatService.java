@@ -142,6 +142,7 @@ public class ChatService {
                 sender.getUser().getId(),
                 sender.getDisplayName(),
                 message.getContent(),
-                message.getCreatedAt());
+                message.getCreatedAt(),
+                sender.getAvatarUrl());
     }
 }

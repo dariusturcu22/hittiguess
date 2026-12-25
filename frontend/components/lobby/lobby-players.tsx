@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import type { LobbyArrangement } from "@/hooks/use-lobby-orbit";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { guestPictureEmoji } from "@/lib/guest-pictures";
 import { MAXIMUM_GROUP_MEMBERS, memberColorClass, memberInitial, memberName, memberNumber } from "@/lib/lobby-model";
 import { COMPACT_SEAT, seatFraction } from "@/lib/lobby-orbit";
 
@@ -27,13 +28,14 @@ function Avatar({ member }: { member: MemberDTO }) {
   const ringClass = member.isConnected
     ? "shadow-[0_0_0_3px_var(--background),0_0_0_5px_var(--green)]"
     : "shadow-[0_0_0_3px_var(--background),0_0_0_5px_var(--border)] opacity-45";
+  const pictureEmoji = guestPictureEmoji(member.avatarUrl);
   return (
     <>
-      {member.avatarUrl ? (
+      {member.avatarUrl && !pictureEmoji ? (
         <img src={member.avatarUrl} alt="" className={`size-full rounded-full object-cover ${ringClass}`} />
       ) : (
         <span aria-hidden="true" className={`avatar-initial flex size-full items-center justify-center rounded-full font-display ${memberColorClass(member)} ${ringClass}`}>
-          {memberInitial(member)}
+          {pictureEmoji ?? memberInitial(member)}
         </span>
       )}
       {member.isAdmin ? <Crown aria-hidden="true" className="absolute -right-[3px] -top-[9px] size-6 fill-warning text-warning-ink" /> : null}
