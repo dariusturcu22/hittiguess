@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { scrollTimelineAtEdge, timelineEdgeScrollDirection } from "./gameplay-drag";
+import { heldCardPointerY, PHONE_HELD_CARD_SCALE, scrollTimelineAtEdge, timelineEdgeScrollDirection } from "./gameplay-drag";
 
 const TRACK_BOUNDS = { left: 100, right: 1100 } as DOMRect;
 const TRACK = { getBoundingClientRect: () => TRACK_BOUNDS } as HTMLDivElement;
@@ -40,5 +40,19 @@ describe("gameplay drag edge scrolling", () => {
     expect(scrollBy).toHaveBeenCalledWith({ left: EDGE_STEP_PIXELS });
     expect(scrollTimelineAtEdge(element, 600)).toBe(false);
     expect(scrollBy).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("held card position on a phone", () => {
+  const ROW = { trackTop: 340, trackBottom: 520, cardSizePixels: 132, liftPixels: 92, verticalReachPixels: 110 };
+
+  it("stays above the timeline row while the finger is over it", () => {
+    const drawnCenter = heldCardPointerY({ ...ROW, pointerY: 430 }) - ROW.liftPixels;
+    expect(drawnCenter + (ROW.cardSizePixels * PHONE_HELD_CARD_SCALE) / 2).toBeLessThan(ROW.trackTop);
+  });
+
+  it("follows the finger above the row and outside the drop zone", () => {
+    expect(heldCardPointerY({ ...ROW, pointerY: 260 })).toBe(260);
+    expect(heldCardPointerY({ ...ROW, pointerY: 700 })).toBe(700);
   });
 });

@@ -15,7 +15,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   }, [error]);
 
   return (
-    <html lang="en" dir="ltr">
+    <html lang="en" dir="ltr" translate="no">
       <body className="pub-screen min-h-dvh antialiased">
         <span
           aria-hidden="true"

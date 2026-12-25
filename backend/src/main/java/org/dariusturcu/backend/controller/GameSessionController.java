@@ -5,6 +5,7 @@ import org.dariusturcu.backend.model.group.AudioCheckStatusRequest;
 import org.dariusturcu.backend.model.mapper.SessionMapper;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.GameSessionDTO;
+import org.dariusturcu.backend.model.session.PlayerStatus;
 import org.dariusturcu.backend.model.session.RoundLinkOutDTO;
 import org.dariusturcu.backend.model.session.GuessStateDTO;
 import org.dariusturcu.backend.model.session.SessionResultsDTO;
@@ -93,7 +94,7 @@ public class GameSessionController {
     private void requirePlayerMembership(GameSession session) {
         Long currentUserId = SecurityUtils.getCurrentUserId();
         boolean isPlayer = session.getPlayers().stream()
-                .anyMatch(player -> player.getUser().getId().equals(currentUserId));
+                .anyMatch(player -> player.getUser().getId().equals(currentUserId) && player.getStatus() != PlayerStatus.LEFT);
         if (!isPlayer) {
             throw new AccessDeniedException("You are not a player in this session");
         }
