@@ -34,6 +34,8 @@ import java.util.UUID;
 @Transactional
 public class GuestService {
 
+    private static final String USERNAME_SUFFIX_SEPARATOR = "#";
+
     private final GroupRepository groupRepository;
     private final UserRepository userRepository;
     private final GuestRepository guestRepository;
@@ -78,7 +80,7 @@ public class GuestService {
         String cleanName = GuestNameFilter.clean(name);
 
         User guestUser = new User();
-        guestUser.setUsername(cleanName);
+        guestUser.setUsername(freeUsername(cleanName));
         guestUser.setAuthProvider(AuthProvider.GUEST);
         guestUser.setRole(Role.USER);
         guestUser.setEmailVerified(false);
@@ -164,6 +166,15 @@ public class GuestService {
         guestRepository.delete(guest);
         guestRepository.flush();
         userRepository.delete(guest.getUser());
+    }
+
+    // Usernames are unique, and a guest may pick a name that someone already has. The member
+    // keeps the chosen name, and only the account behind it gets a suffix.
+    private String freeUsername(String name) {
+        if (userRepository.findByUsernameIgnoreCase(name).isEmpty()) {
+            return name;
+        }
+        return name + USERNAME_SUFFIX_SEPARATOR + UUID.randomUUID();
     }
 
     private String normalizeCode(String joinCode) {
