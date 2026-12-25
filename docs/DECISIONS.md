@@ -2542,6 +2542,12 @@ Decision: the admin can remove an account or guest player while a game runs. The
 
 Why: a stuck or missing player blocked the others in a playtest.
 
+## 2026-12-25 | A phone shows the viewer's own cards in a strip
+
+Decision: below 768px, a player who is neither placing nor the DJ sees their own timeline as a strip of small cards under the active player's timeline. The large timeline keeps its size and behaviour.
+
+Why: a player needs their own years to judge a bet and to follow the race, and the owner approved the strip as a mockup.
+
 ## 2026-12-25 | Browser translation is turned off
 
 Decision: every page asks the browser not to translate it.

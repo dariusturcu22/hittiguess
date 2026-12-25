@@ -18,3 +18,21 @@ export function scrollTimelineAtEdge(track: HTMLDivElement | null, pointerX: num
   track.scrollBy({ left: direction * EDGE_SCROLL_STEP_PIXELS });
   return track.scrollLeft !== previousScrollLeft;
 }
+
+export const PHONE_HELD_CARD_SCALE = 0.72;
+const HELD_CARD_TIMELINE_CLEARANCE_PIXELS = 10;
+
+// Keeps the held card above the timeline row while the finger is in the drop zone.
+// Returns the pointer height the held card is drawn from; hit testing keeps using the real finger.
+export function heldCardPointerY({ pointerY, trackTop, trackBottom, cardSizePixels, liftPixels, verticalReachPixels }: {
+  pointerY: number;
+  trackTop: number;
+  trackBottom: number;
+  cardSizePixels: number;
+  liftPixels: number;
+  verticalReachPixels: number;
+}): number {
+  if (pointerY < trackTop - verticalReachPixels || pointerY > trackBottom + verticalReachPixels) return pointerY;
+  const lowestCardCenter = trackTop - HELD_CARD_TIMELINE_CLEARANCE_PIXELS - (cardSizePixels * PHONE_HELD_CARD_SCALE) / 2;
+  return Math.min(pointerY, lowestCardCenter + liftPixels);
+}

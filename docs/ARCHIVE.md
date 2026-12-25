@@ -4775,6 +4775,20 @@ The privacy policy removes song reports and administrator action records after 2
   - Where: `GroupService.removeMember`, `MemberRemovalListener`, the session access checks and the players panel on the session page.
   - Tests: core unit and integration tests for removal during a game and refused access after it; Vitest for the remove control.
 
+## Phone game screen: own timeline strip
+
+The owner approved the mockup for the phone in-game screen. The large timeline does not change, and screens from 768px do not change.
+
+- [x] Show a "Your timeline" strip under the large timeline when it belongs to another player, with a count against the cards to win. It does not scroll and keeps one height for up to 20 cards
+  - Where: `frontend/components/gameplay/own-timeline-strip.tsx`, the session page.
+  - Tests: unit tests for one and two rows and the count; page tests for the active player, the DJ and a viewer outside the game.
+- [x] Label the large timeline with its owner, show the turn as plain text with the clock under it, and keep the guess fields clear of the footer
+  - Where: the session page.
+  - Tests: page tests for the label; screenshots at 375x667, 390x844 and 430x932.
+- [x] Draw the dragged card smaller and above the timeline row, with the drop position still set by the finger
+  - Where: `frontend/lib/gameplay-drag.ts`, the session page.
+  - Tests: unit tests for the card position; the existing drag tests; vitest, lint and build.
+
 ## Translation crash
 
 - [x] Turn off browser translation on every page, with a test for the layout metadata.
