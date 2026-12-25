@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { readableCardColor } from "@/lib/card-color";
 import { FitText } from "./fit-text";
 
-const CARD_TEXT_COLOR = "#1e1e2e";
+export const CARD_TEXT_COLOR = "#1e1e2e";
 const DEFAULT_CARD_COLOR = "#cba6f7";
 
 export const CARD_SIZE_VARIABLE = "--card-size";
@@ -23,7 +23,7 @@ function fontSizeFor(ratio: number): string {
   return `calc(${CARD_SIZE_VALUE} * ${ratio})`;
 }
 
-function cardColor(color: string | undefined): string {
+export function cardColor(color: string | undefined): string {
   if (!color) return DEFAULT_CARD_COLOR;
   return readableCardColor(color.startsWith("#") ? color : `#${color}`);
 }

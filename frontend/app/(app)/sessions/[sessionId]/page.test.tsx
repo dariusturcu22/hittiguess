@@ -377,6 +377,34 @@ describe("GameSessionPage", () => {
     expect(screen.queryByText("32 songs")).toBeNull();
   });
 
+  it("labels the large timeline as the viewer's own on their turn and shows no strip", async () => {
+    await renderPage();
+
+    expect(document.querySelector("[data-timeline-owner]")).toHaveTextContent("Your timeline");
+    expect(screen.queryByRole("region", { name: "Your timeline" })).toBeNull();
+  });
+
+  it("shows a viewer their own cards under another player's timeline", async () => {
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    const ownTimeline = [{ songId: 3, artist: "Blondie", title: "Atomic", releaseYear: 1979, color: "f5c2e7", position: 0 }];
+    mockSessionData = { ...MID_GAME_SESSION, players: MID_GAME_SESSION.players.map((player) => (player.userId === SPECTATOR_USER_ID ? { ...player, timeline: ownTimeline } : player)) };
+
+    await renderPage();
+
+    expect(document.querySelector("[data-timeline-owner]")).toHaveTextContent("Alex's timeline");
+    const strip = screen.getByRole("region", { name: "Your timeline" });
+    expect(within(strip).getByText("1979")).toBeVisible();
+    expect(within(strip).getByText("1/8")).toBeVisible();
+  });
+
+  it.each([["the DJ", DJ_USER_ID], ["someone outside the game", 99]])("shows no strip to %s", async (_viewer, userId) => {
+    mockCurrentUserId = userId;
+
+    await renderPage();
+
+    expect(screen.queryByRole("region", { name: "Your timeline" })).toBeNull();
+  });
+
   it("announces the phase in the status region", async () => {
     await renderPage();
 
