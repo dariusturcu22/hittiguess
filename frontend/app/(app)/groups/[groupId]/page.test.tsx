@@ -404,6 +404,18 @@ describe("GroupLobbyPage start options", () => {
     expect(screen.queryByRole("option", { name: "Remote" })).toBeNull();
   });
 
+  it("disables the remote option once the group is past the remote limit", async () => {
+    lobbyState.playMode = "ROOM";
+    lobbyMembers = Array.from({ length: 9 }, (_, index) => ({ id: index + 1, userId: index + 11, displayName: `Player ${index + 1}`, isAdmin: index === 0, isConnected: true }));
+    await renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(screen.getByText("Remote play holds at most 8 players.")).toBeVisible();
+    fireEvent.click(screen.getByRole("combobox", { name: "Play mode" }));
+
+    expect(screen.getByRole("option", { name: "Remote" })).toHaveAttribute("aria-disabled", "true");
+  });
+
   it("shows room mode to guests with the DJ mode line", async () => {
     lobbyState.playMode = "ROOM";
     lobbyState.djMode = "FIXED";
@@ -896,6 +908,14 @@ describe("GroupLobbyPage host and guest controls", () => {
     expect(screen.getByRole("list", { name: "Players, 2 of 8", hidden: true })).toHaveAttribute("data-paused", "true");
     expect(screen.getByRole("menuitem", { name: "Make group admin" })).toBeVisible();
     expect(screen.getByRole("menuitem", { name: "Remove" })).toBeVisible();
+  });
+
+  it("shows 16 places for a room group", async () => {
+    window.innerWidth = PHONE_WIDTH_PIXELS;
+    lobbyState.playMode = "ROOM";
+    await renderPage();
+
+    expect(screen.getByRole("list", { name: "Players, 2 of 16" }).querySelectorAll("li")).toHaveLength(16);
   });
 
   it("shows a still grid with the free seats on a phone", async () => {

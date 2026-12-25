@@ -61,7 +61,7 @@ public class SessionStartService {
 
         List<Song> selectedPool = selectCandidatePool(group, connectedMembers);
         List<Song> songPool = gameSongList.build(selectedPool);
-        requireEnoughSongs(songPool.size(), connectedMembers.size(), group.getWinConditionCardCount());
+        requireEnoughSongs(songPool.size(), connectedMembers.size(), cardTarget(group, connectedMembers.size()));
         return createSession(group, connectedMembers, songPool);
     }
 
@@ -75,7 +75,7 @@ public class SessionStartService {
         session.setStatus(SessionStatus.IN_PROGRESS);
         session.setPlayMode(playMode);
         session.setDjMode(djMode);
-        session.setWinConditionCardCount(group.getWinConditionCardCount());
+        session.setWinConditionCardCount(cardTarget(group, connectedMembers.size()));
         session.setCurrentRoundNumber(0);
         session.setCurrentGameRoundNumber(FIRST_GAME_ROUND_NUMBER);
         session.setCreatedAt(GameSessionTime.now());
@@ -140,7 +140,8 @@ public class SessionStartService {
             throw new ConflictException("Not enough connected members to start a session");
         }
         List<Song> candidatePool = selectCandidatePool(group, connectedMembers);
-        requireEnoughSongs(gameSongList.distinct(candidatePool).size(), connectedMembers.size(), group.getWinConditionCardCount());
+        requireEnoughSongs(gameSongList.distinct(candidatePool).size(), connectedMembers.size(),
+                cardTarget(group, connectedMembers.size()));
         if (group.getPlayMode() == PlayMode.ROOM) {
             List<Song> songPool = gameSongList.build(candidatePool);
             GroupDetailDTO startedGroup = groupSessionStateService.startRoomSession(groupId);
@@ -153,7 +154,12 @@ public class SessionStartService {
     private List<Song> selectCandidatePool(Group group, List<Member> connectedMembers) {
         return group.getDifficultyTier() == null ? defaultSongPool(group)
                 : difficultySelector.selectPreparedInternational(group.getDifficultyTier(),
-                connectedMembers.size() * group.getWinConditionCardCount() * DIFFICULTY_POOL_HEADROOM);
+                connectedMembers.size() * cardTarget(group, connectedMembers.size()) * DIFFICULTY_POOL_HEADROOM);
+    }
+
+    // Members can join after the target is saved, so the limit applies again to the players who start.
+    private int cardTarget(Group group, int playerCount) {
+        return Math.min(group.getWinConditionCardCount(), WinConditionLimits.maximumCardCount(playerCount));
     }
 
     private void requireEnoughSongs(int songCount, int playerCount, int winConditionCardCount) {

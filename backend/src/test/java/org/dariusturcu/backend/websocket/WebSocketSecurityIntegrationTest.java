@@ -109,7 +109,8 @@ class WebSocketSecurityIntegrationTest {
     private static final int PROTOCOL_ERROR_CLOSE_STATUS = 1002;
     private static final int WIN_CONDITION_CARD_COUNT = 5;
     // The longest win condition a group can choose.
-    private static final int LONGEST_TIMELINE_CARD_COUNT = 20;
+    // The card target of a full room.
+    private static final int LONGEST_TIMELINE_CARD_COUNT = 15;
     private static final int LONGEST_TEXT_LENGTH = 255;
     // Takes three bytes in UTF-8, the widest case for ordinary song metadata.
     private static final String WIDE_CHARACTER = "歌";
@@ -628,7 +629,7 @@ class WebSocketSecurityIntegrationTest {
                 .mapToObj(position -> new PlayerCardDTO(
                         Long.MAX_VALUE, longestText, longestText, 1999, "cba6f7", (int) position))
                 .toList();
-        List<PlayerDTO> players = LongStream.range(0, Group.MAX_MEMBERS)
+        List<PlayerDTO> players = LongStream.range(0, Group.MAX_ROOM_MEMBERS)
                 .mapToObj(index -> new PlayerDTO(
                         index, index, longestText, longestText, (int) index, Integer.MAX_VALUE, PlayerStatus.ACTIVE,
                         true, true, AudioCheckStatus.CANNOT_SHARE, Integer.MAX_VALUE, Integer.MAX_VALUE, timeline))
@@ -650,7 +651,7 @@ class WebSocketSecurityIntegrationTest {
                 .mapToObj(index -> new PlaylistSummaryDTO(index, longestText, "cba6f7", Integer.MAX_VALUE,
                         List.of("aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc", "ddddddddddd"), false))
                 .toList();
-        List<MemberDTO> members = LongStream.range(0, Group.MAX_MEMBERS)
+        List<MemberDTO> members = LongStream.range(0, Group.MAX_ROOM_MEMBERS)
                 .mapToObj(index -> new MemberDTO(index, index, longestText, longestAvatarUrl, false, true, true,
                         Instant.now(), AudioCheckStatus.CANNOT_SHARE))
                 .toList();

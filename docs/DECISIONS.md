@@ -151,7 +151,7 @@ Why: separating group and session keeps chat, voice, settings, and replay alive 
 Notes:
 - Group lifecycle uses fixed timers, not activity resets. Groups expire 30 minutes after creation if no session starts, or 30 minutes after a session ends. An active session with zero connected players abandons after 10 minutes.
 - Reconnect runs through account state on app load; invite links work for first join only.
-- Win condition is admin-configured: minimum 5 cards always, maximum 20 for 2-3 players, maximum 15 for 4-8 players.
+- Win condition is admin-configured: minimum 5 cards always, maximum 20 for 2-3 players, maximum 15 for 4 or more players.
 - References: story 10, story 39, stories 9, 12, and 13 in `PROJECT_STATE.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`.
 
 ---
@@ -455,7 +455,7 @@ Decision: voice chat stays browser-side (story 28), while the server provides th
 2. Presence broadcast: `GroupService.joinVoice` and `leaveVoice` flip `Member.isInVoice` and publish `GroupBroadcastEvent` (`VOICE_PRESENCE_CHANGED`). `GroupBroadcastListener` routes that event to the voice topic with the full `GroupDetailDTO` snapshot (`MemberDTO.isInVoice`).
 3. TURN endpoint: `GET /api/groups/{groupId}/voice/turn-credentials` (gated via `GroupService.getGroup`) uses `TurnCredentialsService` to return STUN always and Cloudflare TURN when key ID and API token are configured (read from properties with blank defaults, secret in `.env.example`). When unconfigured, it returns STUN-only with `turnAvailable=false`.
 
-The 8-participant voice limit comes from `Group.MAX_MEMBERS` (8).
+The 8-participant voice limit comes from `Group.MAX_REMOTE_MEMBERS` (8).
 
 Why: relaying over group STOMP reuses story 11 auth and membership checks, and taking sender ID from the principal prevents spoofing. Degrading to STUN-only lets the endpoint work before Cloudflare credentials exist. Tests verify routing and TURN config with `SimpMessagingTemplate` and `ArgumentCaptor` mocks instead of live sockets.
 
@@ -2565,3 +2565,9 @@ Why: a player needs their own years to judge a bet and to follow the race, and t
 Decision: every page asks the browser not to translate it.
 
 Why: automatic translation rewrites text on the page, and the app then crashes to the error page on its next update. Players saw this on phones with translation on.
+
+## 2026-12-25 | Room mode holds 16 members
+
+Decision: a room group holds 16 members, the DJ included, and the TV is not a member. A remote group stays at 8, and a group with more than 8 members cannot switch to remote. This replaces the room mode limit of 2 to 8 players. A game starts with the saved card target lowered to the maximum for its player count. The WebSocket send buffer limit rises from 1 MiB to 2 MiB per socket, which holds three of the largest session snapshots. Request rate limits do not change.
+
+Why: a party has more than 8 players, and room mode has no peer voice mesh. Members can join after the admin saves a target of up to 20 cards. A snapshot of 16 full timelines is about 1.5 times the largest one for 8 players.

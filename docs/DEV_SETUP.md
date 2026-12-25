@@ -129,7 +129,7 @@ Core jobs that query the database wait for in-process signals and check the data
 
 `websocket.inbound.pool-size` (`WEBSOCKET_INBOUND_POOL_SIZE`, default 16) and `websocket.inbound.queue-capacity` (`WEBSOCKET_INBOUND_QUEUE_CAPACITY`, default 500) size the executor behind the STOMP inbound channel. When both are full, the receiving thread runs the action itself. `ai.service.connect-timeout` (`AI_SERVICE_CONNECT_TIMEOUT`, default `5s`) and `ai.service.read-timeout` (`AI_SERVICE_READ_TIMEOUT`, default `120s`) limit calls from core to the AI service. Durations use Spring Boot syntax such as `5s` or `2m`. Compare pool sizes with `scripts/loadtest` (see its README) by passing `-e WEBSOCKET_INBOUND_POOL_SIZE=<n>` to the core container.
 
-`websocket.transport.message-size-limit-bytes` (default 16384), `websocket.transport.send-buffer-size-limit-bytes` (default 1048576) and `websocket.transport.send-time-limit` (default `15s`) bound the STOMP transport. Spring accepts a single WebSocket frame of at least 16 KiB, so a higher message limit also needs a higher frame limit in the server.
+`websocket.transport.message-size-limit-bytes` (default 16384), `websocket.transport.send-buffer-size-limit-bytes` (default 2097152) and `websocket.transport.send-time-limit` (default `15s`) bound the STOMP transport. Spring accepts a single WebSocket frame of at least 16 KiB, so a higher message limit also needs a higher frame limit in the server.
 
 ## Daily limit for paid song lookups
 

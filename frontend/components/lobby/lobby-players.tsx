@@ -8,15 +8,19 @@ import type { MemberDTO } from "@/hooks/models/memberDTO";
 import type { LobbyArrangement } from "@/hooks/use-lobby-orbit";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { guestPictureEmoji } from "@/lib/guest-pictures";
-import { MAXIMUM_GROUP_MEMBERS, memberColorClass, memberInitial, memberName, memberNumber } from "@/lib/lobby-model";
+import { memberColorClass, memberInitial, memberName, memberNumber } from "@/lib/lobby-model";
 import { COMPACT_SEAT, seatFraction } from "@/lib/lobby-orbit";
 
 const INITIAL_SIZE_SHARE_OF_AVATAR = 0.36;
-const GRID_COLUMNS = 4;
+// A lobby with more places than this gets more columns, so every place fits without scrolling.
+const ROOMY_GRID_PLACES = 9;
+const ROOMY_GRID = { phoneColumns: 3, wideColumns: 4, classes: "grid-cols-3 md:grid-cols-4" };
+const CROWDED_GRID = { phoneColumns: 4, wideColumns: 8, classes: "grid-cols-4 md:grid-cols-8" };
 // The seat follows the height that the rest of the lobby leaves, shared by the rows of the grid.
 const GRID_SEAT_SIZE_CLASSES = "size-[clamp(24px,calc(100cqh/var(--seat-rows)-28px),72px)] text-[length:clamp(11px,calc((100cqh/var(--seat-rows)-28px)*0.36),26px)]";
 
 interface LobbyPlayersProps {
+  capacity: number;
   members: MemberDTO[];
   currentUserId: number | undefined;
   arrangement: LobbyArrangement;
@@ -50,30 +54,32 @@ function memberFacts(member: MemberDTO): string {
   return [member.isAdmin ? "admin" : null, member.isConnected ? null : "away"].filter(Boolean).join(", ");
 }
 
-export function LobbyPlayers({ members, currentUserId, arrangement, onRemove, onPromote, onReport }: LobbyPlayersProps) {
+export function LobbyPlayers({ capacity, members, currentUserId, arrangement, onRemove, onPromote, onReport }: LobbyPlayersProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [openMenuMemberNumber, setOpenMenuMemberNumber] = useState<number | null>(null);
   const isOrbit = arrangement.kind === "orbit";
   const avatarSize = isOrbit ? arrangement.orbit.seat.avatar : null;
   const isCompact = avatarSize === COMPACT_SEAT.avatar;
-  const freeSeatCount = isOrbit ? 0 : Math.max(0, MAXIMUM_GROUP_MEMBERS - members.length);
+  const freeSeatCount = isOrbit ? 0 : Math.max(0, capacity - members.length);
   const avatarStyle: CSSProperties | undefined = avatarSize === null
     ? undefined
     : { width: avatarSize, height: avatarSize, fontSize: Math.round(avatarSize * INITIAL_SIZE_SHARE_OF_AVATAR) };
   const avatarSizeClass = isOrbit ? "" : GRID_SEAT_SIZE_CLASSES;
+  const grid = capacity > ROOMY_GRID_PLACES ? CROWDED_GRID : ROOMY_GRID;
   const gridStyle: CSSProperties | undefined = isOrbit ? undefined : {
-    ["--seat-rows" as string]: Math.ceil(MAXIMUM_GROUP_MEMBERS / GRID_COLUMNS),
+    ["--phone-seat-rows" as string]: Math.ceil(capacity / grid.phoneColumns),
+    ["--wide-seat-rows" as string]: Math.ceil(capacity / grid.wideColumns),
   };
 
   return (
     <ul
-      aria-label={`Players, ${members.length} of ${MAXIMUM_GROUP_MEMBERS}`}
+      aria-label={`Players, ${members.length} of ${capacity}`}
       data-arrangement={arrangement.kind}
       data-paused={openMenuMemberNumber !== null || undefined}
       style={gridStyle}
       className={isOrbit
         ? `pointer-events-none absolute inset-0 z-10 ${prefersReducedMotion ? "" : "lobby-orbit-turning"}`
-        : "grid min-h-0 w-full max-w-[420px] flex-1 basis-0 grid-cols-4 content-center gap-y-1.5 px-4 pt-3 [container-type:size]"}
+        : `grid min-h-0 w-full max-w-[420px] flex-1 basis-0 content-center gap-y-1.5 px-4 pt-3 [--seat-rows:var(--phone-seat-rows)] [container-type:size] md:max-w-[960px] md:[--seat-rows:var(--wide-seat-rows)] ${grid.classes}`}
     >
       {members.map((member, memberIndex) => {
         const name = memberName(member);

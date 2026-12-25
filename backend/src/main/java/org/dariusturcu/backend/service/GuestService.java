@@ -10,6 +10,7 @@ import org.dariusturcu.backend.model.group.GuestPictures;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
+import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;

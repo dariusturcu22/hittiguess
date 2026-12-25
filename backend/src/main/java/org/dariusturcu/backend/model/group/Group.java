@@ -25,7 +25,9 @@ public class Group {
     @Enumerated(EnumType.STRING)
     private org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier;
 
-    public static final int MAX_MEMBERS = 8;
+    public static final int MAX_ROOM_MEMBERS = 16;
+    // Remote play connects every member to every other one for voice, which caps it lower.
+    public static final int MAX_REMOTE_MEMBERS = 8;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -92,7 +94,11 @@ public class Group {
         return members.stream().filter(Member::isAdmin).findFirst();
     }
 
+    public int memberCapacity() {
+        return playMode == PlayMode.REMOTE ? MAX_REMOTE_MEMBERS : MAX_ROOM_MEMBERS;
+    }
+
     public boolean isFull() {
-        return members.size() >= MAX_MEMBERS;
+        return members.size() >= memberCapacity();
     }
 }

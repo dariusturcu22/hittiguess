@@ -4804,3 +4804,20 @@ The owner approved the mockup for the phone in-game screen. The large timeline d
 ## Translation crash
 
 - [x] Turn off browser translation on every page, with a test for the layout metadata.
+
+## Room mode for 16 players
+
+Room mode holds 16 members, the DJ included. The TV is not a member. Remote mode keeps 8 because of its peer voice mesh. No visual redesign.
+
+- [x] Core: a room group holds 16 members and a remote group holds 8. A group with more than 8 members cannot switch to remote. A game starts with a card target within the limit for its player count. The WebSocket send buffer holds three of the largest snapshots.
+  - Where: `Group`, `GroupService`, `SessionStartService`, `application.properties`.
+  - Tests: unit tests for the capacity per mode, the mode switch and the card target; integration tests for the 16th and 17th member over HTTP and for the snapshot size.
+- [x] Core: a guest can pick a name that an account or another guest already has
+  - Where: `GuestService`.
+  - Tests: integration test with two guests of the same name.
+- [x] Core: a guest join updates every open lobby at once
+  - Where: `GuestService`.
+  - Tests: unit test for the broadcast event.
+- [x] Frontend: the lobby, invite page, settings, game, TV and results work with 16 members.
+  - Where: `lobby-model`, lobby, invite, session, TV and results pages.
+  - Tests: Vitest for the capacity per mode, the disabled remote option and the invite slots; screenshots with a full room at phone and desktop sizes.

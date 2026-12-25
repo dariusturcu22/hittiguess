@@ -6,7 +6,7 @@ Players listen to a song, guess when it was released, and place it on their pers
 
 ## Groups
 
-Anyone can create a group and becomes its admin. Groups are shared via an invite link or a 4-letter join code, both active at any time. A group holds up to 8 members, and a player can belong to only one group at a time. The admin is marked with a crown icon and can promote another member to admin at any time, not only when leaving.
+Anyone can create a group and becomes its admin. Groups are shared via an invite link or a 4-letter join code, both active at any time. A room group holds up to 16 members and a remote group holds up to 8. A group with more than 8 members cannot switch to remote. A player can belong to only one group at a time. The admin is marked with a crown icon and can promote another member to admin at any time, not only when leaving.
 
 On joining, a player sets a per-group display name and avatar. Both default to their account profile, can be edited, and stay private to that group. Other members only see the per-group identity, never the player's real profile. There is no friends system.
 
@@ -24,7 +24,7 @@ A group is deleted if the admin does not start a session within 30 minutes of cr
 - The admin selects a difficulty tier (Easy, Medium, Hard) or Custom (one or more accessible playlists or a pasted playlist source).
 - Play mode defaults to room. The admin can switch between room and remote mode anytime before the session starts. Remote mode is offered only to allowlisted accounts.
 - DJ mode defaults to rotating, passing the role each round, or can be set to fixed so one player stays DJ all game. DJ mode applies in both room and remote mode.
-- The admin sets the win-condition card count: minimum 5 always, maximum 20 for 2-3 players, maximum 15 for 4-8 players.
+- The admin sets the win-condition card count: minimum 5 always, maximum 20 for 2-3 players, maximum 15 for 4 or more players. A game starts with the saved target lowered to the maximum for the players in it.
 
 Confirming a difficulty tier saves Easy, Medium, or Hard without picking songs yet. Starting the session builds a hidden pool of `connected players * target card count * 3` songs. Selection uses prepared global scores in the core service and requires `VERIFIED` songs with at least 5 Wikidata sitelinks. It prefers the saved difficulty tier, widens to the other tiers if short, and then widens to in-scope `VERIFIED` songs with no prepared score. The list is deduplicated by normalized primary artist and title, shuffled, held only for the session, and never saved as a playlist. If the catalog stays too small after widening, Start returns an error stating how many songs are available and how many are needed. Custom mode runs the selected playlists or pasted source through the same deduplication and shuffle.
 
@@ -154,7 +154,7 @@ New groups start in room mode. The admin can still pick room or remote in the lo
 - Each round has a DJ player, rotating by default or fixed. The DJ opens the song on the real YouTube page or app from their own phone and plays it out loud for the room. The DJ never places a card, guesses, or bets, and keeps the starting tokens unused. The DJ screen shows the link-out and no place, guess, bet, or Lock in controls. Room mode has no screen share, so the DJ only runs the song.
 - The active player enters title and artist guesses on their phone. Other players place bets from their phones during the 30-second betting window. Tokens, scoring, and the win condition are the same as online play.
 - Guests can join a room game by the 4-letter code with no account. See the guest play rules in `DECISIONS.md` (2026-12-18). Guests choose a name and a ready-made picture, which shows wherever their avatar shows, cannot use playlists, history or uploads, and can use chat.
-- Room mode holds 2 to 8 players, the group limit.
+- Room mode holds 2 to 16 players, the DJ included. The TV is not counted.
 - A disconnected active player keeps their cards and turn order. After 90 seconds their turn skips without marking them `Left`, and they can rejoin their next turn. An explicit leave marks them `Left`, but a placement locked before leaving still scores.
 
 ## Ads

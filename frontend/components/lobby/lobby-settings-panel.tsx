@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import type { GroupDetailDTOPlayMode } from "@/hooks/models/groupDetailDTOPlayMode";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
-import { MINIMUM_WIN_CONDITION, memberName, parseWinConditionDraft } from "@/lib/lobby-model";
+import { MAXIMUM_REMOTE_MEMBERS, MINIMUM_WIN_CONDITION, memberName, parseWinConditionDraft } from "@/lib/lobby-model";
 import { PLAY_MODE_REMOTE, PLAY_MODE_ROOM } from "@/lib/play-mode";
 
 export type DjMode = "FIXED" | "ROTATING";
@@ -60,6 +60,7 @@ interface SettingsPanelProps {
 export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, isSaving, error, remotePlayModeAllowed, onSave, onClose }: SettingsPanelProps) {
   const storedPlayMode = initialSettings.playMode ?? PLAY_MODE_ROOM;
   const defaultPlayMode = remotePlayModeAllowed ? storedPlayMode : PLAY_MODE_ROOM;
+  const isTooLargeForRemote = members.length > MAXIMUM_REMOTE_MEMBERS;
   const [playMode, setPlayMode] = useState<PlayMode>(defaultPlayMode);
   const [djMode, setDjMode] = useState<DjMode>(initialSettings.djMode);
   const [fixedDjMemberId, setFixedDjMemberId] = useState(initialSettings.fixedDjMemberId);
@@ -82,10 +83,13 @@ export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, 
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={PLAY_MODE_ROOM}>Room</SelectItem>
-              {remotePlayModeAllowed ? <SelectItem value={PLAY_MODE_REMOTE}>Remote</SelectItem> : null}
+              {remotePlayModeAllowed ? <SelectItem value={PLAY_MODE_REMOTE} disabled={isTooLargeForRemote}>Remote</SelectItem> : null}
             </SelectContent>
           </Select>
         </div>
+        {remotePlayModeAllowed && isTooLargeForRemote ? (
+          <p className="text-[11px] text-muted-foreground">Remote play holds at most {MAXIMUM_REMOTE_MEMBERS} players.</p>
+        ) : null}
         <div className="flex items-center justify-between gap-3">
           <span id="dj-mode-label" className="text-[13px] text-muted-foreground">DJ mode</span>
           <Select value={djMode} onValueChange={(value) => setDjMode(value as DjMode)}>
