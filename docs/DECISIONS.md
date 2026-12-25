@@ -2486,7 +2486,7 @@ Why: an always-on replica costs too much and keeps the database busy. A scale ru
 
 Decision: the default reconciliation model is `gpt-6-luna`. It replaces `gpt-5-nano`. `DeepSeek-V4-Flash` still reads Wikipedia.
 
-Why: OpenAI shut down `gpt-5-nano` on 2026-12-11 and names `gpt-6-luna` as its replacement. The 70-song accuracy test has not been run again with the new model.
+Why: OpenAI shut down `gpt-5-nano` on 2026-12-11 and names `gpt-6-luna` as its replacement. On the 70-song test with `gpt-6-luna`, the new model scored 66 of 70 when it reconciled every song, and so did the production rules. Two misses had no usable source data or two sources on the same wrong year. In the other two, the model chose between sources that disagreed. The sources were fetched again, so the figure is not a like-for-like comparison with the 69 of 70 measured with `gpt-5-nano`.
 
 ## 2026-12-25 | A busy MusicBrainz server does not slow the pace
 
