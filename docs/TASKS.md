@@ -29,23 +29,6 @@ Feature work requires a Ready story and tasks checked against current code. Stor
   - Where: `ai/app/metadata/sources/musicbrainz.py`.
   - Tests: `pytest`.
 
-## Room mode for 16 players
-
-Room mode holds 16 members, the DJ included. The TV is not a member. Remote mode keeps 8 because of its peer voice mesh. No visual redesign.
-
-- [ ] Core: a room group holds 16 members and a remote group holds 8. A group with more than 8 members cannot switch to remote. A game starts with a card target within the limit for its player count. The WebSocket send buffer holds three of the largest snapshots.
-  - Where: `Group`, `GroupService`, `SessionStartService`, `application.properties`.
-  - Tests: unit tests for the capacity per mode, the mode switch and the card target; integration tests for the 16th and 17th member over HTTP and for the snapshot size.
-- [ ] Core: a guest can pick a name that an account or another guest already has
-  - Where: `GuestService`.
-  - Tests: integration test with two guests of the same name.
-- [ ] Core: a guest join updates every open lobby at once
-  - Where: `GuestService`.
-  - Tests: unit test for the broadcast event.
-- [ ] Frontend: the lobby, invite page, settings, game, TV and results work with 16 members.
-  - Where: `lobby-model`, lobby, invite, session, TV and results pages.
-  - Tests: Vitest for the capacity per mode, the disabled remote option and the invite slots; screenshots with a full room at phone and desktop sizes.
-
 ## Playable in-room game (priority 1)
 
 Goal: a playable in-room game by about 2026-12-21. Every player uses their own phone or laptop, and one device shows the TV. Work this section before any redesign batch, audit fix or release task. The decisions are in `DECISIONS.md` (2026-12-18): the DJ never bets, in remote and in room mode, and the host's device is the TV. The ordered plan for all agents is in the local `.handoff/PRIORITIES.md`. A phone test of room mode on 2026-12-18 (PR 498, four players, one full game) found the failures below. Evidence is in the local `.handoff/verify/evidence/20261218-room-mode-phone`. The room mode test scripts are in the local `.handoff/verify/room-mode-scripts`. New branches stack on `feature/room-play-mode` (PR 498).

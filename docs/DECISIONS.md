@@ -455,7 +455,7 @@ Decision: voice chat stays browser-side (story 28), while the server provides th
 2. Presence broadcast: `GroupService.joinVoice` and `leaveVoice` flip `Member.isInVoice` and publish `GroupBroadcastEvent` (`VOICE_PRESENCE_CHANGED`). `GroupBroadcastListener` routes that event to the voice topic with the full `GroupDetailDTO` snapshot (`MemberDTO.isInVoice`).
 3. TURN endpoint: `GET /api/groups/{groupId}/voice/turn-credentials` (gated via `GroupService.getGroup`) uses `TurnCredentialsService` to return STUN always and Cloudflare TURN when key ID and API token are configured (read from properties with blank defaults, secret in `.env.example`). When unconfigured, it returns STUN-only with `turnAvailable=false`.
 
-The 8-participant voice limit comes from `Group.MAX_MEMBERS` (8).
+The 8-participant voice limit comes from `Group.MAX_REMOTE_MEMBERS` (8).
 
 Why: relaying over group STOMP reuses story 11 auth and membership checks, and taking sender ID from the principal prevents spoofing. Degrading to STUN-only lets the endpoint work before Cloudflare credentials exist. Tests verify routing and TURN config with `SimpMessagingTemplate` and `ArgumentCaptor` mocks instead of live sockets.
 
@@ -2505,3 +2505,9 @@ Why: production refusals are split between the two, and both describe the load o
 Decision: when every attempt at a MusicBrainz request is refused because of server load, the stage answers 429 with a retry delay of 60 seconds. Core reschedules the song and counts no failed attempt.
 
 Why: MusicBrainz can refuse every request for minutes. Songs must not fail for good because of it.
+
+## 2026-12-25 | Room mode holds 16 members
+
+Decision: a room group holds 16 members, the DJ included, and the TV is not a member. A remote group stays at 8, and a group with more than 8 members cannot switch to remote. This replaces the room mode limit of 2 to 8 players. A game starts with the saved card target lowered to the maximum for its player count. The WebSocket send buffer limit rises from 1 MiB to 2 MiB per socket, which holds three of the largest session snapshots. Request rate limits do not change.
+
+Why: a party has more than 8 players, and room mode has no peer voice mesh. Members can join after the admin saves a target of up to 20 cards. A snapshot of 16 full timelines is about 1.5 times the largest one for 8 players.
