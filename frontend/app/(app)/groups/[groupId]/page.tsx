@@ -39,6 +39,7 @@ import { LobbyCustomPicker } from "@/components/lobby/lobby-custom-picker";
 import { LobbySettingsPanel, LobbySettingsSummary, type LobbySettings } from "@/components/lobby/lobby-settings-panel";
 import { LeaveLobbyButton, MinimumPlayersDialog, PromoteMemberDialog, RemoveMemberDialog } from "@/components/lobby/lobby-dialogs";
 import { useGroupRealtime } from "@/hooks/use-group-realtime";
+import { endSession } from "@/lib/axios-instance";
 import { useIsPhoneLobby, useLobbyOrbit } from "@/hooks/use-lobby-orbit";
 import { MINIMUM_PLAYERS_TO_START, buildLobbyModel, clampWinCondition, memberName } from "@/lib/lobby-model";
 import { PLAY_MODE_ROOM, isRoomPlayMode } from "@/lib/play-mode";
@@ -287,7 +288,15 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     leaveGroup.mutate(
       { groupId },
       {
-        onSuccess: () => { refreshActiveMembership(); router.push("/playlists"); },
+        onSuccess: () => {
+          // A guest has no account outside the lobby, so leaving it ends the guest session.
+          if (currentUser?.provider === GUEST_AUTH_PROVIDER) {
+            void endSession("/");
+            return;
+          }
+          refreshActiveMembership();
+          router.push("/playlists");
+        },
         onError: (error) => toast.error(mutationErrorMessage(error)),
       },
     );
