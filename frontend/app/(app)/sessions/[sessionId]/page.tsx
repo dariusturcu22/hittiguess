@@ -1114,6 +1114,10 @@ export default function GameSessionPage({ params }: PageProps) {
     setIsChatOpen(!isChatOpen);
   }
 
+  // A placed or revealed card stands taller than the row, so the owner label moves up to stay clear of it.
+  let timelineOwnerLiftClassName = "top-0.5";
+  if (isRevealed) timelineOwnerLiftClassName = "-top-7";
+  else if (isDroppedPlacement) timelineOwnerLiftClassName = "-top-3";
   const phoneNoticeTopClassName = isAwaitingPlacement ? "max-md:top-[166px]" : "max-md:top-[142px]";
 
   return <main style={{ [CARD_SIZE_VARIABLE]: `${timelineCardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${hiddenCardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:780px)]:gap-2 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:780px)]:pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] [@media(max-height:780px)]:pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -1191,7 +1195,7 @@ export default function GameSessionPage({ params }: PageProps) {
             {aboveTimeline}
           </div>}
         <div className="relative w-full justify-self-center">
-          {currentRound ? <p data-timeline-owner="" className="pointer-events-none absolute inset-x-0 top-0.5 z-10 truncate px-6 text-center text-xs font-semibold tracking-[0.5px] text-foreground opacity-50 md:hidden">{timelineOwnerText}</p> : null}
+          {currentRound ? <p data-timeline-owner="" className={`pointer-events-none absolute inset-x-0 ${timelineOwnerLiftClassName} z-10 truncate px-6 text-center text-xs font-semibold tracking-[0.5px] text-foreground opacity-50 md:hidden`}>{timelineOwnerText}</p> : null}
           {currentRound ? <GameplayTimeline key={activePlayer?.id} cardSizePixels={timelineCardSizePixels} cards={cards} slots={slots} slotKeys={slotKeys} floatingGapIndices={floatingGapIndices} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} isLockedStage={isLocked} isRevealStage={isRevealed} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
           {spectatorCardPreview ? <SpectatorCardPreview preview={spectatorCardPreview} levelsSource={audioLevelsSource} horizontalFraction={spectatorCardX} verticalFraction={spectatorCardY} isReducedMotion={prefersReducedMotion} /> : null}
         </div>
