@@ -2536,6 +2536,12 @@ Decision: on a coarse pointer, inputs, text areas and selects use at least 16px 
 
 Why: a phone browser zooms the page into a focused field with smaller text.
 
+## 2026-12-25 | A returning browser keeps its seat
+
+Decision: the guest join request carries the restore token that the browser holds. When the token belongs to a seat in the same group, core returns that seat and creates no new one, also after the start. The client drops the token only when core answers that the seat is gone. A player who left by accident gets a Rejoin prompt.
+
+Why: in a playtest, people who came back joined again as new players and filled the room.
+
 ## 2026-12-25 | The admin can remove any player during a game
 
 Decision: the admin can remove an account or guest player while a game runs. The player leaves the game as `Left`, and turns, the DJ role and the two-player minimum follow the rules for leaving. A `Left` player can no longer read the game or subscribe to it.

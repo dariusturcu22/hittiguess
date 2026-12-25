@@ -4769,6 +4769,12 @@ The privacy policy removes song reports and administrator action records after 2
 - [x] Core and frontend: a guest's picture shows wherever that guest's avatar shows, with tests.
 - [x] Frontend: focusing a text field on a phone does not zoom the page. User zoom stays on. A test covers the rule.
 
+## Rejoin after leaving by accident
+
+- [x] Ask a player who left by accident to rejoin, in the lobby and in a game, and never give a returning browser a second seat
+  - Where: `frontend/app/(join)`, the app shell, `GuestService.join`, the guest restore.
+  - Tests: Vitest for the prompt and the kept restore token; core unit tests for a guest who joins again with a held seat.
+
 ## Remove a player during a game
 
 - [x] Let the host remove a player during a running game, so that a stuck or missing player never blocks the others

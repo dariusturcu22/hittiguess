@@ -5,6 +5,7 @@ import { ActiveSessionWidget } from "@/components/active-session-widget";
 import { RealtimeReconnectBanner } from "@/components/realtime-reconnect-banner";
 import { FirstRunHowToPlay } from "@/components/first-run-how-to-play";
 import { GuestRouteGuard } from "@/components/guest-route-guard";
+import { LeftGamePrompt } from "@/components/left-game-prompt";
 import { TermsConsentGate } from "@/components/terms-consent-gate";
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default function AppLayout({
       <RealtimeReconnectBanner />
       <TermsConsentGate />
       <GuestRouteGuard />
+      <LeftGamePrompt />
       <FirstRunHowToPlay />
     </div>
   );

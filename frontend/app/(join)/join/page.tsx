@@ -12,7 +12,9 @@ import { GUEST_AUTH_PROVIDER } from "@/components/report-dialog";
 import { useJoinGroup } from "@/hooks/generated/group-management/group-management";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
-import { saveGuestRestoreToken, useGuestJoin } from "@/hooks/use-guest-join";
+import { readGuestRestoreToken, saveGuestRestoreToken, useGuestJoin } from "@/hooks/use-guest-join";
+import { RejoinDialog } from "@/components/rejoin-dialog";
+import { useHeldSeat } from "@/hooks/use-held-seat";
 
 const CODE_LENGTH = 4;
 const MAX_NAME_LENGTH = 30;
@@ -55,6 +57,12 @@ function JoinByCode() {
   const [pictureId, setPictureId] = useState(GUEST_PICTURES[0]!.id);
   const [error, setError] = useState("");
 
+  const { seat, dismissSeat } = useHeldSeat({
+    currentUser,
+    isSuppressed: Boolean(guestJoin.isPending || guestJoin.isSuccess || accountJoin.isPending || accountJoin.isSuccess),
+    isAskedFor: (group) => linkedCode.length !== CODE_LENGTH || group.joinCode === linkedCode,
+  });
+
   const isCodeComplete = code.length === CODE_LENGTH;
   const isNameValid = name.trim().length > 0 && name.trim().length <= MAX_NAME_LENGTH;
 
@@ -80,7 +88,7 @@ function JoinByCode() {
     if (!isNameValid || guestJoin.isPending) return;
     setError("");
     guestJoin.mutate(
-      { code, name: name.trim(), pictureId },
+      { code, name: name.trim(), pictureId, restoreToken: readGuestRestoreToken() ?? undefined },
       {
         onSuccess: (session) => {
           if (session.restoreToken) saveGuestRestoreToken(session.restoreToken);
@@ -163,6 +171,7 @@ function JoinByCode() {
           <button type="button" onClick={() => { setError(""); setStep("code"); }} className="text-sm text-muted-foreground underline">Back to the code</button>
         </section>
       )}
+      <RejoinDialog seat={seat} onRejoin={(groupId) => router.push(`/groups/${groupId}`)} onDismiss={account ? dismissSeat : undefined} />
     </main>
   );
 }

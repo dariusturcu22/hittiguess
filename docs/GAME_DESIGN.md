@@ -16,7 +16,7 @@ Only the admin can start a game session. In remote mode, selecting Start game in
 
 The admin can remove another member while the group is open. Removal blocks that account from rejoining the same group and closes its sockets after commit. Admin transfer is separate from removal.
 
-A group is deleted if the admin does not start a session within 30 minutes of creation, or within 30 minutes of the previous session ending. If the admin leaves, another member takes over as admin; if nobody remains, the group is deleted. Closing the app does not remove anyone; only leaving explicitly does. Reopening the app returns a player to their active group.
+A group is deleted if the admin does not start a session within 30 minutes of creation, or within 30 minutes of the previous session ending. If the admin leaves, another member takes over as admin; if nobody remains, the group is deleted. Closing the app does not remove anyone; only leaving explicitly does. Reopening the app returns a player to their active group. A player who left by accident is asked "You left the game. Rejoin?" (or "lobby") on the join screens, and an account also when it opens the app or uses Back. A guest who opens the app goes back to their place at once. A returning browser keeps its seat and never takes a second one.
 
 ## Setup and song selection
 

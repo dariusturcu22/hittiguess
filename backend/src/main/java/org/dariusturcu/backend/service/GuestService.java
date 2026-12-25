@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 // Lets a person join one in-room game with no account, by the group's 4-letter join code.
@@ -57,7 +58,7 @@ public class GuestService {
     public record GuestSession(String accessToken, String restoreToken, Long groupId) {
     }
 
-    public GuestSession join(String joinCode, String name, String pictureId) {
+    public GuestSession join(String joinCode, String name, String pictureId, String restoreToken) {
         if (!GuestNameFilter.isValid(name)) {
             throw new ConflictException("Pick a name of 1 to 30 characters with no control characters");
         }
@@ -66,6 +67,11 @@ public class GuestService {
         }
         Group group = groupRepository.findByJoinCodeForUpdate(normalizeCode(joinCode))
                 .orElseThrow(() -> new ResourceNotFoundException("Join code {" + joinCode + "} not found"));
+        // A browser that already holds a seat in this group gets that seat back, also after the start.
+        Optional<Guest> heldSeat = findHeldSeat(restoreToken, group);
+        if (heldSeat.isPresent()) {
+            return new GuestSession(jwtUtil.generateToken(heldSeat.get().getUser()), restoreToken, group.getId());
+        }
         if (group.getPlayMode() != PlayMode.ROOM) {
             throw new ConflictException("Guests can join room-mode games only");
         }
@@ -118,11 +124,25 @@ public class GuestService {
     // guest record lives only while its lobby does, so a missing record means the game ended.
     @Transactional(readOnly = true)
     public GuestSession restore(String restoreToken) {
-        Guest guest = guestRepository.findByTokenHash(TokenHasher.hash(normalizeToken(restoreToken)))
-                .filter(candidate -> candidate.getRemovedAt() == null && !candidate.getUser().isSuspended())
+        Guest guest = findRestorableGuest(restoreToken)
                 .orElseThrow(() -> new ResourceNotFoundException("This guest session is no longer available"));
         String accessToken = jwtUtil.generateToken(guest.getUser());
         return new GuestSession(accessToken, restoreToken, guest.getGroup().getId());
+    }
+
+    private Optional<Guest> findHeldSeat(String restoreToken, Group group) {
+        if (restoreToken == null || restoreToken.isBlank()) {
+            return Optional.empty();
+        }
+        return findRestorableGuest(restoreToken)
+                .filter(guest -> guest.getGroup().getId().equals(group.getId()))
+                .filter(guest -> group.getMembers().stream()
+                        .anyMatch(member -> member.getUser().getId().equals(guest.getUser().getId())));
+    }
+
+    private Optional<Guest> findRestorableGuest(String restoreToken) {
+        return guestRepository.findByTokenHash(TokenHasher.hash(normalizeToken(restoreToken)))
+                .filter(candidate -> candidate.getRemovedAt() == null && !candidate.getUser().isSuspended());
     }
 
     // Removes every guest of a group, with its guest user and member slot, once the game ends
