@@ -3,13 +3,15 @@
 import { use, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { FORBIDDEN_HTTP_STATUS, NOT_FOUND_HTTP_STATUS, queryErrorStatus } from "@/lib/query-error";
-import { ArrowDown, ArrowRight, Bell, Check, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowRight, Bell, Check, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, UserX, Volume2, VolumeX } from "lucide-react";
 
 import Link from "next/link";
 import { toast } from "sonner";
 
 import { getGetGuessStateQueryKey, getGetResultsQueryKey, getGetSessionQueryKey, useGetCurrentRoundLinkOut, useGetGuessState, useGetSession, useLeaveSession } from "@/hooks/generated/game-session/game-session";
-import { getGetActiveMembershipQueryKey, getGetGroupQueryKey, useGetActiveMembership, useGetGroup } from "@/hooks/generated/group-management/group-management";
+import { getGetActiveMembershipQueryKey, getGetGroupQueryKey, useGetActiveMembership, useGetGroup, useRemoveMember } from "@/hooks/generated/group-management/group-management";
+import { RemoveMemberDialog } from "@/components/lobby/lobby-dialogs";
+import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGuestSessionRestore } from "@/hooks/use-guest-join";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/shadcn/alert-dialog";
@@ -100,6 +102,8 @@ const NEXT_ROUND_EVENT = "NEXT_ROUND";
 const STACK_VISIBLE_AVATARS = 3;
 const CHAT_BADGE_MAXIMUM_COUNT = 99;
 const ANNOUNCED_TURN_SECONDS = [60, 30, 10];
+const LEFT_PLAYER_STATUS = "LEFT";
+const IN_GAME_REMOVAL_DESCRIPTION = "They leave the game right away and can't rejoin this group. The game continues without them.";
 
 interface PageProps { params: Promise<{ sessionId: string }>; }
 
@@ -239,6 +243,8 @@ export default function GameSessionPage({ params }: PageProps) {
   const queryClient = useQueryClient();
   const activeMembershipQuery = useGetActiveMembership({ query: { enabled: isAuthReady, retry: false } });
   const leaveSession = useLeaveSession();
+  const removeMember = useRemoveMember();
+  const [memberPendingRemoval, setMemberPendingRemoval] = useState<MemberDTO | null>(null);
   const session = sessionQuery.data;
   const knownGroupIdReference = useRef<number | undefined>(undefined);
   const [knownGroupId, setKnownGroupId] = useState<number | undefined>(undefined);
@@ -287,7 +293,8 @@ export default function GameSessionPage({ params }: PageProps) {
   // Other errors are transient and stay on the page.
   const sessionErrorStatus = sessionQuery.isError ? queryErrorStatus(sessionQuery.error) : undefined;
   const isSessionGone = sessionErrorStatus === SESSION_GONE_HTTP_STATUS;
-  const isSessionForbidden = sessionErrorStatus === SESSION_FORBIDDEN_HTTP_STATUS;
+  // The host can remove a player during the game, so the player's own snapshot may say they are out.
+  const isSessionForbidden = sessionErrorStatus === SESSION_FORBIDDEN_HTTP_STATUS || currentPlayer?.status === LEFT_PLAYER_STATUS;
   const sessionGroupId = session?.groupId ?? knownGroupId;
   const hasEnded = session?.status === COMPLETED_SESSION_STATUS || (isSessionGone && sessionGroupId !== undefined);
   const [hasLeftGame, setHasLeftGame] = useState(false);
@@ -560,6 +567,10 @@ export default function GameSessionPage({ params }: PageProps) {
   const colorIndexOf = (player?: PlayerDTO) => Math.max(0, players.findIndex((candidate) => candidate.id === player?.id));
   const groupMembers = groupQuery.data?.members ?? [];
   const isGroupAdmin = (player: PlayerDTO) => groupMembers.some((member) => member.userId === player.userId && member.isAdmin);
+  const isCurrentUserAdmin = groupMembers.some((member) => member.userId === currentUserQuery.data?.id && member.isAdmin);
+  const removableMember = (player: PlayerDTO) => isCurrentUserAdmin && player.status !== LEFT_PLAYER_STATUS && player.userId !== currentUserQuery.data?.id
+    ? groupMembers.find((member) => member.userId === player.userId)
+    : undefined;
   const unreadChatCount = groupRealtime.unreadChatCount ?? 0;
   const markChatRead = groupRealtime.markChatRead;
   const isIdlePlacement = isAwaitingPlacement && isActivePlayer && placementDrag === null && droppedGap === null;
@@ -834,6 +845,20 @@ export default function GameSessionPage({ params }: PageProps) {
         setHasLeftGame(false);
         toast.error(mutationErrorMessage(error));
       },
+    });
+  }
+
+  function removePlayer() {
+    const memberId = memberPendingRemoval?.id;
+    const groupId = sessionGroupId;
+    setMemberPendingRemoval(null);
+    if (memberId === undefined || groupId === undefined) return;
+    removeMember.mutate({ groupId, memberId }, {
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: getGetGroupQueryKey(groupId) });
+        void queryClient.invalidateQueries({ queryKey: getGetSessionQueryKey(sessionId) });
+      },
+      onError: (error) => toast.error(mutationErrorMessage(error)),
     });
   }
 
@@ -1183,19 +1208,21 @@ export default function GameSessionPage({ params }: PageProps) {
             {overflowingPlayers > 0 ? <span className="flex size-11 items-center justify-center rounded-full border-[3px] border-background bg-border text-xs font-display text-foreground -ml-2.5">+{overflowingPlayers}</span> : null}
           </button>
           {isPlayersPanelOpen ? <section aria-label="Players" className="absolute bottom-[calc(100%+12px)] left-0 z-30 w-[460px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[18px] border-[3px] border-sidebar bg-card shadow-[6px_6px_0_rgba(0,0,0,0.4)]">
-            <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,60px)] items-end border-b-2 border-background px-3 pb-2 pl-4 pt-3 text-center text-xs text-muted-foreground">
+            <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] items-end border-b-2 border-background px-3 pb-2 pl-4 pt-3 text-center text-xs text-muted-foreground">
               <span className="text-left font-display text-card-foreground">Players ({players.length})</span>
               <span className="flex flex-col items-center gap-1"><Square className="size-4" aria-hidden="true" />Cards</span>
               <span className="flex flex-col items-center gap-1"><UserRound className="size-4" aria-hidden="true" />Artists</span>
               <span className="flex flex-col items-center gap-1"><Music2 className="size-4" aria-hidden="true" />Songs</span>
               <span className="flex flex-col items-center gap-1"><Coins className="size-4" aria-hidden="true" />Tokens</span>
             </div>
-            {players.map((player) => <div key={player.id} className="grid h-14 grid-cols-[minmax(0,1fr)_repeat(4,60px)] items-center border-b border-background px-3 pl-4 text-center last:border-b-0">
+            {players.map((player) => <div key={player.id} className="grid h-14 grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] items-center border-b border-background px-3 pl-4 text-center last:border-b-0">
               <span className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold text-card-foreground">
                 <PlayerAvatar name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className="size-[30px] text-xs" />
                 <span className="truncate">{player.displayName}</span>
                 {isGroupAdmin(player) ? <span title="Group admin" aria-label="Group admin" role="img" className="flex shrink-0 text-peach-ink"><Crown className="size-3.5" aria-hidden="true" /></span> : null}
                 {player.id === activePlayer?.id ? <span className="shrink-0 rounded-full bg-peach px-[7px] py-px text-xs font-bold text-peach-foreground">Turn</span> : null}
+                {player.status === LEFT_PLAYER_STATUS ? <span className="shrink-0 rounded-full border border-border px-[7px] py-px text-xs text-muted-foreground">Left</span> : null}
+                {removableMember(player) ? <button type="button" onClick={() => setMemberPendingRemoval(removableMember(player) ?? null)} aria-label={`Remove ${player.displayName ?? "player"}`} title="Remove from game" className="flex size-11 shrink-0 items-center justify-center rounded-full text-destructive transition-colors hover:bg-destructive/10"><UserX className="size-4" aria-hidden="true" /></button> : null}
                 {!isRoomMode && player.id === djPlayer?.id ? <span className={`shrink-0 rounded-full px-[7px] py-px text-xs font-bold ${avatarForegroundColorClass(colorIndexOf(player))} ${avatarColorClass(colorIndexOf(player))}`}>DJ</span> : null}
               </span>
               <span className="font-display text-xl tabular-nums text-card-foreground">{player.timeline?.length ?? 0}</span>
@@ -1218,6 +1245,8 @@ export default function GameSessionPage({ params }: PageProps) {
           </div> : null}
         </div>
       </footer>
+
+      <RemoveMemberDialog member={memberPendingRemoval} description={IN_GAME_REMOVAL_DESCRIPTION} onConfirm={removePlayer} onClose={() => setMemberPendingRemoval(null)} />
 
       <SkipSongDialog open={canSkipSongNow && skipDialogRoundId !== null && skipDialogRoundId === currentRound?.id} skipsRemaining={skipsRemaining} onOpenChange={(isOpen) => { if (!isOpen) setSkipDialogRoundId(null); }} onConfirm={skipSong} />
 
