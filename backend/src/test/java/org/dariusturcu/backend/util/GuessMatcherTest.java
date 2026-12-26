@@ -66,6 +66,26 @@ class GuessMatcherTest {
     }
 
     @Test
+    void aTitleGuessMayLeaveOutTheBracketedPart() {
+        assertThat(GuessMatcher.matchesTitle("Gimme Gimme Gimme", "Gimme! Gimme! Gimme! (A Man After Midnight)")).isTrue();
+        assertThat(GuessMatcher.matchesTitle("she wolf", "She Wolf (Falling to Pieces)")).isTrue();
+        assertThat(GuessMatcher.matchesTitle("Satisfaction", "(I Can't Get No) Satisfaction")).isTrue();
+        assertThat(GuessMatcher.matchesTitle("Levels", "Levels [Radio Edit (2011)]")).isTrue();
+    }
+
+    @Test
+    void aTitleGuessMayIncludeTheBracketedPart() {
+        assertThat(GuessMatcher.matchesTitle("She Wolf Falling to Pieces", "She Wolf (Falling to Pieces)")).isTrue();
+        assertThat(GuessMatcher.matchesTitle("Falling to Pieces", "She Wolf (Falling to Pieces)")).isFalse();
+    }
+
+    @Test
+    void aTitleThatIsBracketedAsAWholeStillNeedsItsWords() {
+        assertThat(GuessMatcher.matchesTitle("Intro", "(Intro)")).isTrue();
+        assertThat(GuessMatcher.matchesTitle("a", "(Intro)")).isFalse();
+    }
+
+    @Test
     void matchesAnyArtistAcceptsASingleCorrectNameOnAMultiArtistSong() {
         List<String> artistNames = List.of("Queen", "David Bowie");
 

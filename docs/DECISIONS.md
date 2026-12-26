@@ -2577,3 +2577,9 @@ Why: a party has more than 8 players, and room mode has no peer voice mesh. Memb
 Decision: site links and invite links share one preview image. It shows the logo, a row of song cards and a timeline in the app's colours. `app/fonts` holds TTF copies of Baloo 2, Bungee and Space Grotesk for it.
 
 Why: the old image did not match the app. The image renderer cannot read WOFF2 fonts.
+
+## 2026-12-26 | Bracketed title parts are optional in guesses
+
+Decision: a title guess is correct when it matches the full title or the title without its bracketed parts. Artist guesses are unchanged.
+
+Why: players know the song by its short title.

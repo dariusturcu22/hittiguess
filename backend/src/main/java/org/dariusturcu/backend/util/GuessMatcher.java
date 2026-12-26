@@ -3,6 +3,7 @@ package org.dariusturcu.backend.util;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 // Typo-tolerant matching for guesses using normalization and Damerau-Levenshtein distance up to 1.
 public final class GuessMatcher {
@@ -11,6 +12,7 @@ public final class GuessMatcher {
     private static final String NON_LETTER_OR_DIGIT_PATTERN = "[^\\p{L}\\p{Nd}\\s]";
     private static final String COMBINING_DIACRITICAL_MARK_PATTERN = "\\p{M}";
     private static final String WHITESPACE_RUN_PATTERN = "\\s+";
+    private static final Pattern INNERMOST_BRACKETED_PART = Pattern.compile("\\([^()\\[\\]]*\\)|\\[[^()\\[\\]]*\\]");
 
     private GuessMatcher() {
     }
@@ -37,6 +39,29 @@ public final class GuessMatcher {
             return false;
         }
         return damerauLevenshteinDistance(normalizedGuess, normalizedAnswer) <= EDIT_DISTANCE_BUDGET;
+    }
+
+    // A bracketed part of a title is optional: the guess may include it or leave it out.
+    public static boolean matchesTitle(String guess, String canonicalTitle) {
+        if (matches(guess, canonicalTitle)) {
+            return true;
+        }
+        String titleWithoutBrackets = removeBracketedParts(canonicalTitle);
+        // A title that is bracketed as a whole has nothing left to compare against.
+        return !normalize(titleWithoutBrackets).isEmpty() && matches(guess, titleWithoutBrackets);
+    }
+
+    private static String removeBracketedParts(String title) {
+        if (title == null) {
+            return "";
+        }
+        String remaining = title;
+        String previous;
+        do {
+            previous = remaining;
+            remaining = INNERMOST_BRACKETED_PART.matcher(previous).replaceAll("");
+        } while (!remaining.equals(previous));
+        return remaining;
     }
 
     public static boolean matchesAnyArtist(String guess, List<String> artistNames) {
