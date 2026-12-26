@@ -13,7 +13,6 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 // Keeps toasts below the auth theme toggle and the realtime reconnect banner.
 export const TOAST_TOP_OFFSET_PIXELS = 72
 export const TOAST_EDGE_GAP_PIXELS = 16
-export const TOAST_STACK_GAP_PIXELS = 8
 
 // The rail width is zero outside the app shell (see globals.css).
 export const TOAST_SIDE_OFFSET = `calc(var(--app-rail-width, 0px) + ${TOAST_EDGE_GAP_PIXELS}px)`
@@ -39,8 +38,6 @@ const Toaster = ({ ...props }: ToasterProps) => {
       offset={TOAST_OFFSET}
       mobileOffset={TOAST_OFFSET}
       closeButton
-      expand
-      gap={TOAST_STACK_GAP_PIXELS}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
