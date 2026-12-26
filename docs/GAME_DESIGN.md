@@ -68,7 +68,7 @@ Only the DJ of the current round can skip. A skip is allowed at any time before 
 
 During placement before lock-in, the active player can guess the song's title and artists in two fields beside the lock-in button. The title gets one guess. Artists are guessed one at a time: a correct artist locks in and lets the player try another credited artist, a wrong artist ends artist guessing for that turn, and an already-guessed artist cannot be submitted again. Guessing the title plus at least one artist earns 1 token (maximum 1 per turn), spendable on a future bet.
 
-Other players (except the DJ) can guess under the same rules for the leaderboards without earning tokens. Typo tolerance normalizes both the guess and canonical answer (lowercase, strip punctuation, strip diacritics, collapse whitespace) and accepts a Damerau-Levenshtein edit distance of at most 1 regardless of title length; see [DECISIONS.md](DECISIONS.md).
+Other players (except the DJ) can guess under the same rules for the leaderboards without earning tokens. Typo tolerance normalizes both the guess and canonical answer (lowercase, strip punctuation, strip diacritics, collapse whitespace) and accepts a Damerau-Levenshtein edit distance of at most 1 regardless of title length. A part of a title in round or square brackets is optional: a title guess may include it or leave it out. See [DECISIONS.md](DECISIONS.md).
 
 ## Winning
 

@@ -2581,3 +2581,9 @@ Why: the old image did not match the app. The image renderer cannot read WOFF2 f
 ## Game screen on phone and desktop (2026-12-26)
 
 The DJ screen never shows the song's card. Desktop shows the turn text with the timer under it, the timeline owner label and the viewer's own timeline strip, as the phone does. Guess results stack in a fixed slot inside the game screen, two at most, instead of floating toasts that cover other elements.
+
+## 2026-12-26 | Bracketed title parts are optional in guesses
+
+Decision: a title guess is correct when it matches the full title or the title without its bracketed parts. Artist guesses are unchanged.
+
+Why: players know the song by its short title.
