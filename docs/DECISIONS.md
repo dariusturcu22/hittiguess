@@ -2587,3 +2587,9 @@ The DJ screen never shows the song's card. Desktop shows the turn text with the 
 Decision: a title guess is correct when it matches the full title or the title without its bracketed parts. Artist guesses are unchanged.
 
 Why: players know the song by its short title.
+
+## 2026-12-26 | The earlier game screen layout is back
+
+Decision: the game screen uses the layout it had before the 2026-12-26 game screen change, with floating guess toasts. The DJ screen still shows no song card. This replaces the layout part of "Game screen on phone and desktop (2026-12-26)".
+
+Why: the owner judged the changed screens worse. A further layout change needs an approved mockup first.
