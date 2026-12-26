@@ -10,6 +10,12 @@ Sub-bullets (`Where`, `Done when`, `Depends on`, `Tests`) belong to their task a
 
 Feature work requires a Ready story and tasks checked against current code. Story 34 replaces existing abuse-event log stubs with analytics writes without changing enforcement.
 
+## Design comparison
+
+- [ ] Compare every built screen with its mockup, phone and desktop, and list the differences for the owner
+  - Where: `docs/design/source`, `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`. The lobby is accepted as built.
+  - Done when: each screen has a mockup and an app screenshot side by side, and the owner picks what to fix.
+
 ## Import fixes
 
 - [x] Replace the reconciliation model that OpenAI shut down. Songs whose sources disagree fail with a 404 at the reconcile stage

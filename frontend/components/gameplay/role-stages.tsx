@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, KeyboardEventHandler, PointerEventHandler, ReactNode, RefObject } from "react";
+import type { KeyboardEventHandler, PointerEventHandler, ReactNode, RefObject } from "react";
 import { ExternalLink, TriangleAlert, Volume2 } from "lucide-react";
 
 import type { RoundLinkOutDTO } from "@/hooks/models/roundLinkOutDTO";
@@ -8,7 +8,6 @@ import { PLACEMENT_PREVIEW_DRAGGING_PHASE, type PlacementPreviewMessage } from "
 import { YOUTUBE_LINK_OUT_REL, YOUTUBE_LINK_OUT_TARGET, youtubeLinkOutHref, youtubeMusicHref } from "@/lib/youtube-link-out";
 import type { AudioLevelsSource } from "@/hooks/use-audio-levels";
 import { MysteryCard, PlayerAvatar, SoundBars } from "./game-pieces";
-import { CARD_SIZE_VARIABLE, SongCard } from "./song-card";
 
 export const IDLE_CARD_LABEL = "Your card. Choose a timeline position.";
 export const PLACED_CARD_LABEL = "Your card, placed but not locked. Drag it to move it";
@@ -74,18 +73,15 @@ interface DjPlayInstructionsProps {
   linkOut: RoundLinkOutDTO | undefined;
   isCapturing: boolean;
   userAgent: string;
-  cardSizePixels: number;
   skipControl: ReactNode;
 }
 
-export function DjPlayInstructions({ linkOut, isCapturing, userAgent, cardSizePixels, skipControl }: DjPlayInstructionsProps) {
+// The DJ screen never shows the song's card, so the DJ learns nothing from the app before the reveal.
+export function DjPlayInstructions({ linkOut, isCapturing, userAgent, skipControl }: DjPlayInstructionsProps) {
   const watchUrl = linkOut?.watchUrl;
   const musicUrl = watchUrl ? youtubeMusicHref(watchUrl) : null;
-  return <div className="flex w-max max-w-full flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-10">
-    <div style={{ [CARD_SIZE_VARIABLE]: `${cardSizePixels}px` } as CSSProperties}>
-      <SongCard artist={linkOut?.artist} title={linkOut?.title} year={linkOut?.releaseYear} color={linkOut?.color} />
-    </div>
-    <div className="flex max-w-[340px] flex-col items-center gap-4 text-center sm:items-start sm:text-left max-sm:gap-2 [@media(max-height:780px)]:gap-2">
+  return <div className="flex w-max max-w-full flex-col items-center">
+    <div className="flex max-w-[340px] flex-col items-center gap-4 text-center max-sm:gap-2 [@media(max-height:780px)]:gap-2">
       {watchUrl
         ? <a href={youtubeLinkOutHref(watchUrl, userAgent)} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className="inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-accent px-6 font-display text-[15px] text-accent-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5">Open on YouTube to play<ExternalLink className="size-[18px]" aria-hidden="true" /></a>
         : <span className="inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-accent px-6 font-display text-[15px] text-accent-foreground opacity-55">Open on YouTube to play<ExternalLink className="size-[18px]" aria-hidden="true" /></span>}

@@ -758,7 +758,7 @@ describe("GameSessionPage", () => {
     act(() => guessResultHandler?.({ roundId: RESULT_ROUND_ID, titleCorrect: true, tokenAwarded: true, state: { roundId: RESULT_ROUND_ID, tokenEarned: true } }));
     expect(view.container.querySelector(".token-earned-drop")).toBe(earnedCoin);
     act(() => guessResultHandler?.({ roundId: RESULT_ROUND_ID, artistCorrect: false, titleCorrect: false }));
-    expect(view.container.querySelector(".incorrect-guess-feedback")).not.toBeNull();
+    expect(document.querySelector("[data-guess-log] .incorrect-guess-feedback")).toHaveTextContent("Wrong title. The title is closed for this round.");
   });
 
   it("tells the guesser how their artist guess went", async () => {
@@ -939,7 +939,7 @@ describe("GameSessionPage", () => {
     mockCurrentUserId = DJ_USER_ID;
     await renderPage();
 
-    expect(screen.getByText("Levitating")).toBeVisible();
+    expect(screen.queryByText("Levitating")).toBeNull();
     expect(screen.getByText("You're the DJ")).toBeVisible();
     expect(screen.queryByPlaceholderText("Artist")).toBeNull();
     expect(screen.queryByRole("button", { name: /Share your audio/ })).toBeNull();
@@ -1698,7 +1698,7 @@ describe("GameSessionPage viewport layout", () => {
     await screen.findByText("Your turn");
 
     const stage = screen.getByRole("region", { name: "Game stage" });
-    expect(stage.className).toContain("grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]");
+    expect(stage.className).toContain("grid-rows-[minmax(min-content,1fr)_auto_minmax(min-content,1fr)]");
     expect(stage.className).toContain("overflow-hidden");
     expect(stage.querySelector('[class*="calc(50%"]:not(label)')).toBeNull();
     expect(stage).toContainElement(screen.getByRole("textbox", { name: "Guess the artist" }));
@@ -1857,7 +1857,7 @@ describe("GameSessionPage viewport layout", () => {
       roundEventHandler?.({ type: "GUESS_CORRECT", payload: { roundId: 30, playerId: 9, displayName: "Jo", artistGuessed: true, titleGuessed: false } });
     });
 
-    expect(document.querySelector("[data-correct-guess-toast]")).toHaveTextContent("Jo guessed the artist");
+    expect(document.querySelector("[data-guess-log]")).toHaveTextContent("Jo guessed the artist");
   });
 
   it("closes the sound control on Escape and outside clicks", async () => {

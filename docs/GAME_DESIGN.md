@@ -68,7 +68,7 @@ Only the DJ of the current round can skip. A skip is allowed at any time before 
 
 During placement before lock-in, the active player can guess the song's title and artists in two fields beside the lock-in button. The title gets one guess. Artists are guessed one at a time: a correct artist locks in and lets the player try another credited artist, a wrong artist ends artist guessing for that turn, and an already-guessed artist cannot be submitted again. Guessing the title plus at least one artist earns 1 token (maximum 1 per turn), spendable on a future bet.
 
-Other players (except the DJ) can guess under the same rules for the leaderboards without earning tokens. Typo tolerance normalizes both the guess and canonical answer (lowercase, strip punctuation, strip diacritics, collapse whitespace) and accepts a Damerau-Levenshtein edit distance of at most 1 regardless of title length; see [DECISIONS.md](DECISIONS.md).
+Other players (except the DJ) can guess under the same rules for the leaderboards without earning tokens. Typo tolerance normalizes both the guess and canonical answer (lowercase, strip punctuation, strip diacritics, collapse whitespace) and accepts a Damerau-Levenshtein edit distance of at most 1 regardless of title length. A part of a title in round or square brackets is optional: a title guess may include it or leave it out. See [DECISIONS.md](DECISIONS.md).
 
 ## Winning
 
@@ -151,6 +151,7 @@ New groups start in room mode. The admin can still pick room or remote in the lo
 - The device that starts the lobby can act as the TV. It opens the display-only TV view at `/sessions/{sessionId}/tv`. The TV is a screen only, not a member and not a player. The person who runs the TV plays by joining with the 4-letter code from their own phone or laptop, so a 4-player game is one TV plus four players. There is no separate device to pair; the TV reads the live session like any player screen.
 - The active player drags their card into place on their own phone and taps Lock in. The TV never moves cards.
 - The TV shows every player's timeline, the active player, the turn timer, and the reveal. It never shows the song title, artist, release year, or placement result before the reveal.
+- The DJ screen never shows the song's card (artist, title, year or color), in any mode.
 - Each round has a DJ player, rotating by default or fixed. The DJ opens the song on the real YouTube page or app from their own phone and plays it out loud for the room. The DJ never places a card, guesses, or bets, and keeps the starting tokens unused. The DJ screen shows the link-out and no place, guess, bet, or Lock in controls. Room mode has no screen share, so the DJ only runs the song.
 - The active player enters title and artist guesses on their phone. Other players place bets from their phones during the 30-second betting window. Tokens, scoring, and the win condition are the same as online play.
 - Guests can join a room game by the 4-letter code with no account. See the guest play rules in `DECISIONS.md` (2026-12-18). Guests choose a name and a ready-made picture, which shows wherever their avatar shows, cannot use playlists, history or uploads, and can use chat.

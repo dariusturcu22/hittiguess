@@ -85,7 +85,7 @@ public class SessionGuessService {
         if (!matchingArtists.isEmpty() && !isArtistCorrect) {
             throw new ConflictException("That artist was already guessed this round");
         }
-        boolean isTitleCorrect = hasTitleGuess && GuessMatcher.matches(request.guessedTitle(), round.getSong().getTitle());
+        boolean isTitleCorrect = hasTitleGuess && GuessMatcher.matchesTitle(request.guessedTitle(), round.getSong().getTitle());
 
         Guess guess = new Guess();
         guess.setRound(round);
