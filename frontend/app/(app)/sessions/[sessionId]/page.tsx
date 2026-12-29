@@ -1330,7 +1330,8 @@ interface GuessPillProps {
 function GuessPill({ layoutKind, icon, placeholder, label, sendLabel, value, onChange, onSubmit, isClosed }: GuessPillProps) {
   return <label className={`flex min-w-0 items-center gap-2 rounded-full border-2 border-border bg-card pl-3.5 pr-px text-muted-foreground shadow-[3px_3px_0_rgba(0,0,0,0.3)] ${GUESS_FIELD_CLASSES[layoutKind]} ${isClosed ? "opacity-60" : ""}`}>
     {icon}
-    <input aria-label={label} value={isClosed ? "" : value} disabled={isClosed} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onSubmit(); }} placeholder={placeholder} className="h-full min-w-0 flex-1 bg-transparent text-card-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" />
+    {/* Autocorrect changes the names of artists and songs. */}
+    <input aria-label={label} autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="send" value={isClosed ? "" : value} disabled={isClosed} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onSubmit(); }} placeholder={placeholder} className="h-full min-w-0 flex-1 bg-transparent text-card-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" />
     <button type="button" onClick={onSubmit} disabled={isClosed || !value.trim()} aria-label={sendLabel} className={`game-press flex shrink-0 items-center justify-center rounded-full disabled:opacity-45 ${GUESS_SEND_CLASSES[layoutKind]}`}>{isClosed ? <Lock className="size-[18px]" strokeWidth={2.5} aria-hidden="true" /> : <ArrowRight className="size-[18px]" strokeWidth={2.5} aria-hidden="true" />}</button>
   </label>;
 }
