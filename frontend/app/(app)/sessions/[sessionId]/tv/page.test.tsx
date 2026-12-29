@@ -112,7 +112,7 @@ describe("SessionTvPage", () => {
     const { container, rerender } = await renderTv();
 
     await screen.findByText("Darius's turn");
-    expect(container.querySelector("canvas")).not.toBeNull();
+    expect(container.querySelector("[data-waveform]")).not.toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
@@ -133,7 +133,7 @@ describe("SessionTvPage", () => {
       );
     });
 
-    expect(container.querySelector("canvas")).toBeNull();
+    expect(container.querySelector("[data-waveform]")).toBeNull();
     expect(screen.getByText("Correct")).toBeVisible();
   });
 
