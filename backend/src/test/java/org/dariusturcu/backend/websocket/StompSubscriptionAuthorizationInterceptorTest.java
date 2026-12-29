@@ -103,6 +103,22 @@ class StompSubscriptionAuthorizationInterceptorTest {
     }
 
     @Test
+    void onlyASignedInUserMayCheckTheConnection() {
+        String destination = StompSubscriptionAuthorizationInterceptor.CONNECTION_CHECK_DESTINATION;
+        Message<byte[]> message = subscribeFrame(destination);
+
+        assertThat(interceptor.preSend(message, channel)).isSameAs(message);
+        assertThatThrownBy(() -> interceptor.preSend(frame(StompCommand.SUBSCRIBE, destination, null), channel))
+                .isInstanceOf(MessagingException.class);
+    }
+
+    @Test
+    void anotherApplicationDestinationIsRefused() {
+        assertThatThrownBy(() -> interceptor.preSend(subscribeFrame("/app/sessions/3/guess"), channel))
+                .isInstanceOf(MessagingException.class);
+    }
+
+    @Test
     void aUserDestinationIsAlwaysAllowed() {
         Message<byte[]> message = subscribeFrame(USER_DESTINATION_PREFIX + GroupDestinations.voiceSignalQueue(GROUP_ID));
 
