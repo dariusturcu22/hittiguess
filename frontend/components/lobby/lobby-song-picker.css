@@ -545,6 +545,16 @@
   .song-picker-level small { margin: 0; }
 }
 
+/* Too low for a list between the search and the question, so the whole pop-up scrolls. */
+@media (max-height: 520px) {
+  .song-picker > .song-picker-view:has(.song-picker-years) {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .song-picker-view:has(.song-picker-years) > .song-picker-body { overflow: visible; }
+}
+
 @media (max-width: 300px) {
   .song-picker,
   .song-picker:has(> .is-list) { --picker-side: 14px; }
