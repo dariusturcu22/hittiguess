@@ -295,7 +295,7 @@ describe("SessionResultsPage podium and leaderboards", () => {
     expect(screen.getByRole("link", { name: "Back to lobby" })).toHaveAttribute("href", "/groups/4");
   });
 
-  it("renders saved guest results without calling session or results queries", async () => {
+  it("shows Play again to a guest on saved results without calling session or results queries", async () => {
     useGetResultsMock.mockClear();
     useGetSessionMock.mockClear();
     saveGuestSessionResults(9, resultsFor([5, 3]));
@@ -304,8 +304,8 @@ describe("SessionResultsPage podium and leaderboards", () => {
     });
 
     expect(screen.getByRole("heading", { name: "Game over" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Join another game" })).toHaveAttribute("href", "/join");
-    expect(screen.queryByRole("link", { name: "Play again" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Play again" })).toHaveAttribute("href", "/groups/4");
+    expect(screen.queryByRole("link", { name: "Join another game" })).toBeNull();
     expect(useGetResultsMock).toHaveBeenCalledWith(4, expect.objectContaining({ query: expect.objectContaining({ enabled: false }) }));
     expect(useGetSessionMock).toHaveBeenCalledWith(9, expect.objectContaining({ query: expect.objectContaining({ enabled: false }) }));
   });

@@ -329,21 +329,16 @@ describe("useGroupRealtime", () => {
     expect(second.result.current.unreadChatCount).toBe(0);
   });
 
-  it("skips group and membership invalidation on GAME_SESSION_ENDED for a guest session", () => {
+  it("reopens the lobby for a guest when the game ends", () => {
     window.localStorage.setItem("hittiguess-guest-restore-token", "guest-token");
     try {
       const queryClient = createQueryClientWithMember();
       renderHook(() => useGroupRealtime(TEST_GROUP_ID), { wrapper: createTestWrapper(queryClient) });
-      const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+      const reopenedGroup = groupSnapshot([CURRENT_USER_ID, OTHER_USER_ID]);
 
-      sendEvent("session", { type: "GAME_SESSION_ENDED", group: groupSnapshot([OTHER_USER_ID]) });
+      sendEvent("membership", { type: "GAME_SESSION_ENDED", group: reopenedGroup });
 
-      expect(invalidateQueries).not.toHaveBeenCalled();
-
-      sendEvent("membership", { type: "MEMBER_REMOVED", group: groupSnapshot([OTHER_USER_ID]) });
-
-      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["group", TEST_GROUP_ID] });
-      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["active-membership"] });
+      expect(queryClient.getQueryData(["group", TEST_GROUP_ID])).toMatchObject(reopenedGroup);
     } finally {
       window.localStorage.clear();
     }

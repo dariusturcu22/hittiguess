@@ -102,18 +102,12 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
           {hasColumns ? <ResultsBoardColumns boards={boards} /> : <ResultsBoardTabs boards={boards} />}
         </div>
         <footer data-results-footer="" className="flex shrink-0 flex-col items-center gap-3 max-md:mt-auto max-md:w-full max-md:flex-row-reverse max-md:gap-2.5">
-          {isGuestResultsView ? (
-            <Link href="/join" className="inline-flex h-12 w-[220px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary font-display text-base text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring max-md:h-14 max-md:w-full">
-              Join another game
-            </Link>
-          ) : <>
-            <Link href={lobbyHref} className="inline-flex h-12 w-[200px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary font-display text-base text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring max-md:h-14 max-md:w-auto max-md:flex-1">
-              <RotateCcw aria-hidden="true" className="size-[18px]" />Play again
-            </Link>
-            <Link href={lobbyHref} aria-label="Back to lobby" className="inline-flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3.5 text-[13px] font-medium text-foreground hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-xl:h-11 max-md:h-14 max-md:px-5 max-md:text-sm">
-              <Users aria-hidden="true" className="size-3.5 max-md:size-4" />{isPhone ? "Lobby" : "Back to lobby"}
-            </Link>
-          </>}
+          <Link href={lobbyHref} className="inline-flex h-12 w-[200px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary font-display text-base text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring max-md:h-14 max-md:w-auto max-md:flex-1">
+            <RotateCcw aria-hidden="true" className="size-[18px]" />Play again
+          </Link>
+          <Link href={lobbyHref} aria-label="Back to lobby" className="inline-flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3.5 text-[13px] font-medium text-foreground hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-xl:h-11 max-md:h-14 max-md:px-5 max-md:text-sm">
+            <Users aria-hidden="true" className="size-3.5 max-md:size-4" />{isPhone ? "Lobby" : "Back to lobby"}
+          </Link>
         </footer>
       </div>
     </main>
