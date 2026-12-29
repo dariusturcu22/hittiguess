@@ -117,6 +117,16 @@ Data: each voice member as a per-group avatar with name, a microphone speaking r
 
 Data: message history for the group (sender's per-group display name, message body, timestamp), loaded on join, rendered oldest-first with the newest message at the bottom, times in 24-hour format, and one stable avatar color per sender. The panel scrolls to the newest message when opened and when a new message arrives, and holds the reader's position once they scroll up. Reconnecting refetches chat history. Actions: send a message (500-character limit, rate-limited to 5 per 10 seconds), toggle the overlay open or closed. Each message from another player has a mute button. A muted player's messages are hidden and do not count as unread, and a row above the input names each muted player with messages in the history and offers Unmute. A player an admin muted sees the input disabled with "An admin muted your chat".
 
+### Waiting screen while the server starts
+
+Shown over any page when no request gets an answer for 2 seconds and the health address of the server is silent too. The page below keeps its state.
+
+Content: the logo, which leads home; the title `Starting the server` with `Hang tight. Play this while you wait.`; a progress bar with the step (`Waking up the server`, `Loading the game`, `Connecting you`) and `About N s left`. After 45 seconds the text is `This takes longer than usual.` with `Almost there`. After 2 minutes it is `No answer yet. Still trying.` without a time. Once the server answers it shows `Ready!` and `Opening hittiguess.` for a moment, then the page opens by itself.
+
+The game asks `Before or after YEAR?` with two song cards and the buttons Before and After. The card turns and shows its year with `Correct!`, `N in a row!` or `No, YEAR`. The 16 songs are part of the website. The shapes behind it move one at a time and stand still when the device asks for less motion.
+
+It does not show on a page that needs no server, over a running game, for one slow request, or when the visitor has no internet connection.
+
 ### Reconnect banner
 
 Content: a short banner at the top of every app page with the text "Connection lost. Reconnecting." and a wifi-off icon. It shows only after a connection has stayed down for 2 seconds, so a page change or a brief drop shows nothing. It hides when every connection is back. It has no action and does not block the page. Screen readers hear it as a status message.

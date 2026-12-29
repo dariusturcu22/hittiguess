@@ -116,6 +116,12 @@ Open before the build:
 - Phone mockups open the navigation from a menu button. The button opens the bottom bar.
 - Not drawn: the DJ view, round intro, audio check, pause, shared ranks, the settings, song picker and chat panels, and loading and error states. The TV and controller views belong to story 59.
 
+## Waiting screen while the server starts
+
+- The approved picture of 2026-12-29 is version 5 of the waiting screen. The parts live in `frontend/components/waiting-screen`.
+- `watchServer` in `frontend/lib/server-wake.ts` sees every API request. `ServerWakeGate` in the root providers shows the screen and loads failed queries again once the server answers.
+- Every size follows `--unit`, which grows with the screen up to the default song card of 168 pixels. The cards are the shared `SongCard`.
+
 ## App redesign mockups, batch 1
 
 These dark theme mockups cover the app frame, the playlist screens, Explore and profile settings. The owner approved them on 2026-12-18 (`DECISIONS.md`). They replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail`, `ExplorePlaylists` and `AccountSettings` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`. The 20 ready-made profile pictures are in `frontend/public/pictures`. The owner chose their close-up style on 2026-12-29.
