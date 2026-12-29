@@ -1,21 +1,25 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { SILENCE_FLOOR_LEVEL, VISUALIZER_BAND_COUNT, bandFrequencyEdges, computeBandLevels, useAudioLevels } from "./use-audio-levels";
+import { SILENCE_FLOOR_LEVEL, VISUALIZER_BAND_COUNT, bandFrequencyEdges, createBandFollower, useAudioLevels, type BandFollower } from "./use-audio-levels";
 
 const SAMPLE_RATE_HERTZ = 44100;
 const FFT_SIZE = 2048;
 const FREQUENCY_BIN_COUNT = FFT_SIZE / 2;
 const SILENT_DECIBELS = Number.NEGATIVE_INFINITY;
-const QUIET_DECIBELS = -80;
 const FLAT_SPECTRUM_DECIBELS = -60;
 const LOUD_DECIBELS = -10;
 const FULL_LEVEL = 1;
 const LOWEST_BAND_INDEX = 0;
 const HIGHEST_BAND_INDEX = VISUALIZER_BAND_COUNT - 1;
 const SETTLE_FRAME_COUNT = 200;
-const MAJORITY_PROGRESS = 0.5;
-const MINOR_PROGRESS_MAXIMUM = 0.25;
+const FRAME_MILLISECONDS = 16;
+const MUSIC_DECIBELS = -50;
+const BEAT_DECIBELS = -38;
+const BEAT_FRAME_COUNT = 3;
+const REST_FRAME_COUNT = 20;
+const CLEAR_SWING = 0.6;
+const MOST_OF_A_BEAT = 0.8;
 const RATIO_PRECISION = 5;
 
 function flatSpectrum(decibels: number): Float32Array {
@@ -24,10 +28,6 @@ function flatSpectrum(decibels: number): Float32Array {
 
 function silenceLevels(): number[] {
   return new Array(VISUALIZER_BAND_COUNT).fill(SILENCE_FLOOR_LEVEL);
-}
-
-function fullLevels(): number[] {
-  return new Array(VISUALIZER_BAND_COUNT).fill(FULL_LEVEL);
 }
 
 function frequencyBinIndex(frequencyHertz: number): number {
@@ -44,14 +44,6 @@ function spectrumWithBand(spectrum: Float32Array, lowEdgeHertz: number, highEdge
   return spectrum;
 }
 
-function settleLevels(spectrum: Float32Array, initialLevels: number[]): number[] {
-  let levels = initialLevels;
-  for (let frameIndex = 0; frameIndex < SETTLE_FRAME_COUNT; frameIndex += 1) {
-    levels = computeBandLevels(spectrum, SAMPLE_RATE_HERTZ, levels);
-  }
-  return levels;
-}
-
 describe("bandFrequencyEdges", () => {
   it("uses five bands from 40 Hz to 16 kHz", () => {
     const EXPECTED_BAND_COUNT = 5;
@@ -62,7 +54,6 @@ describe("bandFrequencyEdges", () => {
     expect(VISUALIZER_BAND_COUNT).toBe(EXPECTED_BAND_COUNT);
     expect(edges[LOWEST_BAND_INDEX]).toBeCloseTo(LOWEST_BAND_FREQUENCY_HZ, RATIO_PRECISION);
     expect(edges.at(-1)).toBeCloseTo(HIGHEST_BAND_FREQUENCY_HZ, RATIO_PRECISION);
-    expect(computeBandLevels(flatSpectrum(FLAT_SPECTRUM_DECIBELS), SAMPLE_RATE_HERTZ, [])).toHaveLength(EXPECTED_BAND_COUNT);
   });
 
   it("spaces the bands logarithmically, so low bands cover narrower ranges", () => {
@@ -80,9 +71,15 @@ describe("bandFrequencyEdges", () => {
   });
 });
 
-describe("computeBandLevels", () => {
+function followFor(follower: BandFollower, spectrum: Float32Array, frameCount: number, frameMilliseconds = FRAME_MILLISECONDS): number[] {
+  let levels = silenceLevels();
+  for (let frameIndex = 0; frameIndex < frameCount; frameIndex += 1) levels = follower.follow(spectrum, frameMilliseconds);
+  return levels;
+}
+
+describe("createBandFollower", () => {
   it("returns one bounded level per band", () => {
-    const levels = computeBandLevels(flatSpectrum(FLAT_SPECTRUM_DECIBELS), SAMPLE_RATE_HERTZ, []);
+    const levels = followFor(createBandFollower(SAMPLE_RATE_HERTZ), flatSpectrum(FLAT_SPECTRUM_DECIBELS), SETTLE_FRAME_COUNT);
 
     expect(levels).toHaveLength(VISUALIZER_BAND_COUNT);
     levels.forEach((level) => {
@@ -91,53 +88,49 @@ describe("computeBandLevels", () => {
     });
   });
 
-  it("tilts a flat spectrum so the high bands stay visible", () => {
-    const levels = settleLevels(flatSpectrum(FLAT_SPECTRUM_DECIBELS), silenceLevels());
+  it("swings over most of the height for a beat that is only a little louder than the music", () => {
+    const follower = createBandFollower(SAMPLE_RATE_HERTZ);
+    followFor(follower, flatSpectrum(MUSIC_DECIBELS), SETTLE_FRAME_COUNT);
+    const beatLevels = followFor(follower, flatSpectrum(BEAT_DECIBELS), BEAT_FRAME_COUNT);
+    const restLevels = followFor(follower, flatSpectrum(MUSIC_DECIBELS), REST_FRAME_COUNT);
 
-    expect(levels[LOWEST_BAND_INDEX]).toBeGreaterThan(0.1);
-    expect(levels[HIGHEST_BAND_INDEX]).toBeGreaterThan(0.5);
-    expect(levels[HIGHEST_BAND_INDEX]).toBeGreaterThan(levels[LOWEST_BAND_INDEX]);
+    beatLevels.forEach((beatLevel, bandIndex) => expect(beatLevel - restLevels[bandIndex]).toBeGreaterThan(CLEAR_SWING));
   });
 
-  it("rises toward a louder target faster than it falls toward a quieter one", () => {
-    const loudSpectrum = flatSpectrum(LOUD_DECIBELS);
-    const quietSpectrum = flatSpectrum(QUIET_DECIBELS);
-    const risingTarget = settleLevels(loudSpectrum, silenceLevels())[HIGHEST_BAND_INDEX];
-    const fallingTarget = settleLevels(quietSpectrum, fullLevels())[HIGHEST_BAND_INDEX];
-    const risingStep = computeBandLevels(loudSpectrum, SAMPLE_RATE_HERTZ, silenceLevels())[HIGHEST_BAND_INDEX];
-    const fallingStep = computeBandLevels(quietSpectrum, SAMPLE_RATE_HERTZ, fullLevels())[HIGHEST_BAND_INDEX];
+  it("reaches most of a beat within three frames", () => {
+    const follower = createBandFollower(SAMPLE_RATE_HERTZ);
+    followFor(follower, flatSpectrum(MUSIC_DECIBELS), SETTLE_FRAME_COUNT);
 
-    const risingProgress = (risingStep - SILENCE_FLOOR_LEVEL) / (risingTarget - SILENCE_FLOOR_LEVEL);
-    const fallingProgress = (FULL_LEVEL - fallingStep) / (FULL_LEVEL - fallingTarget);
+    followFor(follower, flatSpectrum(BEAT_DECIBELS), BEAT_FRAME_COUNT).forEach((level) => expect(level).toBeGreaterThan(MOST_OF_A_BEAT));
+  });
 
-    expect(risingProgress).toBeGreaterThan(MAJORITY_PROGRESS);
-    expect(fallingProgress).toBeLessThan(MINOR_PROGRESS_MAXIMUM);
-    expect(risingProgress).toBeGreaterThan(fallingProgress);
+  it("moves the same on a fast and a slow screen", () => {
+    const slowScreen = followFor(createBandFollower(SAMPLE_RATE_HERTZ), flatSpectrum(MUSIC_DECIBELS), BEAT_FRAME_COUNT);
+    const fastScreen = followFor(createBandFollower(SAMPLE_RATE_HERTZ), flatSpectrum(MUSIC_DECIBELS), BEAT_FRAME_COUNT * 2, FRAME_MILLISECONDS / 2);
+
+    slowScreen.forEach((level, bandIndex) => expect(fastScreen[bandIndex]).toBeCloseTo(level, RATIO_PRECISION));
   });
 
   it("rests at the silence floor when the spectrum is silent", () => {
-    const levels = computeBandLevels(flatSpectrum(SILENT_DECIBELS), SAMPLE_RATE_HERTZ, fullLevels());
+    const follower = createBandFollower(SAMPLE_RATE_HERTZ);
+    followFor(follower, flatSpectrum(LOUD_DECIBELS), SETTLE_FRAME_COUNT);
 
-    expect(levels).toEqual(silenceLevels());
+    expect(follower.follow(flatSpectrum(SILENT_DECIBELS), FRAME_MILLISECONDS)).toEqual(silenceLevels());
   });
 
   it("maps the lowest band to the low frequencies and the highest band to the top", () => {
     const edges = bandFrequencyEdges(SAMPLE_RATE_HERTZ);
-    const lowestBandLevels = computeBandLevels(
-      spectrumWithBand(flatSpectrum(SILENT_DECIBELS), edges[LOWEST_BAND_INDEX], edges[LOWEST_BAND_INDEX + 1]),
-      SAMPLE_RATE_HERTZ,
-      silenceLevels(),
-    );
-    const highestBandLevels = computeBandLevels(
+    const [lowestEdge, secondEdge] = edges;
+    const lowLevels = createBandFollower(SAMPLE_RATE_HERTZ).follow(spectrumWithBand(flatSpectrum(SILENT_DECIBELS), lowestEdge, secondEdge), FRAME_MILLISECONDS);
+    const highLevels = createBandFollower(SAMPLE_RATE_HERTZ).follow(
       spectrumWithBand(flatSpectrum(SILENT_DECIBELS), edges[HIGHEST_BAND_INDEX], edges[HIGHEST_BAND_INDEX + 1]),
-      SAMPLE_RATE_HERTZ,
-      silenceLevels(),
+      FRAME_MILLISECONDS,
     );
 
-    expect(lowestBandLevels[LOWEST_BAND_INDEX]).toBeGreaterThan(SILENCE_FLOOR_LEVEL);
-    expect(lowestBandLevels[HIGHEST_BAND_INDEX]).toBe(SILENCE_FLOOR_LEVEL);
-    expect(highestBandLevels[HIGHEST_BAND_INDEX]).toBeGreaterThan(SILENCE_FLOOR_LEVEL);
-    expect(highestBandLevels[LOWEST_BAND_INDEX]).toBe(SILENCE_FLOOR_LEVEL);
+    expect(lowLevels[LOWEST_BAND_INDEX]).toBeGreaterThan(SILENCE_FLOOR_LEVEL);
+    expect(lowLevels[HIGHEST_BAND_INDEX]).toBe(SILENCE_FLOOR_LEVEL);
+    expect(highLevels[HIGHEST_BAND_INDEX]).toBeGreaterThan(SILENCE_FLOOR_LEVEL);
+    expect(highLevels[LOWEST_BAND_INDEX]).toBe(SILENCE_FLOOR_LEVEL);
   });
 });
 
@@ -165,6 +158,30 @@ describe("useAudioLevels wiring", () => {
     expect(source.connect).toHaveBeenCalledTimes(1);
     expect(source.connect).toHaveBeenCalledWith(analyser);
     expect(source.connect).not.toHaveBeenCalledWith(speakerOutput);
+    vi.unstubAllGlobals();
+  });
+
+  it("wakes a held audio context on the next tap", () => {
+    const resume = vi.fn(() => Promise.resolve());
+    class HeldAudioContext {
+      state = "suspended";
+      sampleRate = SAMPLE_RATE_HERTZ;
+      createMediaStreamSource = () => ({ connect: vi.fn(), disconnect: vi.fn() });
+      createAnalyser = () => ({ frequencyBinCount: 4, getFloatFrequencyData: vi.fn(), disconnect: vi.fn() });
+      resume = resume;
+      close = () => Promise.resolve();
+    }
+    vi.stubGlobal("AudioContext", HeldAudioContext);
+    const songStream = {} as MediaStream;
+    const view = renderHook(() => useAudioLevels(songStream));
+    resume.mockClear();
+
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(resume).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(resume).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
   });
 });
