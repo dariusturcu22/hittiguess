@@ -12,8 +12,7 @@ public record SongDTO(
         List<SongArtistDTO> artists,
         @NotNull
         String title,
-        @NotNull
-        int releaseYear,
+        Integer releaseYear,
         @NotNull
         String youtubeId,
         String color,
@@ -23,6 +22,7 @@ public record SongDTO(
         VerificationStatus verificationStatus,
         String confidence,
         boolean needsUserAttention,
+        boolean yearUnconfirmed,
         UserSummaryDTO addedBy,
         Integer durationSeconds
 ) {

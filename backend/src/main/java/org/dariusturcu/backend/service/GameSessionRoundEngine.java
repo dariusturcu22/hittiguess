@@ -25,7 +25,6 @@ import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.research.ScoredTurn;
 import org.dariusturcu.backend.websocket.SessionEventType;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -198,7 +197,7 @@ public class GameSessionRoundEngine {
         gameSessionStore.publishRoundEvent(SessionEventType.BETTING_OPENED, savedRound.getSession(), savedRound);
     }
 
-    public boolean placeBet(Long sessionId, Long userId, int position) {
+    public void placeBet(Long sessionId, Long userId, int position) {
         GameSession session = gameSessionStore.lockAndGetSession(sessionId);
         Player player = gameSessionStore.findPlayerByUserId(session, userId);
         Round round = gameSessionStore.requireCurrentRound(session);
@@ -221,18 +220,17 @@ public class GameSessionRoundEngine {
         // Validates position bounds on the active player's timeline before inserting the bet.
         isPlacementCorrect(round.getActivePlayer(), position, round.getSong().getReleaseYear());
 
-        try {
-            betRepository.insertBet(round.getId(), player.getId(), position, GameSessionTime.now());
-        } catch (DataIntegrityViolationException exception) {
-            return false;
+        // The session lock makes this check safe, and a failed insert would end the transaction without a reason.
+        if (betRepository.existsByRoundIdAndPosition(round.getId(), position)) {
+            throw new ConflictException("Another player already bet on this spot");
         }
+        betRepository.insertBet(round.getId(), player.getId(), position, GameSessionTime.now());
         playerRepository.deductToken(player.getId());
 
         // Re-read round because deductToken's modifying query clears the persistence context.
         Round roundAfterBet = gameSessionStore.getRound(round.getId());
         gameSessionStore.publishRoundEvent(SessionEventType.BET_PLACED, session, roundAfterBet);
         closeBettingIfEveryoneDecided(roundAfterBet);
-        return true;
     }
 
     public void skipBetting(Long sessionId, Long userId) {
@@ -255,7 +253,7 @@ public class GameSessionRoundEngine {
         closeBettingIfEveryoneDecided(savedRound);
     }
 
-    private void closeBettingIfEveryoneDecided(Round round) {
+    public void closeBettingIfEveryoneDecided(Round round) {
         if (round.getStatus() != RoundStatus.BETTING) {
             return;
         }

@@ -156,6 +156,31 @@ class SessionPresenceServiceTest {
     }
 
     @Test
+    void aBettorWhoLeavesTriggersTheCheckWhetherEveryoneDecided() {
+        Round round = awaitingRound(RoundStatus.BETTING);
+        round.setActivePlayer(secondPlayer);
+        round.setDjPlayer(thirdPlayer);
+        when(gameSessionStore.getCurrentRound(session)).thenReturn(round);
+
+        service.leavePlayer(SESSION_ID, FIRST_USER_ID);
+
+        verify(gameSessionRoundEngine).closeBettingIfEveryoneDecided(round);
+    }
+
+    @Test
+    void aPausedGameKeepsBettingOpenWhenABettorLeaves() {
+        Round round = awaitingRound(RoundStatus.BETTING);
+        round.setActivePlayer(secondPlayer);
+        round.setDjPlayer(thirdPlayer);
+        when(gameSessionStore.getCurrentRound(session)).thenReturn(round);
+        when(sessionAudioPauseService.isPaused(session)).thenReturn(true);
+
+        service.leavePlayer(SESSION_ID, FIRST_USER_ID);
+
+        verify(gameSessionRoundEngine, never()).closeBettingIfEveryoneDecided(any());
+    }
+
+    @Test
     void aDjLeavingHandsTheRoundDjRoleToAnotherActivePlayer() {
         Round round = awaitingRound(RoundStatus.AWAITING_PLACEMENT);
         round.setActivePlayer(firstPlayer);

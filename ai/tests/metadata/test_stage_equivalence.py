@@ -138,6 +138,19 @@ def _one_source_empty(mocker):
     return mocks
 
 
+def _every_source_empty(mocker):
+    mocks = PipelineMocks(
+        mocker,
+        musicbrainz_candidates=[],
+        discogs_candidates=[],
+        wikidata_candidates=[],
+        precheck=_precheck(original_release_year=LOCKED_YEAR),
+    )
+    mocks.fetch.return_value = _youtube_data() | {"description": f"Released on: {LOCKED_YEAR}"}
+    mocks.extraction.return_value = _extraction(None)
+    return mocks
+
+
 def _precheck_rejection(mocker):
     return PipelineMocks(
         mocker,
@@ -186,6 +199,8 @@ def _resolve_through_stage_functions(youtube_url: str) -> MetadataResolveRespons
             wikidata_result.candidates,
             wikipedia_entries,
             wikidata_result.sitelinks_count,
+            upload_year=identified.upload_year,
+            description_year=identified.description_year,
         )
         return service.finish_resolution(result, identified.duration_seconds)
     except Exception:
@@ -236,6 +251,7 @@ SCENARIOS = {
     "all three agree": _all_agree,
     "two agree and one differs": _two_agree_one_differs,
     "one source empty": _one_source_empty,
+    "every source empty": _every_source_empty,
     "precheck rejection": _precheck_rejection,
     "verified duplicate": _verified_duplicate,
 }

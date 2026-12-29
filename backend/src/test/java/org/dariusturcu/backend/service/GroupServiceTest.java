@@ -397,7 +397,7 @@ class GroupServiceTest {
     void promoteMemberSwapsWhichMemberIsAdmin() {
         Group group = groupWithAdmin();
         Member secondMember = memberOf(group, otherUser, false, Instant.now());
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         GroupDetailDTO result = groupService.promoteMember(10L, secondMember.getId());
 
@@ -424,7 +424,7 @@ class GroupServiceTest {
     void removeMemberTakesTheMemberOutAndClosesTheirSockets() {
         Group group = groupWithAdmin();
         Member secondMember = memberOf(group, otherUser, false, Instant.now());
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         GroupDetailDTO result = groupService.removeMember(10L, secondMember.getId());
 
@@ -443,7 +443,7 @@ class GroupServiceTest {
     void removeMemberRejectsARequesterWhoIsNotAdmin() {
         Group group = groupWithAdmin();
         memberOf(group, otherUser, false, Instant.now());
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
         Long adminMemberId = group.getMembers().getFirst().getId();
         authenticateAs(otherUser);
 
@@ -455,7 +455,7 @@ class GroupServiceTest {
     @Test
     void removeMemberRejectsTheAdminRemovingThemselves() {
         Group group = groupWithAdmin();
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
         Long adminMemberId = group.getMembers().getFirst().getId();
 
         assertThatThrownBy(() -> groupService.removeMember(10L, adminMemberId))
@@ -467,7 +467,7 @@ class GroupServiceTest {
         Group group = groupWithAdmin();
         Member secondMember = memberOf(group, otherUser, false, Instant.now());
         group.setStatus(GroupStatus.LOCKED);
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         GroupDetailDTO result = groupService.removeMember(10L, secondMember.getId());
 
@@ -482,7 +482,7 @@ class GroupServiceTest {
         otherUser.setAuthProvider(AuthProvider.GUEST);
         Member guestMember = memberOf(group, otherUser, false, Instant.now());
         group.setStatus(GroupStatus.LOCKED);
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         GroupDetailDTO result = groupService.removeMember(10L, guestMember.getId());
 
@@ -512,7 +512,7 @@ class GroupServiceTest {
     void promoteMemberRejectsARequesterWhoIsNotAdmin() {
         Group group = groupWithAdmin();
         Member secondMember = memberOf(group, otherUser, false, Instant.now());
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
         authenticateAs(otherUser);
 
         assertThatThrownBy(() -> groupService.promoteMember(10L, secondMember.getId()))
@@ -522,7 +522,7 @@ class GroupServiceTest {
     @Test
     void promoteMemberRejectsPromotingTheCurrentAdmin() {
         Group group = groupWithAdmin();
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
         Long currentAdminMemberId = group.getMembers().getFirst().getId();
 
         assertThatThrownBy(() -> groupService.promoteMember(10L, currentAdminMemberId))
@@ -637,6 +637,19 @@ class GroupServiceTest {
         groupService.leaveGroup(10L);
 
         verify(groupRepository, never()).delete(any());
+    }
+
+    @Test
+    void choosingADifficultyClearsTheChosenPlaylists() {
+        Group group = groupWithAdmin();
+        group.setPlaylists(new java.util.HashSet<>(List.of(new org.dariusturcu.backend.model.playlist.Playlist())));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+
+        groupService.updateGroupSettings(10L, new UpdateGroupSettingsRequest(
+                null, null, null, null, org.dariusturcu.backend.difficulty.DifficultyTier.EASY));
+
+        assertThat(group.getDifficultyTier()).isEqualTo(org.dariusturcu.backend.difficulty.DifficultyTier.EASY);
+        assertThat(group.getPlaylists()).isEmpty();
     }
 
     @Test
@@ -954,7 +967,7 @@ class GroupServiceTest {
     void promoteMemberPublishesAnAdminChangedEvent() {
         Group group = groupWithAdmin();
         Member secondMember = memberOf(group, otherUser, false, Instant.now());
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         groupService.promoteMember(10L, secondMember.getId());
 
@@ -1323,5 +1336,133 @@ class GroupServiceTest {
 
         assertThat(oldGroup.getMembers()).contains(secondMember);
         verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    private static UpdateGroupSettingsRequest tvRequest(DjMode djMode, Integer cardCount, Long fixedDjMemberId,
+                                                        PlayMode playMode, Boolean tvEnabled, Long tvMemberId) {
+        return new UpdateGroupSettingsRequest(null, djMode, cardCount, fixedDjMemberId, null, playMode, tvEnabled, tvMemberId);
+    }
+
+    private static UpdateGroupSettingsRequest tvRequest(Boolean tvEnabled, Long tvMemberId) {
+        return tvRequest(null, null, null, null, tvEnabled, tvMemberId);
+    }
+
+    private Group openGroupWithTv(Member[] tvHolder) {
+        Group group = groupWithAdmin();
+        tvHolder[0] = memberOf(group, otherUser, false, Instant.now());
+        lenient().when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+        lenient().when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        groupService.updateGroupSettings(10L, tvRequest(true, tvHolder[0].getId()));
+        return group;
+    }
+
+    @Test
+    void theHostTurnsTheTvOnAndOff() {
+        Member[] tv = new Member[1];
+        Group group = openGroupWithTv(tv);
+        assertThat(group.getTvMemberId()).isEqualTo(tv[0].getId());
+        assertThat(group.playingMembers()).doesNotContain(tv[0]);
+
+        GroupDetailDTO unchanged = groupService.updateGroupSettings(10L, tvRequest(null, null));
+        assertThat(unchanged.tvMemberId()).isEqualTo(tv[0].getId());
+        assertThat(groupService.updateGroupSettings(10L, tvRequest(false, null)).tvMemberId()).isNull();
+    }
+
+    @Test
+    void theTvMustBeAMemberWhoIsNotTheHost() {
+        Group group = openGroupWithTv(new Member[1]);
+        groupService.updateGroupSettings(10L, tvRequest(false, null));
+        Long hostMemberId = group.getAdmin().orElseThrow().getId();
+
+        assertThatThrownBy(() -> groupService.updateGroupSettings(10L, tvRequest(true, hostMemberId)))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("host");
+        assertThatThrownBy(() -> groupService.updateGroupSettings(10L, tvRequest(true, 999L)))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> groupService.updateGroupSettings(10L, tvRequest(true, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(group.getTvMemberId()).isNull();
+    }
+
+    @Test
+    void theTvCannotBeTheFixedDj() {
+        Member[] tv = new Member[1];
+        Group group = openGroupWithTv(tv);
+
+        assertThatThrownBy(() -> groupService.updateGroupSettings(
+                10L, tvRequest(DjMode.FIXED, null, tv[0].getId(), null, null, null)))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("DJ");
+
+        groupService.updateGroupSettings(10L, tvRequest(DjMode.ROTATING, null, null, null, null, null));
+        assertThat(group.getFixedDjMemberId()).isNull();
+    }
+
+    @Test
+    void remoteModeTurnsTheTvOffAndRefusesANewOne() {
+        Member[] tv = new Member[1];
+        Group group = openGroupWithTv(tv);
+
+        assertThatThrownBy(() -> groupService.updateGroupSettings(
+                10L, tvRequest(null, null, null, PlayMode.REMOTE, true, tv[0].getId())))
+                .isInstanceOf(ConflictException.class);
+        groupService.updateGroupSettings(10L, tvRequest(null, null, null, PlayMode.REMOTE, null, null));
+
+        assertThat(group.getTvMemberId()).isNull();
+    }
+
+    @Test
+    void theTvLeavesRoomForSixteenPlayersAndStaysOnWhileTheyAllPlay() {
+        Group group = openGroupWithTv(new Member[1]);
+        fillGroupTo(group, Group.MAX_ROOM_MEMBERS);
+        assertThat(group.isFull()).isFalse();
+        fillGroupTo(group, Group.MAX_ROOM_MEMBERS + 1);
+        assertThat(group.isFull()).isTrue();
+
+        assertThatThrownBy(() -> groupService.updateGroupSettings(10L, tvRequest(false, null)))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("16 players");
+    }
+
+    @Test
+    void theCardLimitCountsPlayersAndNotTheTv() {
+        Group group = openGroupWithTv(new Member[1]);
+        fillGroupTo(group, 4);
+
+        groupService.updateGroupSettings(10L, tvRequest(null, 20, null, null, null, null));
+        assertThat(group.getWinConditionCardCount()).isEqualTo(20);
+        assertThatThrownBy(() -> groupService.updateGroupSettings(10L, tvRequest(null, 20, null, null, false, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theHostRoleNeverGoesToTheTv() {
+        Member[] tv = new Member[1];
+        openGroupWithTv(tv);
+
+        assertThatThrownBy(() -> groupService.promoteMember(10L, tv[0].getId()))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void theLastMemberBecomesANormalHostWhenItWasTheTv() {
+        Member[] tv = new Member[1];
+        Group group = openGroupWithTv(tv);
+
+        groupService.leaveGroup(10L);
+
+        assertThat(group.getAdmin()).contains(tv[0]);
+        assertThat(group.getTvMemberId()).isNull();
+    }
+
+    @Test
+    void aMemberWhoLeavesIsNoLongerTheTvOrTheFixedDj() {
+        Member[] tv = new Member[1];
+        Group group = openGroupWithTv(tv);
+        authenticateAs(otherUser);
+        groupService.leaveGroup(10L);
+        assertThat(group.getTvMemberId()).isNull();
+
+        Member dj = memberOf(group, otherUser, false, Instant.now());
+        group.setFixedDjMemberId(dj.getId());
+        group.removeMember(dj);
+        assertThat(group.getFixedDjMemberId()).isNull();
     }
 }

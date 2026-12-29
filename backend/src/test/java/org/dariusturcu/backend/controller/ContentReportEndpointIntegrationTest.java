@@ -22,6 +22,7 @@ import org.dariusturcu.backend.repository.ChatMessageRepository;
 import org.dariusturcu.backend.repository.ContentReportRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.PlaylistRepository;
+import org.dariusturcu.backend.repository.UserPictureRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.ContentReportRetentionService;
@@ -153,6 +154,8 @@ class ContentReportEndpointIntegrationTest {
     private AdminAuditLogRepository adminAuditLogRepository;
     @Autowired
     private ContentReportRetentionService contentReportRetentionService;
+    @Autowired
+    private UserPictureRepository userPictureRepository;
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -459,8 +462,8 @@ class ContentReportEndpointIntegrationTest {
         User groupMate = persistUser(unique("mate"), Role.USER);
         User admin = persistAdmin();
         target.setImageUrl(PICTURE_URL);
-        target.setAvatarImage(new byte[]{1});
         target = userRepository.save(target);
+        userPictureRepository.replaceImage(target.getId(), new byte[]{1});
         Group group = persistGroup(target, groupMate);
         group.getMembers().getFirst().setAvatarUrl(PICTURE_URL);
         groupRepository.save(group);
@@ -477,11 +480,13 @@ class ContentReportEndpointIntegrationTest {
 
         User cleared = userRepository.findById(target.getId()).orElseThrow();
         assertThat(cleared.getImageUrl()).isNull();
-        assertThat(cleared.getAvatarImage()).isNull();
+        assertThat(cleared.getUploadedPictureUrl()).isNull();
         assertThat(cleared.isProviderPictureRemoved()).isTrue();
-        assertThat(memberRepository.findByUser(cleared).orElseThrow().getAvatarUrl()).isNull();
+        String readyMadePictureUrl = cleared.getReadyMadePictureUrl();
+        assertThat(cleared.getPictureUrl()).isEqualTo(readyMadePictureUrl);
+        assertThat(memberRepository.findByUser(cleared).orElseThrow().getAvatarUrl()).isEqualTo(readyMadePictureUrl);
         assertThat(playlistMembershipRepository.findByUserId(cleared.getId()))
-                .extracting(PlaylistMembership::getAvatarUrl).containsOnlyNulls();
+                .extracting(PlaylistMembership::getAvatarUrl).containsOnly(readyMadePictureUrl);
         assertThat(adminAuditLogRepository.findAll()).extracting(entry -> entry.getAction())
                 .containsExactly(AdminAuditAction.PICTURES_TAKEDOWN);
     }

@@ -88,7 +88,10 @@ public class SessionPresenceService {
 
     public void leaveGame(Long sessionId, Long userId) {
         Long groupId = gameSessionStore.lockAndGetSession(sessionId).getGroupId();
-        leavePlayer(sessionId, userId);
+        // The TV is a member of the group and not a player, so only its membership ends.
+        if (!groupService.isTvOfGroup(groupId, userId)) {
+            leavePlayer(sessionId, userId);
+        }
         groupService.leaveGroupMembershipIfPresent(groupId, userId);
     }
 
@@ -131,6 +134,10 @@ public class SessionPresenceService {
         sessionAudioPauseService.reevaluateAudioPause(session);
         if (currentRound != null) {
             gameSessionStore.publishRoundEvent(SessionEventType.PLAYER_LEFT, session, currentRound);
+        }
+        // A resume restarts the betting window, so a paused game keeps betting open.
+        if (isUnscoredRound && !sessionAudioPauseService.isPaused(session)) {
+            gameSessionRoundEngine.closeBettingIfEveryoneDecided(currentRound);
         }
     }
 

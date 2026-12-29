@@ -10,11 +10,15 @@ from app.metadata.schemas import RejectionReason, SubmissionPreCheckResult
 from app.metadata.verification import VerificationRoute
 
 
+UPLOAD_YEAR = 2020
+RECORDING_YEAR = 1975
+
+
 def _youtube_data(**overrides):
     data = {
         "video_title": "Test Song (Official Video)",
         "channel_title": "Test Artist",
-        "upload_year": 2020,
+        "upload_year": UPLOAD_YEAR,
         "description": "",
         "category_id": "10",
         "duration_seconds": 210,
@@ -464,7 +468,9 @@ def test_resolve_metadata_forwards_precheck_featured_artists(mocker):
 
     service.resolve_metadata("https://youtube.com/watch?v=abc12345678")
 
-    pipeline_mock.assert_called_once_with("Test Song", ["Test Artist"], "8B5CF6", ["Sia"])
+    pipeline_mock.assert_called_once_with(
+        "Test Song", ["Test Artist"], "8B5CF6", ["Sia"], upload_year=UPLOAD_YEAR, description_year=None
+    )
 
 
 def test_resolve_metadata_falls_back_to_regex_names_as_single_main_artist(mocker):
@@ -480,7 +486,9 @@ def test_resolve_metadata_falls_back_to_regex_names_as_single_main_artist(mocker
 
     service.resolve_metadata("https://youtube.com/watch?v=abc12345678")
 
-    pipeline_mock.assert_called_once_with("Test Song", ["Test Artist"], "8B5CF6", [])
+    pipeline_mock.assert_called_once_with(
+        "Test Song", ["Test Artist"], "8B5CF6", [], upload_year=UPLOAD_YEAR, description_year=None
+    )
 
 
 def test_a_song_no_source_knows_is_proposed_for_review_with_its_upload_year(mocker):
@@ -501,3 +509,75 @@ def test_without_an_upload_year_a_song_no_source_knows_stays_manual(mocker):
 
     assert result.release_year is None
     assert result.verification_status == "MANUAL_ENTRY"
+
+
+def _resolve_when_no_source_answers(mocker, youtube_data, precheck):
+    mocker.patch.object(service.youtube, "fetch_youtube_metadata", return_value=youtube_data)
+    mocker.patch.object(service, "generate_embedding", return_value=[0.1, 0.2, 0.3])
+    mocker.patch.object(service, "find_best_verified_match", return_value=None)
+    mocker.patch.object(service, "_run_precheck", return_value=precheck)
+    for source in (service.musicbrainz, service.discogs, service.wikidata, service.wikipedia):
+        mocker.patch.object(source, "search_or_raise", side_effect=RuntimeError("source refused the request"))
+    mocker.patch("app.metadata.verification.extract_structured", side_effect=RuntimeError("model down"))
+    return service.resolve_metadata("https://youtube.com/watch?v=abc12345678").content
+
+
+def test_the_full_lookup_proposes_the_upload_year_when_every_source_fails(mocker):
+    result = _resolve_when_no_source_answers(mocker, _youtube_data(), _precheck_result())
+
+    assert result.release_year == UPLOAD_YEAR
+    assert result.source == service.UPLOAD_YEAR_SOURCE_LABEL
+    assert result.verification_status == "NEEDS_REVIEW"
+    assert result.confidence == "low"
+
+
+def test_the_full_lookup_has_no_year_when_the_upload_year_is_unknown(mocker):
+    result = _resolve_when_no_source_answers(mocker, _youtube_data(upload_year="unknown"), _precheck_result())
+
+    assert result.release_year is None
+    assert result.verification_status == "MANUAL_ENTRY"
+
+
+def test_an_old_recording_on_a_new_upload_gets_the_year_its_description_states(mocker):
+    result = _resolve_when_no_source_answers(
+        mocker,
+        _youtube_data(description=f"Released on: {RECORDING_YEAR}-10-31. Remastered {UPLOAD_YEAR}."),
+        _precheck_result(original_release_year=RECORDING_YEAR),
+    )
+
+    assert result.release_year == RECORDING_YEAR
+    assert result.source == service.DESCRIPTION_YEAR_SOURCE_LABEL
+    assert result.verification_status == "NEEDS_REVIEW"
+    assert result.confidence == "low"
+
+
+@pytest.mark.parametrize(
+    ("description", "extracted_year"),
+    [
+        ("My first song, out now.", None),
+        ("My first song, out now.", RECORDING_YEAR),
+        (f"Out in {UPLOAD_YEAR + 1}.", UPLOAD_YEAR + 1),
+        ("Track 999 of the series.", 999),
+    ],
+    ids=["no stated year", "year absent from the description", "year after the upload", "implausible year"],
+)
+def test_a_song_that_first_appeared_on_youtube_keeps_its_upload_year(mocker, description, extracted_year):
+    result = _resolve_when_no_source_answers(
+        mocker, _youtube_data(description=description), _precheck_result(original_release_year=extracted_year)
+    )
+
+    assert result.release_year == UPLOAD_YEAR
+    assert result.source == service.UPLOAD_YEAR_SOURCE_LABEL
+
+
+def test_a_source_year_wins_over_the_years_of_the_video(mocker):
+    _patch_pipeline_dependencies(mocker, duplicate_match=None)
+    mocker.patch.object(
+        service.youtube, "fetch_youtube_metadata", return_value=_youtube_data(description=str(RECORDING_YEAR))
+    )
+    mocker.patch.object(service, "_run_precheck", return_value=_precheck_result(original_release_year=RECORDING_YEAR))
+
+    result = service.resolve_metadata("https://youtube.com/watch?v=abc12345678")
+
+    assert result.content.release_year == 1999
+    assert result.content.source == service.LOCKED_SOURCE_LABEL

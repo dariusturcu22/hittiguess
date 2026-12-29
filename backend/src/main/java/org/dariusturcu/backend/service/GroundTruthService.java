@@ -47,6 +47,6 @@ public class GroundTruthService {
         return new GroundTruthSongDTO(
                 String.join(JOINT_ARTIST_SEPARATOR, creditedArtists),
                 song.getTitle(),
-                song.getReleaseYear());
+                song.getKnownReleaseYear());
     }
 }

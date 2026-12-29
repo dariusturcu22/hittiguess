@@ -465,6 +465,17 @@ class WebSocketSecurityIntegrationTest {
     }
 
     @Test
+    void aConnectionCheckIsAnsweredOnTheSameSocketOnly() throws Exception {
+        StompConnection connection = connect(persistUser());
+        StompConnection otherConnection = connect(persistUser());
+
+        connection.sendText("SUBSCRIBE\nid:check\ndestination:/app/connection-check\n\n\0");
+
+        assertThat(connection.nextFrame()).startsWith("MESSAGE").contains("subscription:check").contains("alive");
+        otherConnection.assertNoFurtherFrame();
+    }
+
+    @Test
     void aNonMemberCannotSubscribeToAnotherGroupOrSession() throws Exception {
         Table table = persistTable();
         Table otherTable = persistTable();

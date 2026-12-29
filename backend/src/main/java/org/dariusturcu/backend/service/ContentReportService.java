@@ -16,6 +16,7 @@ import org.dariusturcu.backend.model.moderation.ContentReportTargetType;
 import org.dariusturcu.backend.model.moderation.SubmitContentReportRequest;
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.playlist.PlaylistMembership;
+import org.dariusturcu.backend.model.user.ReadyMadePictures;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.ChatMessageRepository;
 import org.dariusturcu.backend.repository.ContentReportRepository;
@@ -301,16 +302,13 @@ public class ContentReportService {
     }
 
     private List<String> picturesOf(User user) {
-        String uploadedAvatar = user.getAvatarImage() != null && user.getAvatarImage().length > 0
-                ? "/api/users/" + user.getId() + "/avatar"
-                : null;
         return Stream.of(
-                        Stream.of(user.getImageUrl(), uploadedAvatar),
+                        Stream.of(user.getImageUrl(), user.getUploadedPictureUrl()),
                         memberRepository.findByUser(user).stream().map(Member::getAvatarUrl),
                         playlistMembershipRepository.findByUserId(user.getId()).stream()
                                 .map(PlaylistMembership::getAvatarUrl))
                 .flatMap(stream -> stream)
-                .filter(url -> url != null && !url.isBlank())
+                .filter(url -> url != null && !url.isBlank() && !ReadyMadePictures.isReadyMadeAvatar(url))
                 .distinct()
                 .toList();
     }

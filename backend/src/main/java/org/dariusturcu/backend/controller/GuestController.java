@@ -47,6 +47,9 @@ public class GuestController {
             String restoreToken) {
     }
 
+    public record GuestCodeCheckRequest(@NotBlank String code, String restoreToken) {
+    }
+
     public record GuestRestoreRequest(@NotBlank String restoreToken) {
     }
 
@@ -64,6 +67,18 @@ public class GuestController {
                 () -> guestService.join(request.code(), request.name(), request.pictureId(),
                         request.restoreToken()));
         return respondWithSession(session, response);
+    }
+
+    @Operation(summary = "Check that a guest can join with a 4-letter code, before the name and picture")
+    @PostMapping("/check-code")
+    public ResponseEntity<Void> checkCode(
+            @Valid @RequestBody GuestCodeCheckRequest request,
+            HttpServletRequest servletRequest) {
+        joinCodeGuard.guard(ClientAddressKey.of(servletRequest.getRemoteAddr()), () -> {
+            guestService.checkCode(request.code(), request.restoreToken());
+            return null;
+        });
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Restore a guest session from its restore token after a refresh")

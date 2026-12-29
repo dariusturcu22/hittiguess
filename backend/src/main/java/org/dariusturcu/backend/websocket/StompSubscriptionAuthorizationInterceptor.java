@@ -20,7 +20,8 @@ import java.security.Principal;
 import java.time.Duration;
 import java.util.Optional;
 
-// Authorizes STOMP SUBSCRIBE frames by group or session membership and allows /user queues.
+// Authorizes STOMP SUBSCRIBE frames by group or session membership and allows /user queues and
+// the connection check.
 // Rejects client SEND and MESSAGE frames targeting broker prefixes directly.
 @Component
 @RequiredArgsConstructor
@@ -28,6 +29,7 @@ public class StompSubscriptionAuthorizationInterceptor implements ChannelInterce
 
     private static final String USER_DESTINATION_PREFIX = "/user/";
     private static final String APPLICATION_DESTINATION_PREFIX = "/app/";
+    static final String CONNECTION_CHECK_DESTINATION = "/app/connection-check";
     static final int MAXIMUM_SUBSCRIPTIONS_PER_WINDOW = 60;
     private static final Duration SUBSCRIPTION_RATE_LIMIT_WINDOW = Duration.ofSeconds(10);
 
@@ -66,7 +68,7 @@ public class StompSubscriptionAuthorizationInterceptor implements ChannelInterce
         if (destination == null || userId.isEmpty()) {
             return false;
         }
-        if (destination.startsWith(USER_DESTINATION_PREFIX)) {
+        if (destination.startsWith(USER_DESTINATION_PREFIX) || CONNECTION_CHECK_DESTINATION.equals(destination)) {
             return true;
         }
         if (!subscriptionRateLimiter.tryConsume(String.valueOf(userId.get()))) {
@@ -77,7 +79,9 @@ public class StompSubscriptionAuthorizationInterceptor implements ChannelInterce
             return memberRepository.existsByGroupIdAndUserId(groupId.get(), userId.get());
         }
         Optional<Long> sessionId = SessionDestinations.sessionIdFromTopic(destination);
-        return sessionId.isPresent() && playerRepository.existsBySessionIdAndUserId(sessionId.get(), userId.get());
+        return sessionId.isPresent()
+                && (playerRepository.existsBySessionIdAndUserId(sessionId.get(), userId.get())
+                || memberRepository.existsTvOfSession(sessionId.get(), userId.get()));
     }
 
     private Optional<Long> userIdOf(Principal principal) {

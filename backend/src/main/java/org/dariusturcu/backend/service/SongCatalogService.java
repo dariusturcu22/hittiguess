@@ -18,13 +18,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class SongCatalogService {
     private static final int MAIN_ARTIST_DISPLAY_ORDER_START = 0;
     private static final String SONG_LOCK_KEY_PREFIX = "song-youtube-id:";
-    private static final int UNRESOLVED_RELEASE_YEAR = 0;
+    // The AI service labels a year read from the video itself, not from a music source, this way.
+    private static final Set<String> VIDEO_YEAR_SOURCES = Set.of("youtube-upload-year", "youtube-description-year");
 
     static final String BLOCKED_VIDEO_MESSAGE = "This video was removed after a notice and cannot be added again";
 
@@ -93,20 +95,16 @@ public class SongCatalogService {
         if (song.getVerificationStatus() == VerificationStatus.VERIFIED) {
             song.recordOfficialDuration(metadata.durationSeconds());
             Integer rerunYear = metadata.releaseYear();
-            if (rerunYear != null && rerunYear > UNRESOLVED_RELEASE_YEAR) {
-                if (rerunYear != song.getReleaseYear()) {
-                    song.setProposedReleaseYear(rerunYear);
-                    song.setProposedAt(Instant.now());
-                } else {
-                    song.setProposedReleaseYear(null);
-                    song.setProposedAt(null);
-                }
+            if (rerunYear != null && rerunYear > Song.NO_RELEASE_YEAR) {
+                proposeYear(song, rerunYear);
             }
             return songRepository.save(song);
         }
         song.setYoutubeId(youtubeId);
         song.setTitle(metadata.title());
-        if (metadata.releaseYear() != null) {
+        if (isVideoYear(metadata) && song.hasReleaseYear()) {
+            proposeYear(song, metadata.releaseYear());
+        } else if (metadata.releaseYear() != null && metadata.releaseYear() > Song.NO_RELEASE_YEAR) {
             song.setReleaseYear(metadata.releaseYear());
         }
         song.setColor(metadata.color());
@@ -150,5 +148,20 @@ public class SongCatalogService {
 
         song.setNormalizedKey(GameSongList.normalizedKey(song));
         return songRepository.save(song);
+    }
+
+    private static boolean isVideoYear(SongMetadataResponse metadata) {
+        return metadata.releaseYear() != null && metadata.source() != null
+                && VIDEO_YEAR_SOURCES.contains(metadata.source());
+    }
+
+    private static void proposeYear(Song song, int year) {
+        if (year != song.getReleaseYear()) {
+            song.setProposedReleaseYear(year);
+            song.setProposedAt(Instant.now());
+        } else {
+            song.setProposedReleaseYear(null);
+            song.setProposedAt(null);
+        }
     }
 }

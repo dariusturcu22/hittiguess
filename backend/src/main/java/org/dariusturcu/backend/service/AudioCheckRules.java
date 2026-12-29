@@ -23,7 +23,7 @@ public final class AudioCheckRules {
     }
 
     public static List<Member> candidates(Group group) {
-        return group.getMembers().stream()
+        return group.playingMembers().stream()
                 .filter(Member::isConnected)
                 .sorted(Comparator.comparing(Member::getJoinedAt))
                 .toList();

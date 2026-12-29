@@ -42,7 +42,6 @@ public class AdminSongCatalogService {
     public static final int DEFAULT_RECHECK_PAGE_SIZE = 50;
     public static final int MAXIMUM_RECHECK_PAGE_SIZE = 100;
 
-    private static final int UNRESOLVED_RELEASE_YEAR = 0;
 
     private final AdminSongCatalogRepository catalogRepository;
     private final SongRepository songRepository;
@@ -178,7 +177,7 @@ public class AdminSongCatalogService {
                 song.getYoutubeId(),
                 song.getTitle(),
                 song.getArtists().stream().map(SongArtist::getName).toList(),
-                song.getReleaseYear() == UNRESOLVED_RELEASE_YEAR ? null : song.getReleaseYear(),
+                song.getKnownReleaseYear(),
                 song.getProposedReleaseYear(),
                 song.getProposedAt(),
                 CatalogSongRules.songStatusFromRuns(song.getVerificationStatus(), queueRows),

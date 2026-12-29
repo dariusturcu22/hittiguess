@@ -33,6 +33,7 @@ class VideoFacts(StageModel):
     duration_seconds: int | None = None
     category_id: str
     upload_year: int | None = None
+    description_year: int | None = None
 
 
 class YoutubeStageOutcome(StrEnum):

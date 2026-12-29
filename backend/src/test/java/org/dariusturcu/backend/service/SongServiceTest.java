@@ -41,11 +41,12 @@ class SongServiceTest {
 
     private static final String YOUTUBE_VIDEO_ID = "dQw4w9WgXcQ";
     private static final String YOUTUBE_WATCH_URL = "https://www.youtube.com/watch?v=" + YOUTUBE_VIDEO_ID;
+    private static final int RELEASE_YEAR = 1975;
     private static final String KEYWORD = "bohemian rhapsody";
 
     @Test
     void searchByKeywordQueriesTitleAndArtistNotYoutubeId() {
-        Song matchingSong = new Song();
+        Song matchingSong = songWithYear();
         when(songRepository.searchByTitleOrArtistKeyword(KEYWORD, Limit.of(SongService.MAXIMUM_SEARCH_RESULTS))).thenReturn(List.of(matchingSong));
 
         List<SongDTO> results = songService.searchCatalog(KEYWORD);
@@ -57,7 +58,7 @@ class SongServiceTest {
 
     @Test
     void searchByYoutubeWatchUrlQueriesTheExtractedVideoIdNotAsAKeyword() {
-        Song matchingSong = new Song();
+        Song matchingSong = songWithYear();
         when(songRepository.findByYoutubeId(YOUTUBE_VIDEO_ID)).thenReturn(List.of(matchingSong));
 
         List<SongDTO> results = songService.searchCatalog(YOUTUBE_WATCH_URL);
@@ -123,7 +124,7 @@ class SongServiceTest {
     @Test
     void searchResultsAreCappedEvenWhenTheRepositoryReturnsMore() {
         List<Song> manyMatches = IntStream.range(0, SongService.MAXIMUM_SEARCH_RESULTS + 1)
-                .mapToObj(songIndex -> new Song())
+                .mapToObj(songIndex -> songWithYear())
                 .toList();
         when(songRepository.findByYoutubeId(YOUTUBE_VIDEO_ID)).thenReturn(manyMatches);
 
@@ -140,9 +141,9 @@ class SongServiceTest {
         when(songRepository.findByVerificationStatus(eq(VerificationStatus.VERIFIED), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(firstSong, secondSong, overflowSong)));
         SongDTO firstDTO = new SongDTO(1L, List.of(), "First", 1999, "video-1", "cba6f7", null,
-                Country.NONE, VerificationStatus.VERIFIED, "high", false, null, null);
+                Country.NONE, VerificationStatus.VERIFIED, "high", false, false, null, null);
         SongDTO secondDTO = new SongDTO(2L, List.of(), "Second", 2000, "video-2", "cba6f7", null,
-                Country.NONE, VerificationStatus.VERIFIED, "high", false, null, null);
+                Country.NONE, VerificationStatus.VERIFIED, "high", false, false, null, null);
         when(songMapper.toDTO(firstSong)).thenReturn(firstDTO);
         when(songMapper.toDTO(secondSong)).thenReturn(secondDTO);
 
@@ -174,5 +175,18 @@ class SongServiceTest {
                 .isInstanceOf(ResponseStatusException.class);
 
         verify(songRepository, never()).findByVerificationStatus(any(), any(Pageable.class));
+    }
+
+    @Test
+    void searchByVideoLinkLeavesOutASongWithNoYear() {
+        when(songRepository.findByYoutubeId(YOUTUBE_VIDEO_ID)).thenReturn(List.of(new Song()));
+
+        assertThat(songService.searchCatalog(YOUTUBE_WATCH_URL)).isEmpty();
+    }
+
+    private static Song songWithYear() {
+        Song song = new Song();
+        song.setReleaseYear(RELEASE_YEAR);
+        return song;
     }
 }

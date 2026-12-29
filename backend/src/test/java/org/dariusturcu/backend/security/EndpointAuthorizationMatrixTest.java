@@ -56,6 +56,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class EndpointAuthorizationMatrixTest {
 
+    private static final long MISSING_PLAYLIST_ID = 999_999L;
     private static final String TRANSACTIONAL_DATABASE_IMAGE = "pgvector/pgvector:pg18";
     private static final String ANALYTICS_DATABASE_IMAGE = "postgres:18";
     private static final String PLACEHOLDER_JWT_SECRET = "matrix-test-signing-secret-of-sufficient-length";
@@ -79,6 +80,7 @@ class EndpointAuthorizationMatrixTest {
             "/api/playlists/invites/*/preview",
             "/api/groups/invites/*/preview",
             "/api/guest/join",
+            "/api/guest/check-code",
             "/api/guest/restore",
             "/api/users/*/avatar",
             "/api/ground-truth/**",
@@ -311,6 +313,34 @@ class EndpointAuthorizationMatrixTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"winConditionCardCount\":5}"))
                 .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/groups/{groupId}/song-check", groupId)
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/groups/{groupId}/song-check", groupId)
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(ownerAuth)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableSongCount").value(0))
+                .andExpect(jsonPath("$.requiredSongCount").isNumber())
+                .andExpect(jsonPath("$.enoughSongs").value(false));
+
+        mockMvc.perform(get("/api/groups/{groupId}/song-check", groupId)
+                        .param("playlistIds", String.valueOf(playlistId))
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(ownerAuth)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enoughSongs").value(false));
+
+        mockMvc.perform(get("/api/groups/{groupId}/song-check", groupId)
+                        .param("playlistIds", String.valueOf(playlistId), String.valueOf(MISSING_PLAYLIST_ID))
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(ownerAuth)))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/groups/{groupId}/song-check", groupId)
+                        .param("difficultyTier", "MEDIUM")
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(ownerAuth)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enoughSongs").value(false));
 
         mockMvc.perform(post("/api/groups/{groupId}/start-session", groupId)
                         .with(csrf())

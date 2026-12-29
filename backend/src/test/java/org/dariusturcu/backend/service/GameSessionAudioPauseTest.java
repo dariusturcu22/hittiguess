@@ -144,7 +144,9 @@ class GameSessionAudioPauseTest {
                 gameSessionRepository, groupRepository, difficultySelector,
                 new GameSongList(new Random(1L)), gameSessionRoundEngine, groupSessionStateService,
                 AdmissionGuards.unlimited(gameSessionRepository),
-                new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
+                new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS),
+                org.mockito.Mockito.mock(org.dariusturcu.backend.repository.PlaylistRepository.class),
+                org.mockito.Mockito.mock(PlaylistAccessService.class));
         gameSessionService = new GameSessionService(
                 sessionStartService, gameSessionRoundEngine, sessionPresenceService, sessionAudioPauseService,
                 sessionGuessService, gameSessionQueryService, placementPreviewService, sessionLifecycleService);

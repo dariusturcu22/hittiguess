@@ -7,6 +7,7 @@ import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.dariusturcu.backend.util.CardGenerator;
+import org.dariusturcu.backend.util.CardGenerator;
 import org.dariusturcu.backend.util.PaperSize;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -30,6 +31,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -269,5 +272,39 @@ class ExportServiceTest {
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private static Song songWithNoYear(String title) {
+        Song song = songWithTitle(title);
+        song.setReleaseYear(Song.NO_RELEASE_YEAR);
+        return song;
+    }
+
+    @Test
+    void songsWithNoYearAreLeftOutOfThePrintedCards() throws Exception {
+        Song[] songs = Stream.concat(
+                        Stream.of(songWithTitle("One")),
+                        IntStream.range(0, PaperSize.A4.cardsPerPage(CardGenerator.CARD_SIZE))
+                                .mapToObj(songIndex -> songWithNoYear("Yearless " + songIndex)))
+                .toArray(Song[]::new);
+        Playlist playlist = playlistWithSongs(songs);
+        Mockito.when(playlistRepository.findById(PLAYLIST_ID)).thenReturn(Optional.of(playlist));
+
+        byte[] pdf = exportWithUser(service(), playlist,
+                (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4));
+
+        try (PDDocument document = Loader.loadPDF(pdf)) {
+            assertThat(document.getNumberOfPages()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void aPlaylistWithOnlyYearlessSongsIsRejected() {
+        Playlist playlist = playlistWithSongs(songWithNoYear("One"));
+        Mockito.when(playlistRepository.findById(PLAYLIST_ID)).thenReturn(Optional.of(playlist));
+
+        assertThatThrownBy(() -> exportWithUser(service(), playlist,
+                (exportService, playlistId) -> exportService.generateInfoPdf(playlistId, PaperSize.A4)))
+                .hasMessageContaining("no songs with a release year");
     }
 }
