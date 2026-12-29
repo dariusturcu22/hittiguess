@@ -2738,6 +2738,18 @@ Why: the answer to a renewal can get lost when the server restarts, the page rel
 
 ## 2026-12-29 | A chosen username stays and shows everywhere at once
 
-Decision: a new username replaces the old one in the user's playlists, lobby and running games. A name that the user typed for one lobby or playlist stays. The user's open sockets close and reconnect, because private messages are addressed by username. A Google login sets the username only when it creates the account.
+Decision: a new username replaces every name of the user in playlists, the lobby and running games, also a name typed for one lobby or playlist. An old copy that differs from the last username would otherwise stay wrong forever. The user's open sockets close and reconnect, because private messages are addressed by username. A Google login sets the username only when it creates the account.
 
 Why: each place keeps its own copy of the name, so a change on the account page did not show there. Each Google login put the Google name back and removed the player's choice.
+
+## 2026-12-29 | Phone messages in the game use only the top row
+
+Decision: on a phone, guess messages and the skipped song notice show in the row between the menu and the Leave button, one at a time. Two guesses of one player show as one message. The bar "Your turn: get ready" is removed from the screen and stays in the status region for screen readers. Wide screens keep their stack. This replaces "guess results use their own stack" of the 2026-12-27 layout decision for phones.
+
+Why: every other place on a phone holds a card, the clock, a field or a button. The title under the row already says whose turn it is.
+
+## 2026-12-29 | Every frontend change is checked in a full game on many browsers
+
+Decision: a change to a screen, an animation or the game flow needs a full game in Chrome, Firefox and the engine of Safari on computer and phone sizes, with the pictures looked at, before it is called done. The local skill `verify-hittiguess` holds the script and the steps. Changes for phones also need the iPhone simulator and the Android emulator.
+
+Why: unit tests passed while controls covered each other and cards jumped on real screens.
