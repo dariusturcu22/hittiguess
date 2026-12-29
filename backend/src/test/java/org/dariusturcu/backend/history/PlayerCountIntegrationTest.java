@@ -120,6 +120,19 @@ class PlayerCountIntegrationTest {
     }
 
     @Test
+    void aGuestOnTheDeviceOfATestAccountIsLeftOut() {
+        play(GameHistoryService.TARGET_REACHED, seat(host, SHARED_LAPTOP), seat(friend, PHONE));
+        play(GameHistoryService.TARGET_REACHED, seat(guest("Friend again"), PHONE), seat(guest("Ana"), OTHER_PHONE));
+
+        playerCount.markTestAccount("friend");
+        assertThat(playerCount.count()).isEqualTo(new PlayerCount(2, 1, 1,
+                List.of(new PlayerCount.TestAccount(friend.getId(), "Friend"))));
+
+        playerCount.unmarkTestAccount(friend.getId());
+        assertThat(playerCount.count()).isEqualTo(new PlayerCount(3, 2, 2, List.of()));
+    }
+
+    @Test
     void onlyAnExistingAccountCanBeATestAccount() {
         guest("Ana");
 

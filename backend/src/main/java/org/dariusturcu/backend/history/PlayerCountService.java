@@ -43,6 +43,7 @@ public class PlayerCountService {
                 """, hash(deviceId), sessionId, userId);
     }
 
+    // A guest on a device of a test account is that same tester.
     @Transactional(readOnly = true)
     public PlayerCount count() {
         List<Participation> participations = core.query("""
@@ -52,6 +53,10 @@ public class PlayerCountService {
                 LEFT JOIN users account ON account.id = participant.user_id
                 WHERE summary.ending_reason <> ? AND NOT coalesce(account.test_account, FALSE)
                   AND (participant.user_id IS NOT NULL OR participant.device_hash IS NOT NULL)
+                  AND NOT (participant.user_id IS NULL AND EXISTS (
+                      SELECT 1 FROM game_participant_summaries test_participant
+                      JOIN users test_user ON test_user.id = test_participant.user_id AND test_user.test_account
+                      WHERE test_participant.device_hash = participant.device_hash))
                 """, (result, rowNumber) -> new Participation(
                         result.getObject("user_id", Long.class), result.getString("device_hash")),
                 GameHistoryService.INTERRUPTED);
