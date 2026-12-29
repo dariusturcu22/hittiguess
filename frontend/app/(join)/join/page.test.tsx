@@ -5,6 +5,7 @@ import GuestJoinPage from "./page";
 
 const routerPush = vi.hoisted(() => vi.fn());
 const guestJoinMutate = vi.hoisted(() => vi.fn());
+const codeCheckMutate = vi.hoisted(() => vi.fn());
 const saveRestoreToken = vi.hoisted(() => vi.fn());
 
 vi.mock("next/link", () => ({
@@ -33,9 +34,11 @@ vi.mock("@/hooks/use-create-group-and-open", () => ({
 vi.mock("@/components/report-dialog", () => ({ GUEST_AUTH_PROVIDER: "GUEST" }));
 
 let joinPending = false;
+let codeCheckPending = false;
 
 vi.mock("@/hooks/use-guest-join", () => ({
   useGuestJoin: () => ({ mutate: guestJoinMutate, isPending: joinPending }),
+  useGuestCodeCheck: () => ({ mutate: codeCheckMutate, isPending: codeCheckPending }),
   saveGuestRestoreToken: saveRestoreToken,
   readGuestRestoreToken: () => null,
 }));
@@ -50,6 +53,9 @@ describe("GuestJoinPage", () => {
     routerPush.mockReset();
     guestJoinMutate.mockReset();
     saveRestoreToken.mockReset();
+    codeCheckMutate.mockReset();
+    codeCheckMutate.mockImplementation((_input, options) => options.onSuccess());
+    codeCheckPending = false;
     joinPending = false;
     linkedQuery.value = "";
     currentAccount.value = undefined;
@@ -63,11 +69,64 @@ describe("GuestJoinPage", () => {
     render(<GuestJoinPage />);
 
     expect(screen.getByText("You left the game. Rejoin?")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Not now" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Rejoin" }));
 
     expect(routerPush).toHaveBeenCalledWith("/groups/4");
     expect(guestJoinMutate).not.toHaveBeenCalled();
+  });
+
+  it("lets a guest decline the old seat and enter another code", () => {
+    currentAccount.value = { username: "Sam", provider: "GUEST" };
+    membershipState.value = { id: 4, status: "LOCKED", joinCode: "KQXJ" };
+    render(<GuestJoinPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(screen.queryByText("You left the game. Rejoin?")).toBeNull();
+
+    enterCodeAndContinue("ABCD");
+    expect(screen.getByRole("heading", { name: "Your name" })).toBeVisible();
+    expect(routerPush).not.toHaveBeenCalled();
+  });
+
+  it("reports a wrong code before it asks for a name", async () => {
+    codeCheckMutate.mockImplementation((_input, options) => options.onError({ response: { status: 404 } }));
+    render(<GuestJoinPage />);
+
+    enterCodeAndContinue("KQXJ");
+
+    expect(codeCheckMutate).toHaveBeenCalledWith({ code: "KQXJ" }, expect.anything());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wrong code. Check it and try again.");
+    expect(screen.getByLabelText("Game code")).toBeInvalid();
+    expect(screen.queryByRole("heading", { name: "Your name" })).toBeNull();
+  });
+
+  it("reports a full or started game before it asks for a name", async () => {
+    codeCheckMutate.mockImplementation((_input, options) => options.onError({ response: { status: 409, data: { message: "This game is full" } } }));
+    render(<GuestJoinPage />);
+
+    enterCodeAndContinue("KQXJ");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This game is full or already started.");
+    expect(screen.queryByRole("heading", { name: "Your name" })).toBeNull();
+  });
+
+  it("does not send the code twice while it is being checked", () => {
+    codeCheckPending = true;
+    render(<GuestJoinPage />);
+
+    fireEvent.change(screen.getByLabelText("Game code"), { target: { value: "KQXJ" } });
+
+    expect(screen.getByRole("button", { name: "Join game" })).toBeDisabled();
+  });
+
+  it("skips the guest check for an account", () => {
+    currentAccount.value = { username: "Sam", provider: "LOCAL" };
+    render(<GuestJoinPage />);
+
+    enterCodeAndContinue("KQXJ");
+
+    expect(codeCheckMutate).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Join as Sam" })).toBeVisible();
   });
 
   it("asks an account about its lobby and lets it decline", () => {
@@ -135,7 +194,7 @@ describe("GuestJoinPage", () => {
     await waitFor(() => expect(routerPush).toHaveBeenCalledWith("/groups/7"));
   });
 
-  it("shows a clear message for a wrong code", async () => {
+  it("goes back to the code when the lobby closed in the meantime", async () => {
     guestJoinMutate.mockImplementation((_input, options) => options.onError({ response: { status: 404 } }));
     render(<GuestJoinPage />);
 

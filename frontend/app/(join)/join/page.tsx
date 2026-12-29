@@ -13,7 +13,7 @@ import { GUEST_AUTH_PROVIDER } from "@/components/report-dialog";
 import { useJoinGroup } from "@/hooks/generated/group-management/group-management";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
-import { readGuestRestoreToken, saveGuestRestoreToken, useGuestJoin } from "@/hooks/use-guest-join";
+import { readGuestRestoreToken, saveGuestRestoreToken, useGuestCodeCheck, useGuestJoin } from "@/hooks/use-guest-join";
 import { RejoinDialog } from "@/components/rejoin-dialog";
 import { useHeldSeat } from "@/hooks/use-held-seat";
 import "./join.css";
@@ -39,6 +39,7 @@ function JoinByCode() {
   const router = useRouter();
   const linkedCode = normalizeJoinCode(useSearchParams().get("code") ?? "");
   const guestJoin = useGuestJoin();
+  const codeCheck = useGuestCodeCheck();
   const accountJoin = useJoinGroup();
   const { openGroup } = useCreateGroupAndOpen();
   const { data: currentUser } = useGetCurrentUser({ query: { retry: false }, request: { skipAuthRedirect: true } });
@@ -64,12 +65,23 @@ function JoinByCode() {
     setCode(nextCode);
   }
 
+  // An account gives no name or picture, so its code is checked when it joins.
   function goToIdentity() {
     setError("");
-    setStep("identity");
+    if (account) {
+      setStep("identity");
+      return;
+    }
+    codeCheck.mutate(
+      { code, restoreToken: readGuestRestoreToken() ?? undefined },
+      {
+        onSuccess: () => setStep("identity"),
+        onError: (checkError) => setError(joinCodeErrorMessage(checkError)),
+      },
+    );
   }
 
-  // The server checks the code together with the name, so a wrong code leads back to its boxes.
+  // A lobby can close while the guest picks a name, so a wrong code leads back to its boxes.
   function showJoinError(joinError: unknown) {
     const message = joinCodeErrorMessage(joinError);
     setError(message);
@@ -115,7 +127,7 @@ function JoinByCode() {
         {step === "code" ? (
           <section aria-labelledby="join-title" className="join-step">
             <h1 id="join-title" className="play-title">Enter code</h1>
-            <JoinCodeForm code={code} error={error} onCodeChange={changeCode} onSubmit={goToIdentity} />
+            <JoinCodeForm code={code} error={error} isJoining={codeCheck.isPending} onCodeChange={changeCode} onSubmit={goToIdentity} />
           </section>
         ) : account ? (
           <section aria-labelledby="join-title" className="join-step">
@@ -172,7 +184,7 @@ function JoinByCode() {
 
       <WaveformStrip barCount={WAVEFORM_BAR_COUNT} playedBarCount={WAVEFORM_PLAYED_BAR_COUNT} className="join-waveform join-waveform-wide" />
       <WaveformStrip barCount={PHONE_WAVEFORM_BAR_COUNT} playedBarCount={PHONE_WAVEFORM_PLAYED_BAR_COUNT} className="join-waveform join-waveform-phone" />
-      <RejoinDialog seat={seat} onRejoin={(groupId) => router.push(`/groups/${groupId}`)} onDismiss={account ? dismissSeat : undefined} />
+      <RejoinDialog seat={seat} onRejoin={(groupId) => router.push(`/groups/${groupId}`)} onDismiss={dismissSeat} />
     </div>
   );
 }

@@ -12,7 +12,6 @@ import { PublicHeader } from "@/components/public-header";
 import { PhoneRemoteNotice } from "@/components/phone-remote-notice";
 import { RejoinDialog } from "@/components/rejoin-dialog";
 import { useHeldSeat } from "@/hooks/use-held-seat";
-import { GUEST_AUTH_PROVIDER } from "@/components/report-dialog";
 import { useRouter } from "next/navigation";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGroupInvitePreview } from "@/hooks/use-group-invite-preview";
@@ -356,7 +355,7 @@ export default function JoinGroupPage({ params }: PageProps) {
           </Link>
         </div>
       </main>
-      <RejoinDialog seat={seat} onRejoin={(groupId) => router.push(`/groups/${groupId}`)} onDismiss={currentUser?.provider === GUEST_AUTH_PROVIDER ? undefined : dismissSeat} />
+      <RejoinDialog seat={seat} onRejoin={(groupId) => router.push(`/groups/${groupId}`)} onDismiss={dismissSeat} />
     </div>
   );
 }
