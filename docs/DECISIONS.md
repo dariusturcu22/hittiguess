@@ -2148,14 +2148,6 @@ Why: the interface is inconsistent across screens and much of its text reads as 
 
 ---
 
-## 2026-12-17 | Profile pictures are normal photos or ready-made pictures
-
-Decision: a profile picture is one of 12 original ready-made pictures or an uploaded photo that the player crops, zooms and rotates. Photos are shown as normal photos, not pixel art, and stay in the database. This replaces the user avatar part of the 2026-09 pixel art image rule. Playlist covers keep that rule.
-
-Why: the owner does not want pixelized profile pictures.
-
----
-
 ## 2026-12-17 | Playlist actions are visible and members open from a picture stack
 
 Decision: the playlist page shows every playlist action without a menu, and song rows show their actions as buttons. Members are a stack of overlapping profile pictures in the header, and clicking it opens the full member list. In that list the owner has icon buttons for Kick and Ban, and the song permissions sit under a three-dots menu on each member row. The invite code is always visible next to the playlist title, and clicking it copies the invite link. The page has no member column.
@@ -2707,3 +2699,27 @@ Why: guest records are deleted after a game, so names cannot be counted. Joining
 Decision: a clock that shows whole seconds treats a rest of up to 250 ms as zero, on every screen. The round screen starts its ring once and does not change its delay while it runs. It does not appear when less than one second is left.
 
 Why: the page and the server differ by a fraction of a second, so a clock of 5 seconds started at 6 and the ring jumped at each tick.
+
+## 2026-12-29 | Every account has one of 20 ready-made characters
+
+Decision: the ready-made pictures are 20 animals with music accessories in one close-up style. Guests and accounts choose from the same set. A new account starts with a random one, also after a Google sign-up. The account chooses between its character, its upload and its Google picture at any time, and every place shows that choice. Deleting the upload, or a takedown, returns to the character. The characters have no names, and a screen reader announces the kind of animal. An account from before this change keeps the picture it showed. This replaces the fixed order of upload, Google picture and first letter.
+
+Why: an account without a photo showed only a letter, and an account could not go back from an upload to another picture. The stored value stays `guest-picture:<id>`, so games, results and chat messages from before the change still work.
+
+## 2026-12-29 | A playlist remembers who added each song
+
+Decision: `song_playlists.added_by` names the account that put a song into a playlist, and playlist pages show that account. `songs.added_by` stays the account that first brought the song into the catalog, and only the admin catalog shows it, with `Admin seed` for seeded songs. A copy from another playlist or an import names the account that ran it. The app does not show who edited a song. An unknown account hides the line.
+
+Why: one catalog song can be in many playlists, so one account per song cannot answer who added it to this playlist. Seeded songs had no account and read as added by a deleted account.
+
+## 2026-12-29 | Results come from the database, and a guest session needs a seat
+
+Decision: `SessionResultsStore` reads the last results of a group from `session_results` on each request and keeps no copy in memory. `POST /api/guest/restore` answers only while the guest holds a seat in the group. A chosen difficulty clears the chosen playlists. `RoundLinkOutDTO` carries only the round and the link.
+
+Why: the copy in memory grew with every group and was never removed. The record of a guest who leaves during a game stays until the game ends, so the record alone does not prove a seat. Difficulty and playlists exclude each other. The DJ screen uses only the link.
+
+## 2026-12-29 | Guests on one network have their own request limit
+
+Decision: `/api/guest/check-code`, `/api/guest/join` and `/api/guest/restore` share a limit of 160 requests a minute for each address, which is 10 for each of the 16 members of a room. They no longer count towards the general limit of 60. `JoinCodeGuard` still limits wrong codes to 10 for each address and 300 overall in 10 minutes. The join page asks for the current user only when the request carries the `session_hint` cookie. The home page never asks, because the proxy already sends a visitor with that cookie to Play.
+
+Why: players at one party share one address. The login checks and joins of a full room passed 60 requests a minute, so some guests were refused. Code guessing stays limited by its own rule, and a restore token is too long to guess.

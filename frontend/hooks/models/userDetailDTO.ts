@@ -5,6 +5,7 @@
  * OpenAPI spec version: v0
  */
 import type { PlaylistSummaryDTO } from './playlistSummaryDTO';
+import type { UserDetailDTOPictureSource } from './userDetailDTOPictureSource';
 import type { UserDetailDTORole } from './userDetailDTORole';
 
 export interface UserDetailDTO {
@@ -13,6 +14,9 @@ export interface UserDetailDTO {
   email?: string;
   imageUrl?: string;
   uploadedPictureUrl?: string;
+  pictureUrl?: string;
+  pictureSource?: UserDetailDTOPictureSource;
+  readyMadePicture?: string;
   provider?: string;
   role?: UserDetailDTORole;
   twoFactorEnabled?: boolean;

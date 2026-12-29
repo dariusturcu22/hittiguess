@@ -6,7 +6,7 @@ import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Guest;
 import org.dariusturcu.backend.model.group.GuestNameFilter;
-import org.dariusturcu.backend.model.group.GuestPictures;
+import org.dariusturcu.backend.model.user.ReadyMadePictures;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
@@ -64,7 +64,7 @@ public class GuestService {
         if (!GuestNameFilter.isValid(name)) {
             throw new ConflictException("Pick a name of 1 to 30 characters with no control characters");
         }
-        if (!GuestPictures.isValid(pictureId)) {
+        if (!ReadyMadePictures.isValid(pictureId)) {
             throw new ConflictException("Pick one of the ready-made pictures");
         }
         Group group = groupRepository.findByJoinCodeForUpdate(normalizeCode(joinCode))
@@ -84,12 +84,13 @@ public class GuestService {
         guestUser.setAuthProvider(AuthProvider.GUEST);
         guestUser.setRole(Role.USER);
         guestUser.setEmailVerified(false);
+        guestUser.setReadyMadePicture(pictureId);
         User savedGuestUser = userRepository.save(guestUser);
 
         Member member = new Member();
         member.setUser(savedGuestUser);
         member.setDisplayName(cleanName);
-        member.setAvatarUrl(GuestPictures.avatarOf(pictureId));
+        member.setAvatarUrl(ReadyMadePictures.avatarOf(pictureId));
         member.setAdmin(false);
         member.setConnected(true);
         member.setInVoice(false);
@@ -140,12 +141,12 @@ public class GuestService {
         return new ResourceNotFoundException("Join code {" + joinCode + "} not found");
     }
 
-    // A refreshed page sends back the durable restore token to get a fresh access token. The
-    // guest record lives only while its seat does, so a missing record means the guest left,
-    // was removed, or the lobby closed.
+    // A refreshed page sends back the durable restore token to get a fresh access token. A
+    // guest that left during a game keeps its record until the game ends, so the seat decides.
     @Transactional(readOnly = true)
     public GuestSession restore(String restoreToken) {
         Guest guest = findRestorableGuest(restoreToken)
+                .filter(candidate -> findSeat(candidate.getGroup(), candidate).isPresent())
                 .orElseThrow(() -> new ResourceNotFoundException("This guest session is no longer available"));
         String accessToken = jwtUtil.generateToken(guest.getUser());
         return new GuestSession(accessToken, restoreToken, guest.getGroup().getId());

@@ -130,12 +130,27 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Cause: `frontend/lib/pixelate.ts` shrinks each upload to 32x32, `PixelArtImageService` allows 64x64 at most, and `.set-picture-image` draws it with `image-rendering: pixelated`.
   - Do: crop to a square and keep a normal size that is sharp on a phone screen, and remove the pixel effect in every place. Pictures that are already saved were shrunk, so their owners upload them again. This does not wait for the artworks.
   - Tests: unit and integration tests for the new size and type limits; Vitest for the upload; a real photo checked in settings and in the sidebar.
-- [ ] Rebuild profile pictures. Replaces the older profile picture task in Story 58
+- [x] Rebuild profile pictures. Replaces the older profile picture task in Story 58
   - Cause: uploads shrink to 32x32 pixels on purpose. The lobby shows only the Google picture, the sidebar and settings show only the upload, and the game screen shows neither, only a letter or an emoji.
-  - Do: one picture per account used everywhere. Choices are the Google picture, an uploaded photo at normal quality, or one of 16 ready-made artworks. An account can switch between them at any time. Every new account gets one of the 16, and deleting a picture returns to it. A letter appears only when Google itself supplies one. Guests choose from the same 16.
-  - Depends on: the 16 artworks.
+  - Do: one picture per account used everywhere. Choices are the Google picture, an uploaded photo at normal quality, or one of 20 ready-made artworks. An account can switch between them at any time. Every new account gets one of the 20, and deleting a picture returns to it. An account that exists already keeps the picture it shows. A letter appears only when Google itself supplies one. Guests choose from the same 20.
+  - Steps: the server stores the ready-made picture and the chosen source of an account; the website shows the artworks in every place, on the join page and in a picture dialog of the profile; the older sample drawings leave the repository.
+  - The owner chose the close-up style on 2026-12-29 and asked for 20 characters with one drawing style and different moods. The characters have no names of their own.
   - Tests: unit tests for upload limits; integration tests for switching, deleting and the default; Vitest for each place that shows a picture and for a picture that fails to load.
-- [ ] Owner: pick one of the six sample styles in `docs/design/profile-pictures`, then approve the full set of 16 profile artworks. The earlier vector set in `docs/design/avatars` is rejected. Until then the 8 emoji stay
+
+- [x] Show who added a song to the playlist
+  - Cause: `songs.added_by` holds one account per song for the whole catalog. A seeded song has none, and the page called an empty value a deleted account. A song that another account brought in first showed that account.
+  - Do: `song_playlists.added_by` stores the account for each playlist. Existing rows get the account from the import job, then the member who brought the song into the catalog, then the owner when nobody else could add songs. The page hides the line when nobody is known.
+  - Tests: integration tests for a seeded song, two playlists with one song, later additions and a deleted account; a migration test for each rule; Vitest for a known and an unknown account.
+
+- [x] Fix the open findings of the first review before the party (B6 to B10, B12 to B14 and N1)
+  - Do: the DJ link returns only the fields that the DJ screen uses. A guest who left during a game cannot restore the session. Choosing a difficulty clears the playlists. A refused voice join shows a message and stops the microphone. Leaving the TV screen opens Play. The speaker test closes its audio when the browser blocks sound. Both copy buttons say when a copy failed. A result with year 0 never replaces a known year. Results are read from the database and song previews expire, so neither grows in memory.
+  - Not changed: N2 cannot happen, because the server sets the placement deadline of every round. N3 needs the same new name in two lobbies at the same instant, and a second try works. N4 needs a subscription that arrives after its own disconnect.
+  - Tests: unit and integration tests for each server change, Vitest for each website change, and a local game with a TV screen, a guest who leaves and a DJ.
+
+- [x] Let a full room of guests join from one network at the same time
+  - Cause: requests without a login share 60 a minute for each network. A guest who opened the site and typed the code used about 5, and most were login checks. In a local test 4 of 15 guests were refused.
+  - Do: the home page and the join page skip the login check when the visitor has no session cookie. Guest code checks, joins and restores have their own limit of 160 a minute for each network. The limit on wrong codes stays the same.
+  - Tests: an integration test for a full room behind one address, Vitest for the join page with and without a session, and 15 guests who type the code at once in a local run.
 
 ### Features
 

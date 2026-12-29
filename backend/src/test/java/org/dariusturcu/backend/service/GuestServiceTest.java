@@ -185,6 +185,25 @@ class GuestServiceTest {
     }
 
     @Test
+    void restoreRefusesAGuestWhoLeftDuringTheGame() {
+        when(guestRepository.findByTokenHash(any())).thenReturn(Optional.of(guestInGroup(7L)));
+
+        assertThatThrownBy(() -> guestService.restore("token"))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(jwtUtil, never()).generateToken(any());
+    }
+
+    @Test
+    void restoreGivesAGuestWithASeatANewAccessToken() {
+        Guest guest = guestInGroup(7L);
+        giveSeat(guest);
+        when(guestRepository.findByTokenHash(any())).thenReturn(Optional.of(guest));
+        when(jwtUtil.generateToken(guest.getUser())).thenReturn("access");
+
+        assertThat(guestService.restore("token").accessToken()).isEqualTo("access");
+    }
+
+    @Test
     void removingAGuestFromAnOpenLobbyDeletesTheGuestAndItsUser() {
         Guest guest = guestInGroup(7L);
         when(guestRepository.findByUserId(11L)).thenReturn(Optional.of(guest));

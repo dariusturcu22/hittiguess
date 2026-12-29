@@ -182,7 +182,6 @@ export function VoiceSettingsPopup({ onClose, variant = "popup" }: { onClose: ()
         void context.close().catch(() => {});
       }, TEST_TONE_DURATION_MILLISECONDS);
     } catch {
-      oscillator.stop();
       void context.close().catch(() => {});
     }
   }

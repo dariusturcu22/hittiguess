@@ -482,9 +482,11 @@ class ContentReportEndpointIntegrationTest {
         assertThat(cleared.getImageUrl()).isNull();
         assertThat(cleared.getUploadedPictureUrl()).isNull();
         assertThat(cleared.isProviderPictureRemoved()).isTrue();
-        assertThat(memberRepository.findByUser(cleared).orElseThrow().getAvatarUrl()).isNull();
+        String readyMadePictureUrl = cleared.getReadyMadePictureUrl();
+        assertThat(cleared.getPictureUrl()).isEqualTo(readyMadePictureUrl);
+        assertThat(memberRepository.findByUser(cleared).orElseThrow().getAvatarUrl()).isEqualTo(readyMadePictureUrl);
         assertThat(playlistMembershipRepository.findByUserId(cleared.getId()))
-                .extracting(PlaylistMembership::getAvatarUrl).containsOnlyNulls();
+                .extracting(PlaylistMembership::getAvatarUrl).containsOnly(readyMadePictureUrl);
         assertThat(adminAuditLogRepository.findAll()).extracting(entry -> entry.getAction())
                 .containsExactly(AdminAuditAction.PICTURES_TAKEDOWN);
     }

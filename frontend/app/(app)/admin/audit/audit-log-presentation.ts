@@ -36,6 +36,8 @@ const ACTION_LABELS: Record<AdminAuditLogDTOAction, string> = {
   [AdminAuditLogDTOAction.PLAYLIST_TAKEDOWN]: "Take down playlist",
   [AdminAuditLogDTOAction.PICTURES_TAKEDOWN]: "Remove profile pictures",
   [AdminAuditLogDTOAction.SONG_TAKEDOWN]: "Take down song",
+  [AdminAuditLogDTOAction.TEST_ACCOUNT_MARK]: "Mark test account",
+  [AdminAuditLogDTOAction.TEST_ACCOUNT_UNMARK]: "Unmark test account",
 };
 
 export function presentAuditAction(action: AdminAuditLogDTOAction): string {

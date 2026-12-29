@@ -21,5 +21,5 @@ export interface RegisterRequest {
      * @maxLength 128
      */
   password: string;
-  acceptedTerms: boolean;
+  acceptedTerms?: boolean;
 }
