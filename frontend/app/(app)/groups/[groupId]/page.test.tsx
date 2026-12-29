@@ -344,18 +344,37 @@ describe("GroupLobbyPage start options", () => {
     expect(startSessionMutate).not.toHaveBeenCalled();
   });
 
-  it("opens the playlists with the playlist preselected from the link", async () => {
+  it("saves the playlist from the link at once, without the pop-up", async () => {
     lobbySearchParams = new URLSearchParams("playlist=21");
     await renderPage();
 
-    expect(screen.getByRole("checkbox", { name: /Party mix/ })).toBeChecked();
-
-    fireEvent.click(screen.getByRole("button", { name: "Use 1 playlist" }));
-
+    expect(updateSettingsMutate).toHaveBeenCalledTimes(1);
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       { groupId: 1, data: { playlistIds: [21] } },
       expect.anything(),
     );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(routerMock.replace).toHaveBeenCalledWith("/groups/1", { scroll: false });
+  });
+
+  it("opens the pop-up with the playlist ticked when saving it fails", async () => {
+    updateSettingsMutate.mockImplementationOnce((_input, options) => options.onError(new Error("network failure")));
+    lobbySearchParams = new URLSearchParams("playlist=21");
+    await renderPage();
+
+    expect(screen.getByRole("checkbox", { name: /Party mix/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not change the songs for a player who is not the host", async () => {
+    lobbySearchParams = new URLSearchParams("playlist=21");
+    const hostMembers = lobbyMembers;
+    lobbyMembers = hostMembers.map((member) => ({ ...member, isAdmin: member.userId !== 11 }));
+    await renderPage();
+    lobbyMembers = hostMembers;
+
+    expect(updateSettingsMutate).not.toHaveBeenCalled();
   });
 
   it("shows the stored DJ mode in the lobby", async () => {

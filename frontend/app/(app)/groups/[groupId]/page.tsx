@@ -134,6 +134,8 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   const [panel, setPanel] = useState<LobbyPanel | null>(null);
   const [startSessionError, setStartSessionError] = useState("");
   const [preselectedPlaylistId, setPreselectedPlaylistId] = useState<number | null>(null);
+  const [requestedPlaylistId, setRequestedPlaylistId] = useState<number | null>(null);
+  const savedPlaylistRequestReference = useRef<number | null>(null);
   const [settingsError, setSettingsError] = useState("");
   const isChatOpen = panel === "chat";
   const groupRealtime = useGroupRealtime(groupId, groupQuery.data !== undefined, isChatOpen);
@@ -230,13 +232,34 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     if (playlistId === null) {
       return;
     }
-    setPreselectedPlaylistId(playlistId);
-    setPanel("songs");
+    setRequestedPlaylistId(playlistId);
     const params = new URLSearchParams(window.location.search);
     params.delete("playlist");
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }, [pathname, router]);
+
+  // Play on a playlist saves it in the lobby. The pop-up opens only when that fails.
+  const canSaveRequestedPlaylist = isCurrentUserAdmin && groupQuery.data?.status === "OPEN";
+  const saveRequestedPlaylistReference = useRef<(playlistId: number) => void>(() => {});
+  useEffect(() => {
+    saveRequestedPlaylistReference.current = (playlistId) => updateSettings.mutate(
+      { groupId, data: { playlistIds: [playlistId] } },
+      {
+        onSuccess: applyGroupResponse,
+        onError: () => {
+          setPreselectedPlaylistId(playlistId);
+          setPanel("songs");
+        },
+      },
+    );
+  });
+  useEffect(() => {
+    if (requestedPlaylistId === null || !canSaveRequestedPlaylist) return;
+    if (savedPlaylistRequestReference.current === requestedPlaylistId) return;
+    savedPlaylistRequestReference.current = requestedPlaylistId;
+    saveRequestedPlaylistReference.current(requestedPlaylistId);
+  }, [canSaveRequestedPlaylist, requestedPlaylistId]);
 
   function handleLeaveLobby() {
     leaveGroup.mutate(
