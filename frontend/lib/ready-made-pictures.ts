@@ -45,5 +45,6 @@ export function readyMadeArtworkPath(pictureId: string): string {
 /** The artwork address of a stored avatar, or null when this version of the site does not have it. */
 export function readyMadeAvatarPath(avatarUrl: string): string | null {
   const pictureId = avatarUrl.slice(READY_MADE_AVATAR_PREFIX.length);
-  return READY_MADE_PICTURES.some((picture) => picture.id === pictureId) ? readyMadeArtworkPath(pictureId) : null;
+  const knownPicture = READY_MADE_PICTURES.find((picture) => picture.id === pictureId);
+  return knownPicture ? readyMadeArtworkPath(knownPicture.id) : null;
 }
