@@ -188,7 +188,7 @@ describe("AppSidebar play and lobby entry", () => {
     renderSidebar();
 
     expect(screen.getByRole("link", { name: "Play" })).toHaveAttribute("href", "/play");
-    expect(screen.getByRole("link", { name: "Go to Play" })).toHaveAttribute("href", "/play");
+    expect(screen.getByRole("link", { name: "hittiguess home" })).toHaveAttribute("href", "/");
   });
 
   it("turns the first entry into the lobby, once, while the player is in one", () => {

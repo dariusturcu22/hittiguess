@@ -21,17 +21,23 @@
   max-width: 280px;
 }
 
-.public-footer .footer-brand > div {
+.public-footer .footer-logo {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.public-footer .footer-brand > div > span {
+.public-footer .footer-logo {
   font-family: var(--font-baloo-2), sans-serif;
   font-weight: 800;
   font-size: 17px;
   color: var(--landing-soft);
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+.public-footer .footer-logo .pub-brand-bars {
+  height: 18px;
 }
 
 .public-footer .footer-brand p {

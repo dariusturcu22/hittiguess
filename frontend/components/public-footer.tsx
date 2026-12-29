@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogoBars } from "@/components/logo";
+import { LogoLink } from "@/components/logo";
 import "./public-footer.css";
 
 interface PublicFooterProps {
@@ -15,10 +15,7 @@ export function PublicFooter({ className = "" }: PublicFooterProps) {
   return (
     <footer className={`public-footer landing-footer ${className}`.trim()} role="contentinfo">
       <div className="footer-brand">
-        <div>
-          <LogoBars barWidthPx={4} colorClassName="text-icon-muted" containerClassName="h-[18px]" />
-          <span>hittiguess</span>
-        </div>
+        <LogoLink className="footer-logo" />
         <p>
           No ads from us. No third-party tracking. Free, always.
         </p>

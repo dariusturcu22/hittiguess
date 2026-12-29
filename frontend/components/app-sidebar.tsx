@@ -7,7 +7,7 @@ import { useTheme } from "next-themes";
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleHelp, History, Menu, Moon, Shield, Sun, X } from "lucide-react";
 
-import { LogoBars } from "@/components/logo";
+import { LogoLink } from "@/components/logo";
 import { NavUser } from "@/components/nav-user";
 import { HowToPlaySheet } from "@/components/how-to-play";
 import { useGetActiveMembership } from "@/hooks/generated/group-management/group-management";
@@ -66,7 +66,6 @@ const NAVIGATION_ICON_CLASSES = "size-[22px] shrink-0";
 
 const NAVIGATION_ICON_STROKE_WIDTH = 2.2;
 
-const RAIL_LOGO_BAR_WIDTH_PIXELS = 4;
 
 function railItemClasses(isActive: boolean): string {
   return `${RAIL_ITEM_SHAPE_CLASSES} ${isActive ? RAIL_ITEM_ACTIVE_CLASSES : RAIL_ITEM_INTERACTIVE_CLASSES}`;
@@ -271,9 +270,7 @@ export function AppSidebar() {
     <>
       {menuToggle}
       <aside data-open={isNavigationOpen} className={`flex h-full min-h-0 w-[76px] shrink-0 flex-col items-center border-r-2 border-sidebar-border bg-sidebar py-4 very-short:py-3 ${isSessionPage ? `max-xl:fixed max-xl:inset-y-0 max-xl:left-0 max-xl:z-50 max-xl:!pt-[88px] max-xl:transition-transform max-xl:duration-200 max-xl:ease-out ${isNavigationOpen ? "max-xl:visible max-xl:translate-x-0" : "max-xl:invisible max-xl:-translate-x-full"}` : ""}`}>
-      <Link href={PLAY_ROUTE} aria-label="Go to Play" className="flex h-6 shrink-0 items-center justify-center rounded focus-visible:ring-2 focus-visible:ring-ring">
-        <LogoBars animated={false} barWidthPx={RAIL_LOGO_BAR_WIDTH_PIXELS} />
-      </Link>
+      <LogoLink isNameShown={false} className="flex h-6 shrink-0 items-center justify-center rounded focus-visible:ring-2 focus-visible:ring-ring" />
 
       <div className={RAIL_DIVIDER_CLASSES} />
 

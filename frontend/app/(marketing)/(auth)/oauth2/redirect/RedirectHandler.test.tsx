@@ -12,8 +12,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/components/logo", () => ({
-  LogoIcon: () => <span>logo</span>,
-  LogoBars: () => <span aria-hidden="true" />,
+  LogoLink: () => <span aria-hidden="true" />,
 }));
 
 vi.mock("@/components/auth-page-background", () => ({
