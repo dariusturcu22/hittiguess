@@ -274,6 +274,8 @@ New with profile pictures: Change picture, Your picture, Upload a photo, Save, C
 | (new) | Fewer cards, More cards (accessible names of the stepper) |
 | (new) | Cards to win (row in the guest view) |
 | (new) | Choose your playlist (difficulty panel title) |
+| Medium difficulty | Medium (the same for Easy and Hard) |
+| Leave lobby | Leave (on a phone) |
 
 ## Batch 4: sign in
 
