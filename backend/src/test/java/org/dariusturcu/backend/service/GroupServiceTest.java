@@ -397,7 +397,7 @@ class GroupServiceTest {
     void promoteMemberSwapsWhichMemberIsAdmin() {
         Group group = groupWithAdmin();
         Member secondMember = memberOf(group, otherUser, false, Instant.now());
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         GroupDetailDTO result = groupService.promoteMember(10L, secondMember.getId());
 
@@ -424,7 +424,7 @@ class GroupServiceTest {
     void removeMemberTakesTheMemberOutAndClosesTheirSockets() {
         Group group = groupWithAdmin();
         Member secondMember = memberOf(group, otherUser, false, Instant.now());
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         GroupDetailDTO result = groupService.removeMember(10L, secondMember.getId());
 
@@ -443,7 +443,7 @@ class GroupServiceTest {
     void removeMemberRejectsARequesterWhoIsNotAdmin() {
         Group group = groupWithAdmin();
         memberOf(group, otherUser, false, Instant.now());
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
         Long adminMemberId = group.getMembers().getFirst().getId();
         authenticateAs(otherUser);
 
@@ -455,7 +455,7 @@ class GroupServiceTest {
     @Test
     void removeMemberRejectsTheAdminRemovingThemselves() {
         Group group = groupWithAdmin();
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
         Long adminMemberId = group.getMembers().getFirst().getId();
 
         assertThatThrownBy(() -> groupService.removeMember(10L, adminMemberId))
@@ -467,7 +467,7 @@ class GroupServiceTest {
         Group group = groupWithAdmin();
         Member secondMember = memberOf(group, otherUser, false, Instant.now());
         group.setStatus(GroupStatus.LOCKED);
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         GroupDetailDTO result = groupService.removeMember(10L, secondMember.getId());
 
@@ -482,7 +482,7 @@ class GroupServiceTest {
         otherUser.setAuthProvider(AuthProvider.GUEST);
         Member guestMember = memberOf(group, otherUser, false, Instant.now());
         group.setStatus(GroupStatus.LOCKED);
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         GroupDetailDTO result = groupService.removeMember(10L, guestMember.getId());
 
@@ -512,7 +512,7 @@ class GroupServiceTest {
     void promoteMemberRejectsARequesterWhoIsNotAdmin() {
         Group group = groupWithAdmin();
         Member secondMember = memberOf(group, otherUser, false, Instant.now());
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
         authenticateAs(otherUser);
 
         assertThatThrownBy(() -> groupService.promoteMember(10L, secondMember.getId()))
@@ -522,7 +522,7 @@ class GroupServiceTest {
     @Test
     void promoteMemberRejectsPromotingTheCurrentAdmin() {
         Group group = groupWithAdmin();
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
         Long currentAdminMemberId = group.getMembers().getFirst().getId();
 
         assertThatThrownBy(() -> groupService.promoteMember(10L, currentAdminMemberId))
@@ -954,7 +954,7 @@ class GroupServiceTest {
     void promoteMemberPublishesAnAdminChangedEvent() {
         Group group = groupWithAdmin();
         Member secondMember = memberOf(group, otherUser, false, Instant.now());
-        when(groupRepository.findById(10L)).thenReturn(Optional.of(group));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
 
         groupService.promoteMember(10L, secondMember.getId());
 
