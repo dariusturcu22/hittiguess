@@ -70,11 +70,11 @@ The owner tested with family and friends and set this order. The goal is an app 
 - [ ] Redesign the profile pop-up and the settings page. Mockup approved on 2026-12-29
   - Do: a prettier pop-up on computer and phone, and a settings page with calmer proportions. The mockup shows both, on both sizes. Every current action stays: change picture, name, email, two-step sign-in, download data, theme, how to play, admin, legal, log out and delete account.
   - Tests: Vitest for each action and for a picture that fails to load; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
-- [ ] Show shared places correctly on the results, on phone, computer and TV. `Mockup first`
+- [ ] Show shared places correctly on the results, on phone, computer and TV. Mockup approved on 2026-12-29
   - Cause: the server ranks correctly, so two players in first place are followed by third place. The podium draws only the first three players, so with four or more winners some are missing. A shared second or third place can also lose a player.
   - Do: one podium step for each place, with every player of that place on it. The title names one or two winners, then counts them, and reads `Everybody wins` when all share first place. Most artists and most songs each show all their leaders in a large panel. A board where nobody guessed says so. On a phone a large second or third group shows three pictures and a count.
   - Tests: Vitest for one, two, five and sixteen winners, shared second place, shared guess leaders and no guesses; a unit test that the place after a tie is skipped for cards, artists and songs; screenshots at 375x667, 390x844, 1280x720, 1440x900 and 1920x1080, and at 200% zoom.
-- [ ] Choose songs in one pop-up in the lobby. `Mockup first`
+- [ ] Choose songs in one pop-up in the lobby. Mockup approved on 2026-12-29
   - Cause: the difficulty choice is a small box with no explanation, and the playlist choice is a second window that covers the whole lobby.
   - Do: one pop-up with the three difficulties, each with a short explanation, and the player's playlists below. A difficulty and playlists exclude each other. More than one playlist can be chosen. The main button names the choice. With too few songs it says how many are missing, with the number from the server.
   - Tests: Vitest for each choice, too few songs, no playlists, loading and errors; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
@@ -106,7 +106,7 @@ The owner tested with family and friends and set this order. The goal is an app 
 
 ### Features
 
-- [ ] TV mode. `Mockup first`
+- [ ] TV mode. Mockup approved on 2026-12-29
   - Facts: a display-only view exists at `/sessions/{sessionId}/tv`, but nothing in the app opens it. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.
   - Sizes: the timeline uses one, two or three rows and the largest card that fits, up to 20 cards plus the hidden card, and the same with the betting spots. The player list uses two rows from 9 to 16 players. Many correct guesses show as pictures at the reveal. The end uses the shared places of the results task.
   - Tests: integration tests for the chosen TV in turns, betting and results; Vitest; a local game with a TV and three players.
