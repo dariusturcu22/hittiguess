@@ -42,6 +42,7 @@ import { useGroupRealtime } from "@/hooks/use-group-realtime";
 import { endSession } from "@/lib/axios-instance";
 import { useIsPhoneLobby, useLobbyOrbit } from "@/hooks/use-lobby-orbit";
 import { MINIMUM_PLAYERS_TO_START, buildLobbyModel, clampWinCondition, memberName } from "@/lib/lobby-model";
+import { PLAY_ROUTE } from "@/lib/app-routes";
 import { PLAY_MODE_ROOM, isRoomPlayMode } from "@/lib/play-mode";
 import { useGuestSessionRestore } from "@/hooks/use-guest-join";
 
@@ -300,7 +301,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
             return;
           }
           refreshActiveMembership();
-          router.push("/playlists");
+          router.push(PLAY_ROUTE);
         },
         onError: (error) => toast.error(mutationErrorMessage(error)),
       },
@@ -333,7 +334,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
         applyGroupResponse(group);
         closePanel();
         setMemberPendingPromotion(null);
-        toast.success("Group admin transferred");
+        toast.success("Host changed");
       },
       onError: (error) => setPromotionError(mutationErrorMessage(error)),
     });
@@ -407,16 +408,16 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     return (
       <main className="flex h-full min-h-0 items-center justify-center overflow-hidden p-8">
         <section className="max-w-md rounded-[20px] border-2 border-destructive bg-card p-6 text-center shadow-md">
-          <h1 className="font-display text-2xl text-card-foreground">Group unavailable</h1>
+          <h1 className="font-display text-2xl text-card-foreground">Lobby unavailable</h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            This group may have ended, or this account no longer has access to it.
+            This lobby is closed, or you are not in it.
           </p>
           <button
             type="button"
-            onClick={() => router.push("/playlists")}
+            onClick={() => router.push(PLAY_ROUTE)}
             className="mt-5 rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground"
           >
-            Back to playlists
+            Back to Play
           </button>
         </section>
       </main>
@@ -427,7 +428,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   const isRoomMode = isRoomPlayMode(groupQuery.data.playMode);
   // Above the host button on a phone, and under the whole stage elsewhere so the ellipse stays wide.
   const notices = (
-    <div className="flex shrink-0 flex-col items-center gap-2 empty:hidden md:px-6 md:[&>*]:mb-4">
+    <div className="flex max-w-full shrink-0 flex-col items-center gap-2 empty:hidden md:px-6 md:[&>*]:mb-4">
       {startSessionError ? (
         <p role="alert" className="text-sm font-semibold text-destructive">Could not start the game: {startSessionError}</p>
       ) : null}
@@ -447,9 +448,9 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
         data-lobby-stage=""
         className={`relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden pb-3.5 md:justify-center-safe md:pb-0 ${isOrbit ? "" : "md:py-28"}`}
       >
-        <header className="flex h-[76px] shrink-0 items-center justify-center max-md:h-12 md:absolute md:left-6 md:top-6 md:h-auto">
+        <header className="flex h-[76px] shrink-0 items-center justify-center max-md:h-12 max-[300px]:self-start max-[300px]:pl-3 md:absolute md:left-6 md:top-6 md:h-auto">
           <div data-orbit-obstacle="" className="flex items-center gap-1.5">
-            <h1 className="text-sm font-semibold text-muted-foreground">Group Lobby</h1>
+            <h1 className="text-sm font-semibold text-muted-foreground">Lobby</h1>
             <HowToPlayButton className="flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
               <CircleHelp className="size-4" aria-hidden="true" />
             </HowToPlayButton>
@@ -480,11 +481,11 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
         </div>
 
         <section aria-label="Join code" className="flex shrink-0 flex-col items-center max-md:pt-2.5">
-          <p data-orbit-obstacle="" className="whitespace-nowrap text-[13px] font-semibold uppercase leading-4 tracking-[3px] text-muted-foreground">Enter code to join</p>
+          <p data-orbit-obstacle="" className="whitespace-nowrap text-[13px] font-semibold uppercase leading-4 tracking-[3px] text-muted-foreground">Game code</p>
           <p data-orbit-obstacle="" className="mt-[18px] whitespace-nowrap pl-2.5 font-display text-[min(40px,11vw)] leading-none tracking-[10px] max-md:mt-1.5 text-foreground md:mt-5 md:text-[96px] md:very-short:mt-3 md:very-short:text-[80px] xl:text-[104px] xl:very-short:text-[80px]">
             {groupQuery.data.joinCode ?? "----"}
           </p>
-          <div data-orbit-obstacle="" className="mt-[22px] flex gap-2 max-md:mt-2.5 md:mt-8 md:very-short:mt-4 xl:mt-9 xl:very-short:mt-4">
+          <div data-orbit-obstacle="" className="mt-[22px] flex flex-wrap justify-center gap-2 px-3 max-md:mt-2.5 md:mt-8 md:very-short:mt-4 xl:mt-9 xl:very-short:mt-4">
             <button type="button" onClick={copyInviteLink} className={OUTLINE_BUTTON_CLASSES}>
               <Copy className="size-3.5" aria-hidden="true" />
               {isLinkCopied ? "Copied" : "Copy link"}

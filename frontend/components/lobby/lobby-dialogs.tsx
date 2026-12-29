@@ -17,7 +17,7 @@ import {
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { MINIMUM_PLAYERS_TO_START } from "@/lib/lobby-model";
 
-const LOBBY_REMOVAL_DESCRIPTION = "They leave the lobby right away and can't rejoin this group.";
+const LOBBY_REMOVAL_DESCRIPTION = "They leave now and can't come back.";
 
 export function RemoveMemberDialog({ member, onConfirm, onClose, description = LOBBY_REMOVAL_DESCRIPTION }: { member: MemberDTO | null; onConfirm: () => void; onClose: () => void; description?: string }) {
   return (
@@ -49,14 +49,14 @@ export function PromoteMemberDialog({ member, isPending, error, onConfirm, onClo
     <AlertDialog open={member !== null} onOpenChange={(isOpen) => { if (!isOpen && !isPending) onClose(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Make {member?.displayName || "this player"} group admin?</AlertDialogTitle>
-          <AlertDialogDescription>They will control group settings and membership. Your admin controls will be removed.</AlertDialogDescription>
+          <AlertDialogTitle>Make {member?.displayName || "this player"} the host?</AlertDialogTitle>
+          <AlertDialogDescription>They become the host. You stop being the host.</AlertDialogDescription>
         </AlertDialogHeader>
         <DialogError message={error} />
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
           <button type="button" onClick={onConfirm} disabled={isPending} className="cursor-pointer rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-60">
-            {isPending ? "Transferring..." : "Transfer admin"}
+            {isPending ? "Changing..." : "Make host"}
           </button>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -97,7 +97,7 @@ export function LeaveLobbyButton({ isPending, onConfirm }: { isPending: boolean;
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Leave the lobby?</AlertDialogTitle>
-          <AlertDialogDescription>You can rejoin anytime with the invite link or code while the group is still open.</AlertDialogDescription>
+          <AlertDialogDescription>You can come back with the code while the lobby is open.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
