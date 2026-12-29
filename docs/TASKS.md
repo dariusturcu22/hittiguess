@@ -160,6 +160,14 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Text fields on touch screens already use 16px, so an iPhone does not zoom in. A local run with a touch phone confirms it.
   - Tests: Vitest for the reconnect, the storage helper, the lobby and the game screen, and a local run with bad Wi-Fi, blocked storage and two games in a row.
 
+- [x] Fix the smaller findings of the second review
+  - Pictures: no other choice is possible while a photo uploads. An admin takedown of pictures reaches running lobbies and games at once. The invite pages no longer fill the picture field with the Google address.
+  - Player count: a guest on the device of a test account is left out.
+  - Joining: two guests can take the same name in two lobbies at the same moment.
+  - Presence: a subscription that is handled after its socket closed no longer keeps the player shown as connected.
+  - Game: the round screen ends after its own countdown when no deadline arrives, and the turn sound also plays in older Safari versions.
+  - Tests: integration tests for the takedown, the player count and the two joins, unit tests for presence, and Vitest for the picture pop-up, the invite page, the round screen and the turn sound.
+
 ### Features
 
 - [ ] TV mode. Mockup approved on 2026-12-29

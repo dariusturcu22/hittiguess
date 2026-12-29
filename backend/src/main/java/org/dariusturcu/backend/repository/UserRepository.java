@@ -69,6 +69,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findByUsernameIgnoreCase(String username);
 
+    // Held until the transaction ends, so two accounts cannot take the same free name at once.
+    @Query(value = "select cast(pg_advisory_xact_lock(hashtext(lower(:username))) as text)", nativeQuery = true)
+    String lockUsername(@Param("username") String username);
+
     // Also clears the persistence context, so no loaded entity can write an old picture back.
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "update users set image_url = null, avatar_image = null, provider_picture_removed = true, "

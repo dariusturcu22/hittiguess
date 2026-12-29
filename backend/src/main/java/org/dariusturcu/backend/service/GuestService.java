@@ -224,6 +224,7 @@ public class GuestService {
     // Usernames are unique, and a guest may pick a name that someone already has. The member
     // keeps the chosen name, and only the account behind it gets a suffix.
     private String freeUsername(String name) {
+        userRepository.lockUsername(name);
         if (userRepository.findByUsernameIgnoreCase(name).isEmpty()) {
             return name;
         }

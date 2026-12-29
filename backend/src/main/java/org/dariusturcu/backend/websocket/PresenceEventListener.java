@@ -55,7 +55,9 @@ public class PresenceEventListener {
     }
 
     private void markPresent(String stompSessionId, Presence presence) {
-        presenceRegistry.register(stompSessionId, presence);
+        if (!presenceRegistry.register(stompSessionId, presence)) {
+            return;
+        }
         BooleanSupplier hasOpenSocket = () -> presenceRegistry.hasOpenSocket(presence);
         try {
             switch (presence.scope()) {

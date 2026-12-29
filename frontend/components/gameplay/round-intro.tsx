@@ -32,11 +32,10 @@ interface RoundIntroProps {
 export function RoundIntro({ winConditionCardCount, roundNumber, countdownSeconds, endsAt, dj, showDj = true, activePlayer, onFinished }: RoundIntroProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const totalMilliseconds = countdownSeconds * MILLISECONDS_PER_SECOND;
-  const deadlineMilliseconds = endsAt ? Date.parse(endsAt) : undefined;
-  const remainingMilliseconds = useCallback(() => {
-    if (deadlineMilliseconds !== undefined) return Math.max(0, deadlineMilliseconds - serverNow());
-    return totalMilliseconds;
-  }, [deadlineMilliseconds, totalMilliseconds]);
+  // Without a deadline from the server the screen still ends after its own countdown.
+  const [ownDeadlineMilliseconds] = useState(() => serverNow() + totalMilliseconds);
+  const deadlineMilliseconds = endsAt ? Date.parse(endsAt) : ownDeadlineMilliseconds;
+  const remainingMilliseconds = useCallback(() => Math.max(0, deadlineMilliseconds - serverNow()), [deadlineMilliseconds]);
   const [remainingMillisecondsState, setRemainingMillisecondsState] = useState(remainingMilliseconds);
   const secondsLeft = wholeSecondsLeft(remainingMillisecondsState);
   // Fixed at mount: a delay that changes while the animation runs counts the elapsed time twice.

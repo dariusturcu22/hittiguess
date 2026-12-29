@@ -8,6 +8,7 @@ import type { AccountPicture } from "@/components/user-avatar";
 const mocks = vi.hoisted(() => ({ request: vi.fn(), toastError: vi.fn() }));
 
 vi.mock("@/lib/axios-instance", () => ({ customInstance: mocks.request }));
+vi.mock("@/lib/profile-picture", () => ({ prepareProfilePicture: async () => new Blob(["picture"], { type: "image/jpeg" }) }));
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError } }));
 
 const PICTURE_COUNT = 20;
@@ -79,6 +80,23 @@ describe("PictureDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete photo" }));
 
     await waitFor(() => expect(sentRequests()).toContainEqual(expect.objectContaining({ url: "/api/users/me/avatar", method: "DELETE" })));
+  });
+
+  it("allows no other choice while a photo uploads", async () => {
+    let finishUpload: (value?: unknown) => void = () => {};
+    mocks.request.mockImplementation(() => new Promise((resolve) => { finishUpload = resolve; }));
+    openDialog(ACCOUNT_WITH_EVERY_PICTURE);
+
+    fireEvent.change(document.querySelector('input[type="file"]')!, {
+      target: { files: [new File(["photo"], "photo.jpg", { type: "image/jpeg" })] },
+    });
+    await waitFor(() => expect(sentRequests()).toHaveLength(1));
+    for (const name of ["Shark", "Google picture", "Delete photo", "Upload a photo"]) {
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    }
+
+    finishUpload();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Shark" })).toBeEnabled());
   });
 
   it("keeps the current picture and reports a choice that was not saved", async () => {

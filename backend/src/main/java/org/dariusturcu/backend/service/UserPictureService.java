@@ -81,7 +81,8 @@ public class UserPictureService {
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.USER, userId));
     }
 
-    private void showCurrentPicture(Long userId) {
+    /** Copies the picture of the account to its playlists, its lobby and its running games, and tells the people there. */
+    public void showCurrentPicture(Long userId) {
         String pictureUrl = findUser(userId).getPictureUrl();
         playlistMembershipRepository.replaceAvatarUrlsOfUser(userId, pictureUrl);
         // A game action locks the session before the group, so the picture change keeps that order.

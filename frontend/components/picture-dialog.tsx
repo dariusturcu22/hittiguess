@@ -11,6 +11,7 @@ import { ProfilePictureInput } from "@/components/profile-picture-input";
 import { PictureWithFallback, type AccountPicture } from "@/components/user-avatar";
 import { useChooseOwnPicture, useDeleteOwnAvatar } from "@/hooks/generated/pixel-art-images/pixel-art-images";
 import { getGetCurrentUserQueryKey } from "@/hooks/generated/user-management/user-management";
+import { useProfilePictureUpload } from "@/hooks/use-profile-picture-upload";
 import { ChoosePictureRequestSource, type ChoosePictureRequest } from "@/hooks/models";
 import { extractErrorMessage } from "@/lib/extract-error-message";
 
@@ -21,7 +22,9 @@ export function PictureDialog({ user, children }: { user: AccountPicture | undef
   const choosePicture = useChooseOwnPicture();
   const deletePhoto = useDeleteOwnAvatar();
   const readyMadeTitleId = useId();
-  const isSaving = choosePicture.isPending || deletePhoto.isPending;
+  // Lives here and not in the dialog content, so closing the dialog does not lose an upload that is running.
+  const pictureUpload = useProfilePictureUpload();
+  const isSaving = choosePicture.isPending || deletePhoto.isPending || pictureUpload.isUploading;
   // The new choice shows as selected while the server saves it.
   const shownSource = choosePicture.isPending ? choosePicture.variables.data.source : user?.pictureSource;
   const shownReadyMadePicture = choosePicture.isPending
@@ -61,7 +64,7 @@ export function PictureDialog({ user, children }: { user: AccountPicture | undef
               </PictureOption>
             ) : null}
             <div className="picture-own-actions">
-              <ProfilePictureInput label="Upload a photo" disabled={isSaving} buttonClassName="picture-upload">
+              <ProfilePictureInput label="Upload a photo" pictureUpload={pictureUpload} disabled={isSaving} buttonClassName="picture-upload">
                 <Camera aria-hidden="true" />
                 Upload a photo
               </ProfilePictureInput>
