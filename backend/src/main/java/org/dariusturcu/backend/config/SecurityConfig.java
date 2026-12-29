@@ -223,6 +223,8 @@ public class SecurityConfig {
                                 .access(nonGuestAuthenticated)
                             .requestMatchers("/api/admin/**").hasRole("ADMIN")
                             .requestMatchers(request -> managementServerPort > 0 && request.getLocalPort() == managementServerPort).permitAll()
+                            // Anyone may read a picture, and the public pattern also matches the upload path.
+                            .requestMatchers(HttpMethod.PUT, "/api/users/me/avatar").access(nonGuestAuthenticated)
                             .requestMatchers(PUBLIC_ALLOW_LIST.toArray(String[]::new)).permitAll()
                             .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
                             .requestMatchers(HttpMethod.PATCH, "/api/users/me").access(nonGuestAuthenticated)

@@ -25,6 +25,7 @@ import org.dariusturcu.backend.repository.SongConfirmationRepository;
 import org.dariusturcu.backend.repository.SongReportRepository;
 import org.dariusturcu.backend.repository.PlaylistMembershipRepository;
 import org.dariusturcu.backend.repository.SongRepository;
+import org.dariusturcu.backend.repository.UserPictureRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +42,7 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class PersonalDataExportService {
     private final UserRepository userRepository;
+    private final UserPictureRepository userPictureRepository;
     private final PlaylistMembershipRepository playlistMembershipRepository;
     private final SongRepository songRepository;
     private final SongMapper songMapper;
@@ -58,6 +60,7 @@ public class PersonalDataExportService {
     @Autowired
     public PersonalDataExportService(
             UserRepository userRepository,
+            UserPictureRepository userPictureRepository,
             PlaylistMembershipRepository playlistMembershipRepository,
             SongRepository songRepository,
             SongMapper songMapper,
@@ -72,6 +75,7 @@ public class PersonalDataExportService {
             org.dariusturcu.backend.history.GameHistoryService history,
             org.dariusturcu.backend.research.SongResearchService research) {
         this.userRepository = userRepository;
+        this.userPictureRepository = userPictureRepository;
         this.playlistMembershipRepository = playlistMembershipRepository;
         this.songRepository = songRepository;
         this.songMapper = songMapper;
@@ -184,7 +188,7 @@ public class PersonalDataExportService {
                 user.getUsername(),
                 user.getEmail(),
                 user.getImageUrl(),
-                user.getAvatarImage(),
+                userPictureRepository.findImage(user.getId()).orElse(null),
                 user.isTwoFactorEnabled(),
                 user.getAuthProvider() != null ? user.getAuthProvider().name() : null,
                 user.getAuthProviderId(),

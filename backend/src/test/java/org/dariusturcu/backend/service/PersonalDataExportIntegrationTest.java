@@ -24,6 +24,7 @@ import org.dariusturcu.backend.repository.PlaylistMembershipRepository;
 import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.repository.SavedPlaylistRepository;
 import org.dariusturcu.backend.repository.SongRepository;
+import org.dariusturcu.backend.repository.UserPictureRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.junit.jupiter.api.AfterEach;
@@ -129,6 +130,7 @@ class PersonalDataExportIntegrationTest {
         @Bean
         PersonalDataExportService personalDataExportService(
                 UserRepository userRepository,
+                UserPictureRepository userPictureRepository,
                 PlaylistMembershipRepository playlistMembershipRepository,
                 SongRepository songRepository,
                 SongMapper songMapper,
@@ -142,6 +144,7 @@ class PersonalDataExportIntegrationTest {
                 org.dariusturcu.backend.repository.ContentReportRepository contentReportRepository) {
             return new PersonalDataExportService(
                     userRepository,
+                    userPictureRepository,
                     playlistMembershipRepository,
                     songRepository,
                     songMapper,
@@ -170,6 +173,8 @@ class PersonalDataExportIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private UserPictureRepository userPictureRepository;
     @Autowired
     private PlaylistService playlistService;
     @Autowired
@@ -216,9 +221,9 @@ class PersonalDataExportIntegrationTest {
     void exportReturnsAllPromisedCategoriesIncludingAccountPlaylistsSongsGroupAndChat() {
         User exportingUser = persistUser("exporter-" + UUID.randomUUID());
         byte[] testAvatarBytes = new byte[]{9, 8, 7, 6};
-        exportingUser.setAvatarImage(testAvatarBytes);
         exportingUser.setTwoFactorEnabled(true);
         userRepository.save(exportingUser);
+        userPictureRepository.replaceImage(exportingUser.getId(), testAvatarBytes);
 
         actAs(exportingUser);
 

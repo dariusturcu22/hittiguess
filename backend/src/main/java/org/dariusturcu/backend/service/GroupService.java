@@ -559,6 +559,17 @@ public class GroupService {
         setConnectedAndBroadcast(group, member, true);
     }
 
+    public void changeMemberPicture(Long userId, String pictureUrl) {
+        Optional<Long> groupId = memberRepository.findGroupIdByUserId(userId);
+        if (groupId.isEmpty()) {
+            return;
+        }
+        lockGroup(groupId.get());
+        memberRepository.replaceAvatarUrlsOfUser(userId, pictureUrl);
+        GroupDetailDTO result = groupMapper.toDetailDTO(findGroup(groupId.get()));
+        eventPublisher.publishEvent(new GroupBroadcastEvent(GroupEventType.MEMBER_PICTURE_CHANGED, result));
+    }
+
     @Transactional(readOnly = true)
     public boolean isGroupMember(Long groupId, Long userId) {
         return memberRepository.existsByGroupIdAndUserId(groupId, userId);
@@ -747,6 +758,6 @@ public class GroupService {
     }
 
     private String resolveAvatarUrl(String requested, User user) {
-        return (requested != null && !requested.isBlank()) ? requested : user.getImageUrl();
+        return (requested != null && !requested.isBlank()) ? requested : user.getPictureUrl();
     }
 }
