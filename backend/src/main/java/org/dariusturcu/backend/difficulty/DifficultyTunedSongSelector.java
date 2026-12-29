@@ -21,4 +21,8 @@ public class DifficultyTunedSongSelector {
     public List<Song> selectPreparedInternational(DifficultyTier tier, int targetCount) {
         return preparedDifficulty.select(tier, targetCount);
     }
+
+    public int countPreparedInternational(DifficultyTier tier, int targetCount) {
+        return preparedDifficulty.countAvailable(tier, targetCount);
+    }
 }

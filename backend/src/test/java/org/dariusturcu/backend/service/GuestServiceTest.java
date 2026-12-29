@@ -185,6 +185,25 @@ class GuestServiceTest {
     }
 
     @Test
+    void restoreRefusesAGuestWhoLeftDuringTheGame() {
+        when(guestRepository.findByTokenHash(any())).thenReturn(Optional.of(guestInGroup(7L)));
+
+        assertThatThrownBy(() -> guestService.restore("token"))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(jwtUtil, never()).generateToken(any());
+    }
+
+    @Test
+    void restoreGivesAGuestWithASeatANewAccessToken() {
+        Guest guest = guestInGroup(7L);
+        giveSeat(guest);
+        when(guestRepository.findByTokenHash(any())).thenReturn(Optional.of(guest));
+        when(jwtUtil.generateToken(guest.getUser())).thenReturn("access");
+
+        assertThat(guestService.restore("token").accessToken()).isEqualTo("access");
+    }
+
+    @Test
     void removingAGuestFromAnOpenLobbyDeletesTheGuestAndItsUser() {
         Guest guest = guestInGroup(7L);
         when(guestRepository.findByUserId(11L)).thenReturn(Optional.of(guest));
@@ -231,6 +250,96 @@ class GuestServiceTest {
 
         verify(guestRepository, never()).save(org.mockito.ArgumentMatchers.any());
         verify(userRepository, never()).delete(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void theGameEndKeepsAGuestThatStillHoldsASeat() {
+        Guest guest = guestInGroup(7L);
+        Group group = guest.getGroup();
+        giveSeat(guest);
+        when(guestRepository.findByGroupId(7L)).thenReturn(List.of(guest));
+
+        guestService.removeDepartedGuestsOfGroup(group);
+
+        assertThat(group.getMembers()).hasSize(1);
+        verify(guestRepository, never()).deleteAll(any());
+        verify(userRepository, never()).delete(any());
+    }
+
+    @Test
+    void theGameEndDeletesAGuestThatLeftDuringTheGame() {
+        Guest guest = guestInGroup(7L);
+        when(guestRepository.findByGroupId(7L)).thenReturn(List.of(guest));
+
+        guestService.removeDepartedGuestsOfGroup(guest.getGroup());
+
+        verify(guestRepository).deleteAll(List.of(guest));
+        verify(userRepository).delete(guest.getUser());
+    }
+
+    @Test
+    void theGameEndDeletesAGuestThatWasRemovedDuringTheGame() {
+        Guest guest = guestInGroup(7L);
+        giveSeat(guest);
+        guest.setRemovedAt(Instant.now());
+        when(guestRepository.findByGroupId(7L)).thenReturn(List.of(guest));
+
+        guestService.removeDepartedGuestsOfGroup(guest.getGroup());
+
+        assertThat(guest.getGroup().getMembers()).isEmpty();
+        verify(guestRepository).deleteAll(List.of(guest));
+        verify(userRepository).delete(guest.getUser());
+    }
+
+    @Test
+    void closingTheLobbyDeletesAGuestThatHoldsASeat() {
+        Guest guest = guestInGroup(7L);
+        giveSeat(guest);
+        when(guestRepository.findByGroupId(7L)).thenReturn(List.of(guest));
+
+        guestService.removeGuestsOfGroup(guest.getGroup());
+
+        assertThat(guest.getGroup().getMembers()).isEmpty();
+        verify(guestRepository).deleteAll(List.of(guest));
+        verify(userRepository).delete(guest.getUser());
+    }
+
+    @Test
+    void theCodeCheckRefusesAnUnknownCode() {
+        when(groupRepository.findByJoinCode("ABCD")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> guestService.checkCode("abcd", null)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void theCodeCheckRefusesAGameThatAlreadyStarted() {
+        Group group = guestInGroup(9L).getGroup();
+        group.setPlayMode(PlayMode.ROOM);
+        group.setStatus(GroupStatus.LOCKED);
+        when(groupRepository.findByJoinCode("ABCD")).thenReturn(Optional.of(group));
+
+        assertThatThrownBy(() -> guestService.checkCode("abcd", null)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void theCodeCheckLetsAGuestBackToItsOwnSeatAfterTheStart() {
+        Guest guest = guestInGroup(9L);
+        giveSeat(guest);
+        guest.getGroup().setPlayMode(PlayMode.ROOM);
+        guest.getGroup().setStatus(GroupStatus.LOCKED);
+        when(groupRepository.findByJoinCode("ABCD")).thenReturn(Optional.of(guest.getGroup()));
+        when(guestRepository.findByTokenHash(any())).thenReturn(Optional.of(guest));
+
+        guestService.checkCode("abcd", "held-token");
+
+        verify(guestRepository, never()).save(any());
+        verify(groupRepository, never()).save(any());
+    }
+
+    private void giveSeat(Guest guest) {
+        Member member = new Member();
+        member.setUser(guest.getUser());
+        guest.getGroup().addMember(member);
     }
 
     private Guest guestInGroup(Long groupId) {

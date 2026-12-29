@@ -13,6 +13,4 @@ public interface GuestRepository extends JpaRepository<Guest, Long> {
     Optional<Guest> findByUserId(Long userId);
 
     List<Guest> findByGroupId(Long groupId);
-
-    void deleteByGroupId(Long groupId);
 }

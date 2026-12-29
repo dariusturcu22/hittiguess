@@ -42,17 +42,28 @@ public class PreparedDifficultyService {
 
     @Transactional(readOnly = true)
     public List<Song> select(DifficultyTier tier, int targetCount) {
-        double samplingPivot = ThreadLocalRandom.current().nextDouble();
-        List<Long> selected = new ArrayList<>();
-        appendPreparedBand(selected, REQUESTED_TIER_PREDICATE, tier, samplingPivot, targetCount);
-        appendPreparedBand(selected, OTHER_TIER_PREDICATE, tier, samplingPivot, targetCount);
-        appendUnpreparedInternationalSongs(selected, targetCount);
+        List<Long> selected = selectSongIds(tier, targetCount);
         if (selected.size() < targetCount) {
             throw new ConflictException("Not enough internationally known verified songs: " + selected.size()
                     + " available, " + targetCount + " needed for a " + targetCount + "-card " + tier + " set");
         }
         Map<Long, Song> byId = songs.findAllById(selected).stream().collect(Collectors.toMap(Song::getId, Function.identity()));
         return selected.stream().map(byId::get).collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    /** Counts the songs a selection would find, up to the target. */
+    @Transactional(readOnly = true)
+    public int countAvailable(DifficultyTier tier, int targetCount) {
+        return selectSongIds(tier, targetCount).size();
+    }
+
+    private List<Long> selectSongIds(DifficultyTier tier, int targetCount) {
+        double samplingPivot = ThreadLocalRandom.current().nextDouble();
+        List<Long> selected = new ArrayList<>();
+        appendPreparedBand(selected, REQUESTED_TIER_PREDICATE, tier, samplingPivot, targetCount);
+        appendPreparedBand(selected, OTHER_TIER_PREDICATE, tier, samplingPivot, targetCount);
+        appendUnpreparedInternationalSongs(selected, targetCount);
+        return selected;
     }
 
     // Fills the target in widening order: the requested tier first so it dominates when its band
@@ -80,7 +91,7 @@ public class PreparedDifficultyService {
         }
         selected.addAll(core.query("""
                 SELECT song.id FROM songs song
-                WHERE song.verification_status = 'VERIFIED' AND song.wikidata_sitelinks_count >= ?
+                WHERE song.verification_status = 'VERIFIED' AND song.release_year > 0 AND song.wikidata_sitelinks_count >= ?
                   AND NOT EXISTS (SELECT 1 FROM song_difficulty difficulty WHERE difficulty.song_id = song.id)
                 ORDER BY song.id LIMIT ?
                 """, (result, rowNumber) -> result.getLong("id"),
@@ -92,7 +103,7 @@ public class PreparedDifficultyService {
         return core.query("""
                 SELECT difficulty.song_id FROM song_difficulty difficulty JOIN songs song ON song.id = difficulty.song_id
                 WHERE %s AND difficulty.sampling_key %s ? AND song.verification_status = 'VERIFIED'
-                  AND song.wikidata_sitelinks_count >= ?
+                  AND song.release_year > 0 AND song.wikidata_sitelinks_count >= ?
                 ORDER BY difficulty.sampling_key, difficulty.song_id LIMIT ?
                 """.formatted(tierPredicate, pivotComparison), (result, rowNumber) -> result.getLong("song_id"),
                 tier.name(), pivot, DifficultyTunedSongSelector.INTERNATIONAL_SCOPE_MINIMUM_SITELINKS, count);

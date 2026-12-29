@@ -14,11 +14,25 @@ import java.util.Optional;
 public interface MemberRepository extends JpaRepository<Member, Long> {
     Optional<Member> findByUser(User user);
 
+    @Query("select member.group.id from Member member where member.user.id = :userId")
+    Optional<Long> findGroupIdByUserId(@Param("userId") Long userId);
+
     boolean existsByUser(User user);
 
     boolean existsByGroupIdAndUserId(Long groupId, Long userId);
 
     long countByGroupId(Long groupId);
+
+    @Query("""
+            select count(m) > 0 from Member m
+            where m.group.id = :groupId and m.user.id = :userId and m.id = m.group.tvMemberId""")
+    boolean existsTvOfGroup(@Param("groupId") Long groupId, @Param("userId") Long userId);
+
+    @Query("""
+            select count(m) > 0 from Member m, GameSession s
+            where s.id = :sessionId and s.groupId = m.group.id
+            and m.user.id = :userId and m.id = m.group.tvMemberId""")
+    boolean existsTvOfSession(@Param("sessionId") Long sessionId, @Param("userId") Long userId);
 
     @Query("select m from Member m where m.isInVoice = true and m.isConnected = false and m.disconnectedAt < :cutoff")
     List<Member> findInVoiceDisconnectedBefore(@Param("cutoff") Instant cutoff);
@@ -26,7 +40,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Query("select count(m) > 0 from Member m where m.isInVoice = true and m.isConnected = false")
     boolean existsInVoiceDisconnected();
 
-    @Modifying
-    @Query("update Member entry set entry.avatarUrl = null where entry.user.id = :userId")
-    void clearAvatarUrlsOfUser(@Param("userId") Long userId);
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Member entry set entry.avatarUrl = :avatarUrl where entry.user.id = :userId")
+    void replaceAvatarUrlsOfUser(@Param("userId") Long userId, @Param("avatarUrl") String avatarUrl);
 }

@@ -143,6 +143,7 @@ def test_the_youtube_stage_returns_video_facts_and_the_precheck_identification(c
             "durationSeconds": DURATION_SECONDS,
             "categoryId": "10",
             "uploadYear": 2019,
+            "descriptionYear": None,
         },
         "title": "Test Song",
         "artists": ["Test Artist"],

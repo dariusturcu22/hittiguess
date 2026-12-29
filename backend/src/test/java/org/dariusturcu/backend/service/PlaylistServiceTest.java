@@ -271,30 +271,37 @@ class PlaylistServiceTest {
         Song existingSong = songWithStatus(VerificationStatus.VERIFIED);
         existingSong.getPlaylists().clear();
         when(songCatalogService.findKnownSong(request.youtubeId())).thenReturn(Optional.of(existingSong));
-        when(songRepository.existsByIdAndPlaylistsId(SONG_ID, PLAYLIST_ID)).thenReturn(false);
-        when(songMapper.toDTO(existingSong)).thenReturn(null);
 
         playlistService.createSong(PLAYLIST_ID, request);
 
         verify(songRepository, never()).save(any());
         verify(catalogSeedingService, never()).enqueuePatientRecheck(any(), any(), any());
-        verify(playlistRepository).save(playlist);
-        assertThat(playlist.getSongs()).contains(existingSong);
+        verify(playlistRepository).linkSongs(PLAYLIST_ID, List.of(SONG_ID), OWNER_ID);
     }
 
     @Test
-    void createSongDoesNotRelinkASongAlreadyInThePlaylist() {
+    void createSongGivesTheTypedYearToAKnownSongThatHasNone() {
         CreateSongRequest request = anyCreateRequest();
-        Song existingSong = songWithStatus(VerificationStatus.VERIFIED);
+        Song existingSong = songWithStatus(VerificationStatus.MANUAL_ENTRY);
+        existingSong.setReleaseYear(Song.NO_RELEASE_YEAR);
         when(songCatalogService.findKnownSong(request.youtubeId())).thenReturn(Optional.of(existingSong));
-        when(songRepository.existsByIdAndPlaylistsId(SONG_ID, PLAYLIST_ID)).thenReturn(true);
-        when(songMapper.toDTO(existingSong)).thenReturn(null);
 
         playlistService.createSong(PLAYLIST_ID, request);
 
-        verify(songRepository, never()).save(any());
-        verify(playlistRepository, never()).save(any());
-        verify(catalogSeedingService, never()).enqueuePatientRecheck(any(), any(), any());
+        assertThat(existingSong.getReleaseYear()).isEqualTo(request.releaseYear());
+    }
+
+    @Test
+    void createSongKeepsTheYearOfAKnownSong() {
+        CreateSongRequest request = anyCreateRequest();
+        int storedYear = request.releaseYear() - 1;
+        Song existingSong = songWithStatus(VerificationStatus.UNVERIFIED);
+        existingSong.setReleaseYear(storedYear);
+        when(songCatalogService.findKnownSong(request.youtubeId())).thenReturn(Optional.of(existingSong));
+
+        playlistService.createSong(PLAYLIST_ID, request);
+
+        assertThat(existingSong.getReleaseYear()).isEqualTo(storedYear);
     }
 
     @Test
@@ -304,14 +311,12 @@ class PlaylistServiceTest {
         newSong.setId(SONG_ID);
         when(songMapper.toEntity(request)).thenReturn(newSong);
         when(songRepository.save(newSong)).thenReturn(newSong);
-        when(songMapper.toDTO(newSong)).thenReturn(null);
         when(importQuotaService.tryReserveSongLookup(OWNER_ID)).thenReturn(true);
 
         playlistService.createSong(PLAYLIST_ID, request);
 
         verify(catalogSeedingService).enqueuePatientRecheck(eq(request.youtubeId()), eq(PendingImportOrigin.USER_ADD_RECHECK), any());
-        verify(playlistRepository).save(playlist);
-        assertThat(playlist.getSongs()).contains(newSong);
+        verify(playlistRepository).linkSongs(PLAYLIST_ID, List.of(SONG_ID), OWNER_ID);
     }
 
     @Test
@@ -321,14 +326,12 @@ class PlaylistServiceTest {
         newSong.setId(SONG_ID);
         when(songMapper.toEntity(request)).thenReturn(newSong);
         when(songRepository.save(newSong)).thenReturn(newSong);
-        when(songMapper.toDTO(newSong)).thenReturn(null);
         when(importQuotaService.tryReserveSongLookup(OWNER_ID)).thenReturn(false);
 
         playlistService.createSong(PLAYLIST_ID, request);
 
         verify(catalogSeedingService, never()).enqueuePatientRecheck(any(), any(), any());
-        verify(playlistRepository).save(playlist);
-        assertThat(playlist.getSongs()).contains(newSong);
+        verify(playlistRepository).linkSongs(PLAYLIST_ID, List.of(SONG_ID), OWNER_ID);
     }
 
     @Test
@@ -343,7 +346,6 @@ class PlaylistServiceTest {
         when(songMapper.toEntity(request)).thenReturn(newSong);
         when(songMetadataService.findCachedPreview(request.youtubeId())).thenReturn(Optional.of(response));
         when(songRepository.save(newSong)).thenReturn(newSong);
-        when(songMapper.toDTO(newSong)).thenReturn(null);
 
         playlistService.createSong(PLAYLIST_ID, request);
 
@@ -361,7 +363,6 @@ class PlaylistServiceTest {
         when(songMapper.toEntity(request)).thenReturn(newSong);
         when(songMetadataService.findCachedPreview(request.youtubeId())).thenReturn(Optional.empty());
         when(songRepository.save(newSong)).thenReturn(newSong);
-        when(songMapper.toDTO(newSong)).thenReturn(null);
 
         playlistService.createSong(PLAYLIST_ID, request);
 
@@ -381,7 +382,6 @@ class PlaylistServiceTest {
         when(songMapper.toEntity(request)).thenReturn(newSong);
         when(songMetadataService.findCachedPreview(request.youtubeId())).thenReturn(Optional.of(response));
         when(songRepository.save(newSong)).thenReturn(newSong);
-        when(songMapper.toDTO(newSong)).thenReturn(null);
 
         playlistService.createSong(PLAYLIST_ID, request);
 

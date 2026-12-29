@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -280,6 +281,10 @@ public class GroupService {
         }
         if (request.difficultyTier() != null) {
             group.setDifficultyTier(request.difficultyTier());
+            group.setPlaylists(new HashSet<>());
+        }
+        if (request.confirmedYearsOnly() != null) {
+            group.setConfirmedYearsOnly(request.confirmedYearsOnly());
         }
         if (request.playMode() != null) {
             group.setPlayMode(request.playMode());
@@ -294,8 +299,9 @@ public class GroupService {
                     .orElseThrow(() -> new ResourceNotFoundException(ResourceType.MEMBER, request.fixedDjMemberId()));
             group.setFixedDjMemberId(request.fixedDjMemberId());
         }
+        applyTvChoice(group, request);
         if (request.winConditionCardCount() != null) {
-            validateWinConditionCardCount(request.winConditionCardCount(), group.getMembers().size());
+            validateWinConditionCardCount(request.winConditionCardCount(), group.playingMembers().size());
             group.setWinConditionCardCount(request.winConditionCardCount());
         }
 
@@ -303,6 +309,45 @@ public class GroupService {
         GroupDetailDTO result = groupMapper.toDetailDTO(savedGroup);
         eventPublisher.publishEvent(new GroupBroadcastEvent(GroupEventType.SETTINGS_CHANGED, result));
         return result;
+    }
+
+    private void applyTvChoice(Group group, UpdateGroupSettingsRequest request) {
+        if (group.getPlayMode() == PlayMode.REMOTE) {
+            if (Boolean.TRUE.equals(request.tvEnabled())) {
+                throw new ConflictException("A TV works in room mode only");
+            }
+            group.setTvMemberId(null);
+        } else if (Boolean.TRUE.equals(request.tvEnabled())) {
+            group.setTvMemberId(requireTvCandidate(group, request.tvMemberId()).getId());
+        } else if (Boolean.FALSE.equals(request.tvEnabled())) {
+            if (group.getMembers().size() > group.memberCapacity()) {
+                throw new ConflictException("A game holds at most " + group.memberCapacity()
+                        + " players. Remove a player before turning the TV off.");
+            }
+            group.setTvMemberId(null);
+        }
+        if (group.getTvMemberId() == null || !group.getTvMemberId().equals(group.getFixedDjMemberId())) {
+            return;
+        }
+        if (group.getDjMode() == DjMode.FIXED) {
+            throw new ConflictException("The TV cannot be the DJ. Choose another player.");
+        }
+        group.setFixedDjMemberId(null);
+    }
+
+    // The TV screen has no controls, so a host on it could not start a game or reach the settings.
+    private Member requireTvCandidate(Group group, Long tvMemberId) {
+        if (tvMemberId == null) {
+            throw new IllegalArgumentException("Choose the player that is the TV");
+        }
+        Member candidate = group.getMembers().stream()
+                .filter(member -> member.getId().equals(tvMemberId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.MEMBER, tvMemberId));
+        if (candidate.isAdmin()) {
+            throw new ConflictException("The host cannot be the TV, because the TV has no controls");
+        }
+        return candidate;
     }
 
     public GroupDetailDTO beginAudioCheck(Long groupId) {
@@ -468,10 +513,14 @@ public class GroupService {
     }
 
     private Optional<Member> promoteEarliestMember(Group group) {
-        Optional<Member> nextAdmin = group.getMembers().stream()
+        if (group.playingMembers().isEmpty()) {
+            group.setTvMemberId(null);
+        }
+        List<Member> candidates = group.playingMembers();
+        Optional<Member> nextAdmin = candidates.stream()
                 .filter(member -> member.getUser().getAuthProvider() != AuthProvider.GUEST)
                 .min(Comparator.comparing(Member::getJoinedAt))
-                .or(() -> group.getMembers().stream()
+                .or(() -> candidates.stream()
                         .min(Comparator.comparing(Member::getJoinedAt)));
         nextAdmin.ifPresent(member -> member.setAdmin(true));
         return nextAdmin;
@@ -559,9 +608,25 @@ public class GroupService {
         setConnectedAndBroadcast(group, member, true);
     }
 
+    public void changeMemberPicture(Long userId, String pictureUrl) {
+        Optional<Long> groupId = memberRepository.findGroupIdByUserId(userId);
+        if (groupId.isEmpty()) {
+            return;
+        }
+        lockGroup(groupId.get());
+        memberRepository.replaceAvatarUrlsOfUser(userId, pictureUrl);
+        GroupDetailDTO result = groupMapper.toDetailDTO(findGroup(groupId.get()));
+        eventPublisher.publishEvent(new GroupBroadcastEvent(GroupEventType.MEMBER_PICTURE_CHANGED, result));
+    }
+
     @Transactional(readOnly = true)
     public boolean isGroupMember(Long groupId, Long userId) {
         return memberRepository.existsByGroupIdAndUserId(groupId, userId);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isTvOfGroup(Long groupId, Long userId) {
+        return memberRepository.existsTvOfGroup(groupId, userId);
     }
 
     private void setConnectedAndBroadcast(Group group, Member member, boolean connected) {
@@ -576,7 +641,7 @@ public class GroupService {
     }
 
     public GroupDetailDTO promoteMember(Long groupId, Long memberId) {
-        Group group = findGroup(groupId);
+        Group group = lockGroup(groupId);
         Member currentAdmin = requireAdmin(group, SecurityUtils.getCurrentUser());
 
         if (currentAdmin.getId().equals(memberId)) {
@@ -587,6 +652,10 @@ public class GroupService {
                 .filter(candidate -> candidate.getId().equals(memberId))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.MEMBER, memberId));
+
+        if (group.isTv(target)) {
+            throw new ConflictException("The TV cannot be the host, because it has no controls");
+        }
 
         currentAdmin.setAdmin(false);
         target.setAdmin(true);
@@ -600,7 +669,7 @@ public class GroupService {
     // Publishes GroupMemberRemovedEvent so open sockets close and re-check membership,
     // and so a removed player leaves a running game.
     public GroupDetailDTO removeMember(Long groupId, Long memberId) {
-        Group group = findGroup(groupId);
+        Group group = lockGroup(groupId);
         Member admin = requireAdmin(group, SecurityUtils.getCurrentUser());
 
         if (admin.getId().equals(memberId)) {
@@ -747,6 +816,6 @@ public class GroupService {
     }
 
     private String resolveAvatarUrl(String requested, User user) {
-        return (requested != null && !requested.isBlank()) ? requested : user.getImageUrl();
+        return (requested != null && !requested.isBlank()) ? requested : user.getPictureUrl();
     }
 }

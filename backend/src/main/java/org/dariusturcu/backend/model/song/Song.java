@@ -21,6 +21,8 @@ import java.time.temporal.ChronoUnit;
 @Setter
 @Table(name = "songs")
 public class Song {
+    public static final int NO_RELEASE_YEAR = 0;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,6 +34,7 @@ public class Song {
 
     private String title;
 
+    // NO_RELEASE_YEAR marks a song whose year is unknown.
     private int releaseYear;
 
     private Integer proposedReleaseYear;
@@ -46,6 +49,18 @@ public class Song {
     private Integer durationSeconds;
 
     private Instant durationFetchedAt;
+
+    public boolean hasReleaseYear() {
+        return releaseYear > NO_RELEASE_YEAR;
+    }
+
+    public boolean hasConfirmedYear() {
+        return hasReleaseYear() && verificationStatus == VerificationStatus.VERIFIED;
+    }
+
+    public Integer getKnownReleaseYear() {
+        return hasReleaseYear() ? releaseYear : null;
+    }
 
     public void recordOfficialDuration(Integer durationSeconds) {
         this.durationSeconds = durationSeconds != null && durationSeconds > 0 ? durationSeconds : null;

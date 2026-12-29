@@ -290,7 +290,7 @@ public class SongImportIntake {
                             item.getRawChannelTitle(),
                             resolvedSong == null ? null : resolvedSong.getTitle(),
                             resolvedSong == null ? null : SongArtistFormatter.formatCredit(resolvedSong),
-                            resolvedSong == null ? null : resolvedSong.getReleaseYear(),
+                            resolvedSong == null ? null : resolvedSong.getKnownReleaseYear(),
                             resolvedSong == null ? null : resolvedSong.getColor());
                 })
                 .toList();

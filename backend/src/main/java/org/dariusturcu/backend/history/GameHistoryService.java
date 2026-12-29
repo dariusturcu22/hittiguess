@@ -1,6 +1,8 @@
 package org.dariusturcu.backend.history;
 
 import org.dariusturcu.backend.model.session.*;
+import org.dariusturcu.backend.model.user.AuthProvider;
+import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.RoundRepository;
 import org.dariusturcu.backend.service.CompetitorRules;
@@ -80,16 +82,24 @@ public class GameHistoryService {
             core.update("""
                     INSERT INTO game_participant_summaries(game_summary_id, user_id, display_name, participation_status,
                         final_card_count, card_rank, artist_rank, title_rank, is_winner, placement_attempts,
-                        correct_placements, title_attempts, correct_titles, artist_attempts, correct_artists, bets_placed, bets_won)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, summaryId, player.getUser().getId(), player.getDisplayName(),
+                        correct_placements, title_attempts, correct_titles, artist_attempts, correct_artists, bets_placed, bets_won, device_hash)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                        (SELECT device_hash FROM game_player_devices WHERE session_id = ? AND user_id = ?))
+                    """, summaryId, historyOwnerId(player), player.getDisplayName(),
                     player.getStatus() == PlayerStatus.LEFT ? LEFT_PARTICIPATION : FINISHED_PARTICIPATION, player.getTimeline().size(),
                     cardRank, artistRank, titleRank, !INTERRUPTED.equals(completion.endingReason()) && cardRank == FIRST_RANK,
                     placements.size(), placements.stream().filter(round -> Boolean.TRUE.equals(round.getPlacementCorrect())).count(),
                     guesses.stream().filter(guess -> guess.getGuessedTitle() != null).count(), player.getTotalTitlesGuessed(),
                     guesses.stream().filter(guess -> guess.getGuessedArtist() != null).count(), player.getTotalArtistsGuessed(),
-                    bets.size(), bets.stream().filter(Bet::isWon).count());
+                    bets.size(), bets.stream().filter(Bet::isWon).count(),
+                    INTERRUPTED.equals(completion.endingReason()) ? null : session.getId(), player.getUser().getId());
         }
+    }
+
+    // A guest cannot read history. An unlinked entry lets a game be deleted with its last account.
+    private Long historyOwnerId(Player player) {
+        User user = player.getUser();
+        return user.getAuthProvider() == AuthProvider.GUEST ? null : user.getId();
     }
 
     private int rank(List<LeaderboardEntryDTO> results, Long playerId) {
@@ -147,7 +157,7 @@ public class GameHistoryService {
 
     @EventListener
     public void deleted(AccountHistoryDeleted deletion) {
-        core.update("UPDATE game_participant_summaries SET user_id = NULL, display_name = ? WHERE user_id = ?",
+        core.update("UPDATE game_participant_summaries SET user_id = NULL, display_name = ?, device_hash = NULL WHERE user_id = ?",
                 DELETED_PLAYER, deletion.userId());
         core.update("""
                 DELETE FROM game_summaries summary WHERE NOT EXISTS

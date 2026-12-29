@@ -118,11 +118,11 @@ class ContentReportServiceTest {
     }
 
     @Test
-    void userReportIncludesUploadedPixelAvatarPath() {
+    void userReportIncludesUploadedPicturePath() {
         User account = new User();
         account.setId(USER_ID);
         account.setUsername("local-user");
-        account.setAvatarImage(new byte[]{1, 2, 3});
+        account.setUploadedPictureVersion("picture-version");
         ContentReport report = new ContentReport();
         report.setTargetType(ContentReportTargetType.USER);
         report.setTargetId(USER_ID);
@@ -153,6 +153,6 @@ class ContentReportServiceTest {
         AdminContentReportPageDTO queue = contentReportService.reviewQueue(0, 20);
 
         assertThat(queue.items()).hasSize(1);
-        assertThat(queue.items().getFirst().pictureUrls()).containsExactly("/api/users/" + USER_ID + "/avatar");
+        assertThat(queue.items().getFirst().pictureUrls()).containsExactly("/api/users/" + USER_ID + "/avatar?version=picture-version");
     }
 }

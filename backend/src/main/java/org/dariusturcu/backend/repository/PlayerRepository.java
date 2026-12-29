@@ -26,6 +26,11 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
 
     boolean existsByUserId(Long userId);
 
+    // Ordered, so two requests lock the same sessions in the same order.
+    @Query("select distinct player.session.id from Player player where player.user.id = :userId "
+            + "order by player.session.id")
+    List<Long> findSessionIdsByUserId(@Param("userId") Long userId);
+
     // Players of running sessions who are disconnected and still count as sharing audio. The caller keeps
     // those whose share the session requires.
     @Query("""
@@ -46,7 +51,7 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
             + "WHERE player.id = :playerId AND player.tokenCount > 0")
     int deductToken(@Param("playerId") Long playerId);
 
-    @Modifying
-    @Query("update Player entry set entry.avatarUrl = null where entry.user.id = :userId")
-    void clearAvatarUrlsOfUser(@Param("userId") Long userId);
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Player entry set entry.avatarUrl = :avatarUrl where entry.user.id = :userId")
+    void replaceAvatarUrlsOfUser(@Param("userId") Long userId, @Param("avatarUrl") String avatarUrl);
 }

@@ -57,34 +57,30 @@ def _run_stage(
         return failure_response(stage, StageFailure(None, error), title, artist)
 
 
-def _video_facts(youtube_data: dict[str, object]) -> VideoFacts:
+def _video_facts(youtube_data: dict[str, object], description_year: int | None = None) -> VideoFacts:
     return VideoFacts(
         video_title=str(youtube_data.get("video_title", "")),
         channel_title=str(youtube_data.get("channel_title", "")),
         duration_seconds=youtube_data.get("duration_seconds"),
         category_id=str(youtube_data.get("category_id", "")),
-        upload_year=_upload_year(youtube_data),
+        upload_year=service.upload_year_of(youtube_data),
+        description_year=description_year,
     )
-
-
-def _upload_year(youtube_data: dict[str, object]) -> int | None:
-    upload_year = str(youtube_data.get("upload_year", ""))
-    return int(upload_year) if upload_year.isdigit() else None
 
 
 def _youtube_stage_response(
     youtube_data: dict[str, object], outcome: MetadataResolveResponse | service.IdentifiedSubmission
 ) -> YoutubeMetadataStageResponse:
-    video = _video_facts(youtube_data)
     if isinstance(outcome, service.IdentifiedSubmission):
         return YoutubeMetadataStageResponse(
             outcome=YoutubeStageOutcome.IDENTIFIED,
-            video=video,
+            video=_video_facts(youtube_data, outcome.description_year),
             title=outcome.title,
             artists=outcome.main_artists,
             featured_artists=outcome.featured_artists,
             color=outcome.color,
         )
+    video = _video_facts(youtube_data)
     if outcome.status == service.REJECTED_STATUS:
         return YoutubeMetadataStageResponse(
             outcome=YoutubeStageOutcome.REJECTED,
@@ -190,6 +186,7 @@ def llm_reconcile_stage(request: ReconcileStageRequest):
             request.sitelinks_count,
             raise_on_failure=True,
             upload_year=request.video.upload_year,
+            description_year=request.video.description_year,
         )
         return service.finish_resolution(result, request.video.duration_seconds)
 

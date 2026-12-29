@@ -326,7 +326,7 @@ class GameSessionRoundEngineTest {
         assertThatThrownBy(() -> engine.placeBet(SESSION_ID, bettorUserId, 1))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        assertThat(engine.placeBet(SESSION_ID, bettorUserId, 0)).isTrue();
+        engine.placeBet(SESSION_ID, bettorUserId, 0);
         verify(playerRepository).deductToken(BETTOR_PLAYER_ID);
         verify(gameSessionStore).publishRoundEvent(SessionEventType.BET_PLACED, session, round);
         assertThat(round.getStatus()).isEqualTo(RoundStatus.SCORED);

@@ -64,10 +64,6 @@ public class GameSessionQueryService {
                 round.getId(),
                 round.getRoundNumber(),
                 song.getYoutubeId(),
-                YoutubeLinkParser.buildWatchUrl(song.getYoutubeId()),
-                sessionMapper.artistNames(song),
-                song.getTitle(),
-                song.getReleaseYear(),
-                song.getColor());
+                YoutubeLinkParser.buildWatchUrl(song.getYoutubeId()));
     }
 }

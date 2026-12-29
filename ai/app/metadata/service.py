@@ -55,13 +55,31 @@ WIKIPEDIA_ASSISTED_LOCK_SOURCE_LABEL = "wikipedia-assisted-lock"
 RECONCILED_SOURCE_LABEL = "four-source-reconciliation"
 MANUAL_REVIEW_SOURCE_LABEL = "no-source-data"
 UPLOAD_YEAR_SOURCE_LABEL = "youtube-upload-year"
-UPLOAD_YEAR_CONFIDENCE = "low"
+DESCRIPTION_YEAR_SOURCE_LABEL = "youtube-description-year"
+VIDEO_YEAR_CONFIDENCE = "low"
+MINIMUM_RELEASE_YEAR = 1000
 
 
 def _clean_title_and_artist(youtube_data: dict[str, str]) -> tuple[str, str]:
     title = clean_youtube_text(youtube_data.get("video_title"))
     artist = clean_youtube_text(youtube_data.get("channel_title"))
     return title, artist
+
+
+def upload_year_of(youtube_data: dict[str, object]) -> int | None:
+    upload_year = str(youtube_data.get("upload_year", ""))
+    return int(upload_year) if upload_year.isdigit() else None
+
+
+def _description_year(youtube_data: dict[str, object], precheck: SubmissionPreCheckResult) -> int | None:
+    """Accept the extracted year only when the description contains it and it is not after the upload."""
+    stated_year = precheck.original_release_year
+    if stated_year is None or str(stated_year) not in str(youtube_data.get("description", "")):
+        return None
+    upload_year = upload_year_of(youtube_data)
+    if stated_year < MINIMUM_RELEASE_YEAR or upload_year is None or stated_year > upload_year:
+        return None
+    return stated_year
 
 
 def _run_precheck(youtube_data: dict[str, object]) -> SubmissionPreCheckResult:
@@ -199,10 +217,11 @@ def run_reconciliation_stage(
     *,
     raise_on_failure: bool = False,
     upload_year: int | None = None,
+    description_year: int | None = None,
 ) -> SongMetadataResult:
     """Resolve the release year from source candidates via lock rules or LLM reconciliation.
 
-    Falls back to upload_year for manual review when every source returns nothing.
+    When every source returns nothing, proposes description_year, or else upload_year, for review.
     """
     source_query_title, main_artist_names = _source_query(title, main_artists)
     display_artists = " & ".join(main_artist_names)
@@ -216,17 +235,23 @@ def run_reconciliation_stage(
         raise_on_failure=raise_on_failure,
     )
     verification_status = route_to_verification_status(route)
-    if route == VerificationRoute.MANUAL_REVIEW and upload_year is not None:
+    video_year = upload_year if description_year is None else description_year
+    if route == VerificationRoute.MANUAL_REVIEW and video_year is not None:
+        video_year_evidence = (
+            f"The video was uploaded in {upload_year}"
+            if description_year is None
+            else f"The video description states {description_year}"
+        )
         return SongMetadataResult(
             title=title,
             main_artists=main_artists,
             featured_artists=featured_artists,
-            release_year=upload_year,
+            release_year=video_year,
             color=color,
-            confidence=UPLOAD_YEAR_CONFIDENCE,
-            source=UPLOAD_YEAR_SOURCE_LABEL,
+            confidence=VIDEO_YEAR_CONFIDENCE,
+            source=UPLOAD_YEAR_SOURCE_LABEL if description_year is None else DESCRIPTION_YEAR_SOURCE_LABEL,
             reasoning=(
-                f"No source, including Wikipedia, returned a year. The video was uploaded in {upload_year}, "
+                f"No source, including Wikipedia, returned a year. {video_year_evidence}, "
                 "proposed for review as the release year."
             ),
             verification_status=VerificationStatus.NEEDS_REVIEW.value,
@@ -274,7 +299,13 @@ def run_reconciliation_stage(
 
 
 def _run_verification_pipeline(
-    title: str, main_artists: list[str], color: str, featured_artists: list[str]
+    title: str,
+    main_artists: list[str],
+    color: str,
+    featured_artists: list[str],
+    *,
+    upload_year: int | None = None,
+    description_year: int | None = None,
 ) -> SongMetadataResult:
     """Run structured source lookups, conditional Wikipedia fetch, and reconciliation."""
     structured_results = _gather_structured_sources(title, main_artists)
@@ -298,6 +329,8 @@ def _run_verification_pipeline(
         wikidata_result.candidates,
         wikipedia_entries,
         wikidata_result.sitelinks_count,
+        upload_year=upload_year,
+        description_year=description_year,
     )
 
 
@@ -336,6 +369,8 @@ class IdentifiedSubmission:
     featured_artists: list[str]
     color: str
     duration_seconds: int | None = None
+    upload_year: int | None = None
+    description_year: int | None = None
 
 
 def identify_from_youtube_data(
@@ -384,6 +419,8 @@ def identify_from_youtube_data(
         featured_artists=precheck.featured_artists or [],
         color=precheck.color,
         duration_seconds=duration_seconds,
+        upload_year=upload_year_of(youtube_data),
+        description_year=_description_year(youtube_data, precheck),
     )
 
 
@@ -399,7 +436,12 @@ def resolve_metadata(youtube_url: str) -> MetadataResolveResponse:
             return identified
 
         result = _run_verification_pipeline(
-            identified.title, identified.main_artists, identified.color, identified.featured_artists
+            identified.title,
+            identified.main_artists,
+            identified.color,
+            identified.featured_artists,
+            upload_year=identified.upload_year,
+            description_year=identified.description_year,
         )
         return finish_resolution(result, identified.duration_seconds)
     except Exception as pipeline_error:

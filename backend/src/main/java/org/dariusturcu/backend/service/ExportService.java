@@ -35,6 +35,7 @@ import java.util.concurrent.Semaphore;
 public class ExportService {
     private static final int MAX_SONGS_PER_EXPORT = 500;
     private static final String PDF_FAILURE_MESSAGE = "Failed to generate PDF";
+    private static final String NO_SONGS_WITH_YEAR_MESSAGE = "Playlist has no songs with a release year to print";
     private static final String EXPORT_BUSY_MESSAGE = "Too many exports are running, try again shortly";
 
     private final PlaylistRepository playlistRepository;
@@ -118,8 +119,13 @@ public class ExportService {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, EXPORT_BUSY_MESSAGE);
         }
         try {
-            List<Song> songs = readTransaction.execute(status -> playlistRepository.findSongsWithArtists(playlistId));
-            return buildPdf(new ArrayList<>(songs), paperSize, pageContent);
+            List<Song> songs = readTransaction.execute(status -> playlistRepository.findSongsWithArtists(playlistId).stream()
+                    .filter(Song::hasReleaseYear)
+                    .toList());
+            if (songs.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, NO_SONGS_WITH_YEAR_MESSAGE);
+            }
+            return buildPdf(songs, paperSize, pageContent);
         } catch (IOException renderFailure) {
             throw new UncheckedIOException(PDF_FAILURE_MESSAGE, renderFailure);
         } finally {

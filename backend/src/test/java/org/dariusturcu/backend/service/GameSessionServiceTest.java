@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.model.session.StoredSessionResults;
 import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.Group;
@@ -58,7 +59,6 @@ import org.mockito.Mock;
 import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -157,6 +157,11 @@ class GameSessionServiceTest {
     void setUp() {
         sessionMapper = new SessionMapper(betRepository);
         placementPreviewGate = new PlacementPreviewGate();
+        lenient().when(storedSessionResultsRepository.save(any())).thenAnswer(invocation -> {
+            StoredSessionResults savedResults = invocation.getArgument(0);
+            lenient().when(storedSessionResultsRepository.findById(savedResults.getGroupId())).thenReturn(Optional.of(savedResults));
+            return savedResults;
+        });
         resultsStore = new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build());
         GameSessionStore gameSessionStore = new GameSessionStore(
                 gameSessionRepository, playerRepository, roundRepository, eventPublisher, sessionMapper,
@@ -183,7 +188,9 @@ class GameSessionServiceTest {
                 gameSessionRepository, groupRepository, difficultySelector,
                 new GameSongList(new Random(SHUFFLE_SEED)), gameSessionRoundEngine, groupSessionStateService,
                 AdmissionGuards.unlimited(gameSessionRepository),
-                new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
+                new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS),
+                org.mockito.Mockito.mock(org.dariusturcu.backend.repository.PlaylistRepository.class),
+                org.mockito.Mockito.mock(PlaylistAccessService.class));
         gameSessionService = new GameSessionService(
                 sessionStartService, gameSessionRoundEngine, sessionPresenceService, sessionAudioPauseService,
                 sessionGuessService, gameSessionQueryService, placementPreviewService, sessionLifecycleService);
@@ -486,9 +493,8 @@ class GameSessionServiceTest {
         round.setStatus(RoundStatus.BETTING);
         round.setPlacedPosition(1);
 
-        boolean accepted = gameSessionService.placeBet(session.getId(), bettor.getUser().getId(), 0);
+        gameSessionService.placeBet(session.getId(), bettor.getUser().getId(), 0);
 
-        assertThat(accepted).isTrue();
         verify(betRepository).insertBet(eq(round.getId()), eq(bettor.getId()), eq(0), any());
         verify(playerRepository).deductToken(bettor.getId());
     }
@@ -509,11 +515,9 @@ class GameSessionServiceTest {
         round.setStatus(RoundStatus.BETTING);
         round.setPlacedPosition(1);
 
-        boolean bettorOneAccepted = gameSessionService.placeBet(session.getId(), bettorOne.getUser().getId(), 0);
-        boolean bettorTwoAccepted = gameSessionService.placeBet(session.getId(), bettorTwo.getUser().getId(), 2);
+        gameSessionService.placeBet(session.getId(), bettorOne.getUser().getId(), 0);
+        gameSessionService.placeBet(session.getId(), bettorTwo.getUser().getId(), 2);
 
-        assertThat(bettorOneAccepted).isTrue();
-        assertThat(bettorTwoAccepted).isTrue();
         verify(betRepository).insertBet(eq(round.getId()), eq(bettorOne.getId()), eq(0), any());
         verify(betRepository).insertBet(eq(round.getId()), eq(bettorTwo.getId()), eq(2), any());
         verify(playerRepository).deductToken(bettorOne.getId());
@@ -534,15 +538,12 @@ class GameSessionServiceTest {
         Round round = round(session, 10L, 1, active, dj, roundSong);
         round.setStatus(RoundStatus.BETTING);
         round.setPlacedPosition(1);
-        // Simulates unique constraint conflict on (round_id, position).
-        lenient().doThrow(new DataIntegrityViolationException("duplicate key value violates unique constraint"))
-                .when(betRepository).insertBet(eq(round.getId()), eq(bettorTwo.getId()), eq(0), any());
+        when(betRepository.existsByRoundIdAndPosition(round.getId(), 0)).thenReturn(false, true);
 
-        boolean bettorOneAccepted = gameSessionService.placeBet(session.getId(), bettorOne.getUser().getId(), 0);
-        boolean bettorTwoAccepted = gameSessionService.placeBet(session.getId(), bettorTwo.getUser().getId(), 0);
+        gameSessionService.placeBet(session.getId(), bettorOne.getUser().getId(), 0);
+        assertThatThrownBy(() -> gameSessionService.placeBet(session.getId(), bettorTwo.getUser().getId(), 0))
+                .isInstanceOf(ConflictException.class);
 
-        assertThat(bettorOneAccepted).isTrue();
-        assertThat(bettorTwoAccepted).isFalse();
         verify(playerRepository).deductToken(bettorOne.getId());
         verify(playerRepository, never()).deductToken(bettorTwo.getId());
     }
@@ -1590,6 +1591,9 @@ class GameSessionServiceTest {
         playerA.setTotalTitlesGuessed(3);
         playerB.setTotalTitlesGuessed(3);
         playerC.setTotalTitlesGuessed(1);
+        playerA.setTotalArtistsGuessed(1);
+        playerB.setTotalArtistsGuessed(4);
+        playerC.setTotalArtistsGuessed(4);
         Round finishedTurn = scoredTurnAfter(session, List.of(playerA, playerB, playerC), playerA);
 
         gameSessionService.advanceRoundEffect(finishedTurn.getId());
@@ -1599,7 +1603,8 @@ class GameSessionServiceTest {
         SessionResultsDTO results = resultsStore.get(session.getGroupId()).orElseThrow().results();
         assertThat(results.cardCountRanking()).extracting(PlayerResultDTO::rank).containsExactly(1, 1, 3);
         assertThat(results.mostTitlesGuessed()).extracting(LeaderboardEntryDTO::rank).containsExactly(1, 1, 3);
-        assertThat(results.mostArtistsGuessed()).extracting(LeaderboardEntryDTO::rank).containsExactly(1, 1, 1);
+        assertThat(results.mostArtistsGuessed()).extracting(LeaderboardEntryDTO::playerId, LeaderboardEntryDTO::rank)
+                .containsExactly(tuple(2L, 1), tuple(3L, 1), tuple(1L, 3));
     }
 
     @Test

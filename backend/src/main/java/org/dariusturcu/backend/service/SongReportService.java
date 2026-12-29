@@ -197,7 +197,7 @@ public class SongReportService {
                 song.getArtists().stream()
                         .map(songArtist -> songArtist.getName())
                         .collect(Collectors.joining(", ")),
-                song.getReleaseYear(),
+                song.getKnownReleaseYear(),
                 song.getVerificationStatus(),
                 tier,
                 reports.size(),
@@ -233,7 +233,7 @@ public class SongReportService {
                     song.getArtists().stream()
                             .map(songArtist -> songArtist.getName())
                             .collect(Collectors.joining(", ")),
-                    song.getReleaseYear(),
+                    song.getKnownReleaseYear(),
                     song.getVerificationStatus(),
                     tier,
                     0,

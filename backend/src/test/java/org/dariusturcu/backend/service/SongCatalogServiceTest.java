@@ -25,6 +25,7 @@ class SongCatalogServiceTest {
     private static final int ORIGINAL_YEAR = 2015;
     private static final int PROPOSED_YEAR = 2014;
     private static final int UNRESOLVED_YEAR = 0;
+    private static final int UPLOAD_YEAR = 2026;
     private static final int DURATION = 210;
 
     private final SongRepository songRepository = mock(SongRepository.class);
@@ -143,5 +144,69 @@ class SongCatalogServiceTest {
                 .isInstanceOf(ConflictException.class);
 
         verify(songRepository, never()).save(any(Song.class));
+    }
+
+    private static SongMetadataResponse uploadYearResult() {
+        return new SongMetadataResponse(
+                "Old Song", List.of("Artist"), List.of(), UPLOAD_YEAR, "#00FF00",
+                "low", "youtube-upload-year", "No source answered", "NEEDS_REVIEW", null, DURATION, null);
+    }
+
+    private Song storedSong(int releaseYear) {
+        Song song = new Song();
+        song.setId(3L);
+        song.setYoutubeId(YOUTUBE_ID);
+        song.setReleaseYear(releaseYear);
+        song.setVerificationStatus(VerificationStatus.UNVERIFIED);
+        when(songRepository.findByYoutubeId(YOUTUBE_ID)).thenReturn(List.of(song));
+        when(songRepository.save(any(Song.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        return song;
+    }
+
+    @Test
+    void anUploadYearNeverReplacesAStoredYearAndIsKeptAsAProposal() {
+        storedSong(ORIGINAL_YEAR);
+
+        Song result = catalogService.persist(YOUTUBE_ID, uploadYearResult(), null);
+
+        assertThat(result.getReleaseYear()).isEqualTo(ORIGINAL_YEAR);
+        assertThat(result.getProposedReleaseYear()).isEqualTo(UPLOAD_YEAR);
+        assertThat(result.getVerificationStatus()).isEqualTo(VerificationStatus.NEEDS_REVIEW);
+    }
+
+    @Test
+    void anUploadYearFillsASongStoredWithNoYearAndIsMarkedForReview() {
+        storedSong(UNRESOLVED_YEAR);
+
+        Song result = catalogService.persist(YOUTUBE_ID, uploadYearResult(), null);
+
+        assertThat(result.getReleaseYear()).isEqualTo(UPLOAD_YEAR);
+        assertThat(result.getProposedReleaseYear()).isNull();
+        assertThat(result.getVerificationStatus()).isEqualTo(VerificationStatus.NEEDS_REVIEW);
+    }
+
+    @Test
+    void aResultWithNoYearLeavesTheSongWithoutAKnownYear() {
+        storedSong(UNRESOLVED_YEAR);
+        SongMetadataResponse noYear = new SongMetadataResponse(
+                "Old Song", List.of("Artist"), List.of(), null, "#00FF00",
+                "low", "no-source-data", "No source answered", "MANUAL_ENTRY", null, DURATION, null);
+
+        Song result = catalogService.persist(YOUTUBE_ID, noYear, null);
+
+        assertThat(result.hasReleaseYear()).isFalse();
+        assertThat(result.getKnownReleaseYear()).isNull();
+    }
+
+    @Test
+    void aZeroYearNeverReplacesAStoredYear() {
+        storedSong(ORIGINAL_YEAR);
+        SongMetadataResponse zeroYear = new SongMetadataResponse(
+                "Old Song", List.of("Artist"), List.of(), UNRESOLVED_YEAR, "#00FF00",
+                "low", "WIKIDATA", "No year", "NEEDS_REVIEW", null, DURATION, null);
+
+        Song result = catalogService.persist(YOUTUBE_ID, zeroYear, null);
+
+        assertThat(result.getReleaseYear()).isEqualTo(ORIGINAL_YEAR);
     }
 }

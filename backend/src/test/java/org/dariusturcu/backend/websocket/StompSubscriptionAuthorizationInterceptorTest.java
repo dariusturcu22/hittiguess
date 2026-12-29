@@ -95,10 +95,34 @@ class StompSubscriptionAuthorizationInterceptorTest {
     }
 
     @Test
+    void theTvMaySubscribeToTheTopicsOfItsSession() {
+        when(memberRepository.existsTvOfSession(SESSION_ID, USER_ID)).thenReturn(true);
+        Message<byte[]> message = subscribeFrame(SessionDestinations.roundTopic(SESSION_ID));
+
+        assertThat(interceptor.preSend(message, channel)).isSameAs(message);
+    }
+
+    @Test
     void aNonPlayerIsRefusedASessionTopic() {
         when(playerRepository.existsBySessionIdAndUserId(SESSION_ID, USER_ID)).thenReturn(false);
 
         assertThatThrownBy(() -> interceptor.preSend(subscribeFrame(SessionDestinations.endedTopic(SESSION_ID)), channel))
+                .isInstanceOf(MessagingException.class);
+    }
+
+    @Test
+    void onlyASignedInUserMayCheckTheConnection() {
+        String destination = StompSubscriptionAuthorizationInterceptor.CONNECTION_CHECK_DESTINATION;
+        Message<byte[]> message = subscribeFrame(destination);
+
+        assertThat(interceptor.preSend(message, channel)).isSameAs(message);
+        assertThatThrownBy(() -> interceptor.preSend(frame(StompCommand.SUBSCRIBE, destination, null), channel))
+                .isInstanceOf(MessagingException.class);
+    }
+
+    @Test
+    void anotherApplicationDestinationIsRefused() {
+        assertThatThrownBy(() -> interceptor.preSend(subscribeFrame("/app/sessions/3/guess"), channel))
                 .isInstanceOf(MessagingException.class);
     }
 

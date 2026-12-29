@@ -6,7 +6,7 @@ import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Guest;
 import org.dariusturcu.backend.model.group.GuestNameFilter;
-import org.dariusturcu.backend.model.group.GuestPictures;
+import org.dariusturcu.backend.model.user.ReadyMadePictures;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -63,25 +64,17 @@ public class GuestService {
         if (!GuestNameFilter.isValid(name)) {
             throw new ConflictException("Pick a name of 1 to 30 characters with no control characters");
         }
-        if (!GuestPictures.isValid(pictureId)) {
+        if (!ReadyMadePictures.isValid(pictureId)) {
             throw new ConflictException("Pick one of the ready-made pictures");
         }
         Group group = groupRepository.findByJoinCodeForUpdate(normalizeCode(joinCode))
-                .orElseThrow(() -> new ResourceNotFoundException("Join code {" + joinCode + "} not found"));
+                .orElseThrow(() -> unknownCode(joinCode));
         // A browser that already holds a seat in this group gets that seat back, also after the start.
         Optional<Guest> heldSeat = findHeldSeat(restoreToken, group);
         if (heldSeat.isPresent()) {
             return new GuestSession(jwtUtil.generateToken(heldSeat.get().getUser()), restoreToken, group.getId());
         }
-        if (group.getPlayMode() != PlayMode.ROOM) {
-            throw new ConflictException("Guests can join room-mode games only");
-        }
-        if (group.getStatus() != GroupStatus.OPEN) {
-            throw new ConflictException("This game has already started");
-        }
-        if (group.isFull()) {
-            throw new ConflictException("This game is full");
-        }
+        requireRoomForAGuest(group);
 
         Instant now = Instant.now();
         String cleanName = GuestNameFilter.clean(name);
@@ -91,12 +84,13 @@ public class GuestService {
         guestUser.setAuthProvider(AuthProvider.GUEST);
         guestUser.setRole(Role.USER);
         guestUser.setEmailVerified(false);
+        guestUser.setReadyMadePicture(pictureId);
         User savedGuestUser = userRepository.save(guestUser);
 
         Member member = new Member();
         member.setUser(savedGuestUser);
         member.setDisplayName(cleanName);
-        member.setAvatarUrl(GuestPictures.avatarOf(pictureId));
+        member.setAvatarUrl(ReadyMadePictures.avatarOf(pictureId));
         member.setAdmin(false);
         member.setConnected(true);
         member.setInVoice(false);
@@ -121,11 +115,38 @@ public class GuestService {
         return new GuestSession(accessToken, rawRestoreToken, group.getId());
     }
 
-    // A refreshed page sends back the durable restore token to get a fresh access token. The
-    // guest record lives only while its lobby does, so a missing record means the game ended.
+    // Tells a guest before the name step whether the code opens a game. The join checks again.
+    @Transactional(readOnly = true)
+    public void checkCode(String joinCode, String restoreToken) {
+        Group group = groupRepository.findByJoinCode(normalizeCode(joinCode))
+                .orElseThrow(() -> unknownCode(joinCode));
+        if (findHeldSeat(restoreToken, group).isEmpty()) {
+            requireRoomForAGuest(group);
+        }
+    }
+
+    private void requireRoomForAGuest(Group group) {
+        if (group.getPlayMode() != PlayMode.ROOM) {
+            throw new ConflictException("Guests can join room-mode games only");
+        }
+        if (group.getStatus() != GroupStatus.OPEN) {
+            throw new ConflictException("This game has already started");
+        }
+        if (group.isFull()) {
+            throw new ConflictException("This game is full");
+        }
+    }
+
+    private ResourceNotFoundException unknownCode(String joinCode) {
+        return new ResourceNotFoundException("Join code {" + joinCode + "} not found");
+    }
+
+    // A refreshed page sends back the durable restore token to get a fresh access token. A
+    // guest that left during a game keeps its record until the game ends, so the seat decides.
     @Transactional(readOnly = true)
     public GuestSession restore(String restoreToken) {
         Guest guest = findRestorableGuest(restoreToken)
+                .filter(candidate -> findSeat(candidate.getGroup(), candidate).isPresent())
                 .orElseThrow(() -> new ResourceNotFoundException("This guest session is no longer available"));
         String accessToken = jwtUtil.generateToken(guest.getUser());
         return new GuestSession(accessToken, restoreToken, guest.getGroup().getId());
@@ -137,8 +158,7 @@ public class GuestService {
         }
         return findRestorableGuest(restoreToken)
                 .filter(guest -> guest.getGroup().getId().equals(group.getId()))
-                .filter(guest -> group.getMembers().stream()
-                        .anyMatch(member -> member.getUser().getId().equals(guest.getUser().getId())));
+                .filter(guest -> findSeat(group, guest).isPresent());
     }
 
     private Optional<Guest> findRestorableGuest(String restoreToken) {
@@ -146,25 +166,36 @@ public class GuestService {
                 .filter(candidate -> candidate.getRemovedAt() == null && !candidate.getUser().isSuspended());
     }
 
-    // Removes every guest of a group, with its guest user and member slot, once the game ends
-    // or the group is deleted. The member row is removed first so the user delete does not
-    // break the member foreign key.
+    // Removes every guest of a group, with its guest user and member slot, before the group is
+    // deleted.
     public void removeGuestsOfGroup(Group group) {
-        var guests = guestRepository.findByGroupId(group.getId());
+        removeGuests(group, guestRepository.findByGroupId(group.getId()));
+    }
+
+    // Removes the guests that left or were removed while a game ran. Their rows stay until the
+    // session rows are gone. A guest that still holds a seat stays for the next game.
+    public void removeDepartedGuestsOfGroup(Group group) {
+        removeGuests(group, guestRepository.findByGroupId(group.getId()).stream()
+                .filter(guest -> guest.getRemovedAt() != null || findSeat(group, guest).isEmpty())
+                .toList());
+    }
+
+    // The member row is removed first so the user delete does not break the member foreign key.
+    private void removeGuests(Group group, List<Guest> guests) {
         if (guests.isEmpty()) {
             return;
         }
-        for (Guest guest : guests) {
-            User guestUser = guest.getUser();
-            group.getMembers().stream()
-                    .filter(member -> member.getUser().getId().equals(guestUser.getId()))
-                    .findFirst()
-                    .ifPresent(group::removeMember);
-        }
+        guests.forEach(guest -> findSeat(group, guest).ifPresent(group::removeMember));
         groupRepository.save(group);
-        guestRepository.deleteByGroupId(group.getId());
+        guestRepository.deleteAll(guests);
         guestRepository.flush();
         guests.forEach(guest -> userRepository.delete(guest.getUser()));
+    }
+
+    private Optional<Member> findSeat(Group group, Guest guest) {
+        return group.getMembers().stream()
+                .filter(member -> member.getUser().getId().equals(guest.getUser().getId()))
+                .findFirst();
     }
 
     // Called when the host removes a guest. During an active game the record is kept so the
