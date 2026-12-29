@@ -1,6 +1,7 @@
 package org.dariusturcu.backend.controller;
 
 import jakarta.validation.Valid;
+import org.dariusturcu.backend.difficulty.DifficultyTier;
 import org.dariusturcu.backend.model.group.AudioCapabilityRequest;
 import org.dariusturcu.backend.model.group.AudioCheckStatusRequest;
 import org.dariusturcu.backend.model.group.CreateGroupRequest;
@@ -23,6 +24,8 @@ import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/groups")
@@ -88,10 +91,16 @@ public class GroupController {
         return ResponseEntity.ok(group);
     }
 
-    @Operation(summary = "Count the songs the saved choice can play against the songs a start needs, admin only")
+    @Operation(summary = "Count the songs a choice can play against the songs a start needs, admin only; without a difficulty or playlists it checks the saved choice")
     @GetMapping("/{groupId}/song-check")
-    public ResponseEntity<SongCheckDTO> checkSongs(@PathVariable Long groupId) {
-        return ResponseEntity.ok(gameSessionService.checkSongs(groupId));
+    public ResponseEntity<SongCheckDTO> checkSongs(
+            @PathVariable Long groupId,
+            @RequestParam(required = false) DifficultyTier difficultyTier,
+            @RequestParam(required = false) Set<Long> playlistIds) {
+        boolean hasUnsavedChoice = difficultyTier != null || (playlistIds != null && !playlistIds.isEmpty());
+        return ResponseEntity.ok(hasUnsavedChoice
+                ? gameSessionService.checkSongs(groupId, difficultyTier, playlistIds)
+                : gameSessionService.checkSongs(groupId));
     }
 
     @Operation(summary = "Start the game from the group's settings, admin only; remote mode opens the pre-game audio check first and room mode starts directly")

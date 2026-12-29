@@ -1,6 +1,7 @@
 package org.dariusturcu.backend.service;
 
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.difficulty.DifficultyTier;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
@@ -12,6 +13,7 @@ import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.SongCheckDTO;
+import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerCard;
@@ -21,14 +23,17 @@ import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
+import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -49,6 +54,8 @@ public class SessionStartService {
     private final GroupSessionStateService groupSessionStateService;
     private final GameSessionAdmissionGuard admissionGuard;
     private final RemotePlayModeAllowlist remotePlayModeAllowlist;
+    private final PlaylistRepository playlistRepository;
+    private final PlaylistAccessService playlistAccessService;
 
     public GameSession startSession(Long groupId) {
         admissionGuard.requireAdmissionCapacity();
@@ -156,22 +163,52 @@ public class SessionStartService {
     public SongCheckDTO checkSongs(Long groupId) {
         Group group = findGroup(groupId);
         requireGroupAdmin(group);
+        return checkSongs(group, group.getDifficultyTier(), group.getPlaylists());
+    }
+
+    /** The same answer for a difficulty or playlists that the admin has not saved yet. */
+    @Transactional(readOnly = true)
+    public SongCheckDTO checkSongs(Long groupId, DifficultyTier difficultyTier, Set<Long> playlistIds) {
+        Group group = findGroup(groupId);
+        requireGroupAdmin(group);
+        List<Playlist> playlists = difficultyTier == null ? readablePlaylists(playlistIds) : List.of();
+        return checkSongs(group, difficultyTier, playlists);
+    }
+
+    private List<Playlist> readablePlaylists(Set<Long> playlistIds) {
+        User currentUser = SecurityUtils.getCurrentUser();
+        List<Playlist> playlists = new ArrayList<>();
+        for (Long playlistId : playlistIds) {
+            Playlist playlist = playlistRepository.findById(playlistId)
+                    .orElseThrow(() -> new ResourceNotFoundException(ResourceType.PLAYLIST, playlistId));
+            playlistAccessService.requireRead(playlist, currentUser);
+            playlists.add(playlist);
+        }
+        return playlists;
+    }
+
+    private SongCheckDTO checkSongs(Group group, DifficultyTier difficultyTier, Collection<Playlist> playlists) {
         int playerCount = Math.max(MINIMUM_PLAYERS, connectedMembers(group).size());
-        if (group.getDifficultyTier() != null) {
+        if (difficultyTier != null) {
             int poolSize = difficultyPoolSize(group, playerCount);
-            int availableSongCount = difficultySelector.countPreparedInternational(group.getDifficultyTier(), poolSize);
+            int availableSongCount = difficultySelector.countPreparedInternational(difficultyTier, poolSize);
             if (availableSongCount < poolSize) {
                 return new SongCheckDTO(availableSongCount, poolSize, playerCount, false);
             }
         }
-        List<Song> playableSongs = gameSongList.playable(selectCandidatePool(group, playerCount));
+        List<Song> playableSongs = gameSongList.playable(
+                selectCandidatePool(group, difficultyTier, playlists, playerCount));
         return checkSongs(group, playableSongs.size(), playerCount);
     }
 
     private List<Song> selectCandidatePool(Group group, int playerCount) {
-        return group.getDifficultyTier() == null ? defaultSongPool(group)
-                : difficultySelector.selectPreparedInternational(group.getDifficultyTier(),
-                difficultyPoolSize(group, playerCount));
+        return selectCandidatePool(group, group.getDifficultyTier(), group.getPlaylists(), playerCount);
+    }
+
+    private List<Song> selectCandidatePool(Group group, DifficultyTier difficultyTier,
+            Collection<Playlist> playlists, int playerCount) {
+        return difficultyTier == null ? playlistSongPool(playlists)
+                : difficultySelector.selectPreparedInternational(difficultyTier, difficultyPoolSize(group, playerCount));
     }
 
     private int difficultyPoolSize(Group group, int playerCount) {
@@ -208,8 +245,8 @@ public class SessionStartService {
                 .toList();
     }
 
-    private List<Song> defaultSongPool(Group group) {
-        return group.getPlaylists().stream()
+    private List<Song> playlistSongPool(Collection<Playlist> playlists) {
+        return playlists.stream()
                 .flatMap(playlist -> playlist.getSongs().stream())
                 .distinct()
                 .collect(Collectors.toCollection(ArrayList::new));

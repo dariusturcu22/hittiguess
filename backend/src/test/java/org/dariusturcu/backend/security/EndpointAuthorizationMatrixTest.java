@@ -56,6 +56,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class EndpointAuthorizationMatrixTest {
 
+    private static final long MISSING_PLAYLIST_ID = 999_999L;
     private static final String TRANSACTIONAL_DATABASE_IMAGE = "pgvector/pgvector:pg18";
     private static final String ANALYTICS_DATABASE_IMAGE = "postgres:18";
     private static final String PLACEHOLDER_JWT_SECRET = "matrix-test-signing-secret-of-sufficient-length";
@@ -321,6 +322,23 @@ class EndpointAuthorizationMatrixTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.availableSongCount").value(0))
                 .andExpect(jsonPath("$.requiredSongCount").isNumber())
+                .andExpect(jsonPath("$.enoughSongs").value(false));
+
+        mockMvc.perform(get("/api/groups/{groupId}/song-check", groupId)
+                        .param("playlistIds", String.valueOf(playlistId))
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(ownerAuth)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enoughSongs").value(false));
+
+        mockMvc.perform(get("/api/groups/{groupId}/song-check", groupId)
+                        .param("playlistIds", String.valueOf(playlistId), String.valueOf(MISSING_PLAYLIST_ID))
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(ownerAuth)))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/groups/{groupId}/song-check", groupId)
+                        .param("difficultyTier", "MEDIUM")
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(ownerAuth)))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enoughSongs").value(false));
 
         mockMvc.perform(post("/api/groups/{groupId}/start-session", groupId)

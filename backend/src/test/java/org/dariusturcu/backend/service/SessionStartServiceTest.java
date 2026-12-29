@@ -3,6 +3,7 @@ package org.dariusturcu.backend.service;
 import org.dariusturcu.backend.difficulty.DifficultyTier;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
 import org.dariusturcu.backend.exception.ConflictException;
+import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.Group;
@@ -20,6 +21,7 @@ import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
+import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,6 +47,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -56,6 +60,8 @@ class SessionStartServiceTest {
     private static final long ADMIN_USER_ID = 1L;
     private static final long OTHER_USER_ID = 2L;
     private static final int WIN_CONDITION_CARD_COUNT = 2;
+    private static final Long UNSAVED_PLAYLIST_ID = 31L;
+    private static final Long OTHER_UNSAVED_PLAYLIST_ID = 32L;
     private static final int STARTING_TOKEN_COUNT = 2;
     private static final long SHUFFLE_SEED = 7L;
     private static final int LARGE_GROUP_PLAYER_COUNT = 4;
@@ -74,6 +80,10 @@ class SessionStartServiceTest {
     private GroupSessionStateService groupSessionStateService;
     @Mock
     private GameSessionAdmissionGuard admissionGuard;
+    @Mock
+    private PlaylistRepository playlistRepository;
+    @Mock
+    private PlaylistAccessService playlistAccessService;
 
     private SessionStartService service;
     private final Map<Long, Song> songsById = new HashMap<>();
@@ -83,7 +93,8 @@ class SessionStartServiceTest {
     void setUp() {
         service = new SessionStartService(gameSessionRepository, groupRepository, difficultySelector,
                 new GameSongList(new Random(SHUFFLE_SEED)), gameSessionRoundEngine, groupSessionStateService,
-                admissionGuard, new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS));
+                admissionGuard, new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS), playlistRepository,
+                playlistAccessService);
         lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
             GameSession savedSession = invocation.getArgument(0);
             for (Player player : savedSession.getPlayers()) {
@@ -209,6 +220,49 @@ class SessionStartServiceTest {
     }
 
     @Test
+    void anUnsavedChoiceIsCountedInsteadOfTheSavedOne() {
+        Group group = group(DjMode.ROTATING, List.of());
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(playlistRepository.findById(UNSAVED_PLAYLIST_ID)).thenReturn(Optional.of(playlistOf(101L, 102L, 103L)));
+        when(playlistRepository.findById(OTHER_UNSAVED_PLAYLIST_ID)).thenReturn(Optional.of(playlistOf(104L)));
+
+        assertThat(service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID)))
+                .isEqualTo(new SongCheckDTO(3, 4, 2, false));
+        assertThat(service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID, OTHER_UNSAVED_PLAYLIST_ID)))
+                .isEqualTo(new SongCheckDTO(4, 4, 2, true));
+    }
+
+    @Test
+    void anUnsavedDifficultyIsCountedFromTheCatalog() {
+        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L));
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(difficultySelector.countPreparedInternational(DifficultyTier.HARD, 12)).thenReturn(7);
+
+        assertThat(service.checkSongs(GROUP_ID, DifficultyTier.HARD, null))
+                .isEqualTo(new SongCheckDTO(7, 12, 2, false));
+    }
+
+    @Test
+    void anUnsavedChoiceMayNotUseADeletedOrPrivatePlaylist() {
+        Group group = group(DjMode.ROTATING, List.of());
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        when(playlistRepository.findById(UNSAVED_PLAYLIST_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID)))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        Playlist privatePlaylist = playlistOf(101L);
+        when(playlistRepository.findById(UNSAVED_PLAYLIST_ID)).thenReturn(Optional.of(privatePlaylist));
+        doThrow(new AccessDeniedException("private")).when(playlistAccessService).requireRead(eq(privatePlaylist), any());
+
+        assertThatThrownBy(() -> service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID)))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
     void onlyTheAdminMayCheckTheSongs() {
         Group group = group(DjMode.ROTATING, List.of(101L));
         authenticateAs(group.getMembers().getLast().getUser());
@@ -324,11 +378,15 @@ class SessionStartServiceTest {
         User other = user(OTHER_USER_ID, "other");
         member(group, other, false, joinedAt.plusSeconds(1), AudioCheckStatus.NOT_SHARED, null);
         if (!playlistSongIds.isEmpty()) {
-            Playlist playlist = new Playlist();
-            songs(playlistSongIds.stream().mapToLong(Long::longValue).toArray()).forEach(playlist::addSong);
-            group.getPlaylists().add(playlist);
+            group.getPlaylists().add(playlistOf(playlistSongIds.stream().mapToLong(Long::longValue).toArray()));
         }
         return group;
+    }
+
+    private Playlist playlistOf(long... songIds) {
+        Playlist playlist = new Playlist();
+        songs(songIds).forEach(playlist::addSong);
+        return playlist;
     }
 
     private Member member(Group group, User user, boolean admin, Instant joinedAt,

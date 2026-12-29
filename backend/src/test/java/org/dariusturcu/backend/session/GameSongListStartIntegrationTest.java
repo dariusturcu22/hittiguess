@@ -387,6 +387,23 @@ class GameSongListStartIntegrationTest {
     }
 
     @Test
+    void aSongInTwoUnsavedPlaylistsCountsOnce() {
+        User admin = persistUser("shared-song-admin-" + System.nanoTime());
+        User other = persistUser("shared-song-player-" + System.nanoTime());
+        Playlist firstPlaylist = playlistWithSongs("shared-first", admin, SHORT_EASY_BAND_SIZE, EASY_SITELINKS);
+        Playlist secondPlaylist = playlistWithSongs("shared-second", admin, SHORT_EASY_BAND_SIZE, EASY_SITELINKS);
+        firstPlaylist.getSongs().forEach(secondPlaylist::addSong);
+        playlistRepository.saveAndFlush(secondPlaylist);
+        GroupDetailDTO group = twoPlayerGroup(admin, other, TWO_PLAYER_WIN_CONDITION_CARD_COUNT);
+
+        SongCheckDTO songCheck = gameSessionService.checkSongs(
+                group.id(), null, Set.of(firstPlaylist.getId(), secondPlaylist.getId()));
+
+        assertThat(songCheck.availableSongCount()).isEqualTo(2 * SHORT_EASY_BAND_SIZE);
+        assertThat(songCheck.enoughSongs()).isFalse();
+    }
+
+    @Test
     void aDifficultyGameLeavesOutSongsWithNoYear() {
         User admin = persistUser("yearless-tier-admin-" + System.nanoTime());
         User other = persistUser("yearless-tier-player-" + System.nanoTime());
