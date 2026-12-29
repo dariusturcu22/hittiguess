@@ -105,7 +105,7 @@ export function ActiveSessionWidget() {
   if (isMobile) {
     return <>
       {isOwnTurn ? <div role="status" aria-live="polite"><Link href={sessionPath} aria-label="Your turn. Return to game" className="fixed left-1/2 top-5 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border-[3px] border-border bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)]">Your turn! <span className="text-[10px]">Return to game</span><ArrowRight className="size-4" /></Link></div> : null}
-      <Link href={sessionPath} aria-label="Return to game in progress" className="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 border-t-2 border-primary bg-card px-4 py-2.5">
+      <Link href={sessionPath} aria-label="Return to game in progress" className="fixed inset-x-0 bottom-[calc(var(--app-bottom-bar-height)+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 border-t-2 border-primary bg-card px-4 py-2.5">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary font-display text-sm text-primary-foreground">{guestPictureEmoji(ownPlayer?.avatarUrl) ?? ownPlayer?.displayName?.trim().charAt(0).toUpperCase() ?? "?"}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[12px] font-bold text-card-foreground">{isOwnTurn ? "Your turn" : "Game in progress"}</span>

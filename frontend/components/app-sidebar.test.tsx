@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,33 +40,12 @@ vi.mock("next/navigation", () => ({
 }));
 
 const routerPush = vi.hoisted(() => vi.fn());
-const createGroupMutate = vi.hoisted(() => vi.fn());
-const joinGroupMutate = vi.hoisted(() => vi.fn());
-const removeQueries = vi.hoisted(() => vi.fn());
-const setQueryData = vi.hoisted(() => vi.fn());
 
 vi.mock("next-themes", () => ({
   useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }),
 }));
 
-vi.mock("@tanstack/react-query", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@tanstack/react-query")>();
-  return {
-    ...actual,
-    useQueryClient: () => ({ invalidateQueries: vi.fn(), removeQueries, setQueryData }),
-  };
-});
-
-vi.mock("@/hooks/generated/game-session/game-session", () => ({
-  getGetActiveSessionForGroupQueryKey: (groupId: number) => ["active-session", groupId],
-}));
-
 vi.mock("@/hooks/generated/group-management/group-management", () => ({
-  getGetActiveMembershipQueryKey: () => ["active-membership"],
-  getGetGroupQueryKey: (groupId: number) => ["group", groupId],
-  useCreateGroup: () => ({ mutate: createGroupMutate, isPending: false }),
-  useLeaveGroup: () => ({ mutate: vi.fn(), isPending: false }),
-  useJoinGroup: () => ({ mutate: joinGroupMutate, isPending: false }),
   useGetActiveMembership: () => ({ data: activeMembership }),
 }));
 
@@ -86,7 +65,7 @@ vi.mock("@/hooks/generated/user-management/user-management", () => ({
 }));
 
 vi.mock("@/components/nav-user", () => ({
-  NavUser: () => <div aria-hidden="true" />,
+  NavUser: () => <div data-testid="account-entry" />,
 }));
 
 const RUNNING_JOB = {
@@ -184,7 +163,7 @@ describe("AppSidebar import progress", () => {
   });
 });
 
-describe("AppSidebar group button", () => {
+describe("AppSidebar play and lobby entry", () => {
   beforeEach(() => {
     currentPathname = "/playlists";
     activeMembership = undefined;
@@ -205,72 +184,28 @@ describe("AppSidebar group button", () => {
     expect(primaryNav?.querySelector('a[href="/explore"]')?.getAttribute("aria-current")).toBeNull();
   });
 
-  it("shows the highlighted group button with an active group", () => {
+  it("leads to the Play page until the player is in a lobby", () => {
+    renderSidebar();
+
+    expect(screen.getByRole("link", { name: "Play" })).toHaveAttribute("href", "/play");
+    expect(screen.getByRole("link", { name: "Go to Play" })).toHaveAttribute("href", "/play");
+  });
+
+  it("turns the first entry into the lobby, once, while the player is in one", () => {
     activeMembership = { id: 4 };
     const { container } = renderSidebar();
 
-    const groupButton = container.querySelector('a[href="/groups/4"]');
-    expect(groupButton).not.toBeNull();
-    expect(groupButton?.className).toContain("border-primary");
+    expect(screen.getByRole("link", { name: "Lobby" })).toHaveAttribute("href", "/groups/4");
+    expect(container.querySelectorAll('a[href="/groups/4"]')).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: "Play" })).toBeNull();
   });
 
-  it("strengthens the highlight on the group page", () => {
+  it("marks the lobby entry on the lobby page", () => {
     activeMembership = { id: 4 };
     currentPathname = "/groups/4";
-    const { container } = renderSidebar();
-
-    expect(container.querySelector('a[href="/groups/4"]')?.className).toContain("bg-primary/10");
-  });
-});
-
-describe("AppSidebar lobby menu", () => {
-  beforeEach(() => {
-    currentPathname = "/playlists";
-    activeMembership = undefined;
-    routerPush.mockReset();
-    createGroupMutate.mockReset();
-    joinGroupMutate.mockReset();
-    removeQueries.mockClear();
-    setQueryData.mockClear();
-  });
-
-  it("joins a lobby by its code, clears cached group and session state, and opens it", () => {
-    const joinedGroup = { id: 12, status: "OPEN", members: [] };
-    joinGroupMutate.mockImplementation((_variables, options) => options?.onSuccess?.(joinedGroup));
     renderSidebar();
 
-    fireEvent.click(screen.getByTitle("Start or join a lobby"));
-    fireEvent.change(screen.getByRole("textbox", { name: "Lobby code" }), { target: { value: "ab-cd9" } });
-    expect(screen.getByRole("textbox", { name: "Lobby code" })).toHaveValue("ABCD");
-    fireEvent.click(screen.getByRole("button", { name: "Join lobby" }));
-
-    expect(joinGroupMutate).toHaveBeenCalledWith({ data: { joinCode: "ABCD" } }, expect.anything());
-    expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["group", 12] });
-    expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["active-session", 12] });
-    expect(setQueryData).toHaveBeenCalledWith(["active-membership"], joinedGroup);
-    expect(routerPush).toHaveBeenCalledWith("/groups/12");
-  });
-
-  it("explains an unknown code", () => {
-    joinGroupMutate.mockImplementation((_variables, options) => options?.onError?.({ response: { status: 404 } }));
-    renderSidebar();
-
-    fireEvent.click(screen.getByTitle("Start or join a lobby"));
-    fireEvent.change(screen.getByRole("textbox", { name: "Lobby code" }), { target: { value: "WXYZ" } });
-    fireEvent.click(screen.getByRole("button", { name: "Join lobby" }));
-
-    expect(screen.getByRole("alert")).toHaveTextContent("No lobby uses that code.");
-    expect(routerPush).not.toHaveBeenCalled();
-  });
-
-  it("still creates a new lobby from the same menu", () => {
-    createGroupMutate.mockImplementation((_variables, options) => options?.onSuccess?.({ id: 5 }));
-    renderSidebar();
-
-    fireEvent.click(screen.getByTitle("Start or join a lobby"));
-    fireEvent.click(screen.getByRole("button", { name: "New lobby" }));
-
-    expect(routerPush).toHaveBeenCalledWith("/groups/5");
+    expect(screen.getByRole("link", { name: "Lobby" })).toHaveAttribute("aria-current", "page");
   });
 });
 
@@ -335,7 +270,7 @@ describe("AppSidebar on short screens", () => {
     const arbitrarySizes = [...className.matchAll(/(?:size|h|w)-\[\d+px\]/g)].map(
       ([matchedClass]) => Number(matchedClass.replace(/\D/g, "")),
     );
-    const scaleSizes = [...className.matchAll(/size-\d+(?![\w[])/g)].map(
+    const scaleSizes = [...className.matchAll(/(?:size|h|w)-\d+(?![\w[])/g)].map(
       ([matchedClass]) => Number(matchedClass.replace(/\D/g, "")) * TAILWIND_SPACING_PX,
     );
     return Math.min(...arbitrarySizes, ...scaleSizes);
@@ -358,26 +293,16 @@ describe("AppSidebar on short screens", () => {
     expect(scrollArea.className).not.toContain("scrollbar-hidden");
     expect(scrollArea).toContainElement(screen.getByTitle("Your playlists"));
     expect(scrollArea).toContainElement(screen.getByRole("link", { name: "Admin" }));
-    expect(scrollArea).not.toContainElement(screen.getByTitle("Open group lobby"));
+    expect(scrollArea).not.toContainElement(screen.getByTitle("Go to your lobby"));
     expect(scrollArea).not.toContainElement(screen.getByTitle("Toggle theme"));
-  });
-
-  it("widens the navigation gap while keeping tighter height steps", () => {
-    renderSidebar();
-
-    const navigationGroup = screen.getByTitle("Your playlists").parentElement;
-    expect(navigationGroup?.className).toContain("gap-6");
-    expect(navigationGroup?.className).toContain("short:gap-5");
-    expect(navigationGroup?.className).toContain("very-short:gap-3.5");
   });
 
   it("keeps every rail target at least 36 px at every height step", () => {
     renderSidebar();
     const targets = [
-      screen.getByTitle("Open group lobby"),
+      screen.getByTitle("Go to your lobby"),
       screen.getByTitle("Your playlists"),
       screen.getByTitle("Game history"),
-      screen.getByTitle("Group lobby (active session)"),
       screen.getByRole("link", { name: "Admin" }),
       screen.getByTitle("Toggle theme"),
     ];
@@ -450,30 +375,6 @@ describe("AppSidebar on session pages", () => {
   });
 });
 
-describe("AppSidebar on the group page", () => {
-  beforeEach(() => {
-    currentPathname = "/groups/4";
-    currentUserRole = undefined;
-    activeMembership = { id: 4 };
-    activeImportResponse = { isError: false, data: undefined };
-  });
-
-  it("offers a drawer button that the style sheet shows on a phone lobby only", () => {
-    const { container } = renderSidebar();
-    const rail = container.querySelector("aside");
-    const menuButton = screen.getByRole("button", { name: "Open navigation" });
-
-    expect(menuButton.className).toContain("lobby-rail-toggle");
-    expect(rail).toHaveAttribute("data-lobby-rail", "start");
-    expect(rail).toHaveAttribute("data-open", "false");
-    expect(rail?.className).not.toContain("max-xl:fixed");
-
-    fireEvent.click(menuButton);
-    expect(rail).toHaveAttribute("data-open", "true");
-    expect(screen.getByRole("button", { name: "Close navigation overlay" }).className).toContain("md:hidden");
-  });
-});
-
 function stubPhoneViewport() {
   const originalMatchMedia = window.matchMedia;
   window.matchMedia = ((query: string) => ({
@@ -506,49 +407,55 @@ describe("AppSidebar phone bottom bar", () => {
     restoreMatchMedia?.();
   });
 
-  it("replaces the side rail with a bottom bar", () => {
+  it.each([
+    { pathname: "/play", currentEntry: "Play" },
+    { pathname: "/playlists", currentEntry: "Playlists" },
+    { pathname: "/playlists/7/songs/add", currentEntry: "Playlists" },
+    { pathname: "/explore", currentEntry: "Explore" },
+    { pathname: "/history", currentEntry: "History" },
+    { pathname: "/history/3", currentEntry: "History" },
+    { pathname: "/settings", currentEntry: null },
+    { pathname: "/admin", currentEntry: null },
+  ])("shows the bottom bar instead of the side rail on $pathname", ({ pathname, currentEntry }) => {
+    currentPathname = pathname;
     const { container } = renderSidebar();
 
     expect(container.querySelector("aside")).toBeNull();
     const navigation = screen.getByRole("navigation", { name: "Primary" });
-    expect(navigation).toHaveClass("fixed");
-    expect(navigation).toHaveClass("bottom-0");
-    expect(screen.getByRole("link", { name: /Playlists/ })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: /Explore/ })).toHaveAttribute("href", "/explore");
-    expect(screen.getByRole("link", { name: /History/ })).toHaveAttribute("href", "/history");
-    expect(screen.getByTitle("Start or join a lobby")).toBeVisible();
+    expect(within(navigation).getAllByRole("link").map((link) => link.getAttribute("aria-label"))).toEqual(["Play", "Playlists", "Explore", "History"]);
+    expect(within(navigation).getByTestId("account-entry")).toBeInTheDocument();
+    expect(navigation).not.toHaveAttribute("inert");
+    const currentLinks = within(navigation).getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page");
+    expect(currentLinks.map((link) => link.getAttribute("aria-label"))).toEqual(currentEntry ? [currentEntry] : []);
   });
 
-  it("opens the Play sheet and joins a lobby by code", () => {
-    const joinedGroup = { id: 12, status: "OPEN", members: [] };
-    joinGroupMutate.mockImplementation((_variables, options) => options?.onSuccess?.(joinedGroup));
+  it("stays visible in the lobby and names it", () => {
+    activeMembership = { id: 4 };
+    currentPathname = "/groups/4";
     renderSidebar();
 
-    fireEvent.click(screen.getByTitle("Start or join a lobby"));
-    expect(screen.getByRole("dialog", { name: "Play" })).toBeVisible();
-    fireEvent.change(screen.getByRole("textbox", { name: "Lobby code" }), { target: { value: "abcd" } });
-    fireEvent.click(screen.getByRole("button", { name: "Join lobby" }));
-
-    expect(joinGroupMutate).toHaveBeenCalledWith({ data: { joinCode: "ABCD" } }, expect.anything());
-    expect(routerPush).toHaveBeenCalledWith("/groups/12");
+    expect(screen.queryByRole("button", { name: "Open navigation" })).toBeNull();
+    const lobbyLink = screen.getByRole("link", { name: "Lobby" });
+    expect(lobbyLink).toHaveAttribute("href", "/groups/4");
+    expect(lobbyLink).toHaveAttribute("aria-current", "page");
   });
 
-  it("creates a new lobby from the Play sheet", () => {
-    createGroupMutate.mockImplementation((_variables, options) => options?.onSuccess?.({ id: 5 }));
-    renderSidebar();
-
-    fireEvent.click(screen.getByTitle("Start or join a lobby"));
-    fireEvent.click(screen.getByRole("button", { name: "New lobby" }));
-
-    expect(routerPush).toHaveBeenCalledWith("/groups/5");
-  });
-
-  it("keeps the navigation drawer on full-screen game routes", () => {
-    currentPathname = "/sessions/1";
+  it.each(["/sessions/1", "/sessions/1/results"])("opens the same bar from the menu button on %s", (pathname) => {
+    activeMembership = { id: 4 };
+    currentPathname = pathname;
     const { container } = renderSidebar();
 
-    expect(container.querySelector("aside")).not.toBeNull();
-    expect(screen.getByRole("navigation", { name: "Primary" })).not.toHaveClass("fixed");
+    expect(container.querySelector("aside")).toBeNull();
+    const navigation = container.querySelector('nav[aria-label="Primary"]');
+    expect(navigation).toHaveAttribute("inert");
+    expect(navigation).toHaveAttribute("data-open", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+    expect(navigation).not.toHaveAttribute("inert");
+    expect(navigation).toHaveAttribute("data-open", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close navigation overlay" }));
+    expect(navigation).toHaveAttribute("inert");
   });
 });
 

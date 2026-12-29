@@ -10,14 +10,13 @@ import { CircleHelp, History, Menu, Moon, Shield, Sun, X } from "lucide-react";
 import { LogoBars } from "@/components/logo";
 import { NavUser } from "@/components/nav-user";
 import { HowToPlaySheet } from "@/components/how-to-play";
-import { LobbyLauncher, LobbyLauncherSheet, joinCodeErrorMessage } from "@/components/lobby-launcher";
-import { useGetActiveMembership, useJoinGroup } from "@/hooks/generated/group-management/group-management";
-import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
+import { useGetActiveMembership } from "@/hooks/generated/group-management/group-management";
 import { getGetPlaylistQueryKey } from "@/hooks/generated/playlist-management/playlist-management";
 import { useActiveImport } from "@/hooks/generated/playlist-import-jobs/playlist-import-jobs";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
-import { type GroupDetailDTO, UserDetailDTORole } from "@/hooks/models";
+import { UserDetailDTORole } from "@/hooks/models";
 import { ADMIN_ROOT_HREF, isAdminRoute } from "@/lib/admin-navigation";
+import { PLAY_ROUTE } from "@/lib/app-routes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   clearActiveImportJob,
@@ -42,42 +41,40 @@ function getServerMountedSnapshot() {
 
 // Height steps keep rail controls reachable before scrolling is needed.
 const RAIL_DIVIDER_CLASSES =
-  "w-8 h-0.5 my-4 short:my-3 very-short:my-2 shrink-0 rounded-full bg-sidebar-border";
+  "w-[26px] h-0.5 my-3 short:my-2.5 very-short:my-1.5 shrink-0 rounded-full bg-sidebar-border";
 
-const ADMIN_RAIL_DIVIDER_CLASSES =
-  "w-8 h-0.5 mt-3 mb-2 short:mt-2.5 short:mb-1.5 very-short:mt-1.5 shrink-0 rounded-full bg-destructive/40";
+const RAIL_GROUP_GAP_CLASSES = "gap-3 short:gap-2 very-short:gap-1";
 
-const RAIL_GROUP_GAP_CLASSES = "gap-6 short:gap-5 very-short:gap-3.5";
+const RAIL_ITEM_SHAPE_CLASSES =
+  "flex h-[50px] w-16 short:h-12 very-short:h-11 shrink-0 flex-col items-center justify-center gap-1 rounded-[15px]";
 
-const ADMIN_RAIL_ICON_BASE_CLASSES =
-  "flex h-[46px] w-[62px] short:h-10 short:w-[56px] very-short:h-[38px] very-short:w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px] text-destructive-ink transition-colors";
+const ADMIN_RAIL_ITEM_BASE_CLASSES = `${RAIL_ITEM_SHAPE_CLASSES} text-destructive-ink transition-colors`;
 
-const ADMIN_RAIL_ICON_ACTIVE_CLASSES = "bg-destructive/15 ring-2 ring-destructive";
+const ADMIN_RAIL_ITEM_ACTIVE_CLASSES = "bg-destructive/15 ring-2 ring-destructive";
 
-const ADMIN_RAIL_ICON_INACTIVE_CLASSES = "hover:bg-destructive/10";
+const ADMIN_RAIL_ITEM_INACTIVE_CLASSES = "hover:bg-destructive/10";
 
-const RAIL_ICON_BASE_CLASSES =
-  "flex h-[46px] w-[62px] short:h-10 short:w-[56px] very-short:h-[38px] very-short:w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[14px]";
+const RAIL_ITEM_ACTIVE_CLASSES = "bg-accent text-accent-foreground";
 
-const RAIL_ICON_ACTIVE_CLASSES =
-  "bg-accent text-accent-foreground shadow-xs";
-
-// Keep text-icon-muted out of base classes so Tailwind stylesheet order does not override active text-accent-foreground.
-const RAIL_ICON_INTERACTIVE_CLASSES =
+// Keep text-icon-muted out of the shape classes so stylesheet order does not override active text-accent-foreground.
+const RAIL_ITEM_INTERACTIVE_CLASSES =
   "text-icon-muted cursor-pointer transition-colors hover:text-sidebar-foreground";
 
-const RAIL_LABEL_CLASSES = "text-[10px] leading-none";
+const RAIL_LABEL_CLASSES = "max-w-full truncate text-[11px] font-semibold leading-[1.2]";
 
-const MOBILE_ITEM_BASE_CLASSES =
-  "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-semibold";
+const NAVIGATION_ICON_CLASSES = "size-[22px] shrink-0";
 
-const MOBILE_ITEM_ACTIVE_CLASSES = "bg-accent text-accent-foreground";
+const NAVIGATION_ICON_STROKE_WIDTH = 2.2;
 
-const MOBILE_ITEM_INACTIVE_CLASSES = "text-sidebar-foreground";
+const RAIL_LOGO_BAR_WIDTH_PIXELS = 4;
+
+function railItemClasses(isActive: boolean): string {
+  return `${RAIL_ITEM_SHAPE_CLASSES} ${isActive ? RAIL_ITEM_ACTIVE_CLASSES : RAIL_ITEM_INTERACTIVE_CLASSES}`;
+}
 
 function PlayIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className={NAVIGATION_ICON_CLASSES} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={NAVIGATION_ICON_STROKE_WIDTH} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M7 4.5v15l12-7.5z" />
     </svg>
   );
@@ -86,12 +83,11 @@ function PlayIcon() {
 function PlaylistsIcon() {
   return (
     <svg
-      width="20"
-      height="20"
+      className={NAVIGATION_ICON_CLASSES}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth={NAVIGATION_ICON_STROKE_WIDTH}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -108,12 +104,11 @@ function PlaylistsIcon() {
 function ExploreIcon() {
   return (
     <svg
-      width="20"
-      height="20"
+      className={NAVIGATION_ICON_CLASSES}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth={NAVIGATION_ICON_STROKE_WIDTH}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -124,27 +119,6 @@ function ExploreIcon() {
         fill="currentColor"
         strokeLinejoin="round"
       />
-    </svg>
-  );
-}
-
-function GroupLobbyIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
     </svg>
   );
 }
@@ -164,16 +138,11 @@ export function AppSidebar() {
   const { data: activeGroup } = useGetActiveMembership({
     query: { retry: false },
   });
-  const { openGroup, createGroupAndOpen, isCreatingGroup } = useCreateGroupAndOpen();
-  const joinGroup = useJoinGroup();
   const { data: currentUser } = useGetCurrentUser({ query: { retry: false } });
   const isAdmin = currentUser?.role === UserDetailDTORole.ADMIN;
-  const [isLobbyMenuOpen, setIsLobbyMenuOpen] = React.useState(false);
-  const [isPlaySheetOpen, setIsPlaySheetOpen] = React.useState(false);
   const [isHelpOpen, setIsHelpOpen] = React.useState(false);
   const [navigationOpenPathname, setNavigationOpenPathname] = React.useState<string | null>(null);
   const isNavigationOpen = navigationOpenPathname !== null && navigationOpenPathname === pathname;
-  const [joinError, setJoinError] = React.useState("");
   const activeImportQuery = useActiveImport(activeImport?.playlistId ?? 0, {
     query: {
       enabled: activeImport !== null,
@@ -181,42 +150,6 @@ export function AppSidebar() {
       refetchInterval: ACTIVE_IMPORT_REFRESH_MILLISECONDS,
     },
   });
-
-  function openGameLobby() {
-    if (activeGroup?.id) {
-      router.push(`/groups/${activeGroup.id}`);
-      return;
-    }
-    setJoinError("");
-    if (isMobile) {
-      setIsPlaySheetOpen((isOpen) => !isOpen);
-    } else {
-      setIsLobbyMenuOpen((isOpen) => !isOpen);
-    }
-  }
-
-  function enterLobby(groupId: number | undefined, group?: GroupDetailDTO) {
-    setIsLobbyMenuOpen(false);
-    setIsPlaySheetOpen(false);
-    openGroup(groupId, undefined, group);
-  }
-
-  function createLobby() {
-    setIsLobbyMenuOpen(false);
-    setIsPlaySheetOpen(false);
-    createGroupAndOpen();
-  }
-
-  function joinLobbyByCode(joinCode: string) {
-    setJoinError("");
-    joinGroup.mutate(
-      { data: { joinCode } },
-      {
-        onSuccess: (group) => enterLobby(group.id, group),
-        onError: (error) => setJoinError(joinCodeErrorMessage(error)),
-      },
-    );
-  }
 
   React.useEffect(() => {
     const isImportGone = activeImportQuery.isError || (!activeImportQuery.isLoading && !activeImportQuery.data);
@@ -238,199 +171,148 @@ export function AppSidebar() {
   React.useEffect(() => {
     if (!isNavigationOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setNavigationOpenPathname(null);
+      // A sheet that opened from the menu handles its own Escape first.
+      if (event.key === "Escape" && !event.defaultPrevented) setNavigationOpenPathname(null);
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [isNavigationOpen]);
 
-  const isPlaylistsActive = pathname?.startsWith("/playlists") ?? false;
-  const isExploreActive = pathname?.startsWith("/explore") ?? false;
-  const isHistoryActive = pathname?.startsWith("/history") ?? false;
+  const lobbyHref = activeGroup?.id ? `/groups/${activeGroup.id}` : null;
   const isGroupPage = pathname?.startsWith("/groups/") ?? false;
   const isSessionPage = pathname?.startsWith("/sessions/") ?? false;
   const isResultsPage = isSessionPage && (pathname?.endsWith("/results") ?? false);
-  const isFullScreenGameRoute = isSessionPage || isGroupPage;
+  const playItem = {
+    href: lobbyHref ?? PLAY_ROUTE,
+    label: lobbyHref ? "Lobby" : "Play",
+    title: lobbyHref ? "Go to your lobby" : "Join or start a game",
+    icon: <PlayIcon />,
+    isActive: pathname === PLAY_ROUTE || isGroupPage,
+  };
+  const playlistsItem = {
+    href: "/playlists",
+    label: "Playlists",
+    title: "Your playlists",
+    icon: <PlaylistsIcon />,
+    isActive: pathname?.startsWith("/playlists") ?? false,
+  };
+  const exploreItem = {
+    href: "/explore",
+    label: "Explore",
+    title: "Explore public playlists",
+    icon: <ExploreIcon />,
+    isActive: pathname?.startsWith("/explore") ?? false,
+  };
+  const historyItem = {
+    href: "/history",
+    label: "History",
+    title: "Game history",
+    icon: <History className={NAVIGATION_ICON_CLASSES} strokeWidth={NAVIGATION_ICON_STROKE_WIDTH} aria-hidden="true" />,
+    isActive: pathname?.startsWith("/history") ?? false,
+  };
 
-  if (isMobile && !isFullScreenGameRoute) {
+  // The game screens use the full window, so their menu stays closed until the player asks for it.
+  const menuToggle = isSessionPage ? (
+    <>
+      <button
+        type="button"
+        onClick={() => setNavigationOpenPathname((openPathname) => (openPathname === pathname ? null : pathname ?? null))}
+        aria-label={isNavigationOpen ? "Close navigation" : "Open navigation"}
+        aria-expanded={isNavigationOpen}
+        className={`fixed left-4 top-6 z-[60] flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] xl:hidden ${isResultsPage ? "max-md:top-3.5" : ""}`}
+      >
+        {isNavigationOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
+      </button>
+      {isNavigationOpen ? (
+        <button type="button" aria-label="Close navigation overlay" onClick={() => setNavigationOpenPathname(null)} className="fixed inset-0 z-40 cursor-default bg-black/60 animate-in fade-in-0 duration-200 xl:hidden" />
+      ) : null}
+    </>
+  ) : null;
+
+  if (isMobile) {
     return (
       <>
+        {menuToggle}
         <nav
           aria-label="Primary"
-          className="fixed inset-x-0 bottom-0 z-50 flex items-stretch gap-1 border-t-2 border-border bg-background px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5"
+          className="app-bottom-bar"
+          data-overlay={isSessionPage || undefined}
+          data-open={isSessionPage ? isNavigationOpen : undefined}
+          inert={isSessionPage && !isNavigationOpen}
         >
-          <button
-            type="button"
-            onClick={openGameLobby}
-            title={activeGroup ? "Open group lobby" : "Start or join a lobby"}
-            aria-expanded={activeGroup ? undefined : isPlaySheetOpen}
-            className={`${MOBILE_ITEM_BASE_CLASSES} ${MOBILE_ITEM_INACTIVE_CLASSES}`}
-          >
-            <PlayIcon />
-            Play
-          </button>
-          <Link
-            href="/playlists"
-            title="Your playlists"
-            aria-current={isPlaylistsActive ? "page" : undefined}
-            className={`${MOBILE_ITEM_BASE_CLASSES} ${isPlaylistsActive ? MOBILE_ITEM_ACTIVE_CLASSES : MOBILE_ITEM_INACTIVE_CLASSES}`}
-          >
-            <PlaylistsIcon />
-            Playlists
-          </Link>
-          <Link
-            href="/explore"
-            title="Explore public playlists"
-            aria-current={isExploreActive ? "page" : undefined}
-            className={`${MOBILE_ITEM_BASE_CLASSES} ${isExploreActive ? MOBILE_ITEM_ACTIVE_CLASSES : MOBILE_ITEM_INACTIVE_CLASSES}`}
-          >
-            <ExploreIcon />
-            Explore
-          </Link>
-          <Link
-            href="/history"
-            title="Game history"
-            aria-current={isHistoryActive ? "page" : undefined}
-            className={`${MOBILE_ITEM_BASE_CLASSES} ${isHistoryActive ? MOBILE_ITEM_ACTIVE_CLASSES : MOBILE_ITEM_INACTIVE_CLASSES}`}
-          >
-            <History className="size-5" aria-hidden="true" />
-            History
-          </Link>
+          {[playItem, playlistsItem, exploreItem, historyItem].map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              title={item.title}
+              aria-label={item.label}
+              aria-current={item.isActive ? "page" : undefined}
+            >
+              {item.icon}
+              <span className="app-bottom-bar-label">{item.label}</span>
+            </Link>
+          ))}
           <NavUser />
         </nav>
-        <LobbyLauncherSheet
-          open={isPlaySheetOpen}
-          onOpenChange={setIsPlaySheetOpen}
-          isCreating={isCreatingGroup}
-          isJoining={joinGroup.isPending}
-          joinError={joinError}
-          onCreate={createLobby}
-          onJoin={joinLobbyByCode}
-        />
       </>
+    );
+  }
+
+  function railLink(item: typeof playItem) {
+    return (
+      <Link href={item.href} title={item.title} aria-current={item.isActive ? "page" : undefined} className={railItemClasses(item.isActive)}>
+        {item.icon}
+        <span className={RAIL_LABEL_CLASSES}>{item.label}</span>
+      </Link>
     );
   }
 
   return (
     <>
-      {isSessionPage || isGroupPage ? (
-        <button
-          type="button"
-          onClick={() => setNavigationOpenPathname((openPathname) => (openPathname === pathname ? null : pathname ?? null))}
-          aria-label={isNavigationOpen ? "Close navigation" : "Open navigation"}
-          aria-expanded={isNavigationOpen}
-          className={`fixed left-4 z-[60] size-12 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] ${isSessionPage ? `top-6 flex xl:hidden ${isResultsPage ? "max-md:top-3.5" : ""}` : "lobby-rail-toggle top-3.5"}`}
-        >
-          {isNavigationOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
-        </button>
-      ) : null}
-      {(isSessionPage || isGroupPage) && isNavigationOpen ? (
-        <button type="button" aria-label="Close navigation overlay" onClick={() => setNavigationOpenPathname(null)} className={`fixed inset-0 z-40 cursor-default bg-black/50 ${isSessionPage ? "xl:hidden" : "md:hidden"}`} />
-      ) : null}
-      <aside data-lobby-rail="start" data-open={isNavigationOpen} className={`flex h-full min-h-0 w-[76px] shrink-0 flex-col items-center border-r-[3px] border-sidebar-border bg-sidebar py-5 short:py-4 very-short:py-3 ${isSessionPage ? `max-xl:fixed max-xl:inset-y-0 max-xl:left-0 max-xl:z-50 max-xl:!pt-[88px] max-xl:transition-transform ${isNavigationOpen ? "max-xl:visible max-xl:translate-x-0" : "max-xl:invisible max-xl:-translate-x-full"}` : ""}`}>
-      <Link href="/playlists" aria-label="Go to playlists" className="flex h-[22px] shrink-0 items-center justify-center rounded focus-visible:ring-2 focus-visible:ring-ring">
-        <LogoBars animated={false} />
+      {menuToggle}
+      <aside data-open={isNavigationOpen} className={`flex h-full min-h-0 w-[76px] shrink-0 flex-col items-center border-r-2 border-sidebar-border bg-sidebar py-4 very-short:py-3 ${isSessionPage ? `max-xl:fixed max-xl:inset-y-0 max-xl:left-0 max-xl:z-50 max-xl:!pt-[88px] max-xl:transition-transform max-xl:duration-200 max-xl:ease-out ${isNavigationOpen ? "max-xl:visible max-xl:translate-x-0" : "max-xl:invisible max-xl:-translate-x-full"}` : ""}`}>
+      <Link href={PLAY_ROUTE} aria-label="Go to Play" className="flex h-6 shrink-0 items-center justify-center rounded focus-visible:ring-2 focus-visible:ring-ring">
+        <LogoBars animated={false} barWidthPx={RAIL_LOGO_BAR_WIDTH_PIXELS} />
       </Link>
 
       <div className={RAIL_DIVIDER_CLASSES} />
 
-      <div className="relative shrink-0">
-        <button
-          type="button"
-          onClick={openGameLobby}
-          aria-expanded={activeGroup ? undefined : isLobbyMenuOpen}
-          className={`${RAIL_ICON_BASE_CLASSES} ${RAIL_ICON_INTERACTIVE_CLASSES}`}
-          title={activeGroup ? "Open group lobby" : "Start or join a lobby"}
-        >
-          <PlayIcon />
-          <span className={RAIL_LABEL_CLASSES}>{activeGroup ? "Lobby" : "Play"}</span>
-        </button>
-        {isLobbyMenuOpen && !activeGroup ? (
-          <LobbyLauncher
-            isCreating={isCreatingGroup}
-            isJoining={joinGroup.isPending}
-            joinError={joinError}
-            onCreate={createLobby}
-            onJoin={joinLobbyByCode}
-            onClose={() => setIsLobbyMenuOpen(false)}
-          />
-        ) : null}
-      </div>
+      <nav aria-label="Primary" className="flex min-h-0 w-full flex-1 flex-col items-center">
+        {railLink(playItem)}
 
-      <div className={RAIL_DIVIDER_CLASSES} />
+        <div className={RAIL_DIVIDER_CLASSES} />
 
-      <div data-testid="rail-scroll-area" className="rail-scroll-area min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden">
-        <nav aria-label="Primary" className="flex flex-col items-center pb-1">
+        <div data-testid="rail-scroll-area" className="rail-scroll-area flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto overflow-x-hidden py-0.5">
           <div className={`flex flex-col items-center ${RAIL_GROUP_GAP_CLASSES}`}>
-            <Link
-              href="/playlists"
-              aria-current={isPlaylistsActive ? "page" : undefined}
-              className={`${RAIL_ICON_BASE_CLASSES} ${
-                isPlaylistsActive
-                  ? RAIL_ICON_ACTIVE_CLASSES
-                  : RAIL_ICON_INTERACTIVE_CLASSES
-              }`}
-              title="Your playlists"
-            >
-              <PlaylistsIcon />
-              <span className={RAIL_LABEL_CLASSES}>Playlists</span>
-            </Link>
-            <Link
-              href="/explore"
-              aria-current={isExploreActive ? "page" : undefined}
-              className={`${RAIL_ICON_BASE_CLASSES} ${
-                isExploreActive
-                  ? RAIL_ICON_ACTIVE_CLASSES
-                  : RAIL_ICON_INTERACTIVE_CLASSES
-              }`}
-              title="Explore public playlists"
-            >
-              <ExploreIcon />
-              <span className={RAIL_LABEL_CLASSES}>Explore</span>
-            </Link>
+            {railLink(playlistsItem)}
+            {railLink(exploreItem)}
           </div>
 
           <div className={RAIL_DIVIDER_CLASSES} />
 
-          <Link href="/history" title="Game history" aria-current={isHistoryActive ? "page" : undefined} className={`${RAIL_ICON_BASE_CLASSES} ${isHistoryActive ? RAIL_ICON_ACTIVE_CLASSES : RAIL_ICON_INTERACTIVE_CLASSES}`}>
-            <History className="size-5" aria-hidden="true" />
-            <span className={RAIL_LABEL_CLASSES}>History</span>
-          </Link>
-        </nav>
-
-        <div className="flex flex-col items-center">
-          {activeGroup?.id ? (
-            <Link
-              href={`/groups/${activeGroup.id}`}
-              className={`${RAIL_ICON_BASE_CLASSES} border-2 border-primary text-primary ${isGroupPage ? "bg-primary/10 shadow-xs" : ""}`}
-              title="Group lobby (active session)"
-            >
-              <GroupLobbyIcon />
-              <span className={RAIL_LABEL_CLASSES}>Lobby</span>
-            </Link>
-          ) : null}
+          {railLink(historyItem)}
 
           {isAdmin ? (
             <>
-              <div className={ADMIN_RAIL_DIVIDER_CLASSES} />
+              <div className={RAIL_DIVIDER_CLASSES} />
               <Link
                 href={ADMIN_ROOT_HREF}
                 aria-label="Admin"
                 aria-current={isAdminRoute(pathname) ? "page" : undefined}
                 title="Admin"
-                className={`${ADMIN_RAIL_ICON_BASE_CLASSES} ${
+                className={`${ADMIN_RAIL_ITEM_BASE_CLASSES} ${
                   isAdminRoute(pathname)
-                    ? ADMIN_RAIL_ICON_ACTIVE_CLASSES
-                    : ADMIN_RAIL_ICON_INACTIVE_CLASSES
+                    ? ADMIN_RAIL_ITEM_ACTIVE_CLASSES
+                    : ADMIN_RAIL_ITEM_INACTIVE_CLASSES
                 }`}
               >
-                <Shield className="size-5" aria-hidden="true" />
+                <Shield className={NAVIGATION_ICON_CLASSES} strokeWidth={NAVIGATION_ICON_STROKE_WIDTH} aria-hidden="true" />
                 <span className={RAIL_LABEL_CLASSES}>Admin</span>
               </Link>
             </>
           ) : null}
         </div>
-      </div>
+      </nav>
 
       {activeImport && activeImportQuery.data && !activeImportQuery.isError ? (
         <div className="group relative mt-3 mb-3 shrink-0 short:mt-2 short:mb-2">
@@ -450,33 +332,31 @@ export function AppSidebar() {
         </div>
       ) : null}
 
-      <button
-        type="button"
-        onClick={() => setIsHelpOpen(true)}
-        title="How to play"
-        className={`${RAIL_ICON_BASE_CLASSES} ${RAIL_ICON_INTERACTIVE_CLASSES}`}
-      >
-        <CircleHelp className="size-5" aria-hidden="true" />
-        <span className={RAIL_LABEL_CLASSES}>How to play</span>
-      </button>
+      <div className={`mb-2 flex shrink-0 flex-col items-center ${RAIL_GROUP_GAP_CLASSES}`}>
+        <button
+          type="button"
+          onClick={() => setIsHelpOpen(true)}
+          title="How to play"
+          className={railItemClasses(false)}
+        >
+          <CircleHelp className={NAVIGATION_ICON_CLASSES} strokeWidth={NAVIGATION_ICON_STROKE_WIDTH} aria-hidden="true" />
+          <span className={`${RAIL_LABEL_CLASSES} tracking-tight`}>How to play</span>
+        </button>
 
-      <div className="h-1 shrink-0" />
-
-      <button
-        type="button"
-        onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-        className={`${RAIL_ICON_BASE_CLASSES} ${RAIL_ICON_INTERACTIVE_CLASSES}`}
-        title="Toggle theme"
-      >
-        {mounted && resolvedTheme === "dark" ? (
-          <Sun className="size-5" aria-hidden="true" />
-        ) : (
-          <Moon className="size-5" aria-hidden="true" />
-        )}
-        <span className={RAIL_LABEL_CLASSES}>{mounted && resolvedTheme === "dark" ? "Light" : "Dark"}</span>
-      </button>
-
-      <div className="h-2 shrink-0 short:h-1 very-short:h-0.5" />
+        <button
+          type="button"
+          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+          className={railItemClasses(false)}
+          title="Toggle theme"
+        >
+          {mounted && resolvedTheme === "dark" ? (
+            <Sun className={NAVIGATION_ICON_CLASSES} strokeWidth={NAVIGATION_ICON_STROKE_WIDTH} aria-hidden="true" />
+          ) : (
+            <Moon className={NAVIGATION_ICON_CLASSES} strokeWidth={NAVIGATION_ICON_STROKE_WIDTH} aria-hidden="true" />
+          )}
+          <span className={RAIL_LABEL_CLASSES}>Theme</span>
+        </button>
+      </div>
 
       <NavUser />
       <HowToPlaySheet open={isHelpOpen} onOpenChange={setIsHelpOpen} />

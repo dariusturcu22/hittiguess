@@ -57,6 +57,7 @@ html {
 /* Fixed overlays read the rail width to stay clear of both app rails. */
 :root {
   --app-rail-width: 0px;
+  --app-bottom-bar-height: 64px;
 }
 
 :root:has([data-app-shell]) {
@@ -353,6 +354,11 @@ html.theme-transition .theme-toggle-thumb {
   --marketing-accent: #f5c2e7;
 }
 
+/* The shared curve for entrances, presses and state changes. */
+@theme static {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -454,9 +460,9 @@ html.theme-transition .theme-toggle-thumb {
   input,
   select,
   textarea {
-    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale, translate;
     transition-duration: 150ms;
-    transition-timing-function: ease;
+    transition-timing-function: var(--ease-out);
   }
 }
 
@@ -544,10 +550,95 @@ html.theme-transition .theme-toggle-thumb {
   .lobby-orbit-turning { animation: none; }
 }
 
-/* On phones the bottom bar replaces the side rails, so scrolling content clears it. */
+/* On phones the menu is a bar under the page. It takes its own height, so nothing hides behind it. */
+.app-bottom-bar {
+  position: relative;
+  z-index: 50;
+  display: flex;
+  order: 1;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--app-bottom-bar-height);
+  padding: 4px 6px max(4px, env(safe-area-inset-bottom));
+  border-top: 2px solid var(--sidebar-border);
+  background: var(--sidebar);
+}
+
+.app-bottom-bar > :is(a, button) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 68px;
+  min-height: 54px;
+  padding: 6px 2px;
+  border-radius: 15px;
+  color: var(--icon-muted);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.app-bottom-bar > :is(a, button):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.app-bottom-bar > [aria-current="page"],
+.app-bottom-bar > .bg-accent {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.app-bottom-bar-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The game keeps the full window, so there the bar slides over the page from a button. */
+.app-bottom-bar[data-overlay] {
+  position: fixed;
+  inset: auto 0 0;
+  visibility: hidden;
+  transform: translateY(100%);
+  transition: transform 220ms var(--ease-out), visibility 220ms;
+}
+
+.app-bottom-bar[data-overlay][data-open="true"] {
+  visibility: visible;
+  transform: none;
+}
+
+/* Icons alone fit where five labels do not. The names stay for assistive technology. */
+@media (max-width: 300px) {
+  :root { --app-bottom-bar-height: 52px; }
+
+  .app-bottom-bar > :is(a, button) {
+    gap: 0;
+    min-height: 44px;
+    font-size: 0;
+    line-height: 0;
+  }
+
+  .pub-brand > span,
+  .auth-brand > span {
+    display: none;
+  }
+
+  .app-bottom-bar-label { display: none; }
+}
+
 @media (max-width: 767px) {
-  [data-app-shell]:has(> nav[aria-label="Primary"]) #main {
-    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  [data-app-shell]:has(> .app-bottom-bar:not([data-overlay])) {
+    flex-direction: column;
   }
 
   [data-app-shell] > aside[data-lobby-rail="end"] {
@@ -555,7 +646,7 @@ html.theme-transition .theme-toggle-thumb {
   }
 }
 
-/* On a phone the lobby and the results take the full width, so the rails open from a button. */
+/* On a phone the voice rail opens from a button in the lobby and on the results. */
 .lobby-rail-toggle {
   display: none;
 }
@@ -565,7 +656,7 @@ html.theme-transition .theme-toggle-thumb {
     display: flex;
   }
 
-  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail],
+  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail="end"],
   [data-app-shell]:has([data-results-screen]) [data-lobby-rail="end"] {
     position: fixed;
     top: 0;
@@ -575,17 +666,12 @@ html.theme-transition .theme-toggle-thumb {
     visibility: hidden;
   }
 
-  [data-app-shell]:has([data-lobby-screen]) [data-lobby-rail="start"] {
-    left: 0;
-    transform: translateX(-100%);
-  }
-
   [data-app-shell]:has([data-lobby-screen], [data-results-screen]) [data-lobby-rail="end"] {
     right: 0;
     transform: translateX(100%);
   }
 
-  [data-app-shell]:has([data-lobby-screen], [data-results-screen]) [data-lobby-rail][data-open="true"] {
+  [data-app-shell]:has([data-lobby-screen], [data-results-screen]) [data-lobby-rail="end"][data-open="true"] {
     visibility: visible;
     transform: none;
   }
@@ -695,6 +781,78 @@ html.theme-transition .theme-toggle-thumb {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .animate-in, .animate-out, .animate-pulse, .animate-waveform-bar { animation: none !important; }
+}
+
+/* Shared motion. Only opacity and position offsets move, so nothing on the page shifts. */
+.animate-in, .animate-out {
+  animation-timing-function: var(--ease-out);
+}
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 10px; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@keyframes fade-away {
+  to { opacity: 0; }
+}
+
+@keyframes dialog-pop {
+  from { opacity: 0; scale: 0.95; }
+}
+
+@keyframes dialog-leave {
+  to { opacity: 0; scale: 0.97; }
+}
+
+@keyframes sheet-enter {
+  from { translate: 0 100%; }
+}
+
+@keyframes sheet-leave {
+  to { translate: 0 100%; }
+}
+
+.lib-btn, .pub-btn, .play-button, .auth-google, .landing-join-pill,
+[data-slot="button"], [data-lobby-screen] button, .app-bottom-bar > :is(a, button) {
+  transition: scale 140ms var(--ease-out), translate 140ms var(--ease-out), color 140ms var(--ease-out), background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), opacity 140ms var(--ease-out);
+}
+
+:is(.lib-btn, .pub-btn, .play-button, .auth-google, .landing-join-pill, [data-slot="button"], [data-lobby-screen] button, .app-bottom-bar > :is(a, button)):active:not(:disabled) {
+  scale: 0.97;
+}
+
+@media (hover: hover) {
+  :is(.lib-btn-primary, .pub-btn-primary, .play-button, .auth-google, .landing-action, .landing-join-pill):hover:not(:disabled, :active) {
+    translate: 0 -1px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A page root is a new element after each navigation and the same one after a filter change. */
+  #main > :is(.lib-page, .hist-page, .play-page, [data-lobby-screen]),
+  .rise {
+    animation: rise 300ms var(--ease-out) backwards;
+  }
+
+  .rise-children > *,
+  [data-lobby-screen] ul[data-arrangement] > li {
+    animation: rise 300ms var(--ease-out) backwards;
+  }
+
+  .rise-children > :nth-child(2) { animation-delay: 50ms; }
+  .rise-children > :nth-child(3) { animation-delay: 100ms; }
+  .rise-children > :nth-child(n + 4) { animation-delay: 150ms; }
+
+  .lib-scrim[data-state="open"] { animation: fade 180ms var(--ease-out); }
+  .lib-scrim[data-state="closed"] { animation: fade-away 140ms var(--ease-out) forwards; }
+  .lib-dialog[data-state="open"] { animation: dialog-pop 220ms var(--ease-out); }
+  .lib-dialog[data-state="closed"] { animation: dialog-leave 140ms var(--ease-out) forwards; }
+  .lib-sheet[data-state="open"] { animation: sheet-enter 280ms var(--ease-out); }
+  .lib-sheet[data-state="closed"] { animation: sheet-leave 200ms var(--ease-out) forwards; }
 }
 
 @keyframes gameplay-wobble {
@@ -807,9 +965,13 @@ html.theme-transition .theme-toggle-thumb {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  flex: 1;
-  min-height: 0;
+  min-height: 100%;
   box-sizing: border-box;
+}
+
+/* An equal space under the block keeps it in the middle of the whole screen, not of the area below the title. */
+.lib-page-empty .lib-center {
+  padding-bottom: 108px;
 }
 
 .lib-page-wide {
@@ -1102,8 +1264,8 @@ html.theme-transition .theme-toggle-thumb {
   font-family: var(--font-display);
   font-weight: 400;
   font-size: 16px;
-  line-height: 20px;
-  height: 40px;
+  line-height: 1.25;
+  height: 2.5em;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1449,6 +1611,7 @@ html.theme-transition .theme-toggle-thumb {
 }
 
 .lib-invite-code {
+  max-width: 100%;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1896,6 +2059,9 @@ html.theme-transition .theme-toggle-thumb {
 }
 
 .lib-empty-panel {
+  display: flex;
+  flex: 1;
+  min-height: 280px;
   padding: 32px;
   border-radius: 16px;
 }
@@ -2094,6 +2260,10 @@ html.theme-transition .theme-toggle-thumb {
     gap: 12px;
   }
 
+  .lib-page-empty .lib-center {
+    padding-bottom: 60px;
+  }
+
   .lib-page-wide {
     padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
   }
@@ -2119,6 +2289,13 @@ html.theme-transition .theme-toggle-thumb {
 
   .lib-card-name {
     font-size: 14px;
+    line-height: 1.43;
+    height: 2.86em;
+  }
+
+  .lib-head-phone .lib-head-actions,
+  .lib-songs-toolbar {
+    flex-wrap: wrap;
   }
 
   .lib-center-actions {
@@ -2128,6 +2305,7 @@ html.theme-transition .theme-toggle-thumb {
 
   .lib-center-actions .lib-btn {
     width: 100%;
+    max-width: 290px;
   }
 
   .lib-btn-large {
@@ -4189,7 +4367,14 @@ html.theme-transition .theme-toggle-thumb {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-height: 100%;
   box-sizing: border-box;
+}
+
+.hist-games {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
 }
 
 .hist-head {
@@ -4206,13 +4391,6 @@ html.theme-transition .theme-toggle-thumb {
   line-height: 1.2;
   color: var(--foreground);
   text-shadow: 3px 3px 0 var(--text-shadow-on-page);
-}
-
-.hist-sub {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--muted-foreground);
 }
 
 .hist-stats {
@@ -4259,6 +4437,13 @@ html.theme-transition .theme-toggle-thumb {
   margin: 0;
   font-size: 12px;
   color: var(--muted-foreground);
+}
+
+@media (max-width: 300px) {
+  .hist-stats { gap: 8px; }
+  .hist-stat { padding: 8px 2px; }
+  .hist-stat-value { font-size: 16px; }
+  .hist-stat-label { font-size: 11px; line-height: 1.2; }
 }
 
 .hist-grid {
@@ -5042,4 +5227,31 @@ html.theme-transition .theme-toggle-thumb {
     align-items: center;
     gap: 36px;
   }
+}
+
+/* A small phone at double zoom leaves about 195 px. Rows become stacks there. */
+@media (max-width: 300px) {
+  .lib-head-actions,
+  .lib-tabs,
+  .pub-top,
+  .pub-nav {
+    flex-wrap: wrap;
+  }
+
+  .lib-head-actions > *,
+  .lib-tab {
+    flex: 1 1 auto;
+  }
+
+  .lib-tabs { border-radius: 24px; }
+  .lib-title, .lib-playlist-title { font-size: 21px; overflow-wrap: anywhere; }
+  .lib-grid, .lib-detail-actions { grid-template-columns: minmax(0, 1fr); }
+  .lib-detail-head { grid-template-columns: 44px minmax(0, 1fr); }
+  .lib-detail-mosaic { grid-column: 1 / -1; }
+  .lib-detail-title-block { grid-column: 1 / -1; grid-row: 3; }
+  .lib-detail-copy { grid-row: 4; }
+  .lib-detail-actions { grid-row: 5; }
+  .lib-btn { padding-inline: 12px; white-space: normal; }
+  .lib-invite-code { max-width: 100%; padding-inline: 12px; letter-spacing: 0; }
+  .lib-dialog-actions, .lib-songs-toolbar { flex-wrap: wrap; }
 }

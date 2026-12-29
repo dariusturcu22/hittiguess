@@ -22,8 +22,10 @@ function randomWaveformBars(): WaveformBar[] {
   }));
 }
 
-const STATIC_BARS: WaveformBar[] = Array.from({ length: BAR_COUNT }, () => ({
-  heightPercent: MAX_BAR_HEIGHT_PERCENT,
+const STATIC_BAR_HEIGHTS_PERCENT = [40, 85, 60, 100, 50];
+
+const STATIC_BARS: WaveformBar[] = STATIC_BAR_HEIGHTS_PERCENT.map((heightPercent) => ({
+  heightPercent,
   durationMs: MAX_BAR_DURATION_MS,
   delayMs: 0,
 }));
