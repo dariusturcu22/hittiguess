@@ -201,9 +201,8 @@ test("group lobby joins members, persists settings, relays chat, and starts the 
     await expect(memberPage.getByText(MEMBER_DISPLAY_NAME)).toBeVisible();
 
     await adminPage.getByRole("button", { name: "Settings", exact: true }).click();
-    await adminPage.getByRole("combobox", { name: "DJ mode" }).click();
-    await adminPage.getByRole("option", { name: "Rotating" }).click();
-    await adminPage.getByRole("button", { name: "Save changes" }).click();
+    await adminPage.getByRole("button", { name: "Rotating" }).click();
+    await adminPage.getByRole("button", { name: "Save", exact: true }).click();
     await expect(adminPage.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
 
     await adminPage.getByRole("button", { name: "Chat" }).click();

@@ -253,7 +253,7 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         await page.getByRole("button", { name: "Settings", exact: true }).click();
         await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath(`lobby-settings-popup-${configurationLabel}.png`) });
-        await page.getByRole("region", { name: "Group settings" }).getByRole("button", { name: "Close" }).first().click();
+        await page.getByRole("button", { name: "Close settings" }).click();
 
         // Lobby popup 2: difficulty tier popup
         await page.getByRole("button", { name: /Choose your playlist/ }).click();
