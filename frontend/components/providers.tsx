@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/shadcn/sonner";
 import { GlobalScrollbar } from "@/components/global-scrollbar";
+import { ServerWakeGate } from "@/components/waiting-screen/server-wake-gate";
 import { shouldRetryQuery } from "@/lib/query-error";
 
 export default function Providers({
@@ -35,6 +36,7 @@ export default function Providers({
         enableSystem
         nonce={nonce}
       >
+        <ServerWakeGate />
         {children}
         <GlobalScrollbar />
         <Toaster />
