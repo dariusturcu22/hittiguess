@@ -2,6 +2,7 @@ import axios, { AxiosError, type AxiosInstance } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const SERVER_URL = "http://server.test";
+const SERVER_CHECK_URL = `${SERVER_URL}/actuator/health/liveness`;
 const OK_STATUS = 200;
 const SERVER_ERROR_STATUS = 500;
 
@@ -35,7 +36,7 @@ beforeEach(async () => {
   unsubscribe = serverWake.subscribeToServerWake(() => {});
   checkServer = silence;
   checkWebsite = answer;
-  vi.stubGlobal("fetch", vi.fn((url: string) => url.startsWith(SERVER_URL) ? checkServer() : checkWebsite()));
+  vi.stubGlobal("fetch", vi.fn((url: string) => url === SERVER_CHECK_URL ? checkServer() : checkWebsite()));
 });
 
 afterEach(() => {
