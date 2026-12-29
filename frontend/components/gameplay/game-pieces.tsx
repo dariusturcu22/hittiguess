@@ -17,10 +17,6 @@ const AVATAR_COLORS = [
   { backgroundColorClass: "bg-primary", foregroundColorClass: "text-primary-foreground" },
   { backgroundColorClass: "bg-destructive", foregroundColorClass: "text-destructive-foreground" },
 ];
-const TOKEN_PILE_MAXIMUM_COINS = 4;
-const TOKEN_PILE_COIN_STEP_PIXELS = 8;
-const TOKEN_PILE_BASE_WIDTH_PIXELS = 52;
-const TOKEN_PILE_COIN_PLACEMENTS = [{ top: 4, rotation: 7 }, { top: 0, rotation: -9 }, { top: 4, rotation: 4 }, { top: 0, rotation: -5 }];
 
 const SMALL_CARD_SIZE_CLASSES = "size-[calc(var(--card-size,168px)*0.76)]";
 export const HIDDEN_CARD_SIZE_VARIABLE = "--hidden-card-size";
@@ -45,8 +41,8 @@ export function MysteryCard({ levelsSource, size = "timeline", label, isInteract
   return <button type="button" aria-label={label} onPointerDown={onPointerDown} onKeyDown={onKeyDown} className={`${classes} cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring`}>{content}</button>;
 }
 
-export function Coin({ size = "medium", className = "", style }: { size?: "small" | "medium" | "large"; className?: string; style?: CSSProperties }) {
-  const sizeClasses = size === "small" ? "size-11 text-[15px] border-4" : size === "large" ? "size-[52px] text-[17px] border-4" : "size-[46px] text-base border-[3px]";
+export function Coin({ size = "medium", className = "", style }: { size?: "mini" | "small" | "medium" | "large"; className?: string; style?: CSSProperties }) {
+  const sizeClasses = size === "mini" ? "size-6 text-[11px] leading-none border-2" : size === "small" ? "size-11 text-[15px] border-4" : size === "large" ? "size-[52px] text-[17px] border-4" : "size-[46px] text-base border-[3px]";
   return <div style={style} className={`flex items-center justify-center rounded-full border-foreground bg-peach font-display text-white shadow-[3px_3px_0_var(--shadow-color)] dark:border-background dark:bg-warning dark:text-[#1e1e2e] ${sizeClasses} ${className}`} aria-hidden="true">$</div>;
 }
 
@@ -69,8 +65,7 @@ interface TokenPileProps {
   label: string;
   isDimmed?: boolean;
   earnedTokenRoundId?: number;
-  // Set for one coin that shows the number, where a pile has no room or is hard to count.
-  countedSize?: "small" | "medium";
+  size?: "small" | "medium";
 }
 
 function CountedCoin({ tokenCount, size }: { tokenCount: number; size: "small" | "medium" }) {
@@ -81,20 +76,11 @@ function CountedCoin({ tokenCount, size }: { tokenCount: number; size: "small" |
   </div>;
 }
 
-export function TokenPile({ tokenCount, label, isDimmed = false, earnedTokenRoundId, countedSize }: TokenPileProps) {
-  const visibleCoins = Math.min(tokenCount, TOKEN_PILE_MAXIMUM_COINS);
-  const pileWidthPixels = TOKEN_PILE_BASE_WIDTH_PIXELS + Math.max(0, visibleCoins - 2) * TOKEN_PILE_COIN_STEP_PIXELS;
+// One coin that shows the number, so any number of tokens can be read.
+export function TokenPile({ tokenCount, label, isDimmed = false, earnedTokenRoundId, size = "medium" }: TokenPileProps) {
   const earnedCoin = earnedTokenRoundId !== undefined ? <Coin key={earnedTokenRoundId} size="medium" className="token-earned-drop absolute left-1 top-1 z-10" /> : null;
-  if (countedSize) return <div className={`relative transition-opacity ${isDimmed ? "opacity-50" : ""}`} role="img" aria-label={`${label}: ${tokenCount}`}>
+  return <div className={`relative transition-opacity ${isDimmed ? "opacity-50" : ""}`} role="img" aria-label={`${label}: ${tokenCount}`}>
     {earnedCoin}
-    <CountedCoin tokenCount={tokenCount} size={countedSize} />
-  </div>;
-  return <div className={`inline-flex items-center gap-2.5 transition-opacity ${isDimmed ? "opacity-50" : ""}`} aria-label={`${label}: ${tokenCount}`}>
-    <div className="relative h-[52px] shrink-0" style={{ width: pileWidthPixels }}>
-      {earnedCoin}
-      {visibleCoins === 0 ? <div className="absolute left-1 top-1 size-11 rounded-full border-2 border-dashed border-muted-foreground/60" /> : null}
-      {TOKEN_PILE_COIN_PLACEMENTS.slice(0, visibleCoins).map((placement, coinIndex) => <Coin key={coinIndex} size="medium" className="absolute" style={{ left: coinIndex * TOKEN_PILE_COIN_STEP_PIXELS, top: placement.top, transform: `rotate(${placement.rotation}deg)` }} />)}
-    </div>
-    {isDimmed ? <span className="text-[11px] font-bold uppercase tracking-[2px] text-muted-foreground">{label}</span> : <span className="sr-only">{label}</span>}
+    <CountedCoin tokenCount={tokenCount} size={size} />
   </div>;
 }
