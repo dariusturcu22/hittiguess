@@ -220,6 +220,12 @@ The owner tested with family and friends and set this order. The goal is an app 
 - [ ] Owner: choose whether the waveform listens through the microphone when the music plays in the room
   - Facts: in this mode the song plays in YouTube on the phone of the DJ. The app gets no sound, so the bars only move gently.
   - Choice: each player can allow the microphone for the bars. The sound stays on the phone. This needs a permission question and a line in the privacy policy.
+- [x] Deploy the server only when no game is running
+  - Do: the deploy workflow asks core once a minute and restarts it when no game is in progress. See `docs/DECISIONS.md`, 2026-12-29.
+  - Tests: JUnit for the answer and the route rule; `scripts/test_wait_for_running_games.py` for the wait; `scripts/test_workflows.py` for the order.
+- [ ] Make the website wait for the server in a deploy
+  - Facts: Vercel puts the website live a few minutes after a merge. A waiting server deploy can come hours later, so new pages can call an old server.
+  - Do: start the Vercel production deploy from the workflow after core is updated. Owner: approve this change of the live setup and create the deploy hook.
 - [ ] Write new text for the landing page. Later, the owner gives the direction first
 - [ ] More playful How to play, with a video first. Mockup first
   - Facts: the pop-up holds only plain text. The owner finds it too plain and boring.

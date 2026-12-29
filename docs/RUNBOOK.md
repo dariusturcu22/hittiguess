@@ -29,7 +29,9 @@ APP=...              # the core or the AI Container App
 
 ## Drain before a restart or deploy
 
-A core restart interrupts running games. Turn on the drain switch first and wait. See [DEV_SETUP.md](DEV_SETUP.md), "Drain switch before a deploy".
+The deploy workflow waits until no game is running. If a fix cannot wait, run "Deploy backend" by hand on GitHub and tick `deploy_during_games`. If the wait ends after five hours, run the workflow again later.
+
+A manual restart does not wait and interrupts running games. Turn on the drain switch first and wait. The switch also helps when new games keep a deploy waiting. See [DEV_SETUP.md](DEV_SETUP.md), "Drain switch before a deploy".
 
 ## Restart a service
 
