@@ -39,7 +39,7 @@ An agent can do these today, in this order. Each needs no answer from the owner.
 - [ ] Accessibility pass: run a keyboard-only walkthrough of sign-up, playlist creation, lobby, a full game, and results. Provide a keyboard alternative for card drag placement, focus trapping and return in dialogs, live regions for phase changes, countdowns, and results, AA contrast in both themes, reduced-motion support everywhere, and names and roles on icon-only buttons. Add axe checks to the Playwright specs for every route and fix findings. (Release 5)
   - Done: axe checks for every route and the new dialogs, contrast, names, focus return, live announcements, reduced motion, keyboard card placement, and keyboard specs on fixtures.
   - Open: a keyboard-only walkthrough of a full game against a running stack, through betting, reveal and results, and a screen reader pass.
-- [ ] Remove the Flutter app, which embeds a YouTube player (A-L4) (Story 60)
+- [ ] Remove the Flutter app, which embeds a YouTube player (A-L4)
   - Where: `mobile/`, `AGENTS.md` stack list, `docs`.
   - Tests: CI passes with no reference to the folder.
 
@@ -86,13 +86,12 @@ Only the owner can do these, because they need an account, a secret or a payment
 - [ ] Owner: do the manual steps of finding S-H2, details in the local report
   - Depends on: the S-H2 task.
 - [ ] Owner: create the Sentry project for the website and set its values in Vercel. Until then errors on players' phones are not recorded. Then an agent runs the error tracking task in Release 4
-- [ ] Owner: check the database plan and compute use in the database console, and read the hosting bill (A-B1, A-H1). Then decide whether the move to Hetzner still happens. If it does, finish it before the public launch. Check current server prices in the provider console
+- [ ] Owner: check the database plan and compute use in the database console, and read the hosting bill (A-B1, A-H1). The backend stays on Azure
 - [ ] Owner: email deliverability for the sending domain used by Resend (verification and password reset mail): publish SPF, DKIM and a DMARC policy at the DNS provider, then send test mail to Gmail, Outlook and iCloud accounts and confirm it lands in the inbox (Release 2)
 - [ ] Owner: after the first run of `security-checks.yml`, make its jobs and the code scanning results check required for `main` in the branch protection settings (Release 3)
 - [ ] Owner: turn on Dependabot alerts and Dependabot security updates in the repository settings, so a fix for a new advisory arrives as a pull request (Release 3)
 - [ ] Owner: configure Neon storage and compute notifications. Then document the backup export (point-in-time restore window, a scheduled logical dump) in `docs/DEV_SETUP.md` and rehearse restoring both databases into an isolated project; this is the restore test the Release 3 sign-off refers to (Story 8)
 - [ ] Owner: add Azure cost anomaly alerts and a $12 shutdown Action Group that stops both Container Apps; the Log Analytics daily cap (0.25 GB, 30-day retention) and the $20 budget with email alerts are in place. An agent can write the script in `scripts/azure` once the Owner confirms what the action group does (Story 7)
-  - Depends on: the hosting decision (A-H1) in the audit fixes.
 
 ## Owner: production data
 
@@ -114,7 +113,7 @@ These change the live song catalog.
 
 ## Blocked by a task above
 
-Each starts after the task that it names. Alerts and error tracking wait for the Sentry project and the hosting decision.
+Each starts after the task that it names. Alerts and error tracking wait for the Sentry project.
 
 - [ ] Error tracking verified end to end for the frontend, core, and AI: release tagging, source maps uploaded for the frontend, personal data scrubbing (no default PII, no tokens, no chat text), sampling rates, and one alert rule per service. Test by triggering one error per service in a non-production environment. (Release 4)
   - Done: release tagging, scrubbing, sampling, and frontend source map upload in code. Core and AI errors reach a local stand-in ingest in tests, and a browser error was checked the same way by hand. Core now reports handled 500 errors.
@@ -128,7 +127,7 @@ Each starts after the task that it names. Alerts and error tracking wait for the
   - Depends on: the Owner merge task above, since the migration fails on a database that still has duplicate pairs.
 - [ ] Owner: cost-control test, running the alerts and shutdown against an isolated resource group (Story 7)
 - [ ] Catalog readiness: a launch needs enough verified songs for new groups. Set the target per tier (for example 300 songs each at Easy, Medium and Hard) with the Owner, import and verify until the counts are met, accept the proposed years, and check that the Explore page has at least a handful of good public playlists. Owner: curate the starter playlists. Depends on: the Catalog accuracy section. (Release 6)
-- [ ] Rollback plan in `docs/RUNBOOK.md`: how to return core and AI to the previous Azure Container Apps revision, how to promote the previous Vercel deployment, why Flyway migrations are forward-only and the rule that a migration shipped in the launch release must be backward compatible with the previous app version, a database backup taken immediately before launch, and who decides to roll back. Rehearse the backend and frontend rollback once in the isolated environment. Depends on: the hosting decision in the audit fixes, which changes where the backend runs. (Release 6)
+- [ ] Rollback plan in `docs/RUNBOOK.md`: how to return core and AI to the previous Azure Container Apps revision, how to promote the previous Vercel deployment, why Flyway migrations are forward-only and the rule that a migration shipped in the launch release must be backward compatible with the previous app version, a database backup taken immediately before launch, and who decides to roll back. Rehearse the backend and frontend rollback once in the isolated environment. (Release 6)
   - Done: the plan is in `docs/RUNBOOK.md`. Open: rehearse the backend and frontend rollback once, and take the database dump before launch.
 - [ ] Owner: backups and restore are tracked under Story 8 (the Neon export and isolated restore rehearsal); sign off here that the restore worked and the recovery targets are acceptable before launch (Release 3)
 - [ ] Incident runbook `docs/RUNBOOK.md`: restart a service, roll back a deploy, pause the pipeline, rotate each secret, restore a database, disable registration, and where each dashboard lives. Depends on: the tasks above and the rollback task in Release 6. (Release 4)
@@ -147,25 +146,10 @@ No work starts here before the named moment.
 
 - [ ] Remove the `GHSA-j78m-9g88-c867` exception: upgrade `jjwt` to a fixed release, delete the entry in `backend/osv-scanner.toml` and run the security checks. If no fixed release exists by 2027-02-01, confirm that core still has no decryption key and move the expiry date. (Release 3)
 - [ ] Owner: after launch, review the feedback channel and the issue templates in `.github/ISSUE_TEMPLATE` and decide what goes into the next roadmap round (Release 6)
-- [ ] Owner: after launch, decide the platforms and toolkit for native apps. The Flutter app in `mobile/` is approved for removal (A-L4) (Story 60)
-- [ ] Give native clients token responses and refresh by body or header, and skip CSRF only for requests that authenticate by header alone (Story 60)
-  - Where: core `controller/AuthController`, `config/SecurityConfig`.
-  - Depends on: the per device refresh token task (A-M7).
-  - Tests: both client types, and that a cookie request without a CSRF token is still refused.
-- [ ] Add stable error codes, an API version and a minimum app version (Story 60)
-  - Where: core error handling and controllers, `docs/SYSTEM_REFERENCE.md`.
-  - Tests: contract tests for the codes and the version answer.
-- [ ] Owner: create the store and push accounts, and decide on Google and Apple sign-in for the apps (Story 60)
-- [ ] Add ID token sign-in and push notifications, then build the first app screens (join, controller, playlists, add song) (Story 60)
-  - Where: core `security`, a new app folder.
-  - Depends on: the Owner tasks in this section, the token task and the error code task.
-  - Tests: sign-in and notification integration tests and the app's own tests.
 - [ ] Confirm event fields against current code. `AnalyticsEventRecorder` and the eight `AnalyticsEventType` values (session start and end, login, failed login, playlist created, song submitted, rate limit exceeded, report submitted) exist, but only abuse-visibility stubs call them; list for each type where it must be written and which fields it carries (Story 34)
 - [ ] Implement approved event writes, replace abuse-event stubs, and build internal aggregates/repeated-abuse visibility (Story 34)
 - [ ] Define and implement the reviewed notice or consent behavior (Story 34)
 - [ ] Integration tests: event records and dashboard/query aggregates (Story 34)
-- [ ] Story 30: after enough real research data exists, train personalized difficulty, schedule retraining, and monitor against the shipped aggregate baseline; test held-out predictions and retraining/staleness detection
-- [ ] Story 41: tune source-match confidence using real submissions and route uncertain cases to manual review without rejecting niche tracks; define classifier/review tests with the approved thresholds
 - [ ] Story 24: add a gather-boundary per-source timeout and unit tests when the latency budget requires it; request-level timeouts already exist
 - [ ] Define curated metadata evidence fields, provenance, retention/refresh, access, and a Ready story with persistence/access/retention tests before populating metadataRaw
 - [ ] Optional: removed-item exit motion beyond voice departure, with reduced-motion tests

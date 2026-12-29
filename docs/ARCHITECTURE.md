@@ -314,7 +314,7 @@ Production runs the frontend on Vercel and both backend containers in one Azure 
 - Signup spike safeguards: a registration burst meets three limits. `RateLimitingFilter` already caps registration and verification-mail sends per client address, so one source cannot flood either. Resend sends verification mail under the account's plan send rate; a rejected send surfaces as a failed delivery the user can retry, and it does not block the account row. The HikariCP pool bounds database connections against the Neon plan, and single-replica core bounds CPU, so a burst queues rather than exhausts the database. On top of these, `RegistrationGate` is an in-memory waitlist switch (default `registration.waitlist-enabled`, default off): while on, `POST /auth/register` answers 503 with a waitlist message and creates no account, a first-time Google sign-in returns to the login page with the same message, existing accounts keep logging in, and an admin toggles it without a deploy through `PUT /api/admin/registration` (recorded in the admin audit log). The switch resets to its default on restart.
 - LLM spend ceiling: `LlmSpendGuard` compares the recorded DeepInfra and OpenAI cost (the same estimate the admin usage view shows) against configurable daily and monthly USD ceilings (`usage.llm.daily-cost-limit-usd`, `usage.llm.monthly-cost-limit-usd`; `0` or unset means no limit, a negative value fails startup). When either ceiling is reached, `PipelineStageWorker` leases no new job of the paid `LLM_RECONCILIATION` stage. Song embedding calls run in a separate queue outside this ceiling. The free metadata stages keep running, so a run stalls at reconciliation and resumes when the next UTC day or month opens or an admin raises the ceiling. The admin dashboard shows a banner naming the reached ceiling (`AdminUsageDTO.llmSpend`).
 - External plan limits and behaviour at each: the YouTube Data API has a daily quota (`usage.youtube.daily-quota-units`, default 10,000 units, resetting at midnight Pacific); backfill YouTube jobs hold once the remaining quota drops below the reserve, while user jobs ignore the reserve. Resend sends transactional mail under the account's plan send limit; a rejected send surfaces as a failed email delivery and the user can retry. Cloudflare TURN relays voice and the song stream only when a direct peer link fails, under the Cloudflare Calls plan. Neon runs the two production projects on their plan's compute and storage; idle compute suspends after 5 minutes and wakes within about 0.3 seconds. The owner sets hard monthly caps in the DeepInfra, OpenAI, Cloudflare and Resend consoles as a backstop to the in-app LLM ceiling.
-- Migration path: the Azure subscription is pay-as-you-go. Moving both backend containers and a reverse proxy to one fixed-price Hetzner server is planned below and awaits owner approval (see [TASKS.md](TASKS.md)). Vercel and both Neon projects remain unchanged. Scale-to-zero measured an initial request wait of about 35 seconds (about 19 s for Azure container start, 13 s for Spring, 3 s for probes), so both apps stay at one always-on replica.
+- Scaling: core scales to zero when nobody visits. The first request then waits about 35 seconds (about 19 s for Azure container start, 13 s for Spring, 3 s for probes), and the website covers that time with a waiting screen. The backend stays on Azure. A planned move to a Hetzner server was dropped on 2026-12-30.
 
 ### Error tracking
 
@@ -361,39 +361,6 @@ A stage that is paused or gets no work writes no line. The admin pipeline page s
 | WebSocket: upgrade request to `/ws` with the site as `Origin` and no login | 401, which shows the endpoint answers and enforces login | 5 minutes |
 
 An alert fires after 3 failed runs in a row. A signed-in STOMP connect needs a short-lived token, so it stays in `scripts/smoke-test-production.sh`.
-
-### Hetzner single-server target deployment
-
-The target host is a Hetzner Cloud virtual server (CPX31: 4 vCPU, 8 GiB RAM, 160 GiB NVMe, €13.60/month in Germany, under the $20 ceiling). Backend services run under Docker Compose (`scripts/hetzner/docker-compose.yml`), managed by systemd and Docker CE.
-
-1. Service topology:
-   - `caddy`: Caddy 2.9 reverse proxy listening on ports 80 and 443 (TCP and UDP for HTTP/3). Provisions TLS certificates via Let's Encrypt / ZeroSSL for `api.hittiguess.com`. Proxies API and WebSocket (`/ws`) traffic to core. Blocks external access to `/actuator/prometheus` with HTTP 403. Exposes local `/caddy-health`.
-   - `core`: Spring Boot backend on `internal_network` port 8080 (no published host ports), capped at 2.0 vCPU and 2048 MiB RAM. Reaches AI at `http://ai:8000` and connects to both Neon databases over TLS.
-   - `ai`: FastAPI microservice on `internal_network` port 8000 (no published host ports), capped at 1.0 vCPU and 1024 MiB RAM. Connects to the Neon transactional database over TLS.
-   - `alloy`: Grafana Alloy agent on `internal_network`. Scrapes `core:8081/actuator/prometheus` and `ai:8000/metrics` (using `X-Internal-Api-Key`) and remote-writes to Grafana Cloud Prometheus.
-   - Network isolation: `internal_network` connects all four containers; only Caddy binds to host network interfaces.
-
-2. Configuration and secrets:
-   - The template lives at `scripts/hetzner/.env.hetzner.example` and copies to `.env.hetzner` on the host with production secrets.
-   - Holds both Neon connection strings, JWT secret, internal API key, OAuth2 credentials, Resend key, third-party API keys, TURN credentials, and Grafana Cloud metrics credentials.
-
-3. Isolated rehearsal procedure:
-   - Run `python scripts/hetzner/rehearse_isolation.py` to validate Docker Compose structure, Caddyfile routing rules, Alloy targets, and environment variables.
-   - Run `ai/.venv/Scripts/pytest scripts/test_hetzner_deployment.py` to verify parser logic and constraint checks.
-   - Run an isolated local compose rehearsal with dummy environment values to verify container health states and confirm `/actuator/prometheus` returns 403 through Caddy.
-
-4. DNS cutover runbook:
-   - Step 1 (T-24 hours): lower DNS TTL for `api.hittiguess.com` to 60 seconds at Cloudflare / DNS provider.
-   - Step 2: provision the Hetzner server with Ubuntu 24.04 LTS, Docker CE, and the Docker Compose plugin. Set UFW to allow only inbound SSH (22), HTTP (80), and HTTPS (443).
-   - Step 3: copy the repository and deploy with `scripts/hetzner/deploy.sh` using production `.env.hetzner`.
-   - Step 4: check local health via `curl -H "Host: api.hittiguess.com" http://localhost/actuator/health/readiness`.
-   - Step 5: point DNS A (IPv4) and AAAA (IPv6) records for `api.hittiguess.com` to the Hetzner public IPs. Caddy provisions Let's Encrypt certificates on the first external HTTPS handshake.
-   - Step 6: run `scripts/smoke-test-production.sh` against the production domain to verify health probes, HTTPS API, WebSocket STOMP handshake, and session hint proxy redirect. The script checks that core reaches AI only when `AUTH_TOKEN` holds an admin access token, through `GET /api/admin/dashboard/ai-service`.
-   - Step 7 (T+24 hours): restore normal DNS TTL. Keep Azure Container Apps running as an idle hot standby for 48 hours before deprovisioning.
-
-5. Rollback runbook:
-   - If cutover checks or monitoring fail, point DNS A / AAAA / CNAME records for `api.hittiguess.com` back to the Azure Container Apps ingress endpoint.
-   - With a 60-second TTL, DNS propagation restores Azure routing within 1 to 2 minutes. Both Azure Container Apps stay running during the cutover window for instant fallback.
 
 ## Data flow: adding a song
 

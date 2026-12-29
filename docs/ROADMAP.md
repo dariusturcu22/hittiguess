@@ -23,4 +23,4 @@ The audit fixes, the redesign of every user-facing screen (story 58), in-room pl
 
 ## After the launch
 
-Native mobile apps (story 60), usage analytics after definition (story 34), personalized difficulty after enough play data exists (story 30), safety-confidence tuning (story 41), a per-source gather timeout (story 24), and curated evidence storage. Genre enrichment and Topic-upload upgrades are dropped. Optional deployment reviewers and removed-item motion remain in [TASKS.md](TASKS.md).
+Usage analytics after definition (story 34), a per-source gather timeout (story 24), and curated evidence storage. Native apps, personalized difficulty, source-match confidence tuning, genre enrichment and Topic-upload upgrades are dropped. Optional deployment reviewers and removed-item motion remain in [TASKS.md](TASKS.md).

@@ -146,6 +146,10 @@ Stories dropped outright, or folded into another story's tasks rather than kept 
 - **Story 31: "Similar songs" via text embeddings.** The only version of "similar songs" worth building is audio-based (how a song actually sounds), not text-based (which mostly just catches same-artist or similarly-worded matches). See story 29 above for why the audio-based version doesn't have a viable data source either.
 - **Story 32: Periodic LLM-as-judge catalog audit.** Redundant once story 18/40's two-tier verification pipeline was decided: every song already gets verified on submission, and a fast-tier answer gets re-verified through the patient tier afterward, so a separate scheduled audit pass over the whole catalog duplicates that coverage. A manual, admin-triggered version, run on demand rather than on a schedule, isn't ruled out, but isn't a defined feature.
 
+- **Story 30 (rest): Personalized difficulty.** Dropped on 2026-12-30, see `DECISIONS.md`. Generated sets with shared difficulty levels are live and stay. The original task is under "Tasks dropped on 2026-12-30".
+- **Story 41 (rest): Source-match confidence tuning.** Dropped on 2026-12-30. The built submission checks stay.
+- **Story 60: Native mobile apps.** Dropped on 2026-12-30. The removal of the Flutter app stays a task.
+
 ## Chore: Backlog refinement from the project owner's specification
 
 A written specification from the project owner added new cross-cutting architecture stories, corrected several existing stories, and called for a documentation cleanup pass. Split across separate branches below since it touches unrelated parts of the backlog; each is checked off once its PR merges.
@@ -5818,3 +5822,55 @@ Items under "Deferred from the Nov 2026 audit" in [TASKS.md](TASKS.md) run along
   - The card that waits was missing for a player who opened the game late or reloaded. It now shows, except in the `compact` layout, which has no room for it.
   - The menu of the game screens, the lobby settings and the song choice now close with a slide down.
   - Tests: Vitest for each point, and the same screens in Chrome on the Android emulator.
+
+## Tasks dropped on 2026-12-30
+
+These tasks were open when they were dropped. The reason is in `DECISIONS.md`, 2026-12-30.
+
+- Owner: after launch, decide the platforms and toolkit for native apps. The Flutter app in `mobile/` is approved for removal (A-L4) (Story 60)
+- Give native clients token responses and refresh by body or header, and skip CSRF only for requests that authenticate by header alone (Story 60)
+  - Where: core `controller/AuthController`, `config/SecurityConfig`.
+  - Depends on: the per device refresh token task (A-M7).
+  - Tests: both client types, and that a cookie request without a CSRF token is still refused.
+- Add stable error codes, an API version and a minimum app version (Story 60)
+  - Where: core error handling and controllers, `docs/SYSTEM_REFERENCE.md`.
+  - Tests: contract tests for the codes and the version answer.
+- Owner: create the store and push accounts, and decide on Google and Apple sign-in for the apps (Story 60)
+- Add ID token sign-in and push notifications, then build the first app screens (join, controller, playlists, add song) (Story 60)
+  - Where: core `security`, a new app folder.
+  - Depends on: the Owner tasks in this section, the token task and the error code task.
+  - Tests: sign-in and notification integration tests and the app's own tests.
+- Story 30: after enough real research data exists, train personalized difficulty, schedule retraining, and monitor against the shipped aggregate baseline; test held-out predictions and retraining/staleness detection
+- Story 41: tune source-match confidence using real submissions and route uncertain cases to manual review without rejecting niche tracks; define classifier/review tests with the approved thresholds
+
+## Superseded decisions, 2026-12-30
+
+## 2026-10-10 | Azure runs the backend during the free trial, then Hetzner
+
+Decision: keep the backend on Azure Container Apps with scale-to-zero during the free trial (~3 weeks from 2026-10-10), then move to one fixed-price Hetzner server. Vercel and Neon stay unchanged.
+
+Why: Azure scale-to-zero cold starts average ~35 seconds (C1-only JIT saved under 1 second on 1 vCPU), and an always-on Azure replica exceeds budget once trial credits end, unlike fixed monthly Hetzner pricing.
+
+## 2026-10-31 | Hetzner single-server deployment specification, Caddy reverse proxy, and cutover plan
+
+Decision: define the post-trial move from Azure Container Apps to one Hetzner CPX31 server (4 vCPU, 8 GiB RAM, Germany, €13.60/month). `scripts/hetzner/docker-compose.yml` packages Caddy 2.9, Core, AI, and Grafana Alloy. Caddy handles Let's Encrypt TLS on ports 80 and 443, proxies API and WebSockets to Core over `internal_network`, returns HTTP 403 on `/actuator/prometheus`, and exposes `/caddy-health`. Core and AI publish no host ports; Alloy scrapes both and remote-writes to Grafana Cloud. `scripts/hetzner/.env.hetzner.example`, `scripts/hetzner/rehearse_isolation.py`, and `scripts/test_hetzner_deployment.py` document secrets and validate config; `docs/ARCHITECTURE.md` covers 60-second TTL DNS cutover and rollback.
+
+Why: consolidates hosting onto a fixed-price server well under the $20/month ceiling with rehearsed cutover and fast DNS rollback.
+
+## 2026-12-16 | Production secrets inventory and Hetzner env ignore rule
+
+Decision: `.gitignore` ignores `scripts/hetzner/.env.hetzner` beside the other `.env` files. The production secrets inventory in `DEV_SETUP.md` records each Azure Container Apps secret, its provider source, and the owner as the only rotator. The repository tracks only `.env.example` files with local defaults and placeholders. GitHub secret scanning and push protection stay enabled.
+
+Why: the Hetzner deploy script reads a local `.env.hetzner` file that the root `.env` pattern did not match. The full-history scan found no leaked secrets, and the inventory gives each secret a single owner and rotation path.
+
+## 2026-12-16 | Native apps: remove the Flutter app; choose platforms after launch
+
+Decision: the Flutter app in `mobile/` is removed. The native platforms and toolkit are chosen after the public launch.
+
+Why: the Flutter app embeds a YouTube player, and native apps run after launch.
+
+## 2026-09 | Flutter kept, held to the same DJ-model rule as the web app
+
+Decision: keep the Flutter app rather than dropping or repurposing it. It obeys the same DJ-model rule: no embedded or hidden YouTube player, with playback only in the real YouTube app.
+
+Why: resolves the open status of the deprioritized Flutter app and applies playback compliance immediately.
