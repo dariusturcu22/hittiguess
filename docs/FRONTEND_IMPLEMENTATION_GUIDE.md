@@ -289,7 +289,7 @@ The TV is a display and not a player. The host plays from their own phone or lap
 - History shows games and players as cards in place of the tables. The history list is paged at 20 games, and the card grid scrolls.
 - Audio check players are square cards. Lobby panels open as dialogs on desktop and bottom sheets on phones. The difficulty choice is four square cards.
 - Settings in the lobby follow the picture approved on 2026-12-29, not the older party settings frames. The box is `frontend/components/lobby/lobby-settings-panel.tsx`: a two-way switch for the DJ, a button and list for a fixed DJ, and a number field with minus and plus for cards to win. On a screen up to 340px wide, also at 200% zoom, the player button moves under the switch.
-- A touch phone has no scroll arrows on the timeline, because an arrow would cover a year. The timeline scrolls by swipe.
+- A phone has the round scroll arrows on the timeline when the row does not fit. A swipe scrolls it too.
 - Phone betting: the cards keep their size. In a long row the player swipes to reach the betting spots.
 - Every pop-up, menu and bottom sheet contains `BackClosesPopUp`, so the Back button of Android acts like Escape and closes it first. Every bottom sheet and the menu of the game screens also close with a slide down (`hooks/use-slide-down-to-close.ts`).
 - The sign in, invite and error pages have no centred card.

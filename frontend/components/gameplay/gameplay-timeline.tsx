@@ -27,8 +27,7 @@ const EDGE_FADE = `linear-gradient(90deg, transparent, #000 var(${FADE_START_VAR
 const ARROW_CLASSES = "game-press absolute top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[3px_3px_0_var(--shadow-color)] transition-opacity disabled:pointer-events-none disabled:opacity-0";
 // The row keeps this margin on both sides, so the arrows stand beside the cards.
 const ARROW_MARGIN_CLASSES: Record<GameLayoutKind, string> = { phone: "", wide: "mx-[68px]", compact: "min-[560px]:mx-14" };
-// A finger moves the row itself, and an arrow would cover the year of a card there.
-const ARROW_VISIBILITY_CLASSES: Record<GameLayoutKind, string> = { phone: "pointer-coarse:hidden", wide: "", compact: "max-[559px]:hidden" };
+const ARROW_VISIBILITY_CLASSES: Record<GameLayoutKind, string> = { phone: "", wide: "", compact: "max-[559px]:hidden" };
 // A narrow compact screen has no margin for arrows. A bettor must reach far spots, so they stand below the row then.
 const NARROW_ARROW_BELOW_CLASSES = "max-[559px]:static max-[559px]:translate-y-0";
 // A short phone needs this height above the row, so the held card stays clear of the clock.
