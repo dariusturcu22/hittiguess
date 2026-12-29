@@ -87,11 +87,12 @@ export function LeaveLobbyButton({ isPending, onConfirm }: { isPending: boolean;
         <button
           type="button"
           data-orbit-obstacle=""
+          aria-label="Leave lobby"
           disabled={isPending}
-          className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border-2 border-destructive px-[18px] text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60 md:absolute md:bottom-6 md:right-6 md:z-20"
+          className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-destructive px-[18px] text-sm max-md:flex-1 max-md:bg-background max-md:px-2 max-md:text-[15px] font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60 md:absolute md:bottom-6 md:right-6 md:z-20"
         >
-          {isPending ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />}
-          Leave lobby
+          {isPending ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4 max-md:hidden" />}
+          <span>Leave<span className="max-md:hidden"> lobby</span></span>
         </button>
       </AlertDialogTrigger>
       <AlertDialogContent>

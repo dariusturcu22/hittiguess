@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, Loader2, MessageCircle, Play, Settings, CircleHelp } from "lucide-react";
+import { Copy, Link as LinkIcon, Loader2, MessageCircle, Play, Settings, CircleHelp } from "lucide-react";
 
 import {
   getGetGroupQueryKey,
@@ -51,8 +51,8 @@ const UNREAD_BADGE_MAXIMUM = 99;
 
 type LobbyPanel = "tiers" | "customPlaylists" | "settings" | "chat" | "minimumPlayers";
 
-const OUTLINE_BUTTON_CLASSES = "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border px-4 text-[13px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:max-xl:text-sm xl:h-[34px] xl:px-3";
-const START_SLOT_CLASSES = "flex h-14 w-full items-center justify-center gap-2 rounded-full font-display text-base max-md:h-12 max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:px-4 md:mt-10 md:w-[220px] md:very-short:mt-5 xl:h-12 xl:w-[200px]";
+const OUTLINE_BUTTON_CLASSES = "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border px-4 text-[13px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-auto max-md:min-h-11 max-md:border-2 max-md:bg-card max-md:px-3 max-md:text-sm max-md:font-semibold max-md:shadow-[2px_3px_0_var(--shadow-color)] max-[300px]:px-2 max-[300px]:text-[13px] md:max-xl:text-sm xl:h-[34px] xl:px-3";
+const START_SLOT_CLASSES = "flex h-14 w-full items-center justify-center gap-2 rounded-full font-display text-base max-md:h-auto max-md:min-h-12 max-md:w-auto max-md:min-w-0 max-md:flex-[1.5] max-md:px-3 max-md:text-[15px] max-[300px]:text-xs md:mt-10 md:w-[220px] md:very-short:mt-5 xl:h-12 xl:w-[200px]";
 
 function mutationErrorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "response" in error) {
@@ -432,7 +432,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
       {startSessionError ? (
         <p role="alert" className="text-sm font-semibold text-destructive">Could not start the game: {startSessionError}</p>
       ) : null}
-      {isRoomMode ? null : <PhoneRemoteNotice className="shrink-0" />}
+      {isRoomMode ? null : <PhoneRemoteNotice isFoldable className="shrink-0" />}
       {isRoomMode ? null : <BrowserSupportNotice />}
       {isRoomMode ? null : <AudioShareWarning canShareAudio={browserCanShareAudio} isDj={false} djCanShareAudio={undefined} />}
     </div>
@@ -446,18 +446,19 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
       <div
         ref={setStage}
         data-lobby-stage=""
-        className={`relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden pb-3.5 md:justify-center-safe md:pb-0 ${isOrbit ? "" : "md:py-28"}`}
+        className={`relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden max-md:justify-between max-md:gap-2 max-md:px-4 ${isRoomMode ? "max-md:pt-[18px]" : "max-md:pt-7"} md:justify-center-safe ${isOrbit ? "" : "md:py-28"}`}
       >
-        <header className="flex h-[76px] shrink-0 items-center justify-center max-md:h-12 max-[300px]:self-start max-[300px]:pl-3 md:absolute md:left-6 md:top-6 md:h-auto">
-          <div data-orbit-obstacle="" className="flex items-center gap-1.5">
-            <h1 className="text-sm font-semibold text-muted-foreground">Lobby</h1>
-            <HowToPlayButton className="flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
+        <div className={`flex w-full shrink-0 flex-col items-center gap-2 md:contents ${isRoomMode ? "" : "max-[300px]:gap-4"}`}>
+        <header className="flex shrink-0 items-center justify-center max-[300px]:self-start md:absolute md:left-6 md:top-6">
+          <div data-orbit-obstacle="" className="relative flex items-center gap-1.5">
+            <h1 className="text-sm font-semibold text-muted-foreground max-md:text-[15px] max-md:font-bold max-md:text-foreground">Lobby</h1>
+            <HowToPlayButton className="flex size-8 max-md:absolute max-md:left-full max-md:size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
               <CircleHelp className="size-4" aria-hidden="true" />
             </HowToPlayButton>
           </div>
         </header>
-        <div className="relative shrink-0 md:absolute md:right-6 md:top-6 md:z-30">
-          <div className="flex flex-col items-center gap-1.5 xl:gap-2">
+        <div className="relative max-w-full shrink-0 md:absolute md:right-6 md:top-6 md:z-30">
+          <div className="flex max-w-full flex-col items-center gap-1.5 xl:gap-2">
             {isCurrentUserAdmin ? (
               <AdminPlaylistButton playlist={lobby.playlist} onOpen={openTierPanel} />
             ) : (
@@ -479,24 +480,28 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
             </div>
           ) : null}
         </div>
+        </div>
 
-        <section aria-label="Join code" className="flex shrink-0 flex-col items-center max-md:pt-2.5">
-          <p data-orbit-obstacle="" className="whitespace-nowrap text-[13px] font-semibold uppercase leading-4 tracking-[3px] text-muted-foreground">Game code</p>
-          <p data-orbit-obstacle="" className="mt-[18px] whitespace-nowrap pl-2.5 font-display text-[min(40px,11vw)] leading-none tracking-[10px] max-md:mt-1.5 text-foreground md:mt-5 md:text-[96px] md:very-short:mt-3 md:very-short:text-[80px] xl:text-[104px] xl:very-short:text-[80px]">
+        <section aria-label="Join code" className="flex shrink-0 flex-col items-center max-md:contents">
+          <div className="flex shrink-0 flex-col items-center md:contents">
+          <p data-orbit-obstacle="" className="whitespace-nowrap text-[13px] font-semibold uppercase leading-4 tracking-[3px] text-muted-foreground max-md:text-[15px] max-md:font-bold max-md:normal-case max-md:leading-[21px] max-md:tracking-normal">Game code</p>
+          <p data-orbit-obstacle="" className="mt-[18px] whitespace-nowrap pl-2.5 font-display text-[min(42px,11vw)] leading-none tracking-[10px] max-md:mt-1 text-foreground md:mt-5 md:text-[96px] md:very-short:mt-3 md:very-short:text-[80px] xl:text-[104px] xl:very-short:text-[80px]">
             {groupQuery.data.joinCode ?? "----"}
           </p>
-          <div data-orbit-obstacle="" className="mt-[22px] flex flex-wrap justify-center gap-2 px-3 max-md:mt-2.5 md:mt-8 md:very-short:mt-4 xl:mt-9 xl:very-short:mt-4">
+          </div>
+          <div data-orbit-obstacle="" className="flex shrink-0 flex-wrap justify-center gap-2 md:mt-8 md:very-short:mt-4 xl:mt-9 xl:very-short:mt-4">
             <button type="button" onClick={copyInviteLink} className={OUTLINE_BUTTON_CLASSES}>
-              <Copy className="size-3.5" aria-hidden="true" />
+              <LinkIcon className="size-[18px] md:hidden" aria-hidden="true" />
+              <Copy className="size-3.5 max-md:hidden" aria-hidden="true" />
               {isLinkCopied ? "Copied" : "Copy link"}
             </button>
             <button type="button" onClick={toggleChat} aria-label={unreadChatCount > 0 ? `Chat, ${unreadChatCount} unread` : "Chat"} className={`${OUTLINE_BUTTON_CLASSES} ${isChatOpen ? "border-primary text-primary" : ""}`}>
-              <MessageCircle className="size-3.5" aria-hidden="true" />
+              <MessageCircle className="size-3.5 max-md:size-[18px]" aria-hidden="true" />
               Chat
               {unreadChatCount > 0 ? <span className="h-4 min-w-4 rounded-full bg-destructive px-1 text-xs font-semibold leading-4 text-[#11111b] tabular-nums">{Math.min(unreadChatCount, UNREAD_BADGE_MAXIMUM)}</span> : null}
             </button>
             <button type="button" onClick={openSettings} className={OUTLINE_BUTTON_CLASSES}>
-              <Settings className="size-3.5" aria-hidden="true" />
+              <Settings className="size-3.5 max-md:size-[18px]" aria-hidden="true" />
               Settings
             </button>
           </div>
@@ -517,8 +522,10 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
             : undefined}
         />
 
-        <div className="mt-auto flex w-full max-w-[420px] shrink-0 flex-row flex-wrap items-center justify-center gap-2.5 px-4 pt-1 md:contents">
-          {isPhone ? notices : null}
+        {isPhone ? notices : null}
+
+        {/* The start button stays in view while a crowded or enlarged lobby scrolls behind it. */}
+        <div className="-mx-4 flex shrink-0 items-stretch gap-2.5 self-stretch bg-background px-[max(1rem,calc(50%-210px))] pb-3.5 pt-1 max-md:sticky max-md:bottom-0 max-md:z-20 md:contents">
           {isCurrentUserLoading ? null : isCurrentUserAdmin ? (
             <button
               type="button"
@@ -527,12 +534,12 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
               disabled={startSession.isPending || groupQuery.data.status !== "OPEN"}
               className={`${START_SLOT_CLASSES} shrink-0 cursor-pointer bg-primary text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] disabled:cursor-not-allowed disabled:opacity-60`}
             >
-              {startSession.isPending ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 fill-current" />}
+              {startSession.isPending ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 fill-current max-md:hidden" />}
               Start game
             </button>
           ) : (
-            <p role="status" data-orbit-obstacle="" className={`${START_SLOT_CLASSES} shrink-0 border-2 border-dashed border-border px-4 text-muted-foreground max-md:text-sm md:w-auto md:max-w-[360px] md:px-6 xl:w-auto`}>
-              <span className="truncate">Waiting for {lobby.adminName}</span>
+            <p role="status" data-orbit-obstacle="" className={`${START_SLOT_CLASSES} shrink-0 border-2 border-dashed border-border px-4 text-muted-foreground max-md:px-2 max-md:text-sm max-[300px]:font-sans max-[300px]:text-xs max-[300px]:font-semibold md:w-auto md:max-w-[360px] md:px-6 xl:w-auto`}>
+              <span className="truncate max-md:line-clamp-2 max-md:whitespace-normal max-md:text-center max-md:leading-tight">Waiting for {lobby.adminName}</span>
             </p>
           )}
           <LeaveLobbyButton isPending={leaveGroup.isPending} onConfirm={handleLeaveLobby} />
