@@ -1590,6 +1590,9 @@ class GameSessionServiceTest {
         playerA.setTotalTitlesGuessed(3);
         playerB.setTotalTitlesGuessed(3);
         playerC.setTotalTitlesGuessed(1);
+        playerA.setTotalArtistsGuessed(1);
+        playerB.setTotalArtistsGuessed(4);
+        playerC.setTotalArtistsGuessed(4);
         Round finishedTurn = scoredTurnAfter(session, List.of(playerA, playerB, playerC), playerA);
 
         gameSessionService.advanceRoundEffect(finishedTurn.getId());
@@ -1599,7 +1602,8 @@ class GameSessionServiceTest {
         SessionResultsDTO results = resultsStore.get(session.getGroupId()).orElseThrow().results();
         assertThat(results.cardCountRanking()).extracting(PlayerResultDTO::rank).containsExactly(1, 1, 3);
         assertThat(results.mostTitlesGuessed()).extracting(LeaderboardEntryDTO::rank).containsExactly(1, 1, 3);
-        assertThat(results.mostArtistsGuessed()).extracting(LeaderboardEntryDTO::rank).containsExactly(1, 1, 1);
+        assertThat(results.mostArtistsGuessed()).extracting(LeaderboardEntryDTO::playerId, LeaderboardEntryDTO::rank)
+                .containsExactly(tuple(2L, 1), tuple(3L, 1), tuple(1L, 3));
     }
 
     @Test
