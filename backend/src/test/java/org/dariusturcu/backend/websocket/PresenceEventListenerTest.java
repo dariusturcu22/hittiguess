@@ -109,6 +109,18 @@ class PresenceEventListenerTest {
     }
 
     @Test
+    void aSubscriptionThatIsHandledAfterItsSocketClosedRegistersNothing() {
+        close(FIRST_SOCKET);
+        subscribeToGroup(FIRST_SOCKET);
+
+        assertThat(presenceRegistry.hasOpenSocket(GROUP_PRESENCE)).isFalse();
+        verifyNoInteractions(groupService);
+
+        subscribeToGroup(SECOND_SOCKET);
+        assertThat(presenceRegistry.hasOpenSocket(GROUP_PRESENCE)).isTrue();
+    }
+
+    @Test
     void aPlayersRoundSubscriptionReconnectsThePlayer() {
         subscribeToRounds(FIRST_SOCKET);
 
