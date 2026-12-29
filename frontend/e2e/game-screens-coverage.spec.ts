@@ -338,7 +338,7 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
         await applyZoom(page, zoom);
 
-        await expect(page.getByRole("timer", { name: /Betting closes in/ })).toBeVisible();
+        await expect(page.locator("[data-turn-status]").getByRole("timer")).toBeVisible();
         await expect(page.getByRole("button", { name: "Skip bet" })).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath(`gameplay-betting-${configurationLabel}.png`) });
       });
@@ -374,7 +374,7 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
         await applyZoom(page, zoom);
 
-        await expect(page.locator("[data-reveal-toast]")).toBeVisible();
+        await expect(page.locator("[data-turn-tag]")).toContainText("Correct!");
         await page.screenshot({ path: testInfo.outputPath(`gameplay-between-rounds-${configurationLabel}.png`) });
       });
 
