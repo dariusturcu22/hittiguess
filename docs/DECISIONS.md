@@ -2717,3 +2717,9 @@ Why: one catalog song can be in many playlists, so one account per song cannot a
 Decision: `SessionResultsStore` reads the last results of a group from `session_results` on each request and keeps no copy in memory. `POST /api/guest/restore` answers only while the guest holds a seat in the group. A chosen difficulty clears the chosen playlists. `RoundLinkOutDTO` carries only the round and the link.
 
 Why: the copy in memory grew with every group and was never removed. The record of a guest who leaves during a game stays until the game ends, so the record alone does not prove a seat. Difficulty and playlists exclude each other. The DJ screen uses only the link.
+
+## 2026-12-29 | Guests on one network have their own request limit
+
+Decision: `/api/guest/check-code`, `/api/guest/join` and `/api/guest/restore` share a limit of 160 requests a minute for each address, which is 10 for each of the 16 members of a room. They no longer count towards the general limit of 60. `JoinCodeGuard` still limits wrong codes to 10 for each address and 300 overall in 10 minutes. The join page asks for the current user only when the request carries the `session_hint` cookie. The home page never asks, because the proxy already sends a visitor with that cookie to Play.
+
+Why: players at one party share one address. The login checks and joins of a full room passed 60 requests a minute, so some guests were refused. Code guessing stays limited by its own rule, and a restore token is too long to guess.
