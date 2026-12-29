@@ -62,6 +62,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
     useQueryClient: () => ({
       clear: queryClientClear,
       invalidateQueries: queryClientInvalidateQueries,
+      getQueryData: () => undefined,
     }),
   };
 });
@@ -356,7 +357,7 @@ describe("AccountSettingsPage", () => {
         expect.anything(),
       ),
     );
-    expect(queryClientInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["/api/users/me"] });
+    expect(queryClientInvalidateQueries).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ["/api/users/me"] }));
   });
 
   it("starts two-step setup and displays the QR code, key and code field", async () => {

@@ -5,9 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useUploadOwnAvatar } from "@/hooks/generated/pixel-art-images/pixel-art-images";
-import { getGetCurrentUserQueryKey } from "@/hooks/generated/user-management/user-management";
 import { extractErrorMessage } from "@/lib/extract-error-message";
 import { prepareProfilePicture } from "@/lib/profile-picture";
+import { refreshOwnPicture } from "@/lib/refresh-own-picture";
 
 const UPLOAD_ERROR = "Couldn't save. Try again.";
 
@@ -17,7 +17,6 @@ export interface ProfilePictureUpload {
   upload: (picture: Blob) => void;
 }
 
-// The account query carries the address of the new picture, so one refetch updates every place that shows it.
 export function useProfilePictureUpload(): ProfilePictureUpload {
   const queryClient = useQueryClient();
   const uploadPicture = useUploadOwnAvatar();
@@ -36,7 +35,7 @@ export function useProfilePictureUpload(): ProfilePictureUpload {
     uploadPicture.mutate(
       { data: { avatar: picture } },
       {
-        onSuccess: () => void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() }),
+        onSuccess: () => void refreshOwnPicture(queryClient),
         onError: (error) => toast.error(extractErrorMessage(error, UPLOAD_ERROR)),
       },
     );

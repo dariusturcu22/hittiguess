@@ -10,10 +10,10 @@ import { PictureOption, PicturePicker } from "@/components/picture-picker";
 import { ProfilePictureInput } from "@/components/profile-picture-input";
 import { PictureWithFallback, type AccountPicture } from "@/components/user-avatar";
 import { useChooseOwnPicture, useDeleteOwnAvatar } from "@/hooks/generated/pixel-art-images/pixel-art-images";
-import { getGetCurrentUserQueryKey } from "@/hooks/generated/user-management/user-management";
 import { useProfilePictureUpload } from "@/hooks/use-profile-picture-upload";
 import { ChoosePictureRequestSource, type ChoosePictureRequest } from "@/hooks/models";
 import { extractErrorMessage } from "@/lib/extract-error-message";
+import { refreshOwnPicture } from "@/lib/refresh-own-picture";
 
 const SAVE_ERROR = "Couldn't save. Try again.";
 
@@ -33,7 +33,7 @@ export function PictureDialog({ user, children }: { user: AccountPicture | undef
   const { READY_MADE, UPLOADED, PROVIDER } = ChoosePictureRequestSource;
 
   const saveCallbacks = {
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() }),
+    onSuccess: () => refreshOwnPicture(queryClient),
     onError: (error: unknown) => void toast.error(extractErrorMessage(error, SAVE_ERROR)),
   };
 
