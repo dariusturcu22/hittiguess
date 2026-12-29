@@ -21,8 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -34,7 +34,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class SongMetadataService {
     private static final String YOUTUBE_WATCH_URL_PREFIX = "https://www.youtube.com/watch?v=";
-    private static final Duration PREVIEW_CACHE_TTL = Duration.ofMinutes(10);
     private static final String IDENTIFY_PATH = "/metadata/identify";
     private static final String FAST_DATE_PATH = "/metadata/date-fast";
     // Matches the AI service's fast-tier rate cap to avoid 429 responses.
@@ -48,7 +47,7 @@ public class SongMetadataService {
 
     // Caps interactive requests at one in-flight per user.
     private final Set<Long> usersWithRequestInFlight = ConcurrentHashMap.newKeySet();
-    private final ConcurrentHashMap<PreviewCacheKey, CachedPreview> previewMetadataByKey = new ConcurrentHashMap<>();
+    private final MetadataPreviewCache metadataPreviews = new MetadataPreviewCache(Clock.systemUTC());
     private final RequestPacer fastTierRequestPacer = new RequestPacer(AI_FAST_TIER_REQUEST_INTERVAL);
 
     private static final String SUCCESS_STATUS = "SUCCESS";
@@ -79,7 +78,7 @@ public class SongMetadataService {
 
             persistVerifiedResult(youtubeId, response, SecurityUtils.getCurrentUser());
             if (SUCCESS_STATUS.equals(response.status()) && response.content() != null) {
-                previewMetadataByKey.put(new PreviewCacheKey(userId, youtubeId), new CachedPreview(response, Instant.now()));
+                metadataPreviews.put(userId, youtubeId, response);
             }
             return response;
         } finally {
@@ -126,16 +125,7 @@ public class SongMetadataService {
     }
 
     public Optional<AiResponse> findCachedPreview(String youtubeId) {
-        PreviewCacheKey cacheKey = new PreviewCacheKey(SecurityUtils.getCurrentUserId(), youtubeId);
-        CachedPreview cachedPreview = previewMetadataByKey.get(cacheKey);
-        if (cachedPreview == null) {
-            return Optional.empty();
-        }
-        if (cachedPreview.createdAt().plus(PREVIEW_CACHE_TTL).isAfter(Instant.now())) {
-            return Optional.of(cachedPreview.response());
-        }
-        previewMetadataByKey.remove(cacheKey, cachedPreview);
-        return Optional.empty();
+        return metadataPreviews.find(SecurityUtils.getCurrentUserId(), youtubeId);
     }
 
     private AiResponse resolve(String youtubeUrl) {
@@ -189,11 +179,5 @@ public class SongMetadataService {
                 content.durationSeconds(),
                 content.canonicalSongId()
         );
-    }
-
-    private record PreviewCacheKey(Long userId, String youtubeId) {
-    }
-
-    private record CachedPreview(AiResponse response, Instant createdAt) {
     }
 }

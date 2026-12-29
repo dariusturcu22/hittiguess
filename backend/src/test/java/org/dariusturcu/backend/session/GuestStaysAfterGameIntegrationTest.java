@@ -9,7 +9,7 @@ import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Guest;
-import org.dariusturcu.backend.model.group.GuestPictures;
+import org.dariusturcu.backend.model.user.ReadyMadePictures;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.UpdateGroupSettingsRequest;
@@ -238,6 +238,8 @@ class GuestStaysAfterGameIntegrationTest {
         Long sessionId = startGame();
 
         sessionPresenceService.leaveGame(sessionId, guest.user().getId());
+        assertThatThrownBy(() -> guestService.restore(guest.restoreToken()))
+                .isInstanceOf(ResourceNotFoundException.class);
         dispatchStoredDeadlines();
         abandonRunningGame();
 
@@ -367,7 +369,7 @@ class GuestStaysAfterGameIntegrationTest {
         transaction.executeWithoutResult(status -> {
             Member seat = seatOf(guest);
             assertThat(seat.getDisplayName()).isEqualTo(name);
-            assertThat(seat.getAvatarUrl()).isEqualTo(GuestPictures.avatarOf(pictureId));
+            assertThat(seat.getAvatarUrl()).isEqualTo(ReadyMadePictures.avatarOf(pictureId));
         });
         assertThat(guestService.restore(guest.restoreToken()).groupId()).isEqualTo(groupId);
     }

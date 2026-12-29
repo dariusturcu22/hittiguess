@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -280,6 +281,7 @@ public class GroupService {
         }
         if (request.difficultyTier() != null) {
             group.setDifficultyTier(request.difficultyTier());
+            group.setPlaylists(new HashSet<>());
         }
         if (request.confirmedYearsOnly() != null) {
             group.setConfirmedYearsOnly(request.confirmedYearsOnly());
@@ -639,7 +641,7 @@ public class GroupService {
     }
 
     public GroupDetailDTO promoteMember(Long groupId, Long memberId) {
-        Group group = findGroup(groupId);
+        Group group = lockGroup(groupId);
         Member currentAdmin = requireAdmin(group, SecurityUtils.getCurrentUser());
 
         if (currentAdmin.getId().equals(memberId)) {
@@ -667,7 +669,7 @@ public class GroupService {
     // Publishes GroupMemberRemovedEvent so open sockets close and re-check membership,
     // and so a removed player leaves a running game.
     public GroupDetailDTO removeMember(Long groupId, Long memberId) {
-        Group group = findGroup(groupId);
+        Group group = lockGroup(groupId);
         Member admin = requireAdmin(group, SecurityUtils.getCurrentUser());
 
         if (admin.getId().equals(memberId)) {

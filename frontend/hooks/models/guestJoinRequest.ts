@@ -12,4 +12,5 @@ export interface GuestJoinRequest {
   name: string;
   /** @minLength 1 */
   pictureId: string;
+  restoreToken?: string;
 }

@@ -64,6 +64,8 @@ let mockLinkOutRoundId = CURRENT_ROUND_ID;
 let mockIsCapturing = false;
 let mockIsPlaybackBlocked = false;
 let mockVisualizerStream: MediaStream | null = null;
+let mockSessionUpdatedAt = 0;
+let resyncHandler: (() => void) | undefined;
 let mockConnectionState: "connected" | "disconnected" | "reconnecting" = "connected";
 
 const TIMELINE = [
@@ -133,7 +135,7 @@ vi.mock("@tanstack/react-query", () => ({
 
 vi.mock("@/hooks/generated/game-session/game-session", () => ({
   useGetCurrentRoundLinkOut: (_sessionId: number, options: { query: { enabled: boolean } }) => ({
-    data: options.query.enabled ? { roundId: mockLinkOutRoundId, watchUrl: WATCH_URL, artist: "Dua Lipa", title: "Levitating", releaseYear: 2020, color: "74c7ec" } : undefined,
+    data: options.query.enabled ? { roundId: mockLinkOutRoundId, watchUrl: WATCH_URL } : undefined,
     isLoading: false,
   }),
   useGetSession: () => ({
@@ -142,6 +144,7 @@ vi.mock("@/hooks/generated/game-session/game-session", () => ({
     isError: !mockSessionData || mockSessionError !== undefined,
     error: mockSessionData ? mockSessionError : (mockSessionError ?? NOT_FOUND_ERROR),
     refetch: refetchSession,
+    dataUpdatedAt: mockSessionUpdatedAt,
   }),
   useGetGuessState: () => ({ data: mockGuessState }),
   useLeaveSession: () => ({ mutate: leaveSessionMutate, isPending: false }),
@@ -234,12 +237,14 @@ vi.mock("@/hooks/use-game-session-realtime", () => ({
     onSessionEnded: (ended: { groupId?: number }) => void,
     groupIdArg?: number,
     onActionError?: (error: { action?: string; message?: string }) => void,
+    onResync?: () => void,
   ) => {
     useGameSessionRealtimeSpy(sessionIdArg, groupIdArg);
     roundEventHandler = handler;
     guessResultHandler = onGuessResult;
     sessionEndedHandler = onSessionEnded;
     actionErrorHandler = onActionError;
+    resyncHandler = onResync;
     return {
       connectionState: mockConnectionState,
       placeCard,
@@ -343,6 +348,7 @@ describe("GameSessionPage", () => {
     placeBet.mockReturnValue(true);
     skipSong.mockClear();
     mockConnectionState = "connected";
+    mockSessionUpdatedAt = 0;
     shareAudio.mockClear();
     changeSharedScreen.mockClear();
     useSessionAudioShareSpy.mockClear();
@@ -1375,6 +1381,28 @@ describe("GameSessionPage", () => {
     } finally {
       rectSpy.mockRestore();
     }
+  });
+
+  it.each([
+    { outcome: "sends a lost bet again once the fresh data has no bet", hasArrived: false, expectedBets: 2 },
+    { outcome: "does not repeat a bet that the fresh data contains", hasArrived: true, expectedBets: 1 },
+  ])("after a reconnect $outcome", async ({ hasArrived, expectedBets }) => {
+    mockSessionData = bettingSession();
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    const view = await renderPage();
+    const rerender = () => act(async () => view.rerender(<GameSessionPage params={SESSION_PARAMS} />));
+    fireEvent.click(screen.getByRole("button", { name: "Bet after 2003" }));
+    expect(placeBet).toHaveBeenCalledTimes(1);
+
+    act(() => resyncHandler?.());
+    await rerender();
+    expect(placeBet).toHaveBeenCalledTimes(1);
+
+    mockSessionUpdatedAt = Date.now() + 1;
+    if (hasArrived) mockSessionData = bettingSession({ bets: [{ id: 1, playerId: 9, position: 2 }] });
+    await rerender();
+    await rerender();
+    expect(placeBet).toHaveBeenCalledTimes(expectedBets);
   });
 
   function bettingSession(round: Record<string, unknown> = {}) {

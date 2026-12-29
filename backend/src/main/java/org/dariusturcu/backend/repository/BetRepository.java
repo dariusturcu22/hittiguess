@@ -18,6 +18,8 @@ public interface BetRepository extends JpaRepository<Bet, Long> {
     @Query("select bet.player.id from Bet bet where bet.round.id = :roundId")
     Set<Long> findPlayerIdsByRoundId(@Param("roundId") Long roundId);
 
+    boolean existsByRoundIdAndPosition(Long roundId, int position);
+
     // Relies on unique constraints (round_id, position) and (round_id, player_id) to reject concurrent conflicts.
     @Modifying
     @Query(value = "INSERT INTO bets (round_id, player_id, position, placed_at) "

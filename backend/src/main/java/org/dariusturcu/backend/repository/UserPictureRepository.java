@@ -13,6 +13,9 @@ public interface UserPictureRepository extends Repository<UserPicture, Long> {
     @Query("select picture.image from UserPicture picture where picture.id = :userId and picture.image is not null")
     Optional<byte[]> findImage(@Param("userId") Long userId);
 
+    @Query("select count(picture) > 0 from UserPicture picture where picture.id = :userId and picture.image is not null")
+    boolean hasImage(@Param("userId") Long userId);
+
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update UserPicture picture set picture.image = :image where picture.id = :userId")

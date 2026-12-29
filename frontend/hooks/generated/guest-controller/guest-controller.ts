@@ -15,6 +15,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  GuestCodeCheckRequest,
   GuestJoinRequest,
   GuestRestoreRequest,
   GuestSessionResponse
@@ -156,4 +157,69 @@ export const useJoin = <TError = unknown,
         TContext
       > => {
       return useMutation(getJoinMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Check that a guest can join with a 4-letter code, before the name and picture
+ */
+export const checkCode = (
+    guestCodeCheckRequest: GuestCodeCheckRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/guest/check-code`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: guestCodeCheckRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCheckCodeMutationKey = () => ['checkCode'] as const;
+
+export const getCheckCodeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkCode>>, TError,CheckCodeMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkCode>>, TError,CheckCodeMutationVariables, TContext> => {
+
+const mutationKey = getCheckCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkCode>>, CheckCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  checkCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckCodeMutationResult = NonNullable<Awaited<ReturnType<typeof checkCode>>>
+    export type CheckCodeMutationBody = GuestCodeCheckRequest
+    export type CheckCodeMutationError = unknown
+    export type CheckCodeMutationVariables = {data: GuestCodeCheckRequest}
+
+    /** @summary Check that a guest can join with a 4-letter code, before the name and picture */
+export const useCheckCode = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkCode>>, TError,CheckCodeMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkCode>>,
+        TError,
+        CheckCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCheckCodeMutationOptions(options), queryClient);
     }

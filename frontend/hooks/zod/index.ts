@@ -5,6 +5,7 @@ export * from './admin-catalog-seeding/admin-catalog-seeding';
 export * from './admin-content-report-review/admin-content-report-review';
 export * from './admin-dashboard/admin-dashboard';
 export * from './admin-pipeline/admin-pipeline';
+export * from './admin-players/admin-players';
 export * from './admin-registration/admin-registration';
 export * from './admin-song-catalog/admin-song-catalog';
 export * from './admin-song-pipeline/admin-song-pipeline';

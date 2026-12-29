@@ -376,6 +376,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const previewThrottleReference = useRef<PlacementPreviewThrottle | null>(null);
   const currentRoundIdReference = useRef<number | undefined>(currentRound?.id);
   const submittedStagedBetRoundReference = useRef<number | undefined>(undefined);
+  const reconnectedAtReference = useRef<number | null>(null);
   const pendingArtistGuessReference = useRef<{ roundId: number | undefined; value: string } | null>(null);
   const pendingTitleGuessReference = useRef<{ roundId: number | undefined; value: string } | null>(null);
   const lastArtistGuessReference = useRef(false);
@@ -519,6 +520,8 @@ export default function GameSessionPage({ params }: PageProps) {
     setPendingPlacementRoundId(null);
     setPendingSkipBettingRoundId(null);
     setPendingSkipSongRoundId(null);
+    setPendingBetRoundId(null);
+    reconnectedAtReference.current = Date.now();
   }, []);
   const handleActionError = useCallback((actionError: SessionActionError) => {
     const message = actionError.message?.trim() || DEFAULT_GAME_ACTION_ERROR_MESSAGE;
@@ -621,12 +624,17 @@ export default function GameSessionPage({ params }: PageProps) {
   }, [currentRound?.id, droppedGap, isDroppedPlacement]);
 
   useEffect(() => {
+    // A bet sent into a dead connection is missing from the first data after the reconnect, and then it goes out again.
+    if (reconnectedAtReference.current !== null && sessionQuery.dataUpdatedAt >= reconnectedAtReference.current) {
+      reconnectedAtReference.current = null;
+      submittedStagedBetRoundReference.current = undefined;
+    }
     if (roundStatus !== BETTING_STATUS || stagedBetGap === null || myBet || currentRound?.id === undefined) return;
     if (connectionState !== "connected") return;
     if (submittedStagedBetRoundReference.current === currentRound.id) return;
     if (!placeBet(stagedBetGap)) return;
     submittedStagedBetRoundReference.current = currentRound.id;
-  }, [connectionState, currentRound?.id, myBet, placeBet, roundStatus, stagedBetGap]);
+  }, [connectionState, currentRound?.id, myBet, placeBet, roundStatus, sessionQuery.dataUpdatedAt, stagedBetGap]);
 
   function stakeBet(gapIndex: number) {
     if (roundStatus === BETTING_STATUS && connectionState === "connected" && placeBet(gapIndex)) {

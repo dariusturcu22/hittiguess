@@ -49,6 +49,7 @@ import { PLAY_MODE_ROOM, isRoomPlayMode } from "@/lib/play-mode";
 import { useGuestSessionRestore } from "@/hooks/use-guest-join";
 
 const COPY_FEEDBACK_MILLISECONDS = 2_000;
+const COPY_ERROR_MESSAGE = "Couldn't copy the link. Try again.";
 const UNREAD_BADGE_MAXIMUM = 99;
 
 type LobbyPanel = "songs" | "settings" | "chat" | "minimumPlayers";
@@ -200,7 +201,11 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     const invitePath = joinCode && isRoomPlayMode(groupQuery.data?.playMode)
       ? `/join?code=${joinCode}`
       : `/groups/join/${inviteCode}`;
-    await copyText(`${window.location.origin}${invitePath}`);
+    const copied = await copyText(`${window.location.origin}${invitePath}`);
+    if (!copied) {
+      toast.error(COPY_ERROR_MESSAGE);
+      return;
+    }
     setIsLinkCopied(true);
   }
 

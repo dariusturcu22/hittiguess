@@ -52,6 +52,8 @@ vi.mock("@/hooks/generated/user-management/user-management", () => ({
 }));
 
 vi.mock("@/hooks/generated/pixel-art-images/pixel-art-images", () => ({
+  useChooseOwnPicture: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteOwnAvatar: () => ({ mutate: vi.fn(), isPending: false }),
   useUploadOwnAvatar: () => ({ mutate: uploadAvatarMutate, isPending: false }),
 }));
 
@@ -87,6 +89,7 @@ describe("NavUser avatar upload", () => {
     render(<NavUser />);
 
     openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Change picture" }));
     fireEvent.change(document.querySelector('input[type="file"]')!, {
       target: { files: [new File(["source"], "avatar.jpg", { type: "image/jpeg" })] },
     });

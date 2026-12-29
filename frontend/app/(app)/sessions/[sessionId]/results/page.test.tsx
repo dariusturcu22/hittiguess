@@ -149,13 +149,30 @@ describe("SessionResultsPage download options", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Download results" }));
-    fireEvent.click(screen.getByRole("button", { name: "Copy as text" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy as text" })); });
 
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining("Alex wins with 5 cards"),
     );
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining("1. Alex: 5 cards"));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining("1. Alex: 7"));
+  });
+
+  it.each([
+    { isAllowed: true, label: "Copied" },
+    { isAllowed: false, label: "Couldn't copy" },
+  ])("shows $label after a copy", async ({ isAllowed, label }) => {
+    const writeText = vi.fn(() => (isAllowed ? Promise.resolve() : Promise.reject(new Error("denied"))));
+    Object.defineProperty(window.navigator, "clipboard", { value: { writeText }, configurable: true });
+    document.execCommand = vi.fn(() => false);
+    await act(async () => {
+      renderPage();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Download results" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy as text" })); });
+
+    expect(screen.getByRole("button", { name: label })).toBeVisible();
   });
 
   it("reads the group from the URL even though the ended session is gone", async () => {
@@ -173,7 +190,7 @@ describe("SessionResultsPage download options", () => {
     await renderResults(resultsFor([5, 5, 2], [0, 0, 0], [3, 1, 1]));
 
     fireEvent.click(screen.getByRole("button", { name: "Download results" }));
-    fireEvent.click(screen.getByRole("button", { name: "Copy as text" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy as text" })); });
 
     const [copiedText] = writeText.mock.calls[0];
     expect(copiedText).toContain("Ada and Ben share first place with 5 cards each");
