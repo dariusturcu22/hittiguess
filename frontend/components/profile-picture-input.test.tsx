@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UserAvatar } from "@/components/user-avatar";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
+import { useProfilePictureUpload } from "@/hooks/use-profile-picture-upload";
 import { ProfilePictureInput } from "./profile-picture-input";
 
 const mocks = vi.hoisted(() => ({
@@ -20,11 +21,12 @@ let uploadCount = 0;
 
 function AccountPictures() {
   const { data: user } = useGetCurrentUser();
+  const pictureUpload = useProfilePictureUpload();
   return (
     <>
       <UserAvatar user={user} />
       <UserAvatar user={user} />
-      <ProfilePictureInput label="Change picture">Change</ProfilePictureInput>
+      <ProfilePictureInput label="Change picture" pictureUpload={pictureUpload}>Change</ProfilePictureInput>
     </>
   );
 }
