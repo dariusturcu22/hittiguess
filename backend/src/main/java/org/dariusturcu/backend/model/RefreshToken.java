@@ -5,6 +5,7 @@ import lombok.Data;
 import org.dariusturcu.backend.model.user.User;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "refresh_tokens")
@@ -32,6 +33,10 @@ public class RefreshToken {
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
+
+    // Shared by every renewal of one login. A new login gets a new value.
+    @Column(nullable = false, updatable = false)
+    private UUID deviceId = UUID.randomUUID();
 
     public boolean isExpired() {
         return Instant.now().isAfter(expiresAt);

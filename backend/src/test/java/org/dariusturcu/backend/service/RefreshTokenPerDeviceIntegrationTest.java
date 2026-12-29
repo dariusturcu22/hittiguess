@@ -54,6 +54,8 @@ import static org.mockito.Mockito.mock;
 class RefreshTokenPerDeviceIntegrationTest {
 
     private static final int MAX_REFRESH_TOKENS_PER_USER = 10;
+    private static final int MAX_UNUSED_RENEWALS_PER_DEVICE = 5;
+    private static final long REUSE_GRACE_SECONDS = 10;
     private static final int CONCURRENT_REFRESH_COUNT = 4;
     private static final long CONCURRENT_REFRESH_TIMEOUT_SECONDS = 30;
     private static final long EXPIRED_SECONDS_AGO = 60;
@@ -179,6 +181,61 @@ class RefreshTokenPerDeviceIntegrationTest {
         } finally {
             executor.shutdownNow();
         }
+    }
+
+    @Test
+    void aLostRenewalKeepsTheDeviceSignedIn() {
+        User user = persistUser();
+        String deviceToken = authService.createAndSaveRefreshToken(user, true);
+        Instant deviceTokenExpiry = findStoredToken(deviceToken).getExpiresAt();
+
+        authService.refreshTokens(deviceToken);
+
+        assertThat(findStoredToken(deviceToken).getExpiresAt()).isEqualTo(deviceTokenExpiry);
+        assertThat(authService.refreshTokens(deviceToken).rememberMe()).isTrue();
+    }
+
+    @Test
+    void usingTheNewTokenEndsTheOldOneAfterTheGraceWindow() {
+        User user = persistUser();
+        String deviceToken = authService.createAndSaveRefreshToken(user, false);
+        AuthResult renewal = authService.refreshTokens(deviceToken);
+
+        authService.refreshTokens(renewal.refreshToken());
+
+        assertThat(findStoredToken(deviceToken).getExpiresAt())
+                .isBeforeOrEqualTo(Instant.now().plusSeconds(REUSE_GRACE_SECONDS));
+    }
+
+    @Test
+    void logoutEndsEveryOpenRenewalOfTheDevice() {
+        User user = persistUser();
+        String deviceToken = authService.createAndSaveRefreshToken(user, false);
+        AuthResult lostRenewal = authService.refreshTokens(deviceToken);
+        AuthResult receivedRenewal = authService.refreshTokens(deviceToken);
+
+        authService.revokeRefreshToken(receivedRenewal.refreshToken());
+
+        for (String token : List.of(deviceToken, lostRenewal.refreshToken(), receivedRenewal.refreshToken())) {
+            assertThatThrownBy(() -> authService.refreshTokens(token)).isInstanceOf(ResponseStatusException.class);
+        }
+    }
+
+    @Test
+    void repeatedLostRenewalsStayBoundedAndLeaveOtherDevicesSignedIn() {
+        User user = persistUser();
+        String otherDeviceToken = authService.createAndSaveRefreshToken(user, false);
+        String deviceToken = authService.createAndSaveRefreshToken(user, false);
+
+        for (int renewal = 0; renewal < MAX_REFRESH_TOKENS_PER_USER * 2; renewal++) {
+            authService.refreshTokens(deviceToken);
+        }
+
+        int deviceTokenAndOtherDevice = 2;
+        assertThat(refreshTokenRepository.findByUserOrderByCreatedAtAscIdAsc(user))
+                .hasSize(MAX_UNUSED_RENEWALS_PER_DEVICE + deviceTokenAndOtherDevice);
+        assertThat(authService.refreshTokens(otherDeviceToken).refreshToken()).isNotBlank();
+        assertThat(authService.refreshTokens(deviceToken).refreshToken()).isNotBlank();
     }
 
     @Test

@@ -38,7 +38,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -47,6 +49,8 @@ import java.util.UUID;
 public class AuthService {
     private static final String EMAIL_NOT_VERIFIED_MESSAGE =
             "Email not verified, check your inbox for a verification link";
+
+    private static final int MAX_UNUSED_RENEWALS_PER_DEVICE = 5;
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -255,9 +259,10 @@ public class AuthService {
         User user = storedToken.getUser();
         requireNotSuspended(user);
         boolean rememberMe = storedToken.isRememberMe();
-        retireRotatedToken(storedToken);
+        UUID deviceId = storedToken.getDeviceId();
+        settleRenewalsOfDevice(storedToken);
 
-        return issueTokens(user, rememberMe);
+        return issueTokens(user, rememberMe, deviceId);
     }
 
     // Ends one device's session. Other devices keep their refresh token and renew their
@@ -265,7 +270,7 @@ public class AuthService {
     public void revokeRefreshToken(String refreshToken) {
         refreshTokenRepository.findByToken(TokenHasher.hash(refreshToken))
                 .ifPresent(storedToken -> {
-                    refreshTokenRepository.delete(storedToken);
+                    refreshTokenRepository.deleteByDeviceId(storedToken.getDeviceId());
                     revokeIssuedAccess(storedToken.getUser());
                 });
     }
@@ -282,8 +287,12 @@ public class AuthService {
     }
 
     private AuthResult issueTokens(User user, boolean rememberMe) {
+        return issueTokens(user, rememberMe, UUID.randomUUID());
+    }
+
+    private AuthResult issueTokens(User user, boolean rememberMe, UUID deviceId) {
         String newAccessToken = jwtUtil.generateToken(user);
-        String newRefreshToken = createAndSaveRefreshToken(user, rememberMe);
+        String newRefreshToken = createAndSaveRefreshToken(user, rememberMe, deviceId);
         return new AuthResult(newAccessToken, newRefreshToken, user.getId(), user.getUsername(), user.getEmail(), rememberMe);
     }
 
@@ -317,43 +326,60 @@ public class AuthService {
         emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
     }
 
-    // A rotated token stays valid for a short grace window so two requests from one
-    // device that carry the same token at nearly the same time both succeed. After
-    // the window it is expired and refused.
-    private void retireRotatedToken(RefreshToken rotatedToken) {
+    // The answer that carries a new token can get lost, for example when the server restarts or the page reloads.
+    // So a token stays valid until the browser proves that it holds a newer one by using it. The older tokens of the
+    // device then get a short grace window, because parallel requests can still carry them.
+    private void settleRenewalsOfDevice(RefreshToken usedToken) {
+        List<RefreshToken> deviceTokens =
+                refreshTokenRepository.findByDeviceIdOrderByCreatedAtAscIdAsc(usedToken.getDeviceId());
         Instant graceEnd = Instant.now().plusSeconds(refreshReuseGraceSeconds);
-        if (graceEnd.isBefore(rotatedToken.getExpiresAt())) {
-            rotatedToken.setExpiresAt(graceEnd);
-            refreshTokenRepository.save(rotatedToken);
+        List<RefreshToken> supersededTokens = deviceTokens.stream()
+                .filter(deviceToken -> deviceToken.getCreatedAt().isBefore(usedToken.getCreatedAt()))
+                .filter(deviceToken -> graceEnd.isBefore(deviceToken.getExpiresAt()))
+                .toList();
+        supersededTokens.forEach(supersededToken -> supersededToken.setExpiresAt(graceEnd));
+        refreshTokenRepository.saveAll(supersededTokens);
+
+        List<Long> unusedRenewalIds = deviceTokens.stream()
+                .filter(deviceToken -> deviceToken.getCreatedAt().isAfter(usedToken.getCreatedAt()))
+                .map(RefreshToken::getId)
+                .toList();
+        int surplusCount = unusedRenewalIds.size() - (MAX_UNUSED_RENEWALS_PER_DEVICE - 1);
+        if (surplusCount > 0) {
+            refreshTokenRepository.deleteByIdIn(unusedRenewalIds.subList(0, surplusCount));
         }
     }
 
-    private void makeRoomForNewRefreshToken(User user) {
+    // One device takes one place, however many of its renewals are still open.
+    private void makeRoomForDevice(User user, UUID deviceId) {
         refreshTokenRepository.deleteByUserAndExpiresAtBefore(user, Instant.now());
-        // Rows inside the grace window are on their way out and do not take a session slot.
-        Instant graceEnd = Instant.now().plusSeconds(refreshReuseGraceSeconds);
-        List<RefreshToken> sessionTokens = refreshTokenRepository.findByUserOrderByCreatedAtAscIdAsc(user).stream()
-                .filter(storedToken -> storedToken.getExpiresAt().isAfter(graceEnd))
-                .toList();
-        int surplusCount = sessionTokens.size() - (maxRefreshTokensPerUser - 1);
+        Map<UUID, Instant> lastRenewals = new LinkedHashMap<>();
+        refreshTokenRepository.findByUserOrderByCreatedAtAscIdAsc(user).stream()
+                .filter(storedToken -> !storedToken.getDeviceId().equals(deviceId))
+                .forEach(storedToken -> lastRenewals.put(storedToken.getDeviceId(), storedToken.getCreatedAt()));
+        int surplusCount = lastRenewals.size() - (maxRefreshTokensPerUser - 1);
         if (surplusCount > 0) {
-            List<Long> surplusIds = sessionTokens.subList(0, surplusCount).stream()
-                    .map(RefreshToken::getId)
-                    .toList();
-            if (!surplusIds.isEmpty()) {
-                refreshTokenRepository.deleteByIdIn(surplusIds);
-            }
+            lastRenewals.entrySet().stream()
+                    .sorted(Map.Entry.comparingByValue())
+                    .limit(surplusCount)
+                    .map(Map.Entry::getKey)
+                    .forEach(refreshTokenRepository::deleteByDeviceId);
         }
     }
 
     @Modifying
     public String createAndSaveRefreshToken(User user, boolean rememberMe) {
+        return createAndSaveRefreshToken(user, rememberMe, UUID.randomUUID());
+    }
+
+    private String createAndSaveRefreshToken(User user, boolean rememberMe, UUID deviceId) {
         requireNotSuspended(user);
-        makeRoomForNewRefreshToken(user);
+        makeRoomForDevice(user, deviceId);
         String tokenValue = jwtUtil.generateRefreshToken();
         RefreshToken newToken = new RefreshToken();
         newToken.setToken(TokenHasher.hash(tokenValue));
         newToken.setUser(user);
+        newToken.setDeviceId(deviceId);
         newToken.setRememberMe(rememberMe);
         long lifetimeSeconds = rememberMe
                 ? jwtUtil.getRememberedRefreshExpirationSeconds()
