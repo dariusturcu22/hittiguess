@@ -19,9 +19,6 @@ import org.dariusturcu.backend.pipeline.AdminSongPipelineService;
 import org.dariusturcu.backend.repository.AlternateYoutubeIdRepository;
 import org.dariusturcu.backend.repository.BlockedVideoRepository;
 import org.dariusturcu.backend.repository.ContentReportRepository;
-import org.dariusturcu.backend.repository.MemberRepository;
-import org.dariusturcu.backend.repository.PlayerRepository;
-import org.dariusturcu.backend.repository.PlaylistMembershipRepository;
 import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.repository.UserRepository;
@@ -49,9 +46,7 @@ public class TakedownService {
     private final SongRepository songRepository;
     private final AdminSongPipelineService adminSongPipelineService;
     private final UserRepository userRepository;
-    private final MemberRepository memberRepository;
-    private final PlaylistMembershipRepository playlistMembershipRepository;
-    private final PlayerRepository playerRepository;
+    private final UserPictureService userPictureService;
     private final ContentReportRepository contentReportRepository;
     private final AdminAuditService auditService;
     private final AlternateYoutubeIdRepository alternateYoutubeIdRepository;
@@ -101,11 +96,8 @@ public class TakedownService {
                 }
                 String label = account.getUsername();
                 closeOpenReports(ContentReportTargetType.USER, targetId);
-                String readyMadePictureUrl = account.getReadyMadePictureUrl();
-                memberRepository.replaceAvatarUrlsOfUser(targetId, readyMadePictureUrl);
-                playlistMembershipRepository.replaceAvatarUrlsOfUser(targetId, readyMadePictureUrl);
-                playerRepository.replaceAvatarUrlsOfUser(targetId, readyMadePictureUrl);
                 userRepository.removePictures(targetId);
+                userPictureService.showCurrentPicture(targetId);
                 record(AdminAuditAction.PICTURES_TAKEDOWN, ContentReportTargetType.USER.name(),
                         targetId, label, reason);
             }

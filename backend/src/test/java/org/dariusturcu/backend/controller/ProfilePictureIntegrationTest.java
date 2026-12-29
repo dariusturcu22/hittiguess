@@ -334,6 +334,32 @@ class ProfilePictureIntegrationTest {
         deletePicture(guest).andExpect(status().isForbidden());
     }
 
+    @Test
+    void aTakedownDuringAGameReachesTheOtherPlayersAtOnce() throws Exception {
+        User target = persistUser();
+        User otherPlayer = persistUser();
+        User admin = persistUser();
+        admin.setRole(Role.ADMIN);
+        admin.setTwoFactorEnabled(true);
+        admin = userRepository.save(admin);
+        GameSession session = persistSession(persistGroup(target, otherPlayer), target, otherPlayer);
+
+        mockMvc.perform(post("/api/admin/takedowns").with(csrf()).with(authentication(authFor(admin)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetType\":\"PROFILE_PICTURES\",\"targetId\":" + target.getId() + ",\"reason\":\"Notice\"}"))
+                .andExpect(status().isNoContent());
+
+        assertThat(applicationEvents.stream(GroupBroadcastEvent.class)
+                .filter(event -> event.type() == GroupEventType.MEMBER_PICTURE_CHANGED)
+                .flatMap(event -> event.group().members().stream())
+                .filter(member -> member.userId().equals(target.getId())))
+                .singleElement().satisfies(member -> assertThat(member.avatarUrl()).isEqualTo(FIRST_READY_MADE_AVATAR));
+        assertThat(applicationEvents.stream(SessionBroadcastEvent.class)
+                .filter(event -> event.type() == SessionEventType.PLAYER_PICTURE_CHANGED)).hasSize(1);
+        mockMvc.perform(get("/api/sessions/" + session.getId()).with(authentication(authFor(otherPlayer))))
+                .andExpect(jsonPath("$.players[0].avatarUrl").value(FIRST_READY_MADE_AVATAR));
+    }
+
     private ResultActions choosePicture(User user, String request) throws Exception {
         return mockMvc.perform(put("/api/users/me/picture").with(csrf()).with(authentication(authFor(user)))
                 .contentType(MediaType.APPLICATION_JSON).content(request));
