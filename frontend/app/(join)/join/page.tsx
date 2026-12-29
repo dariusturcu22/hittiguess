@@ -8,7 +8,8 @@ import { JoinCodeForm } from "@/components/join-code-form";
 import { PublicHeader } from "@/components/public-header";
 import { WaveformStrip } from "@/components/waveform-strip";
 import { WRONG_CODE_MESSAGE, isCompleteJoinCode, joinCodeErrorMessage, normalizeJoinCode } from "@/lib/join-code";
-import { GUEST_PICTURES } from "@/lib/guest-pictures";
+import { PicturePicker } from "@/components/picture-picker";
+import { READY_MADE_PICTURES, readyMadeArtworkPath, type ReadyMadePicture } from "@/lib/ready-made-pictures";
 import { GUEST_AUTH_PROVIDER } from "@/components/report-dialog";
 import { useJoinGroup } from "@/hooks/generated/group-management/group-management";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
@@ -19,6 +20,7 @@ import { useHeldSeat } from "@/hooks/use-held-seat";
 import "./join.css";
 
 const MAX_NAME_LENGTH = 30;
+const [DEFAULT_PICTURE] = READY_MADE_PICTURES as [ReadyMadePicture, ...ReadyMadePicture[]];
 const WAVEFORM_BAR_COUNT = 92;
 const WAVEFORM_PLAYED_BAR_COUNT = 37;
 const PHONE_WAVEFORM_BAR_COUNT = 44;
@@ -47,7 +49,7 @@ function JoinByCode() {
   const [step, setStep] = useState<Step>(isCompleteJoinCode(linkedCode) ? "identity" : "code");
   const [code, setCode] = useState(linkedCode);
   const [name, setName] = useState("");
-  const [pictureId, setPictureId] = useState(GUEST_PICTURES[0]!.id);
+  const [pictureId, setPictureId] = useState(DEFAULT_PICTURE.id);
   const [error, setError] = useState("");
 
   const { seat, dismissSeat } = useHeldSeat({
@@ -57,8 +59,6 @@ function JoinByCode() {
   });
 
   const isNameValid = name.trim().length > 0 && name.trim().length <= MAX_NAME_LENGTH;
-
-  const selectedPicture = GUEST_PICTURES.find((picture) => picture.id === pictureId);
 
   function changeCode(nextCode: string) {
     setError("");
@@ -142,7 +142,8 @@ function JoinByCode() {
         ) : (
           <form aria-labelledby="join-title" onSubmit={join} className="join-identity">
             <h1 id="join-title" className="play-title join-identity-title">Your name</h1>
-            <span aria-hidden="true" className="join-picture-preview">{selectedPicture?.emoji}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={readyMadeArtworkPath(pictureId)} alt="" className="join-picture-preview" />
             <input
               aria-label="Your name"
               autoFocus
@@ -154,21 +155,7 @@ function JoinByCode() {
             />
             <div className="join-pictures">
               <h2 id="join-pictures-title" className="join-pictures-title">Pick a picture</h2>
-              <div role="radiogroup" aria-labelledby="join-pictures-title" className="join-picture-grid">
-                {GUEST_PICTURES.map((picture) => (
-                  <button
-                    key={picture.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={pictureId === picture.id}
-                    aria-label={picture.label}
-                    onClick={() => setPictureId(picture.id)}
-                    className="join-picture"
-                  >
-                    <span aria-hidden="true">{picture.emoji}</span>
-                  </button>
-                ))}
-              </div>
+              <PicturePicker labelledBy="join-pictures-title" selectedId={pictureId} onSelect={setPictureId} />
             </div>
             <div className="join-identity-actions">
               <button type="submit" className="play-button play-button-primary" disabled={!isNameValid || guestJoin.isPending}>

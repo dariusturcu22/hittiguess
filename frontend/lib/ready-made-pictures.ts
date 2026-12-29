@@ -1,28 +1,49 @@
-// The ready-made guest pictures, matching the backend GuestPictures set. Each id maps to a
-// simple emoji for now, so the set is easy to replace later with drawn art. Guests cannot
-// upload a picture.
-export interface GuestPicture {
+export interface ReadyMadePicture {
   id: string;
-  emoji: string;
   label: string;
 }
 
-export const GUEST_PICTURES: GuestPicture[] = [
-  { id: "fox", emoji: "🦊", label: "Fox" },
-  { id: "owl", emoji: "🦉", label: "Owl" },
-  { id: "cat", emoji: "🐱", label: "Cat" },
-  { id: "frog", emoji: "🐸", label: "Frog" },
-  { id: "bear", emoji: "🐻", label: "Bear" },
-  { id: "panda", emoji: "🐼", label: "Panda" },
-  { id: "koala", emoji: "🐨", label: "Koala" },
-  { id: "penguin", emoji: "🐧", label: "Penguin" },
+// The ids match the server's ReadyMadePictures. Each one has an artwork in public/pictures.
+export const READY_MADE_PICTURES: ReadyMadePicture[] = [
+  { id: "fox", label: "Fox" },
+  { id: "frog", label: "Frog" },
+  { id: "panda", label: "Panda" },
+  { id: "owl", label: "Owl" },
+  { id: "cat", label: "Cat" },
+  { id: "dog", label: "Dog" },
+  { id: "koala", label: "Koala" },
+  { id: "rabbit", label: "Rabbit" },
+  { id: "tiger", label: "Tiger" },
+  { id: "monkey", label: "Monkey" },
+  { id: "pig", label: "Pig" },
+  { id: "lion", label: "Lion" },
+  { id: "penguin", label: "Penguin" },
+  { id: "duck", label: "Duck" },
+  { id: "bear", label: "Bear" },
+  { id: "sloth", label: "Sloth" },
+  { id: "raccoon", label: "Raccoon" },
+  { id: "unicorn", label: "Unicorn" },
+  { id: "hedgehog", label: "Hedgehog" },
+  { id: "shark", label: "Shark" },
 ];
 
-// The server stores a guest's picture in the avatar field, behind this prefix.
-const GUEST_PICTURE_PREFIX = "guest-picture:";
+// The server stores a ready-made picture in the avatar field, behind this prefix.
+const READY_MADE_AVATAR_PREFIX = "guest-picture:";
 
-export function guestPictureEmoji(avatarUrl: string | null | undefined): string | null {
-  if (!avatarUrl?.startsWith(GUEST_PICTURE_PREFIX)) return null;
-  const pictureId = avatarUrl.slice(GUEST_PICTURE_PREFIX.length);
-  return GUEST_PICTURES.find((picture) => picture.id === pictureId)?.emoji ?? null;
+export function isReadyMadeAvatar(avatarUrl: string): boolean {
+  return avatarUrl.startsWith(READY_MADE_AVATAR_PREFIX);
+}
+
+export function readyMadeAvatar(pictureId: string): string {
+  return `${READY_MADE_AVATAR_PREFIX}${pictureId}`;
+}
+
+export function readyMadeArtworkPath(pictureId: string): string {
+  return `/pictures/${pictureId}.svg`;
+}
+
+/** The artwork address of a stored avatar, or null when this version of the site does not have it. */
+export function readyMadeAvatarPath(avatarUrl: string): string | null {
+  const pictureId = avatarUrl.slice(READY_MADE_AVATAR_PREFIX.length);
+  return READY_MADE_PICTURES.some((picture) => picture.id === pictureId) ? readyMadeArtworkPath(pictureId) : null;
 }

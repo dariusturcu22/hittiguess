@@ -261,7 +261,7 @@ export default function JoinGroupPage({ params }: PageProps) {
               >
                 <span className="avatar-initial size-full font-display text-xl text-primary-foreground">
                   <PictureWithFallback
-                    pictureUrls={[avatarUrlDraft === null ? currentUser?.uploadedPictureUrl : null, avatarUrl]}
+                    pictureUrls={[avatarUrlDraft === null ? currentUser?.pictureUrl : null, avatarUrl]}
                     fallback={avatarInitial}
                   />
                 </span>

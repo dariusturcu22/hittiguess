@@ -183,7 +183,7 @@ describe("GuestJoinPage", () => {
 
     enterCodeAndContinue("KQXJ");
     fireEvent.change(screen.getByRole("textbox", { name: "Your name" }), { target: { value: "Sam" } });
-    fireEvent.click(screen.getByRole("radio", { name: "Owl" }));
+    fireEvent.click(screen.getByRole("button", { name: "Owl" }));
     fireEvent.click(screen.getByRole("button", { name: "Join game" }));
 
     expect(guestJoinMutate).toHaveBeenCalledWith(
