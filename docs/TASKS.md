@@ -61,7 +61,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: give the title, timeline, guess fields and bottom row their own space, so nothing is placed on top of the timeline. Cards grow with their text and a year never breaks. When space is short, use one compact header row and centre the timeline on the placed card. Other pages scroll.
   - Tests: Playwright checks for overlapping text and controls off screen at 100%, 130%, 150% and 200% zoom and with text at 130% and 160%, on the lobby, turn, placed, watching, DJ, betting and reveal screens, phone and computer; a card dragged and locked in at 200%.
 - [ ] Use calmer proportions in the whole app. `Mockup first`
-  - Do: smaller headings and buttons, thinner borders, lighter shadows and straight code boxes. Bungee stays for headings, years and main buttons.
+  - Do: smaller headings and buttons, thinner borders, lighter shadows and straight code boxes. Bungee stays for headings, years and main buttons. The song cards in a game stay exactly as they are in `song-card.tsx`: size, frame and text sizes. The Play page keeps larger text than the other pages.
   - Tests: screenshots at 375x667, 390x844, 1280x720 and 1440x900; tap areas of at least 44px.
 - [ ] Smooth and subtle animations in the whole app. `Mockup first`
   - Cause: the questions on the landing page open with no motion. The placed card and a held token wobble without stopping. Game messages slide in and then vanish at once. The revealed card is squeezed flat and overshoots. Most controls use the weak built-in `ease`.
