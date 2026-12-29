@@ -176,7 +176,7 @@ public class SessionStartService {
     }
 
     private List<Member> connectedMembers(Group group) {
-        return group.getMembers().stream()
+        return group.playingMembers().stream()
                 .filter(Member::isConnected)
                 .sorted(Comparator.comparing(Member::getJoinedAt))
                 .toList();

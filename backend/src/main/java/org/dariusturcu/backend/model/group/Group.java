@@ -54,6 +54,9 @@ public class Group {
     // Fixed DJ member ID when djMode is FIXED; null falls back to the earliest-joined member.
     private Long fixedDjMemberId;
 
+    // The member whose screen shows the game and does not play; null when TV mode is off.
+    private Long tvMemberId;
+
     @Column(nullable = false)
     private int winConditionCardCount;
 
@@ -86,8 +89,22 @@ public class Group {
     }
 
     public void removeMember(Member member) {
+        if (isTv(member)) {
+            tvMemberId = null;
+        }
+        if (fixedDjMemberId != null && fixedDjMemberId.equals(member.getId())) {
+            fixedDjMemberId = null;
+        }
         members.remove(member);
         member.setGroup(null);
+    }
+
+    public boolean isTv(Member member) {
+        return tvMemberId != null && tvMemberId.equals(member.getId());
+    }
+
+    public List<Member> playingMembers() {
+        return members.stream().filter(member -> !isTv(member)).toList();
     }
 
     public Optional<Member> getAdmin() {
@@ -99,6 +116,6 @@ public class Group {
     }
 
     public boolean isFull() {
-        return members.size() >= memberCapacity();
+        return playingMembers().size() >= memberCapacity();
     }
 }

@@ -20,6 +20,17 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     long countByGroupId(Long groupId);
 
+    @Query("""
+            select count(m) > 0 from Member m
+            where m.group.id = :groupId and m.user.id = :userId and m.id = m.group.tvMemberId""")
+    boolean existsTvOfGroup(@Param("groupId") Long groupId, @Param("userId") Long userId);
+
+    @Query("""
+            select count(m) > 0 from Member m, GameSession s
+            where s.id = :sessionId and s.groupId = m.group.id
+            and m.user.id = :userId and m.id = m.group.tvMemberId""")
+    boolean existsTvOfSession(@Param("sessionId") Long sessionId, @Param("userId") Long userId);
+
     @Query("select m from Member m where m.isInVoice = true and m.isConnected = false and m.disconnectedAt < :cutoff")
     List<Member> findInVoiceDisconnectedBefore(@Param("cutoff") Instant cutoff);
 
