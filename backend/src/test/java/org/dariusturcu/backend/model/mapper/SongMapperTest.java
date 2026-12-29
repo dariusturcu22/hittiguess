@@ -7,6 +7,8 @@ import org.dariusturcu.backend.model.song.UpdateSongRequest;
 import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.dariusturcu.backend.model.user.User;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -113,5 +115,32 @@ class SongMapperTest {
         Song updatedSong = songMapper.updateEntity(song, anyUpdateRequest());
 
         assertThat(updatedSong.getGenre()).isEqualTo("Alternative Rock");
+    }
+
+    @Test
+    void toDTOHasNoYearWhenTheStoredYearIsUnknown() {
+        Song song = songWithGenre(null);
+        song.setReleaseYear(Song.NO_RELEASE_YEAR);
+
+        assertThat(songMapper.toDTO(song).releaseYear()).isNull();
+    }
+
+    @Test
+    void toDTOKeepsAKnownYear() {
+        int knownYear = 1975;
+        Song song = songWithGenre(null);
+        song.setReleaseYear(knownYear);
+
+        assertThat(songMapper.toDTO(song).releaseYear()).isEqualTo(knownYear);
+    }
+
+    @ParameterizedTest
+    @EnumSource(VerificationStatus.class)
+    void toDTOMarksTheYearUnconfirmedForEveryStatusButVerified(VerificationStatus status) {
+        Song song = songWithGenre(null);
+        song.setVerificationStatus(status);
+        song.setConfidence("high");
+
+        assertThat(songMapper.toDTO(song).yearUnconfirmed()).isEqualTo(status != VerificationStatus.VERIFIED);
     }
 }

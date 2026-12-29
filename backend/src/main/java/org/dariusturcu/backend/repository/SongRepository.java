@@ -76,8 +76,9 @@ public interface SongRepository extends JpaRepository<Song, Long> {
             select distinct song
             from Song song
             left join song.artists artist
-            where lower(song.title) like lower(concat('%', :keyword, '%')) escape '!'
-               or lower(artist.name) like lower(concat('%', :keyword, '%')) escape '!'
+            where song.releaseYear > 0
+              and (lower(song.title) like lower(concat('%', :keyword, '%')) escape '!'
+                   or lower(artist.name) like lower(concat('%', :keyword, '%')) escape '!')
             order by song.id
             """)
     List<Song> searchByTitleOrArtistKeyword(@Param("keyword") String keyword, Limit limit);

@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 /**
  * Builds the song list a session plays from: one entry per distinct song, keyed by a
  * normalized primary artist and title so catalog rows for the same recording collapse into a
- * single card, in a shuffled order. The same recording can appear in several catalog rows, so
+ * single card, in a shuffled order. A song with no year cannot be placed, so it never enters the list. The same recording can appear in several catalog rows, so
  * deduplication compares normalized text rather than row identity. The list exists only inside
  * the started session; it is never written back as a playlist.
  */
@@ -47,17 +47,17 @@ public class GameSongList {
     }
 
     public List<Song> build(List<Song> songs) {
-        List<Song> deduplicated = distinct(songs);
+        List<Song> deduplicated = playable(songs);
         Collections.shuffle(deduplicated, random);
         return deduplicated;
     }
 
-    // Keeps the first song for each normalized key, preserving the incoming order.
-    public List<Song> distinct(List<Song> songs) {
+    // Drops songs with no year, then keeps the first song for each normalized key in the incoming order.
+    public List<Song> playable(List<Song> songs) {
         Set<String> seenKeys = new LinkedHashSet<>();
         List<Song> deduplicated = new ArrayList<>();
         for (Song song : songs) {
-            if (seenKeys.add(normalizedKey(song))) {
+            if (song.hasReleaseYear() && seenKeys.add(normalizedKey(song))) {
                 deduplicated.add(song);
             }
         }

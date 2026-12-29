@@ -12,7 +12,7 @@ public record AdminReviewItemDTO(
         Long songId,
         String songTitle,
         String artistName,
-        int releaseYear,
+        Integer releaseYear,
         VerificationStatus verificationStatus,
         ReviewPriorityTier priorityTier,
         long openReportCount,

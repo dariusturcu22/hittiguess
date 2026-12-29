@@ -13,6 +13,7 @@ import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.Player;
+import org.dariusturcu.backend.model.session.PlayerCard;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.model.song.Song;
@@ -155,6 +156,31 @@ class SessionStartServiceTest {
 
         assertThatThrownBy(() -> service.startSession(GROUP_ID)).isInstanceOf(ConflictException.class);
         verify(admissionGuard, org.mockito.Mockito.times(2)).requireAdmissionCapacity();
+    }
+
+    @Test
+    void aSongWithNoYearNeverEntersAGame() {
+        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L, 105L));
+        songsById.get(105L).setReleaseYear(Song.NO_RELEASE_YEAR);
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+
+        GameSession session = service.startSession(GROUP_ID);
+
+        assertThat(session.getSongQueue()).hasSize(2).doesNotContain(105L);
+        assertThat(session.getPlayers()).flatExtracting(Player::getTimeline)
+                .allSatisfy(card -> assertThat(((PlayerCard) card).getReleaseYear()).isPositive());
+    }
+
+    @Test
+    void songsWithNoYearDoNotCountTowardsTheNeededSongs() {
+        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L));
+        songsById.get(104L).setReleaseYear(Song.NO_RELEASE_YEAR);
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
+
+        assertThatThrownBy(() -> service.beginAudioCheck(GROUP_ID))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("3 available");
     }
 
     @Test

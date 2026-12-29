@@ -283,6 +283,31 @@ class PlaylistServiceTest {
     }
 
     @Test
+    void createSongGivesTheTypedYearToAKnownSongThatHasNone() {
+        CreateSongRequest request = anyCreateRequest();
+        Song existingSong = songWithStatus(VerificationStatus.MANUAL_ENTRY);
+        existingSong.setReleaseYear(Song.NO_RELEASE_YEAR);
+        when(songCatalogService.findKnownSong(request.youtubeId())).thenReturn(Optional.of(existingSong));
+
+        playlistService.createSong(PLAYLIST_ID, request);
+
+        assertThat(existingSong.getReleaseYear()).isEqualTo(request.releaseYear());
+    }
+
+    @Test
+    void createSongKeepsTheYearOfAKnownSong() {
+        CreateSongRequest request = anyCreateRequest();
+        int storedYear = request.releaseYear() - 1;
+        Song existingSong = songWithStatus(VerificationStatus.UNVERIFIED);
+        existingSong.setReleaseYear(storedYear);
+        when(songCatalogService.findKnownSong(request.youtubeId())).thenReturn(Optional.of(existingSong));
+
+        playlistService.createSong(PLAYLIST_ID, request);
+
+        assertThat(existingSong.getReleaseYear()).isEqualTo(storedYear);
+    }
+
+    @Test
     void createSongDoesNotRelinkASongAlreadyInThePlaylist() {
         CreateSongRequest request = anyCreateRequest();
         Song existingSong = songWithStatus(VerificationStatus.VERIFIED);

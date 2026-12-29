@@ -140,7 +140,7 @@ public class SessionStartService {
             throw new ConflictException("Not enough connected members to start a session");
         }
         List<Song> candidatePool = selectCandidatePool(group, connectedMembers);
-        requireEnoughSongs(gameSongList.distinct(candidatePool).size(), connectedMembers.size(),
+        requireEnoughSongs(gameSongList.playable(candidatePool).size(), connectedMembers.size(),
                 cardTarget(group, connectedMembers.size()));
         if (group.getPlayMode() == PlayMode.ROOM) {
             List<Song> songPool = gameSongList.build(candidatePool);

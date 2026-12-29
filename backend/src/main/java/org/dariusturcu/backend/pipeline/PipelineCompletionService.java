@@ -50,8 +50,8 @@ public class PipelineCompletionService {
         }
         SongMetadataResponse finalMetadata = payloads.finalMetadata(engine.jobsOfRun(run.id()));
         Integer playingSongYear = releaseYearOfSongInActiveGame(run.youtubeId());
-        int savedYear = playingSongYear != null ? playingSongYear
-                : catalog.persist(run.youtubeId(), withSameSongMatch(run.youtubeId(), finalMetadata), null).getReleaseYear();
+        Integer savedYear = playingSongYear != null ? playingSongYear
+                : catalog.persist(run.youtubeId(), withSameSongMatch(run.youtubeId(), finalMetadata), null).getKnownReleaseYear();
         if (CatalogSongRules.isRecheck(run.origin())) {
             repository.recordPatientYear(run.id(), savedYear);
         }

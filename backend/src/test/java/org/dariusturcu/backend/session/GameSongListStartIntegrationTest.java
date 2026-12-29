@@ -93,6 +93,7 @@ class GameSongListStartIntegrationTest {
 
     private static final int TWO_PLAYER_WIN_CONDITION_CARD_COUNT = 5;
     private static final int TARGET_POOL_SIZE = 30;
+    private static final int NEEDED_PLAYLIST_SONGS = 2 * TWO_PLAYER_WIN_CONDITION_CARD_COUNT;
     private static final int SHORT_EASY_BAND_SIZE = 2;
     private static final int MEDIUM_FILL_SIZE = TARGET_POOL_SIZE - SHORT_EASY_BAND_SIZE;
     private static final int TOO_SMALL_CATALOG_SIZE = 4;
@@ -356,5 +357,42 @@ class GameSongListStartIntegrationTest {
         groupService.startGameSession(group.id());
 
         assertThat(playlistRepository.count()).isEqualTo(playlistsBeforeStart);
+    }
+
+    @Test
+    void songsStoredWithNoYearNeverEnterAGame() {
+        User admin = persistUser("yearless-admin-" + System.nanoTime());
+        User other = persistUser("yearless-player-" + System.nanoTime());
+        Playlist playlist = playlistWithSongs("yearless", admin, NEEDED_PLAYLIST_SONGS + 1, EASY_SITELINKS);
+        Song yearless = playlist.getSongs().iterator().next();
+        yearless.setReleaseYear(Song.NO_RELEASE_YEAR);
+        GroupDetailDTO group = twoPlayerGroup(admin, other, TWO_PLAYER_WIN_CONDITION_CARD_COUNT);
+        groupService.updateGroupSettings(group.id(),
+                new UpdateGroupSettingsRequest(Set.of(playlist.getId()), null, null, null, null));
+        songRepository.flush();
+
+        groupService.startGameSession(group.id());
+
+        GameSession session = gameSessionRepository.findByGroupId(group.id()).orElseThrow();
+        assertThat(playedSongIds(session)).hasSize(NEEDED_PLAYLIST_SONGS).doesNotContain(yearless.getId());
+    }
+
+    @Test
+    void aDifficultyGameLeavesOutSongsWithNoYear() {
+        User admin = persistUser("yearless-tier-admin-" + System.nanoTime());
+        User other = persistUser("yearless-tier-player-" + System.nanoTime());
+        Playlist catalog = playlistWithSongs("yearless-tier", admin, TARGET_POOL_SIZE + 1, EASY_SITELINKS);
+        prepareDifficultyRows(catalog, DifficultyTier.EASY);
+        Song yearless = catalog.getSongs().iterator().next();
+        yearless.setReleaseYear(Song.NO_RELEASE_YEAR);
+        GroupDetailDTO group = twoPlayerGroup(admin, other, TWO_PLAYER_WIN_CONDITION_CARD_COUNT);
+        groupService.updateGroupSettings(group.id(),
+                new UpdateGroupSettingsRequest(null, null, null, null, DifficultyTier.EASY));
+        songRepository.flush();
+
+        groupService.startGameSession(group.id());
+
+        GameSession session = gameSessionRepository.findByGroupId(group.id()).orElseThrow();
+        assertThat(playedSongIds(session)).hasSize(TARGET_POOL_SIZE).doesNotContain(yearless.getId());
     }
 }

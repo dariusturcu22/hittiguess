@@ -364,6 +364,9 @@ public class PlaylistService {
         Optional<Song> knownSong = songCatalogService.findKnownSong(request.youtubeId());
         if (knownSong.isPresent()) {
             Song existingSong = knownSong.get();
+            if (!existingSong.hasReleaseYear()) {
+                existingSong.setReleaseYear(request.releaseYear());
+            }
             if (!songRepository.existsByIdAndPlaylistsId(existingSong.getId(), playlistId)) {
                 playlist.addSong(existingSong);
                 playlistRepository.save(playlist);

@@ -124,7 +124,7 @@ public class PipelineJobRepository {
                 status.name(), timestamp(now), runId);
     }
 
-    public void recordPatientYear(long runId, int patientYear) {
+    public void recordPatientYear(long runId, Integer patientYear) {
         core.update("UPDATE pipeline_runs SET patient_year = ? WHERE id = ?", patientYear, runId);
     }
 
