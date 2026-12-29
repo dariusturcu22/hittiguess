@@ -2680,7 +2680,7 @@ Why: the copy in memory grew with every group and was never removed. The record 
 
 ## 2026-12-29 | Guests on one network have their own request limit
 
-Decision: `/api/guest/check-code`, `/api/guest/join` and `/api/guest/restore` share a limit of 160 requests a minute for each address, which is 10 for each of the 16 members of a room. They no longer count towards the general limit of 60. `JoinCodeGuard` still limits wrong codes to 10 for each address and 300 overall in 10 minutes. The join page asks for the current user only when the request carries the `session_hint` cookie. The home page never asks, because the proxy already sends a visitor with that cookie to Play.
+Decision: `/api/guest/check-code`, `/api/guest/join` and `/api/guest/restore` share a limit of 160 requests a minute for each address, which is 10 for each of the 16 members of a room. They no longer count towards the general limit of 60. `JoinCodeGuard` still limits wrong codes for each address and overall. The join page asks for the current user only when the request carries the `session_hint` cookie. The home page never asks, because the proxy already sends a visitor with that cookie to Play.
 
 Why: players at one party share one address. The login checks and joins of a full room passed 60 requests a minute, so some guests were refused. Code guessing stays limited by its own rule, and a restore token is too long to guess.
 
@@ -2777,7 +2777,7 @@ Why: the owner is content with the game as it is, and each plan adds work and up
 
 ## 2026-12-30 | Players with an expired login on one network share a larger limit
 
-Decision: `/auth/refresh` has its own limit of 160 requests a minute for each address. A request without a valid login has a limit of 960 a minute for each address when the path needs a login or returns a profile picture. That is the general limit of 60 for each of the 16 members of a room. The liveness check has no limit. Other public paths, such as invite previews, keep the limit of 60, and the limits for login, registration and wrong codes do not change.
+Decision: `/auth/refresh` has its own limit of 160 requests a minute for each address. A request without a valid login has a limit of 960 a minute for each address when the path needs a login or returns a profile picture. That is the general limit of 60 for each of the 16 members of a room. The liveness check has no limit. Other public paths, such as invite previews, keep the limit of 60, and the limits for login and registration do not change.
 
 Why: the server knows a player with an expired login only by the address, and everybody at a party has the same one. After a restart or a pause all phones renew at once and passed 60 requests together, so some were refused for up to a minute. These requests get a refusal or a picture, so a larger limit does not help anyone who guesses.
 
@@ -2786,3 +2786,9 @@ Why: the server knows a player with an expired login only by the address, and ev
 Decision: the chat history shows the messages of a sender who left the group with the account name and picture.
 
 Why: the history looked up every sender among the current members and refused the whole answer when one was gone, so nobody could read the chat.
+
+## 2026-12-30 | One network may enter 30 wrong lobby codes in 10 minutes
+
+Decision: `JoinCodeGuard` allows 30 wrong codes for each address in 10 minutes. The limit was 10. The overall limit of 300 for all addresses stays.
+
+Why: players at a party share one address. A few typing errors from each of 16 players could stop everyone there from joining by code. The overall limit still caps how fast codes can be searched.
