@@ -20,14 +20,15 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Cause: `GroupSessionStateService.recordGameSessionEnded` deletes every guest when a game ends. The guest's results page then offers `Join another game`, `/join` shows a rejoin dialog from cached data for a seat that no longer exists, the dialog has no dismiss button for guests, and Rejoin signs the guest out.
   - Do: keep the guest, its member slot and its token until the lobby closes or the guest leaves. Show Play again to guests and return them to the same lobby. Offer Rejoin only after the server confirms the seat, and always give a way to say no. This changes the 2026-12-17 guest rule, so add a decision, and check the guest text in `docs/legal` with the owner.
   - Tests: integration test for two games in a row with the same guest and for guest removal when the lobby closes; Vitest for the results button and both dialog answers; a real local game to the end with one guest.
-- [ ] Make Play a full page and the first page after sign in. `Mockup first`
+- [ ] Make Play a full page and the first page after sign in
+  - Built: the page, every sign-in route, the logo link and the fallback links outside the game screen. Left: the game screen (`frontend/app/(app)/sessions/[sessionId]/page.tsx`) still leads to `/playlists` after Leave game and from its closed game messages. A first sign in with the real backend is not checked.
   - Cause: sign in lands on `/playlists`, Play is a small popup in the sidebar, and the empty playlists page shows its own `Join` button, which takes a playlist invite. New players type the game code there.
   - Do: one page with two obvious choices, join with a code and start a lobby. Joining is the most visible. Every sign-in route, the logo link and the fallback links that now go to `/playlists` go there. Rename the playlist `Join` button so it names playlists.
   - Tests: Vitest for both choices, wrong codes and the redirects; a first sign in at 390x844 and 1440x900.
-- [ ] Rebuild the enter code screen from its approved mockup
+- [x] Rebuild the enter code screen from its approved mockup
   - Where: `frontend/app/(join)/join/page.tsx`, mockups `RebuildGuestJoin*`. The app has one plain input and no background; the mockup has four letter cards, the coloured shapes and the waveform.
   - Tests: Vitest for typing, pasting, deleting and a wrong code; screenshots beside the mockup.
-- [ ] Put Google sign-in first on login and register, and fit both without scrolling on a computer. `Mockup first`
+- [x] Put Google sign-in first on login and register, and fit both without scrolling on a computer. `Mockup first`
   - Measured: at 1280x720 the register page is 947px high and Google sits at 847px, below the screen. Login is 724px high. On a 390x844 phone register is 927px high.
   - Done when: no scroll at 1280x720 and 1440x900, and at most a little on a phone. Two people hit `account_exists` with Google in the four days before 2026-12-29, so keep that message clear.
   - Tests: Vitest for the order; page height check at 375x667, 390x844, 1280x720 and 1440x900.
@@ -49,14 +50,16 @@ The owner tested with family and friends and set this order. The goal is an app 
 
 ### Design fixes
 
-- [ ] One bottom menu on phones, on every page. `Mockup first`
+- [x] One bottom menu on phones, on every page. `Mockup first`
   - Cause: `app-sidebar.tsx` shows the bottom bar on normal pages, but on the lobby, game and results pages a phone gets the computer side rail behind a menu button. There Admin is cut off, How to play touches it, Lobby shows twice and Account sits in the middle of the rail.
   - Do: the same bottom bar everywhere. In the lobby it stays visible. In a game the menu button opens it at the bottom, so the game keeps the full screen.
   - Tests: Vitest for each route; screenshots at 375x667 and 390x844 in the lobby, game and results.
 - [ ] Use simpler text in the whole app
+  - Built: every page outside the game screen, from the approved list. Left: the game screen.
   - Do: short instructions, no questions as headings, no technical words, and one name for each thing. The place to wait is a lobby and the thing to play is a game. The owner approves the list first. Legal pages stay as they are.
   - Tests: update the component tests that read the old text.
 - [ ] Make every screen work with large text and page zoom. `Mockup first`
+  - Built: Play, join, login, sign up, playlists, explore, history and the lobby. Left: the game screens and settings.
   - Cause: guests who use large text could hardly place a card. Measured in a local game with three players. At 200% zoom the title and the clock cover the timeline card and the card to drag is off screen, on phone and computer. At 150% on a phone the clock covers the timeline label. With text at 160% the DJ buttons run off the right edge and years on cards are cut. In the lobby the button row is cut at 150%.
   - Do: give the title, timeline, guess fields and bottom row their own space, so nothing is placed on top of the timeline. Cards grow with their text and a year never breaks. When space is short, use one compact header row and centre the timeline on the placed card. Other pages scroll.
   - Tests: Playwright checks for overlapping text and controls off screen at 100%, 130%, 150% and 200% zoom and with text at 130% and 160%, on the lobby, turn, placed, watching, DJ, betting and reveal screens, phone and computer; a card dragged and locked in at 200%.
@@ -64,6 +67,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: smaller headings and buttons, thinner borders, lighter shadows and straight code boxes. Bungee stays for headings, years and main buttons. The song cards in a game stay exactly as they are in `song-card.tsx`: size, frame and text sizes. The Play page keeps larger text than the other pages.
   - Tests: screenshots at 375x667, 390x844, 1280x720 and 1440x900; tap areas of at least 44px.
 - [ ] Smooth and subtle animations in the whole app. `Mockup first`
+  - Built: the curve, landing questions, pages, dialogs, menus, buttons and lobby players. Left: the game screen and a check in Safari.
   - Cause: the questions on the landing page open with no motion. The placed card and a held token wobble without stopping. Game messages slide in and then vanish at once. The revealed card is squeezed flat and overshoots. Most controls use the weak built-in `ease`.
   - Do: one shared strong ease-out curve and durations below 300ms. Questions open and close smoothly, with a method that also works in Safari. A placed card settles once and stays still. Messages leave as smoothly as they arrive. Pages and new lobby players appear with a short rise. Buttons react to a press. Reduced motion removes the movement.
   - Tests: Vitest for the questions with a keyboard and for messages that leave; a check with reduced motion; a recording of the landing page and one game turn.
@@ -93,7 +97,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Cause: the bars are fixed near 60px while the card goes from 100px to 280px, so they fill half of the small card and a quarter of the large one, and they look different while dragged. In room mode there is no audio stream, so the bars never move. The sidebar logo is drawn with `animated={false}` and five equal bars.
   - Do: scale the bars with the card, use one drawing for idle, held and placed cards and for the logo, and give room mode a gentle idle motion. Respect reduced motion.
   - Tests: Vitest for the size ratio and reduced motion; screenshots of the three card states at 100%, 150% and 200% zoom.
-- [ ] Centre every empty state in the screen
+- [x] Centre every empty state in the screen
   - Measured: the empty playlists page has its middle at 240px of a 900px screen. `.lib-page` uses `flex: 1` in a parent that is not a flex container, so the page never fills the height. The empty playlist and history panels need their own change.
   - Tests: position check at 390x844 and 1440x900 for each empty state.
 - [ ] Show uploaded profile pictures at normal resolution, with no pixel effect

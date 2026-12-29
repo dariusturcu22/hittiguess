@@ -2601,3 +2601,19 @@ Why: the owner judged the changed screens worse. A further layout change needs a
 Decision: the playtest list at the top of `TASKS.md` comes before other work. The comparison of every built screen with its mockup is dropped, except for the enter code screen, which follows its mockup. After sign in, players land on a full Play page. Every account has one of 16 ready-made artworks by default, and the Google picture and an uploaded photo are optional. Removing a picture returns to the artwork.
 
 Why: playtests with family and friends showed that new players get lost before the game starts. The phone game screen works well and stays as it is.
+
+---
+
+## 2026-12-29 | Play is a page and phones have one menu
+
+Decision: `/play` is the first page after every sign-in and holds both ways into a game: a code and a new lobby. The Play popup and the Play sheet are gone. Phones use one bottom bar on every app page. The game and results screens open it from a button. The four code boxes are one text field with four drawn boxes.
+
+Why: new players typed the game code into the playlist field, because the popup was hard to find. The phone lobby showed the computer rail, where entries were cut off or doubled. One real field keeps pasting, deleting, code suggestions and screen readers working without extra code.
+
+---
+
+## 2026-12-29 | Landing answers open with grid rows
+
+Decision: the landing questions are buttons whose answers grow with `grid-template-rows`. They replace `details` elements. A `scripting: none` rule shows all answers when scripts are off.
+
+Why: Safari does not animate the height of `details`, and the answers must stay in the HTML for search engines.
