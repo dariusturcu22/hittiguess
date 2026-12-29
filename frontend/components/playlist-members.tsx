@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { PictureWithFallback } from "@/components/user-avatar";
 import { ModalSurface } from "@/components/modal-surface";
 import { ReportDialog, type ReportTarget } from "@/components/report-dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/shadcn/popover";
@@ -72,7 +73,7 @@ function MemberAvatar({ member, index, className }: { member: PlaylistMemberDTO;
       style={{ backgroundColor: avatarColor(index) }}
       aria-hidden="true"
     >
-      {memberInitial(member)}
+      <PictureWithFallback pictureUrls={[member.avatarUrl]} fallback={memberInitial(member)} />
     </span>
   );
 }
