@@ -46,6 +46,7 @@ function RowChevron() {
 }
 
 export function ProfileMenu({ user, renderName, onNavigate, onLogout, phoneActions }: ProfileMenuProps) {
+  const isGuest = user?.provider === GUEST_AUTH_PROVIDER;
   return (
     <>
       <div className="profile-head">
@@ -56,12 +57,15 @@ export function ProfileMenu({ user, renderName, onNavigate, onLogout, phoneActio
         </div>
       </div>
 
-      <ProfileStatistics userId={user?.id} />
-
-      <Link href="/settings" onClick={onNavigate} className="profile-row">
-        <RowContent icon={Settings} label="Settings" />
-        <RowChevron />
-      </Link>
+      {isGuest ? null : (
+        <>
+          <ProfileStatistics userId={user?.id} />
+          <Link href="/settings" onClick={onNavigate} className="profile-row">
+            <RowContent icon={Settings} label="Settings" />
+            <RowChevron />
+          </Link>
+        </>
+      )}
       {phoneActions ? (
         <>
           <button type="button" onClick={phoneActions.onOpenHelp} className="profile-row">

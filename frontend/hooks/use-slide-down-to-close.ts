@@ -5,6 +5,8 @@ const CLOSE_DISTANCE_SHARE = 0.25;
 const CLOSE_SPEED_PIXELS_PER_MILLISECOND = 0.5;
 const RETURN_TRANSITION = "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)";
 const OPEN_STATE = "open";
+// A surface that ends above this distance from the lower edge of the window is a centered box, not a bottom sheet.
+const BOTTOM_EDGE_TOLERANCE_PIXELS = 8;
 // These controls use the finger themselves.
 const OWN_GESTURE_SELECTOR = 'input, textarea, select, [role="slider"], [contenteditable="true"]';
 
@@ -23,6 +25,10 @@ function isScrolledDown(target: Element, surface: HTMLElement): boolean {
     if (element === surface) return false;
   }
   return false;
+}
+
+function isAtBottomEdge(surface: HTMLElement): boolean {
+  return surface.getBoundingClientRect().bottom >= window.innerHeight - BOTTOM_EDGE_TOLERANCE_PIXELS;
 }
 
 function resetPosition(surface: HTMLElement) {
@@ -48,7 +54,7 @@ export function useSlideDownToClose(isEnabled: boolean, onClose: (() => void) | 
       const target = event.target;
       if (event.touches.length !== 1 || !touch || !(target instanceof Element)) { slide = null; return; }
       // A pop-up inside the sheet sends its touches through React only, so the target must be in this element.
-      if (!surface.contains(target) || target.closest(OWN_GESTURE_SELECTOR) || isScrolledDown(target, surface)) return;
+      if (!surface.contains(target) || target.closest(OWN_GESTURE_SELECTOR) || isScrolledDown(target, surface) || !isAtBottomEdge(surface)) return;
       slide = { startX: touch.clientX, startY: touch.clientY, lastY: touch.clientY, lastTime: event.timeStamp, speed: 0, isMoving: false };
     };
 
@@ -80,6 +86,12 @@ export function useSlideDownToClose(isEnabled: boolean, onClose: (() => void) | 
       const isFastEnough = finished.speed > CLOSE_SPEED_PIXELS_PER_MILLISECOND;
       if (!isFarEnough && !isFastEnough) { resetPosition(surface); return; }
       onCloseReference.current?.();
+      if (surface.dataset.state === undefined) {
+        // This surface stays in the page while it is closed, so its own styles move it from here.
+        surface.style.transition = "";
+        surface.style.transform = "";
+        return;
+      }
       // A sheet that must stay open, for example while it saves, refuses to close and returns to its place.
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (surface.isConnected && surface.dataset.state === OPEN_STATE) resetPosition(surface);

@@ -201,7 +201,7 @@ The list shows the account's completed games, wins, win rate, and paginated summ
 
 ### Account menu
 
-Opens from the account picture. On a computer it is a pop-up beside the side menu, and on a phone it is a bottom sheet. Both show the picture with a camera button, the name, the email, and games, wins and win rate. A new player sees 0. A dash shows while the numbers load or when they fail. The rows are `Settings`, `Legal`, `Admin` for admins, and `Log out`. The phone sheet also has `How to play` and a `Dark theme` switch after `Settings`. The menu closes with a click outside, with Escape and after a link. The sheet has a `Close` button for screen readers and keyboards. It does not close with a swipe.
+Opens from the account picture. On a computer it is a pop-up beside the side menu, and on a phone it is a bottom sheet. Both show the picture with a camera button, the name, the email, and games, wins and win rate. A new player sees 0. A dash shows while the numbers load or when they fail. The rows are `Settings`, `Legal`, `Admin` for admins, and `Log out`. The phone sheet also has `How to play` and a `Dark theme` switch after `Settings`. The menu closes with a click outside, with Escape and after a link. The sheet has a `Close` button for screen readers and keyboards. A slide down closes it. A guest sees no statistics and no `Settings` row, because a guest has neither.
 
 ### Account settings (`/settings`)
 

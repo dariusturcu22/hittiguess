@@ -2789,3 +2789,9 @@ Why: core sleeps after a few minutes without visits, so the next visitor saw onl
 Decision: `TASKS.md` groups open work by what it waits for: ready now, an answer from the owner, an account or console, production data, a real device, another task, or a later moment. The archive script moves every finished item out, also when its section still has open items.
 
 Why: finished items stayed in the list until their whole section was done. The list had 244 finished and 70 open items, so nobody could see what was left.
+
+## 2026-12-30 | The Back button of Android acts like Escape in a pop-up
+
+Decision: a pop-up listens to the close request of the browser (`CloseWatcher`) and sends an Escape key press, which every pop-up already handles. The browser history gets no extra entries. Browsers without this feature, such as Safari, keep their behavior.
+
+Why: Back left the lobby or the game while a pop-up stayed open. Extra history entries can collide with a link inside a pop-up and with the page changes of the game.

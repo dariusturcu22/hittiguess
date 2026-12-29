@@ -1279,7 +1279,8 @@ describe("GameSessionPage", () => {
     await renderPage();
 
     expect(screen.getByRole("status")).toHaveTextContent("Waiting for Alex to place a card.");
-    expect(document.querySelector("[data-spectator-card-preview]")).toBeNull();
+    // A spectator who opens the game later gets no message, and still sees the card that waits.
+    expect(document.querySelector("[data-spectator-card-preview]")).toHaveAttribute("data-phase", "IDLE");
 
     act(() => {
       roundEventHandler?.({ type: "PLACEMENT_PREVIEW", payload: { roundId: 30, activePlayerId: 7, position: null, x: 0.4, y: -0.5, phase: "IDLE" } });

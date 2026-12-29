@@ -14,20 +14,10 @@ Feature work requires a Ready story and tasks checked against current code. Secu
 
 An agent can do these today, in this order. Each needs no answer from the owner.
 
-- [ ] TV mode. Mockup approved on 2026-12-29
-  - Facts: a display-only view exists at `/sessions/{sessionId}/tv`, and the device chosen as the TV opens it. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.
-  - Sizes: the timeline uses one, two or three rows and the largest card that fits, up to 20 cards plus the hidden card, and the same with the betting spots. The player list uses two rows from 9 to 16 players. Many correct guesses show as pictures at the reveal. The end uses the shared places of the results task.
-  - State: built, with integration tests, Vitest and pictures from mocked games at 960x540 to 3840x2160. Open: a local game with a real TV browser and three players. The box stays open until that game.
-- [ ] Account menu for guests
-  - Facts: a guest sees Settings, which sends the guest back to the lobby, and empty statistics.
-  - Do: hide both for guests. Tests: Vitest for a guest and an account.
-- [ ] Android Back button and pop-ups
-  - Facts: with a pop-up or the account menu open in the lobby, the Back button of Android leaves the lobby and the pop-up stays open. After a game it shows the old results behind the pop-up.
-  - Do: Back closes the open pop-up or menu first. A second Back leaves the page.
-  - Tests: Vitest for one and two Back steps, and a check in Chrome in the Android emulator.
 - [ ] Small phone fixes on the game screen, with its look unchanged
   - State: the held card stays off the clock at 375x667. The bar and the longer names are open.
   - Do: keep the held card off the turn clock at 375x667, drop the `Your turn: get ready` bar for the active player, and show longer names in the betting and reveal pills. Pull request 579 removed these fixes with the rest of the new layout.
+  - Also: the message `Connection lost. Reconnecting.` covers the round title on a phone. Found in the Android game of 2026-12-30.
   - Tests: overlap measurement at 375x667 and 390x844 from turn start to reveal.
 - [ ] Open phone results on the ranking, show guests the short rules once in the lobby, and use one word for a game everywhere
   - Tests: Vitest for the default tab and the one-time rules.

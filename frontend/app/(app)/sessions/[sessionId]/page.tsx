@@ -125,6 +125,8 @@ interface SpectatorPlacementPreview extends PlacementPreviewMessage {
   roundId?: number;
 }
 
+const RESTING_CARD_PREVIEW: SpectatorPlacementPreview = { roundId: undefined, position: null, phase: PLACEMENT_PREVIEW_IDLE_PHASE };
+
 function guessResultMessage(result: GuessResult, guessedArtist: boolean): string {
   const state = result.state;
   if (result.tokenAwarded) return "Title and artist in. You earned a token!";
@@ -688,11 +690,12 @@ export default function GameSessionPage({ params }: PageProps) {
     <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/play"} className="rounded-full border-2 border-border px-5 py-2.5 font-display text-xs text-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to Play"}</Link>
   </main>;
 
-  const spectatorPreview = receivedPlacementPreview && receivedPlacementPreview.roundId === currentRound?.id ? receivedPlacementPreview : null;
-  const spectatorPreviewGap = spectatorPreview?.position ?? null;
+  // The card rests until the player moves it. A screen that opens later never gets the message that says so.
+  const spectatorPreview = receivedPlacementPreview && receivedPlacementPreview.roundId === currentRound?.id ? receivedPlacementPreview : RESTING_CARD_PREVIEW;
+  const spectatorPreviewGap = spectatorPreview.position ?? null;
   // The DJ instructions sit where a resting card would hover, so the DJ only sees a card that is being dragged.
-  const isGhostHiddenForDj = isDj && spectatorPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE;
-  const spectatorCardPreview = isAwaitingPlacement && !isActivePlayer && spectatorPreview !== null && spectatorPreview.phase !== PLACEMENT_PREVIEW_DROPPED_PHASE && !isGhostHiddenForDj ? spectatorPreview : null;
+  const isGhostHiddenForDj = isDj && spectatorPreview.phase === PLACEMENT_PREVIEW_IDLE_PHASE;
+  const spectatorCardPreview = isAwaitingPlacement && !isActivePlayer && spectatorPreview.phase !== PLACEMENT_PREVIEW_DROPPED_PHASE && !isGhostHiddenForDj ? spectatorPreview : null;
   const spectatorCardX = spectatorCardPreview?.x ?? DEFAULT_PREVIEW_HORIZONTAL_FRACTION;
   const spectatorCardY = spectatorCardPreview?.y ?? DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION;
   const showsIntro = !isIntroDismissed && turnNumber === FIRST_TURN_NUMBER && isAwaitingPlacement;
@@ -882,11 +885,11 @@ export default function GameSessionPage({ params }: PageProps) {
       });
     }
   }
-  if (isAwaitingPlacement && !isActivePlayer && spectatorPreviewGap !== null && spectatorPreview?.phase !== PLACEMENT_PREVIEW_DROPPED_PHASE) {
+  if (isAwaitingPlacement && !isActivePlayer && spectatorPreviewGap !== null && spectatorPreview.phase !== PLACEMENT_PREVIEW_DROPPED_PHASE) {
     slots.set(spectatorPreviewGap, <DashedGap />);
     floatingGapIndices.add(spectatorPreviewGap);
   }
-  if (isAwaitingPlacement && !isActivePlayer && spectatorPreviewGap !== null && spectatorPreview?.phase === PLACEMENT_PREVIEW_DROPPED_PHASE) {
+  if (isAwaitingPlacement && !isActivePlayer && spectatorPreviewGap !== null && spectatorPreview.phase === PLACEMENT_PREVIEW_DROPPED_PHASE) {
     slots.set(spectatorPreviewGap, <div data-timeline-focus=""><MysteryCard levelsSource={audioLevelsSource} /></div>);
     slotKeys.set(spectatorPreviewGap, "spectator-dropped-card");
   }
@@ -923,7 +926,7 @@ export default function GameSessionPage({ params }: PageProps) {
   }
   if (!betDrag.isDragging && (canStakeBet || isBetPending) && stakeGap !== null) setBetToken(stakeGap, currentPlayer, roundStatus !== BETTING_STATUS);
 
-  const tiltGapIndex = isAwaitingPlacement ? (isActivePlayer ? placementDrag.hoverGap : spectatorPreview?.phase === PLACEMENT_PREVIEW_DROPPED_PHASE ? null : spectatorPreviewGap) : null;
+  const tiltGapIndex = isAwaitingPlacement ? (isActivePlayer ? placementDrag.hoverGap : spectatorPreview.phase === PLACEMENT_PREVIEW_DROPPED_PHASE ? null : spectatorPreviewGap) : null;
   const isTimelineDimmed = isAwaitingPlacement && !isActivePlayer;
   const focusKey = isRevealed ? `revealed-${currentRound?.id}` : isLocked ? `locked-${currentRound?.id}` : droppedGap !== null && !placementDrag.isDragging ? `dropped-${droppedGap}` : null;
 

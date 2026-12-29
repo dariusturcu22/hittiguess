@@ -227,6 +227,16 @@ describe("NavUser phone account sheet", () => {
     expect(screen.getByRole("button", { name: /Log out/ })).toBeVisible();
   });
 
+  it("leaves out the statistics and the settings that a guest does not have", () => {
+    account.current = { ...account.current, provider: "GUEST" };
+    render(<NavUser />);
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Games")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Legal" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Log out/ })).toBeVisible();
+  });
+
   it.each([
     { theme: "dark", isChecked: true, nextTheme: "light" },
     { theme: "light", isChecked: false, nextTheme: "dark" },
