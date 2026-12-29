@@ -42,6 +42,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -508,6 +509,7 @@ class RateLimitingReviewIntegrationTest {
                             })
                             .cookie(new Cookie(CSRF_COOKIE_NAME, csrfToken))
                             .header(CSRF_HEADER_NAME, csrfToken)
+                            .with(user("player"))
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk());
         }
@@ -519,6 +521,7 @@ class RateLimitingReviewIntegrationTest {
                         })
                         .cookie(new Cookie(CSRF_COOKIE_NAME, csrfToken))
                         .header(CSRF_HEADER_NAME, csrfToken)
+                        .with(user("player"))
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isTooManyRequests());
 
@@ -531,6 +534,7 @@ class RateLimitingReviewIntegrationTest {
                         })
                         .cookie(new Cookie(CSRF_COOKIE_NAME, csrfToken))
                         .header(CSRF_HEADER_NAME, csrfToken)
+                        .with(user("player"))
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
     }
