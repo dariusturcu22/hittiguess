@@ -42,6 +42,14 @@ interface JoinCodeFormProps {
 export function JoinCodeForm({ code, error, isJoining = false, onCodeChange, onSubmit, children }: JoinCodeFormProps) {
   const inputReference = useRef<HTMLInputElement>(null);
 
+  // The page shows before it can react, so letters typed that early are passed on here.
+  const firstRenderReference = useRef({ code, onCodeChange });
+  useEffect(() => {
+    const firstRender = firstRenderReference.current;
+    const earlyCode = normalizeJoinCode(inputReference.current?.value ?? "");
+    if (earlyCode && earlyCode !== firstRender.code) firstRender.onCodeChange(earlyCode);
+  }, []);
+
   // On a touch screen the keyboard would cover half of the page before the player asks for it.
   useEffect(() => {
     if (window.matchMedia?.(PRECISE_POINTER_MEDIA_QUERY).matches) inputReference.current?.focus();
