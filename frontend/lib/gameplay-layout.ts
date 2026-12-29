@@ -28,32 +28,11 @@ export const PHONE_HIDDEN_CARD_SIZE_PIXELS = 96;
 export const TABLET_HIDDEN_CARD_SIZE_PIXELS = 104;
 export const DESKTOP_HIDDEN_CARD_SIZE_PIXELS = 112;
 
-// Half of a betting spot and the free room between that spot and the edge of the screen.
-const BET_SPOT_ROOM_PIXELS = 26;
-// From the middle of the hidden card to the next betting spot: half a card, a whole card, and one and a half gaps.
-const CARDS_TO_NEXT_BET_SPOT = 1.5;
-const MINIMUM_BETTING_CARD_SIZE_PIXELS = 72;
-// A round betting spot stands in this gap and leaves the years beside it free.
-export const PHONE_BETTING_GAP_PIXELS = 20;
-// One card and the hidden card fit on a phone at their full size. A longer row does not.
-const MINIMUM_CARDS_OF_WIDE_PHONE_ROW = 2;
-
 const FONT_SEARCH_PRECISION_PIXELS = 0.25;
 
 export function computeGameplayCardSize(viewportWidth: number, viewportHeight: number = Number.POSITIVE_INFINITY): number {
   const heightLimit = Math.max(PHONE_CARD_SIZE_PIXELS, Math.round(viewportHeight * CARD_SIZE_MAXIMUM_HEIGHT_RATIO));
   return Math.min(cardSizeForWidth(viewportWidth), heightLimit);
-}
-
-export function needsBettingRoom(isPhone: boolean, isLocked: boolean, cardCount: number): boolean {
-  return isPhone && isLocked && cardCount >= MINIMUM_CARDS_OF_WIDE_PHONE_ROW;
-}
-
-// While players bet on a phone, the hidden card stands in the middle. Smaller cards keep the next spots on the screen.
-export function computeBettingCardSize(viewportWidth: number, cardSizePixels: number): number {
-  const roomBesideMiddle = viewportWidth / 2 - BET_SPOT_ROOM_PIXELS;
-  const largestSize = roomBesideMiddle / CARDS_TO_NEXT_BET_SPOT - PHONE_BETTING_GAP_PIXELS;
-  return Math.min(cardSizePixels, Math.max(MINIMUM_BETTING_CARD_SIZE_PIXELS, Math.floor(largestSize)));
 }
 
 // While the DJ plays a song, the timeline moves down and shrinks if the DJ controls need the height.

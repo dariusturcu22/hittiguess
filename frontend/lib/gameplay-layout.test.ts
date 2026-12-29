@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  computeBettingCardSize,
   computeDjTimelineCardSize,
   computeGameplayCardSize,
   computeHiddenCardSize,
@@ -13,8 +12,6 @@ import {
   DESKTOP_TIMELINE_GAP_PIXELS,
   fitFontSize,
   LARGE_CARD_SIZE_PIXELS,
-  needsBettingRoom,
-  PHONE_BETTING_GAP_PIXELS,
   PHONE_CARD_SIZE_PIXELS,
   PHONE_HIDDEN_CARD_SIZE_PIXELS,
   TABLET_CARD_SIZE_PIXELS,
@@ -115,29 +112,5 @@ describe("card sizes on short windows", () => {
     expect(computeDjTimelineCardSize(900, DESKTOP_CARD_SIZE_PIXELS)).toBe(DESKTOP_CARD_SIZE_PIXELS);
     expect(computeDjTimelineCardSize(650, 241)).toBe(150);
     expect(computeDjTimelineCardSize(400, DESKTOP_CARD_SIZE_PIXELS)).toBe(PHONE_CARD_SIZE_PIXELS);
-  });
-});
-
-describe("computeBettingCardSize", () => {
-  const BET_SPOT_HALF_WIDTH_PIXELS = 22;
-
-  it.each([360, 375, 393, 411, 430])("keeps the spot behind the next card on a %i px wide screen", (width) => {
-    const cardSize = computeBettingCardSize(width, PHONE_CARD_SIZE_PIXELS);
-    const spotDistance = 1.5 * (cardSize + PHONE_BETTING_GAP_PIXELS);
-    expect(spotDistance + BET_SPOT_HALF_WIDTH_PIXELS).toBeLessThanOrEqual(width / 2);
-    expect(cardSize).toBeGreaterThanOrEqual(80);
-  });
-
-  it("never makes a card larger", () => {
-    expect(computeBettingCardSize(700, PHONE_CARD_SIZE_PIXELS)).toBe(PHONE_CARD_SIZE_PIXELS);
-  });
-});
-
-describe("needsBettingRoom", () => {
-  it("changes only a long row on a phone while players bet", () => {
-    expect(needsBettingRoom(true, true, 2)).toBe(true);
-    expect(needsBettingRoom(true, true, 1)).toBe(false);
-    expect(needsBettingRoom(true, false, 5)).toBe(false);
-    expect(needsBettingRoom(false, true, 5)).toBe(false);
   });
 });

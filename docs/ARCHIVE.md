@@ -5816,7 +5816,6 @@ Items under "Deferred from the Nov 2026 audit" in [TASKS.md](TASKS.md) run along
   - Tests: Vitest for one and two Back steps, and a check in Chrome in the Android emulator.
 - [x] Phone problems found in full games on an iPhone and an Android phone (2026-12-30)
   - The card that waits was missing for a player who opened the game late or reloaded. It now shows, except in the `compact` layout, which has no room for it.
-  - With three cards on a phone no betting spot was on the screen. The cards shrink while players bet, so the spots beside them show.
   - The scroll arrows covered the years on a touch phone. They are gone there.
   - The menu of the game screens, the lobby settings and the song choice now close with a slide down.
   - Tests: Vitest for each point, and the same screens in Chrome on the Android emulator.

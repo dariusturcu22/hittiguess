@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import { cardTiltAwayFromGap, timelineEntries } from "@/lib/gameplay-round";
-import { computeGameplayCardSize, computeTimelineFade, computeTimelineGap, DESKTOP_MINIMUM_WIDTH_PIXELS, needsBettingRoom, PHONE_BETTING_GAP_PIXELS, timelineStartScrollLeft } from "@/lib/gameplay-layout";
+import { computeGameplayCardSize, computeTimelineFade, computeTimelineGap, DESKTOP_MINIMUM_WIDTH_PIXELS, timelineStartScrollLeft } from "@/lib/gameplay-layout";
 import type { GameLayoutKind } from "@/lib/game-screen-layout";
 import { useMovingItems } from "@/hooks/use-moving-items";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
@@ -71,9 +71,7 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
   const prefersReducedMotion = usePrefersReducedMotion();
   // The cards make room for a new card instead of jumping aside.
   useMovingItems(trackReference, !prefersReducedMotion);
-  let gapPixels = computeTimelineGap(viewportWidth);
-  if (needsBettingRoom(layoutKind === "phone", isLockedStage, cards.length)) gapPixels = PHONE_BETTING_GAP_PIXELS;
-  else if (layoutKind === "wide" && viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS) gapPixels = WIDE_CARD_GAP_PIXELS;
+  const gapPixels = layoutKind === "wide" && viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS ? WIDE_CARD_GAP_PIXELS : computeTimelineGap(viewportWidth);
   const fadePixels = layoutKind === "compact" ? COMPACT_FADE_PIXELS : computeTimelineFade(viewportWidth);
   const resolvedCardSizePixels = cardSizePixels ?? computeGameplayCardSize(viewportWidth);
   // A revealed card on a phone rises above the row, so the row grows by the same amount on both sides.
