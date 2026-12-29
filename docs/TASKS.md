@@ -190,6 +190,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Cards, chat button, rows of a small phone and lobby seats jumped to a new place. They glide now. A card that also tilts ends its glide at its own place.
   - The held card covered the clock on a short phone. The row above the timeline gives it room.
   - The picture of a bettor was cut by the next card. It lies on top now.
+  - On a 360 px screen the result message hid the timeline label and the first bet token was cut at the edge. A long name now shortens and the token stands nearer to its card.
   - Tests: Vitest for the glide and the messages, and a full game in Chrome, Firefox and the engine of Safari.
 - [x] Pop-ups on phones close with a slide
   - Do: sliding the small bar or the top of a pop-up down closes it. A small slide goes back. Fields and scrolled content keep their own touch.
