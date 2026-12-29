@@ -8,20 +8,18 @@ The core game, pre-game audio check, catalog pipeline with admin console, voice 
 
 ## Release milestone
 
-The next milestone is the public launch, when the owner announces `hittiguess` publicly (such as a LinkedIn post and other marketing). Launch readiness is reached when every task in [TASKS.md](TASKS.md) through Release 6 is ticked or waived by the owner in [DECISIONS.md](DECISIONS.md). Owner decisions recorded 2026-12-16 set the legal basics, the semi-remote mode rules, the disconnect and leave rule, the moderation policy, and the remote mode allowlist gate. The public launch offers in-room mode; remote mode stays limited to a closed allowlist and is not promoted.
+The next milestone is the public launch, when the owner announces `hittiguess` publicly (such as a LinkedIn post and other marketing). Launch readiness is reached when every task in [TASKS.md](TASKS.md) that is not under `Deferred` is ticked or waived by the owner in [DECISIONS.md](DECISIONS.md). Owner decisions recorded 2026-12-16 set the legal basics, the semi-remote mode rules, the disconnect and leave rule, the moderation policy, and the remote mode allowlist gate. The public launch offers in-room mode; remote mode stays limited to a closed allowlist and is not promoted.
 
 ## Order
 
-1. Audit fixes: serious bugs, security, uptime, and cost.
-2. UI rebuild (story 58): shared game card, gameplay, betting and reveal, lobby, results, then every user-facing screen in redesign batches 1 to 5 in [TASKS.md](TASKS.md). The light theme maps color for color from the dark theme and needs no mockups.
-3. Semi-remote play mode (story 59), also called in-room play or party mode.
-4. Catalog accuracy (story 55): production recheck and acceptance of proposed years, merging the known duplicate songs, and uniqueness constraints.
-5. Production operations (stories 7, 8): cost alerts and shutdown, Neon backups and restore, and the owner's two-window and TURN checks.
-6. Release 1 to 5 (story 56): legal basics and compliance work, site basics, security audit (input validation, secrets, scanning, remaining security headers and WebSocket items, moderation, admin hardening, ZAP scan), reliability and operations, and product polish.
-7. Last: the admin screen rebuild (redesign batch 6) and the legal pages (privacy policy and terms rewrites, their approval, the published pages and the sign-up consent). The five current admin rail links stay reachable until then.
-8. Release 6: launch tasks. The legal rewrites use the owner decisions recorded 2026-12-16.
+1. The tasks under `Ready now` in [TASKS.md](TASKS.md), from top to bottom: checks in a real game and fixes for phones.
+2. The tasks that need a short answer from the owner, as soon as the answer is there.
+3. Catalog accuracy (story 55): production recheck and acceptance of proposed years, merging the known duplicate songs, then the uniqueness constraints.
+4. Production operations (stories 7 and 8): cost alerts and shutdown, Neon backups and restore, error tracking and alerts, and the owner's two-window and TURN checks.
+5. The admin screen rebuild (redesign batch 6). It has no tasks yet and does not block the launch.
+6. Release 6: launch tasks.
 
-Items under "Deferred from the Nov 2026 audit" in [TASKS.md](TASKS.md) run alongside Release 3 and Release 4.
+The audit fixes, the redesign of every user-facing screen (story 58), in-room play (story 59) and the legal pages are built.
 
 ## After the launch
 

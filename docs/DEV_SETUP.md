@@ -80,7 +80,7 @@ Scoring recorded answers needs no network access. Pass `--misses <rule>` to list
 
 ## Checking the task list
 
-Run `python scripts/archive_completed_tasks.py` before opening a pull request that changes `docs/TASKS.md`. It moves every fully checked section of `docs/TASKS.md` into `docs/ARCHIVE.md` and removes the matching `docs/PROJECT_STATE.md` row for stories marked `Implemented`. With `--check`, it reports what would move and exits with status 1 when changes are needed. This script is the only automated check on `TASKS.md`.
+Run `python scripts/archive_completed_tasks.py` before opening a pull request that changes `docs/TASKS.md`. It moves every finished item of `docs/TASKS.md`, with its sub-bullets, into `docs/ARCHIVE.md`. A section where everything is finished moves as a whole. It also removes the matching `docs/PROJECT_STATE.md` row for stories marked `Implemented`. With `--check`, it reports what would move and exits with status 1 when changes are needed. This script is the only automated check on `TASKS.md`.
 
 ## Dependency and code scanning
 
