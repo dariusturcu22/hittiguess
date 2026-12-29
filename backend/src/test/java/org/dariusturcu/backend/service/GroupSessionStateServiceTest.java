@@ -58,11 +58,12 @@ class GroupSessionStateServiceTest {
     private Group group;
     private User admin;
     private User otherMember;
+    private final GuestService guestService = org.mockito.Mockito.mock(GuestService.class);
 
     @BeforeEach
     void setUp() {
         GroupMapper groupMapper = new GroupMapper(new PlaylistMapper(null, null));
-        service = new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard, org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class));
+        service = new GroupSessionStateService(groupRepository, groupMapper, eventPublisher, admissionGuard, guestService);
         admin = user(ADMIN_ID);
         otherMember = user(OTHER_MEMBER_ID);
         group = new Group();
@@ -147,6 +148,8 @@ class GroupSessionStateServiceTest {
         assertThat(group.getExpiresAt()).isCloseTo(NOW.plus(30, ChronoUnit.MINUTES),
                 org.assertj.core.api.Assertions.within(5, ChronoUnit.SECONDS));
         assertThat(publishedGroupEvent().type()).isEqualTo(GroupEventType.GAME_SESSION_ENDED);
+        verify(guestService).removeDepartedGuestsOfGroup(group);
+        verify(guestService, org.mockito.Mockito.never()).removeGuestsOfGroup(any());
     }
 
     private GroupBroadcastEvent publishedGroupEvent() {

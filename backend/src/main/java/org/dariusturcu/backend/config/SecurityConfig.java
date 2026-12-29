@@ -72,7 +72,7 @@ public class SecurityConfig {
             "/error"
     );
 
-    // A guest plays one in-room game and nothing else. These routes stay closed to a guest:
+    // A guest plays in-room games in one lobby and nothing else. These routes stay closed to a guest:
     // playlists and saved playlists, song uploads and imports, the avatar upload, metadata
     // lookups, content reports, and the account's playlists, saved playlists, history, statistics, and export.
     // A guest still reads its own identity through GET /api/users/me so the game can show the player.
