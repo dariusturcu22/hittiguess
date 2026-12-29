@@ -2,14 +2,21 @@ import { Client, ReconnectionTimeMode, type StompSubscription } from "@stomp/sto
 import { isAxiosError } from "axios";
 
 import { refreshLoginOnce } from "@/lib/axios-instance";
+import { isLoginFresh } from "@/lib/login-freshness";
 import { clearGuestRestoreToken, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
 
 const WEBSOCKET_PATH = "/ws";
 const DEFAULT_API_URL = "http://localhost:8080";
 const UNAUTHORIZED_STATUS = 401;
 const FORBIDDEN_STATUS = 403;
-export const RECONNECT_DELAY_MILLISECONDS = 3_000;
+export const MINIMUM_FIRST_RETRY_MILLISECONDS = 300;
+export const MAXIMUM_FIRST_RETRY_MILLISECONDS = 500;
 export const MAXIMUM_RECONNECT_DELAY_MILLISECONDS = 30_000;
+const MINIMUM_LONGEST_RETRY_MILLISECONDS = 25_000;
+export const CONNECTION_TIMEOUT_MILLISECONDS = 5_000;
+export const LOGIN_REFRESH_WAIT_MILLISECONDS = 4_000;
+const CONNECTION_CHECK_DESTINATION = "/app/connection-check";
+export const CONNECTION_CHECK_TIMEOUT_MILLISECONDS = 2_000;
 
 export type ConnectionState = "connecting" | "connected" | "disconnected" | "error";
 
@@ -67,16 +74,33 @@ function isLoginRejection(error: unknown): boolean {
   return status === UNAUTHORIZED_STATUS || status === FORBIDDEN_STATUS;
 }
 
+function randomBetween(minimum: number, maximum: number): number {
+  return minimum + Math.random() * (maximum - minimum);
+}
+
+function settlesWithin(task: Promise<void>, limitMilliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    const limitTimer = setTimeout(resolve, limitMilliseconds);
+    void task.finally(() => {
+      clearTimeout(limitTimer);
+      resolve();
+    });
+  });
+}
+
 function callAll(listeners: Set<() => void>) {
   [...listeners].forEach((listener) => listener());
 }
 
-// The access token cookie lasts 15 minutes and the handshake reads it, so every reconnect refreshes
-// the login first. Parallel transports share one refresh request.
+// The handshake reads the access token cookie, so a reconnect refreshes the login first unless it was
+// renewed a short time ago. Parallel transports share one refresh request.
 export function createRealtimeTransport(): RealtimeTransport {
   let connectionState: ConnectionState = "connecting";
   let isStompConnected = false;
   let hasAttemptedConnection = false;
+  let hasLastAttemptFailed = false;
+  let attemptStartedAt: number | null = null;
+  let connectionCheck: { timer: ReturnType<typeof setTimeout>; subscription: StompSubscription } | null = null;
   let isClosed = false;
   const stateListeners = new Set<() => void>();
   const connectListeners = new Set<() => void>();
@@ -94,7 +118,15 @@ export function createRealtimeTransport(): RealtimeTransport {
     registration.stompSubscription = client.subscribe(registration.destination, registration.handler);
   }
 
+  function endConnectionCheck() {
+    if (!connectionCheck) return;
+    clearTimeout(connectionCheck.timer);
+    if (client.connected) connectionCheck.subscription.unsubscribe();
+    connectionCheck = null;
+  }
+
   function markDisconnected(nextState: ConnectionState) {
+    endConnectionCheck();
     isStompConnected = false;
     registrations.forEach((registration) => { registration.stompSubscription = undefined; });
     changeState(nextState);
@@ -124,28 +156,87 @@ export function createRealtimeTransport(): RealtimeTransport {
 
   const client = new Client({
     brokerURL: websocketUrl(),
-    reconnectDelay: RECONNECT_DELAY_MILLISECONDS,
-    maxReconnectDelay: MAXIMUM_RECONNECT_DELAY_MILLISECONDS,
+    // Each transport doubles its own random first delay, so clients do not return in step after a server restart.
+    reconnectDelay: randomBetween(MINIMUM_FIRST_RETRY_MILLISECONDS, MAXIMUM_FIRST_RETRY_MILLISECONDS),
+    maxReconnectDelay: randomBetween(MINIMUM_LONGEST_RETRY_MILLISECONDS, MAXIMUM_RECONNECT_DELAY_MILLISECONDS),
     reconnectTimeMode: ReconnectionTimeMode.EXPONENTIAL,
+    connectionTimeout: CONNECTION_TIMEOUT_MILLISECONDS,
+    // A dead network never finishes the close handshake, so a failed socket is dropped without it.
+    discardWebsocketOnCommFailure: true,
     beforeConnect: async () => {
+      attemptStartedAt = Date.now();
       changeState("connecting");
-      if (hasAttemptedConnection) await refreshLoginBeforeReconnect();
+      if (hasAttemptedConnection && (hasLastAttemptFailed || !isLoginFresh())) {
+        await settlesWithin(refreshLoginBeforeReconnect(), LOGIN_REFRESH_WAIT_MILLISECONDS);
+      }
       hasAttemptedConnection = true;
     },
     onConnect: () => {
+      attemptStartedAt = null;
+      hasLastAttemptFailed = false;
       isStompConnected = true;
       registrations.forEach(attach);
       changeState("connected");
       callAll(connectListeners);
       callAll(resyncListeners);
     },
-    onWebSocketClose: () => markDisconnected("disconnected"),
+    onWebSocketClose: () => {
+      hasLastAttemptFailed = attemptStartedAt !== null;
+      attemptStartedAt = null;
+      markDisconnected("disconnected");
+    },
     onWebSocketError: () => markDisconnected("error"),
     onStompError: () => markDisconnected("error"),
   });
 
+  // Cancels the waiting retry timer and starts the attempt now, with the short delays again.
+  function reconnectNow() {
+    client.forceDisconnect();
+    void client.deactivate();
+    client.activate();
+  }
+
+  // A phone can kill a socket and leave it looking open. The server answers this subscription directly.
+  function checkConnection() {
+    if (connectionCheck) return;
+    connectionCheck = {
+      subscription: client.subscribe(CONNECTION_CHECK_DESTINATION, endConnectionCheck),
+      timer: setTimeout(reconnectNow, CONNECTION_CHECK_TIMEOUT_MILLISECONDS),
+    };
+  }
+
+  // Several of these events can arrive together. An attempt or a check that is already running covers them all.
+  function recoverConnection() {
+    if (isClosed) return;
+    if (client.connected) {
+      checkConnection();
+      return;
+    }
+    const isAttemptRunning = attemptStartedAt !== null
+      && Date.now() - attemptStartedAt < LOGIN_REFRESH_WAIT_MILLISECONDS + CONNECTION_TIMEOUT_MILLISECONDS;
+    if (!isAttemptRunning) reconnectNow();
+  }
+
   function handleVisibilityChange() {
-    if (document.visibilityState === "visible") callAll(resyncListeners);
+    if (document.visibilityState !== "visible") return;
+    recoverConnection();
+    callAll(resyncListeners);
+  }
+
+  function handlePageShow(event: PageTransitionEvent) {
+    if (event.persisted) recoverConnection();
+  }
+
+  function listenToPage() {
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("online", recoverConnection);
+  }
+
+  function stopListeningToPage() {
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    window.removeEventListener("pageshow", handlePageShow);
+    window.removeEventListener("online", recoverConnection);
   }
 
   function addListener(listeners: Set<() => void>, listener: () => void) {
@@ -176,13 +267,14 @@ export function createRealtimeTransport(): RealtimeTransport {
     activate: () => {
       if (isClosed) return;
       openTransports.add(transport);
-      document.addEventListener("visibilitychange", handleVisibilityChange);
+      listenToPage();
       notifyStatusListeners();
       client.activate();
     },
     close: () => {
       isClosed = true;
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      stopListeningToPage();
+      endConnectionCheck();
       openTransports.delete(transport);
       notifyStatusListeners();
       return client.deactivate();

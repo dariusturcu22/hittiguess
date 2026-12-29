@@ -23,6 +23,7 @@ export const HTTP_OK_STATUS = 200;
 export const HTTP_NO_CONTENT_STATUS = 204;
 export const HTTP_FORBIDDEN_STATUS = 403;
 export const HTTP_NOT_FOUND_STATUS = 404;
+const CONNECTION_CHECK_DESTINATION = "/app/connection-check";
 export const STOMP_COMMAND = { connect: "CONNECT", stomp: "STOMP", subscribe: "SUBSCRIBE", send: "SEND" };
 export const TERMINATOR = "\0";
 export const HEADER_SEPARATOR = ":";
@@ -92,6 +93,7 @@ export class ReconnectFixtureBroker {
         }
         if (command === STOMP_COMMAND.subscribe) {
           connection.subscriptions.set(headers.get("destination") ?? "", headers.get("id") ?? "");
+          if (headers.get("destination") === CONNECTION_CHECK_DESTINATION) this.send(CONNECTION_CHECK_DESTINATION, "alive");
         }
       });
     });
