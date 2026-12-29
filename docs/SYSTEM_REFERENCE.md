@@ -93,7 +93,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/groups/{groupId}/audio-check/fixed-dj` | `GroupController`, admin only during `AUDIO_CHECK`; body `SwitchToFixedDjRequest` (`memberId`), requires connected member with `OK` share, sets `djMode` `FIXED` and `fixedDjMemberId`, broadcasts `AUDIO_CHECK_UPDATED` |
 | POST | `/api/groups/{groupId}/audio-check/cancel` | `GroupController`, admin only during `AUDIO_CHECK`; returns group to `OPEN`, resets share statuses, broadcasts `AUDIO_CHECK_CANCELLED` |
 | POST | `/api/groups/{groupId}/leave` | `GroupController`, explicit leave; admin leave promotes earliest-joined member |
-| POST | `/api/groups/{groupId}/members/{memberId}/promote` | `GroupController`, admin only, transfers group admin |
+| POST | `/api/groups/{groupId}/members/{memberId}/promote` | `GroupController`, admin only, transfers group admin under the group lock |
 | POST | `/api/groups/{groupId}/voice/join` | `GroupController`, sets `isInVoice` and broadcasts on voice topic |
 | POST | `/api/groups/{groupId}/voice/leave` | `GroupController`, clears `isInVoice` and broadcasts voice presence |
 | POST | `/api/groups/{groupId}/audio-capability` | `GroupController`, records browser audio-capture support (`canShareAudio`) on member and `Player.canDj`; during audio check, unsupported browsers report `CANNOT_SHARE` and broadcast `AUDIO_CHECK_UPDATED` |
@@ -214,7 +214,7 @@ The `/ws` handshake answers 401 without a valid login and 403 for an origin outs
 | `/app/sessions/{sessionId}/preview` | `GameActionController` | Relays live placement preview (`position`, `x`, `y`, `phase`); validated in memory by `PlacementPreviewGate` and rate-limited at 30/sec per player, querying DB only on cache miss |
 | `/app/sessions/{sessionId}/place` | `GameActionController` | Locks in a card placement |
 | `/app/sessions/{sessionId}/guess` | `GameActionController` | Submits a title/artist guess |
-| `/app/sessions/{sessionId}/bet` | `GameActionController` | Places a bet after the active player's guess locks |
+| `/app/sessions/{sessionId}/bet` | `GameActionController` | Places a bet after the active player's guess locks. A spot that another player already holds is refused with a reason on the error queue, and no token is spent |
 | `/app/sessions/{sessionId}/skip-betting` | `GameActionController` | Votes to skip the betting window |
 | `/app/sessions/{sessionId}/skip-song` | `GameActionController` | The round DJ skips the song. Body `{ reason }`: `BROKEN_LINK`, `NOT_SUITABLE`, or `SONG_WAS_LEAKED` |
 | `/app/sessions/{sessionId}/song/signal` | `SongSignalingController` | Relays WebRTC offer, answer, or ICE candidate between two session players for DJ song audio; delivers to target at `/user/queue/sessions/{sessionId}/song-signal`; requires both sender and target in the session |

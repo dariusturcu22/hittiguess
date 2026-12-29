@@ -58,6 +58,22 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: measure the round screen at every layout and size, compare every countdown on screen with the server deadline, and check that each animation starts once, ends and has a reduced motion form.
   - Tests: Vitest for each corrected timer and animation; screenshots of the round screen from 1024x600 to 1920x1080 and on phones.
 
+- [x] Tell a player when another player already took the betting spot
+  - Cause: `GameSessionRoundEngine.placeBet` learns about the first bet only from the failed insert, so the player gets no clear reason.
+  - Do: check the spot under the session lock before the insert and refuse the bet with a reason.
+  - Tests: unit test for the refusal; integration test for two players on one spot, with the other token kept.
+- [x] Send a bet again when the connection dropped while it was on its way
+  - Cause: the page marks the bet as sent and never clears the mark after a reconnect, so the player cannot bet again in that round.
+  - Do: after a reconnect, wait for fresh game data. When the bet is not in it, send it once more.
+  - Tests: Vitest for a lost bet and for a bet that did arrive.
+- [x] Close betting when the last undecided player leaves
+  - Cause: `SessionPresenceService.leavePlayer` does not check whether everyone else has decided.
+  - Tests: unit tests for betting, other round states and a paused game; integration test for a player who leaves.
+- [x] Let host actions wait for each other
+  - Cause: `GroupService.promoteMember` and `removeMember` read the group without the lock that settings, leaving and starting use. Two actions at the same moment could make the TV the host.
+  - Do: lock the group in both.
+  - Tests: unit tests; an integration test with a promotion and a TV choice at the same moment.
+
 ### Design fixes
 
 - [x] One bottom menu on phones, on every page. `Mockup first`
@@ -119,7 +135,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: one picture per account used everywhere. Choices are the Google picture, an uploaded photo at normal quality, or one of 16 ready-made artworks. An account can switch between them at any time. Every new account gets one of the 16, and deleting a picture returns to it. A letter appears only when Google itself supplies one. Guests choose from the same 16.
   - Depends on: the 16 artworks.
   - Tests: unit tests for upload limits; integration tests for switching, deleting and the default; Vitest for each place that shows a picture and for a picture that fails to load.
-- [ ] Owner: pick one of the two sample styles in `docs/design/profile-pictures`, then approve the full set of 16 profile artworks. The earlier vector set in `docs/design/avatars` is rejected. Until then the 8 emoji stay
+- [ ] Owner: pick one of the six sample styles in `docs/design/profile-pictures`, then approve the full set of 16 profile artworks. The earlier vector set in `docs/design/avatars` is rejected. Until then the 8 emoji stay
 
 ### Features
 
