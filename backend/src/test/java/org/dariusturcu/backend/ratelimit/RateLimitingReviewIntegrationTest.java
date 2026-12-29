@@ -2,6 +2,9 @@ package org.dariusturcu.backend.ratelimit;
 
 import org.dariusturcu.backend.config.SecurityConfig;
 import org.dariusturcu.backend.security.JwtAuthenticationFilter;
+import org.dariusturcu.backend.model.user.Role;
+import org.dariusturcu.backend.model.user.User;
+import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.security.oauth2.CustomOAuth2UserService;
 import org.dariusturcu.backend.security.oauth2.HttpCookieOAuth2AuthorizationRequestRepository;
 import org.dariusturcu.backend.security.oauth2.OAuth2AuthenticationFailureHandler;
@@ -20,6 +23,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -68,6 +76,11 @@ class RateLimitingReviewIntegrationTest {
     private static final int PLAYLIST_EXPORT_LIMIT_THRESHOLD = 10;
     private static final int GUEST_ENTRY_LIMIT_THRESHOLD = 160;
     private static final int GENERAL_LIMIT_THRESHOLD = 60;
+    private static final int LOGIN_RENEWAL_LIMIT_THRESHOLD = 160;
+    private static final int EXPIRED_LOGIN_LIMIT_THRESHOLD = 960;
+    private static final int REFILL_TOLERANCE = 200;
+    private static final String PUBLIC_PROBE_PATH = "/api/enums/probe";
+    private static final String LOGIN_REQUIRED_PATH = "/api/general/probe";
     private static final int MANAGEMENT_PORT = 8081;
 
     @RestController
@@ -119,7 +132,17 @@ class RateLimitingReviewIntegrationTest {
             return "ok";
         }
 
-        @GetMapping("/api/general/probe")
+        @PostMapping("/auth/refresh")
+        String loginRenewalEndpoint() {
+            return "ok";
+        }
+
+        @GetMapping({"/actuator/health/liveness", "/api/users/{userId}/avatar", "/api/groups/invites/{inviteCode}/preview"})
+        String publicReadEndpoints() {
+            return "ok";
+        }
+
+        @GetMapping({"/api/general/probe", "/api/enums/probe"})
         String generalEndpoint() {
             return "ok";
         }
@@ -550,9 +573,9 @@ class RateLimitingReviewIntegrationTest {
     void aFullRoomOfGuestsBehindOneAddressCanJoinWhenTheGeneralAllowanceIsUsedUp() throws Exception {
         String partyAddress = "203.0.113.70";
         for (int requestIndex = 0; requestIndex < GENERAL_LIMIT_THRESHOLD; requestIndex++) {
-            mockMvc.perform(get("/api/general/probe").with(from(partyAddress)));
+            mockMvc.perform(get(PUBLIC_PROBE_PATH).with(from(partyAddress)));
         }
-        mockMvc.perform(get("/api/general/probe").with(from(partyAddress))).andExpect(status().isTooManyRequests());
+        mockMvc.perform(get(PUBLIC_PROBE_PATH).with(from(partyAddress))).andExpect(status().isTooManyRequests());
 
         List<String> guestPaths = List.of("/api/guest/check-code", "/api/guest/join", "/api/guest/restore");
         for (int requestIndex = 0; requestIndex < GUEST_ENTRY_LIMIT_THRESHOLD; requestIndex++) {
@@ -564,6 +587,86 @@ class RateLimitingReviewIntegrationTest {
             mockMvc.perform(post(guestPath).with(from(partyAddress))).andExpect(status().isTooManyRequests());
         }
         mockMvc.perform(post("/api/guest/join").with(from("203.0.113.71"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void aFullRoomBehindOneAddressCanRenewExpiredLoginsTogether() throws Exception {
+        String partyAddress = "203.0.113.80";
+        int roomMembers = 16;
+        int expiredRequestsPerPhone = 10;
+        for (int phoneIndex = 0; phoneIndex < roomMembers; phoneIndex++) {
+            for (int requestIndex = 0; requestIndex < expiredRequestsPerPhone; requestIndex++) {
+                mockMvc.perform(get(LOGIN_REQUIRED_PATH).with(from(partyAddress)))
+                        .andExpect(status().isUnauthorized());
+                mockMvc.perform(get("/api/users/7/avatar").with(from(partyAddress))).andExpect(status().isOk());
+            }
+            mockMvc.perform(post("/auth/refresh").with(from(partyAddress))).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void expiredLoginsAndRenewalsStayLimitedForEachAddress() throws Exception {
+        String address = "203.0.113.81";
+
+        assertThat(acceptedBeforeRefusal(get(LOGIN_REQUIRED_PATH), address))
+                .isBetween(EXPIRED_LOGIN_LIMIT_THRESHOLD, EXPIRED_LOGIN_LIMIT_THRESHOLD + REFILL_TOLERANCE);
+        assertThat(acceptedBeforeRefusal(post("/auth/refresh"), address))
+                .isBetween(LOGIN_RENEWAL_LIMIT_THRESHOLD, LOGIN_RENEWAL_LIMIT_THRESHOLD + REFILL_TOLERANCE);
+    }
+
+    // The allowance refills during the run, so a slow run gets a few requests more.
+    private int acceptedBeforeRefusal(MockHttpServletRequestBuilder requestBuilder, String address) throws Exception {
+        int highestAllowance = EXPIRED_LOGIN_LIMIT_THRESHOLD + REFILL_TOLERANCE;
+        for (int acceptedRequests = 0; acceptedRequests <= highestAllowance; acceptedRequests++) {
+            int answer = mockMvc.perform(requestBuilder.with(from(address))).andReturn().getResponse().getStatus();
+            if (answer == HttpStatus.TOO_MANY_REQUESTS.value()) return acceptedRequests;
+        }
+        return Integer.MAX_VALUE;
+    }
+
+    // The mock servlet setup runs this filter before the login is read, so the filter is called directly.
+    @Test
+    void aSignedInPlayerKeepsTheGeneralLimit() throws Exception {
+        User player = new User();
+        player.setId(7L);
+        player.setUsername("player");
+        player.setRole(Role.USER);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(new UserPrincipal(player), null, List.of()));
+        try {
+            for (int requestIndex = 0; requestIndex < GENERAL_LIMIT_THRESHOLD; requestIndex++) {
+                assertThat(statusAfterRateLimit()).isEqualTo(HttpStatus.OK.value());
+            }
+            assertThat(statusAfterRateLimit()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private int statusAfterRateLimit() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", LOGIN_REQUIRED_PATH);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        rateLimitingFilter.doFilter(request, response, new MockFilterChain());
+        return response.getStatus();
+    }
+
+    @Test
+    void thePublicReadOfAnInviteKeepsTheGeneralLimit() throws Exception {
+        String address = "203.0.113.83";
+        for (int requestIndex = 0; requestIndex < GENERAL_LIMIT_THRESHOLD; requestIndex++) {
+            mockMvc.perform(get("/api/groups/invites/code/preview").with(from(address))).andExpect(status().isOk());
+        }
+        mockMvc.perform(get("/api/groups/invites/code/preview").with(from(address)))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void theCheckWhetherTheServerIsUpIsNeverLimitedAndUsesNoAllowance() throws Exception {
+        String partyAddress = "203.0.113.84";
+        for (int requestIndex = 0; requestIndex < 2 * GENERAL_LIMIT_THRESHOLD; requestIndex++) {
+            mockMvc.perform(get("/actuator/health/liveness").with(from(partyAddress))).andExpect(status().isOk());
+        }
+        mockMvc.perform(get(PUBLIC_PROBE_PATH).with(from(partyAddress))).andExpect(status().isOk());
     }
 
     private static RequestPostProcessor from(String clientAddress) {

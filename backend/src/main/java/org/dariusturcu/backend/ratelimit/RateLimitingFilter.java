@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.NonNull;
 import org.dariusturcu.backend.config.EnvironmentGuard;
+import org.dariusturcu.backend.config.SecurityConfig;
 import org.dariusturcu.backend.exception.ErrorResponse;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.security.UserPrincipal;
@@ -26,6 +27,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** Per-IP and per-user rate limiting over normalized paths; auth endpoints use isolated per-IP buckets. */
 @Component
@@ -46,10 +48,17 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private static final int GUEST_ENTRY_MAX_REQUESTS_PER_MEMBER = 10;
     private static final int GUEST_ENTRY_MAX_REQUESTS_PER_WINDOW =
             Group.MAX_ROOM_MEMBERS * GUEST_ENTRY_MAX_REQUESTS_PER_MEMBER;
+    // Players whose login expired are known only by their shared address until they renew it.
+    private static final int LOGIN_RENEWAL_MAX_REQUESTS_PER_MEMBER = 10;
+    private static final int LOGIN_RENEWAL_MAX_REQUESTS_PER_WINDOW =
+            Group.MAX_ROOM_MEMBERS * LOGIN_RENEWAL_MAX_REQUESTS_PER_MEMBER;
+    private static final int EXPIRED_LOGIN_MAX_REQUESTS_PER_WINDOW =
+            Group.MAX_ROOM_MEMBERS * GENERAL_MAX_REQUESTS_PER_WINDOW;
 
     private static final Map<String, Integer> AUTH_PATH_LIMITS = Map.ofEntries(
             Map.entry("/auth/login", LOGIN_MAX_REQUESTS_PER_WINDOW),
             Map.entry("/auth/register", REGISTER_MAX_REQUESTS_PER_WINDOW),
+            Map.entry("/auth/refresh", LOGIN_RENEWAL_MAX_REQUESTS_PER_WINDOW),
             Map.entry("/auth/resend-verification", EMAIL_SENDING_MAX_REQUESTS_PER_WINDOW),
             Map.entry("/auth/password-reset/request", EMAIL_SENDING_MAX_REQUESTS_PER_WINDOW),
             Map.entry("/auth/password-reset/confirm", TOKEN_SUBMISSION_MAX_REQUESTS_PER_WINDOW),
@@ -93,6 +102,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             "/api/guest/restore"
     );
 
+    private static final String LIVENESS_PATH = "/actuator/health/liveness";
+    private static final String PICTURE_PATH_PATTERN = "/api/users/*/avatar";
     private static final String AVATAR_UPLOAD_PATH = "/api/users/me/avatar";
     private static final String DEVELOPMENT_ENVIRONMENT = "dev";
     private static final String RATE_LIMIT_EXCEEDED_MESSAGE = "Too many requests, try again later";
@@ -118,6 +129,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private final RateLimiterRegistry guestEntryLimiter =
             new RateLimiterRegistry(GUEST_ENTRY_MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW);
+    private final RateLimiterRegistry expiredLoginLimiter =
+            new RateLimiterRegistry(EXPIRED_LOGIN_MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW);
 
     @Autowired
     public RateLimitingFilter(ObjectMapper objectMapper, @Value("${app.env:dev}") String applicationEnvironment) {
@@ -135,6 +148,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         AUTH_PATH_LIMITS.forEach((path, maxRequests) ->
                 limitersByPath.put(path, new RateLimiterRegistry(maxRequests, RATE_LIMIT_WINDOW)));
         return Map.copyOf(limitersByPath);
+    }
+
+    // Every waiting phone asks this address while the server starts, and the answer costs nothing.
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        return "GET".equalsIgnoreCase(request.getMethod()) && LIVENESS_PATH.equals(RequestPaths.normalizedPath(request));
     }
 
     @Override
@@ -171,6 +190,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         } else if ("POST".equalsIgnoreCase(method) && GUEST_ENTRY_PATHS.contains(requestUri)) {
             limiter = guestEntryLimiter;
             rateLimitKey = "guest-entry:" + clientIpAddress(request);
+        } else if (!isSignedIn() && isOpenToExpiredLogin(method, requestUri)) {
+            limiter = expiredLoginLimiter;
+            rateLimitKey = "expired-login:" + clientIpAddress(request);
         } else {
             limiter = generalLimiter;
             rateLimitKey = "general:" + clientIdentityKey(request);
@@ -182,6 +204,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    // Without a login these requests get a refusal or a picture, never data that is worth guessing for.
+    private boolean isOpenToExpiredLogin(String method, String requestUri) {
+        return !matchesAny(requestUri, SecurityConfig.PUBLIC_ALLOW_LIST)
+                || ("GET".equalsIgnoreCase(method) && pathMatcher.match(PICTURE_PATH_PATTERN, requestUri));
     }
 
     private boolean isSongOrImportRequest(String method, String requestUri) {
@@ -199,12 +227,21 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     }
 
     private String clientIdentityKey(HttpServletRequest request) {
+        return signedInUser()
+                .map(userPrincipal -> "user:" + userPrincipal.getUser().getId())
+                .orElseGet(() -> "ip:" + clientIpAddress(request));
+    }
+
+    private boolean isSignedIn() {
+        return signedInUser().isPresent();
+    }
+
+    private Optional<UserPrincipal> signedInUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.isAuthenticated()
-                && authentication.getPrincipal() instanceof UserPrincipal userPrincipal) {
-            return "user:" + userPrincipal.getUser().getId();
-        }
-        return "ip:" + clientIpAddress(request);
+        return authentication != null && authentication.isAuthenticated()
+                && authentication.getPrincipal() instanceof UserPrincipal userPrincipal
+                ? Optional.of(userPrincipal)
+                : Optional.empty();
     }
 
     // Relies on Tomcat's RemoteIpValve (server.forward-headers-strategy=native) to populate remoteAddr safely.
