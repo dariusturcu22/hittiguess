@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Crown } from "lucide-react";
 
+import { PhantomTrio } from "@/components/phantom-empty-state";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import {
@@ -18,6 +19,7 @@ import {
 import { pluralize } from "@/lib/pluralize";
 
 const SECOND_PLACE_RANK = 2;
+const FIRST_PAGE = 0;
 
 function tileVariantClass(isInterrupted: boolean, isWinner: boolean, cardRank?: number): string {
   if (isInterrupted) {
@@ -33,7 +35,7 @@ function tileVariantClass(isInterrupted: boolean, isWinner: boolean, cardRank?: 
 }
 
 export default function GameHistoryPage() {
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(FIRST_PAGE);
   const history = useGameHistory(page);
   const statistics = useHistoryStatistics();
   const { data: user } = useGetCurrentUser();
@@ -43,6 +45,7 @@ export default function GameHistoryPage() {
       ? Math.round((totals.wins / totals.gamesPlayed) * PERCENT_SCALE)
       : 0;
 
+  const hasNoGames = page === FIRST_PAGE && history.data?.items.length === 0;
   const statItems = [
     { label: "Games played", value: totals?.gamesPlayed, variant: "is-total" },
     { label: "Wins", value: totals?.wins, variant: "is-wins" },
@@ -53,9 +56,6 @@ export default function GameHistoryPage() {
     <main className="hist-page">
       <header className="hist-head">
         <h1 className="hist-title">Game history</h1>
-        <p className="hist-sub">
-          Your games and results, including games from groups that have expired.
-        </p>
       </header>
 
       <div className="hist-stats">
@@ -86,7 +86,7 @@ export default function GameHistoryPage() {
         </div>
       ) : null}
 
-      <section aria-label="Past games">
+      <section aria-label="Past games" className="hist-games">
         {history.isLoading ? (
           <div role="status" className="lib-panel p-6">
             <Skeleton className="h-48 w-full" />
@@ -108,10 +108,9 @@ export default function GameHistoryPage() {
         ) : null}
 
         {history.data?.items.length === 0 ? (
-          <div className="lib-panel p-8 text-center text-sm text-muted-foreground">
-            {page === 0
-              ? "No games yet. Completed and interrupted games will appear here."
-              : "No games on this page."}
+          <div className="lib-center">
+            <PhantomTrio />
+            <h2 className="lib-center-title">{page === FIRST_PAGE ? "No games yet" : "No games on this page"}</h2>
           </div>
         ) : null}
 
@@ -178,11 +177,11 @@ export default function GameHistoryPage() {
         ) : null}
       </section>
 
-      <nav aria-label="History pages" className="hist-pager">
+      {hasNoGames ? null : <nav aria-label="History pages" className="hist-pager">
         <button
           type="button"
           className="lib-btn lib-btn-secondary"
-          disabled={page === 0 || history.isFetching}
+          disabled={page === FIRST_PAGE || history.isFetching}
           onClick={() => setPage((currentPage) => currentPage - 1)}
         >
           Previous
@@ -202,7 +201,7 @@ export default function GameHistoryPage() {
         >
           Next
         </button>
-      </nav>
+      </nav>}
     </main>
   );
 }

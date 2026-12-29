@@ -272,6 +272,7 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
   }
 
   const members = membersQuery.data && membersQuery.data.length > 0 ? membersQuery.data : playlist.members ?? [];
+  const isOnlyMember = members.length === 1;
   const owner = members.find((member) => member.owner);
   const ownerName = owner ? owner.displayName || owner.username : undefined;
   const currentUserId = currentUserQuery.data?.id;
@@ -589,7 +590,9 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
           </>
         }
       >
-        <p className="lib-dialog-text">You can come back with an invite link.</p>
+        <p className="lib-dialog-text">
+          {isOnlyMember ? "This deletes the playlist for good." : "You can come back with an invite link."}
+        </p>
       </ModalSurface>
 
       <ModalSurface

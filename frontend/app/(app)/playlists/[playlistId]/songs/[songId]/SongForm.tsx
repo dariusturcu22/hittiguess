@@ -195,8 +195,8 @@ export function SongForm({
 
           <p className="song-note">
             {isManualEntry
-              ? "No source had data on this song. Check the details entered by hand, fix anything wrong, and save."
-              : "This song is not verified yet. Check the details below, fix anything wrong, and save."}
+              ? "We found nothing about this song. Check the details and save."
+              : "We are not sure about this song. Check it and save."}
           </p>
 
           <div className="flex flex-col gap-4">

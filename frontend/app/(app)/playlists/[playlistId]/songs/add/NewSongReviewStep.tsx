@@ -144,7 +144,7 @@ export function NewSongReviewStep({
             {isLocked
               ? "These details are settled, so they are locked."
               : details.isHighConfidence
-                ? "Fields unlocked for editing."
+                ? "You can edit now."
                 : "We got what we could from the video. Fill in or fix anything that's missing."}
           </p>
 

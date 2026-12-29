@@ -333,7 +333,7 @@ export default function ImportYoutubePage({ params }: PageProps) {
               ) : null}
 
               {isConnectionStale && !isImportFinished ? (
-                <p className="text-xs text-warning-ink">Connection hiccup. Retrying...</p>
+                <p className="text-xs text-warning-ink">Connection lost. Trying again...</p>
               ) : null}
 
               {isImportFinished ? (

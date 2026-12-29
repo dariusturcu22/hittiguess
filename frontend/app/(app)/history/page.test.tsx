@@ -41,7 +41,7 @@ describe("Game history", () => {
     mocks.history.mockReturnValue({ data: { items: [], total: 0 } });
     render(<GameHistoryPage />);
     expect(screen.getByText(/No games yet/)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.queryByRole("navigation", { name: "History pages" })).toBeNull();
   });
   it("offers retry on failure without displaying fake statistics", () => {
     mocks.history.mockReturnValue({ isError: true, refetch: mocks.retry });

@@ -62,7 +62,7 @@ export function validateReportFields(message: string, yearInput: string): string
       parsedYear < REPORT_YEAR_MIN ||
       parsedYear > new Date().getFullYear()
     ) {
-      return "Enter a plausible year for the correction.";
+      return "Enter a real year.";
     }
   }
   return null;
@@ -222,7 +222,7 @@ export function SongReadOnlyView({
           {isNeedsReview && (
             <>
               <p className="song-note">
-                Sources disagreed on this song, so it is not locked yet. Confirm it if it looks right, or report it if something is wrong.
+                We are not sure about this song. Confirm it or report it.
               </p>
               <button
                 type="button"

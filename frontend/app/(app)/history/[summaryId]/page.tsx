@@ -92,10 +92,10 @@ export default function GameHistoryDetailPage({
             </h2>
             <p className="text-sm text-muted-foreground">
               {summary.endingReason === INTERRUPTED_GAME
-                ? "Interrupted. This game does not count as a competitive win."
+                ? "Stopped early. It does not count as a win."
                 : summary.endingReason === TARGET_REACHED
-                  ? "Target reached. Equal card counts share a rank."
-                  : "Songs exhausted. Equal card counts share a rank."}
+                  ? "Players with the same number of cards share a place."
+                  : "The songs ran out. Players with the same number of cards share a place."}
             </p>
             <p className="text-xs text-muted-foreground">
               Placements, titles, artists, and bets show successes / attempts.
