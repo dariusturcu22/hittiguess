@@ -125,6 +125,14 @@ class DeployWorkflowTest(unittest.TestCase):
     def test_deploy_waits_for_publish_and_smoke_tests(self) -> None:
         self.assertTrue({"publish", "smoke-test"} <= transitive_needs(self.jobs, "deploy"))
 
+    def test_deploy_waits_for_running_games_before_it_changes_production(self) -> None:
+        commands = [step.get("run", "") for step in self.jobs["deploy"]["steps"]]
+        wait_index = next(index for index, command in enumerate(commands) if "wait-for-running-games.sh" in command)
+        first_update_index = next(index for index, command in enumerate(commands) if "az containerapp update" in command)
+        self.assertLess(wait_index, first_update_index)
+        self.assertEqual(self.jobs["deploy"]["steps"][wait_index]["if"], "${{ !inputs.deploy_during_games }}")
+        self.assertIs(triggers_of(self.deploy_workflow)["workflow_dispatch"]["inputs"]["deploy_during_games"]["default"], False)
+
     def test_push_to_main_and_manual_dispatch_stay_enabled(self) -> None:
         triggers = triggers_of(self.deploy_workflow)
         self.assertEqual(triggers["push"]["branches"], ["main"])

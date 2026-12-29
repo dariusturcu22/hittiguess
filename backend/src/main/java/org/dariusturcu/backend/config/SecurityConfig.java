@@ -68,6 +68,7 @@ public class SecurityConfig {
             "/api/guest/restore",
             "/api/users/*/avatar",
             "/api/ground-truth/**",
+            "/api/deployments/readiness",
             "/actuator/health/**",
             "/health",
             "/error"

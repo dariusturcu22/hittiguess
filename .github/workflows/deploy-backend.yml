@@ -8,6 +8,11 @@ on:
       - ai/**
       - .github/workflows/deploy-backend.yml
   workflow_dispatch:
+    inputs:
+      deploy_during_games:
+        description: Deploy now, even if this interrupts a running game
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-backend
@@ -80,12 +85,17 @@ jobs:
     needs: [tests, publish]
     if: vars.AZURE_CLIENT_ID != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Covers the five hours that the wait for running games can take.
+    timeout-minutes: 330
     environment: production
     permissions:
       contents: read
       id-token: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Wait until no game is running
+        if: ${{ !inputs.deploy_during_games }}
+        run: bash scripts/wait-for-running-games.sh
       - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
