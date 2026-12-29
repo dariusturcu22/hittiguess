@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import { cardTiltAwayFromGap, timelineEntries } from "@/lib/gameplay-round";
-import { computeGameplayCardSize, computeTimelineFade, computeTimelineGap, DESKTOP_MINIMUM_WIDTH_PIXELS, timelineStartScrollLeft } from "@/lib/gameplay-layout";
+import { computeGameplayCardSize, computeTimelineFade, computeTimelineGap, DESKTOP_MINIMUM_WIDTH_PIXELS, needsBettingRoom, PHONE_BETTING_GAP_PIXELS, timelineStartScrollLeft } from "@/lib/gameplay-layout";
 import type { GameLayoutKind } from "@/lib/game-screen-layout";
 import { useMovingItems } from "@/hooks/use-moving-items";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
@@ -27,7 +27,8 @@ const EDGE_FADE = `linear-gradient(90deg, transparent, #000 var(${FADE_START_VAR
 const ARROW_CLASSES = "game-press absolute top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[3px_3px_0_var(--shadow-color)] transition-opacity disabled:pointer-events-none disabled:opacity-0";
 // The row keeps this margin on both sides, so the arrows stand beside the cards.
 const ARROW_MARGIN_CLASSES: Record<GameLayoutKind, string> = { phone: "", wide: "mx-[68px]", compact: "min-[560px]:mx-14" };
-const ARROW_VISIBILITY_CLASSES: Record<GameLayoutKind, string> = { phone: "", wide: "", compact: "max-[559px]:hidden" };
+// A finger moves the row itself, and an arrow would cover the year of a card there.
+const ARROW_VISIBILITY_CLASSES: Record<GameLayoutKind, string> = { phone: "pointer-coarse:hidden", wide: "", compact: "max-[559px]:hidden" };
 // A narrow compact screen has no margin for arrows. A bettor must reach far spots, so they stand below the row then.
 const NARROW_ARROW_BELOW_CLASSES = "max-[559px]:static max-[559px]:translate-y-0";
 // A short phone needs this height above the row, so the held card stays clear of the clock.
@@ -70,7 +71,9 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
   const prefersReducedMotion = usePrefersReducedMotion();
   // The cards make room for a new card instead of jumping aside.
   useMovingItems(trackReference, !prefersReducedMotion);
-  const gapPixels = layoutKind === "wide" && viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS ? WIDE_CARD_GAP_PIXELS : computeTimelineGap(viewportWidth);
+  let gapPixels = computeTimelineGap(viewportWidth);
+  if (needsBettingRoom(layoutKind === "phone", isLockedStage, cards.length)) gapPixels = PHONE_BETTING_GAP_PIXELS;
+  else if (layoutKind === "wide" && viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS) gapPixels = WIDE_CARD_GAP_PIXELS;
   const fadePixels = layoutKind === "compact" ? COMPACT_FADE_PIXELS : computeTimelineFade(viewportWidth);
   const resolvedCardSizePixels = cardSizePixels ?? computeGameplayCardSize(viewportWidth);
   // A revealed card on a phone rises above the row, so the row grows by the same amount on both sides.
