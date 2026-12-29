@@ -273,7 +273,7 @@ class ProfilePictureIntegrationTest {
     }
 
     @Test
-    void aNameTypedForOneLobbyStaysWhenTheUsernameChanges() throws Exception {
+    void aNewUsernameAlsoReplacesANameTypedForOneLobby() throws Exception {
         User user = persistUser();
         mockMvc.perform(post("/api/groups").with(csrf()).with(authentication(authFor(user)))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"displayName\":\"" + TYPED_NAME + "\"}"));
@@ -283,7 +283,7 @@ class ProfilePictureIntegrationTest {
         assertThat(applicationEvents.stream(GroupBroadcastEvent.class)
                 .filter(event -> event.type() == GroupEventType.MEMBER_NAME_CHANGED)
                 .flatMap(event -> event.group().members().stream())
-                .map(MemberDTO::displayName)).containsExactly(TYPED_NAME);
+                .map(MemberDTO::displayName)).containsExactly("other-new-name");
     }
 
     @Test

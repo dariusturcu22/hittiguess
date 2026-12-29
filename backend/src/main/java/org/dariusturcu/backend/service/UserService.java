@@ -87,21 +87,21 @@ public class UserService {
 
         UserDetailDTO updatedUser = toDetailDTO(userRepository.save(user));
         if (request.username() != null && !request.username().equals(oldUsername)) {
-            showNewUsername(user.getId(), oldUsername, request.username());
+            showNewUsername(user.getId(), request.username());
         }
         return updatedUser;
     }
 
     /** Copies the new username to the playlists, the lobby and the running games of the user, and tells the people there. */
-    private void showNewUsername(Long userId, String oldUsername, String newUsername) {
-        playlistMembershipRepository.replaceUsernameAsDisplayName(userId, oldUsername, newUsername);
+    private void showNewUsername(Long userId, String newUsername) {
+        playlistMembershipRepository.replaceDisplayNamesOfUser(userId, newUsername);
         // A game action locks the session before the group, so the name change keeps that order.
         List<Long> sessionIds = playerRepository.findSessionIdsByUserId(userId);
         sessionIds.forEach(gameSessionStore::lockAndGetSession);
-        playerRepository.replaceUsernameAsDisplayName(userId, oldUsername, newUsername);
+        playerRepository.replaceDisplayNamesOfUser(userId, newUsername);
         sessionIds.forEach(sessionId -> gameSessionStore.publishSessionEvent(
                 SessionEventType.PLAYER_NAME_CHANGED, gameSessionStore.getSession(sessionId)));
-        groupService.changeMemberUsername(userId, oldUsername, newUsername);
+        groupService.changeMemberUsername(userId, newUsername);
         eventPublisher.publishEvent(new UsernameChangedEvent(userId));
     }
 

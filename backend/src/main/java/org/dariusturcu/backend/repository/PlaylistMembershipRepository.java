@@ -24,7 +24,6 @@ public interface PlaylistMembershipRepository extends JpaRepository<PlaylistMemb
     // A name that the user typed for this place differs from the username and stays.
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update PlaylistMembership entry set entry.displayName = :newUsername "
-            + "where entry.user.id = :userId and entry.displayName = :oldUsername")
-    int replaceUsernameAsDisplayName(@Param("userId") Long userId, @Param("oldUsername") String oldUsername,
-                                     @Param("newUsername") String newUsername);
+            + "where entry.user.id = :userId")
+    int replaceDisplayNamesOfUser(@Param("userId") Long userId, @Param("newUsername") String newUsername);
 }

@@ -619,13 +619,13 @@ public class GroupService {
         eventPublisher.publishEvent(new GroupBroadcastEvent(GroupEventType.MEMBER_PICTURE_CHANGED, result));
     }
 
-    public void changeMemberUsername(Long userId, String oldUsername, String newUsername) {
+    public void changeMemberUsername(Long userId, String newUsername) {
         Optional<Long> groupId = memberRepository.findGroupIdByUserId(userId);
         if (groupId.isEmpty()) {
             return;
         }
         lockGroup(groupId.get());
-        memberRepository.replaceUsernameAsDisplayName(userId, oldUsername, newUsername);
+        memberRepository.replaceDisplayNamesOfUser(userId, newUsername);
         GroupDetailDTO result = groupMapper.toDetailDTO(findGroup(groupId.get()));
         eventPublisher.publishEvent(new GroupBroadcastEvent(GroupEventType.MEMBER_NAME_CHANGED, result));
     }
