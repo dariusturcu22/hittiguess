@@ -21,7 +21,7 @@ const DARK_THEME = "dark";
 const LIGHT_THEME = "light";
 const POPUP_TITLE_ID = "profile-popup-title";
 // The popup stands clear of the 76px side menu, and the alignment offset lets it reach the screen edge.
-const POPUP_SIDE_OFFSET_PIXELS = 32;
+const POPUP_SIDE_OFFSET_PIXELS = 34;
 const POPUP_EDGE_GAP_PIXELS = 16;
 const POPUP_ALIGN_OFFSET_PIXELS = -64;
 
@@ -76,13 +76,14 @@ export function NavUser() {
         <button
           type="button"
           onClick={() => setIsProfileOpen(true)}
+          aria-label="Account"
           aria-expanded={isProfileOpen}
-          className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-semibold ${isActive ? "bg-accent text-accent-foreground" : "text-sidebar-foreground"}`}
+          className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-semibold ${isActive ? "bg-accent text-accent-foreground" : "text-sidebar-foreground"}`}
         >
           <span aria-hidden="true" className={`rounded-full ${isActive ? "outline-2 outline-accent-foreground" : ""}`}>
             <UserAvatar user={user} className="size-[26px] text-[11px]" />
           </span>
-          Account
+          <span className="app-bottom-bar-label">Account</span>
         </button>
         <Sheet open={isProfileOpen} onOpenChange={setIsProfileOpen}>
           <SheetContent
