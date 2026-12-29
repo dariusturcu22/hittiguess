@@ -85,7 +85,7 @@ export function ResultsPodium({ rows, isPhone, unit, isAnimated }: {
             >
               <span aria-hidden="true" className={`font-display leading-none [text-shadow:3px_3px_0_var(--shadow-color)] ${style.textClass}`} style={{ fontSize: `max(20px, ${scaled(style.rankSize)})` }}>{row.rank}</span>
               <span className="sr-only">Place {row.rank},</span>
-              <span className={`text-xs font-bold leading-tight tabular-nums sm:text-sm ${style.textClass}`}>{pluralize(row.value, "card")}</span>
+              <span className={`text-center text-xs font-bold leading-tight tabular-nums max-[16rem]:text-[9px] max-[16rem]:tracking-tight sm:text-sm ${style.textClass}`}>{pluralize(row.value, "card")}</span>
             </div>
           </li>
         );
