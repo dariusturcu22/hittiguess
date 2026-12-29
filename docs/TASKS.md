@@ -202,7 +202,23 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Facts: the button is at the top left and opens a bar at the bottom.
   - Do: put the button in the middle of the bottom row, also on the results page. The bar opens under it and the button becomes the X. The row shows two player pictures and a number. The text "Sitting out" goes away.
   - Tests: Vitest for open, close and Escape; `browsers-game.mjs` on all phone sizes.
-- [ ] Waiting screen while the server starts. Mockup first
+- [x] One card design in the whole app
+  - Facts: the landing page, About, login, forgot password, the error and 404 pages, the four song pages and the link preview pictures each draw their own copy of the song card. The border, the shadow and the text sizes differ from the card in the game.
+  - Do: the card of the game is the only design. Every place renders `SongCard`, `QuestionCard` or `MysteryCard`. The link preview pictures cannot run a component, so they read the same measures. Remove every copy from the stylesheets.
+  - Enforce: a lint rule and a test fail when a file draws its own card. The rule is in `AGENTS.md` and covers mockups too.
+  - Tests: Vitest for the shared measures and for the check itself; pictures of every changed page before and after, on a computer and a phone, in both themes.
+- [ ] Show the player, not the token, on a bet
+  - Facts: a bet on the timeline is a large token with a small player picture.
+  - Do: swap them. The player picture is large and a small token sits on its corner, on phones and computers. Check that five or more tokens show as a number.
+  - Tests: Vitest for the picture, the token and the name; a full game on all browsers.
+- [ ] Write new text for the landing page. Later, the owner gives the direction first
+- [ ] More playful How to play, with a video first. Mockup first
+  - Facts: the pop-up holds only plain text. The owner finds it too plain and boring.
+  - Do: the first item is a short tutorial video of a full round. Below it, each step has a picture or a small animation, more color and short text. The song cards in it are the shared card of the game.
+  - Video: a recording of the real app with short captions, so it also works without sound. It loads only after a tap. It plays no copyrighted music. The owner approves it before it goes live.
+  - Show the same content wherever How to play opens: the menu, the first run, the lobby and the landing page.
+  - Tests: Vitest for the order (video, then steps), captions, keyboard use and reduced motion; pictures on a computer and a phone in both themes.
+- [ ] Waiting screen while the server starts. Mockup version 4 waits for the owner
   - Cause: the server sleeps after a few minutes without visits. The next visitor sees only a spinner for about 35 seconds.
   - Do: after 2 seconds without an answer, show what happens, the usual time, the progress and a small Before or after game that needs no server. Say when a start is slower than usual. Open the page as soon as the server answers.
   - Tests: Vitest for a fast answer, a slow start, a very slow start and reduced motion; a browser run against a stopped local server.
