@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { readStoredValue, removeStoredValue, writeStoredValue } from "@/lib/browser-storage";
 
 export interface AudioDeviceChoice {
   deviceId: string;
@@ -104,7 +105,7 @@ function storedDeviceId(key: string): string | undefined {
   if (typeof window === "undefined") {
     return undefined;
   }
-  return window.localStorage.getItem(key) ?? undefined;
+  return readStoredValue("localStorage", key) ?? undefined;
 }
 
 export function clampVolume(value: number, maximum: number): number {
@@ -118,17 +119,17 @@ export function clampNoiseGateSensitivity(value: number): number {
 }
 
 function storedVolume(key: string, maximum: number): number {
-  const stored = typeof window === "undefined" ? null : window.localStorage.getItem(key);
+  const stored = typeof window === "undefined" ? null : readStoredValue("localStorage", key);
   return stored === null ? DEFAULT_VOLUME_PERCENT : clampVolume(Number(stored), maximum);
 }
 
 function storedNoiseGateSensitivity(key: string): number {
-  const stored = typeof window === "undefined" ? null : window.localStorage.getItem(key);
+  const stored = typeof window === "undefined" ? null : readStoredValue("localStorage", key);
   return stored === null ? DEFAULT_NOISE_GATE_SENSITIVITY : clampNoiseGateSensitivity(Number(stored));
 }
 
 function storedBoolean(key: string, fallback: boolean): boolean {
-  const stored = typeof window === "undefined" ? null : window.localStorage.getItem(key);
+  const stored = typeof window === "undefined" ? null : readStoredValue("localStorage", key);
   if (stored === "true") return true;
   if (stored === "false") return false;
   return fallback;
@@ -139,9 +140,9 @@ function persistValue(key: string, value: string | undefined) {
     return;
   }
   if (value === undefined) {
-    window.localStorage.removeItem(key);
+    removeStoredValue("localStorage", key);
   } else {
-    window.localStorage.setItem(key, value);
+    writeStoredValue("localStorage", key, value);
   }
 }
 

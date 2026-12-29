@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
+import { readStoredValue, writeStoredValue } from "@/lib/browser-storage";
 
 // A player's own mutes live in this browser only. Muting hides messages, it changes nothing for anyone else.
 export const MUTED_CHAT_PLAYERS_STORAGE_KEY = "hittiguess-muted-chat-players";
@@ -23,7 +24,7 @@ function parseMutedIds(storedValue: string | null): readonly number[] {
 
 export function loadMutedChatPlayerIds(): readonly number[] {
   if (typeof window === "undefined") return NO_MUTED_IDS;
-  const storedValue = window.localStorage.getItem(MUTED_CHAT_PLAYERS_STORAGE_KEY);
+  const storedValue = readStoredValue("localStorage", MUTED_CHAT_PLAYERS_STORAGE_KEY);
   if (storedValue !== cachedStorageValue) {
     cachedStorageValue = storedValue;
     cachedMutedIds = parseMutedIds(storedValue);
@@ -34,7 +35,7 @@ export function loadMutedChatPlayerIds(): readonly number[] {
 export function setChatPlayerMuted(playerId: number, isMuted: boolean) {
   const otherIds = loadMutedChatPlayerIds().filter((mutedId) => mutedId !== playerId);
   const mutedIds = isMuted ? [...otherIds, playerId] : otherIds;
-  window.localStorage.setItem(MUTED_CHAT_PLAYERS_STORAGE_KEY, JSON.stringify(mutedIds));
+  writeStoredValue("localStorage", MUTED_CHAT_PLAYERS_STORAGE_KEY, JSON.stringify(mutedIds));
   listeners.forEach((listener) => listener());
 }
 

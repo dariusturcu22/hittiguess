@@ -152,6 +152,14 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: the home page and the join page skip the login check when the visitor has no session cookie. Guest code checks, joins and restores have their own limit of 160 a minute for each network. The limit on wrong codes stays the same.
   - Tests: an integration test for a full room behind one address, Vitest for the join page with and without a session, and 15 guests who type the code at once in a local run.
 
+- [x] Fix the party problems from the second review
+  - A guest keeps the seat when a reconnect fails because of the network or a busy server. Only the answer that the seat is gone removes the saved token.
+  - The game screen keeps the phone awake.
+  - The lobby waits for the current game before it opens one, so a second game never leads to the first.
+  - A browser that blocks storage can join and play. The values last until the page closes.
+  - Text fields on touch screens already use 16px, so an iPhone does not zoom in. A local run with a touch phone confirms it.
+  - Tests: Vitest for the reconnect, the storage helper, the lobby and the game screen, and a local run with bad Wi-Fi, blocked storage and two games in a row.
+
 ### Features
 
 - [ ] TV mode. Mockup approved on 2026-12-29

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -30,6 +30,7 @@ const routerMock = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const lobbyState = vi.hoisted(() => ({
   status: "OPEN",
   cachedSessionId: undefined as number | undefined,
+  isSessionRefetching: false,
   playMode: "REMOTE",
   djMode: "ROTATING",
   fixedDjMemberId: undefined as number | undefined,
@@ -92,7 +93,12 @@ vi.mock("@/hooks/generated/playlist-management/playlist-management", () => ({
 }));
 
 vi.mock("@/hooks/generated/game-session/game-session", () => ({
-  useGetActiveSessionForGroup: () => ({ data: lobbyState.cachedSessionId === undefined ? undefined : { id: lobbyState.cachedSessionId } }),
+  useGetActiveSessionForGroup: () => ({
+    data: lobbyState.cachedSessionId === undefined ? undefined : { id: lobbyState.cachedSessionId },
+    isSuccess: lobbyState.cachedSessionId !== undefined,
+    isFetchedAfterMount: true,
+    isFetching: lobbyState.isSessionRefetching,
+  }),
 }));
 
 vi.mock("@/hooks/use-group-realtime", () => ({
@@ -189,6 +195,7 @@ describe("GroupLobbyPage start options", () => {
   });
   beforeEach(() => {
     lobbyState.status = "OPEN";
+    lobbyState.isSessionRefetching = false;
     lobbyState.cachedSessionId = undefined;
     lobbyState.playMode = "REMOTE";
     lobbyState.djMode = "ROTATING";
@@ -253,6 +260,20 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
 
     expect(routerMock.replace).not.toHaveBeenCalledWith("/sessions/44");
+  });
+
+  it("waits for the current game when the previous one is still cached", async () => {
+    lobbyState.cachedSessionId = 44;
+    lobbyState.status = "LOCKED";
+    lobbyState.isSessionRefetching = true;
+    await renderPage();
+    expect(routerMock.replace).not.toHaveBeenCalled();
+    cleanup();
+
+    lobbyState.cachedSessionId = 45;
+    lobbyState.isSessionRefetching = false;
+    await renderPage();
+    expect(routerMock.replace).toHaveBeenCalledWith("/sessions/45");
   });
 
   it("shows the audio check instead of the lobby while the group checks audio", async () => {

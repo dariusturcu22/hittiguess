@@ -3,7 +3,7 @@ import { isAxiosError } from "axios";
 
 import { refreshLoginOnce } from "@/lib/axios-instance";
 import { isLoginFresh } from "@/lib/login-freshness";
-import { clearGuestRestoreToken, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
+import { clearGuestRestoreToken, isGuestSeatGone, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
 
 const WEBSOCKET_PATH = "/ws";
 const DEFAULT_API_URL = "http://localhost:8080";
@@ -146,7 +146,8 @@ export function createRealtimeTransport(): RealtimeTransport {
         try {
           await restoreGuestSessionOnce(guestRestoreToken);
           return;
-        } catch {
+        } catch (restoreError) {
+          if (!isGuestSeatGone(restoreError)) return;
           clearGuestRestoreToken();
         }
       }

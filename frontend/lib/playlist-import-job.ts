@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 import { activePlaylistImportJobSchema, parsePayload } from "@/lib/realtime-payloads";
+import { readStoredValue, removeStoredValue, writeStoredValue } from "@/lib/browser-storage";
 
 export interface ActivePlaylistImportJob {
   importJobId: string;
@@ -25,7 +26,7 @@ function parseStoredJob(storedJob: string | null): ActivePlaylistImportJob | nul
     return parsePayload(storedJob, activePlaylistImportJobSchema);
   } catch (storedJobError) {
     console.warn(STORED_JOB_PARSE_FAILURE_MESSAGE, storedJobError);
-    window.localStorage.removeItem(ACTIVE_IMPORT_STORAGE_KEY);
+    removeStoredValue("localStorage", ACTIVE_IMPORT_STORAGE_KEY);
     return null;
   }
 }
@@ -37,7 +38,7 @@ function notifyActiveImportListeners() {
 }
 
 function handleImportStartedEvent(event: Event) {
-  cachedStorageValue = window.localStorage.getItem(ACTIVE_IMPORT_STORAGE_KEY);
+  cachedStorageValue = readStoredValue("localStorage", ACTIVE_IMPORT_STORAGE_KEY);
   cachedActiveImportJob = (event as CustomEvent<ActivePlaylistImportJob>).detail ?? null;
   notifyActiveImportListeners();
 }
@@ -60,7 +61,7 @@ export function loadActiveImportJob(): ActivePlaylistImportJob | null {
   if (typeof window === "undefined") {
     return null;
   }
-  const storedJob = window.localStorage.getItem(ACTIVE_IMPORT_STORAGE_KEY);
+  const storedJob = readStoredValue("localStorage", ACTIVE_IMPORT_STORAGE_KEY);
   if (storedJob !== cachedStorageValue) {
     cachedStorageValue = storedJob;
     cachedActiveImportJob = parseStoredJob(storedJob);
@@ -74,14 +75,14 @@ export function useActiveImportJob(): ActivePlaylistImportJob | null {
 
 export function saveActiveImportJob(job: ActivePlaylistImportJob) {
   const serializedJob = JSON.stringify(job);
-  window.localStorage.setItem(ACTIVE_IMPORT_STORAGE_KEY, serializedJob);
+  writeStoredValue("localStorage", ACTIVE_IMPORT_STORAGE_KEY, serializedJob);
   cachedStorageValue = serializedJob;
   cachedActiveImportJob = job;
   window.dispatchEvent(new CustomEvent(PLAYLIST_IMPORT_STARTED_EVENT_NAME, { detail: job }));
 }
 
 export function clearActiveImportJob() {
-  window.localStorage.removeItem(ACTIVE_IMPORT_STORAGE_KEY);
+  removeStoredValue("localStorage", ACTIVE_IMPORT_STORAGE_KEY);
   cachedStorageValue = null;
   cachedActiveImportJob = null;
   notifyActiveImportListeners();

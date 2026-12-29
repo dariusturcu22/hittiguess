@@ -1,5 +1,6 @@
 import axios from "axios";
 
+import { readStoredValue, removeStoredValue, writeStoredValue } from "@/lib/browser-storage";
 import { markLoginRenewed } from "@/lib/login-freshness";
 
 export interface GuestSessionResponse {
@@ -16,8 +17,8 @@ let guestRestoreInFlight: Promise<GuestSessionResponse> | null = null;
 
 export function saveGuestRestoreToken(restoreToken: string) {
   if (typeof window !== "undefined") {
-    window.localStorage.setItem(GUEST_RESTORE_TOKEN_KEY, restoreToken);
-    window.sessionStorage.setItem(GUEST_TAB_KEY, "true");
+    writeStoredValue("localStorage", GUEST_RESTORE_TOKEN_KEY, restoreToken);
+    writeStoredValue("sessionStorage", GUEST_TAB_KEY, "true");
   }
 }
 
@@ -25,19 +26,19 @@ export function readGuestRestoreToken(): string | null {
   if (typeof window === "undefined") {
     return null;
   }
-  const restoreToken = window.localStorage.getItem(GUEST_RESTORE_TOKEN_KEY);
-  if (restoreToken !== null) window.sessionStorage.setItem(GUEST_TAB_KEY, "true");
+  const restoreToken = readStoredValue("localStorage", GUEST_RESTORE_TOKEN_KEY);
+  if (restoreToken !== null) writeStoredValue("sessionStorage", GUEST_TAB_KEY, "true");
   return restoreToken;
 }
 
 // Outlives the restore token, which is cleared as soon as the server refuses it.
 export function hasPlayedAsGuest(): boolean {
-  return typeof window !== "undefined" && window.sessionStorage.getItem(GUEST_TAB_KEY) !== null;
+  return typeof window !== "undefined" && readStoredValue("sessionStorage", GUEST_TAB_KEY) !== null;
 }
 
 export function clearGuestRestoreToken() {
   if (typeof window !== "undefined") {
-    window.localStorage.removeItem(GUEST_RESTORE_TOKEN_KEY);
+    removeStoredValue("localStorage", GUEST_RESTORE_TOKEN_KEY);
   }
 }
 

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Profiler } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -386,6 +386,20 @@ describe("GameSessionPage", () => {
     mockTvMemberId = undefined;
     markChatRead.mockClear();
     window.sessionStorage.clear();
+  });
+
+  it("keeps the phone awake during a game", async () => {
+    const release = vi.fn().mockResolvedValue(undefined);
+    const request = vi.fn().mockResolvedValue({ released: false, release });
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    try {
+      await renderPage();
+      await waitFor(() => expect(request).toHaveBeenCalledWith("screen"));
+    } finally {
+      cleanup();
+      Reflect.deleteProperty(navigator, "wakeLock");
+    }
+    await waitFor(() => expect(release).toHaveBeenCalled());
   });
 
   it("shows the round and the turn status without the playlist in the header", async () => {

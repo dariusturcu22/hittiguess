@@ -151,8 +151,11 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   const [memberPendingRemoval, setMemberPendingRemoval] = useState<MemberDTO | null>(null);
   const updateSettings = useUpdateGroupSettings();
   const activeSessionQuery = useGetActiveSessionForGroup(groupId, {
-    query: { enabled: groupQuery.data?.status === "LOCKED", retry: false },
+    query: { enabled: groupQuery.data?.status === "LOCKED", retry: false, staleTime: 0 },
   });
+  // The cache can hold the previous game, so only an answer from this visit opens a game.
+  const isActiveSessionFresh = activeSessionQuery.isSuccess && activeSessionQuery.isFetchedAfterMount && !activeSessionQuery.isFetching;
+  const activeSessionId = isActiveSessionFresh ? activeSessionQuery.data.id : undefined;
 
   const lobby = useMemo(() => buildLobbyModel(groupQuery.data, currentUser?.id), [currentUser?.id, groupQuery.data]);
   const { members, players, tvMember, currentMember, isCurrentUserAdmin } = lobby;
@@ -168,14 +171,13 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     return () => window.clearTimeout(timeout);
   }, [isLinkCopied]);
 
-  // Only redirect when LOCKED because activeSessionQuery keeps stale data after a game ends.
   const isGroupInGame = groupQuery.data?.status === "LOCKED";
   const isTv = tvMember !== undefined && tvMember.id === currentMember?.id;
   useEffect(() => {
-    if (isGroupInGame && activeSessionQuery.data?.id) {
-      router.replace(`/sessions/${activeSessionQuery.data.id}${isTv ? "/tv" : ""}`);
+    if (isGroupInGame && activeSessionId) {
+      router.replace(`/sessions/${activeSessionId}${isTv ? "/tv" : ""}`);
     }
-  }, [activeSessionQuery.data?.id, isGroupInGame, isTv, router]);
+  }, [activeSessionId, isGroupInGame, isTv, router]);
 
   function applyGroupResponse(group: GroupDetailDTO) {
     writeSnapshot(queryClient, getGetGroupQueryKey(groupId), group);

@@ -25,7 +25,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/axios-instance", () => ({ refreshLoginOnce: mocks.refreshLoginOnce }));
 
-vi.mock("@/lib/guest-restore", () => ({
+vi.mock("@/lib/guest-restore", async (importOriginal) => ({
+  isGuestSeatGone: (await importOriginal<typeof import("@/lib/guest-restore")>()).isGuestSeatGone,
   clearGuestRestoreToken: mocks.clearGuestRestoreToken,
   readGuestRestoreToken: mocks.readGuestRestoreToken,
   restoreGuestSessionOnce: mocks.restoreGuestSessionOnce,
@@ -178,6 +179,26 @@ describe("createRealtimeTransport reconnect", () => {
     expect(resync).toHaveBeenCalledTimes(1);
     expect(latestClient().connected).toBe(true);
     expect(transport.getConnectionState()).toBe("connected");
+    void transport.close();
+  });
+
+  it.each([
+    ["keeps the guest seat when the connection fails", undefined, 0],
+    ["keeps the guest seat when the server is busy", { status: SERVER_ERROR_STATUS }, 0],
+    ["forgets the guest seat when the server says it is gone", { status: 404 }, 1],
+  ])("%s", async (_description, response, clearCount) => {
+    const transport = createRealtimeTransport();
+    transport.activate();
+    await latestClient().connect();
+    latestClient().drop();
+    mocks.clearGuestRestoreToken.mockClear();
+    mocks.refreshLoginOnce.mockRejectedValue(Object.assign(new Error("Unauthorized"), { isAxiosError: true, response: { status: UNAUTHORIZED_STATUS } }));
+    mocks.readGuestRestoreToken.mockReturnValue("guest-restore-token");
+    mocks.restoreGuestSessionOnce.mockRejectedValue(Object.assign(new Error("Restore failed"), { response }));
+
+    await latestClient().connect();
+
+    expect(mocks.clearGuestRestoreToken).toHaveBeenCalledTimes(clearCount);
     void transport.close();
   });
 
