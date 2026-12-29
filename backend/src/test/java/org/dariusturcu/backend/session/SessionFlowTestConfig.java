@@ -41,6 +41,7 @@ import org.dariusturcu.backend.service.SessionLifecycleService;
 import org.dariusturcu.backend.service.SessionPresenceService;
 import org.dariusturcu.backend.service.SessionResultsStore;
 import org.dariusturcu.backend.service.SessionStartService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -63,15 +64,17 @@ public class SessionFlowTestConfig {
         return new GameSongList();
     }
 
+    // Full application tests scan this class too, so their real token service must win over the mock.
     @Bean
     public GuestService guestService(
             GroupRepository groupRepository,
             UserRepository userRepository,
             GuestRepository guestRepository,
+            ObjectProvider<JwtUtil> jwtUtil,
             GroupMapper groupMapper,
             ApplicationEventPublisher eventPublisher) {
         return new GuestService(groupRepository, userRepository, guestRepository,
-                org.mockito.Mockito.mock(JwtUtil.class), groupMapper, eventPublisher);
+                jwtUtil.getIfAvailable(() -> org.mockito.Mockito.mock(JwtUtil.class)), groupMapper, eventPublisher);
     }
 
     @Bean
