@@ -2774,6 +2774,6 @@ Why: the fixed 80 dB scale hid the beat. On the same test beat the bars now swin
 
 ## 2026-12-29 | Tokens are only for bets and show as a number
 
-Decision: a player can collect any number of tokens, and a bet is their only use. Every screen shows one coin with the number. A bet on the timeline shows the picture of the player with a small token on its corner.
+Decision: a player can collect any number of tokens, and a bet is their only use. Every screen shows one coin with the number. A bet on the timeline shows the picture of the player with a small token at its bottom center.
 
 Why: the owner dropped the rule of the original game that trades three tokens for a card. It was never built. The coin pile on phones stopped at four coins and hid larger counts.

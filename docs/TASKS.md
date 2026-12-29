@@ -209,7 +209,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Tests: Vitest for the shared measures and for the check itself; pictures of every changed page before and after, on a computer and a phone, in both themes.
 - [x] Show the player, not the token, on a bet
   - Facts: a bet on the timeline is a large token with a small player picture.
-  - Do: swap them. The player picture is large and a small token sits on its corner, on phones and computers. A phone also shows the number of tokens, because the pile stopped at four coins.
+  - Do: swap them. The player picture is large and a small token sits at its bottom center, on phones and computers. A phone also shows the number of tokens, because the pile stopped at four coins.
   - Tests: Vitest for the picture, the token and the name; a full game on all browsers.
 - [x] One logo that always moves and always leads home
   - Do: `LogoLink` is the only logo. It leads to the landing page, or to the Play page after sign in. The sidebar logo stood still, the footer logo was no link and the error page had no bars.
@@ -227,7 +227,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Video: a recording of the real app with short captions, so it also works without sound. It loads only after a tap. It plays no copyrighted music. The owner approves it before it goes live.
   - Show the same content wherever How to play opens: the menu, the first run, the lobby and the landing page.
   - Tests: Vitest for the order (video, then steps), captions, keyboard use and reduced motion; pictures on a computer and a phone in both themes.
-- [ ] Waiting screen while the server starts. Mockup version 4 waits for the owner
+- [ ] Waiting screen while the server starts. Mockup version 5 waits for the owner
   - Cause: the server sleeps after a few minutes without visits. The next visitor sees only a spinner for about 35 seconds.
   - Do: after 2 seconds without an answer, show what happens, the usual time, the progress and a small Before or after game that needs no server. Say when a start is slower than usual. Open the page as soon as the server answers.
   - Tests: Vitest for a fast answer, a slow start, a very slow start and reduced motion; a browser run against a stopped local server.
