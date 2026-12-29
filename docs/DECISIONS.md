@@ -2609,3 +2609,9 @@ Decision: a guest keeps its record, member slot, name, picture and restore token
 The privacy policy and the terms still describe deletion at game end and one game per guest. The owner approves the new wording before this change goes to production.
 
 Why: at a party the same people play several games in a row, and guests had to join again after each one.
+
+## 2026-12-29 | Shared places on the results
+
+Decision: places use competition ranking for cards, artists and songs, so the places after a tie are skipped (1, 1, 3). The podium has one step for each place and holds every player of that place. `Everybody wins` appears when all players share first place. A board with only zeros has no leader, and history shows no guess rank for a player without correct guesses. The results page, the TV and the downloads follow the same rules.
+
+Why: a game ends at the end of the round, so several players often share first place, and the podium left some of them out.

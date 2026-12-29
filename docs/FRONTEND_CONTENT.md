@@ -119,7 +119,7 @@ Data: a minimized summary of session state (active player, round number, own tok
 
 ### Results / leaderboard
 
-Data (on a normal session end): the winner, a podium of the first three players by cards, and leaderboards for most cards, most artists guessed and most songs guessed. A player keeps the avatar and color of the game. Shared ranks show the same number, and a guess board where nobody scored says so. From 1024px the three leaderboards stand side by side. Smaller screens show one leaderboard with songs, artists and cards tabs. Actions: download the results as PDF, text or CSV, play again, and return to the group lobby. A guest gets the same actions and returns to the same lobby. The guest's results stay readable from the browser when the lobby has closed.
+Data (on a normal session end): a title with the winner or winners, a podium with every player of the first three places by cards, the other places, and the leaders of most artists and most songs with the players after them. A player keeps the avatar and color of the game. Players with equal values share a place and the next place is skipped (1, 1, 3). A guess board where nobody scored says `Nobody guessed`. Large screens show the three boards side by side. Smaller screens show three buttons with the leaders, and each button selects its list. Actions: download the results as PDF, text or CSV, play again, and return to the group lobby. A guest gets the same actions and returns to the same lobby. The guest's results stay readable from the browser when the lobby has closed.
 
 ## Report actions
 
