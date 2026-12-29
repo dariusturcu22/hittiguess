@@ -33,6 +33,15 @@ public class User {
     @Formula("md5(avatar_image)")
     private String uploadedPictureVersion;
 
+    // Both are written at registration and by the picture queries of UserRepository, so saving a stale entity cannot
+    // switch the picture back.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "picture_source", nullable = false, length = 16, updatable = false)
+    private PictureSource pictureSource = PictureSource.READY_MADE;
+
+    @Column(name = "ready_made_picture", nullable = false, length = 32, updatable = false)
+    private String readyMadePicture = ReadyMadePictures.randomPictureId();
+
     @Enumerated(EnumType.STRING)
     private AuthProvider authProvider;
 
@@ -100,8 +109,16 @@ public class User {
     }
 
     public String getPictureUrl() {
-        String uploadedPictureUrl = getUploadedPictureUrl();
-        return uploadedPictureUrl != null ? uploadedPictureUrl : imageUrl;
+        String chosenPictureUrl = switch (pictureSource) {
+            case READY_MADE -> null;
+            case UPLOADED -> getUploadedPictureUrl();
+            case PROVIDER -> imageUrl;
+        };
+        return chosenPictureUrl != null ? chosenPictureUrl : getReadyMadePictureUrl();
+    }
+
+    public String getReadyMadePictureUrl() {
+        return ReadyMadePictures.avatarOf(readyMadePicture);
     }
 
     public boolean isSuspended() {

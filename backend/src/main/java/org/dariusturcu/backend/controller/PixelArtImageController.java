@@ -2,7 +2,9 @@ package org.dariusturcu.backend.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.model.user.ChoosePictureRequest;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.dariusturcu.backend.service.PixelArtImageService;
@@ -13,9 +15,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.DigestUtils;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -87,6 +91,20 @@ public class PixelArtImageController {
         User currentUser = SecurityUtils.getCurrentUser();
         userPictureService.storePicture(currentUser.getId(), profilePictureEncoder.encode(avatar.getBytes()));
         return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "Delete the current user's uploaded profile picture")
+    @DeleteMapping("/users/me/avatar")
+    public ResponseEntity<Void> deleteOwnAvatar() {
+        userPictureService.deletePicture(SecurityUtils.getCurrentUser().getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Choose which picture the current user shows: a ready-made one, the upload, or the Google picture")
+    @PutMapping("/users/me/picture")
+    public ResponseEntity<Void> chooseOwnPicture(@Valid @RequestBody ChoosePictureRequest request) {
+        userPictureService.choosePicture(SecurityUtils.getCurrentUser().getId(), request);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Read a user's custom avatar, if they have one")

@@ -189,6 +189,8 @@ public class PersonalDataExportService {
                 user.getEmail(),
                 user.getImageUrl(),
                 userPictureRepository.findImage(user.getId()).orElse(null),
+                user.getPictureSource(),
+                user.getReadyMadePicture(),
                 user.isTwoFactorEnabled(),
                 user.getAuthProvider() != null ? user.getAuthProvider().name() : null,
                 user.getAuthProviderId(),

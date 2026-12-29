@@ -13,6 +13,8 @@ public record PersonalDataExportDTO(
         String email,
         String imageUrl,
         byte[] avatarImage,
+        PictureSource pictureSource,
+        String readyMadePicture,
         boolean twoFactorEnabled,
         String authProvider,
         String authProviderId,
