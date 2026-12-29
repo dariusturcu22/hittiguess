@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 const LOGIN_PATH = "/login";
 const REGISTER_PATH = "/register";
+const PLAY_PATH = "/play";
 const PLAYLISTS_PATH = "/playlists";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 const KNOWN_VIDEO_ID = "dQw4w9WgXcQ";
@@ -52,12 +53,13 @@ test("core flows: register, playlist CRUD, song add and edit, export", async ({ 
       await page.getByLabel("Email").fill("test-agent-2@hittiguess.local");
       await page.getByLabel("Password", { exact: true }).fill("HittiguessTestAgent2!2026");
       await page.getByRole("button", { name: "Log in" }).click();
-      await page.waitForURL(PLAYLISTS_PATH);
-      await expect(page.getByRole("heading", { name: "Your playlists" })).toBeVisible();
+      await page.waitForURL(PLAY_PATH);
+      await expect(page.getByRole("heading", { name: "Enter code" })).toBeVisible();
     });
 
     let playlistId = 0;
     await test.step("creates a playlist from the library", async () => {
+      await page.goto(PLAYLISTS_PATH);
       await page.getByRole("button", { name: "Create playlist" }).click();
       await page.waitForURL(/\/playlists\/\d+/);
       playlistId = Number(new URL(page.url()).pathname.split("/")[2]);
