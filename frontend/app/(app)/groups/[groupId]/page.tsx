@@ -38,6 +38,7 @@ import { AdminPlaylistButton, GuestPlaylist, PlaylistTierPanel } from "@/compone
 import { LobbyCustomPicker } from "@/components/lobby/lobby-custom-picker";
 import { LobbySettingsPanel, LobbySettingsSummary, type LobbySettings } from "@/components/lobby/lobby-settings-panel";
 import { LeaveLobbyButton, MinimumPlayersDialog, PromoteMemberDialog, RemoveMemberDialog } from "@/components/lobby/lobby-dialogs";
+import { TvLobby } from "@/components/tv/tv-lobby";
 import { useGroupRealtime } from "@/hooks/use-group-realtime";
 import { endSession } from "@/lib/axios-instance";
 import { useIsPhoneLobby, useLobbyOrbit } from "@/hooks/use-lobby-orbit";
@@ -167,11 +168,12 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
 
   // Only redirect when LOCKED because activeSessionQuery keeps stale data after a game ends.
   const isGroupInGame = groupQuery.data?.status === "LOCKED";
+  const isTv = tvMember !== undefined && tvMember.id === currentMember?.id;
   useEffect(() => {
     if (isGroupInGame && activeSessionQuery.data?.id) {
-      router.replace(`/sessions/${activeSessionQuery.data.id}`);
+      router.replace(`/sessions/${activeSessionQuery.data.id}${isTv ? "/tv" : ""}`);
     }
-  }, [activeSessionQuery.data?.id, isGroupInGame, router]);
+  }, [activeSessionQuery.data?.id, isGroupInGame, isTv, router]);
 
   function applyGroupResponse(group: GroupDetailDTO) {
     writeSnapshot(queryClient, getGetGroupQueryKey(groupId), group);
@@ -424,6 +426,8 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
       </main>
     );
   }
+
+  if (isTv) return <TvLobby groupId={groupId} joinCode={groupQuery.data.joinCode} players={players} />;
 
   const isOrbit = arrangement.kind === "orbit";
   const isRoomMode = isRoomPlayMode(groupQuery.data.playMode);
