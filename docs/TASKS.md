@@ -48,12 +48,12 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Cause: `--app-rail-width` reserves 76px on every signed-in page, also where no right rail exists and on phones. Guess results are separate boxes outside Sonner, and a second one replaces the first.
   - Do: reserve the space only when the right rail is on screen. Send guess results through the toast stack, with no overlap with the game.
   - Tests: Vitest for the offset with and without the rail; screenshots with three guesses at once on phone and desktop.
-- [ ] Ask what to do with unconfirmed songs when a chosen playlist has them
+- [x] Ask what to do with unconfirmed songs when a chosen playlist has them
   - Cause: `SessionStartService.defaultSongPool` puts every song that has a year in the game, also songs whose year nobody confirmed. Songs with no year are already left out.
   - Do: ask whether to play only verified songs or all of them, with both counts. A song with no year never enters a game. Say so when too few songs remain.
   - Tests: unit and integration tests for both answers and year 0; Vitest for the question.
 
-- [ ] Keep the round screen inside the window, and check every animation and countdown
+- [x] Keep the round screen inside the window, and check every animation and countdown
   - Cause: a player saw the `Round 1` text run off the screen on a computer. Some animations look broken or have the wrong timing.
   - Do: measure the round screen at every layout and size, compare every countdown on screen with the server deadline, and check that each animation starts once, ends and has a reduced motion form.
   - Tests: Vitest for each corrected timer and animation; screenshots of the round screen from 1024x600 to 1920x1080 and on phones.
@@ -69,7 +69,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: short instructions, no questions as headings, no technical words, and one name for each thing. The place to wait is a lobby and the thing to play is a game. The owner approves the list first. Legal pages stay as they are.
   - Tests: update the component tests that read the old text.
 - [ ] Make every screen work with large text and page zoom. `Mockup first`
-  - State: the game screens, results, Play, join, login, sign up, playlists, explore, history, lobby and settings are built for large text and zoom. Left: a check of the players panel, chat, dialogs and pause screen at 200% zoom.
+  - State: the game screens, results, Play, join, login, sign up, playlists, explore, history, lobby and settings are built for large text and zoom. The players panel, chat, song pop-up and pause screen are checked at 200% zoom. Left: the other dialogs at 200% zoom.
   - Cause: guests who use large text could hardly place a card. Measured in a local game with three players. At 200% zoom the title and the clock cover the timeline card and the card to drag is off screen, on phone and computer. At 150% on a phone the clock covers the timeline label. With text at 160% the DJ buttons run off the right edge and years on cards are cut. In the lobby the button row is cut at 150%.
   - Do: give the title, timeline, guess fields and bottom row their own space, so nothing is placed on top of the timeline. Cards grow with their text and a year never breaks. When space is short, use one compact header row and centre the timeline on the placed card. Other pages scroll.
   - Tests: Playwright checks for overlapping text and controls off screen at 100%, 130%, 150% and 200% zoom and with text at 130% and 160%, on the lobby, turn, placed, watching, DJ, betting and reveal screens, phone and computer; a card dragged and locked in at 200%.
@@ -119,7 +119,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: one picture per account used everywhere. Choices are the Google picture, an uploaded photo at normal quality, or one of 16 ready-made artworks. An account can switch between them at any time. Every new account gets one of the 16, and deleting a picture returns to it. A letter appears only when Google itself supplies one. Guests choose from the same 16.
   - Depends on: the 16 artworks.
   - Tests: unit tests for upload limits; integration tests for switching, deleting and the default; Vitest for each place that shows a picture and for a picture that fails to load.
-- [ ] Owner: approve the style and then the set of 16 profile artworks. The earlier vector set in `docs/design/avatars` is rejected. Until then the 8 emoji stay
+- [ ] Owner: pick one of the two sample styles in `docs/design/profile-pictures`, then approve the full set of 16 profile artworks. The earlier vector set in `docs/design/avatars` is rejected. Until then the 8 emoji stay
 
 ### Features
 
@@ -127,7 +127,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Facts: a display-only view exists at `/sessions/{sessionId}/tv`, and the device chosen as the TV opens it. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.
   - Sizes: the timeline uses one, two or three rows and the largest card that fits, up to 20 cards plus the hidden card, and the same with the betting spots. The player list uses two rows from 9 to 16 players. Many correct guesses show as pictures at the reveal. The end uses the shared places of the results task.
   - State: built, with integration tests, Vitest and pictures from mocked games at 960x540 to 3840x2160. Open: a local game with a real TV browser and three players. The box stays open until that game.
-- [ ] Estimated number of unique players in admin
+- [x] Estimated number of unique players in admin
   - Do: a random device ID, stored hashed with finished games only; an admin can mark test accounts, which are left out. The owner approved the privacy text.
   - Tests: unit and integration tests for repeat devices, guests and test accounts; Vitest for the admin number.
 - [ ] Owner: create the Sentry project for the website and set its values in Vercel. Until then errors on players' phones are not recorded. Then an agent runs the error tracking task in Release 4

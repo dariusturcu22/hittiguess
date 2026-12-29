@@ -2689,3 +2689,21 @@ Why: guests with large text could hardly place a card. Page zoom and large text 
 Decision: `POST /api/guest/check-code` tells a guest at the code step whether the code opens a game. It changes nothing and shares the miss limit of the guest join, so it gives a guesser no extra tries. The join checks the code again.
 
 Why: guests typed a name and picked a picture before they learned that the code was wrong.
+
+## 2026-12-29 | The host decides about songs with an unconfirmed year
+
+Decision: a playlist game plays every song that has a year unless the host leaves out the songs whose year is not confirmed. The question appears in the playlist pop-up only when the choice has such songs. A song counts as confirmed under the same rule as the "Year not confirmed" label. A difficulty game asks nothing, and a song with no year never enters a game.
+
+Why: a wrong year makes a correct guess lose, but a small playlist can become too short without those songs. The host knows which matters more.
+
+## 2026-12-29 | The number of players is estimated from accounts and a random browser ID
+
+Decision: `hittiguess-player-id` in the browser's storage holds a random ID. The page sends it once per game, and the server stores only its SHA-256 hash. The hash enters the history when a game finishes and is deleted with the account. Accounts and guests that share a browser count as one person, and an account on two browsers links both. An account marked as a test account is left out together with its browsers. The dashboard shows the estimate, the accounts and the guest devices.
+
+Why: guest records are deleted after a game, so names cannot be counted. Joining accounts and browsers avoids counting the same person twice. The number stays an estimate, because one person can use two browsers as a guest and several people can share one computer.
+
+## 2026-12-29 | Clocks tolerate a quarter of a second
+
+Decision: a clock that shows whole seconds treats a rest of up to 250 ms as zero, on every screen. The round screen starts its ring once and does not change its delay while it runs. It does not appear when less than one second is left.
+
+Why: the page and the server differ by a fraction of a second, so a clock of 5 seconds started at 6 and the ring jumped at each tick.
