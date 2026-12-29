@@ -17,7 +17,8 @@ const FALLBACK_VIEWPORT_WIDTH_PIXELS = 1280;
 const END_ROOM_PIXELS = 44;
 // An arrow shows only when a part of a card is hidden, not for the empty room at the end.
 const HIDDEN_CARD_TOLERANCE_PIXELS = END_ROOM_PIXELS;
-const OUTER_BET_TARGET_SHIFT_PIXELS = 16;
+// Far enough to clear the card, near enough to stay whole on a 360 px screen.
+const OUTER_BET_TARGET_SHIFT_PIXELS = 11;
 const WIDE_CARD_GAP_PIXELS = 24;
 const COMPACT_FADE_PIXELS = 20;
 const FADE_START_VARIABLE = "--timeline-fade-start";

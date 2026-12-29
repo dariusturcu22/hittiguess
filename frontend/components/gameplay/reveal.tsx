@@ -43,10 +43,21 @@ export function revealMessage({ isCorrect, viewerId, activePlayerId, winnerId, w
   return { text: "Wrong. Card discarded.", isGoodNews: false };
 }
 
-export function RevealToast({ text, isGoodNews }: { text: string; isGoodNews: boolean }) {
+// Only the name gives way when the line is too long, so the message keeps one line and its end.
+function MessageWithName({ text, name }: { text: string; name?: string }) {
+  const nameStart = name ? text.indexOf(name) : -1;
+  if (!name || nameStart < 0) return <span className="min-w-0">{text}</span>;
+  return <span className="flex min-w-0 whitespace-pre">
+    <span className="shrink-0">{text.slice(0, nameStart)}</span>
+    <span className="truncate">{name}</span>
+    <span className="shrink-0">{text.slice(nameStart + name.length)}</span>
+  </span>;
+}
+
+export function RevealToast({ text, name, isGoodNews }: { text: string; name?: string; isGoodNews: boolean }) {
   const Icon = isGoodNews ? Check : X;
   return <div data-reveal-toast="" aria-hidden="true" className="absolute right-4 top-[88px] z-30 flex min-h-[52px] max-w-[calc(100vw-2rem)] items-center gap-2.5 py-2 rounded-2xl border-2 border-border bg-card pl-2.5 pr-[18px] text-sm font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] gameplay-message [--message-shift-x:12px] max-lg:top-[148px] xl:right-6">
     <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-background ${isGoodNews ? "bg-green" : "bg-destructive"}`}><Icon className="size-4" strokeWidth={3} /></span>
-    {text}
+    <MessageWithName text={text} name={name} />
   </div>;
 }

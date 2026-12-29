@@ -1249,7 +1249,7 @@ export default function GameSessionPage({ params }: PageProps) {
       {isWideLayout ? <WideStage parts={parts} /> : null}
       {isCompactLayout ? <CompactStage parts={parts} isStacked={layout.isStacked} isStatusOnOwnRow={layout.isStatusOnOwnRow} /> : null}
 
-      {isPhoneLayout && revealOutcome && !isPaused ? <RevealToast text={revealOutcome.text} isGoodNews={revealOutcome.isGoodNews} /> : null}
+      {isPhoneLayout && revealOutcome && !isPaused ? <RevealToast text={revealOutcome.text} name={cardWinner?.displayName} isGoodNews={revealOutcome.isGoodNews} /> : null}
       <GameMessages messages={isPhoneLayout && isRevealed ? [] : otherPlayersMessages} noticeText={showsSongSkippedNotice ? SONG_SKIPPED_NOTICE_TEXT : null} players={players} layoutKind={layoutKind} hasFreeHeaderRow={layout.isStatusOnOwnRow} />
 
       <RemoveMemberDialog member={memberPendingRemoval} description={IN_GAME_REMOVAL_DESCRIPTION} onConfirm={removePlayer} onClose={() => setMemberPendingRemoval(null)} />
