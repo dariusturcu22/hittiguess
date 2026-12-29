@@ -7,7 +7,7 @@ import { Dialog, Popover } from "radix-ui";
 import { MemberPicture } from "@/components/lobby/member-picture";
 import type { GroupDetailDTOPlayMode } from "@/hooks/models/groupDetailDTOPlayMode";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
-import { MAXIMUM_REMOTE_MEMBERS, MINIMUM_WIN_CONDITION, memberName, parseWinConditionDraft } from "@/lib/lobby-model";
+import { MAXIMUM_REMOTE_MEMBERS, MINIMUM_WIN_CONDITION, maximumWinCondition, memberName, parseWinConditionDraft } from "@/lib/lobby-model";
 import { PLAY_MODE_REMOTE, PLAY_MODE_ROOM } from "@/lib/play-mode";
 import styles from "./lobby-settings.module.css";
 
@@ -24,9 +24,11 @@ export interface LobbySettings {
   djMode: DjMode;
   winConditionCardCount: number;
   fixedDjMemberId: number | undefined;
+  tvEnabled: boolean;
+  tvMemberId: number | undefined;
 }
 
-type SettingsView = "settings" | "chooseDj";
+type SettingsView = "settings" | "chooseDj" | "chooseTv";
 
 interface SettingsFrameProps {
   title: string;
@@ -76,13 +78,14 @@ function SettingsFrame({ title, onClose, onBack, footer, children }: SettingsFra
 }
 
 /** What a player who is not the admin may see: the stored values and no controls. */
-export function LobbySettingsSummary({ playModeSummary, djModeSummary, winCardCount, onClose }: { playModeSummary?: string; djModeSummary?: string; winCardCount: number; onClose: () => void }) {
+export function LobbySettingsSummary({ playModeSummary, djModeSummary, tvSummary, winCardCount, onClose }: { playModeSummary?: string; djModeSummary?: string; tvSummary?: string; winCardCount: number; onClose: () => void }) {
   return (
     <SettingsFrame title="Settings" onClose={onClose}>
       <div className={styles.group}>
         {playModeSummary ? <p className={styles.rowText}>{playModeSummary}</p> : null}
         {djModeSummary ? <p className={styles.rowText}>{djModeSummary}</p> : null}
         <p className={styles.rowText}>Cards to win: {winCardCount}</p>
+        {tvSummary ? <p className={styles.rowText}>{tvSummary}</p> : null}
       </div>
     </SettingsFrame>
   );
@@ -208,7 +211,8 @@ function PlayerButton({ member, role, emptyLabel, shouldTakeFocus, onClick }: { 
   );
 }
 
-function PlayerList({ label, members, chosenMemberId, onChoose }: { label: string; members: MemberDTO[]; chosenMemberId: number | undefined; onChoose: (memberId: number | undefined) => void }) {
+function PlayerList({ label, members, chosenMemberId, emptyText, onChoose }: { label: string; members: MemberDTO[]; chosenMemberId: number | undefined; emptyText?: string; onChoose: (memberId: number | undefined) => void }) {
+  if (members.length === 0) return <p className={styles.noPlayers}>{emptyText}</p>;
   return (
     <div role="radiogroup" aria-label={label} className={styles.players}>
       {members.map((member) => {
@@ -262,10 +266,33 @@ function CardsToWin({ draft, maximum, onChange }: { draft: string; maximum: numb
   );
 }
 
+function TvSwitch({ isOn, onChange }: { isOn: boolean; onChange: (isOn: boolean) => void }) {
+  const labelId = useId();
+  const hintId = useId();
+  return (
+    <div className={styles.switchRow}>
+      <div className={styles.rowText}>
+        <span id={labelId}>Show the game on a TV</span>
+        {isOn ? <span id={hintId} className={styles.hint}>The TV does not play.</span> : null}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={isOn}
+        aria-labelledby={labelId}
+        aria-describedby={isOn ? hintId : undefined}
+        onClick={() => onChange(!isOn)}
+        className={styles.switch}
+      >
+        <span aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 interface SettingsPanelProps {
   initialSettings: LobbySettings;
   members: MemberDTO[];
-  maximumWinCards: number;
   isSaving: boolean;
   error: string;
   remotePlayModeAllowed: boolean;
@@ -273,7 +300,7 @@ interface SettingsPanelProps {
   onClose: () => void;
 }
 
-export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, isSaving, error, remotePlayModeAllowed, onSave, onClose }: SettingsPanelProps) {
+export function LobbySettingsPanel({ initialSettings, members, isSaving, error, remotePlayModeAllowed, onSave, onClose }: SettingsPanelProps) {
   const storedPlayMode = initialSettings.playMode ?? PLAY_MODE_ROOM;
   const defaultPlayMode = remotePlayModeAllowed ? storedPlayMode : PLAY_MODE_ROOM;
   const isTooLargeForRemote = members.length > MAXIMUM_REMOTE_MEMBERS;
@@ -284,9 +311,20 @@ export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, 
   const [fixedDjMemberId, setFixedDjMemberId] = useState(initialSettings.fixedDjMemberId);
   const [winConditionDraft, setWinConditionDraft] = useState(String(initialSettings.winConditionCardCount));
 
+  const [isTvOn, setIsTvOn] = useState(initialSettings.tvEnabled);
+  const [tvMemberId, setTvMemberId] = useState(initialSettings.tvMemberId);
+
   const isFixedDj = djMode === DJ_MODE_FIXED;
-  const chosenDj = members.find((member) => member.id !== undefined && member.id === fixedDjMemberId);
+  const isRoomMode = playMode === PLAY_MODE_ROOM;
+  const hasTv = isTvOn && isRoomMode;
+  const chosenTv = hasTv ? members.find((member) => member.id !== undefined && member.id === tvMemberId) : undefined;
+  const players = members.filter((member) => member !== chosenTv);
+  const chosenDj = players.find((member) => member.id !== undefined && member.id === fixedDjMemberId);
+  // The TV has no controls, so the host cannot be the TV.
+  const tvCandidates = members.filter((member) => !member.isAdmin && !(isFixedDj && member === chosenDj));
   const isMissingDj = isFixedDj && chosenDj === undefined;
+  const isMissingTv = hasTv && chosenTv === undefined;
+  const maximumWinCards = maximumWinCondition(players.length);
 
   function returnToSettings() {
     setViewLeft(view);
@@ -299,6 +337,8 @@ export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, 
       djMode,
       winConditionCardCount: parseWinConditionDraft(winConditionDraft, maximumWinCards),
       fixedDjMemberId: isFixedDj ? chosenDj?.id : undefined,
+      tvEnabled: hasTv,
+      tvMemberId: chosenTv?.id,
     });
   }
 
@@ -307,9 +347,23 @@ export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, 
       <SettingsFrame title="Choose the DJ" onClose={onClose} onBack={returnToSettings}>
         <PlayerList
           label="Choose the DJ"
-          members={members}
+          members={players}
           chosenMemberId={chosenDj?.id}
           onChoose={(memberId) => { setFixedDjMemberId(memberId); returnToSettings(); }}
+        />
+      </SettingsFrame>
+    );
+  }
+
+  if (view === "chooseTv") {
+    return (
+      <SettingsFrame title="Choose the TV" onClose={onClose} onBack={returnToSettings}>
+        <PlayerList
+          label="Choose the TV"
+          members={tvCandidates}
+          chosenMemberId={chosenTv?.id}
+          emptyText="Join this lobby on the TV with the code. Then choose it here."
+          onChoose={(memberId) => { setTvMemberId(memberId); returnToSettings(); }}
         />
       </SettingsFrame>
     );
@@ -318,7 +372,7 @@ export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, 
   const footer = (
     <>
       {error ? <p role="alert" className={styles.error}>{error}</p> : null}
-      <button type="button" onClick={save} disabled={isSaving || isMissingDj} className={styles.save}>
+      <button type="button" onClick={save} disabled={isSaving || isMissingDj || isMissingTv} className={styles.save}>
         {isSaving ? "Saving" : "Save"}
       </button>
     </>
@@ -353,6 +407,14 @@ export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, 
             options={[{ value: PLAY_MODE_ROOM, label: "Room" }, { value: PLAY_MODE_REMOTE, label: "Remote", isDisabled: isTooLargeForRemote }]}
             onChange={setPlayMode}
           />
+        </div>
+      ) : null}
+      {isRoomMode ? (
+        <div className={`${styles.group} ${styles.separated}`}>
+          <TvSwitch isOn={isTvOn} onChange={setIsTvOn} />
+          {hasTv ? (
+            <PlayerButton member={chosenTv} role="TV" emptyLabel="Choose the TV" shouldTakeFocus={viewLeft === "chooseTv"} onClick={() => setView("chooseTv")} />
+          ) : null}
         </div>
       ) : null}
     </SettingsFrame>

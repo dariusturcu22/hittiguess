@@ -153,9 +153,9 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   });
 
   const lobby = useMemo(() => buildLobbyModel(groupQuery.data, currentUser?.id), [currentUser?.id, groupQuery.data]);
-  const { members, currentMember, isCurrentUserAdmin } = lobby;
+  const { members, players, tvMember, currentMember, isCurrentUserAdmin } = lobby;
   const isCurrentUserLoading = currentUser === undefined;
-  const { setStage, arrangement } = useLobbyOrbit(members.length);
+  const { setStage, arrangement } = useLobbyOrbit(players.length);
   const unreadChatCount = groupRealtime.unreadChatCount ?? 0;
   const isPhone = useIsPhoneLobby();
 
@@ -202,7 +202,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   }
 
   function handleStartGame() {
-    if (members.length < MINIMUM_PLAYERS_TO_START) {
+    if (players.length < MINIMUM_PLAYERS_TO_START) {
       setPanel("minimumPlayers");
       return;
     }
@@ -356,6 +356,8 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
       djMode: groupQuery.data?.djMode ?? "ROTATING",
       winConditionCardCount: clampWinCondition(lobby.winCardCount, lobby.maximumWinCards),
       fixedDjMemberId: isStoredFixedDjStillMember ? storedFixedDjMemberId : undefined,
+      tvEnabled: tvMember !== undefined,
+      tvMemberId: tvMember?.id,
     };
   }
 
@@ -502,11 +504,12 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
           <p role="status" className="sr-only">{isLinkCopied ? "Invite link copied" : ""}</p>
           <p className="sr-only">{lobby.playModeSummary}</p>
           {lobby.djModeSummary ? <p className="sr-only">{lobby.djModeSummary}</p> : null}
+          {lobby.tvSummary ? <p className="sr-only">{lobby.tvSummary}</p> : null}
         </section>
 
         <LobbyPlayers
           capacity={lobby.capacity}
-          members={members}
+          members={players}
           currentUserId={currentUser?.id}
           arrangement={arrangement}
           onRemove={isCurrentUserAdmin ? setMemberPendingRemoval : undefined}
@@ -559,7 +562,6 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
           <LobbySettingsPanel
             initialSettings={storedSettings()}
             members={members}
-            maximumWinCards={lobby.maximumWinCards}
             isSaving={updateSettings.isPending}
             error={settingsError}
             remotePlayModeAllowed={currentUser?.remotePlayModeAllowed ?? false}
@@ -567,7 +569,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
             onClose={closePanel}
           />
         ) : (
-          <LobbySettingsSummary playModeSummary={lobby.playModeSummary} djModeSummary={lobby.djModeSummary} winCardCount={lobby.winCardCount} onClose={closePanel} />
+          <LobbySettingsSummary playModeSummary={lobby.playModeSummary} djModeSummary={lobby.djModeSummary} tvSummary={lobby.tvSummary} winCardCount={lobby.winCardCount} onClose={closePanel} />
         )
       ) : null}
       {isChatOpen ? (

@@ -57,6 +57,12 @@
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .rowText { min-width: 0; font-size: 16px; font-weight: 600; }
 .hint { display: block; color: var(--muted-foreground); font-size: 14px; font-weight: 500; }
+.switchRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch { position: relative; display: flex; width: 46px; height: 27px; flex: none; align-items: center; border-radius: 99px; background: color-mix(in srgb, var(--border) 86%, var(--foreground)); padding: 3px; cursor: pointer; transition: background-color 160ms var(--ease-out); }
+.switch::before { content: ""; position: absolute; inset: -9px -4px; }
+.switch span { width: 21px; height: 21px; border-radius: 50%; background: var(--background); transition: transform 160ms var(--ease-out); }
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"] span { transform: translateX(19px); }
 .stepper { display: flex; align-items: center; gap: 10px; }
 .stepButton { display: flex; width: 50px; height: 50px; flex: none; align-items: center; justify-content: center; border: 1.5px solid var(--border); border-radius: 50%; background: var(--card); cursor: pointer; }
 .stepButton:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -113,6 +119,10 @@
   .body { gap: 14px; padding-bottom: 12px; }
   .footer { padding-top: 8px; padding-bottom: 10px; }
   .save { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch, .switch span, .segment { transition: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

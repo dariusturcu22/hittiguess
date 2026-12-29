@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { LobbySettingsPanel, type LobbySettings } from "./lobby-settings-panel";
 
-const ROTATING_SETTINGS: LobbySettings = { playMode: "ROOM", djMode: "ROTATING", winConditionCardCount: 10, fixedDjMemberId: undefined };
+const ROTATING_SETTINGS: LobbySettings = { playMode: "ROOM", djMode: "ROTATING", winConditionCardCount: 10, fixedDjMemberId: undefined, tvEnabled: false, tvMemberId: undefined };
 const MEMBERS: MemberDTO[] = [
   { id: 1, userId: 11, displayName: "Mara", isAdmin: true },
   { id: 2, userId: 12, displayName: "Theo" },
@@ -20,7 +20,6 @@ function panel(overrides: Partial<PanelProps> = {}) {
     <LobbySettingsPanel
       initialSettings={ROTATING_SETTINGS}
       members={MEMBERS}
-      maximumWinCards={15}
       isSaving={false}
       error=""
       remotePlayModeAllowed={false}
@@ -172,12 +171,96 @@ describe("LobbySettingsPanel cards to win", () => {
   });
 
   it("follows a range that shrinks when players join", () => {
-    const { rerender } = render(panel({ maximumWinCards: 20, initialSettings: { ...ROTATING_SETTINGS, winConditionCardCount: 20 } }));
+    const initialSettings = { ...ROTATING_SETTINGS, winConditionCardCount: 20 };
+    const { rerender } = render(panel({ members: MEMBERS.slice(0, 3), initialSettings }));
     expect(screen.getByText("5 to 20")).toBeVisible();
 
-    rerender(panel({ maximumWinCards: 15, initialSettings: { ...ROTATING_SETTINGS, winConditionCardCount: 20 } }));
+    rerender(panel({ initialSettings }));
 
     expect(screen.getByText("5 to 15")).toBeVisible();
     expect(cardsField()).toHaveValue(15);
+  });
+});
+
+describe("LobbySettingsPanel TV", () => {
+  const tvSwitch = () => screen.getByRole("switch", { name: "Show the game on a TV" });
+
+  function chooseTv(name: string) {
+    fireEvent.click(tvSwitch());
+    fireEvent.click(button("Choose the TV"));
+    fireEvent.click(screen.getByRole("radio", { name }));
+  }
+
+  it("is off at first and cannot be saved until a TV is chosen", () => {
+    const onSave = vi.fn();
+    render(panel({ onSave }));
+    expect(tvSwitch()).not.toBeChecked();
+    expect(screen.queryByText("The TV does not play.")).toBeNull();
+
+    fireEvent.click(tvSwitch());
+    expect(screen.getByText("The TV does not play.")).toBeVisible();
+    expect(button("Save")).toBeDisabled();
+    fireEvent.click(button("Choose the TV"));
+    fireEvent.click(screen.getByRole("radio", { name: "Radu" }));
+
+    expect(button("TV: Radu. Change")).toHaveFocus();
+    fireEvent.click(button("Save"));
+    expect(onSave).toHaveBeenCalledWith({ ...ROTATING_SETTINGS, tvEnabled: true, tvMemberId: 4 });
+  });
+
+  it("does not offer the host or the fixed DJ as the TV", () => {
+    render(panel());
+    chooseTheo();
+    fireEvent.click(tvSwitch());
+    fireEvent.click(button("Choose the TV"));
+
+    expect(screen.getAllByRole("radio").map((choice) => choice.textContent)).toEqual(["LLena", "RRadu"]);
+  });
+
+  it("does not offer the TV as the fixed DJ", () => {
+    render(panel());
+    chooseTv("Theo");
+    fireEvent.click(button("Fixed"));
+    fireEvent.click(button("Choose player"));
+
+    expect(screen.queryByRole("radio", { name: "Theo" })).toBeNull();
+  });
+
+  it("leaves the TV out of the card range", () => {
+    render(panel());
+    expect(screen.getByText("5 to 15")).toBeVisible();
+
+    chooseTv("Radu");
+
+    expect(screen.getByText("5 to 20")).toBeVisible();
+  });
+
+  it("turns the TV off in remote play", () => {
+    const onSave = vi.fn();
+    render(panel({ onSave, remotePlayModeAllowed: true, initialSettings: { ...ROTATING_SETTINGS, tvEnabled: true, tvMemberId: 4 } }));
+    expect(tvSwitch()).toBeChecked();
+
+    fireEvent.click(button("Remote"));
+    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(button("Save"));
+
+    expect(onSave).toHaveBeenCalledWith({ ...ROTATING_SETTINGS, playMode: "REMOTE" });
+  });
+
+  it("says how to add a TV when nobody else is in the lobby", () => {
+    render(panel({ members: MEMBERS.slice(0, 1) }));
+    fireEvent.click(tvSwitch());
+    fireEvent.click(button("Choose the TV"));
+
+    expect(screen.getByText("Join this lobby on the TV with the code. Then choose it here.")).toBeVisible();
+  });
+
+  it("asks for another TV when the chosen one leaves", () => {
+    const initialSettings = { ...ROTATING_SETTINGS, tvEnabled: true, tvMemberId: 4 };
+    const { rerender } = render(panel({ initialSettings }));
+    rerender(panel({ initialSettings, members: MEMBERS.slice(0, 3) }));
+
+    expect(button("Choose the TV")).toBeVisible();
+    expect(button("Save")).toBeDisabled();
   });
 });

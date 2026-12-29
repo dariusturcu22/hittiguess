@@ -352,7 +352,7 @@ describe("GroupLobbyPage start options", () => {
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       {
         groupId: 1,
-        data: { playMode: "REMOTE", djMode: "FIXED", winConditionCardCount: 5, fixedDjMemberId: 2 },
+        data: { playMode: "REMOTE", djMode: "FIXED", winConditionCardCount: 5, fixedDjMemberId: 2, tvEnabled: false, tvMemberId: undefined },
       },
       expect.anything(),
     );
@@ -367,7 +367,7 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined, tvEnabled: false, tvMemberId: undefined } },
       expect.anything(),
     );
   });
@@ -384,7 +384,7 @@ describe("GroupLobbyPage start options", () => {
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       {
         groupId: 1,
-        data: { playMode: "ROOM", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined },
+        data: { playMode: "ROOM", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined, tvEnabled: false, tvMemberId: undefined },
       },
       expect.anything(),
     );
@@ -469,7 +469,7 @@ describe("GroupLobbyPage start options", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 20, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 20, fixedDjMemberId: undefined, tvEnabled: false, tvMemberId: undefined } },
       expect.anything(),
     );
   });
@@ -493,7 +493,7 @@ describe("GroupLobbyPage start options", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 12, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 12, fixedDjMemberId: undefined, tvEnabled: false, tvMemberId: undefined } },
       expect.anything(),
     );
   });

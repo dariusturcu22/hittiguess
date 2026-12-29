@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildLobbyModel, maximumGroupMembers, parseWinConditionDraft } from "./lobby-model";
+import { buildLobbyModel, isTvUser, maximumGroupMembers, parseWinConditionDraft } from "./lobby-model";
 
 const MEMBERS = [
   { id: 2, userId: 12, displayName: "Sam", isAdmin: false, joinedAt: "2026-01-02T00:00:00" },
@@ -43,6 +43,27 @@ describe("buildLobbyModel", () => {
 
     expect(model.playModeSummary).toBe("Play mode: Remote");
     expect(model.djModeSummary).toBe("DJ: Fixed, Sam");
+  });
+
+  it("keeps the TV apart from the players", () => {
+    const [firstMember] = MEMBERS;
+    const group = { playMode: "ROOM" as const, members: MEMBERS, tvMemberId: firstMember?.id };
+    const model = buildLobbyModel(group, 12);
+
+    expect(model.tvMember).toEqual(firstMember);
+    expect(model.players).toHaveLength(MEMBERS.length - 1);
+    expect(model.players).not.toContainEqual(firstMember);
+    expect(model.tvSummary).toBe(`TV: ${firstMember?.displayName}`);
+    expect(isTvUser(group, firstMember?.userId)).toBe(true);
+    expect(isTvUser(group, 999)).toBe(false);
+  });
+
+  it("counts every member as a player without a TV", () => {
+    const model = buildLobbyModel({ playMode: "ROOM", members: MEMBERS }, 12);
+
+    expect(model.players).toEqual(model.members);
+    expect(model.tvSummary).toBeUndefined();
+    expect(isTvUser({ members: MEMBERS }, 12)).toBe(false);
   });
 
   it("holds 16 members in room mode and 8 in remote mode", () => {
