@@ -6,9 +6,17 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 import { useReturnFocus } from "@/hooks/use-return-focus"
+import { useSlideDownToClose } from "@/hooks/use-slide-down-to-close"
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+const SheetCloseContext = React.createContext<(() => void) | undefined>(undefined)
+
+function Sheet({ onOpenChange, ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
+  const close = React.useMemo(() => (onOpenChange ? () => onOpenChange(false) : undefined), [onOpenChange])
+  return (
+    <SheetCloseContext.Provider value={close}>
+      <SheetPrimitive.Root data-slot="sheet" onOpenChange={onOpenChange} {...props} />
+    </SheetCloseContext.Provider>
+  )
 }
 
 function SheetTrigger({
@@ -58,10 +66,13 @@ function SheetContent({
   showCloseButton?: boolean
 }) {
   const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus })
+  const close = React.useContext(SheetCloseContext)
+  const slideReference = useSlideDownToClose(side === "bottom" && close !== undefined, close)
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
+        ref={slideReference}
         data-slot="sheet-content"
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg data-[state=closed]:duration-200 data-[state=open]:duration-280",

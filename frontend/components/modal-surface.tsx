@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useElementFocusedBeforeOpening, useReturnFocus } from "@/hooks/use-return-focus";
+import { useSlideDownToClose } from "@/hooks/use-slide-down-to-close";
 
 interface ModalSurfaceProps {
   open: boolean;
@@ -31,6 +32,7 @@ export function ModalSurface({
   const isMobile = useIsMobile();
   const openerElement = useElementFocusedBeforeOpening(open);
   const returnFocus = useReturnFocus({ openerElement });
+  const slideReference = useSlideDownToClose(isMobile, () => onOpenChange(false));
   const contentClassName = isMobile ? "lib-sheet" : "lib-dialog";
   const contentStyle =
     !isMobile && width !== undefined
@@ -41,7 +43,7 @@ export function ModalSurface({
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="lib-scrim" />
-        <DialogPrimitive.Content className={contentClassName} style={contentStyle} {...returnFocus}>
+        <DialogPrimitive.Content ref={slideReference} className={contentClassName} style={contentStyle} {...returnFocus}>
           {isMobile && showHandleOnPhone ? (
             <span aria-hidden="true" className="h-[5px] w-11 shrink-0 self-center rounded-full bg-muted-foreground/40" />
           ) : null}
