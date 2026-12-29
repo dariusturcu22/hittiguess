@@ -72,9 +72,6 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             if (!emailTakenByAnotherAccount) {
                 user.setEmail(email);
             }
-            if (!user.getUsername().equalsIgnoreCase(oAuth2UserInfo.getName())) {
-                user.setUsername(resolveUniqueUsername(oAuth2UserInfo.getName()));
-            }
             if (!user.isProviderPictureRemoved()) {
                 user.setImageUrl(oAuth2UserInfo.getImageUrl());
             }
