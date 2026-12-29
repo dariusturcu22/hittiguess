@@ -2729,3 +2729,15 @@ Why: players at one party share one address. The login checks and joins of a ful
 Decision: `frontend/proxy.ts` no longer sends a request for `/groups/{id}` or `/sessions/{id}` without the `session_hint` cookie to `/login`. The page restores a guest from the token in browser storage, and sends a visitor without a seat to `/login`. All other signed-in pages keep the redirect in the proxy.
 
 Why: Chrome on Android closed during a game and lost its cookies. The proxy cannot read browser storage, so the guest landed on the login page and could not return to the seat. The API still checks every request.
+
+## 2026-12-29 | An old refresh token ends when the new one is used
+
+Decision: a renewal no longer ends the refresh token that it uses. The old token gets its 10-second grace window only after the browser uses a newer token of the same device. Migration `V89` adds `refresh_tokens.device_id`, which every renewal of one login shares. Logout deletes every token of the device. A device keeps at most 5 unused renewals, and the limit of 10 per user now counts devices. This replaces the rotation rule in the 2026-12-16 entry on refresh tokens per device.
+
+Why: the answer to a renewal can get lost when the server restarts, the page reloads or the phone sleeps. The browser then held a token that stopped working after 10 seconds, and the player had to log in again. The cost is that an old token stays valid until the next renewal, which is normally 15 minutes later.
+
+## 2026-12-29 | A chosen username stays and shows everywhere at once
+
+Decision: a new username replaces the old one in the user's playlists, lobby and running games. A name that the user typed for one lobby or playlist stays. The user's open sockets close and reconnect, because private messages are addressed by username. A Google login sets the username only when it creates the account.
+
+Why: each place keeps its own copy of the name, so a change on the account page did not show there. Each Google login put the Google name back and removed the player's choice.

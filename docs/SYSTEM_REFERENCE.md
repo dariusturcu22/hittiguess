@@ -20,7 +20,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 |---|---|---|
 | POST | `/auth/register` | `AuthController`, rate-limited |
 | POST | `/auth/login` | `AuthController`, rate-limited; returns a pending token instead of session tokens when `twoFactorEnabled` is true; repeated wrong passwords lock sign-in for that account and client address |
-| POST | `/auth/refresh` | `AuthController`, rotates only the refresh token it receives; the old token works for a short grace window and then returns 401; a foreign `Origin` header returns 403 |
+| POST | `/auth/refresh` | `AuthController`, issues a new refresh token. The used token stays valid until the browser uses the new one, then works for a short grace window and returns 401 after it; a foreign `Origin` header returns 403 |
 | POST | `/api/guest/check-code` | `GuestController`, public, no account; body `{code, restoreToken?}`. Answers 204 when a guest can join, 404 for an unknown code and 409 when the game is remote, started or full, unless the token holds a seat there. Changes nothing and shares the miss limit of the join |
 | POST | `/api/guest/join` | `GuestController`, public, no account; body `{code, name, pictureId, restoreToken?}`. A `restoreToken` of a seat in the same group returns that seat and creates none, in any group status. Shares the missed-code limit of `POST /api/groups/join` (10 per address and 300 overall in 10 minutes, 429), accepts a code only while the lobby is `OPEN` and not full (16 members), filters the name and the ready-made picture id, creates a guest user (`AuthProvider.GUEST`) in a member slot (the username gets a unique suffix when the name is taken, and the member keeps the chosen name) whose `avatarUrl` is `guest-picture:<pictureId>` (players and chat messages, as `senderAvatarUrl`, carry the same value), publishes `MEMBER_JOINED` to the group, sets the access cookie, and returns `{restoreToken, groupId}` |
 | POST | `/api/guest/restore` | `GuestController`, public; body `{restoreToken}`. Returns a fresh access cookie and `{restoreToken, groupId}` while the guest holds a seat in the group, so a refresh keeps the guest in the lobby or game, also after a game ends; a missing record (404) means the guest left, was removed, or the lobby closed |
@@ -66,7 +66,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/users/me/how-to-play-seen` | `UserController`, records that the panel was closed; answers 204 and is closed to guests |
 | POST | `/api/users/me/accept-terms` | `UserController`, records `TermsVersion.CURRENT` and the timestamp on the account; answers 204 and is closed to guests |
 | GET | `/api/users/{userId}` | `UserController` |
-| PATCH | `/api/users/me` | `UserController`, updates username; changing `email` requires `currentPassword` and allows 5 password checks per user in 15 minutes (429), and stores a pending address on the verification token until `/auth/verify-email` confirms it and ends all sessions; Google accounts cannot change email |
+| PATCH | `/api/users/me` | `UserController`, updates username. A new username also replaces every name of the user in playlists, the lobby and running games. It sends `MEMBER_NAME_CHANGED` and `PLAYER_NAME_CHANGED`, and the user's sockets reconnect under the new name; changing `email` requires `currentPassword` and allows 5 password checks per user in 15 minutes (429), and stores a pending address on the verification token until `/auth/verify-email` confirms it and ends all sessions; Google accounts cannot change email |
 | DELETE | `/api/users/me` | `UserController`, deletes personal data across playlists, active group membership, sent chat messages, game history (via `AccountHistoryDeleted`), 2FA credentials and backup codes, saved playlists, and custom avatar bytes; sets song `added_by` to null |
 | GET | `/api/users/me/export` | `UserController`, `PersonalDataExportService`, GDPR export of account fields, creation timestamp, avatar bytes, picture choice, 2FA status, playlist memberships, submitted songs, active group membership, sent chat messages, own song reports and confirmations, own content reports, saved playlists, import quota usage, started import jobs, retained core game history, and research observations |
 | POST | `/api/users/me/playlists` | `UserController` |
@@ -351,11 +351,12 @@ SongArtist
 
 RefreshToken
   ├── id, token (unique, hashed)
-  ├── user: User  (@ManyToOne; one row per device or browser, at most
-  │     jwt.max-refresh-tokens-per-user rows, oldest removed first)
+  ├── user: User  (@ManyToOne; one row per renewal still open, at most
+  │     jwt.max-refresh-tokens-per-user devices, oldest removed first)
   ├── rememberMe (default false, controls cookie expiry length)
   ├── createdAt (set on persist, orders the rows for the cap)
-  └── expiresAt (shortened to the reuse grace window when the token is rotated)
+  ├── deviceId (shared by every renewal of one login)
+  └── expiresAt (shortened to the reuse grace window once a newer token of the device is used)
 ```
 
 `Group` also stores `joinCode` (unique 4-letter code), `playMode` (`ROOM` or `REMOTE`, default `ROOM`), and nullable `fixedDjMemberId` (when `djMode` is `FIXED`, unset falls back to earliest-joined member; settings updates store it only when `djMode` is `FIXED`). Nullable `tvMemberId` (`tv_member_id`, no foreign key) is the member that shows a room game on a TV. `Group.playingMembers()` leaves that member out, and the capacity, the start of a game, the card range and the invite preview use it. Leaving or removal clears the value. `GroupDetailDTO` carries `tvMemberId`. `GameSession` stores the group's play mode in `playMode`. See [ARCHITECTURE.md](ARCHITECTURE.md) for the rest of `Group`.

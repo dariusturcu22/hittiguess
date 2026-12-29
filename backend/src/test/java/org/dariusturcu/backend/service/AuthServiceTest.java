@@ -44,7 +44,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,6 +53,7 @@ class AuthServiceTest {
     private static final long TOKEN_EXPIRATION_MILLIS = 3_600_000L;
     private static final int MAX_REFRESH_TOKENS_PER_USER = 3;
     private static final long REFRESH_REUSE_GRACE_SECONDS = 10L;
+    private static final long SECONDS_BETWEEN_LOGINS = 60L;
     private static final String CLIENT_ADDRESS = "192.0.2.10";
 
     @Mock
@@ -300,7 +300,7 @@ class AuthServiceTest {
 
         assertThat(result.rememberMe()).isTrue();
         ArgumentCaptor<RefreshToken> savedTokenCaptor = ArgumentCaptor.forClass(RefreshToken.class);
-        verify(refreshTokenRepository, times(2)).save(savedTokenCaptor.capture());
+        verify(refreshTokenRepository).save(savedTokenCaptor.capture());
         assertThat(savedTokenCaptor.getValue().isRememberMe()).isTrue();
     }
 
@@ -553,12 +553,13 @@ class AuthServiceTest {
     }
 
     @Test
-    void refreshRotatesTheTokenAndKeepsTheOldOneOnlyForTheGraceWindow() {
+    void refreshIssuesANewTokenAndKeepsTheUsedOneUntilTheNewOneIsUsed() {
         User user = buildUser(true, false);
         RefreshToken storedToken = new RefreshToken();
         storedToken.setToken(TokenHasher.hash("old-refresh-token"));
         storedToken.setUser(user);
-        storedToken.setExpiresAt(Instant.now().plusSeconds(3_600L));
+        Instant usedTokenExpiry = Instant.now().plusSeconds(3_600L);
+        storedToken.setExpiresAt(usedTokenExpiry);
         storedToken.setRememberMe(true);
         when(refreshTokenRepository.findByToken(TokenHasher.hash("old-refresh-token")))
                 .thenReturn(Optional.of(storedToken));
@@ -569,9 +570,7 @@ class AuthServiceTest {
 
         assertThat(result.accessToken()).isEqualTo("new-access-token");
         assertThat(result.rememberMe()).isTrue();
-        assertThat(storedToken.getExpiresAt())
-                .isBeforeOrEqualTo(Instant.now().plusSeconds(REFRESH_REUSE_GRACE_SECONDS));
-        verify(refreshTokenRepository).save(storedToken);
+        assertThat(storedToken.getExpiresAt()).isEqualTo(usedTokenExpiry);
         verify(refreshTokenRepository, never()).delete(storedToken);
         verify(refreshTokenRepository, never()).deleteRefreshTokenByUser(any(User.class));
     }
@@ -604,7 +603,7 @@ class AuthServiceTest {
         authService.createAndSaveRefreshToken(user, false);
 
         verify(refreshTokenRepository, never()).deleteRefreshTokenByUser(any(User.class));
-        verify(refreshTokenRepository, never()).deleteByIdIn(any());
+        verify(refreshTokenRepository, never()).deleteByDeviceId(any());
         verify(refreshTokenRepository).deleteByUserAndExpiresAtBefore(eq(user), any(Instant.class));
         verify(refreshTokenRepository).save(any(RefreshToken.class));
     }
@@ -618,6 +617,10 @@ class AuthServiceTest {
         RefreshToken oldestToken = buildSessionToken(oldestTokenId);
         RefreshToken middleToken = buildSessionToken(middleTokenId);
         RefreshToken newestToken = buildSessionToken(newestTokenId);
+        Instant firstLogin = Instant.now().minusSeconds(SECONDS_BETWEEN_LOGINS * 3);
+        oldestToken.setCreatedAt(firstLogin);
+        middleToken.setCreatedAt(firstLogin.plusSeconds(SECONDS_BETWEEN_LOGINS));
+        newestToken.setCreatedAt(firstLogin.plusSeconds(SECONDS_BETWEEN_LOGINS * 2));
         when(refreshTokenRepository.findByUserOrderByCreatedAtAscIdAsc(user))
                 .thenReturn(List.of(oldestToken, middleToken, newestToken));
         when(jwtUtil.generateRefreshToken()).thenReturn("refresh-token");
@@ -625,7 +628,7 @@ class AuthServiceTest {
 
         authService.createAndSaveRefreshToken(user, false);
 
-        verify(refreshTokenRepository).deleteByIdIn(List.of(oldestTokenId));
+        verify(refreshTokenRepository).deleteByDeviceId(oldestToken.getDeviceId());
     }
 
     @Test
@@ -697,7 +700,7 @@ class AuthServiceTest {
 
         authService.revokeRefreshToken("device-token");
 
-        verify(refreshTokenRepository).delete(storedToken);
+        verify(refreshTokenRepository).deleteByDeviceId(storedToken.getDeviceId());
         verify(userRepository).incrementTokenVersion(1L);
         verify(eventPublisher).publishEvent(new UserAccessRevokedEvent(1L));
     }

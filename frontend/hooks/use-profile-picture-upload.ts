@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useUploadOwnAvatar } from "@/hooks/generated/pixel-art-images/pixel-art-images";
 import { extractErrorMessage } from "@/lib/extract-error-message";
 import { prepareProfilePicture } from "@/lib/profile-picture";
-import { refreshOwnPicture } from "@/lib/refresh-own-picture";
+import { refreshOwnProfile } from "@/lib/refresh-own-profile";
 
 const UPLOAD_ERROR = "Couldn't save. Try again.";
 
@@ -35,7 +35,7 @@ export function useProfilePictureUpload(): ProfilePictureUpload {
     uploadPicture.mutate(
       { data: { avatar: picture } },
       {
-        onSuccess: () => void refreshOwnPicture(queryClient),
+        onSuccess: () => void refreshOwnProfile(queryClient),
         onError: (error) => toast.error(extractErrorMessage(error, UPLOAD_ERROR)),
       },
     );

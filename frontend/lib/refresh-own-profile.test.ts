@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 
 import { getGetActiveMembershipQueryKey, getGetGroupQueryKey } from "@/hooks/generated/group-management/group-management";
 import { getGetCurrentUserQueryKey } from "@/hooks/generated/user-management/user-management";
-import { refreshOwnPicture } from "./refresh-own-picture";
+import { refreshOwnProfile } from "./refresh-own-profile";
 
 const GROUP_ID = 4;
 
@@ -13,7 +13,7 @@ it("loads the account and the stored lobby again", async () => {
   const loaders = queryKeys.map(() => vi.fn(async () => ({ id: GROUP_ID })));
   await Promise.all(queryKeys.map((queryKey, index) => queryClient.fetchQuery({ queryKey, queryFn: loaders.at(index) })));
 
-  await refreshOwnPicture(queryClient);
+  await refreshOwnProfile(queryClient);
 
   loaders.forEach((loader) => expect(loader).toHaveBeenCalledTimes(2));
 });

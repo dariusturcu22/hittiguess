@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
     Optional<RefreshToken> findByToken(String token);
@@ -20,6 +21,13 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     void deleteRefreshTokenByUser(User user);
 
     List<RefreshToken> findByUserOrderByCreatedAtAscIdAsc(User user);
+
+    List<RefreshToken> findByDeviceIdOrderByCreatedAtAscIdAsc(UUID deviceId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("delete from RefreshToken token where token.deviceId = :deviceId")
+    int deleteByDeviceId(@Param("deviceId") UUID deviceId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional

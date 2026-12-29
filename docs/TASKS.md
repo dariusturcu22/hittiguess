@@ -178,6 +178,17 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Guest name: a guest whose name was taken saw a long code after the name in the account menu. The menu now shows only the name.
   - Lost cookies: a guest whose phone closed the browser and lost its cookies was sent to the login page. Lobby and game pages now open without a login cookie, and the page restores the seat from browser storage. A visitor without a seat still goes to the login page.
   - Tests: Vitest for the window size, the banner, the picture refresh, the two fields, the guest menu, the second lobby and the proxy routes. Checked in Safari in the iPhone simulator and in Chrome in the Android emulator.
+- [x] Keep players logged in when the server restarts
+  - Cause: a login renewal replaced the refresh token at once. When the answer got lost, for example during a deploy, the browser kept a token that stopped working 10 seconds later.
+  - Do: the old token ends only after the browser uses the new one. Logout ends every token of the device.
+  - Tests: `RefreshTokenPerDeviceIntegrationTest` (lost answer, used new token, logout, repeated lost answers), `AuthServiceTest`, and a local browser run with a lost answer.
+- [x] Show a new username in the lobby at once
+  - Cause: the lobby, the game and the playlists keep a copy of the name, and a username change saved only the account. A Google login also put the Google name back over a chosen username.
+  - Tests: `ProfilePictureIntegrationTest` (lobby and game, a typed name, an unchanged name), `CustomOAuth2UserServiceTest`, Vitest for the account page, and a local run with two players.
+- [ ] Waiting screen while the server starts. Mockup first
+  - Cause: the server sleeps after a few minutes without visits. The next visitor sees only a spinner for about 35 seconds.
+  - Do: after 2 seconds without an answer, show what happens, the usual time, the progress and a small Before or after game that needs no server. Say when a start is slower than usual. Open the page as soon as the server answers.
+  - Tests: Vitest for a fast answer, a slow start, a very slow start and reduced motion; a browser run against a stopped local server.
 - [ ] Android Back button and pop-ups
   - Facts: with a pop-up or the account menu open in the lobby, the Back button of Android leaves the lobby and the pop-up stays open. After a game it shows the old results behind the pop-up.
   - Do: Back closes the open pop-up or menu first. A second Back leaves the page.

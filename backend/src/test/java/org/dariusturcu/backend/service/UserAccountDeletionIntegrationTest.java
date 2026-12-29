@@ -164,7 +164,8 @@ class UserAccountDeletionIntegrationTest {
                 PasswordResetTokenRepository passwordResetTokenRepository,
                 EmailVerificationTokenRepository emailVerificationTokenRepository,
                 org.springframework.context.ApplicationEventPublisher eventPublisher) {
-            return new UserService(userRepository, userMapper, playlistService, groupService, playerRepository,
+            return new UserService(userRepository, userMapper, playlistService, groupService, playerRepository, org.mockito.Mockito.mock(PlaylistMembershipRepository.class),
+                    org.mockito.Mockito.mock(GameSessionStore.class),
                     songRepository, savedPlaylistRepository, chatMessageRepository, twoFactorBackupCodeRepository,
                     refreshTokenRepository, passwordResetTokenRepository, emailVerificationTokenRepository,
                     eventPublisher);

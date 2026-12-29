@@ -5,11 +5,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import {
-  getGetCurrentUserQueryKey,
   useGetCurrentUser,
   useUpdateUser,
 } from "@/hooks/generated/user-management/user-management";
 import { extractErrorMessage } from "@/lib/extract-error-message";
+import { refreshOwnProfile } from "@/lib/refresh-own-profile";
 
 const LOCAL_AUTH_PROVIDER = "LOCAL";
 const USERNAME_MINIMUM_LENGTH = 3;
@@ -96,7 +96,7 @@ export function ProfileSection() {
             setEmailDraft(null);
             setEmailChangePasswordInput("");
           }
-          void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
+          void refreshOwnProfile(queryClient);
         },
         onError: (error) => {
           const message = extractErrorMessage(error, PROFILE_SAVE_ERROR);

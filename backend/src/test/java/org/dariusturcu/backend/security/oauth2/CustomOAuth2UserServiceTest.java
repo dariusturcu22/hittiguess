@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 class CustomOAuth2UserServiceTest {
 
     private static final String GOOGLE_SUBJECT = "google-subject-1";
+    private static final String CHOSEN_USERNAME = "Chosen Name";
     private static final String GOOGLE_NAME = "Google Player";
     private static final String GOOGLE_EMAIL = "google.player@example.com";
     private static final String GOOGLE_PICTURE = "https://example.com/picture.png";
@@ -57,7 +58,7 @@ class CustomOAuth2UserServiceTest {
     private User existingGoogleUser() {
         User user = new User();
         user.setId(7L);
-        user.setUsername("Old Name");
+        user.setUsername(CHOSEN_USERNAME);
         user.setEmail(GOOGLE_EMAIL);
         user.setAuthProvider(AuthProvider.GOOGLE);
         user.setAuthProviderId(GOOGLE_SUBJECT);
@@ -109,16 +110,15 @@ class CustomOAuth2UserServiceTest {
     }
 
     @Test
-    void returningGoogleLoginRefreshesProfileAndKeepsVerification() {
+    void returningGoogleLoginRefreshesThePictureAndKeepsTheChosenUsername() {
         User user = existingGoogleUser();
         when(userRepository.findUserByAuthProviderAndAuthProviderId(AuthProvider.GOOGLE, GOOGLE_SUBJECT))
                 .thenReturn(Optional.of(user));
-        when(userRepository.existsUserByUsername(GOOGLE_NAME)).thenReturn(false);
         when(userRepository.save(user)).thenReturn(user);
 
         User result = processOAuth2User("google", userInfo());
 
-        assertThat(result.getUsername()).isEqualTo(GOOGLE_NAME);
+        assertThat(result.getUsername()).isEqualTo(CHOSEN_USERNAME);
         assertThat(result.getImageUrl()).isEqualTo(GOOGLE_PICTURE);
         assertThat(result.isEmailVerified()).isTrue();
         verify(userRepository).save(user);
@@ -131,7 +131,6 @@ class CustomOAuth2UserServiceTest {
         user.setProviderPictureRemoved(true);
         when(userRepository.findUserByAuthProviderAndAuthProviderId(AuthProvider.GOOGLE, GOOGLE_SUBJECT))
                 .thenReturn(Optional.of(user));
-        when(userRepository.existsUserByUsername(GOOGLE_NAME)).thenReturn(false);
         when(userRepository.save(user)).thenReturn(user);
 
         assertThat(processOAuth2User("google", userInfo()).getImageUrl()).isNull();
@@ -226,7 +225,6 @@ class CustomOAuth2UserServiceTest {
         when(userRepository.findUserByAuthProviderAndAuthProviderId(AuthProvider.GOOGLE, GOOGLE_SUBJECT))
                 .thenReturn(Optional.of(user));
         when(userRepository.existsUserByEmail(GOOGLE_EMAIL)).thenReturn(true);
-        when(userRepository.existsUserByUsername(GOOGLE_NAME)).thenReturn(false);
         when(userRepository.save(user)).thenReturn(user);
 
         User result = processOAuth2User("google", userInfo());

@@ -20,4 +20,10 @@ public interface PlaylistMembershipRepository extends JpaRepository<PlaylistMemb
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update PlaylistMembership entry set entry.avatarUrl = :avatarUrl where entry.user.id = :userId")
     void replaceAvatarUrlsOfUser(@Param("userId") Long userId, @Param("avatarUrl") String avatarUrl);
+
+    // A name that the user typed for this place differs from the username and stays.
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update PlaylistMembership entry set entry.displayName = :newUsername "
+            + "where entry.user.id = :userId")
+    int replaceDisplayNamesOfUser(@Param("userId") Long userId, @Param("newUsername") String newUsername);
 }
