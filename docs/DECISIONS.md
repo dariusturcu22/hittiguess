@@ -2759,3 +2759,21 @@ Why: unit tests passed while controls covered each other and cards jumped on rea
 Decision: the card of the game is the only card design. Its measures live in `frontend/lib/song-card-design.ts`. The public pages, the login pages, the error pages, the song pages, the TV and the share pictures use it, and mockups copy its measures. A lint rule and `one-card-design.test.ts` stop new copies. `ExampleTimeline` shows the example cards of the public pages.
 
 Why: each page had drawn its own copy. The same card had five looks, with different borders, shadows, text sizes and colors, and new pages kept adding more.
+
+## 2026-12-29 | One logo that leads home
+
+Decision: `LogoLink` in `frontend/components/logo.tsx` is the only logo. Its bars always move, except when the device asks for less motion. It links to `/`. The proxy sends a signed-in visitor on to the Play page.
+
+Why: the logo stood still in the sidebar, was plain text in the footer and had no bars on the error page.
+
+## 2026-12-29 | Waveform bars follow the beat
+
+Decision: each band moves between its own recent low and high, with a 15 ms rise and a 110 ms fall that do not depend on the screen rate. A tap, a key or a return to the page wakes a paused audio context. Room mode has no audio stream, so its bars keep the gentle motion.
+
+Why: the fixed 80 dB scale hid the beat. On the same test beat the bars now swing 49 to 90 percent of their height.
+
+## 2026-12-29 | Tokens are only for bets and show as a number
+
+Decision: a player can collect any number of tokens, and a bet is their only use. Every screen shows one coin with the number. A bet on the timeline shows the picture of the player with a small token on its corner.
+
+Why: the owner dropped the rule of the original game that trades three tokens for a card. It was never built. The coin pile on phones stopped at four coins and hid larger counts.
