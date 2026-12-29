@@ -115,9 +115,9 @@ The owner tested with family and friends and set this order. The goal is an app 
 ### Features
 
 - [ ] TV mode. Mockup approved on 2026-12-29
-  - Facts: a display-only view exists at `/sessions/{sessionId}/tv`, but nothing in the app opens it. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.
+  - Facts: a display-only view exists at `/sessions/{sessionId}/tv`, and the device chosen as the TV opens it. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.
   - Sizes: the timeline uses one, two or three rows and the largest card that fits, up to 20 cards plus the hidden card, and the same with the betting spots. The player list uses two rows from 9 to 16 players. Many correct guesses show as pictures at the reveal. The end uses the shared places of the results task.
-  - Tests: integration tests for the chosen TV in turns, betting and results; Vitest; a local game with a TV and three players.
+  - State: built, with integration tests, Vitest and pictures from mocked games at 960x540 to 3840x2160. Open: a local game with a real TV browser and three players. The box stays open until that game.
 - [ ] Estimated number of unique players in admin
   - Do: a random device ID, stored hashed with finished games only; an admin can mark test accounts, which are left out. The owner approved the privacy text.
   - Tests: unit and integration tests for repeat devices, guests and test accounts; Vitest for the admin number.
