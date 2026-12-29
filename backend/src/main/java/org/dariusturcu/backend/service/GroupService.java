@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -280,6 +281,7 @@ public class GroupService {
         }
         if (request.difficultyTier() != null) {
             group.setDifficultyTier(request.difficultyTier());
+            group.setPlaylists(new HashSet<>());
         }
         if (request.confirmedYearsOnly() != null) {
             group.setConfirmedYearsOnly(request.confirmedYearsOnly());

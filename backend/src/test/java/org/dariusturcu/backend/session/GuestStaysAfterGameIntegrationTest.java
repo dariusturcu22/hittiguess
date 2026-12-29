@@ -238,6 +238,8 @@ class GuestStaysAfterGameIntegrationTest {
         Long sessionId = startGame();
 
         sessionPresenceService.leaveGame(sessionId, guest.user().getId());
+        assertThatThrownBy(() -> guestService.restore(guest.restoreToken()))
+                .isInstanceOf(ResourceNotFoundException.class);
         dispatchStoredDeadlines();
         abandonRunningGame();
 

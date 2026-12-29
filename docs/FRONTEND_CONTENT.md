@@ -111,7 +111,7 @@ Data: the current song's real YouTube page or app link-out, never an embedded pl
 
 ### Voice sidebar
 
-Data: each voice member as a per-group avatar with name, a microphone speaking ring, and synchronized mute/deafen state. The rail is 76px wide, has no collapse control, appears on the lobby and session pages, and stays visible everywhere once the player joins the call. Outside the call, it lists current call members with the same avatars and speaking rings above the join control. Member departure closes the gap with motion that respects reduced-motion preferences. Actions: join or leave the voice room anytime, and mute or deafen self. Persists across the minimized playing-while-away state (`GAME_DESIGN.md`).
+Data: each voice member as a per-group avatar with name, a microphone speaking ring, and synchronized mute/deafen state. The rail is 76px wide, has no collapse control, appears on the lobby and session pages, and stays visible everywhere once the player joins the call. Outside the call, it lists current call members with the same avatars and speaking rings above the join control. Member departure closes the gap with motion that respects reduced-motion preferences. Actions: join or leave the voice room anytime, and mute or deafen self. Persists across the minimized playing-while-away state (`GAME_DESIGN.md`). A refused join shows `Couldn't join the call. Try again.` under the join button and stops the microphone.
 
 ### Text chat overlay
 

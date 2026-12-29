@@ -66,6 +66,8 @@ class RateLimitingReviewIntegrationTest {
     private static final int AVATAR_LIMIT_THRESHOLD = 5;
     private static final int TWO_FACTOR_MANAGEMENT_LIMIT_THRESHOLD = 5;
     private static final int PLAYLIST_EXPORT_LIMIT_THRESHOLD = 10;
+    private static final int GUEST_ENTRY_LIMIT_THRESHOLD = 160;
+    private static final int GENERAL_LIMIT_THRESHOLD = 60;
     private static final int MANAGEMENT_PORT = 8081;
 
     @RestController
@@ -91,6 +93,11 @@ class RateLimitingReviewIntegrationTest {
                 "/api/bulk-import/expand"
         })
         String songAndImportEndpoints(@PathVariable(required = false) Long playlistId) {
+            return "ok";
+        }
+
+        @PostMapping({"/api/guest/check-code", "/api/guest/join", "/api/guest/restore"})
+        String guestEntryEndpoints() {
             return "ok";
         }
 
@@ -537,6 +544,33 @@ class RateLimitingReviewIntegrationTest {
                         .with(user("player"))
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void aFullRoomOfGuestsBehindOneAddressCanJoinWhenTheGeneralAllowanceIsUsedUp() throws Exception {
+        String partyAddress = "203.0.113.70";
+        for (int requestIndex = 0; requestIndex < GENERAL_LIMIT_THRESHOLD; requestIndex++) {
+            mockMvc.perform(get("/api/general/probe").with(from(partyAddress)));
+        }
+        mockMvc.perform(get("/api/general/probe").with(from(partyAddress))).andExpect(status().isTooManyRequests());
+
+        List<String> guestPaths = List.of("/api/guest/check-code", "/api/guest/join", "/api/guest/restore");
+        for (int requestIndex = 0; requestIndex < GUEST_ENTRY_LIMIT_THRESHOLD; requestIndex++) {
+            mockMvc.perform(post(guestPaths.get(requestIndex % guestPaths.size())).with(from(partyAddress)))
+                    .andExpect(status().isOk());
+        }
+
+        for (String guestPath : guestPaths) {
+            mockMvc.perform(post(guestPath).with(from(partyAddress))).andExpect(status().isTooManyRequests());
+        }
+        mockMvc.perform(post("/api/guest/join").with(from("203.0.113.71"))).andExpect(status().isOk());
+    }
+
+    private static RequestPostProcessor from(String clientAddress) {
+        return request -> {
+            request.setRemoteAddr(clientAddress);
+            return request;
+        };
     }
 
     @Test

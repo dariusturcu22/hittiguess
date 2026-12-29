@@ -83,7 +83,7 @@ function LeaveControls({ groupId }: { groupId: number }) {
           return;
         }
         queryClient.removeQueries({ queryKey: getGetActiveMembershipQueryKey() });
-        router.push("/playlists");
+        router.push("/play");
       },
       onError: () => toast.error("Could not leave. Try again."),
     });

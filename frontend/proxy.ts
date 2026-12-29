@@ -6,6 +6,7 @@ import {
   DEFAULT_API_URL,
   createScriptNonce,
 } from "./lib/security-headers";
+import { SESSION_HINT_COOKIE } from "./lib/session-hint";
 
 const PUBLIC_ROUTES = [
   "/login",
@@ -58,7 +59,7 @@ export default function proxy(request: NextRequest) {
 
   // The hint cookie can outlive the session; the Play page then sends the
   // visitor to /login, so routing here only saves the landing render.
-  if (pathname === "/" && request.cookies.has("session_hint")) {
+  if (pathname === "/" && request.cookies.has(SESSION_HINT_COOKIE)) {
     return redirect(new URL(PLAY_ROUTE, request.url));
   }
 
@@ -77,7 +78,7 @@ export default function proxy(request: NextRequest) {
   // route-matching middleware never sees it directly; session_hint mirrors
   // its lifetime at Path=/ purely as a signal the middleware can read. The
   // actual API calls still authenticate off access_token/refresh_token.
-  const hasActiveSession = request.cookies.has("session_hint");
+  const hasActiveSession = request.cookies.has(SESSION_HINT_COOKIE);
   if (!hasActiveSession) {
     return redirect(new URL("/login", request.url));
   }

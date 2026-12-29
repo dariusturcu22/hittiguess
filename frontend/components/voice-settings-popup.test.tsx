@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { VoiceSettingsPopup } from "./voice-settings-popup";
@@ -115,5 +115,26 @@ describe("VoiceSettingsPopup", () => {
 
     expect(screen.queryByText(/Windows lowers other sounds/)).toBeNull();
     macUserAgent.mockRestore();
+  });
+
+  it("closes the audio of the speaker test when the browser blocks playback", async () => {
+    const close = vi.fn(async () => {});
+    const node = () => ({ connect: vi.fn(), frequency: { value: 0 }, gain: { value: 0 }, stream: {}, start: vi.fn(), stop: vi.fn(() => { throw new Error("never started"); }) });
+    class BlockedAudioContext {
+      createOscillator = node;
+      createGain = node;
+      createMediaStreamDestination = node;
+      close = close;
+    }
+    vi.stubGlobal("AudioContext", BlockedAudioContext);
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValue(new Error("blocked"));
+    render(<VoiceSettingsPopup onClose={vi.fn()} />);
+
+    const speakerTestButton = screen.getAllByRole("button", { name: "Test" }).at(-1)!;
+    fireEvent.click(speakerTestButton);
+
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    play.mockRestore();
+    vi.unstubAllGlobals();
   });
 });

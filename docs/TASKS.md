@@ -142,6 +142,16 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: `song_playlists.added_by` stores the account for each playlist. Existing rows get the account from the import job, then the member who brought the song into the catalog, then the owner when nobody else could add songs. The page hides the line when nobody is known.
   - Tests: integration tests for a seeded song, two playlists with one song, later additions and a deleted account; a migration test for each rule; Vitest for a known and an unknown account.
 
+- [x] Fix the open findings of the first review before the party (B6 to B10, B12 to B14 and N1)
+  - Do: the DJ link returns only the fields that the DJ screen uses. A guest who left during a game cannot restore the session. Choosing a difficulty clears the playlists. A refused voice join shows a message and stops the microphone. Leaving the TV screen opens Play. The speaker test closes its audio when the browser blocks sound. Both copy buttons say when a copy failed. A result with year 0 never replaces a known year. Results are read from the database and song previews expire, so neither grows in memory.
+  - Not changed: N2 cannot happen, because the server sets the placement deadline of every round. N3 needs the same new name in two lobbies at the same instant, and a second try works. N4 needs a subscription that arrives after its own disconnect.
+  - Tests: unit and integration tests for each server change, Vitest for each website change, and a local game with a TV screen, a guest who leaves and a DJ.
+
+- [x] Let a full room of guests join from one network at the same time
+  - Cause: requests without a login share 60 a minute for each network. A guest who opened the site and typed the code used about 5, and most were login checks. In a local test 4 of 15 guests were refused.
+  - Do: the home page and the join page skip the login check when the visitor has no session cookie. Guest code checks, joins and restores have their own limit of 160 a minute for each network. The limit on wrong codes stays the same.
+  - Tests: an integration test for a full room behind one address, Vitest for the join page with and without a session, and 15 guests who type the code at once in a local run.
+
 ### Features
 
 - [ ] TV mode. Mockup approved on 2026-12-29
