@@ -32,6 +32,7 @@ import {
 } from "@/lib/playlist-import-job";
 import { playlistColorHex, playlistTitleColor } from "@/lib/playlist-colors";
 import { pluralize } from "@/lib/pluralize";
+import { formatReleaseYear } from "@/lib/release-year";
 
 interface PageProps {
   params: Promise<{ playlistId: string }>;
@@ -90,7 +91,7 @@ function ImportItemRow({ item }: { item: PlaylistImportJobItemDTO }) {
           className="w-[50px] shrink-0 text-right font-display text-[15px] tabular-nums"
           style={{ color: playlistTitleColor(item.resolvedColor) }}
         >
-          {item.resolvedReleaseYear}
+          {formatReleaseYear(item.resolvedReleaseYear)}
         </span>
         <Check className="size-[17px] shrink-0 text-green" strokeWidth={2.5} aria-hidden="true" />
       </div>

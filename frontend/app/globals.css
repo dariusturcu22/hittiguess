@@ -1814,6 +1814,13 @@ html.theme-transition .theme-toggle-thumb {
   text-align: right;
 }
 
+.lib-song-year.is-missing {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
 .lib-song-length {
   width: 56px;
   text-align: right;
@@ -3700,6 +3707,11 @@ html.theme-transition .theme-toggle-thumb {
   border-radius: 999px;
   font-size: 14px;
   font-weight: 700;
+}
+
+.song-state-tag.is-quiet {
+  background: var(--card);
+  color: var(--card-foreground);
 }
 
 .song-state-tag.is-ok {

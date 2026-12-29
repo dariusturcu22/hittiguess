@@ -7,6 +7,7 @@ import { Check, ChevronLeft, Music, Plus, Search, X } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SongDTO } from "@/hooks/models";
 import { pluralize } from "@/lib/pluralize";
+import { formatReleaseYear } from "@/lib/release-year";
 import { useSearchSongs } from "@/hooks/generated/song-search/song-search";
 import { useRecommendedSongs } from "@/hooks/use-recommended-songs";
 import {
@@ -57,7 +58,7 @@ function SongResultRow({
           {song.artists.map((artist) => artist.name).join(", ")}
         </span>
       </div>
-      <span className="add-result-year">{song.releaseYear}</span>
+      <span className="add-result-year">{formatReleaseYear(song.releaseYear)}</span>
       <button
         type="button"
         onClick={() => onToggleQueued(song)}

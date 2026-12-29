@@ -86,6 +86,18 @@ describe("SongReadOnlyView community actions", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("says that a medium-confidence year is not confirmed", () => {
+    renderWithProviders({ ...buildSong(SongDTOVerificationStatus.NEEDS_REVIEW, "medium"), yearUnconfirmed: true });
+
+    expect(screen.getByText("Year not confirmed")).toBeInTheDocument();
+  });
+
+  it("says No year for a song stored without one", () => {
+    renderWithProviders({ ...buildSong(), releaseYear: 0 });
+
+    expect(screen.getByText(/\(No year\)/)).toBeInTheDocument();
+  });
+
   it("submits a confirmation when the confirm button is clicked", () => {
     renderWithProviders(buildSong(SongDTOVerificationStatus.NEEDS_REVIEW));
 
