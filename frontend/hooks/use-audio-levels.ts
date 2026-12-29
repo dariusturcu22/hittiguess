@@ -6,14 +6,20 @@ export const VISUALIZER_BAND_COUNT = 5;
 export const SILENCE_FLOOR_LEVEL = 0;
 
 const FFT_SIZE = 2048;
-const SMOOTHING_TIME_CONSTANT = 0.8;
+const SMOOTHING_TIME_CONSTANT = 0.3;
 const MINIMUM_DECIBELS = -90;
 const MAXIMUM_DECIBELS = -10;
 const LOWEST_BAND_FREQUENCY_HZ = 40;
 const HIGHEST_BAND_FREQUENCY_HZ = 16000;
-const SPECTRAL_TILT_DECIBELS_PER_OCTAVE = 3;
-const ATTACK_RATIO = 0.6;
-const RELEASE_RATIO = 0.12;
+const POWER_DECIBEL_DIVISOR = 10;
+const QUIET_BAND_DECIBELS = -75;
+// A band moves between its own recent low and high, so a steady loud sound does not hide the beat.
+const SMALLEST_RANGE_DECIBELS = 12;
+const RANGE_DRIFT_DECIBELS_PER_MILLISECOND = 0.004;
+const ATTACK_MILLISECONDS = 15;
+const RELEASE_MILLISECONDS = 110;
+const LONGEST_FRAME_MILLISECONDS = 100;
+const WAKE_EVENTS = ["pointerdown", "keydown", "touchend"] as const;
 const MINIMUM_LEVEL = 0;
 const MAXIMUM_LEVEL = 1;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -28,10 +34,6 @@ function silentLevels(): number[] {
 
 function clampLevel(level: number): number {
   return Math.min(MAXIMUM_LEVEL, Math.max(MINIMUM_LEVEL, level));
-}
-
-function clampDecibels(decibels: number): number {
-  return Number.isFinite(decibels) ? Math.max(decibels, MINIMUM_DECIBELS) : MINIMUM_DECIBELS;
 }
 
 function boundedBinIndex(frequencyHertz: number, binWidthHertz: number, binCount: number): number {
@@ -58,32 +60,60 @@ export function bandFrequencyEdges(sampleRate: number): number[] {
   );
 }
 
-// Folds analyser dB bins into smoothed 0..1 band levels with spectral tilt.
-export function computeBandLevels(frequencyData: Float32Array, sampleRate: number, previousLevels: number[]): number[] {
-  if (frequencyData.length === 0 || isSilentSpectrum(frequencyData)) {
-    return silentLevels();
+interface BandState {
+  level: number;
+  lowDecibels: number;
+  highDecibels: number;
+}
+
+export interface BandFollower {
+  follow(frequencyData: Float32Array, elapsedMilliseconds: number): number[];
+}
+
+function bandDecibels(frequencyData: Float32Array, firstBinIndex: number, lastBinIndex: number): number {
+  let power = 0;
+  for (let binIndex = firstBinIndex; binIndex <= lastBinIndex; binIndex += 1) {
+    power += POWER_DECIBEL_DIVISOR ** (frequencyData[binIndex] / POWER_DECIBEL_DIVISOR);
   }
+  return POWER_DECIBEL_DIVISOR * Math.log10(power);
+}
+
+function nextBandState(previous: BandState | undefined, decibels: number, elapsedMilliseconds: number): BandState {
+  const drift = RANGE_DRIFT_DECIBELS_PER_MILLISECOND * elapsedMilliseconds;
+  const isQuiet = decibels <= QUIET_BAND_DECIBELS || !Number.isFinite(decibels);
+  const heardDecibels = isQuiet ? QUIET_BAND_DECIBELS : decibels;
+  const highDecibels = previous ? Math.max(heardDecibels, previous.highDecibels - drift) : heardDecibels;
+  const lowDecibels = previous ? Math.min(heardDecibels, previous.lowDecibels + drift) : heardDecibels;
+  const range = Math.max(SMALLEST_RANGE_DECIBELS, highDecibels - lowDecibels);
+  const rangeFloor = (highDecibels + lowDecibels - range) / 2;
+  const targetLevel = isQuiet ? SILENCE_FLOOR_LEVEL : clampLevel((heardDecibels - rangeFloor) / range);
+  const previousLevel = previous?.level ?? SILENCE_FLOOR_LEVEL;
+  const reactionMilliseconds = targetLevel > previousLevel ? ATTACK_MILLISECONDS : RELEASE_MILLISECONDS;
+  const level = previousLevel + (targetLevel - previousLevel) * (1 - Math.exp(-elapsedMilliseconds / reactionMilliseconds));
+  return { level, lowDecibels, highDecibels };
+}
+
+// Turns each spectrum into one 0..1 level per band. The time since the last frame sets the speed,
+// so the bars move the same on a 60 Hz and a 120 Hz screen.
+export function createBandFollower(sampleRate: number): BandFollower {
   const edges = bandFrequencyEdges(sampleRate);
-  const binWidthHertz = sampleRate / 2 / frequencyData.length;
-  return Array.from({ length: VISUALIZER_BAND_COUNT }, (_, bandIndex) => {
-    const lowEdgeHertz = edges[bandIndex];
-    const highEdgeHertz = edges[bandIndex + 1];
-    const firstBinIndex = boundedBinIndex(lowEdgeHertz, binWidthHertz, frequencyData.length);
-    const lastBinIndex = Math.max(firstBinIndex, boundedBinIndex(highEdgeHertz, binWidthHertz, frequencyData.length) - 1);
-    let decibelTotal = 0;
-    for (let binIndex = firstBinIndex; binIndex <= lastBinIndex; binIndex += 1) {
-      decibelTotal += clampDecibels(frequencyData[binIndex]);
-    }
-    const averageDecibels = decibelTotal / (lastBinIndex - firstBinIndex + 1);
-    const centerFrequencyHertz = Math.sqrt(lowEdgeHertz * highEdgeHertz);
-    const tiltDecibels = SPECTRAL_TILT_DECIBELS_PER_OCTAVE * Math.log2(centerFrequencyHertz / LOWEST_BAND_FREQUENCY_HZ);
-    const normalizedDecibels = (averageDecibels + tiltDecibels - MINIMUM_DECIBELS) / (MAXIMUM_DECIBELS - MINIMUM_DECIBELS);
-    const targetLevel = averageDecibels <= MINIMUM_DECIBELS ? SILENCE_FLOOR_LEVEL : clampLevel(normalizedDecibels);
-    const rawPreviousLevel = previousLevels[bandIndex];
-    const previousLevel = Number.isFinite(rawPreviousLevel) ? clampLevel(rawPreviousLevel) : SILENCE_FLOOR_LEVEL;
-    const smoothingRatio = targetLevel > previousLevel ? ATTACK_RATIO : RELEASE_RATIO;
-    return previousLevel + (targetLevel - previousLevel) * smoothingRatio;
-  });
+  let bandStates: BandState[] = [];
+  return {
+    follow(frequencyData, elapsedMilliseconds) {
+      if (frequencyData.length === 0 || isSilentSpectrum(frequencyData)) {
+        bandStates = [];
+        return silentLevels();
+      }
+      const frameMilliseconds = Math.min(LONGEST_FRAME_MILLISECONDS, elapsedMilliseconds);
+      const binWidthHertz = sampleRate / 2 / frequencyData.length;
+      bandStates = Array.from({ length: VISUALIZER_BAND_COUNT }, (_, bandIndex) => {
+        const firstBinIndex = boundedBinIndex(edges[bandIndex], binWidthHertz, frequencyData.length);
+        const lastBinIndex = Math.max(firstBinIndex, boundedBinIndex(edges[bandIndex + 1], binWidthHertz, frequencyData.length) - 1);
+        return nextBandState(bandStates.at(bandIndex), bandDecibels(frequencyData, firstBinIndex, lastBinIndex), frameMilliseconds);
+      });
+      return bandStates.map((bandState) => bandState.level);
+    },
+  };
 }
 
 function canReadMediaQuery(): boolean {
@@ -155,18 +185,28 @@ export function useAudioLevels(stream: MediaStream | null): AudioLevelsSource {
     analyser.minDecibels = MINIMUM_DECIBELS;
     analyser.maxDecibels = MAXIMUM_DECIBELS;
     source.connect(analyser);
-    void context.resume().catch(() => {});
+    // A browser can hold the audio context until a tap, and a phone can pause it in the background.
+    const wakeContext = () => {
+      if (context.state !== "running") void context.resume().catch(() => {});
+    };
+    wakeContext();
+    WAKE_EVENTS.forEach((eventName) => window.addEventListener(eventName, wakeContext));
+    document.addEventListener("visibilitychange", wakeContext);
     const frequencyData = new Float32Array(analyser.frequencyBinCount);
-    let previousLevels = silentLevels();
+    const bandFollower = createBandFollower(context.sampleRate);
+    let lastFrameAt = performance.now();
     let frameReference = requestAnimationFrame(function readLevels() {
+      const frameAt = performance.now();
       analyser.getFloatFrequencyData(frequencyData);
-      previousLevels = computeBandLevels(frequencyData, context.sampleRate, previousLevels);
-      levelsSource.setLevels(previousLevels);
+      levelsSource.setLevels(bandFollower.follow(frequencyData, frameAt - lastFrameAt));
+      lastFrameAt = frameAt;
       frameReference = requestAnimationFrame(readLevels);
     });
 
     return () => {
       cancelAnimationFrame(frameReference);
+      WAKE_EVENTS.forEach((eventName) => window.removeEventListener(eventName, wakeContext));
+      document.removeEventListener("visibilitychange", wakeContext);
       source.disconnect();
       analyser.disconnect();
       void context.close().catch(() => {});

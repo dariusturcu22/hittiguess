@@ -3,10 +3,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { LogoBars } from "@/components/logo";
+import { LogoLink } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-
-const DESKTOP_LOGO_BAR_WIDTH_PIXELS = 4;
 
 interface PublicHeaderProps {
   showHomeLink?: boolean;
@@ -23,14 +21,7 @@ export function PublicHeader({
 }: PublicHeaderProps) {
   return (
     <header className="pub-top">
-      <Link href="/" aria-label="hittiguess home" className="pub-brand">
-        <LogoBars
-          barWidthPx={DESKTOP_LOGO_BAR_WIDTH_PIXELS}
-          colorClassName="text-green"
-          containerClassName="pub-brand-bars"
-        />
-        <span>hittiguess</span>
-      </Link>
+      <LogoLink />
       <nav aria-label="Page navigation" className="pub-nav">
         {showHomeLink ? (
           <Link href="/" className="pub-btn pub-btn-secondary pub-btn-sm pub-nav-home">

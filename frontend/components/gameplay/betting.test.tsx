@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BetTarget, BetToken, PhaseTimer } from "./betting";
@@ -41,7 +41,10 @@ describe("BetToken", () => {
   it("names the bettor and marks a staged token", () => {
     const view = render(<BetToken bettorName="Jo" colorIndex={2} isStaged />);
     const token = screen.getByRole("img", { name: "Jo's bet" });
-    expect(token).toHaveTextContent("J");
+    const picture = within(token).getByText("J");
+    const coin = within(token).getByText("$");
+    expect(picture.closest(".rounded-full.border-4")).toHaveClass("size-[52px]");
+    expect(coin).toHaveClass("size-6");
     expect(token).toHaveAttribute("data-staged");
 
     view.rerender(<BetToken bettorName="Jo" colorIndex={2} />);

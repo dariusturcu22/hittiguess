@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoLink } from "@/components/logo";
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { EXAMPLE_CARD_COLORS } from "@/components/example-timeline";
@@ -30,11 +31,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           style={{ background: "var(--pub-blue)", opacity: 0.25 }}
         />
         <header className="pub-top">
-          {/* global-error replaces the root layout, so plain anchors do a full navigation. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/" className="pub-brand">
-            <span>hittiguess</span>
-          </a>
+          <LogoLink isFullPageLoad />
         </header>
         <main className="pub-main-center">
           <div className="pub-status-cards" aria-hidden="true">

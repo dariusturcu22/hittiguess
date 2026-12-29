@@ -63,6 +63,8 @@ export function BetTarget({ label, isHighlighted = false, isRoomy = false, onSel
   </button>;
 }
 
+const BET_PICTURE_CLASSES = "size-[52px] border-4 border-background text-lg shadow-[3px_3px_0_var(--shadow-color)]";
+
 interface BetTokenProps {
   bettorName?: string;
   colorIndex: number;
@@ -71,13 +73,13 @@ interface BetTokenProps {
   isRoomy?: boolean;
 }
 
-// A token on a gap, marked with the player who bet it. A staged token still moves until betting opens.
+// The player who bet on a gap, with a small token under the picture, where no screen edge can cut it. A staged token still moves until betting opens.
 export function BetToken({ bettorName, bettorAvatarUrl, colorIndex, isStaged = false, isRoomy = false }: BetTokenProps) {
   return <div role="img" aria-label={`${bettorName ?? "A player"}'s bet`} data-staged={isStaged || undefined} className={`z-10 ${columnClasses(isRoomy)}`}>
     <GapLine />
     <span className={`gameplay-settle relative ${isRoomy ? "" : "max-lg:scale-[0.8]"}`}>
-      <Coin size="large" />
-      <PlayerAvatar name={bettorName} avatarUrl={bettorAvatarUrl} colorIndex={colorIndex} className="absolute -right-3 -top-3 size-7 border-2 border-background text-xs" />
+      <PlayerAvatar name={bettorName} avatarUrl={bettorAvatarUrl} colorIndex={colorIndex} className={BET_PICTURE_CLASSES} />
+      <Coin size="mini" className="absolute -bottom-2.5 left-1/2 -translate-x-1/2" />
     </span>
   </div>;
 }

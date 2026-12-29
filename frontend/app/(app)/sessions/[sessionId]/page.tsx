@@ -1233,7 +1233,7 @@ export default function GameSessionPage({ params }: PageProps) {
           </div>
     </>,
     tokens: showDjRoomStage ? null : <div onPointerDown={startBetDrag} className={canStakeBet ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""} title={canStakeBet ? "Drag a token onto the timeline to bet" : undefined}>
-      <TokenPile countedSize={isPhoneLayout ? undefined : isCompactLayout ? "small" : "medium"} tokenCount={Math.max(0, tokenCount - (betDrag.isDragging ? 1 : 0))} label={isSittingOut ? "Sitting out" : "Your tokens"} isDimmed={isSittingOut} earnedTokenRoundId={earnedTokenRoundId === currentRound?.id ? earnedTokenRoundId : undefined} />
+      <TokenPile size={isCompactLayout ? "small" : "medium"} tokenCount={Math.max(0, tokenCount - (betDrag.isDragging ? 1 : 0))} label={isSittingOut ? "Sitting out" : "Your tokens"} isDimmed={isSittingOut} earnedTokenRoundId={earnedTokenRoundId === currentRound?.id ? earnedTokenRoundId : undefined} />
     </div>,
   };
   const pageStyle = { [CARD_SIZE_VARIABLE]: `${timelineCardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${handSizePixels}px` } as CSSProperties;

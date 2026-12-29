@@ -1842,7 +1842,7 @@ describe("GameSessionPage viewport layout", () => {
     expect(sendButton.className).toContain("size-11");
 
     const tokenPile = screen.getByLabelText("Your tokens: 0");
-    expect(tokenPile.className).toContain("gap-2.5");
+    expect(tokenPile).toHaveTextContent("0");
     expect(tokenPile.className).not.toContain("short:");
   });
 
