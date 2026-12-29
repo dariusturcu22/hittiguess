@@ -63,6 +63,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -165,6 +168,24 @@ class GuestStaysAfterGameIntegrationTest {
     @AfterEach
     void signOut() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void guestsWithOneNameCanJoinTwoLobbiesAtTheSameTime() throws Exception {
+        String sharedName = "Same " + System.nanoTime() % 1_000_000;
+        String firstJoinCode = joinCode;
+        openALobby();
+        String secondJoinCode = joinCode;
+
+        CompletableFuture<GuestService.GuestSession> secondJoin = transaction.execute(status -> {
+            guestService.join(firstJoinCode, sharedName, GUEST_PICTURE, null);
+            CompletableFuture<GuestService.GuestSession> waitingJoin = CompletableFuture.supplyAsync(
+                    () -> guestService.join(secondJoinCode, sharedName, GUEST_PICTURE, null));
+            assertThatThrownBy(() -> waitingJoin.get(1, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+            return waitingJoin;
+        });
+
+        assertThat(secondJoin.get(10, TimeUnit.SECONDS).groupId()).isEqualTo(groupId);
     }
 
     @Test
