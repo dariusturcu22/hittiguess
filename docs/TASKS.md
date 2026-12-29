@@ -70,6 +70,10 @@ The owner tested with family and friends and set this order. The goal is an app 
 - [ ] Redesign the profile pop-up and the settings page. Mockup approved on 2026-12-29
   - Do: a prettier pop-up on computer and phone, and a settings page with calmer proportions. The mockup shows both, on both sizes. Every current action stays: change picture, name, email, two-step sign-in, download data, theme, how to play, admin, legal, log out and delete account.
   - Tests: Vitest for each action and for a picture that fails to load; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
+- [ ] Choose songs in one pop-up in the lobby. `Mockup first`
+  - Cause: the difficulty choice is a small box with no explanation, and the playlist choice is a second window that covers the whole lobby.
+  - Do: one pop-up with the three difficulties, each with a short explanation, and the player's playlists below. A difficulty and playlists exclude each other. More than one playlist can be chosen. The main button names the choice. With too few songs it says how many are missing, with the number from the server.
+  - Tests: Vitest for each choice, too few songs, no playlists, loading and errors; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
 - [ ] Show the profile picture in the side menu and in the phone bar
   - Cause: the side menu button always shows the first letter and the phone bar always shows a generic icon. The pop-up and settings try only the uploaded picture and never the Google picture.
   - Do: one shared picture component everywhere: the uploaded picture, then the Google picture, then the first letter.
