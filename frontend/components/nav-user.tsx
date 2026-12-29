@@ -78,7 +78,7 @@ export function NavUser() {
           onClick={() => setIsProfileOpen(true)}
           aria-label="Account"
           aria-expanded={isProfileOpen}
-          className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-semibold ${isActive ? "bg-accent text-accent-foreground" : "text-sidebar-foreground"}`}
+          className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-semibold ${isActive ? "bg-accent text-accent-foreground" : "text-sidebar-foreground"}`}
         >
           <span aria-hidden="true" className={`rounded-full ${isActive ? "outline-2 outline-accent-foreground" : ""}`}>
             <UserAvatar user={user} className="size-[26px] text-[11px]" />

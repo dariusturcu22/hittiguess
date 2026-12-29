@@ -2613,3 +2613,9 @@ Why: the pixel effect made a photo hard to recognise. A versioned address shows 
 Decision: a return to the page or to the network connects a dropped socket at once and checks a socket that looks open. The check is a subscription to `/app/connection-check` with a 2 second limit. The first retry waits less than half a second, and longer waits stay for repeated failures. The word Reconnecting shows only after 2 seconds.
 
 Why: a phone closes the socket while the player is in the YouTube app, and the old fixed 3 second wait started only after the return. The message broker sends no receipts, so the check needs its own destination. Random delays keep all players from connecting at the same moment after a server restart. The core service must be live before the web app, because an older core service refuses the check.
+
+## 2026-12-29 | New account menu and settings page
+
+Decision: the owner approved a new account menu and settings page. Both use one picture with a camera button, one statistics strip, and plain rows. On a computer the menu is a pop-up of the dialog type and no longer a menu of the `menu` type, because it holds links, buttons and a file picker. Text sizes use `rem`, and rows wrap when the text is large. Sheets take up to 280 ms and pop-ups 200 ms, with only opacity and transform, and no motion when the system asks for less.
+
+Why: the old proportions felt childish, and older players use large text. Light theme colours map from the dark design one by one.

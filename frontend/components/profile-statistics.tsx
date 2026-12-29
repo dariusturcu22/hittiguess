@@ -33,8 +33,8 @@ export function ProfileStatistics({ userId }: { userId: number | undefined }) {
 
   return (
     <dl className="profile-statistics">
-      <Statistic label="Games" value={statistics?.gamesPlayed.toString()} />
-      <Statistic label="Wins" value={statistics?.wins.toString()} />
+      <Statistic label="Games" value={statistics?.gamesPlayed?.toString()} />
+      <Statistic label="Wins" value={statistics?.wins?.toString()} />
       <Statistic label="Win rate" value={statistics ? `${winRate}%` : undefined} isHighlighted />
     </dl>
   );

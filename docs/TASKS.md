@@ -67,7 +67,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Cause: the questions on the landing page open with no motion. The placed card and a held token wobble without stopping. Game messages slide in and then vanish at once. The revealed card is squeezed flat and overshoots. Most controls use the weak built-in `ease`.
   - Do: one shared strong ease-out curve and durations below 300ms. Questions open and close smoothly, with a method that also works in Safari. A placed card settles once and stays still. Messages leave as smoothly as they arrive. Pages and new lobby players appear with a short rise. Buttons react to a press. Reduced motion removes the movement.
   - Tests: Vitest for the questions with a keyboard and for messages that leave; a check with reduced motion; a recording of the landing page and one game turn.
-- [ ] Redesign the profile pop-up and the settings page. Mockup approved on 2026-12-29
+- [x] Redesign the profile pop-up and the settings page. Mockup approved on 2026-12-29
   - Do: a prettier pop-up on computer and phone, and a settings page with calmer proportions. The mockup shows both, on both sizes. Every current action stays: change picture, name, email, two-step sign-in, download data, theme, how to play, admin, legal, log out and delete account.
   - Tests: Vitest for each action and for a picture that fails to load; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
 - [ ] Show shared places correctly on the results, on phone, computer and TV. Mockup approved on 2026-12-29

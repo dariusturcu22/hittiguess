@@ -38,8 +38,8 @@ New wording proposed with the app redesign mockups. It applies when a screen is 
 | 3 known | 3 already known |
 | Unavailable (account statistics) | – |
 | View profile | Removed. There is no profile page. |
-| Settings (account menu icon) | Profile settings |
-| Edit (on the avatar) | Pencil mark, read as Change profile picture |
+| Settings (account menu icon) | Settings |
+| Edit (on the avatar) | Camera mark, read as Change picture |
 
 New in the frame: a How to play panel.
 
@@ -134,7 +134,8 @@ New in the create dialog: New playlist, Name, Color, Cancel, Create.
 | Update your username and primary contact email. | Removed |
 | Email address | Email |
 | A confirmation link is sent to the new address. Your email changes once you open it, and you sign in again afterwards. | We send a link to the new address. Open it, then sign in again. |
-| Save changes, Saving changes... | Save changes, Saving... |
+| Save changes, Saving changes... | Save, Saving... |
+| Username | Name |
 | Username must be between 3 and 20 characters long. | Use 3 to 20 characters. |
 | Email must be a valid email address. | Enter a valid email. |
 | Enter your current password to change your email. | Enter your password to change your email. |
@@ -144,7 +145,7 @@ New in the create dialog: New playlist, Name, Color, Cancel, Create.
 | Two-factor authentication | Two-step sign-in |
 | Protect your account with an authenticator app such as Google Authenticator, 1Password, or Authy. | Removed |
 | Active, Disabled | On, Off |
-| Set up two-factor authentication, Starting setup... | Set up, Starting... |
+| Set up two-factor authentication, Starting setup... | Turn on, Starting... |
 | Set up authenticator | Set up two-step sign-in |
 | Scan this QR code with your authenticator app (such as Google Authenticator, Authy, or 1Password). | Scan this with an authenticator app. |
 | Or enter this secret key manually: | Or type this key |

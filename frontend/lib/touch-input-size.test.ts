@@ -7,7 +7,7 @@ const viewportSource = readFileSync(join(process.cwd(), "app/layout.tsx"), "utf8
 
 describe("text fields on touch screens", () => {
   it("use at least 16px so a focused field does not zoom the page", () => {
-    expect(stylesheet).toMatch(/@media \(pointer: coarse\) \{\s+input:not\([^)]*\),\s+textarea,\s+select \{\s+font-size: 16px !important;/);
+    expect(stylesheet).toMatch(/@media \(pointer: coarse\) \{\s+input:not\([^)]*\),\s+textarea,\s+select \{\s+font-size: max\(16px, 1rem\) !important;/);
   });
 
   it("leave user zoom on", () => {
