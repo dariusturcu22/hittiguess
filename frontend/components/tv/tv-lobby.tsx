@@ -10,12 +10,13 @@ import styles from "./tv.module.css";
 const SITE_NAME = "hittiguess.com";
 const EMPTY_CODE = "----";
 const CROWDED_PLAYER_COUNT = 9;
+const PLAYERS_PER_ROW = 4;
 const PICTURE_SIZE = 130;
 const CROWDED_PICTURE_SIZE = 96;
 
 export function TvLobby({ groupId, joinCode = EMPTY_CODE, players }: { groupId: number; joinCode?: string; players: MemberDTO[] }) {
   const isCrowded = players.length >= CROWDED_PLAYER_COUNT;
-  const pictureStyle = { "--picture": isCrowded ? CROWDED_PICTURE_SIZE : PICTURE_SIZE } as CSSProperties;
+  const listStyle = { "--picture": isCrowded ? CROWDED_PICTURE_SIZE : PICTURE_SIZE, "--columns": Math.min(PLAYERS_PER_ROW, Math.max(1, players.length)) } as CSSProperties;
   return (
     <TvStage groupId={groupId} sceneKey="lobby">
       <div className={styles.lobby}>
@@ -28,7 +29,7 @@ export function TvLobby({ groupId, joinCode = EMPTY_CODE, players }: { groupId: 
         </section>
         <section aria-label="Players">
           <h1 className={styles.lobbyCount}>{pluralize(players.length, "player")}</h1>
-          <ul data-crowded={isCrowded} className={styles.lobbyPlayers} style={pictureStyle}>
+          <ul data-crowded={isCrowded} className={styles.lobbyPlayers} style={listStyle}>
             {players.map((player) => (
               <li key={player.id} data-away={player.isConnected === false}>
                 <MemberPicture member={player} className={styles.picture} />

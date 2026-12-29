@@ -33,6 +33,7 @@ const lobbyState = vi.hoisted(() => ({
   playMode: "REMOTE",
   djMode: "ROTATING",
   fixedDjMemberId: undefined as number | undefined,
+  tvMemberId: undefined as number | undefined,
   unreadChatCount: 0,
 }));
 const lobbyQueryState = vi.hoisted(() => ({
@@ -58,6 +59,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
       playMode: lobbyState.playMode,
       djMode: lobbyState.djMode,
       fixedDjMemberId: lobbyState.fixedDjMemberId,
+      tvMemberId: lobbyState.tvMemberId,
       winConditionCardCount: 5,
       joinCode: "ABCD",
       inviteCode: "invite-code",
@@ -173,6 +175,7 @@ describe("GroupLobbyPage start options", () => {
     lobbyState.playMode = "REMOTE";
     lobbyState.djMode = "ROTATING";
     lobbyState.fixedDjMemberId = undefined;
+    lobbyState.tvMemberId = undefined;
     currentUserState.remotePlayModeAllowed = true;
     routerMock.replace.mockClear();
     startSessionMutate.mockReset();
@@ -221,6 +224,38 @@ describe("GroupLobbyPage start options", () => {
     expect(routerMock.replace).toHaveBeenCalledWith("/sessions/44");
     expect(screen.getByLabelText("Loading group")).toBeVisible();
     expect(screen.queryByRole("button", PLAYLIST_BUTTON)).toBeNull();
+  });
+
+  it("shows only the code and the players on the TV", async () => {
+    lobbyState.playMode = "ROOM";
+    lobbyState.tvMemberId = 1;
+    await renderPage();
+
+    expect(screen.getByRole("img", { name: "Code ABCD" })).toBeVisible();
+    expect(screen.getByText("Sam")).toBeVisible();
+    expect(screen.queryByText("Admin")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start game" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
+  });
+
+  it("opens the TV screen of the game on the TV", async () => {
+    lobbyState.playMode = "ROOM";
+    lobbyState.tvMemberId = 1;
+    lobbyState.status = "LOCKED";
+    lobbyState.cachedSessionId = 44;
+    await renderPage();
+
+    expect(routerMock.replace).toHaveBeenCalledWith("/sessions/44/tv");
+  });
+
+  it("does not count the TV towards the players that a game needs", async () => {
+    lobbyState.playMode = "ROOM";
+    lobbyState.tvMemberId = 2;
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Start game" }));
+
+    expect(startSessionMutate).not.toHaveBeenCalled();
+    expect(screen.queryByText("Sam")).toBeNull();
   });
 
   it("saves the difficulty on Confirm without starting", async () => {
