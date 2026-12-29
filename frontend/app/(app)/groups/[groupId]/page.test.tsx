@@ -34,6 +34,7 @@ const lobbyState = vi.hoisted(() => ({
   djMode: "ROTATING",
   fixedDjMemberId: undefined as number | undefined,
   unreadChatCount: 0,
+  playlists: [] as { id: number; name: string; songCount: number }[],
 }));
 const lobbyQueryState = vi.hoisted(() => ({
   isLoading: false,
@@ -62,7 +63,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
       joinCode: "ABCD",
       inviteCode: "invite-code",
       members: lobbyMembers,
-      playlists: [],
+      playlists: lobbyState.playlists,
     },
     isLoading: lobbyQueryState.isLoading,
     isError: lobbyQueryState.isError,
@@ -90,6 +91,18 @@ vi.mock("@/hooks/generated/game-session/game-session", () => ({
 
 vi.mock("@/hooks/use-group-realtime", () => ({
   useGroupRealtime: () => ({ connectionState: "connected", sendChat: vi.fn(() => true), unreadChatCount: lobbyState.unreadChatCount }),
+}));
+
+const songCheckState = vi.hoisted(() => ({
+  isEnabled: false,
+  data: undefined as { availableSongCount: number; requiredSongCount: number; playerCount: number; enoughSongs: boolean } | undefined,
+}));
+
+vi.mock("@/hooks/use-group-song-check", () => ({
+  useGroupSongCheck: (_groupId: number, _group: unknown, isEnabled: boolean) => {
+    songCheckState.isEnabled = isEnabled;
+    return { data: isEnabled ? songCheckState.data : undefined };
+  },
 }));
 
 vi.mock("@/components/group-chat-overlay", () => ({
@@ -173,6 +186,8 @@ describe("GroupLobbyPage start options", () => {
     lobbyState.playMode = "REMOTE";
     lobbyState.djMode = "ROTATING";
     lobbyState.fixedDjMemberId = undefined;
+    lobbyState.playlists = [];
+    songCheckState.data = undefined;
     currentUserState.remotePlayModeAllowed = true;
     routerMock.replace.mockClear();
     startSessionMutate.mockReset();
@@ -187,6 +202,42 @@ describe("GroupLobbyPage start options", () => {
     updateSettingsMutate.mockImplementation((_args, options) => options?.onSuccess?.({}));
     toastMocks.success.mockReset();
     toastMocks.error.mockReset();
+  });
+
+  it("asks for songs before Start game when no playlist is chosen", async () => {
+    songCheckState.data = { availableSongCount: 0, requiredSongCount: 10, playerCount: 2, enoughSongs: false };
+    await renderPage();
+
+    expect(screen.getByText("Choose your songs before you start.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Choose songs" }));
+    expect(screen.getByRole("region", { name: "Custom playlist selection" })).toBeVisible();
+  });
+
+  it("says how many songs are missing when the playlist is too small", async () => {
+    lobbyState.playlists = [{ id: 21, name: "Party mix", songCount: 9 }];
+    songCheckState.data = { availableSongCount: 8, requiredSongCount: 10, playerCount: 2, enoughSongs: false };
+    await renderPage();
+
+    expect(screen.getByText("Not enough songs. 2 players need 10 songs, and you have 8.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Choose more songs" }));
+    expect(screen.getByRole("region", { name: "Custom playlist selection" })).toBeVisible();
+  });
+
+  it("shows no song warning when there are enough songs", async () => {
+    lobbyState.playlists = [{ id: 21, name: "Party mix", songCount: 40 }];
+    songCheckState.data = { availableSongCount: 40, requiredSongCount: 10, playerCount: 2, enoughSongs: true };
+    await renderPage();
+
+    expect(screen.queryByText(/Not enough songs|Choose your songs/)).not.toBeInTheDocument();
+  });
+
+  it("does not ask or warn a guest about songs", async () => {
+    lobbyMembers = lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 }));
+    songCheckState.data = { availableSongCount: 0, requiredSongCount: 10, playerCount: 2, enoughSongs: false };
+    await renderPage();
+
+    expect(songCheckState.isEnabled).toBe(false);
+    expect(screen.queryByText(/Choose your songs/)).not.toBeInTheDocument();
   });
 
   it("stays in the reopened lobby when a finished game's session is still cached", async () => {

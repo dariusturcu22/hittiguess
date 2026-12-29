@@ -38,7 +38,9 @@ import { AdminPlaylistButton, GuestPlaylist, PlaylistTierPanel } from "@/compone
 import { LobbyCustomPicker } from "@/components/lobby/lobby-custom-picker";
 import { LobbySettingsPanel, LobbySettingsSummary, type LobbySettings } from "@/components/lobby/lobby-settings-panel";
 import { LeaveLobbyButton, MinimumPlayersDialog, PromoteMemberDialog, RemoveMemberDialog } from "@/components/lobby/lobby-dialogs";
+import { LobbySongWarning } from "@/components/lobby/lobby-song-warning";
 import { useGroupRealtime } from "@/hooks/use-group-realtime";
+import { useGroupSongCheck } from "@/hooks/use-group-song-check";
 import { endSession } from "@/lib/axios-instance";
 import { useIsPhoneLobby, useLobbyOrbit } from "@/hooks/use-lobby-orbit";
 import { MINIMUM_PLAYERS_TO_START, buildLobbyModel, clampWinCondition, memberName } from "@/lib/lobby-model";
@@ -154,6 +156,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
 
   const lobby = useMemo(() => buildLobbyModel(groupQuery.data, currentUser?.id), [currentUser?.id, groupQuery.data]);
   const { members, currentMember, isCurrentUserAdmin } = lobby;
+  const songCheckQuery = useGroupSongCheck(groupId, groupQuery.data, isCurrentUserAdmin && groupQuery.data?.status === "OPEN");
   const isCurrentUserLoading = currentUser === undefined;
   const { setStage, arrangement } = useLobbyOrbit(members.length);
   const unreadChatCount = groupRealtime.unreadChatCount ?? 0;
@@ -427,9 +430,16 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   const isRoomMode = isRoomPlayMode(groupQuery.data.playMode);
   // Above the host button on a phone, and under the whole stage elsewhere so the ellipse stays wide.
   const notices = (
-    <div className="flex shrink-0 flex-col items-center gap-2 empty:hidden md:px-6 md:[&>*]:mb-4">
+    <div className="flex max-w-full shrink-0 flex-col items-center gap-2 empty:hidden md:px-6 md:[&>*]:mb-4">
       {startSessionError ? (
         <p role="alert" className="text-sm font-semibold text-destructive">Could not start the game: {startSessionError}</p>
+      ) : null}
+      {isCurrentUserAdmin ? (
+        <LobbySongWarning
+          songCheck={songCheckQuery.data}
+          hasChosenSongs={Boolean(groupQuery.data.difficultyTier) || Boolean(groupQuery.data.playlists?.length)}
+          onChooseSongs={openCustomPicker}
+        />
       ) : null}
       {isRoomMode ? null : <PhoneRemoteNotice className="shrink-0" />}
       {isRoomMode ? null : <BrowserSupportNotice />}

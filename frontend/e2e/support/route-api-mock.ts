@@ -187,6 +187,7 @@ function apiResponses(sessionState: SessionState, timelineCardCount?: number): R
     "/api/enums/countries": [],
     "/api/groups/active": sessionState === "idle" ? undefined : group,
     [`/api/groups/${GROUP_ID}`]: group,
+    [`/api/groups/${GROUP_ID}/song-check`]: { availableSongCount: 48, requiredSongCount: 48, playerCount: 2, enoughSongs: true },
     [`/api/groups/${GROUP_ID}/chat/messages`]: [],
     [`/api/groups/${GROUP_ID}/voice/turn-credentials`]: { iceServers: [] },
     [`/api/groups/${GROUP_ID}/audio-capability`]: undefined,
