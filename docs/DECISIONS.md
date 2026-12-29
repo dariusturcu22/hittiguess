@@ -2593,3 +2593,11 @@ Why: players know the song by its short title.
 Decision: the game screen uses the layout it had before the 2026-12-26 game screen change, with floating guess toasts. The DJ screen still shows no song card. This replaces the layout part of "Game screen on phone and desktop (2026-12-26)".
 
 Why: the owner judged the changed screens worse. A further layout change needs an approved mockup first.
+
+---
+
+## 2026-12-29 | Ease of use for new players comes first
+
+Decision: the playtest list at the top of `TASKS.md` comes before other work. The comparison of every built screen with its mockup is dropped, except for the enter code screen, which follows its mockup. After sign in, players land on a full Play page. Every account has one of 16 ready-made artworks by default, and the Google picture and an uploaded photo are optional. Removing a picture returns to the artwork.
+
+Why: playtests with family and friends showed that new players get lost before the game starts. The phone game screen works well and stays as it is.

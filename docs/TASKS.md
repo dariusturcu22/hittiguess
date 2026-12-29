@@ -10,12 +10,118 @@ Sub-bullets (`Where`, `Done when`, `Depends on`, `Tests`) belong to their task a
 
 Feature work requires a Ready story and tasks checked against current code. Story 34 replaces existing abuse-event log stubs with analytics writes without changing enforcement.
 
-## Design comparison
+## Playtest list, December 2026 (first priority)
 
-- [ ] Compare every built screen with its mockup, phone and desktop, and list the differences for the owner
-  - Where: `docs/design/source`, `docs/FRONTEND_IMPLEMENTATION_GUIDE.md`. The lobby is accepted as built.
-  - Done when: each screen has a mockup and an app screenshot side by side, and the owner picks what to fix.
+The owner tested with family and friends and set this order. The goal is an app that new players understand without help at the New Year's Eve party on 2026-12-31. Each problem below was checked against the code or reproduced locally on 2026-12-29. Items marked `Mockup first` need an approved mockup before any build. The comparison of every screen with its mockup is dropped, except for the enter code screen.
 
+### Must work at the party
+
+- [ ] Keep guests in the lobby after a game, so Play again works for them
+  - Cause: `GroupSessionStateService.recordGameSessionEnded` deletes every guest when a game ends. The guest's results page then offers `Join another game`, `/join` shows a rejoin dialog from cached data for a seat that no longer exists, the dialog has no dismiss button for guests, and Rejoin signs the guest out.
+  - Do: keep the guest, its member slot and its token until the lobby closes or the guest leaves. Show Play again to guests and return them to the same lobby. Offer Rejoin only after the server confirms the seat, and always give a way to say no. This changes the 2026-12-17 guest rule, so add a decision, and check the guest text in `docs/legal` with the owner.
+  - Tests: integration test for two games in a row with the same guest and for guest removal when the lobby closes; Vitest for the results button and both dialog answers; a real local game to the end with one guest.
+- [ ] Make Play a full page and the first page after sign in. `Mockup first`
+  - Cause: sign in lands on `/playlists`, Play is a small popup in the sidebar, and the empty playlists page shows its own `Join` button, which takes a playlist invite. New players type the game code there.
+  - Do: one page with two obvious choices, join with a code and start a lobby. Joining is the most visible. Every sign-in route, the logo link and the fallback links that now go to `/playlists` go there. Rename the playlist `Join` button so it names playlists.
+  - Tests: Vitest for both choices, wrong codes and the redirects; a first sign in at 390x844 and 1440x900.
+- [ ] Rebuild the enter code screen from its approved mockup
+  - Where: `frontend/app/(join)/join/page.tsx`, mockups `RebuildGuestJoin*`. The app has one plain input and no background; the mockup has four letter cards, the coloured shapes and the waveform.
+  - Tests: Vitest for typing, pasting, deleting and a wrong code; screenshots beside the mockup.
+- [ ] Put Google sign-in first on login and register, and fit both without scrolling on a computer. `Mockup first`
+  - Measured: at 1280x720 the register page is 947px high and Google sits at 847px, below the screen. Login is 724px high. On a 390x844 phone register is 927px high.
+  - Done when: no scroll at 1280x720 and 1440x900, and at most a little on a phone. Two people hit `account_exists` with Google in the four days before 2026-12-29, so keep that message clear.
+  - Tests: Vitest for the order; page height check at 375x667, 390x844, 1280x720 and 1440x900.
+- [ ] Make both ends of the timeline easy to hit
+  - Cause: the row has about 16px of room outside its end cards, while the edge fade covers 48px on a phone and the 44px arrow buttons sit on top of the same place. The end slot is therefore hidden.
+  - Do: add real room before the first and after the last card while a card is held, and keep the fade and arrows off that room at the ends. The size and look of the timeline stay the same.
+  - Tests: Vitest for the layout; a touch drag to the first and last slot with 10 and 20 cards at 375 and 390 wide.
+- [ ] Bring the desktop game screen to the phone's information and style. `Mockup first`
+  - Do: the player's own timeline strip, the owner label and the same turn text. The first attempt was rolled back in pull request 579 because it looked worse. The phone screen stays as it is.
+  - Tests: Vitest; overlap measurement for three players at 1280x720 and 1440x900 from turn start to reveal.
+- [ ] Stack guess results and align toasts to the right edge
+  - Cause: `--app-rail-width` reserves 76px on every signed-in page, also where no right rail exists and on phones. Guess results are separate boxes outside Sonner, and a second one replaces the first.
+  - Do: reserve the space only when the right rail is on screen. Send guess results through the toast stack, with no overlap with the game.
+  - Tests: Vitest for the offset with and without the rail; screenshots with three guesses at once on phone and desktop.
+- [ ] Ask what to do with unconfirmed songs when a chosen playlist has them
+  - Cause: `SessionStartService.defaultSongPool` puts every song of the playlist in the game, also songs with year 0.
+  - Do: ask whether to play only verified songs or all of them, with both counts. A song with no year never enters a game. Say so when too few songs remain.
+  - Tests: unit and integration tests for both answers and year 0; Vitest for the question.
+
+### Design fixes
+
+- [ ] One waveform for every place
+  - Cause: the bars are fixed near 60px while the card goes from 100px to 280px, so they fill half of the small card and a quarter of the large one, and they look different while dragged. In room mode there is no audio stream, so the bars never move. The sidebar logo is drawn with `animated={false}` and five equal bars.
+  - Do: scale the bars with the card, use one drawing for idle, held and placed cards and for the logo, and give room mode a gentle idle motion. Respect reduced motion.
+  - Tests: Vitest for the size ratio and reduced motion; screenshots of the three card states at 100%, 150% and 200% zoom.
+- [ ] Centre every empty state in the screen
+  - Measured: the empty playlists page has its middle at 240px of a 900px screen. `.lib-page` uses `flex: 1` in a parent that is not a flex container, so the page never fills the height. The empty playlist and history panels need their own change.
+  - Tests: position check at 390x844 and 1440x900 for each empty state.
+- [ ] Rebuild profile pictures. Replaces the older profile picture task in Story 58
+  - Cause: uploads shrink to 32x32 pixels on purpose. The lobby shows only the Google picture, the sidebar and settings show only the upload, and the game screen shows neither, only a letter or an emoji.
+  - Do: one picture per account used everywhere. Choices are the Google picture, an uploaded photo at normal quality, or one of 16 ready-made artworks. An account can switch between them at any time. Every new account gets one of the 16, and deleting a picture returns to it. A letter appears only when Google itself supplies one. Guests choose from the same 16.
+  - Depends on: the 16 artworks.
+  - Tests: unit tests for upload limits; integration tests for switching, deleting and the default; Vitest for each place that shows a picture and for a picture that fails to load.
+- [ ] Owner: approve the style and then the set of 16 profile artworks. The earlier vector set in `docs/design/avatars` is rejected. Until then the 8 emoji stay
+
+### Features
+
+- [ ] TV mode. `Mockup first`
+  - Facts: a display-only view exists at `/sessions/{sessionId}/tv`, but nothing in the app opens it. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.
+  - Tests: integration tests for the chosen TV in turns, betting and results; Vitest; a local game with a TV and three players.
+- [ ] Estimated number of unique players in admin
+  - Do: a random device ID, stored hashed with finished games only; an admin can mark test accounts, which are left out. The owner approved the privacy text.
+  - Tests: unit and integration tests for repeat devices, guests and test accounts; Vitest for the admin number.
+- [ ] Owner: create the Sentry project for the website and set its values in Vercel. Until then errors on players' phones are not recorded. Then an agent runs the error tracking task in Release 4
+- [ ] Add production alerts and an uptime check through the matching Release 4 task
+
+### Song years, small fixes only
+
+The pipeline keeps its design. In the import of 2026-12-27, MusicBrainz refused 667 of 932 requests and 35 of 127 quick year lookups failed.
+
+- [ ] Show songs with no year as `No year`, never as 0
+  - Cause: a failed quick lookup goes through `_run_verification_pipeline`, which does not pass the upload year to `run_reconciliation_stage`. The missing year is then stored as 0.
+  - Do: use the YouTube upload year there too, always marked for review.
+  - Tests: `pytest` for the fallback; backend test for a missing year; Vitest for the label.
+- [ ] Mark every unconfirmed year in the playlist
+  - Cause: quick lookups are saved as `UNVERIFIED` and reviewed songs with medium or high confidence get no mark, so a wrong year looks certain.
+  - Tests: mapper unit test for each status; Vitest for the mark.
+- [ ] Do not trust an upload year for an old song on a new upload
+  - Cause: a re-release uploaded this year gets this year. This is one possible source of the 2026 years; the exact songs are not confirmed.
+  - Do: use the original release year in the video's own description when it has one, and otherwise keep the upload year as a proposal only.
+  - Tests: `pytest` with an old recording on a new upload and with a song that first appeared on YouTube.
+- [ ] Owner: name two or three songs that showed 2026, so the cause can be confirmed
+
+### Found by the design, layout and accessibility reviews
+
+Three report-only reviews ran on 2026-12-29. Items marked `(code)` were read in the code and not seen happening.
+
+- [ ] Say on screen how to place a card and how to bet
+  - Cause: the placing instruction exists only for screen readers and the tap areas beside the cards are invisible. The betting screen does not say that a tap on the circle spends one token and can win the card.
+  - Do: one short line for placing until the first card is placed, and one for betting. Show the card target on the player's own turn. The owner approves the wording.
+  - Tests: Vitest for when each line shows and hides.
+- [ ] Make Play on a playlist select that playlist
+  - Cause: the lobby opens a picker with the playlist ticked but not saved, and Confirm is below the whole list. Close leaves `No playlist selected`. On a phone the menu button also covers Back.
+  - Tests: Vitest for arriving with a playlist and for closing the picker.
+- [ ] Show missing or too few songs in the lobby before Start game
+  - Tests: Vitest for no playlist, too few songs and enough songs.
+- [ ] Report a wrong game code at the code step, before the name and picture
+  - Depends on: the enter code screen task.
+  - Tests: integration test for the check and its rate limit; Vitest for the message.
+- [ ] Clear messages on login and register
+  - Cause: register shows raw text such as `Too small: expected string to have >=3 characters`. Failed logins and the `Check your email` step are toasts that close after about four seconds (code for the email step). Opening the Terms and going back clears the form.
+  - Do: plain messages inside the form, and a fixed notice for the email step with a resend link.
+  - Tests: Vitest for each message and for the kept form values.
+- [ ] Warn before the last member leaves a playlist (code)
+  - Cause: the server deletes a playlist when its only member leaves, while the dialog says that the player can come back.
+  - Tests: Vitest for one member and for several members.
+- [ ] Hide playlist actions a visitor may not use (code)
+  - Cause: a public playlist shows Edit, Leave, Add a song, Import and Remove to visitors. The server refuses them, and Leave and Remove then say nothing.
+  - Tests: Vitest for a visitor, and for a failed Leave and Remove.
+- [ ] Small phone fixes on the game screen, with its look unchanged
+  - Do: keep the held card off the turn clock at 375x667, drop the `Your turn: get ready` bar for the active player, and show longer names in the betting and reveal pills. Pull request 579 removed these fixes with the rest of the new layout.
+  - Tests: overlap measurement at 375x667 and 390x844 from turn start to reveal.
+- [ ] Open phone results on the ranking, show guests the short rules once in the lobby, and use one word for a game everywhere
+  - Tests: Vitest for the default tab and the one-time rules.
 ## Import fixes
 
 - [x] Replace the reconciliation model that OpenAI shut down. Songs whose sources disagree fail with a 404 at the reconcile stage
@@ -34,10 +140,6 @@ Feature work requires a Ready story and tasks checked against current code. Stor
 - [x] Log which limit refused a MusicBrainz request, so that the production pace can be explained
   - Where: `ai/app/metadata/sources/musicbrainz.py`.
   - Tests: `pytest`.
-
-## Later: TV mode
-
-- [ ] Owner: approve a mockup for TV mode before any build. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.
 
 ## Playable in-room game (priority 1)
 
@@ -391,10 +493,6 @@ Redesign the whole app. The game screens (lobby, gameplay, betting, reveal and r
   - Done when: the email change and settings forms have tests.
   - Depends on: the app shell task.
   - Tests: component tests and the screenshot check at 390, 768 and 1440 in both themes.
-- [ ] Replace pixel art profile pictures with normal photos. Add the 12 ready-made pictures, a picker, and photo upload with crop, zoom and rotate
-  - Where: `frontend/components`, `frontend/public`, core avatar upload validation and storage. The sources of the ready-made pictures are in `docs/design/avatars`.
-  - Depends on: the profile settings task.
-  - Tests: unit tests for the server size and type limits, an integration test for upload and choosing a ready-made picture, and Vitest for the picker and crop controls.
 
 ### Redesign batch 2: edit playlist, add song, song page and import
 
