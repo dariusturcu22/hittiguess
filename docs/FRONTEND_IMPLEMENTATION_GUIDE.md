@@ -248,7 +248,7 @@ Party mode is in-room play. The device that starts the lobby is the TV by defaul
 
 | Screen | Frames |
 | --- | --- |
-| Lobby game settings (play mode, DJ mode, cards to win) | `RebuildPartySettings` D, `RebuildPartySettingsFixed` D |
+| Lobby game settings (play mode, DJ mode, cards to win) | Replaced by the picture approved on 2026-12-29. Older frames: `RebuildPartySettings` D, `RebuildPartySettingsFixed` D |
 | TV | `RebuildPartyTvLobby` TV, `RebuildPartyTvTurn` TV, `RebuildPartyTvBetting` TV, `RebuildPartyTvReveal` TV, `RebuildPartyTvGameOver` TV |
 | Controller lobby | `RebuildPartyPlayerLobby` D P T |
 | Controller, waiting for another player's turn | `RebuildPartyPlayerWaiting` D P |
@@ -271,7 +271,7 @@ The TV is a display and not a player. The host plays from their own phone or lap
 - The empty source state has an Explore button, and the empty confirm state has "Pick another playlist". Neither button exists in the code.
 - History shows games and players as cards in place of the tables. The history list is paged at 20 games, and the card grid scrolls.
 - Audio check players are square cards. Lobby panels open as dialogs on desktop and bottom sheets on phones. The difficulty choice is four square cards.
-- Settings in the lobby use a two-way switch for DJ mode and a stepper for cards to win.
+- Settings in the lobby follow the picture approved on 2026-12-29, not the older party settings frames. The box is `frontend/components/lobby/lobby-settings-panel.tsx`: a two-way switch for the DJ, a button and list for a fixed DJ, and a number field with minus and plus for cards to win. On a screen up to 340px wide, also at 200% zoom, the player button moves under the switch.
 - Phone betting and reveal have no scroll arrows. The timeline scrolls by swipe.
 - The sign in, invite and error pages have no centred card.
 - "Start a session" signs a visitor in first when needed, then opens a new group lobby.

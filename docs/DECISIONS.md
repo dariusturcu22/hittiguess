@@ -2615,3 +2615,9 @@ Why: at a party the same people play several games in a row, and guests had to j
 Decision: places use competition ranking for cards, artists and songs, so the places after a tie are skipped (1, 1, 3). The podium has one step for each place and holds every player of that place. `Everybody wins` appears when all players share first place. A board with only zeros has no leader, and history shows no guess rank for a player without correct guesses. The results page, the TV and the downloads follow the same rules.
 
 Why: a game ends at the end of the round, so several players often share first place, and the podium left some of them out.
+
+## 2026-12-29 | A fixed DJ is always a named player
+
+Decision: the lobby settings no longer offer "First to join" as a fixed DJ. The admin picks a player, and `Save` waits for that choice. The server still accepts a fixed DJ mode without a player, for a chosen player who leaves before the start, and then uses the player who joined first. Cards to win is typed or stepped by one, and the box shows the range for the current number of players.
+
+Why: the drop-down lists hid what the two DJ choices mean, and an automatic DJ surprised the group at the start.
