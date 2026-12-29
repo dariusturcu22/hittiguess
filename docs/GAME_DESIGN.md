@@ -21,7 +21,7 @@ A group is deleted if the admin does not start a session within 30 minutes of cr
 ## Setup and song selection
 
 - Each player starts with 1 card on their personal timeline as a starting anchor, plus 2 tokens.
-- The admin selects a difficulty tier (Easy, Medium, Hard) or Custom (one or more accessible playlists or a pasted playlist source).
+- The admin selects a difficulty tier (Easy, Medium, Hard) or one or more accessible playlists. The two exclude each other.
 - Play mode defaults to room. The admin can switch between room and remote mode anytime before the session starts. Remote mode is offered only to allowlisted accounts.
 - DJ mode defaults to rotating, passing the role each round, or can be set to fixed so one player stays DJ all game. DJ mode applies in both room and remote mode.
 - The admin sets the win-condition card count: minimum 5 always, maximum 20 for 2-3 players, maximum 15 for 4 or more players. A game starts with the saved target lowered to the maximum for the players in it.

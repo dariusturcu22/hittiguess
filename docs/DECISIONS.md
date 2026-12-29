@@ -2607,3 +2607,9 @@ Why: playtests with family and friends showed that new players get lost before t
 Decision: when no music source has a year, the song gets the original release year that the video's description states. When the description states none, it gets the upload year. Both are low confidence and `NEEDS_REVIEW`. The precheck reads the stated year, and code accepts it only when the description contains it and it is not after the upload. A year from the video never replaces a year the song already has: it is stored as the proposed year. A stored year of 0 means no known year. The app shows `No year` for it, and the song never enters a game, a catalog search or a printed card. No migration changes stored rows.
 
 Why: a failed lookup stored 0 as the year, and an old song on a new upload got the upload year. Stored rows do not record where their year came from, so a wrong upload year cannot be told apart from a right one.
+
+## 2026-12-29 | The server counts the songs of a choice before it is saved
+
+Decision: the song choice pop-ups ask `song-check` for the count of the unsaved choice, 250 ms after the last tap. The answer uses the same rule as the start. The playlist rows keep their order while the pop-up is open, and the chosen ones move to the top at the next opening.
+
+Why: a sum of playlist sizes counts a shared song twice and counts songs that cannot be played. The short wait turns a row of quick taps into one request. A row that moves on a tap makes the next tap land on the wrong playlist.
