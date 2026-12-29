@@ -29,7 +29,7 @@ const PUBLIC_ROUTES_WITHOUT_A_SESSION = [
   "/twitter-image",
 ];
 
-const PROTECTED_ROUTES = ["/playlists", "/sessions/abc", "/settings"];
+const PROTECTED_ROUTES = ["/play", "/playlists", "/sessions/abc", "/settings"];
 
 function requestFor(pathname: string, cookieHeader?: string): NextRequest {
   return new NextRequest(new Request(`http://localhost:3000${pathname}`, {
@@ -63,10 +63,10 @@ describe("proxy middleware", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
-  it("sends a visitor with a session from the landing page to the playlists", () => {
+  it("sends a visitor with a session from the landing page to the Play page", () => {
     const response = proxy(requestFor("/", "session_hint=1"));
 
-    expect(response.headers.get("location")).toBe("http://localhost:3000/playlists");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/play");
   });
 
   it.each(["/login", "/register", ...PROTECTED_ROUTES])(
