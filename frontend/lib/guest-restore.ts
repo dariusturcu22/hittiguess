@@ -1,13 +1,12 @@
 import axios from "axios";
 
+import { readStoredValue, removeStoredValue, writeStoredValue } from "@/lib/browser-storage";
 import { markLoginRenewed } from "@/lib/login-freshness";
 
 export interface GuestSessionResponse {
   restoreToken?: string;
   groupId?: number;
 }
-
-type StorageName = "localStorage" | "sessionStorage";
 
 const GUEST_RESTORE_TOKEN_KEY = "hittiguess-guest-restore-token";
 const GUEST_TAB_KEY = "hittiguess-guest-tab";
@@ -16,41 +15,10 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 let guestRestoreInFlight: Promise<GuestSessionResponse> | null = null;
 
-// A browser that blocks storage still keeps the seat until the page is closed.
-const valuesWithoutStorage = new Map<string, string>();
-
-function writeValue(storageName: StorageName, key: string, value: string) {
-  try {
-    window[storageName].setItem(key, value);
-    valuesWithoutStorage.delete(key);
-  } catch {
-    valuesWithoutStorage.set(key, value);
-  }
-}
-
-function readValue(storageName: StorageName, key: string): string | null {
-  const heldValue = valuesWithoutStorage.get(key);
-  if (heldValue !== undefined) return heldValue;
-  try {
-    return window[storageName].getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function removeValue(storageName: StorageName, key: string) {
-  valuesWithoutStorage.delete(key);
-  try {
-    window[storageName].removeItem(key);
-  } catch {
-    // Blocked storage holds nothing to remove.
-  }
-}
-
 export function saveGuestRestoreToken(restoreToken: string) {
   if (typeof window !== "undefined") {
-    writeValue("localStorage", GUEST_RESTORE_TOKEN_KEY, restoreToken);
-    writeValue("sessionStorage", GUEST_TAB_KEY, "true");
+    writeStoredValue("localStorage", GUEST_RESTORE_TOKEN_KEY, restoreToken);
+    writeStoredValue("sessionStorage", GUEST_TAB_KEY, "true");
   }
 }
 
@@ -58,19 +26,19 @@ export function readGuestRestoreToken(): string | null {
   if (typeof window === "undefined") {
     return null;
   }
-  const restoreToken = readValue("localStorage", GUEST_RESTORE_TOKEN_KEY);
-  if (restoreToken !== null) writeValue("sessionStorage", GUEST_TAB_KEY, "true");
+  const restoreToken = readStoredValue("localStorage", GUEST_RESTORE_TOKEN_KEY);
+  if (restoreToken !== null) writeStoredValue("sessionStorage", GUEST_TAB_KEY, "true");
   return restoreToken;
 }
 
 // Outlives the restore token, which is cleared as soon as the server refuses it.
 export function hasPlayedAsGuest(): boolean {
-  return typeof window !== "undefined" && readValue("sessionStorage", GUEST_TAB_KEY) !== null;
+  return typeof window !== "undefined" && readStoredValue("sessionStorage", GUEST_TAB_KEY) !== null;
 }
 
 export function clearGuestRestoreToken() {
   if (typeof window !== "undefined") {
-    removeValue("localStorage", GUEST_RESTORE_TOKEN_KEY);
+    removeStoredValue("localStorage", GUEST_RESTORE_TOKEN_KEY);
   }
 }
 

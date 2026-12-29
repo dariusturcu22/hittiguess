@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { bulkImportProgressEventSchema, parsePayload, storedBulkImportEventsSchema } from "@/lib/realtime-payloads";
 import { createRealtimeTransport } from "@/lib/realtime-transport";
+import { readStoredValue, removeStoredValue, writeStoredValue } from "@/lib/browser-storage";
 
 const BULK_IMPORT_PROGRESS_DESTINATION = "/user/queue/bulk-import-progress";
 const BULK_IMPORT_EVENTS_STORAGE_KEY = "bulk-import-progress-events";
@@ -31,7 +32,7 @@ export function useBulkImportRealtime({
     if (typeof window === "undefined") {
       return [];
     }
-    const savedEvents = sessionStorage.getItem(BULK_IMPORT_EVENTS_STORAGE_KEY);
+    const savedEvents = readStoredValue("sessionStorage", BULK_IMPORT_EVENTS_STORAGE_KEY);
     if (!savedEvents) {
       return [];
     }
@@ -39,16 +40,16 @@ export function useBulkImportRealtime({
       return parsePayload(savedEvents, storedBulkImportEventsSchema);
     } catch (storedEventsError) {
       console.warn(STORED_EVENTS_PARSE_FAILURE_MESSAGE, storedEventsError);
-      sessionStorage.removeItem(BULK_IMPORT_EVENTS_STORAGE_KEY);
+      removeStoredValue("sessionStorage", BULK_IMPORT_EVENTS_STORAGE_KEY);
       return [];
     }
   });
   const [isConnected, setIsConnected] = useState(
-    () => typeof window !== "undefined" && sessionStorage.getItem(BULK_IMPORT_CONNECTION_STORAGE_KEY) === "true",
+    () => typeof window !== "undefined" && readStoredValue("sessionStorage", BULK_IMPORT_CONNECTION_STORAGE_KEY) === "true",
   );
 
   useEffect(() => {
-    sessionStorage.setItem(BULK_IMPORT_EVENTS_STORAGE_KEY, JSON.stringify(events));
+    writeStoredValue("sessionStorage", BULK_IMPORT_EVENTS_STORAGE_KEY, JSON.stringify(events));
   }, [events]);
 
   useEffect(() => {
@@ -80,7 +81,7 @@ export function useBulkImportRealtime({
     const transport = createRealtimeTransport();
     function publishConnectionState(isNowConnected: boolean) {
       setIsConnected(isNowConnected);
-      sessionStorage.setItem(BULK_IMPORT_CONNECTION_STORAGE_KEY, String(isNowConnected));
+      writeStoredValue("sessionStorage", BULK_IMPORT_CONNECTION_STORAGE_KEY, String(isNowConnected));
       window.dispatchEvent(new CustomEvent(BULK_IMPORT_CONNECTION_EVENT_NAME, { detail: isNowConnected }));
     }
     transport.onStateChange(() => publishConnectionState(transport.getConnectionState() === "connected"));
@@ -104,7 +105,7 @@ export function useBulkImportRealtime({
 
   function reset() {
     setEvents([]);
-    sessionStorage.removeItem(BULK_IMPORT_EVENTS_STORAGE_KEY);
+    removeStoredValue("sessionStorage", BULK_IMPORT_EVENTS_STORAGE_KEY);
     window.dispatchEvent(new Event(BULK_IMPORT_RESET_EVENT_NAME));
   }
 
