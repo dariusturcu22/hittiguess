@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-12-23
+Last updated: 2026-12-29
 
 This policy says what hittiguess stores about you, why, for how long, and what you can do about it. hittiguess is a multiplayer music guessing game.
 
@@ -44,7 +44,7 @@ You must be at least 16 to use hittiguess. Sign-up asks you to confirm that you 
 
 ### Guests
 
-A guest joins one in-room game by a code and has no account. hittiguess creates a temporary record with the name and the picture the guest picks, the group, a hashed restore token and the time of a removal. The record is deleted when the guest leaves an open lobby, when the host removes the guest from an open lobby, when the game ends and when the group expires. A guest who is removed or leaves during a game is deleted when the game ends.
+A guest joins the in-room games of one lobby by a code and has no account. hittiguess creates a temporary record with the name and the picture the guest picks, the group, a hashed restore token and the time of a removal. The record is deleted when the guest leaves an open lobby, when the host removes the guest from an open lobby, and when the lobby closes. After a game, the lobby closes if no new game starts within 30 minutes. A guest who is removed or leaves during a game is deleted when the game ends.
 
 Some data about a guest's game stays after that. The guest's name stays in the game history of the other players. Song statistics and internal events about the game stay for their normal periods.
 
@@ -106,7 +106,7 @@ Several providers in the table are based outside Romania, including in the Unite
 | Password reset token | 1 hour, or until used, then deleted |
 | Email verification token | 24 hours, then deleted |
 | Group, its members, chat messages and latest results | Until the group is deleted. A group expires 30 minutes after it is created or its game ends, unless a game starts |
-| Guest record | Until the guest is removed or the game or group ends, as described above |
+| Guest record | Until the guest leaves, is removed or the lobby closes, as described above |
 | Game history | Until every account in that game is deleted |
 | Catalog songs | No fixed limit. A song stays after the account that added it is deleted, without a link to the account |
 | Video durations from YouTube | Refreshed or cleared within 29 days |

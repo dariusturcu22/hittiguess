@@ -1,6 +1,6 @@
 # Terms of Service
 
-Last updated: 2026-12-23
+Last updated: 2026-12-29
 
 These terms cover your use of hittiguess, a multiplayer music guessing game. Darius Turcu runs it as an individual. Contact: contact@hittiguess.com. By using hittiguess you agree to these terms. The [Privacy Policy](privacy-policy.md) says how data is handled.
 
@@ -16,7 +16,7 @@ You must be at least 16.
 
 ## Accounts and guests
 
-You can create an account with an email address and password, or with Google. Keep your sign-in details secret. You are responsible for what happens under your account. A guest can join one game by code without an account. These terms also apply to guests.
+You can create an account with an email address and password, or with Google. Keep your sign-in details secret. You are responsible for what happens under your account. A guest can join the games of one lobby by code without an account. These terms also apply to guests.
 
 ## Content you add
 
