@@ -2783,3 +2783,9 @@ Decision: the website shows a full-screen waiting screen when no request gets an
 The screen appears only when the public health address of core is silent too and the website itself still answers. One slow request or a lost internet connection does not show it. A running game keeps its board and its own reconnect banner. Pages that need no server are never covered at load.
 
 Why: core sleeps after a few minutes without visits, so the next visitor saw only a spinner for about 35 seconds. An always-on replica costs too much.
+
+## 2026-12-30 | The task list is sorted by who can act
+
+Decision: `TASKS.md` groups open work by what it waits for: ready now, an answer from the owner, an account or console, production data, a real device, another task, or a later moment. The archive script moves every finished item out, also when its section still has open items.
+
+Why: finished items stayed in the list until their whole section was done. The list had 244 finished and 70 open items, so nobody could see what was left.

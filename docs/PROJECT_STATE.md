@@ -23,6 +23,6 @@ The live system includes the main game (rotating and fixed DJ modes), song audio
 
 Under the security audit (story 56, Release 3), the authorization matrix, CSRF, CORS, rate limiting, input validation and injection, secrets handling, dependency and code scanning, security headers, WebSocket security, content reports, account suspension, chat mute, admin hardening, and the local ZAP baseline scan are built. Only the owner branch-protection, Dependabot, and backup-restore sign-off items remain open.
 
-Overall remaining work covers the December 2026 release audit fixes, the UI rebuild (story 58), semi-remote mode (story 59), production operations, legal and launch tasks in story 56, and the items in [TASKS.md](TASKS.md) under "Deferred from the Nov 2026 audit". [ROADMAP.md](ROADMAP.md) defines the release milestone.
+The redesign (story 58) and in-room play (story 59) are built and live. Remaining work covers phone checks and small fixes on the game screen, owner checks on real devices, catalog clean-up in production, alerts and backups, and the launch tasks of story 56. [TASKS.md](TASKS.md) sorts it by who can act. [ROADMAP.md](ROADMAP.md) defines the release milestone.
 
 Curated metadata evidence needs definition before storage. Flutter is deprioritized. Genre enrichment and automatic Topic-upload upgrades are dropped. Product and API behavior belong in [GAME_DESIGN.md](GAME_DESIGN.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [SYSTEM_REFERENCE.md](SYSTEM_REFERENCE.md); [DECISIONS.md](DECISIONS.md) preserves decision history.

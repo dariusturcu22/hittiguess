@@ -103,7 +103,7 @@ Every story task breakdown in `TASKS.md` must include explicit test tasks: unit 
 
 ## Picking and finishing a task
 
-When asked for the next task, or given no specific task, take the first unticked `- [ ]` item in `docs/TASKS.md`, reading top to bottom. Skip every item starting with `Owner:`, every section whose heading starts with `In progress`, and any item whose `Depends on:` line names unticked work. Sub-bullets belong to their parent task. If the task text is not enough to do the work alone, fix the text in `TASKS.md` first.
+When asked for the next task, or given no specific task, take the first item under `Ready now` in `docs/TASKS.md`. The other sections name what they wait for: an answer, an account, another task or a later moment. When the wait is over, move the item to `Ready now`. Skip any item whose `Depends on:` line names unticked work. Sub-bullets belong to their parent task. If the task text is not enough to do the work alone, fix the text in `TASKS.md` first.
 
 To finish a task:
 
@@ -114,7 +114,7 @@ To finish a task:
 
 A frontend change is not finished before it passes a full multiplayer game in Chrome, Firefox and the engine of Safari, on computer and phone sizes. Follow "The rule for every frontend change" in the local skill `verify-hittiguess`, and look at the pictures. Report each step that did not run as not checked.
 
-Release work (`Release 1` to `Release 6` in `docs/TASKS.md`) follows the same rules. Legal texts in `docs/legal` state facts about what the app does and never invent legal terms; the owner approves wording.
+Release work (the tasks marked `Release 1` to `Release 6` in `docs/TASKS.md`) follows the same rules. Legal texts in `docs/legal` state facts about what the app does and never invent legal terms; the owner approves wording.
 
 ## Documentation
 
@@ -133,4 +133,4 @@ Release work (`Release 1` to `Release 6` in `docs/TASKS.md`) follows the same ru
 
 ## Task archiving
 
-Before opening a PR from a branch whose changes touch `TASKS.md`, run `python scripts/archive_completed_tasks.py` to move every fully-checked section into `ARCHIVE.md`. Story sections archive only after `PROJECT_STATE.md` marks the story `Implemented` and removes its row. Audit batches, dependency upgrades, and chore lists archive on their own once every box under them is checked. Append any new architectural decision to [docs/DECISIONS.md](docs/DECISIONS.md) at the same time.
+Before opening a PR from a branch whose changes touch `TASKS.md`, run `python scripts/archive_completed_tasks.py` to move finished work into `ARCHIVE.md`, word for word. A finished item moves with its sub-bullets, also when its section still has open items. Story sections archive only after `PROJECT_STATE.md` marks the story `Implemented` and removes its row. Audit batches, dependency upgrades, and chore lists archive on their own once every box under them is checked. Append any new architectural decision to [docs/DECISIONS.md](docs/DECISIONS.md) at the same time.
