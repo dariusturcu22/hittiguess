@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.repository;
 
+import jakarta.persistence.QueryHint;
+import org.hibernate.jpa.HibernateHints;
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.playlist.PlaylistPreviewSong;
 import org.dariusturcu.backend.model.playlist.PlaylistReviewFacts;
@@ -11,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
@@ -110,22 +113,34 @@ public interface PlaylistRepository extends JpaRepository<Playlist, Long> {
     // insert order keeps two overlapping imports from deadlocking.
     @Modifying(flushAutomatically = true)
     @Query(value = """
-            INSERT INTO song_playlists (song_id, playlist_id)
-            SELECT song.id, :playlistId FROM songs song WHERE song.id IN (:songIds)
+            INSERT INTO song_playlists (song_id, playlist_id, added_by)
+            SELECT song.id, :playlistId, :addedById FROM songs song WHERE song.id IN (:songIds)
             ORDER BY song.id
             ON CONFLICT DO NOTHING
             """, nativeQuery = true)
-    int linkSongs(@Param("playlistId") Long playlistId, @Param("songIds") Collection<Long> songIds);
+    int linkSongs(@Param("playlistId") Long playlistId, @Param("songIds") Collection<Long> songIds,
+                  @Param("addedById") Long addedById);
 
     @Modifying(flushAutomatically = true)
     @Query(value = """
-            INSERT INTO song_playlists (song_id, playlist_id)
-            SELECT link.song_id, :targetPlaylistId FROM song_playlists link WHERE link.playlist_id = :sourcePlaylistId
+            INSERT INTO song_playlists (song_id, playlist_id, added_by)
+            SELECT link.song_id, :targetPlaylistId, :addedById FROM song_playlists link WHERE link.playlist_id = :sourcePlaylistId
             ORDER BY link.song_id
             ON CONFLICT DO NOTHING
             """, nativeQuery = true)
     int linkSongsOfPlaylist(@Param("sourcePlaylistId") Long sourcePlaylistId,
-                            @Param("targetPlaylistId") Long targetPlaylistId);
+                            @Param("targetPlaylistId") Long targetPlaylistId,
+                            @Param("addedById") Long addedById);
+
+    // Links are written directly, so nothing is pending. A flush here would stop the batch loading of artists.
+    @QueryHints(@QueryHint(name = HibernateHints.HINT_FLUSH_MODE, value = "COMMIT"))
+    @Query(value = """
+            SELECT link.song_id AS "songId", adder.id AS "userId", adder.username AS "username"
+            FROM song_playlists link JOIN users adder ON adder.id = link.added_by
+            WHERE link.playlist_id = :playlistId AND link.song_id IN (:songIds)
+            """, nativeQuery = true)
+    List<PlaylistSongAdder> findSongAdders(@Param("playlistId") Long playlistId,
+                                           @Param("songIds") Collection<Long> songIds);
 
     @Modifying(flushAutomatically = true)
     @Query(value = "DELETE FROM song_playlists WHERE playlist_id = :playlistId AND song_id = :songId", nativeQuery = true)

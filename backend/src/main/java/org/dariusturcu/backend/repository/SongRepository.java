@@ -60,6 +60,15 @@ public interface SongRepository extends JpaRepository<Song, Long> {
 
     List<Song> findByAddedById(Long userId);
 
+    // Songs that the account brought into the catalog or put into a playlist.
+    @Query(value = """
+            SELECT song.* FROM songs song
+            WHERE song.added_by = :userId
+               OR EXISTS (SELECT 1 FROM song_playlists link WHERE link.song_id = song.id AND link.added_by = :userId)
+            ORDER BY song.id
+            """, nativeQuery = true)
+    List<Song> findAddedByAccount(@Param("userId") Long userId);
+
     @Query("""
             select song from Song song
             where song.normalizedKey = :normalizedKey

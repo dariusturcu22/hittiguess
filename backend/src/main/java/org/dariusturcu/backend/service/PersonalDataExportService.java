@@ -16,6 +16,7 @@ import org.dariusturcu.backend.model.user.SongConfirmationExportDTO;
 import org.dariusturcu.backend.model.user.SongReportExportDTO;
 import org.dariusturcu.backend.model.user.PlaylistMembershipExportDTO;
 import org.dariusturcu.backend.model.user.User;
+import org.dariusturcu.backend.model.user.UserSummaryDTO;
 import org.dariusturcu.backend.repository.ChatMessageRepository;
 import org.dariusturcu.backend.repository.ImportQuotaUsageRepository;
 import org.dariusturcu.backend.repository.MemberRepository;
@@ -104,8 +105,9 @@ public class PersonalDataExportService {
                 .map(membership -> toMembershipExportDTO(membership, user))
                 .toList();
 
-        List<SongDTO> submittedSongs = songRepository.findByAddedById(user.getId()).stream()
-                .map(songMapper::toDTO)
+        UserSummaryDTO accountSummary = new UserSummaryDTO(user.getId(), user.getUsername());
+        List<SongDTO> submittedSongs = songRepository.findAddedByAccount(user.getId()).stream()
+                .map(song -> songMapper.toDTO(song, accountSummary))
                 .toList();
 
         GroupMembershipExportDTO activeGroup = memberRepository != null
