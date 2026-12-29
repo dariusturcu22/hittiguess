@@ -2,11 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { Toaster } from "@/components/shadcn/sonner";
-
 import LoginPage from "./page";
 
-const SETTLE_MILLISECONDS = 100;
+const GOOGLE_FAILED_MESSAGE = "Google sign-in failed. Try again or use email and password.";
 const searchParams = new URLSearchParams("error=oauth_failed");
 
 vi.mock("next/link", () => ({
@@ -16,7 +14,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => searchParams,
 }));
-vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark" }) }));
 vi.mock("@/hooks/generated/suspended-account-data/suspended-account-data", () => ({
   useSignInSuspended: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -26,16 +23,13 @@ vi.mock("@/hooks/generated/authentication-management/authentication-management",
   useResendVerification: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-describe("OAuth error toast", () => {
-  it("shows one toast when StrictMode runs the effect twice", async () => {
+describe("OAuth error message", () => {
+  it("shows one message in the page when StrictMode runs the effect twice", async () => {
     render(
       <StrictMode>
-        <Toaster />
         <LoginPage />
       </StrictMode>,
     );
-    await screen.findByText("Google sign-in failed. Try again or use email and password.");
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MILLISECONDS));
-    expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(1);
+    expect(await screen.findAllByText(GOOGLE_FAILED_MESSAGE)).toHaveLength(1);
   });
 });
