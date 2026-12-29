@@ -2711,3 +2711,9 @@ Why: an account without a photo showed only a letter, and an account could not g
 Decision: `song_playlists.added_by` names the account that put a song into a playlist, and playlist pages show that account. `songs.added_by` stays the account that first brought the song into the catalog, and only the admin catalog shows it, with `Admin seed` for seeded songs. A copy from another playlist or an import names the account that ran it. The app does not show who edited a song. An unknown account hides the line.
 
 Why: one catalog song can be in many playlists, so one account per song cannot answer who added it to this playlist. Seeded songs had no account and read as added by a deleted account.
+
+## 2026-12-29 | Results come from the database, and a guest session needs a seat
+
+Decision: `SessionResultsStore` reads the last results of a group from `session_results` on each request and keeps no copy in memory. `POST /api/guest/restore` answers only while the guest holds a seat in the group. A chosen difficulty clears the chosen playlists. `RoundLinkOutDTO` carries only the round and the link.
+
+Why: the copy in memory grew with every group and was never removed. The record of a guest who leaves during a game stays until the game ends, so the record alone does not prove a seat. Difficulty and playlists exclude each other. The DJ screen uses only the link.
