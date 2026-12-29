@@ -33,10 +33,11 @@ vi.mock("@/lib/song-capture", () => ({
   },
 }));
 let pathname = "/playlists";
+let groupStatus = "LOCKED";
 let session: GameSessionDTO;
 
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
-vi.mock("@/hooks/generated/group-management/group-management", () => ({ useGetActiveMembership: () => ({ data: { id: 4, status: "LOCKED" } }) }));
+vi.mock("@/hooks/generated/group-management/group-management", () => ({ useGetActiveMembership: () => ({ data: { id: 4, status: groupStatus } }) }));
 vi.mock("@/hooks/generated/user-management/user-management", () => ({ useGetCurrentUser: () => ({ data: { id: CURRENT_USER_ID } }) }));
 vi.mock("@/hooks/use-game-session-realtime", () => ({ useGameSessionRealtime: vi.fn() }));
 vi.mock("@/hooks/use-turn-sound", () => ({ useTurnSound: () => playSound }));
@@ -59,6 +60,7 @@ beforeEach(() => {
   captureListeners.clear();
   vi.unstubAllGlobals();
   pathname = "/playlists";
+  groupStatus = "LOCKED";
   session = { currentRound: { id: ROUND_ID, roundNumber: 2, activePlayerId: OWN_PLAYER_ID, status: "AWAITING_PLACEMENT" }, players: [{ id: OWN_PLAYER_ID, userId: CURRENT_USER_ID, displayName: "Sam", tokenCount: 3 }] };
 });
 afterEach(() => vi.useRealTimers());
@@ -72,6 +74,19 @@ describe("ActiveSessionWidget", () => {
     expect(returnLink).toHaveTextContent("Round 2");
     expect(returnLink).toHaveTextContent("Your tokens: 3");
     expect(screen.queryByText(/Phase ends/)).not.toBeInTheDocument();
+  });
+
+  it("offers no old game once the lobby is open again", () => {
+    groupStatus = "OPEN";
+    render(<ActiveSessionWidget />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(playSound).not.toHaveBeenCalled();
+  });
+
+  it.each(["COMPLETED", "ABANDONED"] as const)("offers no game that is %s", (status) => {
+    session = { ...session, status };
+    render(<ActiveSessionWidget />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("alerts once per own turn and retains that identity across refreshed data and navigation", () => {

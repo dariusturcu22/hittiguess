@@ -29,6 +29,10 @@ const PUBLIC_ROUTES = [
 // login prompt, so they stay reachable without a session.
 const PUBLIC_JOIN_PREFIXES = ["/playlists/join/", "/groups/join/"];
 
+// A phone can lose its cookies when it closes the browser. A guest still holds the seat in browser storage, which only
+// the page can read. The page restores the guest, or sends a visitor without a seat to /login.
+const GUEST_SEAT_PATH = /^\/(groups|sessions)\/\d+(\/|$)/;
+
 // Crawlers and browsers fetch these without a session.
 const PUBLIC_METADATA_FILES = ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/icon.svg"];
 const SHARE_IMAGE_PATH = /^\/(opengraph|twitter)-image(-\w+)?$/;
@@ -68,6 +72,7 @@ export default function proxy(request: NextRequest) {
     PUBLIC_METADATA_FILES.includes(pathname) ||
     SHARE_IMAGE_PATH.test(pathname) ||
     PUBLIC_ROUTES.some((route) => pathname.startsWith(route)) ||
+    GUEST_SEAT_PATH.test(pathname) ||
     PUBLIC_JOIN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   if (isPublic) {

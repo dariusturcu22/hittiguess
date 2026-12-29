@@ -795,6 +795,15 @@ describe("GameSessionPage", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Round 3");
   });
 
+  it.each(["Guess the artist", "Guess the title"])("turns off autocorrect in the field %s", async (name) => {
+    await renderPage();
+
+    const field = screen.getByRole("textbox", { name });
+    expect(field).toHaveAttribute("autocorrect", "off");
+    expect(field).toHaveAttribute("spellcheck", "false");
+    expect(field).toHaveAttribute("enterkeyhint", "send");
+  });
+
   it("submits the artist and the title separately with feedback", async () => {
     await renderPage();
 

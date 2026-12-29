@@ -5,10 +5,18 @@ import Link from "next/link";
 import { ChevronRight, CircleHelp, FileText, LogOut, Moon, Settings, Shield, type LucideIcon } from "lucide-react";
 
 import { ProfilePictureEditor } from "@/components/profile-picture-editor";
+import { GUEST_AUTH_PROVIDER } from "@/components/report-dialog";
 import { ProfileStatistics } from "@/components/profile-statistics";
 import { UserDetailDTORole, type UserDetailDTO } from "@/hooks/models";
 
 const EMPTY_LINE = "\u00a0";
+// The server adds this to the username of a guest whose name is already taken.
+const GUEST_NAME_SUFFIX = /#[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+function shownName(user: UserDetailDTO | undefined): string {
+  if (!user?.username) return EMPTY_LINE;
+  return user.provider === GUEST_AUTH_PROVIDER ? user.username.replace(GUEST_NAME_SUFFIX, "") : user.username;
+}
 
 interface ProfileMenuProps {
   user: UserDetailDTO | undefined;
@@ -43,7 +51,7 @@ export function ProfileMenu({ user, renderName, onNavigate, onLogout, phoneActio
       <div className="profile-head">
         <ProfilePictureEditor user={user} />
         <div className="profile-identity">
-          {renderName(user?.username ?? EMPTY_LINE)}
+          {renderName(shownName(user))}
           <p className="profile-email">{user?.email ?? EMPTY_LINE}</p>
         </div>
       </div>

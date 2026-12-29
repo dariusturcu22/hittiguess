@@ -286,7 +286,7 @@ export default function GameSessionPage({ params }: PageProps) {
     isRevealed,
     skipsRemaining,
   } = board;
-  const layout = computeGameScreenLayout({ ...viewportSize, textScale, hasVoiceButton: !isRoomMode && viewportSize.width < TABLET_MINIMUM_WIDTH_PIXELS, isPlacing: isActivePlayer, isCardLocked: isLocked });
+  const layout = computeGameScreenLayout({ width: viewportSize.width, height: viewportSize.height, textScale, hasVoiceButton: !isRoomMode && viewportSize.width < TABLET_MINIMUM_WIDTH_PIXELS, isPlacing: isActivePlayer, isCardLocked: isLocked });
   const { cardSizePixels, handSizePixels, kind: layoutKind } = layout;
   const isPhoneLayout = layoutKind === "phone";
   const isWideLayout = layoutKind === "wide";
@@ -1246,7 +1246,8 @@ export default function GameSessionPage({ params }: PageProps) {
     {isActivePlayer ? <TurnTimeWarning deadline={turnDeadline} /> : null}
     <div className="contents" inert={isPaused}>
       {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, avatarUrl: djPlayer?.avatarUrl, colorIndex: colorIndexOf(djPlayer) }} showDj={!isRoomMode} activePlayer={{ name: activePlayer?.displayName, avatarUrl: activePlayer?.avatarUrl, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
-      {isPhoneLayout ? <PhoneStage parts={parts} isAwaitingPlacement={isAwaitingPlacement} /> : null}
+      {/* A browser that shortens the page for the keyboard shows the lower part of the stage, with the text fields. */}
+      {isPhoneLayout ? <div data-phone-stage="" className="absolute inset-x-0 bottom-0 h-full" style={viewportSize.isKeyboardOpen ? { minHeight: viewportSize.height } : undefined}><PhoneStage parts={parts} isAwaitingPlacement={isAwaitingPlacement} /></div> : null}
       {isWideLayout ? <WideStage parts={parts} /> : null}
       {isCompactLayout ? <CompactStage parts={parts} isStacked={layout.isStacked} isStatusOnOwnRow={layout.isStatusOnOwnRow} /> : null}
 
@@ -1329,7 +1330,8 @@ interface GuessPillProps {
 function GuessPill({ layoutKind, icon, placeholder, label, sendLabel, value, onChange, onSubmit, isClosed }: GuessPillProps) {
   return <label className={`flex min-w-0 items-center gap-2 rounded-full border-2 border-border bg-card pl-3.5 pr-px text-muted-foreground shadow-[3px_3px_0_rgba(0,0,0,0.3)] ${GUESS_FIELD_CLASSES[layoutKind]} ${isClosed ? "opacity-60" : ""}`}>
     {icon}
-    <input aria-label={label} value={isClosed ? "" : value} disabled={isClosed} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onSubmit(); }} placeholder={placeholder} className="h-full min-w-0 flex-1 bg-transparent text-card-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" />
+    {/* Autocorrect changes the names of artists and songs. */}
+    <input aria-label={label} autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="send" value={isClosed ? "" : value} disabled={isClosed} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onSubmit(); }} placeholder={placeholder} className="h-full min-w-0 flex-1 bg-transparent text-card-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" />
     <button type="button" onClick={onSubmit} disabled={isClosed || !value.trim()} aria-label={sendLabel} className={`game-press flex shrink-0 items-center justify-center rounded-full disabled:opacity-45 ${GUESS_SEND_CLASSES[layoutKind]}`}>{isClosed ? <Lock className="size-[18px]" strokeWidth={2.5} aria-hidden="true" /> : <ArrowRight className="size-[18px]" strokeWidth={2.5} aria-hidden="true" />}</button>
   </label>;
 }

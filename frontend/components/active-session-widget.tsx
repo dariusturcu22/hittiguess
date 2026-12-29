@@ -45,8 +45,10 @@ export function ActiveSessionWidget() {
   const membershipQuery = useGetActiveMembership({ query: { retry: false } });
   const currentUserQuery = useGetCurrentUser();
   const groupId = membershipQuery.data?.id ?? 0;
-  const sessionQuery = useGetActiveSessionForGroup(groupId, { query: { enabled: membershipQuery.data?.status === LOCKED_GROUP_STATUS, retry: false } });
-  const sessionId = sessionQuery.data?.id;
+  const isGroupInGame = membershipQuery.data?.status === LOCKED_GROUP_STATUS;
+  const sessionQuery = useGetActiveSessionForGroup(groupId, { query: { enabled: isGroupInGame, retry: false, staleTime: 0 } });
+  // A phone that missed the end of the game still has that game in its cache.
+  const sessionId = isGroupInGame ? sessionQuery.data?.id : undefined;
   const sessionDetailsQuery = useGetSession(sessionId ?? 0, { query: { enabled: sessionId !== undefined, retry: false, select: recordSessionClockOffset } });
   const currentRound = sessionDetailsQuery.data?.currentRound;
   const players = sessionDetailsQuery.data?.players;
@@ -100,7 +102,7 @@ export function ActiveSessionWidget() {
     playTurnSound();
   }, [isAway, isOwnTurn, playTurnSound, turnKey]);
 
-  if (!isAway || !sessionId) return null;
+  if (!isAway || !sessionId || hasEnded) return null;
   const sessionPath = `/sessions/${sessionId}`;
   if (isMobile) {
     return <>
