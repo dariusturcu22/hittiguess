@@ -84,8 +84,8 @@ export function ResultsBoardTabs({ boards }: { boards: ResultBoards }) {
         {TAB_BOARDS.map((boardKey) => {
           const { tabLabel, Icon, activeTabClass } = BOARD_STYLES[boardKey];
           return (
-            <Tabs.Trigger key={boardKey} value={boardKey} className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-bold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activeTabClass}`}>
-              <Icon aria-hidden="true" className="size-4" />{tabLabel}
+            <Tabs.Trigger key={boardKey} value={boardKey} className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-bold text-muted-foreground max-[21.25rem]:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activeTabClass}`}>
+              <Icon aria-hidden="true" className="size-4 max-[21.25rem]:hidden" />{tabLabel}
             </Tabs.Trigger>
           );
         })}

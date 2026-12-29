@@ -88,8 +88,8 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
     <main data-results-screen="" className="relative flex h-full min-h-0 flex-col items-center gap-4 overflow-y-auto overflow-x-hidden px-4 pb-6 pt-6 xl:px-6 max-md:gap-3 max-md:pb-3.5 max-md:pt-3.5">
       {prefersReducedMotion ? null : <ResultsConfetti />}
       <header className="relative flex w-full shrink-0 flex-col gap-3">
-        <div className="relative flex h-12 items-center justify-between gap-3">
-          <h1 className="shrink-0 whitespace-nowrap font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] max-xl:ml-[60px] max-md:absolute max-md:inset-x-14 max-md:ml-0 max-md:text-center max-md:text-[clamp(20px,6vw,24px)]">Game over</h1>
+        <div className="relative flex h-12 items-center justify-between gap-3 max-[16rem]:h-20 max-[16rem]:items-start">
+          <h1 className="shrink-0 whitespace-nowrap font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] max-xl:ml-[60px] max-md:absolute max-md:inset-x-14 max-md:ml-0 max-md:text-center max-md:text-[clamp(17px,6.6vw,24px)] max-[16rem]:inset-x-0 max-[16rem]:top-[58px]">Game over</h1>
           <p role="status" className="sr-only">{winnerSentence(boards.cards)}</p>
           <div className="relative z-10 ml-auto"><ResultsDownload boards={boards} sessionId={sessionId} /></div>
           {hasColumns ? <div className="pointer-events-none absolute inset-x-[290px] top-0 flex justify-center xl:inset-x-[260px]">{winnerTag}</div> : null}
@@ -101,13 +101,13 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
         <div className="flex min-h-[9.5rem] w-full shrink justify-center">
           {hasColumns ? <ResultsBoardColumns boards={boards} /> : <ResultsBoardTabs boards={boards} />}
         </div>
-        <footer data-results-footer="" className="flex shrink-0 flex-col items-center gap-3 max-md:mt-auto max-md:w-full max-md:flex-row-reverse max-md:gap-2.5">
+        <footer data-results-footer="" className="flex shrink-0 flex-col items-center gap-3 max-md:mt-auto max-md:w-full max-md:flex-row-reverse max-md:gap-2.5 max-[21.25rem]:flex-col">
           {isGuestResultsView ? (
             <Link href="/join" className="inline-flex h-12 w-[220px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary font-display text-base text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring max-md:h-14 max-md:w-full">
               Join another game
             </Link>
           ) : <>
-            <Link href={lobbyHref} className="inline-flex h-12 w-[200px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary font-display text-base text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring max-md:h-14 max-md:w-auto max-md:flex-1">
+            <Link href={lobbyHref} className="inline-flex h-12 w-[200px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary font-display text-base text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring max-md:h-14 max-md:w-auto max-md:flex-1 max-[21.25rem]:w-full max-[21.25rem]:flex-none">
               <RotateCcw aria-hidden="true" className="size-[18px]" />Play again
             </Link>
             <Link href={lobbyHref} aria-label="Back to lobby" className="inline-flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3.5 text-[13px] font-medium text-foreground hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-xl:h-11 max-md:h-14 max-md:px-5 max-md:text-sm">
