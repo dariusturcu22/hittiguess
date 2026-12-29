@@ -18,7 +18,7 @@ import {
 import { useGetInvitePreview } from "@/hooks/generated/playlist-management/playlist-management";
 import { playlistTitleColor } from "@/lib/playlist-colors";
 import { pluralize } from "@/lib/pluralize";
-import { safeAvatarPreviewUrl } from "@/lib/safe-avatar-url";
+import { PictureWithFallback } from "@/components/user-avatar";
 
 interface PageProps {
   params: Promise<{ inviteCode: string }>;
@@ -40,7 +40,6 @@ export default function JoinPlaylistPage({ params }: PageProps) {
   const [avatarUrlDraft, setAvatarUrlDraft] = useState<string | null>(null);
   const displayName = displayNameDraft ?? currentUser?.username ?? "";
   const avatarUrl = avatarUrlDraft ?? currentUser?.imageUrl ?? "";
-  const previewAvatarUrl = safeAvatarPreviewUrl(avatarUrl);
   const [isEditingIdentity, setIsEditingIdentity] = useState(false);
   const [error, setError] = useState("");
 
@@ -181,18 +180,12 @@ export default function JoinPlaylistPage({ params }: PageProps) {
                 title="Customize how you appear in this playlist"
                 className="relative flex size-[72px] shrink-0 items-center justify-center rounded-full border-[3px] border-border-strong bg-primary"
               >
-                {previewAvatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={previewAvatarUrl}
-                    alt=""
-                    className="size-full rounded-full object-cover"
+                <span className="avatar-initial size-full font-display text-xl text-primary-foreground">
+                  <PictureWithFallback
+                    pictureUrls={[avatarUrlDraft === null ? currentUser?.uploadedPictureUrl : null, avatarUrl]}
+                    fallback={avatarInitial}
                   />
-                ) : (
-                  <span className="avatar-initial font-display text-xl text-primary-foreground">
-                    {avatarInitial}
-                  </span>
-                )}
+                </span>
                 <span className="absolute -end-1 -bottom-1 flex size-7 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground">
                   <Pencil className="size-3.5" aria-hidden="true" />
                 </span>

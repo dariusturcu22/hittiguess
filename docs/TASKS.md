@@ -72,7 +72,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Cause: the questions on the landing page open with no motion. The placed card and a held token wobble without stopping. Game messages slide in and then vanish at once. The revealed card is squeezed flat and overshoots. Most controls use the weak built-in `ease`.
   - Do: one shared strong ease-out curve and durations below 300ms. Questions open and close smoothly, with a method that also works in Safari. A placed card settles once and stays still. Messages leave as smoothly as they arrive. Pages and new lobby players appear with a short rise. Buttons react to a press. Reduced motion removes the movement.
   - Tests: Vitest for the questions with a keyboard and for messages that leave; a check with reduced motion; a recording of the landing page and one game turn.
-- [ ] Redesign the profile pop-up and the settings page. Mockup approved on 2026-12-29
+- [x] Redesign the profile pop-up and the settings page. Mockup approved on 2026-12-29
   - Do: a prettier pop-up on computer and phone, and a settings page with calmer proportions. The mockup shows both, on both sizes. Every current action stays: change picture, name, email, two-step sign-in, download data, theme, how to play, admin, legal, log out and delete account.
   - Tests: Vitest for each action and for a picture that fails to load; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
 - [ ] Show shared places correctly on the results, on phone, computer and TV. Mockup approved on 2026-12-29
@@ -86,11 +86,11 @@ The owner tested with family and friends and set this order. The goal is an app 
 - [ ] Simpler lobby settings. Mockup approved on 2026-12-29
   - Do: the DJ setting has two choices, Rotating and Fixed. An information icon to its left explains both on hover, keyboard focus and tap. Fixed shows a Choose player button to its right. After a choice, the button shows that player's picture and name. Save stays disabled until a player is chosen. Cards to win is a number field with a minus button on its left and a plus button on its right. The range shown follows the group size: 5 to 20 for up to 3 players, 5 to 15 for more. The TV switch from the TV mode task is in the same box.
   - Tests: Vitest for both DJ choices, no chosen player, a chosen player who leaves, typed numbers outside the range, both limits and the information text by keyboard and tap; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
-- [ ] Show the profile picture in the side menu and in the phone bar
+- [x] Show the profile picture in the side menu and in the phone bar
   - Cause: the side menu button always shows the first letter and the phone bar always shows a generic icon. The pop-up and settings try only the uploaded picture and never the Google picture.
   - Do: one shared picture component everywhere: the uploaded picture, then the Google picture, then the first letter.
   - Tests: Vitest for each source, for a picture that fails to load and for a new upload that shows at once in every place.
-- [ ] Reconnect at once when a player comes back to the app
+- [x] Reconnect at once when a player comes back to the app
   - Cause: the socket waits a fixed 3 seconds before each new try, and a return to the page only reloads data. On a phone the socket dies while YouTube is open, so the wait starts after the return.
   - Do: on return to the page, or when the network is back, connect at once if the socket is down and check it if it still looks open. Try again quickly at first and more slowly later. Show `Reconnecting` only after a short delay.
   - Tests: Vitest with fake timers for a closed socket, a socket that looks open but is dead, a healthy socket and two events at once; a measured return in a local game with a fixed DJ.
@@ -101,7 +101,7 @@ The owner tested with family and friends and set this order. The goal is an app 
 - [ ] Centre every empty state in the screen
   - Measured: the empty playlists page has its middle at 240px of a 900px screen. `.lib-page` uses `flex: 1` in a parent that is not a flex container, so the page never fills the height. The empty playlist and history panels need their own change.
   - Tests: position check at 390x844 and 1440x900 for each empty state.
-- [ ] Show uploaded profile pictures at normal resolution, with no pixel effect
+- [x] Show uploaded profile pictures at normal resolution, with no pixel effect
   - Cause: `frontend/lib/pixelate.ts` shrinks each upload to 32x32, `PixelArtImageService` allows 64x64 at most, and `.set-picture-image` draws it with `image-rendering: pixelated`.
   - Do: crop to a square and keep a normal size that is sharp on a phone screen, and remove the pixel effect in every place. Pictures that are already saved were shrunk, so their owners upload them again. This does not wait for the artworks.
   - Tests: unit and integration tests for the new size and type limits; Vitest for the upload; a real photo checked in settings and in the sidebar.

@@ -33,8 +33,10 @@ vi.mock("@stomp/stompjs", async (importOriginal) => ({
     constructor(private readonly options: { onConnect: () => void }) { createdClients.push(this); }
     activate() { this.options.onConnect(); }
     deactivate() { deactivationCount += 1; return Promise.resolve(); }
+    forceDisconnect() {}
     subscribe(destination: string, callback: (message: { body: string }) => void) {
       topicHandlers.set(destination, callback);
+      return { unsubscribe() {} };
     }
     get connected() { return true; }
     publish(parameters: { destination: string; body: string }) {

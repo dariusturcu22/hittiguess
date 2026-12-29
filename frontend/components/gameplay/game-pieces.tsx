@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
-import { guestPictureEmoji } from "@/lib/guest-pictures";
+import { PictureWithFallback } from "@/components/user-avatar";
 import { SILENCE_FLOOR_LEVEL, type AudioLevelsSource } from "@/hooks/use-audio-levels";
 import { CARD_SIZE_CLASSES } from "./song-card";
 
@@ -161,7 +161,7 @@ export function avatarForegroundColorClass(colorIndex: number): string {
 export function PlayerAvatar({ name, avatarUrl, colorIndex, className = "size-8 text-xs" }: { name?: string; avatarUrl?: string; colorIndex: number; className?: string }) {
   const backgroundColorClass = avatarColorClass(colorIndex);
   const foregroundColorClass = avatarForegroundColorClass(colorIndex);
-  return <div className={`flex shrink-0 items-center justify-center rounded-full font-display ${foregroundColorClass} ${backgroundColorClass} ${className}`} aria-hidden="true">{guestPictureEmoji(avatarUrl) ?? name?.charAt(0).toUpperCase() ?? "?"}</div>;
+  return <div className={`flex shrink-0 items-center justify-center rounded-full font-display ${foregroundColorClass} ${backgroundColorClass} ${className}`} aria-hidden="true"><PictureWithFallback pictureUrls={[avatarUrl]} fallback={name?.charAt(0).toUpperCase() ?? "?"} /></div>;
 }
 
 export function TokenPile({ tokenCount, label, isDimmed = false, earnedTokenRoundId }: { tokenCount: number; label: string; isDimmed?: boolean; earnedTokenRoundId?: number }) {

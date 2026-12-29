@@ -301,11 +301,8 @@ public class ContentReportService {
     }
 
     private List<String> picturesOf(User user) {
-        String uploadedAvatar = user.getAvatarImage() != null && user.getAvatarImage().length > 0
-                ? "/api/users/" + user.getId() + "/avatar"
-                : null;
         return Stream.of(
-                        Stream.of(user.getImageUrl(), uploadedAvatar),
+                        Stream.of(user.getImageUrl(), user.getUploadedPictureUrl()),
                         memberRepository.findByUser(user).stream().map(Member::getAvatarUrl),
                         playlistMembershipRepository.findByUserId(user.getId()).stream()
                                 .map(PlaylistMembership::getAvatarUrl))

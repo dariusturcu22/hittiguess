@@ -14,6 +14,9 @@ import java.util.Optional;
 public interface MemberRepository extends JpaRepository<Member, Long> {
     Optional<Member> findByUser(User user);
 
+    @Query("select member.group.id from Member member where member.user.id = :userId")
+    Optional<Long> findGroupIdByUserId(@Param("userId") Long userId);
+
     boolean existsByUser(User user);
 
     boolean existsByGroupIdAndUserId(Long groupId, Long userId);
@@ -29,4 +32,8 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Modifying
     @Query("update Member entry set entry.avatarUrl = null where entry.user.id = :userId")
     void clearAvatarUrlsOfUser(@Param("userId") Long userId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Member entry set entry.avatarUrl = :avatarUrl where entry.user.id = :userId")
+    void replaceAvatarUrlsOfUser(@Param("userId") Long userId, @Param("avatarUrl") String avatarUrl);
 }

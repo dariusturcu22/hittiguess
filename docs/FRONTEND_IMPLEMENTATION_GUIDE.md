@@ -26,7 +26,7 @@ An open `AlertDialog` hides the toaster from assistive technology and blocks its
 
 ## App shell behavior
 
-Below 768px the app shell shows a fixed bottom bar with Play, Playlists, Explore, History and Account instead of the two side rails. Play opens a bottom sheet for a new lobby or a join code, Account opens a bottom sheet with stats, Profile settings, How to play, theme, Admin when allowed and Log out, and How to play opens a bottom sheet with the five steps and the rule topics listed in `FRONTEND_CONTENT.md`. Remote voice shows a headphones pill that opens the Voice sheet; Voice settings open in a second sheet. The away game bar sits above the bottom bar. Below 768px the lobby fits the screen with no scrolling: a small join code, a four column seat grid that shrinks with the height left, and the start and leave buttons side by side. Text fields are at least 16px on touch screens, so a focused field does not zoom the page. From 768px up the left rail shows visible labels under each icon and keeps How to play, theme and Profile at the bottom. The shell uses `h-dvh`.
+Below 768px the app shell shows a fixed bottom bar with Play, Playlists, Explore, History and Account instead of the two side rails. Play opens a bottom sheet for a new lobby or a join code, Account opens a bottom sheet with stats, Settings, How to play, a Dark theme switch, Legal, Admin when allowed and Log out, and How to play opens a bottom sheet with the five steps and the rule topics listed in `FRONTEND_CONTENT.md`. Remote voice shows a headphones pill that opens the Voice sheet; Voice settings open in a second sheet. The away game bar sits above the bottom bar. Below 768px the lobby fits the screen with no scrolling: a small join code, a four column seat grid that shrinks with the height left, and the start and leave buttons side by side. Text fields are at least 16px on touch screens, so a focused field does not zoom the page. From 768px up the left rail shows visible labels under each icon and keeps How to play, theme and Profile at the bottom. The shell uses `h-dvh`.
 
 ## Story 58 game screen mockups
 
@@ -114,7 +114,7 @@ These dark theme mockups cover the app frame, the playlist screens, Explore and 
 | Screen | Phone (390x844) | Desktop (1440x900) |
 | --- | --- | --- |
 | Play menu | `RebuildShellPlayMobileDark` | `RebuildShellPlayDesktopDark` |
-| Account menu | `RebuildShellAccountMobileDark` | `RebuildShellAccountDesktopDark` |
+| Account menu | Design of 2026-12-29, see `/settings` below | Design of 2026-12-29, see `/settings` below |
 | How to play | `RebuildShellHelpMobileDark` | `RebuildShellHelpDesktopDark` |
 | Voice | `RebuildShellVoiceMobileDark`, `RebuildShellVoiceSettingsMobileDark` | `RebuildShellVoiceDesktopDark` |
 | Game in progress and your turn | `RebuildShellGameBarMobileDark`, `RebuildShellGameBarTurnMobileDark` | `RebuildShellGameBarDesktopDark`, `RebuildShellGameBarTurnDesktopDark` |
@@ -126,7 +126,7 @@ These dark theme mockups cover the app frame, the playlist screens, Explore and 
 | Whole page, scrolled state and ban confirmation | `RebuildPlaylistFullMobileDark` (full length), `RebuildPlaylistSongsMobileDark` (scrolled), `RebuildPlaylistBanMobileDark` | `RebuildPlaylistBanDesktopDark` |
 | Export and confirm dialogs | `RebuildPlaylistExportMobileDark` | `RebuildPlaylistExportDesktopDark`, `RebuildPlaylistConfirmsDesktopDark` |
 | `/explore` | `RebuildExploreMobileDark`, `RebuildExploreEmptyMobileDark` | `RebuildExploreDesktopDark`, `RebuildExploreEmptyDesktopDark` |
-| `/settings` | `RebuildSettingsMobileDark` | `RebuildSettingsDesktopDark`, `RebuildSettingsEmailDesktopDark` |
+| `/settings` | Design of 2026-12-29, see below | Design of 2026-12-29, see below |
 | Two-step sign-in and account deletion | `RebuildSettingsTwoFactorMobileDark`, `RebuildSettingsBackupCodesMobileDark`, `RebuildSettingsDisableMobileDark`, `RebuildSettingsDeleteMobileDark` | `RebuildSettingsTwoFactorDesktopDark`, `RebuildSettingsBackupCodesDesktopDark`, `RebuildSettingsConfirmsDesktopDark` |
 | Profile picture | `RebuildAvatarPickerMobileDark`, `RebuildAvatarCropMobileDark` | `RebuildAvatarPickerDesktopDark`, `RebuildAvatarCropDesktopDark`, `RebuildAvatarSetDesktopDark` |
 
@@ -147,7 +147,7 @@ The settings page centres the picture, username, email and Save changes, with De
 
 | Button height | Use |
 | --- | --- |
-| 52px | The one lead action of a content area: Play, Profile settings, New lobby, an empty state action, a full-width phone action |
+| 52px | The one lead action of a content area: Play, New lobby, an empty state action, a full-width phone action |
 | 44px | Every other button, field, tab bar and icon button |
 | 36px | Inside cards, banners and covers |
 
@@ -404,7 +404,7 @@ These component-variant exploration boards (flat gray canvas, not themed app pag
 | --- | --- |
 | `/settings` | `RebuildSettingsMobileDark`, `RebuildSettingsTabletDark`, `RebuildSettingsDesktopDark`, `RebuildSettingsEmailDesktopDark`, `RebuildSettingsTwoFactorMobileDark`, `RebuildSettingsTwoFactorDesktopDark`, `RebuildSettingsBackupCodesMobileDark`, `RebuildSettingsBackupCodesDesktopDark`, `RebuildSettingsDisableMobileDark`, `RebuildSettingsConfirmsDesktopDark`, `RebuildSettingsDeleteMobileDark` |
 
-The `/settings` route covers profile management, personal data export, two-step sign-in setup and disable, and account deletion. Its layout is one centered group inside the application shell with Delete account below, as `RebuildSettingsDesktopDark` shows. The earlier `AccountSettingsDark.dc.html` and `AccountSettingsLight.dc.html` four-card layout is superseded. Deletion requires explicit typed confirmation matching the current username.
+The `/settings` route covers profile management, personal data export, two-step sign-in setup and disable, and account deletion. Its layout is two columns from 768px and one column below, as approved on 2026-12-29 (`DECISIONS.md`). That design replaces `RebuildSettingsDesktopDark`, `RebuildSettingsTabletDark` and `RebuildSettingsMobileDark` for the page, and `RebuildShellAccountDesktopDark` and `RebuildShellAccountMobileDark` for the account menu. The dialogs keep their mockups. The `.profile-*` rules in `globals.css` hold the parts that the menu and the page share. Their text sizes use `rem`, so they follow the text size of the browser. The earlier `AccountSettingsDark.dc.html` and `AccountSettingsLight.dc.html` four-card layout is superseded. Deletion requires explicit typed confirmation matching the current username.
 
 ## Game history
 

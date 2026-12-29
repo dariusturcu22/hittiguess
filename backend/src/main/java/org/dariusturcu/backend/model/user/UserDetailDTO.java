@@ -9,6 +9,7 @@ public record UserDetailDTO(
         String username,
         String email,
         String imageUrl,
+        String uploadedPictureUrl,
         String provider,
         Role role,
         boolean twoFactorEnabled,

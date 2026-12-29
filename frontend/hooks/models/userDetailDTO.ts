@@ -12,6 +12,7 @@ export interface UserDetailDTO {
   username?: string;
   email?: string;
   imageUrl?: string;
+  uploadedPictureUrl?: string;
   provider?: string;
   role?: UserDetailDTORole;
   twoFactorEnabled?: boolean;

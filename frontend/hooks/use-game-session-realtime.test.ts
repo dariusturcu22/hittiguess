@@ -30,6 +30,7 @@ vi.mock("@stomp/stompjs", async (importOriginal) => ({
     constructor(private readonly options: { onConnect: () => void }) {}
     activate() { this.options.onConnect(); }
     deactivate() { return Promise.resolve(); }
+    forceDisconnect() {}
     subscribe(destination: string, callback: (message: { body: string }) => void) {
       if (destination.endsWith("/round")) {
         roundMessageHandler = callback;
@@ -40,6 +41,7 @@ vi.mock("@stomp/stompjs", async (importOriginal) => ({
       if (destination.endsWith("/action-error")) {
         actionErrorMessageHandler = callback;
       }
+      return { unsubscribe() {} };
     }
     get connected() { return true; }
     publish() {}

@@ -1,5 +1,7 @@
 import axios from "axios";
 
+import { markLoginRenewed } from "@/lib/login-freshness";
+
 export interface GuestSessionResponse {
   restoreToken?: string;
   groupId?: number;
@@ -55,6 +57,7 @@ export function restoreGuestSessionOnce(restoreToken: string): Promise<GuestSess
   if (guestRestoreInFlight === null) {
     guestRestoreInFlight = restoreGuestSession(restoreToken)
       .then((session) => {
+        markLoginRenewed();
         if (session.restoreToken) saveGuestRestoreToken(session.restoreToken);
         return session;
       })

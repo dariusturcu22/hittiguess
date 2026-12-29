@@ -61,7 +61,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/metadata/song` | `SongMetadataController`, body `{youtubeUrl}` (required, at most 2000 characters), CSRF token required, one in-flight request per user, song-and-import rate limit (10 per minute), and a daily lookup limit per user (`import-quota.daily-song-lookup-limit`, default 100, UTC day, shared count with imports); over the limit returns 429 |
 | GET | `/api/songs/search` | `SongController`, authenticated, required `query` (max 200 chars), searches by artist/title keyword (min 2 chars, literal `%` and `_`) or YouTube link/ID; returns at most 50 songs |
 | GET | `/api/songs/recommended` | `SongController`, authenticated, newest verified catalog songs, paged by `page` (default 0) and `size` (default 20, max 50) |
-| GET | `/api/users/me` | `UserController`; `UserDetailDTO` carries `remotePlayModeAllowed`, the result of `RemotePlayModeAllowlist` for the account, `chatMuted`, the admin mute of the account's chat, `howToPlayPromptPending`, true for a non-guest account that has not closed the first-run How to play panel, and `termsAcceptanceRequired`, true for a non-guest account whose `accepted_terms_version` does not match `TermsVersion.CURRENT` |
+| GET | `/api/users/me` | `UserController`; `UserDetailDTO` carries `imageUrl` (the Google picture), `uploadedPictureUrl` (the versioned address of the upload, null without one),  `remotePlayModeAllowed`, the result of `RemotePlayModeAllowlist` for the account, `chatMuted`, the admin mute of the account's chat, `howToPlayPromptPending`, true for a non-guest account that has not closed the first-run How to play panel, and `termsAcceptanceRequired`, true for a non-guest account whose `accepted_terms_version` does not match `TermsVersion.CURRENT` |
 | POST | `/api/users/me/how-to-play-seen` | `UserController`, records that the panel was closed; answers 204 and is closed to guests |
 | POST | `/api/users/me/accept-terms` | `UserController`, records `TermsVersion.CURRENT` and the timestamp on the account; answers 204 and is closed to guests |
 | GET | `/api/users/{userId}` | `UserController` |
@@ -73,9 +73,9 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/users/me/playlists/{playlistInviteCode}` | `UserController`, optional body sets per-playlist display name and avatar; rejects banned users |
 | DELETE | `/api/users/me/playlists/{playlistId}` | `UserController`, allows owners to leave anytime; ownership passes to the earliest-joined remaining member |
 | GET | `/api/users/me/saved-playlists` | `UserController`, caller's saved public playlists, separate from `/api/users/me/playlists` |
-| PUT | `/api/users/me/avatar` | `PixelArtImageController`, multipart PNG, JPEG, or WebP up to 256 KB and 64x64 pixels (400 invalid, 413 over multipart cap); pixelizes and stores PNG bytes in `User.avatarImage` |
-| GET | `/api/users/{userId}/avatar` | `PixelArtImageController`, returns stored avatar PNG bytes |
-| PUT | `/api/playlists/{playlistId}/cover` | `PixelArtImageController`, owner only, same image constraints as avatar; pixelizes and stores PNG bytes in `Playlist.coverImage` |
+| PUT | `/api/users/me/avatar` | `PixelArtImageController`, `UserPictureService`; accounts only, guests get 403. Multipart PNG, JPEG, or WebP up to 500 KB (512,000 bytes) and 1024x1024 pixels (400 invalid, 413 over multipart cap). The server crops the centre square, scales it to at most 512px, and stores a new JPEG without the metadata of the file. It updates the picture address in the group, the game and the playlists of the account and sends `MEMBER_PICTURE_CHANGED` and `PLAYER_PICTURE_CHANGED` |
+| GET | `/api/users/{userId}/avatar` | `PixelArtImageController`, public, optional `version`; returns the stored JPEG, or the PNG of an older upload. The browser keeps it for one day when `version` matches the stored picture, and asks again each time when it does not. Has an `ETag` |
+| PUT | `/api/playlists/{playlistId}/cover` | `PixelArtImageController`, owner only, multipart PNG, JPEG, or WebP up to 256 KB and 64x64 pixels; pixelizes and stores PNG bytes in `Playlist.coverImage` |
 | GET | `/api/playlists/{playlistId}/cover` | `PixelArtImageController`, returns stored cover PNG bytes |
 | POST | `/api/playlists/{playlistId}/import-jobs` | `PlaylistImportJobController`, starts background YouTube import into the playlist and returns job ID immediately |
 | GET | `/api/playlists/{playlistId}/import-jobs/{importJobId}` | `PlaylistImportJobController`, requires read access; returns running or finished import job with per-video results |
@@ -232,14 +232,15 @@ On STOMP connect or reconnect, client hooks refetch queries that may have change
 Client transport rules:
 
 - `createRealtimeTransport` in `frontend/lib/realtime-transport.ts` is the only code that creates a STOMP client. A transport restores its registered subscriptions on every connect, then runs its connect listeners, then its resync listeners.
-- The first connection attempt of a transport sends no refresh. Every later attempt runs `refreshLoginOnce` in `beforeConnect` and waits for it. `refreshLoginOnce` in `frontend/lib/axios-instance.ts` sends one `POST /auth/refresh` for all callers that ask at the same time, including the request interceptor. A failed refresh never stops the reconnect. A refresh that the server rejects with 401 or 403 also runs the resync listeners, so the request layer sends the player to the login page.
-- Reconnect delays start at 3 seconds, double on each failed attempt, and stop at 30 seconds. A successful connect resets the delay.
+- The first connection attempt of a transport sends no refresh. A later attempt runs `refreshLoginOnce` in `beforeConnect` and waits at most 4 seconds for it. It skips the refresh when the login was renewed in the last 10 minutes (`frontend/lib/login-freshness.ts`) and the attempt before did not fail. `refreshLoginOnce` in `frontend/lib/axios-instance.ts` sends one `POST /auth/refresh` for all callers that ask at the same time, including the request interceptor. A failed refresh never stops the reconnect. A refresh that the server rejects with 401 or 403 also runs the resync listeners, so the request layer sends the player to the login page.
+- The first reconnect waits a random 300 to 500 ms. Delays double on each failed attempt and stop at a random 25 to 30 seconds. A successful connect resets the delay. A connection attempt that takes longer than 5 seconds counts as failed.
+- `visibilitychange`, `online`, and `pageshow` from the back and forward cache start a recovery. A socket that is down connects at once with a fresh delay. A socket that looks open gets one subscription to `/app/connection-check`, and `ConnectionCheckController` answers it. With no answer in 2 seconds the client drops the socket and connects again. Events that arrive during an attempt or a check start nothing new.
 - `frontend/lib/realtime-payloads.ts` holds a zod schema for every STOMP message, mesh signal, and stored import state the web app parses. A schema checks the fields the app reads, accepts `null` for absent values, and keeps all other fields. The app logs a warning and ignores a message that fails.
 - Resync listeners run on every connect and whenever the page becomes visible. `useGroupRealtime` refetches the group, the active membership, and the chat history. `useGameSessionRealtime` refetches session and guess state, and the link-out under the rule above. `useVoiceMesh` re-reads the voice members.
 - `watchRoundDeadline` (`frontend/lib/round-deadline-fallback.ts`) refetches the session when the stored phase deadline plus 3 seconds passes and no snapshot replaced the cached session. It retries every 5 seconds, up to 5 times for one phase, and waits while the game is paused.
 - `useGameSessionRealtime` keeps the last placement preview with the round id it belongs to. A preview sent before the socket opened goes out again on connect when the cached round is still the same. Its action publishers (`previewPlacement`, `placeCard`, `submitGuess`, `placeBet`, `skipBetting`) are memoized with `useCallback` so they keep identity across renders.
 - `useAudioLevels` writes band levels into a stable subscriber source with no React state, and the analyser loop notifies subscribers each animation frame. `SoundBars` accepts fixed levels or a live level source, subscribes to the source in an effect, and draws directly on its canvas without a React re-render. It redraws on resize, `ResizeObserver`, and reduced-motion changes, and unsubscribes on unmount.
-- `RealtimeReconnectBanner` in the app layout reads `hasDroppedTransport` and shows after any open socket has stayed down for 2 seconds.
+- `RealtimeReconnectBanner` in the app layout and the Reconnecting label in the game header show after a socket has stayed down for 2 seconds (`useLastingDrop`).
 - `createPeerAudioMesh` runs the signaling socket and the peer connections of `useVoiceMesh` and `useSongMesh`. The hooks pass an adapter for the signal destinations, the outgoing track, the bitrate cap, the SDP changes, and the handling of remote tracks. The mesh sends no offer and answers no offer until the relay credentials query has succeeded or failed. A failed query falls back to a direct connection. Disposing the mesh detaches the sender tracks, closes every peer and remote audio element, and deactivates the socket.
 
 All callers of `useGroupRealtime` for one group share one socket. The socket stays open for 5 seconds after the last caller unmounts, so a move from the lobby to the audio check or the game reuses it. A page that has no group data yet (the loading state) passes `isEnabled = false` and opens no socket.
@@ -257,8 +258,9 @@ Core JPA entities: `User`, `Playlist`, `PlaylistMembership`, `PlaylistBan`, `Sav
 ```
 User
   ├── id, username, email, password, imageUrl
-  ├── avatarImage (nullable byte[], pixelized PNG via PUT /api/users/me/avatar; distinct from
-  │     imageUrl, which stores an OAuth provider picture URL)
+  ├── avatarImage (nullable byte[], mapped by UserPicture, not by User; square JPEG up to 512px via
+  │     PUT /api/users/me/avatar; distinct from imageUrl, which stores an OAuth provider picture URL)
+  ├── uploadedPictureVersion (computed, md5 of avatar_image; no column)
   ├── authProvider, authProviderId
   ├── emailVerified (default false; true on Google OAuth2 signup)
   ├── totpSecret (nullable, encrypted, never returned in DTOs)

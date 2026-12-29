@@ -2609,3 +2609,21 @@ Decision: a guest keeps its record, member slot, name, picture and restore token
 The privacy policy and the terms still describe deletion at game end and one game per guest. The owner approves the new wording before this change goes to production.
 
 Why: at a party the same people play several games in a row, and guests had to join again after each one.
+
+## 2026-12-29 | Profile pictures are sharp squares with a versioned address
+
+Decision: an upload is stored as a square JPEG of at most 512px. The browser crops and turns the picture upright, and the server crops and encodes it again, which removes the metadata of the file. Playlist covers stay pixel art. Every screen shows the upload, then the Google picture, then the first letter. The picture address ends with the md5 of the picture, computed by the database, so no migration is needed. A browser keeps a picture for one day.
+
+Why: the pixel effect made a photo hard to recognise. A versioned address shows a new upload at once and lets the browser keep an unchanged one. The address contains the numeric account id, and a public invite preview can show it. The id gives access to nothing but the picture. Pictures from before this change are 32px and stay soft until their owner uploads again.
+
+## 2026-12-29 | The game reconnects when the player returns
+
+Decision: a return to the page or to the network connects a dropped socket at once and checks a socket that looks open. The check is a subscription to `/app/connection-check` with a 2 second limit. The first retry waits less than half a second, and longer waits stay for repeated failures. The word Reconnecting shows only after 2 seconds.
+
+Why: a phone closes the socket while the player is in the YouTube app, and the old fixed 3 second wait started only after the return. The message broker sends no receipts, so the check needs its own destination. Random delays keep all players from connecting at the same moment after a server restart. The core service must be live before the web app, because an older core service refuses the check.
+
+## 2026-12-29 | New account menu and settings page
+
+Decision: the owner approved a new account menu and settings page. Both use one picture with a camera button, one statistics strip, and plain rows. On a computer the menu is a pop-up of the dialog type and no longer a menu of the `menu` type, because it holds links, buttons and a file picker. Text sizes use `rem`, and rows wrap when the text is large. Sheets take up to 280 ms and pop-ups 200 ms, with only opacity and transform, and no motion when the system asks for less.
+
+Why: the old proportions felt childish, and older players use large text. Light theme colours map from the dark design one by one.

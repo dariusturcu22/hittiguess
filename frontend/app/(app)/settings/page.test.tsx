@@ -11,6 +11,7 @@ const toastMocks = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 
+const statistics = vi.hoisted(() => vi.fn());
 const updateUserMutate = vi.fn();
 const deleteUserMutate = vi.fn();
 const setupTwoFactorMutate = vi.fn();
@@ -34,6 +35,11 @@ let mockCurrentUser: {
   provider: "LOCAL",
   twoFactorEnabled: false,
 };
+
+vi.mock("@/hooks/game-history", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/hooks/game-history")>(),
+  useHistoryStatistics: statistics,
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: routerPush }),
@@ -99,8 +105,8 @@ vi.mock("@/hooks/generated/pixel-art-images/pixel-art-images", () => ({
   }),
 }));
 
-vi.mock("@/lib/pixelate", () => ({
-  pixelizeImage: vi.fn(async () => new Blob(["pixels"], { type: "image/png" })),
+vi.mock("@/lib/profile-picture", () => ({
+  prepareProfilePicture: vi.fn(async () => new Blob(["pixels"], { type: "image/png" })),
 }));
 
 function renderWithClient(component: ReactNode) {
@@ -123,13 +129,14 @@ function startTwoFactorSetup() {
   });
   renderWithClient(<AccountSettingsPage />);
   return act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: /^Set up$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
   });
 }
 
 describe("AccountSettingsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    statistics.mockReturnValue({ data: { gamesPlayed: 24, wins: 9 } });
     mockCurrentUser = {
       id: 42,
       username: "melody_master",
@@ -150,7 +157,7 @@ describe("AccountSettingsPage", () => {
   it("initializes form inputs with current user credentials and form attributes", () => {
     renderWithClient(<AccountSettingsPage />);
 
-    const usernameInput = screen.getByLabelText("Username");
+    const usernameInput = screen.getByLabelText("Name");
     const emailInput = screen.getByLabelText("Email");
 
     expect(usernameInput).toHaveValue(mockCurrentUser.username);
@@ -175,10 +182,10 @@ describe("AccountSettingsPage", () => {
   it("validates username length before submitting profile update", () => {
     renderWithClient(<AccountSettingsPage />);
 
-    const usernameInput = screen.getByLabelText("Username");
+    const usernameInput = screen.getByLabelText("Name");
     fireEvent.change(usernameInput, { target: { value: "ab" } });
 
-    const submitButton = screen.getByRole("button", { name: "Save changes" });
+    const submitButton = screen.getByRole("button", { name: "Save" });
     fireEvent.click(submitButton);
 
     expect(updateUserMutate).not.toHaveBeenCalled();
@@ -193,7 +200,7 @@ describe("AccountSettingsPage", () => {
     const emailInput = screen.getByLabelText("Email");
     fireEvent.change(emailInput, { target: { value: "not-an-email" } });
 
-    const submitButton = screen.getByRole("button", { name: "Save changes" });
+    const submitButton = screen.getByRole("button", { name: "Save" });
     fireEvent.click(submitButton);
 
     expect(updateUserMutate).not.toHaveBeenCalled();
@@ -209,10 +216,10 @@ describe("AccountSettingsPage", () => {
 
     renderWithClient(<AccountSettingsPage />);
 
-    const usernameInput = screen.getByLabelText("Username");
+    const usernameInput = screen.getByLabelText("Name");
     fireEvent.change(usernameInput, { target: { value: "new_username" } });
 
-    const submitButton = screen.getByRole("button", { name: "Save changes" });
+    const submitButton = screen.getByRole("button", { name: "Save" });
     fireEvent.click(submitButton);
 
     expect(updateUserMutate).toHaveBeenCalledWith(
@@ -243,7 +250,7 @@ describe("AccountSettingsPage", () => {
     expect(screen.getByLabelText("Current password")).toHaveAttribute("autocomplete", "current-password");
     expect(screen.getByText("We send a link to the new address. Open it, then sign in again.")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(updateUserMutate).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("Enter your password to change your email.");
@@ -252,7 +259,7 @@ describe("AccountSettingsPage", () => {
     fireEvent.change(screen.getByLabelText("Current password"), {
       target: { value: "CurrentPassword1!" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(updateUserMutate).toHaveBeenCalledWith(
       {
@@ -285,7 +292,7 @@ describe("AccountSettingsPage", () => {
 
     renderWithClient(<AccountSettingsPage />);
 
-    const submitButton = screen.getByRole("button", { name: "Save changes" });
+    const submitButton = screen.getByRole("button", { name: "Save" });
     fireEvent.click(submitButton);
 
     expect(screen.getByRole("alert")).toHaveTextContent("Username or email already in use");
@@ -299,13 +306,32 @@ describe("AccountSettingsPage", () => {
 
     renderWithClient(<AccountSettingsPage />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save. Try again.");
     expect(toastMocks.error).toHaveBeenCalledWith("Couldn't save. Try again.");
   });
 
-  it("uploads a pixelized profile picture from Change picture", async () => {
+  it("shows the picture, name and statistics of the account", () => {
+    renderWithClient(<AccountSettingsPage />);
+
+    const profile = screen.getByRole("region", { name: "Your profile" });
+    expect(within(profile).getByText("melody_master")).toBeVisible();
+    expect(within(profile).getByText("24")).toBeVisible();
+    expect(within(profile).getByText("38%")).toBeVisible();
+    expect(within(profile).getByRole("button", { name: "Change picture" })).toBeEnabled();
+  });
+
+  it("shows the state of two-step sign-in with the matching action", () => {
+    mockCurrentUser.twoFactorEnabled = true;
+    renderWithClient(<AccountSettingsPage />);
+
+    expect(screen.getByText("On")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Turn off" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Turn on" })).not.toBeInTheDocument();
+  });
+
+  it("uploads a profile picture from Change picture", async () => {
     uploadOwnAvatarMutate.mockImplementation((variables, callbacks) => {
       callbacks?.onSuccess?.();
     });

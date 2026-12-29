@@ -61,8 +61,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     // Also clears the persistence context, so no loaded entity can write an old picture back.
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update User user set user.imageUrl = null, user.avatarImage = null, user.providerPictureRemoved = true "
-            + "where user.id = :userId")
+    @Query(value = "update users set image_url = null, avatar_image = null, provider_picture_removed = true "
+            + "where id = :userId", nativeQuery = true)
     void removePictures(@Param("userId") Long userId);
 
     List<User> findByChatMutedTrueOrderByUsernameAscIdAsc();

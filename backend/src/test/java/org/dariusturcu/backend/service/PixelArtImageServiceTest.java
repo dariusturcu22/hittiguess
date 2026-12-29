@@ -4,7 +4,6 @@ import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.PlaylistRepository;
-import org.dariusturcu.backend.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -48,11 +47,9 @@ class PixelArtImageServiceTest {
     private PlaylistRepository playlistRepository;
     @Mock
     private PlaylistAccessService playlistAccessService;
-    @Mock
-    private UserRepository userRepository;
 
     private PixelArtImageService service() {
-        return new PixelArtImageService(playlistRepository, playlistAccessService, userRepository);
+        return new PixelArtImageService(playlistRepository, playlistAccessService);
     }
 
     private static byte[] pixelPng(int dimension) throws Exception {
@@ -192,25 +189,5 @@ class PixelArtImageServiceTest {
         when(playlistRepository.findById(7L)).thenReturn(Optional.of(playlist));
 
         assertThat(service().readPlaylistCover(7L, userWithId(11L))).isEqualTo(cover);
-    }
-
-    @Test
-    void storeUserAvatarPersistsNormalizedBytes() throws Exception {
-        User user = userWithId(11L);
-        when(userRepository.findById(11L)).thenReturn(Optional.of(user));
-
-        service().storeUserAvatar(11L, pixelPng(PIXEL_GRID_SIZE));
-
-        ArgumentCaptor<User> savedUser = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(savedUser.capture());
-        assertThat(savedUser.getValue().getAvatarImage()).isNotEmpty();
-    }
-
-    @Test
-    void readUserAvatarReportsMissingAvatar() {
-        when(userRepository.findById(11L)).thenReturn(Optional.of(userWithId(11L)));
-
-        assertThatThrownBy(() -> service().readUserAvatar(11L))
-                .isInstanceOf(ResponseStatusException.class);
     }
 }

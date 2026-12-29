@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import org.hibernate.annotations.Formula;
+
 import java.time.Instant;
 
 @Entity
@@ -11,6 +13,8 @@ import java.time.Instant;
 @Setter
 @Table(name = "users")
 public class User {
+    private static final String UPLOADED_PICTURE_URL_TEMPLATE = "/api/users/%d/avatar?version=%s";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -25,8 +29,9 @@ public class User {
 
     private String imageUrl;
 
-    @Column(name = "avatar_image")
-    private byte[] avatarImage;
+    // Changes with the uploaded picture and is null without one. The bytes stay in UserPicture.
+    @Formula("md5(avatar_image)")
+    private String uploadedPictureVersion;
 
     @Enumerated(EnumType.STRING)
     private AuthProvider authProvider;
@@ -86,6 +91,18 @@ public class User {
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
+
+    // A path on this server. The version makes a new upload a new address, so browsers can cache each one.
+    public String getUploadedPictureUrl() {
+        return uploadedPictureVersion == null
+                ? null
+                : UPLOADED_PICTURE_URL_TEMPLATE.formatted(id, uploadedPictureVersion);
+    }
+
+    public String getPictureUrl() {
+        String uploadedPictureUrl = getUploadedPictureUrl();
+        return uploadedPictureUrl != null ? uploadedPictureUrl : imageUrl;
+    }
 
     public boolean isSuspended() {
         return suspendedAt != null;

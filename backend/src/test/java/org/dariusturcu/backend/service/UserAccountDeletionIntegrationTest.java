@@ -28,6 +28,7 @@ import org.dariusturcu.backend.repository.RefreshTokenRepository;
 import org.dariusturcu.backend.repository.SavedPlaylistRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.repository.TwoFactorBackupCodeRepository;
+import org.dariusturcu.backend.repository.UserPictureRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.junit.jupiter.api.AfterEach;
@@ -182,6 +183,8 @@ class UserAccountDeletionIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private UserPictureRepository userPictureRepository;
     @Autowired
     private PlaylistRepository playlistRepository;
     @Autowired
@@ -350,11 +353,10 @@ class UserAccountDeletionIntegrationTest {
     @Test
     void deletingAUserRemovesAllPersonalDataAcrossPlaylistsGroupsChatHistoryTwoFactorAndAvatar() {
         User deletingUser = persistUser("complete-user-" + UUID.randomUUID());
-        byte[] testAvatarBytes = new byte[]{1, 2, 3, 4};
-        deletingUser.setAvatarImage(testAvatarBytes);
         deletingUser.setTotpSecret("JBSWY3DPEHPK3PXP");
         deletingUser.setTwoFactorEnabled(true);
         userRepository.save(deletingUser);
+        userPictureRepository.replaceImage(deletingUser.getId(), new byte[]{1, 2, 3, 4});
 
         TwoFactorBackupCode backupCode = new TwoFactorBackupCode();
         backupCode.setUser(deletingUser);

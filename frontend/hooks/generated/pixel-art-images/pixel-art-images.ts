@@ -24,6 +24,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ReadUserAvatarParams,
   UploadOwnAvatarBody,
   UploadPlaylistCoverBody
 } from '../../models';
@@ -51,7 +52,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary Upload the current user's pixelized profile picture
+ * @summary Upload the current user's profile picture, stored as a square JPEG
  */
 export const uploadOwnAvatar = (
     uploadOwnAvatarBody?: UploadOwnAvatarBody,
@@ -111,7 +112,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UploadOwnAvatarMutationError = unknown
     export type UploadOwnAvatarMutationVariables = {data?: UploadOwnAvatarBody}
 
-    /** @summary Upload the current user's pixelized profile picture */
+    /** @summary Upload the current user's profile picture, stored as a square JPEG */
 export const useUploadOwnAvatar = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadOwnAvatar>>, TError,UploadOwnAvatarMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -294,12 +295,14 @@ export const useUploadPlaylistCover = <TError = unknown,
  */
 export const readUserAvatar = (
     userId: number,
+    params?: ReadUserAvatarParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
 
       return customInstance<Blob>(
       {url: `/api/users/${userId}/avatar`, method: 'GET',
+        params,
         responseType: 'blob', signal
     },
       options);
@@ -308,24 +311,26 @@ export const readUserAvatar = (
 
 
 
-export const getReadUserAvatarQueryKey = (userId: number,) => {
+export const getReadUserAvatarQueryKey = (userId: number,
+    params?: ReadUserAvatarParams,) => {
     const queryKey = [
-    `/api/users/${userId}/avatar`
+    `/api/users/${userId}/avatar`, ...(params ? [params] : [])
     ] as const;
     return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof readUserAvatar>>, unknown>;
     }
 
 
-export const getReadUserAvatarQueryOptions = <TData = Awaited<ReturnType<typeof readUserAvatar>>, TError = unknown>(userId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getReadUserAvatarQueryOptions = <TData = Awaited<ReturnType<typeof readUserAvatar>>, TError = unknown>(userId: number,
+    params?: ReadUserAvatarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getReadUserAvatarQueryKey(userId);
+  const queryKey =  queryOptions?.queryKey ?? getReadUserAvatarQueryKey(userId,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof readUserAvatar>>> = ({ signal }) => readUserAvatar(userId, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof readUserAvatar>>> = ({ signal }) => readUserAvatar(userId,params, requestOptions, signal);
 
 
 
@@ -340,7 +345,8 @@ export type ReadUserAvatarQueryError = unknown
 
 /** @summary Read a user's custom avatar, if they have one */
 export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvatar>>, TError = unknown>(
- userId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>> & Pick<
+ userId: number,
+    params: undefined |  ReadUserAvatarParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof readUserAvatar>>,
           TError,
@@ -351,7 +357,8 @@ export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvat
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUserAvatar>>, TError> }
 /** @summary Read a user's custom avatar, if they have one */
 export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvatar>>, TError = unknown>(
- userId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>> & Pick<
+ userId: number,
+    params?: ReadUserAvatarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof readUserAvatar>>,
           TError,
@@ -362,16 +369,18 @@ export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvat
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUserAvatar>>, TError> }
 /** @summary Read a user's custom avatar, if they have one */
 export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvatar>>, TError = unknown>(
- userId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ userId: number,
+    params?: ReadUserAvatarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUserAvatar>>, TError> }
 /** @summary Read a user's custom avatar, if they have one */
 export function useReadUserAvatar<TData = Awaited<ReturnType<typeof readUserAvatar>>, TError = unknown>(
- userId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ userId: number,
+    params?: ReadUserAvatarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readUserAvatar>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUserAvatar>>, TError> } {
 
-  const queryOptions = getReadUserAvatarQueryOptions(userId,options)
+  const queryOptions = getReadUserAvatarQueryOptions(userId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readUserAvatar>>, TError> };
 

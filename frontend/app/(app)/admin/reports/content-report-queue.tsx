@@ -15,7 +15,7 @@ import {
 import type { AdminContentReportItemDTO } from "@/hooks/models/adminContentReportItemDTO";
 import type { AdminContentReportItemDTOTargetType as TargetType } from "@/hooks/models/adminContentReportItemDTOTargetType";
 import { pluralize } from "@/lib/pluralize";
-import { safeAvatarPreviewUrl } from "@/lib/safe-avatar-url";
+import { resolvePictureUrl } from "@/lib/picture-url";
 import { SuspendAccountButton, SuspendedAccounts } from "./account-suspension";
 import { ChatMutedAccounts, MuteChatButton } from "./chat-mute";
 import { TakedownButton } from "./takedown";
@@ -81,16 +81,6 @@ const SECONDARY_BUTTON_CLASSES =
 const PAGE_BUTTON_CLASSES =
   "font-sans font-semibold text-[13px] text-muted-foreground border-2 border-secondary rounded-full px-5 py-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
 
-const UPLOADED_AVATAR_PATH = /^\/api\/users\/\d+\/avatar$/;
-
-function picturePreviewUrl(rawUrl: string): string | null {
-  const trimmedUrl = rawUrl.trim();
-  if (UPLOADED_AVATAR_PATH.test(trimmedUrl)) {
-    return `${process.env.NEXT_PUBLIC_API_URL ?? ""}${trimmedUrl}`;
-  }
-  return safeAvatarPreviewUrl(trimmedUrl);
-}
-
 function ContentDetail({ item, onClosed }: { item: AdminContentReportItemDTO; onClosed: () => void }) {
   const resolveMutation = useResolveContent();
   const dismissMutation = useDismissContent();
@@ -101,7 +91,7 @@ function ContentDetail({ item, onClosed }: { item: AdminContentReportItemDTO; on
     resolveMutation.isPending || dismissMutation.isPending || hideMutation.isPending || deleteMutation.isPending;
   const removal = removalFor(item);
   const takedownType = takedownTypeFor(item);
-  const pictures = item.pictureUrls.flatMap((url) => picturePreviewUrl(url) ?? []);
+  const pictures = item.pictureUrls.flatMap((url) => resolvePictureUrl(url) ?? []);
 
   function handlers(successMessage: string) {
     return {

@@ -28,6 +28,7 @@ public class UserMapper {
                 user.getUsername(),
                 user.getEmail(),
                 user.getImageUrl(),
+                user.getUploadedPictureUrl(),
                 user.getAuthProvider().name(),
                 user.getRole(),
                 user.isTwoFactorEnabled(),

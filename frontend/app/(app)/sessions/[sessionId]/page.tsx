@@ -64,6 +64,7 @@ import { OwnTimelineStrip } from "@/components/gameplay/own-timeline-strip";
 import { BetTarget, BetToken, PhaseTimer } from "@/components/gameplay/betting";
 import { RevealedCard, RevealToast, revealMessage } from "@/components/gameplay/reveal";
 import { TaggedName } from "@/components/gameplay/turn-tag";
+import { SessionConnectionLabel } from "@/components/gameplay/session-connection-label";
 import { Coin, HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar, TokenPile, avatarColorClass, avatarForegroundColorClass } from "@/components/gameplay/game-pieces";
 import { CARD_SIZE_VARIABLE, QuestionCard } from "@/components/gameplay/song-card";
 import { GameplayTimeline, TIMELINE_CARD_SELECTOR, TIMELINE_FOCUS_SELECTOR } from "@/components/gameplay/gameplay-timeline";
@@ -1129,7 +1130,7 @@ export default function GameSessionPage({ params }: PageProps) {
       <header data-game-header="" className="absolute inset-x-4 top-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
         <div className="relative z-10 ml-[60px] min-w-0 xl:ml-0">
           <h1 className="font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] [@media(max-height:480px)]:text-xl">Round {roundNumber}</h1>
-          {realtime.connectionState !== "connected" ? <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground" role="img" aria-label={`Session connection ${realtime.connectionState}`}><span className="size-2 rounded-full bg-muted-foreground" />Reconnecting</div> : null}
+          <SessionConnectionLabel connectionState={realtime.connectionState} />
           {currentPlayer && !isRoomMode ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
         </div>
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 max-md:translate-y-[60px]">

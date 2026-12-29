@@ -172,7 +172,7 @@ public class PlaylistService {
         ownerMembership.setCanWrite(true);
         ownerMembership.setCanDelete(true);
         ownerMembership.setDisplayName(user.getUsername());
-        ownerMembership.setAvatarUrl(user.getImageUrl());
+        ownerMembership.setAvatarUrl(user.getPictureUrl());
         ownerMembership.setJoinedAt(Instant.now());
         playlist.addMembership(ownerMembership);
 
@@ -225,7 +225,7 @@ public class PlaylistService {
         membership.setCanWrite(true);
         membership.setCanDelete(false);
         membership.setDisplayName(hasCustomDisplayName ? request.displayName() : user.getUsername());
-        membership.setAvatarUrl(hasCustomAvatarUrl ? request.avatarUrl() : user.getImageUrl());
+        membership.setAvatarUrl(hasCustomAvatarUrl ? request.avatarUrl() : user.getPictureUrl());
         membership.setJoinedAt(Instant.now());
         playlist.addMembership(membership);
 

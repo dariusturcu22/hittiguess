@@ -160,6 +160,7 @@ export * from './queueOverviewDTO';
 export * from './queueStageDTO';
 export * from './queueStageDTOStage';
 export * from './queueStageDTOState';
+export * from './readUserAvatarParams';
 export * from './recheckCandidateDTO';
 export * from './recheckCandidateDTOVerificationStatus';
 export * from './recheckCandidatePageDTO';

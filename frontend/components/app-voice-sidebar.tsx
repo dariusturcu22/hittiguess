@@ -1,6 +1,6 @@
 "use client";
 
-import { guestPictureEmoji } from "@/lib/guest-pictures";
+import { PictureWithFallback } from "@/components/user-avatar";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Headphones, Loader2, Mic, MicOff, Phone, PhoneOff, Settings, X } from "lucide-react";
@@ -158,7 +158,7 @@ export function AppVoiceSidebar() {
       return (
         <li key={member.userId} className="flex items-center gap-3 border-b-2 border-border py-3">
           <span className={`flex size-10 shrink-0 items-center justify-center rounded-full font-display text-base ${MOBILE_MEMBER_COLORS[colorIndex]}`}>
-            {guestPictureEmoji(member.avatarUrl) ?? name.charAt(0).toUpperCase()}
+            <PictureWithFallback pictureUrls={[member.avatarUrl]} fallback={name.charAt(0).toUpperCase()} />
           </span>
           <span className="min-w-0 flex-1 truncate font-semibold text-card-foreground">
             {name}{member.userId === currentUserQuery.data?.id ? " (you)" : ""}

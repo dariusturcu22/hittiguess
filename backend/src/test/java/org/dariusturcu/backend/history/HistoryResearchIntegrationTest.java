@@ -364,7 +364,8 @@ class HistoryResearchIntegrationTest {
         PlaylistMembershipRepository memberships = mock(PlaylistMembershipRepository.class);
         when(users.findById(firstUser.getId())).thenReturn(Optional.of(firstUser));
         org.dariusturcu.backend.service.PersonalDataExportService exportService = new org.dariusturcu.backend.service.PersonalDataExportService(
-                users, memberships, songs, mock(org.dariusturcu.backend.model.mapper.SongMapper.class),
+                users, mock(org.dariusturcu.backend.repository.UserPictureRepository.class), memberships, songs,
+                mock(org.dariusturcu.backend.model.mapper.SongMapper.class),
                 mock(org.dariusturcu.backend.repository.MemberRepository.class),
                 mock(org.dariusturcu.backend.repository.ChatMessageRepository.class),
                 mock(org.dariusturcu.backend.repository.SongReportRepository.class),

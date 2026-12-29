@@ -4,6 +4,8 @@ import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.service.PixelArtImageService;
+import org.dariusturcu.backend.service.ProfilePictureEncoder;
+import org.dariusturcu.backend.service.UserPictureService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class PixelArtImageControllerTest {
@@ -32,10 +35,14 @@ class PixelArtImageControllerTest {
     private static final long USER_ID = 42L;
     private static final long PLAYLIST_ID = 100L;
     private static final int VALID_FILE_SIZE = 1024;
-    private static final int OVERSIZED_FILE_SIZE = 300_000;
+    private static final int OVERSIZED_FILE_SIZE = ProfilePictureEncoder.MAX_UPLOAD_BYTES + 1;
 
     @Mock
     private PixelArtImageService pixelArtImageService;
+    @Mock
+    private ProfilePictureEncoder profilePictureEncoder;
+    @Mock
+    private UserPictureService userPictureService;
 
     private User currentUser;
 
@@ -56,7 +63,7 @@ class PixelArtImageControllerTest {
     }
 
     private PixelArtImageController controller() {
-        return new PixelArtImageController(pixelArtImageService);
+        return new PixelArtImageController(pixelArtImageService, profilePictureEncoder, userPictureService);
     }
 
     @Test
@@ -97,10 +104,23 @@ class PixelArtImageControllerTest {
         MockMultipartFile validFile = new MockMultipartFile(
                 "avatar", "avatar.png", MediaType.IMAGE_PNG_VALUE, new byte[VALID_FILE_SIZE]);
 
+        byte[] encodedPicture = {1, 2, 3};
+        when(profilePictureEncoder.encode(any(byte[].class))).thenReturn(encodedPicture);
+
         ResponseEntity<Void> response = controller().uploadOwnAvatar(validFile);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        verify(pixelArtImageService).storeUserAvatar(eq(USER_ID), any(byte[].class));
+        verify(userPictureService).storePicture(USER_ID, encodedPicture);
+    }
+
+    @Test
+    void uploadPlaylistCoverKeepsItsSmallerSizeLimit() {
+        MockMultipartFile oversizedFile = new MockMultipartFile("cover", "cover.png", MediaType.IMAGE_PNG_VALUE,
+                new byte[PixelArtImageService.MAX_UPLOAD_BYTES + 1]);
+
+        assertThatThrownBy(() -> controller().uploadPlaylistCover(PLAYLIST_ID, oversizedFile))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("256KB");
     }
 
     @Test

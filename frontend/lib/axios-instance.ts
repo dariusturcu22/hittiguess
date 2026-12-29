@@ -1,5 +1,6 @@
 import axios, { AxiosRequestConfig, AxiosResponse, isAxiosError } from "axios";
 import { clearGuestRestoreToken, hasPlayedAsGuest, isGuestSeatGone, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
+import { markLoginRenewed } from "@/lib/login-freshness";
 import { hasGuestSessionResultsForPath } from "@/lib/guest-results";
 
 declare module "axios" {
@@ -56,7 +57,7 @@ export function refreshLoginOnce(): Promise<void> {
   if (refreshInFlight) return refreshInFlight;
   const refreshAttempt = axios
     .post(`${AXIOS_INSTANCE.defaults.baseURL}/auth/refresh`, {}, { withCredentials: true })
-    .then(() => undefined)
+    .then(() => markLoginRenewed())
     .finally(() => {
       refreshInFlight = null;
     });
