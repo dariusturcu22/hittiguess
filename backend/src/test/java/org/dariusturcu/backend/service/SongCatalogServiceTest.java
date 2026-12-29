@@ -197,4 +197,16 @@ class SongCatalogServiceTest {
         assertThat(result.hasReleaseYear()).isFalse();
         assertThat(result.getKnownReleaseYear()).isNull();
     }
+
+    @Test
+    void aZeroYearNeverReplacesAStoredYear() {
+        storedSong(ORIGINAL_YEAR);
+        SongMetadataResponse zeroYear = new SongMetadataResponse(
+                "Old Song", List.of("Artist"), List.of(), UNRESOLVED_YEAR, "#00FF00",
+                "low", "WIKIDATA", "No year", "NEEDS_REVIEW", null, DURATION, null);
+
+        Song result = catalogService.persist(YOUTUBE_ID, zeroYear, null);
+
+        assertThat(result.getReleaseYear()).isEqualTo(ORIGINAL_YEAR);
+    }
 }
