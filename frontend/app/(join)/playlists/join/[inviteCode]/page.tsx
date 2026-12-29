@@ -37,9 +37,8 @@ export default function JoinPlaylistPage({ params }: PageProps) {
   const { mutate: joinPlaylist, isPending } = useJoinPlaylist();
 
   const [displayNameDraft, setDisplayNameDraft] = useState<string | null>(null);
-  const [avatarUrlDraft, setAvatarUrlDraft] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState("");
   const displayName = displayNameDraft ?? currentUser?.username ?? "";
-  const avatarUrl = avatarUrlDraft ?? currentUser?.imageUrl ?? "";
   const [isEditingIdentity, setIsEditingIdentity] = useState(false);
   const [error, setError] = useState("");
 
@@ -48,15 +47,13 @@ export default function JoinPlaylistPage({ params }: PageProps) {
     const trimmedName = displayName.trim();
     const changedFromAccountName =
       trimmedName && trimmedName !== currentUser?.username;
-    const changedFromAccountAvatar =
-      avatarUrl.trim() && avatarUrl.trim() !== currentUser?.imageUrl;
 
     joinPlaylist(
       {
         playlistInviteCode: inviteCode,
         data: {
           displayName: changedFromAccountName ? trimmedName : undefined,
-          avatarUrl: changedFromAccountAvatar ? avatarUrl.trim() : undefined,
+          avatarUrl: avatarUrl.trim() || undefined,
         },
       },
       {
@@ -182,7 +179,7 @@ export default function JoinPlaylistPage({ params }: PageProps) {
               >
                 <span className="avatar-initial size-full font-display text-xl text-primary-foreground">
                   <PictureWithFallback
-                    pictureUrls={[avatarUrlDraft === null ? currentUser?.pictureUrl : null, avatarUrl]}
+                    pictureUrls={[avatarUrl, currentUser?.pictureUrl]}
                     fallback={avatarInitial}
                   />
                 </span>
@@ -213,7 +210,7 @@ export default function JoinPlaylistPage({ params }: PageProps) {
                   id="playlist-join-avatar-url"
                   dir="ltr"
                   value={avatarUrl}
-                  onChange={(event) => setAvatarUrlDraft(event.target.value)}
+                  onChange={(event) => setAvatarUrl(event.target.value)}
                   placeholder="https://..."
                   className="pub-input"
                 />

@@ -95,6 +95,21 @@ describe("JoinGroupPage", () => {
     await waitFor(() => expect(joinMutate).toHaveBeenCalled());
   });
 
+  it("leaves the picture field empty and sends only an address that was typed", async () => {
+    currentUserState = { data: { id: 11, username: "player", imageUrl: "https://lh3.googleusercontent.com/a/old", pictureUrl: "guest-picture:fox" }, isLoading: false, isError: false } as typeof currentUserState;
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Change picture" }));
+    const pictureField = screen.getByLabelText("Avatar URL (optional)");
+    expect(pictureField).toHaveValue("");
+
+    fireEvent.click(screen.getByRole("button", { name: "Join game" }));
+    expect(joinMutate.mock.lastCall?.[0].data.avatarUrl).toBeUndefined();
+
+    fireEvent.change(pictureField, { target: { value: " https://lh3.googleusercontent.com/a/new " } });
+    fireEvent.click(screen.getByRole("button", { name: "Join game" }));
+    expect(joinMutate.mock.lastCall?.[0].data.avatarUrl).toBe("https://lh3.googleusercontent.com/a/new");
+  });
+
   it("shows the server's reason when the chosen identity is refused", async () => {
     const avatarUrlMessage = "Avatar URL must be an https Google profile image";
     currentUserState = { data: { id: 11, username: "player" }, isLoading: false, isError: false };

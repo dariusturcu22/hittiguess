@@ -95,9 +95,8 @@ export default function JoinGroupPage({ params }: PageProps) {
   const { data: invitePreview, isError: isInvitePreviewError } = useGroupInvitePreview(inviteCode);
 
   const [displayNameDraft, setDisplayNameDraft] = useState<string | null>(null);
-  const [avatarUrlDraft, setAvatarUrlDraft] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState("");
   const displayName = displayNameDraft ?? currentUser?.username ?? "";
-  const avatarUrl = avatarUrlDraft ?? currentUser?.imageUrl ?? "";
   const [isEditingIdentity, setIsEditingIdentity] = useState(false);
   const [joinFailure, setJoinFailure] = useState<JoinFailure | null>(null);
 
@@ -111,8 +110,6 @@ export default function JoinGroupPage({ params }: PageProps) {
     const trimmedName = displayName.trim();
     const changedFromAccountName =
       trimmedName && trimmedName !== currentUser?.username;
-    const changedFromAccountAvatar =
-      avatarUrl.trim() && avatarUrl.trim() !== currentUser?.imageUrl;
 
     setIsReplacingGroup(replaceCurrentGroup);
     joinGroup(
@@ -120,7 +117,7 @@ export default function JoinGroupPage({ params }: PageProps) {
         data: {
           inviteCode,
           displayName: changedFromAccountName ? trimmedName : undefined,
-          avatarUrl: changedFromAccountAvatar ? avatarUrl.trim() : undefined,
+          avatarUrl: avatarUrl.trim() || undefined,
           ...(replaceCurrentGroup ? { replaceCurrentGroup: true } : {}),
         },
       },
@@ -261,7 +258,7 @@ export default function JoinGroupPage({ params }: PageProps) {
               >
                 <span className="avatar-initial size-full font-display text-xl text-primary-foreground">
                   <PictureWithFallback
-                    pictureUrls={[avatarUrlDraft === null ? currentUser?.pictureUrl : null, avatarUrl]}
+                    pictureUrls={[avatarUrl, currentUser?.pictureUrl]}
                     fallback={avatarInitial}
                   />
                 </span>
@@ -293,7 +290,7 @@ export default function JoinGroupPage({ params }: PageProps) {
                   id="group-join-avatar-url"
                   dir="ltr"
                   value={avatarUrl}
-                  onChange={(event) => setAvatarUrlDraft(event.target.value)}
+                  onChange={(event) => setAvatarUrl(event.target.value)}
                   placeholder="https://..."
                   className="pub-input"
                 />
