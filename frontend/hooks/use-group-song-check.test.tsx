@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { SongChoice } from "@/lib/song-choice";
 
-import { useSongChoiceCheck } from "./use-group-song-check";
+import { useGroupSongCheck, useSongChoiceCheck } from "./use-group-song-check";
 
 const request = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/axios-instance", () => ({ customInstance: request }));
@@ -59,5 +59,22 @@ describe("useSongChoiceCheck", () => {
     const { result } = renderCheck(choose(3));
     await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
     expect(result.current.songCheck).toBeUndefined();
+  });
+});
+
+describe("useGroupSongCheck", () => {
+  beforeEach(() => { request.mockReset(); });
+
+  it("asks again when a member becomes the TV, because the TV does not play", async () => {
+    request.mockResolvedValue(answer(48));
+    const members = [{ id: 1, isConnected: true }, { id: 2, isConnected: true }, { id: 3, isConnected: true }];
+    const groupWithTv = (tvMemberId?: number) => ({ ...GROUP, members, tvMemberId }) as unknown as GroupDetailDTO;
+    const queryClient = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const { rerender } = renderHook(({ group }) => useGroupSongCheck(1, group, true), { wrapper, initialProps: { group: groupWithTv() } });
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+
+    rerender({ group: groupWithTv(3) });
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
   });
 });

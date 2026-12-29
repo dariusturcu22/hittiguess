@@ -608,12 +608,12 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "Choose songs" })).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Start game" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start game", hidden: true }));
 
     expect(startSessionMutate).toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Choose songs" })).toBeNull();
   });
 
   it("asks for confirmation before leaving the lobby", async () => {
