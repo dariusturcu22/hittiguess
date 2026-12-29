@@ -40,6 +40,7 @@ vi.mock("@stomp/stompjs", async (importOriginal) => ({
     constructor(readonly options: { onConnect?: () => void }) { mocks.clients.push(this); }
     activate() {}
     deactivate() { this.deactivateCount += 1; return Promise.resolve(); }
+    forceDisconnect() {}
     subscribe() { return { unsubscribe: () => {} }; }
     publish(message: { destination: string; body?: string }) { this.published.push(message); }
     connect() { this.connected = true; this.options.onConnect?.(); }
