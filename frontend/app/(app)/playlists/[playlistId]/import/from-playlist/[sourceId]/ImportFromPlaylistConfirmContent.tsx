@@ -12,6 +12,7 @@ import {
 } from "@/hooks/generated/playlist-management/playlist-management";
 import type { SongDTO } from "@/hooks/models/songDTO";
 import { pluralize } from "@/lib/pluralize";
+import { formatReleaseYear } from "@/lib/release-year";
 
 function artistNames(song: SongDTO): string {
   return (song.artists ?? [])
@@ -38,7 +39,7 @@ function ConfirmRow({ song }: { song: SongDTO }) {
         </span>
       </span>
       <span className="shrink-0 font-display text-sm text-accent tabular-nums">
-        {song.releaseYear}
+        {formatReleaseYear(song.releaseYear)}
       </span>
     </div>
   );

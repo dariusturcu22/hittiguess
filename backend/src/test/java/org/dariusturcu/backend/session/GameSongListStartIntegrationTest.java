@@ -11,6 +11,7 @@ import org.dariusturcu.backend.model.group.CreateGroupRequest;
 import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.JoinGroupRequest;
+import org.dariusturcu.backend.model.group.SongCheckDTO;
 import org.dariusturcu.backend.model.group.UpdateGroupSettingsRequest;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.mapper.PlaylistMapper;
@@ -93,6 +94,8 @@ class GameSongListStartIntegrationTest {
 
     private static final int TWO_PLAYER_WIN_CONDITION_CARD_COUNT = 5;
     private static final int TARGET_POOL_SIZE = 30;
+    private static final int PLAYER_COUNT = 2;
+    private static final int NEEDED_PLAYLIST_SONGS = PLAYER_COUNT * TWO_PLAYER_WIN_CONDITION_CARD_COUNT;
     private static final int SHORT_EASY_BAND_SIZE = 2;
     private static final int MEDIUM_FILL_SIZE = TARGET_POOL_SIZE - SHORT_EASY_BAND_SIZE;
     private static final int TOO_SMALL_CATALOG_SIZE = 4;
@@ -183,6 +186,8 @@ class GameSongListStartIntegrationTest {
 
     @Autowired
     private GroupService groupService;
+    @Autowired
+    private GameSessionService gameSessionService;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -336,6 +341,8 @@ class GameSongListStartIntegrationTest {
                 new UpdateGroupSettingsRequest(null, null, null, null, DifficultyTier.EASY));
         songRepository.flush();
 
+        assertThat(gameSessionService.checkSongs(group.id()))
+                .isEqualTo(new SongCheckDTO(TOO_SMALL_CATALOG_SIZE, TARGET_POOL_SIZE, PLAYER_COUNT, false));
         assertThatThrownBy(() -> groupService.startGameSession(group.id()))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining(TOO_SMALL_CATALOG_SIZE + " available, " + TARGET_POOL_SIZE + " needed");
@@ -356,5 +363,62 @@ class GameSongListStartIntegrationTest {
         groupService.startGameSession(group.id());
 
         assertThat(playlistRepository.count()).isEqualTo(playlistsBeforeStart);
+    }
+
+    @Test
+    void songsStoredWithNoYearNeverEnterAGame() {
+        User admin = persistUser("yearless-admin-" + System.nanoTime());
+        User other = persistUser("yearless-player-" + System.nanoTime());
+        Playlist playlist = playlistWithSongs("yearless", admin, NEEDED_PLAYLIST_SONGS + 1, EASY_SITELINKS);
+        Song yearless = playlist.getSongs().iterator().next();
+        yearless.setReleaseYear(Song.NO_RELEASE_YEAR);
+        GroupDetailDTO group = twoPlayerGroup(admin, other, TWO_PLAYER_WIN_CONDITION_CARD_COUNT);
+        groupService.updateGroupSettings(group.id(),
+                new UpdateGroupSettingsRequest(Set.of(playlist.getId()), null, null, null, null));
+        songRepository.flush();
+
+        assertThat(gameSessionService.checkSongs(group.id()))
+                .isEqualTo(new SongCheckDTO(NEEDED_PLAYLIST_SONGS, NEEDED_PLAYLIST_SONGS, PLAYER_COUNT, true));
+
+        groupService.startGameSession(group.id());
+
+        GameSession session = gameSessionRepository.findByGroupId(group.id()).orElseThrow();
+        assertThat(playedSongIds(session)).hasSize(NEEDED_PLAYLIST_SONGS).doesNotContain(yearless.getId());
+    }
+
+    @Test
+    void aSongInTwoUnsavedPlaylistsCountsOnce() {
+        User admin = persistUser("shared-song-admin-" + System.nanoTime());
+        User other = persistUser("shared-song-player-" + System.nanoTime());
+        Playlist firstPlaylist = playlistWithSongs("shared-first", admin, SHORT_EASY_BAND_SIZE, EASY_SITELINKS);
+        Playlist secondPlaylist = playlistWithSongs("shared-second", admin, SHORT_EASY_BAND_SIZE, EASY_SITELINKS);
+        firstPlaylist.getSongs().forEach(secondPlaylist::addSong);
+        playlistRepository.saveAndFlush(secondPlaylist);
+        GroupDetailDTO group = twoPlayerGroup(admin, other, TWO_PLAYER_WIN_CONDITION_CARD_COUNT);
+
+        SongCheckDTO songCheck = gameSessionService.checkSongs(
+                group.id(), null, Set.of(firstPlaylist.getId(), secondPlaylist.getId()));
+
+        assertThat(songCheck.availableSongCount()).isEqualTo(2 * SHORT_EASY_BAND_SIZE);
+        assertThat(songCheck.enoughSongs()).isFalse();
+    }
+
+    @Test
+    void aDifficultyGameLeavesOutSongsWithNoYear() {
+        User admin = persistUser("yearless-tier-admin-" + System.nanoTime());
+        User other = persistUser("yearless-tier-player-" + System.nanoTime());
+        Playlist catalog = playlistWithSongs("yearless-tier", admin, TARGET_POOL_SIZE + 1, EASY_SITELINKS);
+        prepareDifficultyRows(catalog, DifficultyTier.EASY);
+        Song yearless = catalog.getSongs().iterator().next();
+        yearless.setReleaseYear(Song.NO_RELEASE_YEAR);
+        GroupDetailDTO group = twoPlayerGroup(admin, other, TWO_PLAYER_WIN_CONDITION_CARD_COUNT);
+        groupService.updateGroupSettings(group.id(),
+                new UpdateGroupSettingsRequest(null, null, null, null, DifficultyTier.EASY));
+        songRepository.flush();
+
+        groupService.startGameSession(group.id());
+
+        GameSession session = gameSessionRepository.findByGroupId(group.id()).orElseThrow();
+        assertThat(playedSongIds(session)).hasSize(TARGET_POOL_SIZE).doesNotContain(yearless.getId());
     }
 }

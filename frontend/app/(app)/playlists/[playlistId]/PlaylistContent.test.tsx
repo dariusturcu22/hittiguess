@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,7 +22,7 @@ let playlistMembers = [
   { userId: 11, displayName: "Alex", username: "alex", owner: true },
   { userId: 12, displayName: "Sam", username: "sam", owner: false, canRead: true, canWrite: false, canDelete: false },
 ];
-let playlistSongs: Array<{ id: number; title: string; artists: Array<{ name: string }>; youtubeId: string; durationSeconds?: number; releaseYear?: number; verificationStatus?: string }> = [];
+let playlistSongs: Array<{ id: number; title: string; artists: Array<{ name: string }>; youtubeId: string; durationSeconds?: number; releaseYear?: number; verificationStatus?: string; needsUserAttention?: boolean; yearUnconfirmed?: boolean }> = [];
 let needsReviewFacts: { needsReviewCount: number; firstNeedsReviewSongId?: number } = { needsReviewCount: 0 };
 let getPlaylistResult: { isLoading?: boolean; isError?: boolean } = {};
 // Stands in for the paged, searched song endpoint.
@@ -217,6 +217,31 @@ describe("PlaylistContent detail states", () => {
 
     fireEvent.change(screen.getByPlaceholderText("Search songs"), { target: { value: "nothing" } });
     expect(await screen.findByText("No matches")).toBeVisible();
+  });
+
+  it("says No year for a song stored without one, and never 0", async () => {
+    playlistSongs = [
+      { ...numberedSong(1, "Alpha"), releaseYear: 0 },
+      { ...numberedSong(2, "Bravo"), releaseYear: undefined },
+    ];
+    await renderContent();
+    await screen.findByText("Alpha");
+
+    expect(screen.getAllByText("No year")).toHaveLength(2);
+    expect(screen.queryByText("0")).toBeNull();
+  });
+
+  it("marks a year that nobody confirmed, and leaves a confirmed one alone", async () => {
+    playlistSongs = [
+      { ...numberedSong(1, "Alpha"), verificationStatus: "UNVERIFIED", needsUserAttention: false, yearUnconfirmed: true },
+      { ...numberedSong(2, "Bravo"), verificationStatus: "VERIFIED", needsUserAttention: false, yearUnconfirmed: false },
+    ];
+    await renderContent();
+    const unconfirmedRow = (await screen.findByText("Alpha")).closest<HTMLElement>(".lib-song-row")!;
+    const confirmedRow = screen.getByText("Bravo").closest<HTMLElement>(".lib-song-row")!;
+
+    expect(within(unconfirmedRow).getAllByText("Year not confirmed").length).toBeGreaterThan(0);
+    expect(within(confirmedRow).queryByText("Year not confirmed")).toBeNull();
   });
 
   it("links the review banner to a song that is not loaded yet", async () => {

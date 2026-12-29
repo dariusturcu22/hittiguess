@@ -17,6 +17,7 @@ class GameSongListTest {
     private static final long OTHER_SEED = 7L;
     private static final int SONG_COUNT = 20;
     private static final long FIRST_ID = 1L;
+    private static final int RELEASE_YEAR = 1990;
 
     @Test
     void normalizedKeyIgnoresCaseAndDiacritics() {
@@ -115,6 +116,7 @@ class GameSongListTest {
         Song song = new Song();
         song.setId(id);
         song.setTitle(title);
+        song.setReleaseYear(RELEASE_YEAR);
         SongArtist artist = new SongArtist();
         artist.setName(artistName);
         artist.setRole(ArtistRole.MAIN);
@@ -122,5 +124,19 @@ class GameSongListTest {
         artist.setSong(song);
         song.getArtists().add(artist);
         return song;
+    }
+
+    @Test
+    void playableLeavesOutASongWithNoYearEvenWhenItComesBeforeItsDuplicate() {
+        Song yearless = song(1L, "Halo", "Beyoncé");
+        yearless.setReleaseYear(Song.NO_RELEASE_YEAR);
+        Song sameSongWithYear = song(2L, "Halo", "Beyoncé");
+        Song otherYearless = song(3L, "Other Song", "Someone Else");
+        otherYearless.setReleaseYear(Song.NO_RELEASE_YEAR);
+
+        List<Song> playable = new GameSongList(new Random(SEED))
+                .playable(List.of(yearless, sameSongWithYear, otherYearless));
+
+        assertThat(playable).containsExactly(sameSongWithYear);
     }
 }

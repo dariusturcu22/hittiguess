@@ -33,7 +33,7 @@ import { PlaylistMembers } from "@/components/playlist-members";
 import { ReportDialog } from "@/components/report-dialog";
 import type { SongDTO } from "@/hooks/models";
 import { SongDTOVerificationStatus } from "@/hooks/models";
-import { needsUserAttention } from "@/lib/song-attention";
+import { songYearMark } from "@/lib/song-attention";
 import {
   getGetPlaylistQueryKey,
   useDeleteSong,
@@ -55,12 +55,14 @@ import { playlistTitleColor } from "@/lib/playlist-colors";
 import { countImportItems } from "@/lib/playlist-import-job";
 import { formatPlaylistCreation, formatSongDuration } from "@/lib/playlist-metadata";
 import { pluralize } from "@/lib/pluralize";
+import { formatReleaseYear, hasReleaseYear } from "@/lib/release-year";
 
 const ACTIVE_IMPORT_REFRESH_MILLISECONDS = 5_000;
 const GROUP_LOCKED_STATUS = "LOCKED";
 const COPY_CONFIRM_MILLISECONDS = 2_000;
 const EXPORT_DIALOG_WIDTH = 520;
 const CONFIRM_DIALOG_WIDTH = 384;
+const UNCONFIRMED_YEAR_LABEL = "Year not confirmed";
 const EXPORT_ERROR_MESSAGE = "Couldn't export the cards. Try again.";
 const COPY_ERROR_MESSAGE = "Couldn't copy the link. Try again.";
 
@@ -533,7 +535,9 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
           </>
         }
       >
-        <p className="lib-muted lib-export-count">{pluralize(playlist.songCount ?? 0, "song")}</p>
+        <p className="lib-muted lib-export-count">
+          {pluralize(playlist.songCount ?? 0, "song")}. Songs with no year are not printed.
+        </p>
         <div className="lib-label" role="radiogroup" aria-label="Cards">
           Cards
           {EXPORT_CONTENT_OPTIONS.map((option) => (
@@ -684,7 +688,9 @@ function SongRow({
   onRemoveRequest: () => void;
 }) {
   const isManualEntry = song.verificationStatus === SongDTOVerificationStatus.MANUAL_ENTRY;
-  const isNeedsReview = needsUserAttention(song);
+  const yearMark = songYearMark(song);
+  const isNeedsReview = yearMark === "needs-review";
+  const isUnconfirmed = yearMark === "unconfirmed";
   const artistNames = song.artists.map((artist) => artist.name).join(", ");
   const duration = formatSongDuration(song.durationSeconds);
 
@@ -697,11 +703,13 @@ function SongRow({
         <strong className="lib-song-title lib-one-line">{song.title}</strong>
         <span className="lib-song-artist lib-one-line">{artistNames}</span>
         <span className="lib-song-mobile-meta lib-one-line">
-          {song.releaseYear} ·{" "}
+          {formatReleaseYear(song.releaseYear)} ·{" "}
           {isNeedsReview ? (
             <b className="lib-song-tag-inline lib-tag-warn">Needs review</b>
           ) : isManualEntry ? (
             <b className="lib-song-tag-inline lib-tag-typed">Manual entry</b>
+          ) : isUnconfirmed ? (
+            <b className="lib-song-tag-inline">{UNCONFIRMED_YEAR_LABEL}</b>
           ) : (
             artistNames
           )}
@@ -717,10 +725,14 @@ function SongRow({
           <HelpCircle className="size-3" aria-hidden="true" />
           Manual entry
         </span>
+      ) : isUnconfirmed ? (
+        <span className="lib-tag lib-song-tag-desktop">{UNCONFIRMED_YEAR_LABEL}</span>
       ) : (
         <span className="lib-song-tag-desktop" aria-hidden="true" />
       )}
-      <span className="lib-song-year lib-num">{song.releaseYear}</span>
+      <span className={`lib-song-year lib-num ${hasReleaseYear(song.releaseYear) ? "" : "is-missing"}`}>
+        {formatReleaseYear(song.releaseYear)}
+      </span>
       <span className="lib-song-length lib-num">{duration}</span>
       <div className="lib-song-actions">
         <Link

@@ -4,6 +4,7 @@ interface SongAttentionMetadata {
   verificationStatus?: SongDTOVerificationStatus | string;
   confidence?: string;
   needsUserAttention?: boolean;
+  yearUnconfirmed?: boolean;
 }
 
 export function needsUserAttention(song: SongAttentionMetadata) {
@@ -15,4 +16,13 @@ export function needsUserAttention(song: SongAttentionMetadata) {
     (song.verificationStatus === SongDTOVerificationStatus.NEEDS_REVIEW &&
       song.confidence?.toLowerCase() === "low")
   );
+}
+
+export type SongYearMark = "needs-review" | "unconfirmed";
+
+export function songYearMark(song: SongAttentionMetadata): SongYearMark | null {
+  if (needsUserAttention(song)) {
+    return "needs-review";
+  }
+  return song.yearUnconfirmed ? "unconfirmed" : null;
 }

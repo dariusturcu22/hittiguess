@@ -52,7 +52,7 @@ public class SongService {
                 .map(songRepository::findByYoutubeId)
                 .orElseGet(() -> searchByKeyword(trimmedQuery));
 
-        return matches.stream().limit(MAXIMUM_SEARCH_RESULTS).map(songMapper::toDTO).toList();
+        return matches.stream().filter(Song::hasReleaseYear).limit(MAXIMUM_SEARCH_RESULTS).map(songMapper::toDTO).toList();
     }
 
     private List<Song> searchByKeyword(String keyword) {

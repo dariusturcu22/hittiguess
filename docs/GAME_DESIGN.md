@@ -12,7 +12,7 @@ On joining, a player sets a per-group display name and avatar. Both default to t
 
 Text chat and voice chat open as soon as the group exists. Voice is a standing room anyone can join or leave freely, not a call someone starts. Chat and voice belong to the group and remain available between games. Only the admin configures game settings (play mode, playlists or difficulty, DJ mode, and win-condition card count). Other members see updates live but cannot edit them.
 
-Only the admin can start a game session. In remote mode, selecting Start game in the lobby opens an audio check first, and the game starts from there. In room mode, Start game begins the session directly (see Semi-remote play mode). Once a session starts, the group locks to new members. A group can play multiple sessions over its lifetime; the admin can start another after one finishes.
+Only the admin can start a game session. In remote mode, selecting Start game in the lobby opens an audio check first, and the game starts from there. In room mode, Start game begins the session directly (see Semi-remote play mode). Before the start, the lobby tells the admin when there are too few songs. Once a session starts, the group locks to new members. A group can play multiple sessions over its lifetime; the admin can start another after one finishes.
 
 The admin can remove another member while the group is open. Removal blocks that account from rejoining the same group and closes its sockets after commit. Admin transfer is separate from removal.
 
@@ -21,7 +21,7 @@ A group is deleted if the admin does not start a session within 30 minutes of cr
 ## Setup and song selection
 
 - Each player starts with 1 card on their personal timeline as a starting anchor, plus 2 tokens.
-- The admin selects a difficulty tier (Easy, Medium, Hard) or Custom (one or more accessible playlists or a pasted playlist source).
+- The admin selects a difficulty tier (Easy, Medium, Hard) or one or more accessible playlists. The two exclude each other.
 - Play mode defaults to room. The admin can switch between room and remote mode anytime before the session starts. Remote mode is offered only to allowlisted accounts.
 - DJ mode defaults to rotating, passing the role each round, or can be set to fixed so one player stays DJ all game. DJ mode applies in both room and remote mode.
 - The admin sets the win-condition card count: minimum 5 always, maximum 20 for 2-3 players, maximum 15 for 4 or more players. A game starts with the saved target lowered to the maximum for the players in it.
@@ -170,7 +170,7 @@ Playback uses the song's stored primary YouTube upload. Alternate uploads of the
 
 An incorrect year on a card breaks the game for all players. Players can report a wrong year with a message, their suggested year, and one or more sources.
 
-After the combined LLM precheck identifies and classifies a submission, exact agreement among MusicBrainz, Discogs, and Wikidata locks the year without Wikipedia extraction or year reconciliation. Otherwise Wikipedia is consulted too, and the earliest year reported by at least two sources becomes the verified year; a later year never outvotes it. Anything else lands at `NEEDS_REVIEW`. When no source has an answer, the video's upload year is proposed for review, and `MANUAL_ENTRY` applies only when no upload year exists either. Admin-seeded songs follow the same rules and never skip verification.
+After the combined LLM precheck identifies and classifies a submission, exact agreement among MusicBrainz, Discogs, and Wikidata locks the year without Wikipedia extraction or year reconciliation. Otherwise Wikipedia is consulted too, and the earliest year reported by at least two sources becomes the verified year; a later year never outvotes it. Anything else lands at `NEEDS_REVIEW`. When no source has an answer, the original release year stated in the video's description is proposed for review, or the upload year when the description states none. `MANUAL_ENTRY` applies only when neither exists. A year taken from the video never replaces a year the song already has. A song with no year shows `No year`, never enters a game and is not printed on cards. Admin-seeded songs follow the same rules and never skip verification.
 
 A genuinely new `VERIFIED` song enters the shared catalog as soon as the pipeline finishes, even if a user only requested details and never clicked Add. Playlist membership requires a separate explicit action. Unverified previews wait for submission, while background imports and admin processing follow their own persistence rules. Recognized alternate uploads reuse the existing song instead of creating a duplicate catalog entry.
 

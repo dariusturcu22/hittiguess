@@ -25,7 +25,8 @@ import {
   useSubmitConfirmation,
   useSubmitReport,
 } from "@/hooks/generated/community-song-reports/community-song-reports";
-import { needsUserAttention } from "@/lib/song-attention";
+import { songYearMark } from "@/lib/song-attention";
+import { formatReleaseYear } from "@/lib/release-year";
 
 const REPORT_MESSAGE_MIN_LENGTH = 10;
 const REPORT_YEAR_MIN = 1000;
@@ -95,7 +96,8 @@ export function SongReadOnlyView({
   const [reportError, setReportError] = useState("");
 
   const artistNames = song.artists.map((artist) => artist.name).join(", ");
-  const isNeedsReview = needsUserAttention(song);
+  const yearMark = songYearMark(song);
+  const isNeedsReview = yearMark === "needs-review";
   const rawColor = song.color ? song.color.replace("#", "") : "";
   const fillColor = rawColor.length === HEX_LENGTH ? `#${rawColor}` : DEFAULT_PREVIEW_COLOR;
   const cardTextColor = readableTextColorFor(fillColor);
@@ -202,11 +204,12 @@ export function SongReadOnlyView({
               Needs review
             </span>
           )}
+          {yearMark === "unconfirmed" && <span className="song-state-tag is-quiet">Year not confirmed</span>}
 
           <h1 className="song-hero">{song.title}</h1>
           <p className="song-note">
             {artistNames}
-            {song.releaseYear ? ` (${song.releaseYear})` : ""}
+            {` (${formatReleaseYear(song.releaseYear)})`}
           </p>
 
           <a

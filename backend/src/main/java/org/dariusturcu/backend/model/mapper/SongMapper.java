@@ -16,7 +16,7 @@ public class SongMapper {
                 song.getId(),
                 song.getArtists().stream().map(artist -> new SongArtistDTO(artist.getName(), artist.getRole())).toList(),
                 song.getTitle(),
-                song.getReleaseYear(),
+                song.getKnownReleaseYear(),
                 song.getYoutubeId(),
                 song.getColor(),
                 song.getGenre(),
@@ -24,6 +24,7 @@ public class SongMapper {
                 song.getVerificationStatus(),
                 song.getConfidence(),
                 needsUserAttention(song),
+                song.getVerificationStatus() != VerificationStatus.VERIFIED,
                 song.getAddedBy() != null
                         ? new UserSummaryDTO(song.getAddedBy().getId(), song.getAddedBy().getUsername())
                         : null,

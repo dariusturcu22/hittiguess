@@ -49,7 +49,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: reserve the space only when the right rail is on screen. Send guess results through the toast stack, with no overlap with the game.
   - Tests: Vitest for the offset with and without the rail; screenshots with three guesses at once on phone and desktop.
 - [ ] Ask what to do with unconfirmed songs when a chosen playlist has them
-  - Cause: `SessionStartService.defaultSongPool` puts every song of the playlist in the game, also songs with year 0.
+  - Cause: `SessionStartService.defaultSongPool` puts every song that has a year in the game, also songs whose year nobody confirmed. Songs with no year are already left out.
   - Do: ask whether to play only verified songs or all of them, with both counts. A song with no year never enters a game. Say so when too few songs remain.
   - Tests: unit and integration tests for both answers and year 0; Vitest for the question.
 
@@ -83,7 +83,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Cause: the server ranks correctly, so two players in first place are followed by third place. The podium draws only the first three players, so with four or more winners some are missing. A shared second or third place can also lose a player.
   - Do: one podium step for each place, with every player of that place on it. The title names one or two winners, then counts them, and reads `Everybody wins` when all share first place. Most artists and most songs each show all their leaders in a large panel. A board where nobody guessed says so. On a phone a large second or third group shows three pictures and a count.
   - Tests: Vitest for one, two, five and sixteen winners, shared second place, shared guess leaders and no guesses; a unit test that the place after a tie is skipped for cards, artists and songs; screenshots at 375x667, 390x844, 1280x720, 1440x900 and 1920x1080, and at 200% zoom.
-- [ ] Choose songs in the lobby: difficulty and playlists in two separate pop-ups. Mockup approved on 2026-12-29
+- [x] Choose songs in the lobby: difficulty and playlists in two separate pop-ups. Mockup approved on 2026-12-29
   - Cause: the difficulty choice is a small box with no explanation, and the playlist choice is a second window that covers the whole lobby.
   - Do: the first pop-up has the three difficulties, each with a short explanation, and one Playlists button. That button opens a second pop-up with a search field, the chosen playlists first, all other playlists below, the number chosen and a Clear button. The list scrolls and the main button stays in view. A difficulty and playlists exclude each other. More than one playlist can be chosen. The main button names the choice. With too few songs it says how many are missing, with the number from the server.
   - Tests: Vitest for each choice, going back, search with and without results, 50 or more playlists, too few songs, no playlists, loading and errors; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
@@ -132,14 +132,14 @@ The owner tested with family and friends and set this order. The goal is an app 
 
 The pipeline keeps its design. In the import of 2026-12-27, MusicBrainz refused 667 of 932 requests and 35 of 127 quick year lookups failed.
 
-- [ ] Show songs with no year as `No year`, never as 0
+- [x] Show songs with no year as `No year`, never as 0
   - Cause: a failed quick lookup goes through `_run_verification_pipeline`, which does not pass the upload year to `run_reconciliation_stage`. The missing year is then stored as 0.
   - Do: use the YouTube upload year there too, always marked for review.
   - Tests: `pytest` for the fallback; backend test for a missing year; Vitest for the label.
-- [ ] Mark every unconfirmed year in the playlist
+- [x] Mark every unconfirmed year in the playlist
   - Cause: quick lookups are saved as `UNVERIFIED` and reviewed songs with medium or high confidence get no mark, so a wrong year looks certain.
   - Tests: mapper unit test for each status; Vitest for the mark.
-- [ ] Do not trust an upload year for an old song on a new upload
+- [x] Do not trust an upload year for an old song on a new upload
   - Cause: a re-release uploaded this year gets this year. This is one possible source of the 2026 years; the exact songs are not confirmed.
   - Do: use the original release year in the video's own description when it has one, and otherwise keep the upload year as a proposal only.
   - Tests: `pytest` with an old recording on a new upload and with a song that first appeared on YouTube.
@@ -156,7 +156,7 @@ Three report-only reviews ran on 2026-12-29. Items marked `(code)` were read in 
 - [ ] Make Play on a playlist select that playlist
   - Cause: the lobby opens a picker with the playlist ticked but not saved, and Confirm is below the whole list. Close leaves `No playlist selected`. On a phone the menu button also covers Back.
   - Tests: Vitest for arriving with a playlist and for closing the picker.
-- [ ] Show missing or too few songs in the lobby before Start game
+- [x] Show missing or too few songs in the lobby before Start game
   - Tests: Vitest for no playlist, too few songs and enough songs.
 - [ ] Report a wrong game code at the code step, before the name and picture
   - Depends on: the enter code screen task.

@@ -1,8 +1,10 @@
 package org.dariusturcu.backend.service;
 
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.difficulty.DifficultyTier;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
+import org.dariusturcu.backend.model.group.SongCheckDTO;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.GuessStateDTO;
 import org.dariusturcu.backend.model.session.PlaceCardRequest;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 @Service
@@ -37,6 +40,14 @@ public class GameSessionService {
 
     public GroupDetailDTO beginAudioCheck(Long groupId) {
         return sessionStartService.beginAudioCheck(groupId);
+    }
+
+    public SongCheckDTO checkSongs(Long groupId) {
+        return sessionStartService.checkSongs(groupId);
+    }
+
+    public SongCheckDTO checkSongs(Long groupId, DifficultyTier difficultyTier, Set<Long> playlistIds) {
+        return sessionStartService.checkSongs(groupId, difficultyTier, playlistIds);
     }
 
     public SessionResultsDTO completeSession(Long sessionId) {

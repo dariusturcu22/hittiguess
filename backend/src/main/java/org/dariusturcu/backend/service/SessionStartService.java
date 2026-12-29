@@ -1,6 +1,7 @@
 package org.dariusturcu.backend.service;
 
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.difficulty.DifficultyTier;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
@@ -11,6 +12,8 @@ import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
+import org.dariusturcu.backend.model.group.SongCheckDTO;
+import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerCard;
@@ -20,14 +23,17 @@ import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
+import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -48,6 +54,8 @@ public class SessionStartService {
     private final GroupSessionStateService groupSessionStateService;
     private final GameSessionAdmissionGuard admissionGuard;
     private final RemotePlayModeAllowlist remotePlayModeAllowlist;
+    private final PlaylistRepository playlistRepository;
+    private final PlaylistAccessService playlistAccessService;
 
     public GameSession startSession(Long groupId) {
         admissionGuard.requireAdmissionCapacity();
@@ -59,9 +67,9 @@ public class SessionStartService {
             throw new ConflictException("Not enough connected members to start a session");
         }
 
-        List<Song> selectedPool = selectCandidatePool(group, connectedMembers);
+        List<Song> selectedPool = selectCandidatePool(group, connectedMembers.size());
         List<Song> songPool = gameSongList.build(selectedPool);
-        requireEnoughSongs(songPool.size(), connectedMembers.size(), cardTarget(group, connectedMembers.size()));
+        requireEnoughSongs(checkSongs(group, songPool.size(), connectedMembers.size()));
         return createSession(group, connectedMembers, songPool);
     }
 
@@ -139,9 +147,8 @@ public class SessionStartService {
         if (connectedMembers.size() < MINIMUM_PLAYERS) {
             throw new ConflictException("Not enough connected members to start a session");
         }
-        List<Song> candidatePool = selectCandidatePool(group, connectedMembers);
-        requireEnoughSongs(gameSongList.distinct(candidatePool).size(), connectedMembers.size(),
-                cardTarget(group, connectedMembers.size()));
+        List<Song> candidatePool = selectCandidatePool(group, connectedMembers.size());
+        requireEnoughSongs(checkSongs(group, gameSongList.playable(candidatePool).size(), connectedMembers.size()));
         if (group.getPlayMode() == PlayMode.ROOM) {
             List<Song> songPool = gameSongList.build(candidatePool);
             GroupDetailDTO startedGroup = groupSessionStateService.startRoomSession(groupId);
@@ -151,10 +158,61 @@ public class SessionStartService {
         return groupSessionStateService.beginAudioCheck(groupId);
     }
 
-    private List<Song> selectCandidatePool(Group group, List<Member> connectedMembers) {
-        return group.getDifficultyTier() == null ? defaultSongPool(group)
-                : difficultySelector.selectPreparedInternational(group.getDifficultyTier(),
-                connectedMembers.size() * cardTarget(group, connectedMembers.size()) * DIFFICULTY_POOL_HEADROOM);
+    // Answers with the counts a start would use, for the players connected now or the fewest a game allows.
+    @Transactional(readOnly = true)
+    public SongCheckDTO checkSongs(Long groupId) {
+        Group group = findGroup(groupId);
+        requireGroupAdmin(group);
+        return checkSongs(group, group.getDifficultyTier(), group.getPlaylists());
+    }
+
+    /** The same answer for a difficulty or playlists that the admin has not saved yet. */
+    @Transactional(readOnly = true)
+    public SongCheckDTO checkSongs(Long groupId, DifficultyTier difficultyTier, Set<Long> playlistIds) {
+        Group group = findGroup(groupId);
+        requireGroupAdmin(group);
+        List<Playlist> playlists = difficultyTier == null ? readablePlaylists(playlistIds) : List.of();
+        return checkSongs(group, difficultyTier, playlists);
+    }
+
+    private List<Playlist> readablePlaylists(Set<Long> playlistIds) {
+        User currentUser = SecurityUtils.getCurrentUser();
+        List<Playlist> playlists = new ArrayList<>();
+        for (Long playlistId : playlistIds) {
+            Playlist playlist = playlistRepository.findById(playlistId)
+                    .orElseThrow(() -> new ResourceNotFoundException(ResourceType.PLAYLIST, playlistId));
+            playlistAccessService.requireRead(playlist, currentUser);
+            playlists.add(playlist);
+        }
+        return playlists;
+    }
+
+    private SongCheckDTO checkSongs(Group group, DifficultyTier difficultyTier, Collection<Playlist> playlists) {
+        int playerCount = Math.max(MINIMUM_PLAYERS, connectedMembers(group).size());
+        if (difficultyTier != null) {
+            int poolSize = difficultyPoolSize(group, playerCount);
+            int availableSongCount = difficultySelector.countPreparedInternational(difficultyTier, poolSize);
+            if (availableSongCount < poolSize) {
+                return new SongCheckDTO(availableSongCount, poolSize, playerCount, false);
+            }
+        }
+        List<Song> playableSongs = gameSongList.playable(
+                selectCandidatePool(group, difficultyTier, playlists, playerCount));
+        return checkSongs(group, playableSongs.size(), playerCount);
+    }
+
+    private List<Song> selectCandidatePool(Group group, int playerCount) {
+        return selectCandidatePool(group, group.getDifficultyTier(), group.getPlaylists(), playerCount);
+    }
+
+    private List<Song> selectCandidatePool(Group group, DifficultyTier difficultyTier,
+            Collection<Playlist> playlists, int playerCount) {
+        return difficultyTier == null ? playlistSongPool(playlists)
+                : difficultySelector.selectPreparedInternational(difficultyTier, difficultyPoolSize(group, playerCount));
+    }
+
+    private int difficultyPoolSize(Group group, int playerCount) {
+        return playerCount * cardTarget(group, playerCount) * DIFFICULTY_POOL_HEADROOM;
     }
 
     // Members can join after the target is saved, so the limit applies again to the players who start.
@@ -162,11 +220,16 @@ public class SessionStartService {
         return Math.min(group.getWinConditionCardCount(), WinConditionLimits.maximumCardCount(playerCount));
     }
 
-    private void requireEnoughSongs(int songCount, int playerCount, int winConditionCardCount) {
-        int requiredSongCount = playerCount * winConditionCardCount;
-        if (songCount < requiredSongCount) {
-            throw new ConflictException("Not enough songs to start: " + songCount + " available, this group needs at least "
-                    + requiredSongCount + ", one starting card per player plus enough rounds to reach the win condition");
+    private SongCheckDTO checkSongs(Group group, int availableSongCount, int playerCount) {
+        int requiredSongCount = playerCount * cardTarget(group, playerCount);
+        return new SongCheckDTO(availableSongCount, requiredSongCount, playerCount, availableSongCount >= requiredSongCount);
+    }
+
+    private void requireEnoughSongs(SongCheckDTO songCheck) {
+        if (!songCheck.enoughSongs()) {
+            throw new ConflictException("Not enough songs to start: " + songCheck.availableSongCount()
+                    + " available, this group needs at least " + songCheck.requiredSongCount()
+                    + ", one starting card per player plus enough rounds to reach the win condition");
         }
     }
 
@@ -182,8 +245,8 @@ public class SessionStartService {
                 .toList();
     }
 
-    private List<Song> defaultSongPool(Group group) {
-        return group.getPlaylists().stream()
+    private List<Song> playlistSongPool(Collection<Playlist> playlists) {
+        return playlists.stream()
                 .flatMap(playlist -> playlist.getSongs().stream())
                 .distinct()
                 .collect(Collectors.toCollection(ArrayList::new));

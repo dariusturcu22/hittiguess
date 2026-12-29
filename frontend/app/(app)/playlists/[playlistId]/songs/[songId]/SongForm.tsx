@@ -13,6 +13,7 @@ import {
   getGetSongQueryKey,
   useUpdateSong,
 } from "@/hooks/generated/playlist-management/playlist-management";
+import { hasReleaseYear } from "@/lib/release-year";
 
 const YOUTUBE_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
@@ -72,7 +73,7 @@ export function SongForm({
     youtubeId: song.youtubeId,
     title: song.title,
     artist: song.artists[0]?.name ?? "",
-    releaseYear: song.releaseYear,
+    releaseYear: hasReleaseYear(song.releaseYear) ? song.releaseYear : "",
     color: song.color ? `#${song.color}` : DEFAULT_PREVIEW_COLOR,
     country: song.country ?? CreateSongRequestCountry.NONE,
   });

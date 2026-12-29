@@ -377,6 +377,11 @@ html.theme-transition .theme-toggle-thumb {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* The shared curve for entrances, presses and state changes. */
+@theme static {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -1993,6 +1998,13 @@ html.theme-transition .theme-toggle-thumb {
   font-size: 16px;
   width: 64px;
   text-align: right;
+}
+
+.lib-song-year.is-missing {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
 }
 
 .lib-song-length {
@@ -4215,6 +4227,11 @@ html.theme-transition .theme-toggle-thumb {
   border-radius: 999px;
   font-size: 14px;
   font-weight: 700;
+}
+
+.song-state-tag.is-quiet {
+  background: var(--card);
+  color: var(--card-foreground);
 }
 
 .song-state-tag.is-ok {
