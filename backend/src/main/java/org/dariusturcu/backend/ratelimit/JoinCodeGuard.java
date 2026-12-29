@@ -15,7 +15,8 @@ import java.util.function.Supplier;
 @Component
 public class JoinCodeGuard {
 
-    static final int MAX_MISSES_PER_ADDRESS = 10;
+    // Players at one party share an address, so the allowance is for the typing errors of a full room.
+    static final int MAX_MISSES_PER_ADDRESS = 30;
     static final int MAX_MISSES_OVERALL = 300;
     static final Duration MISS_WINDOW = Duration.ofMinutes(10);
 
