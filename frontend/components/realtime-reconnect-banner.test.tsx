@@ -2,7 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createRealtimeTransport } from "@/lib/realtime-transport";
-import { RECONNECT_BANNER_DELAY_MILLISECONDS, RECONNECT_BANNER_TEXT, RealtimeReconnectBanner } from "./realtime-reconnect-banner";
+import { DROP_NOTICE_DELAY_MILLISECONDS } from "@/hooks/use-lasting-drop";
+import { RECONNECT_BANNER_TEXT, RealtimeReconnectBanner } from "./realtime-reconnect-banner";
 
 const mocks = vi.hoisted(() => ({ clients: [] as unknown[] }));
 
@@ -24,8 +25,8 @@ interface FakeClient {
   drop: () => void;
 }
 
-const CONNECTED_OBSERVATION_MILLISECONDS = RECONNECT_BANNER_DELAY_MILLISECONDS * 2;
-const SHORT_DROP_MILLISECONDS = RECONNECT_BANNER_DELAY_MILLISECONDS / 2;
+const CONNECTED_OBSERVATION_MILLISECONDS = DROP_NOTICE_DELAY_MILLISECONDS * 2;
+const SHORT_DROP_MILLISECONDS = DROP_NOTICE_DELAY_MILLISECONDS / 2;
 
 function latestClient() {
   return mocks.clients.at(-1) as FakeClient;
@@ -63,7 +64,7 @@ describe("RealtimeReconnectBanner", () => {
 
     act(() => latestClient().drop());
     act(() => {
-      vi.advanceTimersByTime(RECONNECT_BANNER_DELAY_MILLISECONDS - 1);
+      vi.advanceTimersByTime(DROP_NOTICE_DELAY_MILLISECONDS - 1);
     });
     expect(screen.queryByRole("status")).toBeNull();
     act(() => {
@@ -88,7 +89,7 @@ describe("RealtimeReconnectBanner", () => {
     });
     act(() => latestClient().connect());
     act(() => {
-      vi.advanceTimersByTime(RECONNECT_BANNER_DELAY_MILLISECONDS);
+      vi.advanceTimersByTime(DROP_NOTICE_DELAY_MILLISECONDS);
     });
 
     expect(screen.queryByRole("status")).toBeNull();
