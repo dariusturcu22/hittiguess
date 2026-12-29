@@ -26,7 +26,7 @@ export function PublicHeader({
       <Link href="/" aria-label="hittiguess home" className="pub-brand">
         <LogoBars
           barWidthPx={DESKTOP_LOGO_BAR_WIDTH_PIXELS}
-          colorClassName="bg-green"
+          colorClassName="text-green"
           containerClassName="pub-brand-bars"
         />
         <span>hittiguess</span>

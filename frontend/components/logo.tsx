@@ -1,32 +1,9 @@
-"use client";
+import { Waveform } from "@/components/waveform";
 
-import { useEffect, useState } from "react";
-
-const BAR_COUNT = 5;
-const MIN_BAR_HEIGHT_PERCENT = 30;
-const MAX_BAR_HEIGHT_PERCENT = 100;
-const MIN_BAR_DURATION_MS = 900;
-const MAX_BAR_DURATION_MS = 2100;
-
-interface WaveformBar {
-  heightPercent: number;
-  durationMs: number;
-  delayMs: number;
-}
-
-function randomWaveformBars(): WaveformBar[] {
-  return Array.from({ length: BAR_COUNT }, () => ({
-    heightPercent: MIN_BAR_HEIGHT_PERCENT + Math.random() * (MAX_BAR_HEIGHT_PERCENT - MIN_BAR_HEIGHT_PERCENT),
-    durationMs: MIN_BAR_DURATION_MS + Math.random() * (MAX_BAR_DURATION_MS - MIN_BAR_DURATION_MS),
-    delayMs: -Math.random() * MAX_BAR_DURATION_MS,
-  }));
-}
-
-const STATIC_BARS: WaveformBar[] = Array.from({ length: BAR_COUNT }, () => ({
-  heightPercent: MAX_BAR_HEIGHT_PERCENT,
-  durationMs: MAX_BAR_DURATION_MS,
-  delayMs: 0,
-}));
+const DEFAULT_LOGO_BAR_WIDTH_PIXELS = 5;
+const LOGO_BAR_GAP_PIXELS = 3;
+const LOGO_HEIGHT_PIXELS = 24;
+const DRAWING_PERCENT = 100;
 
 type LogoBarsProps = {
   barWidthPx?: number;
@@ -36,36 +13,20 @@ type LogoBarsProps = {
 };
 
 export const LogoBars = ({
-  barWidthPx = 5,
-  colorClassName = "bg-[#499f36] dark:bg-[#a6e3a1]",
+  barWidthPx = DEFAULT_LOGO_BAR_WIDTH_PIXELS,
+  colorClassName = "text-[#499f36] dark:text-[#a6e3a1]",
   containerClassName = "h-6",
   animated = true,
-}: LogoBarsProps = {}) => {
-  const [bars, setBars] = useState<WaveformBar[]>(STATIC_BARS);
-
-  useEffect(() => {
-    // Randomize after mount to avoid SSR hydration mismatch.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (animated) setBars(randomWaveformBars());
-  }, [animated]);
-
-  return (
-    <div className={`flex items-center gap-[3px] shrink-0 ${containerClassName}`}>
-      {bars.map((bar, index) => (
-        <span
-          key={index}
-          className={`origin-center rounded-full ${animated ? "animate-waveform-bar" : ""} ${colorClassName}`}
-          style={{
-            width: `${barWidthPx}px`,
-            height: `${bar.heightPercent}%`,
-            animationDuration: animated ? `${bar.durationMs}ms` : undefined,
-            animationDelay: animated ? `${bar.delayMs}ms` : undefined,
-          }}
-        />
-      ))}
-    </div>
-  );
-};
+}: LogoBarsProps = {}) => (
+  <div className={`flex shrink-0 items-center ${containerClassName}`}>
+    <Waveform
+      isCalmMotionOn={animated}
+      barWidth={(barWidthPx / LOGO_HEIGHT_PIXELS) * DRAWING_PERCENT}
+      barGap={(LOGO_BAR_GAP_PIXELS / LOGO_HEIGHT_PIXELS) * DRAWING_PERCENT}
+      className={`h-full w-auto ${colorClassName}`}
+    />
+  </div>
+);
 
 type LogoIconProps = {
   size?: "default" | "lg";
