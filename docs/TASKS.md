@@ -70,11 +70,11 @@ The owner tested with family and friends and set this order. The goal is an app 
 - [ ] Redesign the profile pop-up and the settings page. `Mockup first`
   - Do: a prettier pop-up on computer and phone, and a settings page with calmer proportions. The mockup shows both, on both sizes. Every current action stays: change picture, name, email, two-step sign-in, download data, theme, how to play, admin, legal, log out and delete account.
   - Tests: Vitest for each action and for a picture that fails to load; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
-- [ ] Show the profile picture in the side menu and in the phone bar
+- [x] Show the profile picture in the side menu and in the phone bar
   - Cause: the side menu button always shows the first letter and the phone bar always shows a generic icon. The pop-up and settings try only the uploaded picture and never the Google picture.
   - Do: one shared picture component everywhere: the uploaded picture, then the Google picture, then the first letter.
   - Tests: Vitest for each source, for a picture that fails to load and for a new upload that shows at once in every place.
-- [ ] Reconnect at once when a player comes back to the app
+- [x] Reconnect at once when a player comes back to the app
   - Cause: the socket waits a fixed 3 seconds before each new try, and a return to the page only reloads data. On a phone the socket dies while YouTube is open, so the wait starts after the return.
   - Do: on return to the page, or when the network is back, connect at once if the socket is down and check it if it still looks open. Try again quickly at first and more slowly later. Show `Reconnecting` only after a short delay.
   - Tests: Vitest with fake timers for a closed socket, a socket that looks open but is dead, a healthy socket and two events at once; a measured return in a local game with a fixed DJ.
@@ -85,7 +85,7 @@ The owner tested with family and friends and set this order. The goal is an app 
 - [ ] Centre every empty state in the screen
   - Measured: the empty playlists page has its middle at 240px of a 900px screen. `.lib-page` uses `flex: 1` in a parent that is not a flex container, so the page never fills the height. The empty playlist and history panels need their own change.
   - Tests: position check at 390x844 and 1440x900 for each empty state.
-- [ ] Show uploaded profile pictures at normal resolution, with no pixel effect
+- [x] Show uploaded profile pictures at normal resolution, with no pixel effect
   - Cause: `frontend/lib/pixelate.ts` shrinks each upload to 32x32, `PixelArtImageService` allows 64x64 at most, and `.set-picture-image` draws it with `image-rendering: pixelated`.
   - Do: crop to a square and keep a normal size that is sharp on a phone screen, and remove the pixel effect in every place. Pictures that are already saved were shrunk, so their owners upload them again. This does not wait for the artworks.
   - Tests: unit and integration tests for the new size and type limits; Vitest for the upload; a real photo checked in settings and in the sidebar.

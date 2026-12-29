@@ -2601,3 +2601,15 @@ Why: the owner judged the changed screens worse. A further layout change needs a
 Decision: the playtest list at the top of `TASKS.md` comes before other work. The comparison of every built screen with its mockup is dropped, except for the enter code screen, which follows its mockup. After sign in, players land on a full Play page. Every account has one of 16 ready-made artworks by default, and the Google picture and an uploaded photo are optional. Removing a picture returns to the artwork.
 
 Why: playtests with family and friends showed that new players get lost before the game starts. The phone game screen works well and stays as it is.
+
+## 2026-12-29 | Profile pictures are sharp squares with a versioned address
+
+Decision: an upload is stored as a square JPEG of at most 512px. The browser crops and turns the picture upright, and the server crops and encodes it again, which removes the metadata of the file. Playlist covers stay pixel art. Every screen shows the upload, then the Google picture, then the first letter. The picture address ends with the md5 of the picture, computed by the database, so no migration is needed. A browser keeps a picture for one day.
+
+Why: the pixel effect made a photo hard to recognise. A versioned address shows a new upload at once and lets the browser keep an unchanged one. The address contains the numeric account id, and a public invite preview can show it. The id gives access to nothing but the picture. Pictures from before this change are 32px and stay soft until their owner uploads again.
+
+## 2026-12-29 | The game reconnects when the player returns
+
+Decision: a return to the page or to the network connects a dropped socket at once and checks a socket that looks open. The check is a subscription to `/app/connection-check` with a 2 second limit. The first retry waits less than half a second, and longer waits stay for repeated failures. The word Reconnecting shows only after 2 seconds.
+
+Why: a phone closes the socket while the player is in the YouTube app, and the old fixed 3 second wait started only after the return. The message broker sends no receipts, so the check needs its own destination. Random delays keep all players from connecting at the same moment after a server restart. The core service must be live before the web app, because an older core service refuses the check.
