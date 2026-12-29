@@ -49,6 +49,13 @@ The owner tested with family and friends and set this order. The goal is an app 
 
 ### Design fixes
 
+- [ ] One bottom menu on phones, on every page. `Mockup first`
+  - Cause: `app-sidebar.tsx` shows the bottom bar on normal pages, but on the lobby, game and results pages a phone gets the computer side rail behind a menu button. There Admin is cut off, How to play touches it, Lobby shows twice and Account sits in the middle of the rail.
+  - Do: the same bottom bar everywhere. In the lobby it stays visible. In a game the menu button opens it at the bottom, so the game keeps the full screen.
+  - Tests: Vitest for each route; screenshots at 375x667 and 390x844 in the lobby, game and results.
+- [ ] Use simpler text in the whole app
+  - Do: short instructions, no questions as headings, no technical words, and one name for each thing. The place to wait is a lobby and the thing to play is a game. The owner approves the list first. Legal pages stay as they are.
+  - Tests: update the component tests that read the old text.
 - [ ] One waveform for every place
   - Cause: the bars are fixed near 60px while the card goes from 100px to 280px, so they fill half of the small card and a quarter of the large one, and they look different while dragged. In room mode there is no audio stream, so the bars never move. The sidebar logo is drawn with `animated={false}` and five equal bars.
   - Do: scale the bars with the card, use one drawing for idle, held and placed cards and for the logo, and give room mode a gentle idle motion. Respect reduced motion.
