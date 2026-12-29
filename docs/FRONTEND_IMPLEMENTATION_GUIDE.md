@@ -56,7 +56,7 @@ Game screen, all widths:
 - The artist and the title each have a fixed box, above and below the year, 88% of the card wide and 29% high. The text is centered in its box. It starts at the default size and shrinks until all of it fits, with no clipping and no ellipsis. Six artists and a title of more than 80 characters fit whole. A word breaks only when no size keeps it whole. `components/gameplay/song-card.tsx` is this card. The long timeline mockup and the 11 card view of the prototype show both.
 - The timeline is the largest element. It is always one row, oldest to newest, centered on the screen in both directions. It has no heading and no add buttons.
 - A fade to the page color always covers both sides of the play area, so cards never appear to slide under the rails. A row that does not fit between the fades scrolls, with round arrow buttons on the fades, level with the middle of the row. It starts in its middle. A swipe or the wheel also scrolls. A card dragged near an edge scrolls the row. The landing gap and the revealed card scroll into view.
-- The hidden card waits small above the timeline. It grows to full size while dragged and does not move the timeline. The card size does not change during a turn.
+- The hidden card waits small above the timeline. It grows to full size while dragged and does not move the timeline. The card size does not change during a turn, except in a long row on a phone while players bet. A player who watches always sees this card, also after a late start or a reload.
 - A dragged card makes the neighbors slide apart and sway. A thin peach line marks the landing gap.
 - A drop places the card and does not lock it. A locked card lies flat and still. The player can drag the placed card again. The arrow keys move it and Escape returns it to the hand. A drag released away from the timeline returns the card to where it started.
 - The placed card sits 14px higher than the other cards, with a peach border and a small tilt. On the wide screen it tilts by 2 degrees, and on the compact screen it stays in line with the row. It settles once and then stays still.
@@ -289,7 +289,9 @@ The TV is a display and not a player. The host plays from their own phone or lap
 - History shows games and players as cards in place of the tables. The history list is paged at 20 games, and the card grid scrolls.
 - Audio check players are square cards. Lobby panels open as dialogs on desktop and bottom sheets on phones. The difficulty choice is four square cards.
 - Settings in the lobby follow the picture approved on 2026-12-29, not the older party settings frames. The box is `frontend/components/lobby/lobby-settings-panel.tsx`: a two-way switch for the DJ, a button and list for a fixed DJ, and a number field with minus and plus for cards to win. On a screen up to 340px wide, also at 200% zoom, the player button moves under the switch.
-- Phone betting and reveal have no scroll arrows. The timeline scrolls by swipe.
+- A touch phone has no scroll arrows on the timeline, because an arrow would cover a year. The timeline scrolls by swipe.
+- Phone betting: with two or more cards beside the hidden card, the cards shrink and the gaps grow to 20px. The hidden card stays in the middle, and the betting spots behind its neighbors are on the screen. `computeBettingCardSize` in `lib/gameplay-layout.ts` holds the rule.
+- Every pop-up, menu and bottom sheet contains `BackClosesPopUp`, so the Back button of Android acts like Escape and closes it first. Every bottom sheet and the menu of the game screens also close with a slide down (`hooks/use-slide-down-to-close.ts`).
 - The sign in, invite and error pages have no centred card.
 - "Start a game" signs a visitor in first when needed, then opens a new group lobby.
 - The footer keeps the current links. The phone footer hides the same links the app hides today.

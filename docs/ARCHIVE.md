@@ -5800,3 +5800,23 @@ Genre enrichment and automatic Topic-upload upgrades are dropped. Pattern-based 
 8. Release 6: launch tasks. The legal rewrites use the owner decisions recorded 2026-12-16.
 
 Items under "Deferred from the Nov 2026 audit" in [TASKS.md](TASKS.md) run alongside Release 3 and Release 4.
+
+## Ready now (finished items)
+
+- [x] TV mode. Mockup approved on 2026-12-29
+  - Facts: a display-only view exists at `/sessions/{sessionId}/tv`, and the device chosen as the TV opens it. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.
+  - Sizes: the timeline uses one, two or three rows and the largest card that fits, up to 20 cards plus the hidden card, and the same with the betting spots. The player list uses two rows from 9 to 16 players. Many correct guesses show as pictures at the reveal. The end uses the shared places of the results task.
+  - State: built, with integration tests, Vitest and pictures from mocked games at 960x540 to 3840x2160. Two local games with a real TV browser, a DJ, a player and a real phone browser passed on 2026-12-30, from the lobby to the shared first place.
+- [x] Account menu for guests
+  - Facts: a guest sees Settings, which sends the guest back to the lobby, and empty statistics.
+  - Do: hide both for guests. Tests: Vitest for a guest and an account.
+- [x] Android Back button and pop-ups
+  - Facts: with a pop-up or the account menu open in the lobby, the Back button of Android leaves the lobby and the pop-up stays open. After a game it shows the old results behind the pop-up.
+  - Do: Back closes the open pop-up or menu first. A second Back leaves the page.
+  - Tests: Vitest for one and two Back steps, and a check in Chrome in the Android emulator.
+- [x] Phone problems found in full games on an iPhone and an Android phone (2026-12-30)
+  - The card that waits was missing for a player who opened the game late or reloaded. It now always shows.
+  - With three cards on a phone no betting spot was on the screen. The cards shrink while players bet, so the spots beside them show.
+  - The scroll arrows covered the years on a touch phone. They are gone there.
+  - The menu of the game screens, the lobby settings and the song choice now close with a slide down.
+  - Tests: Vitest for each point, and the same screens in Chrome on the Android emulator.
