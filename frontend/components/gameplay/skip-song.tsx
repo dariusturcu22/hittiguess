@@ -3,10 +3,9 @@
 import { useState } from "react";
 import { Check, SkipForward } from "lucide-react";
 
-import { useLeavingValue } from "@/hooks/use-leaving-value";
 import { ModalSurface } from "@/components/modal-surface";
 import { ReportSummaryDTOReason } from "@/hooks/models/reportSummaryDTOReason";
-import { SONG_SKIP_REASON_OPTIONS, SONG_SKIPPED_NOTICE_TEXT, type SongSkipReason } from "@/lib/song-skip";
+import { SONG_SKIP_REASON_OPTIONS, type SongSkipReason } from "@/lib/song-skip";
 import { pluralize } from "@/lib/pluralize";
 
 interface SkipSongRowProps {
@@ -57,14 +56,4 @@ function SkipSongForm({ skipsRemaining, onCancel, onConfirm }: { skipsRemaining:
       <button type="button" onClick={() => onConfirm(selectedReason)} className="lib-btn lib-btn-primary min-h-12 flex-1">Skip song</button>
     </div>
   </>;
-}
-
-// Carries no song data. The skipped song stays hidden.
-export function SongSkippedNotice({ isVisible, className = "" }: { isVisible: boolean; className?: string }) {
-  const { shownValue, isLeaving } = useLeavingValue(isVisible ? SONG_SKIPPED_NOTICE_TEXT : null);
-  if (shownValue === null) return null;
-  return <div aria-hidden="true" data-song-skipped-notice="" data-leaving={isLeaving || undefined} className={`gameplay-message pointer-events-none absolute inset-x-2 z-30 mx-auto flex min-h-14 w-fit max-w-full [--message-shift-y:-8px] items-center gap-3 rounded-2xl border-2 border-border bg-card py-2 pl-3 pr-6 text-base font-bold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] ${className}`}>
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><SkipForward className="size-4" aria-hidden="true" /></span>
-    {shownValue}
-  </div>;
 }
