@@ -2774,3 +2774,15 @@ Decision: the project goes into maintenance mode after the last fixes, with no n
 - The move of the backend to a Hetzner server. The backend stays on Azure Container Apps. The deployment files in `scripts/hetzner` are removed.
 
 Why: the owner is content with the game as it is, and each plan adds work and upkeep.
+
+## 2026-12-30 | Players with an expired login on one network share a larger limit
+
+Decision: `/auth/refresh` has its own limit of 160 requests a minute for each address. A request without a valid login has a limit of 960 a minute for each address when the path needs a login or returns a profile picture. That is the general limit of 60 for each of the 16 members of a room. The liveness check has no limit. Other public paths, such as invite previews, keep the limit of 60, and the limits for login, registration and wrong codes do not change.
+
+Why: the server knows a player with an expired login only by the address, and everybody at a party has the same one. After a restart or a pause all phones renew at once and passed 60 requests together, so some were refused for up to a minute. These requests get a refusal or a picture, so a larger limit does not help anyone who guesses.
+
+## 2026-12-30 | Chat keeps the messages of players who left
+
+Decision: the chat history shows the messages of a sender who left the group with the account name and picture.
+
+Why: the history looked up every sender among the current members and refused the whole answer when one was gone, so nobody could read the chat.
