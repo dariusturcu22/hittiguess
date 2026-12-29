@@ -1,10 +1,13 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useViewportSize } from "./use-viewport-size";
 
 const INITIAL_WIDTH_PIXELS = window.innerWidth;
 const RESIZED_WIDTH_PIXELS = 1440;
+const SERVER_WIDTH_PIXELS = 1280;
 
 function resizeTo(width: number) {
   Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
@@ -13,6 +16,7 @@ function resizeTo(width: number) {
 
 const PHONE_HEIGHT_PIXELS = 844;
 const HEIGHT_WITH_KEYBOARD_PIXELS = 500;
+const HEIGHT_WHILE_KEYBOARD_OPENS_PIXELS = 1180;
 const KEYBOARD_CLOSE_MILLISECONDS = 600;
 
 function changeHeightTo(height: number) {
@@ -49,6 +53,15 @@ describe("useViewportSize with a text field", () => {
     expect(result.current.isKeyboardOpen).toBe(false);
   });
 
+  it("ignores a window that is too tall while the keyboard opens", () => {
+    stubTouchScreen(true);
+    const { result } = renderHook(() => useViewportSize());
+    field.focus();
+    act(() => changeHeightTo(HEIGHT_WHILE_KEYBOARD_OPENS_PIXELS));
+    act(() => changeHeightTo(PHONE_HEIGHT_PIXELS));
+    expect(result.current).toMatchObject({ height: PHONE_HEIGHT_PIXELS, isKeyboardOpen: false });
+  });
+
   it("measures again when the field is left and the window stays short", () => {
     stubTouchScreen(true);
     const { result } = renderHook(() => useViewportSize());
@@ -81,6 +94,19 @@ describe("useViewportSize with a text field", () => {
 
 describe("useViewportSize", () => {
   afterEach(() => resizeTo(INITIAL_WIDTH_PIXELS));
+
+  it("measures the real window after the server sent the page", async () => {
+    vi.resetModules();
+    const { useViewportSize: useFreshViewportSize } = await import("./use-viewport-size");
+    const ViewportWidth = () => createElement("output", null, useFreshViewportSize().width);
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(createElement(ViewportWidth));
+    expect(container).toHaveTextContent(String(SERVER_WIDTH_PIXELS));
+
+    render(createElement(ViewportWidth), { container, hydrate: true });
+
+    expect(container).toHaveTextContent(String(INITIAL_WIDTH_PIXELS));
+  });
 
   it("follows the window when it resizes", () => {
     const { result } = renderHook(() => useViewportSize());

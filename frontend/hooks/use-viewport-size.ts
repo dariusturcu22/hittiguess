@@ -37,9 +37,10 @@ function readViewportSize() {
 }
 
 function handleResize() {
-  // The keyboard of an iPhone makes the window shorter. A new layout would replace the field and close the keyboard.
-  const isKeyboardOpening = window.innerWidth === currentSize.width && window.innerHeight < currentSize.height && isTypingOnTouchScreen();
-  if (isKeyboardOpening) changeSize({ ...currentSize, isKeyboardOpen: true });
+  // The keyboard of an iPhone makes the window shorter, and Android reports a window that is too tall while the keyboard
+  // opens. A new layout would replace the field and close the keyboard, so only a turned phone changes the size.
+  const isTypingInSameWidth = window.innerWidth === currentSize.width && isTypingOnTouchScreen();
+  if (isTypingInSameWidth) changeSize({ ...currentSize, isKeyboardOpen: window.innerHeight < currentSize.height });
   else readViewportSize();
 }
 
@@ -48,8 +49,15 @@ function handleFocusOut() {
   keyboardCloseTimer = setTimeout(handleResize, KEYBOARD_CLOSE_MILLISECONDS);
 }
 
+// Without a listener the stored size can be old. On a loaded page it is still the size that the server assumed.
+function measureWithoutListeners() {
+  if (currentSize.width === window.innerWidth && currentSize.height === window.innerHeight && !currentSize.isKeyboardOpen) return;
+  currentSize = { width: window.innerWidth, height: window.innerHeight, isKeyboardOpen: false };
+}
+
 function subscribe(listener: () => void) {
   if (listeners.size === 0) {
+    measureWithoutListeners();
     window.addEventListener("resize", handleResize);
     document.addEventListener("focusout", handleFocusOut);
   }
@@ -64,10 +72,7 @@ function subscribe(listener: () => void) {
 }
 
 function getSnapshot(): ViewportSize {
-  // Nobody listened until now, so the stored size can be old.
-  if (listeners.size === 0 && (currentSize.width !== window.innerWidth || currentSize.height !== window.innerHeight)) {
-    currentSize = { width: window.innerWidth, height: window.innerHeight, isKeyboardOpen: false };
-  }
+  if (listeners.size === 0) measureWithoutListeners();
   return currentSize;
 }
 
