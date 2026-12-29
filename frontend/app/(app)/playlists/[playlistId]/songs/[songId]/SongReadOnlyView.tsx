@@ -262,13 +262,12 @@ export function SongReadOnlyView({
             </button>
           </div>
 
-          <div className="h-px w-full bg-border" />
-
-          <p className="song-note">
-            {song.addedBy
-              ? `Added by ${song.addedBy.username}`
-              : "Added by a deleted account"}
-          </p>
+          {song.addedBy && (
+            <>
+              <div className="h-px w-full bg-border" />
+              <p className="song-note">Added by {song.addedBy.username}</p>
+            </>
+          )}
         </div>
       </div>
 
