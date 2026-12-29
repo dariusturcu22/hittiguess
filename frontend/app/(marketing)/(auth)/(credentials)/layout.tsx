@@ -4,6 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { PublicHeader } from "@/components/public-header";
+import { WaveformStrip } from "@/components/waveform-strip";
+
+const WAVEFORM_BAR_COUNT = 60;
+const WAVEFORM_PLAYED_BAR_COUNT = 25;
+
+function AuthCards() {
+  return (
+    <div className="auth-cards">
+      <div className="auth-card auth-card-first"><span>Radiohead</span><b>1994</b><span>Creep</span></div>
+      <div className="auth-card auth-card-hidden"><b>?</b></div>
+      <div className="auth-card auth-card-last"><span>Snow Patrol</span><b>2006</b><span>Chasing Cars</span></div>
+    </div>
+  );
+}
 
 // Shared shell keeps the tab switcher mounted across login and register transitions.
 export default function CredentialsAuthLayout({
@@ -15,74 +29,33 @@ export default function CredentialsAuthLayout({
   const isRegisterActive = pathname === "/register";
 
   return (
-    <div className="pub-screen auth-surface min-h-dvh">
-      <span
-        aria-hidden="true"
-        className="pub-blob h-[260px] w-[260px] -top-[130px] -end-[100px] md:h-[460px] md:w-[460px] md:-top-[230px] md:-end-[160px]"
-        style={{ background: "var(--pub-lavender)", opacity: 0.9 }}
-      />
-      <span
-        aria-hidden="true"
-        className="pub-blob h-[220px] w-[220px] -bottom-[120px] -start-[90px] md:h-[360px] md:w-[360px] md:-bottom-[200px] md:-start-[130px]"
-        style={{ background: "var(--pub-blue)", opacity: 0.3 }}
-      />
+    <div className="pub-screen auth-surface auth-credentials">
+      <span aria-hidden="true" className="pub-blob auth-blob-top" />
+      <span aria-hidden="true" className="pub-blob auth-blob-bottom" />
       <PublicHeader />
 
-      <main className="pub-main-split">
-        <div className="pub-auth-showcase" aria-hidden="true">
-          <div className="pub-h1 text-[58px] text-center leading-[1.08]">
-            PLACE IT.
+      <main className="auth-main">
+        <div className="auth-hero" aria-hidden="true">
+          <div className="auth-hero-title">
+            Place it.
             <br />
-            GUESS IT.
+            Guess it.
           </div>
-          <div className="flex items-center justify-center">
-            <div
-              className="pub-card h-[176px] w-[176px] -rotate-[8deg]"
-              style={{ background: "var(--pub-green)" }}
-            >
-              <b className="pub-card-artist">RADIOHEAD</b>
-              <div className="pub-card-year">1994</div>
-              <span className="pub-card-title">Creep</span>
-            </div>
-            <div className="pub-card pub-card-hidden h-[176px] w-[176px] rotate-[5deg] mt-10 -ms-3">
-              <div className="pub-card-year text-[56px]">?</div>
-            </div>
-            <div
-              className="pub-card h-[176px] w-[176px] -rotate-[5deg] -mt-5 -ms-3"
-              style={{ background: "var(--pub-yellow)" }}
-            >
-              <b className="pub-card-artist">SNOW PATROL</b>
-              <div className="pub-card-year">2006</div>
-              <span className="pub-card-title">Chasing Cars</span>
-            </div>
-          </div>
+          <AuthCards />
+          <WaveformStrip barCount={WAVEFORM_BAR_COUNT} playedBarCount={WAVEFORM_PLAYED_BAR_COUNT} className="auth-waveform" />
         </div>
 
-        <div className="pub-auth-col">
-          <div className="relative flex w-full rounded-full border-2 border-border bg-background/80 p-1">
-            <div
-              aria-hidden="true"
-              className={`absolute inset-y-1 start-1 w-[calc(50%-4px)] rounded-full bg-primary shadow-[3px_3px_0_var(--shadow-color)] transition-transform duration-300 ease-out ${
-                isRegisterActive ? "translate-x-full rtl:-translate-x-full" : "translate-x-0"
-              }`}
-            />
-            <Link
-              href="/login"
-              className={`relative z-10 flex-1 py-2.5 text-center font-display text-xs transition-colors duration-300 ${
-                isRegisterActive ? "text-muted-foreground" : "text-primary-foreground"
-              }`}
-            >
-              Log in
-            </Link>
-            <Link
-              href="/register"
-              className={`relative z-10 flex-1 py-2.5 text-center font-display text-xs transition-colors duration-300 ${
-                isRegisterActive ? "text-primary-foreground" : "text-muted-foreground"
-              }`}
-            >
-              Create account
-            </Link>
-          </div>
+        <div className="auth-column">
+          {isRegisterActive ? null : (
+            <div className="auth-mini-cards" aria-hidden="true">
+              <AuthCards />
+            </div>
+          )}
+
+          <nav aria-label="Log in or sign up" className="auth-tabs" data-active={isRegisterActive ? "register" : "login"}>
+            <Link href="/login" aria-current={isRegisterActive ? undefined : "page"}>Log in</Link>
+            <Link href="/register" aria-current={isRegisterActive ? "page" : undefined}>Create account</Link>
+          </nav>
 
           {children}
         </div>

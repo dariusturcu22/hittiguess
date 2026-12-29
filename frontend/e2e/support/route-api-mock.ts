@@ -172,8 +172,8 @@ const AUDIT_LOG_PAGE = {
   page: 0, size: 50, totalElements: 1, totalPages: 1,
 };
 
-function apiResponses(sessionState: SessionState, timelineCardCount?: number): Record<string, unknown> {
-  const group = { id: GROUP_ID, joinCode: "ABCD", inviteCode: "group-invite", status: sessionState === "inGame" ? "LOCKED" : "OPEN", djMode: "ROTATING", winConditionCardCount: 8, difficultyTier: "MEDIUM", members: MEMBERS, playlists: PLAYLISTS };
+function apiResponses(sessionState: SessionState, timelineCardCount?: number, playMode?: string): Record<string, unknown> {
+  const group = { id: GROUP_ID, joinCode: "ABCD", inviteCode: "group-invite", status: sessionState === "inGame" ? "LOCKED" : "OPEN", djMode: "ROTATING", winConditionCardCount: 8, difficultyTier: "MEDIUM", members: MEMBERS, playlists: PLAYLISTS, playMode };
   const songPage = { items: SONGS, page: 0, size: 50, totalElements: SONGS.length, hasMore: false };
 
   return {
@@ -187,6 +187,7 @@ function apiResponses(sessionState: SessionState, timelineCardCount?: number): R
     "/api/enums/countries": [],
     "/api/groups/active": sessionState === "idle" ? undefined : group,
     [`/api/groups/${GROUP_ID}`]: group,
+    [`/api/groups/${GROUP_ID}/song-check`]: { availableSongCount: 48, requiredSongCount: 48, playerCount: 2, enoughSongs: true },
     [`/api/groups/${GROUP_ID}/chat/messages`]: [],
     [`/api/groups/${GROUP_ID}/voice/turn-credentials`]: { iceServers: [] },
     [`/api/groups/${GROUP_ID}/audio-capability`]: undefined,
@@ -235,9 +236,9 @@ async function fulfillApi(route: Route, frontendOrigin: string, status: number, 
  * Answers every request that leaves the frontend origin, so no backend or external host is reached.
  * Returns the list of API paths that had no fixture.
  */
-export async function mockApi(page: Page, sessionState: SessionState, frontendOrigin: string, apiOrigin: string, options: { timelineCardCount?: number; responses?: Record<string, unknown> } = {}) {
+export async function mockApi(page: Page, sessionState: SessionState, frontendOrigin: string, apiOrigin: string, options: { timelineCardCount?: number; playMode?: string; responses?: Record<string, unknown> } = {}) {
   const unmockedPaths: string[] = [];
-  const responses = { ...apiResponses(sessionState, options.timelineCardCount), ...options.responses };
+  const responses = { ...apiResponses(sessionState, options.timelineCardCount, options.playMode), ...options.responses };
 
   await page.routeWebSocket("**/ws", (socket) => {
     socket.onMessage((message) => {

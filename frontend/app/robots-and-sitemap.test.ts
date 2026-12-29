@@ -15,6 +15,7 @@ describe("robots.ts and sitemap.ts", () => {
     const disallowedPaths = Array.isArray(rules?.disallow) ? rules.disallow : [rules?.disallow];
     expect(disallowedPaths).toContain("/admin");
     expect(disallowedPaths).toContain("/admin/*");
+    expect(disallowedPaths).toContain("/play");
     expect(disallowedPaths).toContain("/playlists");
     expect(disallowedPaths).toContain("/groups");
     expect(disallowedPaths).toContain("/sessions");

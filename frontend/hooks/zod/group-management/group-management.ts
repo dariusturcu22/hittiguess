@@ -58,7 +58,7 @@ export const StartGameSessionParams = zod.object({
 export const StartGameSessionResponse = zod.unknown()
 
 /**
- * @summary Remove another member from the group for good, admin only, not during a game session
+ * @summary Remove another member from the group for good, admin only; a player in a running game also leaves it
  */
 export const RemoveMemberParams = zod.object({
   "groupId": zod.int(),
@@ -193,7 +193,10 @@ export const UpdateGroupSettingsBody = zod.object({
   "winConditionCardCount": zod.int().optional(),
   "fixedDjMemberId": zod.int().optional(),
   "difficultyTier": zod.enum(['EASY', 'MEDIUM', 'HARD']).optional(),
-  "playMode": zod.enum(['ROOM', 'REMOTE']).optional()
+  "playMode": zod.enum(['ROOM', 'REMOTE']).optional(),
+  "tvEnabled": zod.boolean().optional(),
+  "tvMemberId": zod.int().optional(),
+  "confirmedYearsOnly": zod.boolean().optional()
 })
 
 export const UpdateGroupSettingsResponse = zod.unknown()
@@ -215,6 +218,23 @@ export const GetVoiceTurnCredentialsParams = zod.object({
 })
 
 export const GetVoiceTurnCredentialsResponse = zod.unknown()
+
+/**
+ * @summary Count the songs a choice can play against the songs a start needs, admin only; without a difficulty or playlists it checks the saved choice
+ */
+export const CheckSongsParams = zod.object({
+  "groupId": zod.int()
+})
+
+export const checkSongsQueryConfirmedYearsOnlyDefault = false;
+
+export const CheckSongsQueryParams = zod.object({
+  "difficultyTier": zod.enum(['EASY', 'MEDIUM', 'HARD']).optional(),
+  "playlistIds": zod.array(zod.int()).optional(),
+  "confirmedYearsOnly": zod.boolean().default(checkSongsQueryConfirmedYearsOnlyDefault)
+})
+
+export const CheckSongsResponse = zod.unknown()
 
 /**
  * @summary Preview a group by invite code, no membership or authentication required

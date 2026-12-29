@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { PLAY_ROUTE } from "./lib/app-routes";
 import {
   buildContentSecurityPolicy,
   DEFAULT_API_URL,
   createScriptNonce,
 } from "./lib/security-headers";
+import { SESSION_HINT_COOKIE } from "./lib/session-hint";
 
 const PUBLIC_ROUTES = [
   "/login",
@@ -55,10 +57,10 @@ export default function proxy(request: NextRequest) {
     return response;
   };
 
-  // The hint cookie can outlive the session; the playlists page then sends the
+  // The hint cookie can outlive the session; the Play page then sends the
   // visitor to /login, so routing here only saves the landing render.
-  if (pathname === "/" && request.cookies.has("session_hint")) {
-    return redirect(new URL("/playlists", request.url));
+  if (pathname === "/" && request.cookies.has(SESSION_HINT_COOKIE)) {
+    return redirect(new URL(PLAY_ROUTE, request.url));
   }
 
   const isPublic =
@@ -76,7 +78,7 @@ export default function proxy(request: NextRequest) {
   // route-matching middleware never sees it directly; session_hint mirrors
   // its lifetime at Path=/ purely as a signal the middleware can read. The
   // actual API calls still authenticate off access_token/refresh_token.
-  const hasActiveSession = request.cookies.has("session_hint");
+  const hasActiveSession = request.cookies.has(SESSION_HINT_COOKIE);
   if (!hasActiveSession) {
     return redirect(new URL("/login", request.url));
   }
@@ -85,5 +87,5 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.png$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|pictures/|.*\\.png$).*)"],
 };

@@ -16,12 +16,11 @@ export function PublicFooter({ className = "" }: PublicFooterProps) {
     <footer className={`public-footer landing-footer ${className}`.trim()} role="contentinfo">
       <div className="footer-brand">
         <div>
-          <LogoBars barWidthPx={4} colorClassName="bg-icon-muted" containerClassName="h-[18px]" />
+          <LogoBars barWidthPx={4} colorClassName="text-icon-muted" containerClassName="h-[18px]" />
           <span>hittiguess</span>
         </div>
         <p>
           No ads from us. No third-party tracking. Free, always.
-          <span className="desktop-only"> Built for friends, not for profit.</span>
         </p>
       </div>
       <div className="footer-columns">

@@ -13,7 +13,7 @@ export interface SongDTO {
   id: number;
   artists: SongArtistDTO[];
   title: string;
-  releaseYear: number;
+  releaseYear?: number;
   youtubeId: string;
   color?: string;
   genre?: string;
@@ -21,6 +21,7 @@ export interface SongDTO {
   verificationStatus: SongDTOVerificationStatus;
   confidence?: string;
   needsUserAttention?: boolean;
+  yearUnconfirmed?: boolean;
   addedBy?: UserSummaryDTO;
   durationSeconds?: number;
 }

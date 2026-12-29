@@ -157,7 +157,7 @@ describe("PlaylistsPage library tabs", () => {
 
     expect(screen.getByText("No playlists yet")).toBeVisible();
     expect(screen.getByRole("button", { name: "New playlist" })).toBeVisible();
-    expect(screen.getAllByRole("button", { name: "Join" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Join a playlist" })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Explore" })).toHaveAttribute("href", "/explore");
   });
 
@@ -181,7 +181,7 @@ describe("PlaylistsPage library tabs", () => {
   it("joins from the join dialog by extracting the code", () => {
     renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Join" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join a playlist" }));
     expect(screen.getByRole("heading", { name: "Join a playlist" })).toBeVisible();
     fireEvent.change(screen.getByLabelText("Code or link"), {
       target: { value: "http://localhost:3000/playlists/join/abc123?x=1" },

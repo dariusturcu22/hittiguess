@@ -9,10 +9,10 @@ const FETCH_STAGE_ROTATE_MILLISECONDS = 4000;
 // Rotates through pipeline stages while the fetch runs because the endpoint does not stream progress.
 const FETCH_STAGES = [
   "Reading the video title and channel",
-  "Consulting MusicBrainz",
-  "Consulting Discogs",
-  "Consulting Wikidata",
-  "Reconciling the release year",
+  "Checking MusicBrainz",
+  "Checking Discogs",
+  "Checking Wikidata",
+  "Finding the year",
 ] as const;
 
 function extractYoutubeId(input: string): string | null {
@@ -87,7 +87,7 @@ export function NewSongLinkStep({
     const youtubeId = extractYoutubeId(input);
     if (!youtubeId) {
       setError(
-        "Couldn't extract a YouTube ID from that link. Try a full URL or just the video ID.",
+        "That is not a YouTube video link.",
       );
       return;
     }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, SkipForward } from "lucide-react";
 
+import { useLeavingValue } from "@/hooks/use-leaving-value";
 import { ModalSurface } from "@/components/modal-surface";
 import { ReportSummaryDTOReason } from "@/hooks/models/reportSummaryDTOReason";
 import { SONG_SKIP_REASON_OPTIONS, SONG_SKIPPED_NOTICE_TEXT, type SongSkipReason } from "@/lib/song-skip";
@@ -17,8 +18,8 @@ interface SkipSongRowProps {
 // The DJ's own row, kept apart from the Open on YouTube link so one is not pressed for the other.
 export function SkipSongRow({ skipsRemaining, isPending, onOpen }: SkipSongRowProps) {
   const hasSkipsLeft = skipsRemaining > 0;
-  return <div className="flex items-center justify-center gap-3.5">
-    <button type="button" onClick={onOpen} disabled={!hasSkipsLeft || isPending} className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-muted-foreground/60 bg-transparent px-5 font-display text-[15px] text-foreground transition-colors enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-55">
+  return <div className="flex max-w-full flex-wrap items-center justify-center gap-x-3.5 gap-y-1">
+    <button type="button" onClick={onOpen} disabled={!hasSkipsLeft || isPending} className="game-press inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-muted-foreground/60 bg-transparent px-5 font-display text-[15px] text-foreground enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-55">
       <SkipForward className="size-[18px]" aria-hidden="true" />{isPending ? "Skipping…" : "Skip song"}
     </button>
     <span className="text-sm text-muted-foreground">{hasSkipsLeft ? `${pluralize(skipsRemaining, "skip")} left` : "No skips left"}</span>
@@ -59,9 +60,11 @@ function SkipSongForm({ skipsRemaining, onCancel, onConfirm }: { skipsRemaining:
 }
 
 // Carries no song data. The skipped song stays hidden.
-export function SongSkippedNotice({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" data-song-skipped-notice="" className={`pointer-events-none absolute left-1/2 z-30 flex min-h-14 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-3 rounded-2xl border-2 border-border bg-card py-2 pl-3 pr-6 text-base font-bold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] ${className}`}>
+export function SongSkippedNotice({ isVisible, className = "" }: { isVisible: boolean; className?: string }) {
+  const { shownValue, isLeaving } = useLeavingValue(isVisible ? SONG_SKIPPED_NOTICE_TEXT : null);
+  if (shownValue === null) return null;
+  return <div aria-hidden="true" data-song-skipped-notice="" data-leaving={isLeaving || undefined} className={`gameplay-message pointer-events-none absolute inset-x-2 z-30 mx-auto flex min-h-14 w-fit max-w-full [--message-shift-y:-8px] items-center gap-3 rounded-2xl border-2 border-border bg-card py-2 pl-3 pr-6 text-base font-bold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] ${className}`}>
     <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"><SkipForward className="size-4" aria-hidden="true" /></span>
-    {SONG_SKIPPED_NOTICE_TEXT}
+    {shownValue}
   </div>;
 }

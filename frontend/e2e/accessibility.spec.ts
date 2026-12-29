@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import {
+  PLAYER_NAME,
   gameSession,
   GROUP_ID,
   mockApi,
@@ -84,6 +85,18 @@ for (const viewport of VIEWPORTS) {
           await expectNoViolations(page);
         });
       }
+
+      test(`the account menu has no axe violations and returns focus ${suffix}`, async ({ page, context, baseURL }) => {
+        await prepare({ page, context, frontendOrigin: new URL(baseURL!).origin }, theme, "idle");
+        await page.goto("/settings");
+        const opener = page.getByRole("button", { name: "Account", exact: true });
+        await opener.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("dialog", { name: PLAYER_NAME })).toBeVisible();
+        await expectNoViolations(page);
+        await page.keyboard.press("Escape");
+        await expect(opener).toBeFocused();
+      });
 
       test(`How to play has no axe violations and returns focus ${suffix}`, async ({ page, context, baseURL }) => {
         await prepare({ page, context, frontendOrigin: new URL(baseURL!).origin }, theme, "signedOut");

@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, Loader2, MessageCircle, Play, Settings, CircleHelp } from "lucide-react";
+import { Copy, Link as LinkIcon, Loader2, MessageCircle, Play, Settings, CircleHelp } from "lucide-react";
 
 import {
   getGetGroupQueryKey,
@@ -15,9 +15,8 @@ import {
   useStartGameSession,
   useUpdateGroupSettings,
 } from "@/hooks/generated/group-management/group-management";
-import { useGetCurrentUser, useGetUserPlaylists } from "@/hooks/generated/user-management/user-management";
+import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGetActiveSessionForGroup } from "@/hooks/generated/game-session/game-session";
-import type { UpdateGroupSettingsRequestDifficultyTier } from "@/hooks/models/updateGroupSettingsRequestDifficultyTier";
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,24 +33,29 @@ import { AudioCheckRoute } from "@/components/audio-check/audio-check-route";
 import { AUDIO_CHECK_GROUP_STATUS } from "@/lib/audio-check";
 import { stopSongCapture } from "@/lib/song-capture";
 import { LobbyPlayers } from "@/components/lobby/lobby-players";
-import { AdminPlaylistButton, GuestPlaylist, PlaylistTierPanel } from "@/components/lobby/lobby-playlist-button";
-import { LobbyCustomPicker } from "@/components/lobby/lobby-custom-picker";
+import { AdminPlaylistButton, GuestPlaylist } from "@/components/lobby/lobby-playlist-button";
+import { LobbySongPicker } from "@/components/lobby/lobby-song-picker";
 import { LobbySettingsPanel, LobbySettingsSummary, type LobbySettings } from "@/components/lobby/lobby-settings-panel";
 import { LeaveLobbyButton, MinimumPlayersDialog, PromoteMemberDialog, RemoveMemberDialog } from "@/components/lobby/lobby-dialogs";
+import { LobbySongWarning } from "@/components/lobby/lobby-song-warning";
+import { TvLobby } from "@/components/tv/tv-lobby";
 import { useGroupRealtime } from "@/hooks/use-group-realtime";
+import { useGroupSongCheck } from "@/hooks/use-group-song-check";
 import { endSession } from "@/lib/axios-instance";
 import { useIsPhoneLobby, useLobbyOrbit } from "@/hooks/use-lobby-orbit";
 import { MINIMUM_PLAYERS_TO_START, buildLobbyModel, clampWinCondition, memberName } from "@/lib/lobby-model";
+import { PLAY_ROUTE } from "@/lib/app-routes";
 import { PLAY_MODE_ROOM, isRoomPlayMode } from "@/lib/play-mode";
 import { useGuestSessionRestore } from "@/hooks/use-guest-join";
 
 const COPY_FEEDBACK_MILLISECONDS = 2_000;
+const COPY_ERROR_MESSAGE = "Couldn't copy the link. Try again.";
 const UNREAD_BADGE_MAXIMUM = 99;
 
-type LobbyPanel = "tiers" | "customPlaylists" | "settings" | "chat" | "minimumPlayers";
+type LobbyPanel = "songs" | "settings" | "chat" | "minimumPlayers";
 
-const OUTLINE_BUTTON_CLASSES = "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border px-4 text-[13px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:max-xl:text-sm xl:h-[34px] xl:px-3";
-const START_SLOT_CLASSES = "flex h-14 w-full items-center justify-center gap-2 rounded-full font-display text-base max-md:h-12 max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:px-4 md:mt-10 md:w-[220px] md:very-short:mt-5 xl:h-12 xl:w-[200px]";
+const OUTLINE_BUTTON_CLASSES = "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border px-4 text-[13px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-auto max-md:min-h-11 max-md:border-2 max-md:bg-card max-md:px-3 max-md:text-sm max-md:font-semibold max-md:shadow-[2px_3px_0_var(--shadow-color)] max-[300px]:px-2 max-[300px]:text-[13px] md:max-xl:text-sm xl:h-[34px] xl:px-3";
+const START_SLOT_CLASSES = "flex h-14 w-full items-center justify-center gap-2 rounded-full font-display text-base max-md:h-auto max-md:min-h-12 max-md:w-auto max-md:min-w-0 max-md:flex-[1.5] max-md:px-3 max-md:text-[15px] max-[300px]:text-xs md:mt-10 md:w-[220px] md:very-short:mt-5 xl:h-12 xl:w-[200px]";
 
 function mutationErrorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "response" in error) {
@@ -129,17 +133,15 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   const browserCanShareAudio = useBrowserCanShareAudio();
   const [isLinkCopied, setIsLinkCopied] = useState(false);
   const [panel, setPanel] = useState<LobbyPanel | null>(null);
-  const [selectedTier, setSelectedTier] = useState<UpdateGroupSettingsRequestDifficultyTier>("MEDIUM");
-  const [playlistSource, setPlaylistSource] = useState<"tier" | "custom">("tier");
-  const [startError, setStartError] = useState("");
   const [startSessionError, setStartSessionError] = useState("");
-  const [selectedPlaylistIds, setSelectedPlaylistIds] = useState<number[]>([]);
+  const [preselectedPlaylistId, setPreselectedPlaylistId] = useState<number | null>(null);
+  const [requestedPlaylistId, setRequestedPlaylistId] = useState<number | null>(null);
+  const savedPlaylistRequestReference = useRef<number | null>(null);
   const [settingsError, setSettingsError] = useState("");
   const isChatOpen = panel === "chat";
   const groupRealtime = useGroupRealtime(groupId, groupQuery.data !== undefined, isChatOpen);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const { data: currentUser } = useGetCurrentUser();
-  const playlistsQuery = useGetUserPlaylists({ query: { retry: false } });
   const startSession = useStartGameSession();
   const leaveGroup = useLeaveGroup();
   const removeMember = useRemoveMember();
@@ -153,9 +155,10 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   });
 
   const lobby = useMemo(() => buildLobbyModel(groupQuery.data, currentUser?.id), [currentUser?.id, groupQuery.data]);
-  const { members, currentMember, isCurrentUserAdmin } = lobby;
+  const { members, players, tvMember, currentMember, isCurrentUserAdmin } = lobby;
+  const songCheckQuery = useGroupSongCheck(groupId, groupQuery.data, isCurrentUserAdmin && groupQuery.data?.status === "OPEN");
   const isCurrentUserLoading = currentUser === undefined;
-  const { setStage, arrangement } = useLobbyOrbit(members.length);
+  const { setStage, arrangement } = useLobbyOrbit(players.length);
   const unreadChatCount = groupRealtime.unreadChatCount ?? 0;
   const isPhone = useIsPhoneLobby();
 
@@ -167,11 +170,12 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
 
   // Only redirect when LOCKED because activeSessionQuery keeps stale data after a game ends.
   const isGroupInGame = groupQuery.data?.status === "LOCKED";
+  const isTv = tvMember !== undefined && tvMember.id === currentMember?.id;
   useEffect(() => {
     if (isGroupInGame && activeSessionQuery.data?.id) {
-      router.replace(`/sessions/${activeSessionQuery.data.id}`);
+      router.replace(`/sessions/${activeSessionQuery.data.id}${isTv ? "/tv" : ""}`);
     }
-  }, [activeSessionQuery.data?.id, isGroupInGame, router]);
+  }, [activeSessionQuery.data?.id, isGroupInGame, isTv, router]);
 
   function applyGroupResponse(group: GroupDetailDTO) {
     writeSnapshot(queryClient, getGetGroupQueryKey(groupId), group);
@@ -197,12 +201,16 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     const invitePath = joinCode && isRoomPlayMode(groupQuery.data?.playMode)
       ? `/join?code=${joinCode}`
       : `/groups/join/${inviteCode}`;
-    await copyText(`${window.location.origin}${invitePath}`);
+    const copied = await copyText(`${window.location.origin}${invitePath}`);
+    if (!copied) {
+      toast.error(COPY_ERROR_MESSAGE);
+      return;
+    }
     setIsLinkCopied(true);
   }
 
   function handleStartGame() {
-    if (members.length < MINIMUM_PLAYERS_TO_START) {
+    if (players.length < MINIMUM_PLAYERS_TO_START) {
       setPanel("minimumPlayers");
       return;
     }
@@ -220,74 +228,43 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     );
   }
 
-  function openTierPanel() {
-    if (groupQuery.data?.difficultyTier) {
-      setSelectedTier(groupQuery.data.difficultyTier);
-    }
-    setStartError("");
-    setPanel("tiers");
-  }
-
-  function openCustomPicker() {
-    setSelectedPlaylistIds(
-      (groupQuery.data?.playlists ?? [])
-        .map((playlist) => playlist.id)
-        .filter((id): id is number => id !== undefined),
-    );
-    setStartError("");
-    setPanel("customPlaylists");
-  }
-
-  function closePlaylistPanel() {
-    closePanel();
-    setStartError("");
+  function openSongPicker() {
+    setPreselectedPlaylistId(null);
+    setPanel("songs");
   }
 
   const applyPlaylistPreselect = useCallback((playlistId: number | null) => {
     if (playlistId === null) {
       return;
     }
-    setSelectedPlaylistIds([playlistId]);
-    setStartError("");
-    setPanel("customPlaylists");
+    setRequestedPlaylistId(playlistId);
     const params = new URLSearchParams(window.location.search);
     params.delete("playlist");
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }, [pathname, router]);
 
-  function handleConfirmTier() {
-    setStartError("");
-    updateSettings.mutate(
-      { groupId, data: { difficultyTier: selectedTier } },
+  // Play on a playlist saves it in the lobby. The pop-up opens only when that fails.
+  const canSaveRequestedPlaylist = isCurrentUserAdmin && groupQuery.data?.status === "OPEN";
+  const saveRequestedPlaylistReference = useRef<(playlistId: number) => void>(() => {});
+  useEffect(() => {
+    saveRequestedPlaylistReference.current = (playlistId) => updateSettings.mutate(
+      { groupId, data: { playlistIds: [playlistId] } },
       {
-        onSuccess: (group) => {
-          applyGroupResponse(group);
-          setPlaylistSource("tier");
-          closePanel();
+        onSuccess: applyGroupResponse,
+        onError: () => {
+          setPreselectedPlaylistId(playlistId);
+          setPanel("songs");
         },
-        onError: (error) => setStartError(mutationErrorMessage(error)),
       },
     );
-  }
-
-  function handleConfirmCustomSelection() {
-    if (selectedPlaylistIds.length === 0) {
-      return;
-    }
-    setStartError("");
-    updateSettings.mutate(
-      { groupId, data: { playlistIds: selectedPlaylistIds } },
-      {
-        onSuccess: (group) => {
-          applyGroupResponse(group);
-          setPlaylistSource("custom");
-          closePanel();
-        },
-        onError: (error) => setStartError(mutationErrorMessage(error)),
-      },
-    );
-  }
+  });
+  useEffect(() => {
+    if (requestedPlaylistId === null || !canSaveRequestedPlaylist) return;
+    if (savedPlaylistRequestReference.current === requestedPlaylistId) return;
+    savedPlaylistRequestReference.current = requestedPlaylistId;
+    saveRequestedPlaylistReference.current(requestedPlaylistId);
+  }, [canSaveRequestedPlaylist, requestedPlaylistId]);
 
   function handleLeaveLobby() {
     leaveGroup.mutate(
@@ -300,7 +277,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
             return;
           }
           refreshActiveMembership();
-          router.push("/playlists");
+          router.push(PLAY_ROUTE);
         },
         onError: (error) => toast.error(mutationErrorMessage(error)),
       },
@@ -333,7 +310,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
         applyGroupResponse(group);
         closePanel();
         setMemberPendingPromotion(null);
-        toast.success("Group admin transferred");
+        toast.success("Host changed");
       },
       onError: (error) => setPromotionError(mutationErrorMessage(error)),
     });
@@ -356,6 +333,8 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
       djMode: groupQuery.data?.djMode ?? "ROTATING",
       winConditionCardCount: clampWinCondition(lobby.winCardCount, lobby.maximumWinCards),
       fixedDjMemberId: isStoredFixedDjStillMember ? storedFixedDjMemberId : undefined,
+      tvEnabled: tvMember !== undefined,
+      tvMemberId: tvMember?.id,
     };
   }
 
@@ -378,17 +357,6 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     );
   }
 
-  function togglePlaylistSelected(playlistId: number | undefined) {
-    if (playlistId === undefined) {
-      return;
-    }
-    setSelectedPlaylistIds((currentIds) =>
-      currentIds.includes(playlistId)
-        ? currentIds.filter((id) => id !== playlistId)
-        : [...currentIds, playlistId],
-    );
-  }
-
   if (!Number.isInteger(groupId) || groupId <= 0) {
     return <main className="p-10 text-destructive">This group link is invalid.</main>;
   }
@@ -407,31 +375,40 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     return (
       <main className="flex h-full min-h-0 items-center justify-center overflow-hidden p-8">
         <section className="max-w-md rounded-[20px] border-2 border-destructive bg-card p-6 text-center shadow-md">
-          <h1 className="font-display text-2xl text-card-foreground">Group unavailable</h1>
+          <h1 className="font-display text-2xl text-card-foreground">Lobby unavailable</h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            This group may have ended, or this account no longer has access to it.
+            This lobby is closed, or you are not in it.
           </p>
           <button
             type="button"
-            onClick={() => router.push("/playlists")}
+            onClick={() => router.push(PLAY_ROUTE)}
             className="mt-5 rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground"
           >
-            Back to playlists
+            Back to Play
           </button>
         </section>
       </main>
     );
   }
 
+  if (isTv) return <TvLobby groupId={groupId} joinCode={groupQuery.data.joinCode} players={players} />;
+
   const isOrbit = arrangement.kind === "orbit";
   const isRoomMode = isRoomPlayMode(groupQuery.data.playMode);
   // Above the host button on a phone, and under the whole stage elsewhere so the ellipse stays wide.
   const notices = (
-    <div className="flex shrink-0 flex-col items-center gap-2 empty:hidden md:px-6 md:[&>*]:mb-4">
+    <div className="flex max-w-full shrink-0 flex-col items-center gap-2 empty:hidden md:px-6 md:[&>*]:mb-4">
       {startSessionError ? (
         <p role="alert" className="text-sm font-semibold text-destructive">Could not start the game: {startSessionError}</p>
       ) : null}
-      {isRoomMode ? null : <PhoneRemoteNotice className="shrink-0" />}
+      {isCurrentUserAdmin ? (
+        <LobbySongWarning
+          songCheck={songCheckQuery.data}
+          hasChosenSongs={Boolean(groupQuery.data.difficultyTier) || Boolean(groupQuery.data.playlists?.length)}
+          onChooseSongs={openSongPicker}
+        />
+      ) : null}
+      {isRoomMode ? null : <PhoneRemoteNotice isFoldable className="shrink-0" />}
       {isRoomMode ? null : <BrowserSupportNotice />}
       {isRoomMode ? null : <AudioShareWarning canShareAudio={browserCanShareAudio} isDj={false} djCanShareAudio={undefined} />}
     </div>
@@ -445,68 +422,60 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
       <div
         ref={setStage}
         data-lobby-stage=""
-        className={`relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden pb-3.5 md:justify-center-safe md:pb-0 ${isOrbit ? "" : "md:py-28"}`}
+        className={`relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden max-md:justify-between max-md:gap-2 max-md:px-4 ${isRoomMode ? "max-md:pt-[18px]" : "max-md:pt-7"} md:justify-center-safe ${isOrbit ? "" : "md:py-28"}`}
       >
-        <header className="flex h-[76px] shrink-0 items-center justify-center max-md:h-12 md:absolute md:left-6 md:top-6 md:h-auto">
-          <div data-orbit-obstacle="" className="flex items-center gap-1.5">
-            <h1 className="text-sm font-semibold text-muted-foreground">Group Lobby</h1>
-            <HowToPlayButton className="flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
+        <div className={`flex w-full shrink-0 flex-col items-center gap-2 md:contents ${isRoomMode ? "" : "max-[300px]:gap-4"}`}>
+        <header className="flex shrink-0 items-center justify-center max-[300px]:self-start md:absolute md:left-6 md:top-6">
+          <div data-orbit-obstacle="" className="relative flex items-center gap-1.5">
+            <h1 className="text-sm font-semibold text-muted-foreground max-md:text-[15px] max-md:font-bold max-md:text-foreground">Lobby</h1>
+            <HowToPlayButton className="flex size-8 max-md:absolute max-md:left-full max-md:size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
               <CircleHelp className="size-4" aria-hidden="true" />
             </HowToPlayButton>
           </div>
         </header>
-        <div className="relative shrink-0 md:absolute md:right-6 md:top-6 md:z-30">
-          <div className="flex flex-col items-center gap-1.5 xl:gap-2">
+        <div className="relative max-w-full shrink-0 md:absolute md:right-6 md:top-6 md:z-30">
+          <div className="flex max-w-full flex-col items-center gap-1.5 xl:gap-2">
             {isCurrentUserAdmin ? (
-              <AdminPlaylistButton playlist={lobby.playlist} onOpen={openTierPanel} />
+              <AdminPlaylistButton playlist={lobby.playlist} onOpen={openSongPicker} />
             ) : (
               <GuestPlaylist playlist={lobby.playlist} adminName={lobby.adminName} />
             )}
           </div>
-          {panel === "tiers" ? (
-            <div className="max-md:flex max-md:justify-center">
-              <PlaylistTierPanel
-                selectedTier={selectedTier}
-                isTierSource={playlistSource === "tier"}
-                isSaving={updateSettings.isPending}
-                error={startError}
-                onSelectTier={(tier) => { setSelectedTier(tier); setPlaylistSource("tier"); setStartError(""); }}
-                onOpenCustom={openCustomPicker}
-                onConfirm={handleConfirmTier}
-                onClose={closePlaylistPanel}
-              />
-            </div>
-          ) : null}
+        </div>
         </div>
 
-        <section aria-label="Join code" className="flex shrink-0 flex-col items-center max-md:pt-2.5">
-          <p data-orbit-obstacle="" className="whitespace-nowrap text-[13px] font-semibold uppercase leading-4 tracking-[3px] text-muted-foreground">Enter code to join</p>
-          <p data-orbit-obstacle="" className="mt-[18px] whitespace-nowrap pl-2.5 font-display text-[min(40px,11vw)] leading-none tracking-[10px] max-md:mt-1.5 text-foreground md:mt-5 md:text-[96px] md:very-short:mt-3 md:very-short:text-[80px] xl:text-[104px] xl:very-short:text-[80px]">
+        <section aria-label="Join code" className="flex shrink-0 flex-col items-center max-md:contents">
+          <div className="flex shrink-0 flex-col items-center md:contents">
+          <p data-orbit-obstacle="" className="whitespace-nowrap text-[13px] font-semibold uppercase leading-4 tracking-[3px] text-muted-foreground max-md:text-[15px] max-md:font-bold max-md:normal-case max-md:leading-[21px] max-md:tracking-normal">Game code</p>
+          <p data-orbit-obstacle="" className="mt-[18px] whitespace-nowrap pl-2.5 font-display text-[min(42px,11vw)] leading-none tracking-[10px] max-md:mt-1 text-foreground md:mt-5 md:text-[96px] md:very-short:mt-3 md:very-short:text-[80px] xl:text-[104px] xl:very-short:text-[80px]">
             {groupQuery.data.joinCode ?? "----"}
           </p>
-          <div data-orbit-obstacle="" className="mt-[22px] flex gap-2 max-md:mt-2.5 md:mt-8 md:very-short:mt-4 xl:mt-9 xl:very-short:mt-4">
+          </div>
+          <div data-orbit-obstacle="" className="flex shrink-0 flex-wrap justify-center gap-2 md:mt-8 md:very-short:mt-4 xl:mt-9 xl:very-short:mt-4">
             <button type="button" onClick={copyInviteLink} className={OUTLINE_BUTTON_CLASSES}>
-              <Copy className="size-3.5" aria-hidden="true" />
+              <LinkIcon className="size-[18px] md:hidden" aria-hidden="true" />
+              <Copy className="size-3.5 max-md:hidden" aria-hidden="true" />
               {isLinkCopied ? "Copied" : "Copy link"}
             </button>
             <button type="button" onClick={toggleChat} aria-label={unreadChatCount > 0 ? `Chat, ${unreadChatCount} unread` : "Chat"} className={`${OUTLINE_BUTTON_CLASSES} ${isChatOpen ? "border-primary text-primary" : ""}`}>
-              <MessageCircle className="size-3.5" aria-hidden="true" />
+              <MessageCircle className="size-3.5 max-md:size-[18px]" aria-hidden="true" />
               Chat
               {unreadChatCount > 0 ? <span className="h-4 min-w-4 rounded-full bg-destructive px-1 text-xs font-semibold leading-4 text-[#11111b] tabular-nums">{Math.min(unreadChatCount, UNREAD_BADGE_MAXIMUM)}</span> : null}
             </button>
             <button type="button" onClick={openSettings} className={OUTLINE_BUTTON_CLASSES}>
-              <Settings className="size-3.5" aria-hidden="true" />
+              <Settings className="size-3.5 max-md:size-[18px]" aria-hidden="true" />
               Settings
             </button>
           </div>
           <p role="status" className="sr-only">{isLinkCopied ? "Invite link copied" : ""}</p>
           <p className="sr-only">{lobby.playModeSummary}</p>
           {lobby.djModeSummary ? <p className="sr-only">{lobby.djModeSummary}</p> : null}
+          {lobby.tvSummary ? <p className="sr-only">{lobby.tvSummary}</p> : null}
         </section>
 
         <LobbyPlayers
           capacity={lobby.capacity}
-          members={members}
+          members={players}
           currentUserId={currentUser?.id}
           arrangement={arrangement}
           onRemove={isCurrentUserAdmin ? setMemberPendingRemoval : undefined}
@@ -516,8 +485,10 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
             : undefined}
         />
 
-        <div className="mt-auto flex w-full max-w-[420px] shrink-0 flex-row flex-wrap items-center justify-center gap-2.5 px-4 pt-1 md:contents">
-          {isPhone ? notices : null}
+        {isPhone ? notices : null}
+
+        {/* The start button stays in view while a crowded or enlarged lobby scrolls behind it. */}
+        <div className="-mx-4 flex shrink-0 items-stretch gap-2.5 self-stretch bg-background px-[max(1rem,calc(50%-210px))] pb-3.5 pt-1 max-md:sticky max-md:bottom-0 max-md:z-20 md:contents">
           {isCurrentUserLoading ? null : isCurrentUserAdmin ? (
             <button
               type="button"
@@ -526,12 +497,12 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
               disabled={startSession.isPending || groupQuery.data.status !== "OPEN"}
               className={`${START_SLOT_CLASSES} shrink-0 cursor-pointer bg-primary text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] disabled:cursor-not-allowed disabled:opacity-60`}
             >
-              {startSession.isPending ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 fill-current" />}
+              {startSession.isPending ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4 fill-current max-md:hidden" />}
               Start game
             </button>
           ) : (
-            <p role="status" data-orbit-obstacle="" className={`${START_SLOT_CLASSES} shrink-0 border-2 border-dashed border-border px-4 text-muted-foreground max-md:text-sm md:w-auto md:max-w-[360px] md:px-6 xl:w-auto`}>
-              <span className="truncate">Waiting for {lobby.adminName}</span>
+            <p role="status" data-orbit-obstacle="" className={`${START_SLOT_CLASSES} shrink-0 border-2 border-dashed border-border px-4 text-muted-foreground max-md:px-2 max-md:text-sm max-[300px]:font-sans max-[300px]:text-xs max-[300px]:font-semibold md:w-auto md:max-w-[360px] md:px-6 xl:w-auto`}>
+              <span className="truncate max-md:line-clamp-2 max-md:whitespace-normal max-md:text-center max-md:leading-tight">Waiting for {lobby.adminName}</span>
             </p>
           )}
           <LeaveLobbyButton isPending={leaveGroup.isPending} onConfirm={handleLeaveLobby} />
@@ -540,18 +511,14 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
 
       {isPhone ? null : notices}
 
-      {panel === "customPlaylists" ? (
-        <LobbyCustomPicker
-          playlists={playlistsQuery.data ?? []}
-          isLoading={playlistsQuery.isLoading}
-          isLoadFailed={playlistsQuery.isError}
-          selectedPlaylistIds={selectedPlaylistIds}
-          isSaving={updateSettings.isPending}
-          error={startError}
-          onToggle={togglePlaylistSelected}
-          onConfirm={handleConfirmCustomSelection}
-          onBack={() => setPanel("tiers")}
-          onClose={closePlaylistPanel}
+      {isCurrentUserAdmin ? (
+        <LobbySongPicker
+          isOpen={panel === "songs"}
+          groupId={groupId}
+          group={groupQuery.data}
+          preselectedPlaylistId={preselectedPlaylistId}
+          onSaved={(group) => { applyGroupResponse(group); closePanel(); }}
+          onClose={closePanel}
         />
       ) : null}
       {panel === "settings" ? (
@@ -559,7 +526,6 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
           <LobbySettingsPanel
             initialSettings={storedSettings()}
             members={members}
-            maximumWinCards={lobby.maximumWinCards}
             isSaving={updateSettings.isPending}
             error={settingsError}
             remotePlayModeAllowed={currentUser?.remotePlayModeAllowed ?? false}
@@ -567,7 +533,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
             onClose={closePanel}
           />
         ) : (
-          <LobbySettingsSummary playModeSummary={lobby.playModeSummary} djModeSummary={lobby.djModeSummary} winCardCount={lobby.winCardCount} onClose={closePanel} />
+          <LobbySettingsSummary playModeSummary={lobby.playModeSummary} djModeSummary={lobby.djModeSummary} tvSummary={lobby.tvSummary} winCardCount={lobby.winCardCount} onClose={closePanel} />
         )
       ) : null}
       {isChatOpen ? (

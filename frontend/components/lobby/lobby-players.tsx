@@ -4,10 +4,10 @@ import { useState, type CSSProperties } from "react";
 import { Crown } from "lucide-react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/shadcn/dropdown-menu";
+import { PictureWithFallback } from "@/components/user-avatar";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import type { LobbyArrangement } from "@/hooks/use-lobby-orbit";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { guestPictureEmoji } from "@/lib/guest-pictures";
 import { memberColorClass, memberInitial, memberName, memberNumber } from "@/lib/lobby-model";
 import { COMPACT_SEAT, seatFraction } from "@/lib/lobby-orbit";
 
@@ -16,8 +16,9 @@ const INITIAL_SIZE_SHARE_OF_AVATAR = 0.36;
 const ROOMY_GRID_PLACES = 9;
 const ROOMY_GRID = { phoneColumns: 3, wideColumns: 4, classes: "grid-cols-3 md:grid-cols-4" };
 const CROWDED_GRID = { phoneColumns: 4, wideColumns: 8, classes: "grid-cols-4 md:grid-cols-8" };
-// The seat follows the height that the rest of the lobby leaves, shared by the rows of the grid.
-const GRID_SEAT_SIZE_CLASSES = "size-[clamp(24px,calc(100cqh/var(--seat-rows)-28px),72px)] text-[length:clamp(11px,calc((100cqh/var(--seat-rows)-28px)*0.36),26px)]";
+// On a phone the seat follows the window, and gives a little of its height to each row of names.
+// From the tablet size it follows the height that the rest of the lobby leaves.
+const GRID_SEAT_SIZE_CLASSES = "size-[clamp(24px,var(--seat-size),72px)] text-[length:clamp(11px,calc(var(--seat-size)*0.36),26px)] [--seat-size:max(min(40px,17vw),min(17vw,calc(8dvh-var(--named-rows)*2px)))] md:[--seat-size:calc((100cqh-22px-var(--named-rows)*20px)/var(--seat-rows)-8px)]";
 
 interface LobbyPlayersProps {
   capacity: number;
@@ -35,17 +36,12 @@ function Avatar({ member }: { member: MemberDTO }) {
   const ringClass = member.isConnected
     ? "shadow-[0_0_0_3px_var(--background),0_0_0_5px_var(--green)]"
     : "shadow-[0_0_0_3px_var(--background),0_0_0_5px_var(--border)] opacity-45";
-  const pictureEmoji = guestPictureEmoji(member.avatarUrl);
   return (
     <>
-      {member.avatarUrl && !pictureEmoji ? (
-        <img src={member.avatarUrl} alt="" className={`size-full rounded-full object-cover ${ringClass}`} />
-      ) : (
-        <span aria-hidden="true" className={`avatar-initial flex size-full items-center justify-center rounded-full font-display ${memberColorClass(member)} ${ringClass}`}>
-          {pictureEmoji ?? memberInitial(member)}
-        </span>
-      )}
-      {member.isAdmin ? <Crown aria-hidden="true" className="absolute -right-[3px] -top-[9px] size-6 fill-warning text-warning-ink" /> : null}
+      <span aria-hidden="true" className={`avatar-initial flex size-full items-center justify-center rounded-full font-display ${memberColorClass(member)} ${ringClass}`}>
+        <PictureWithFallback pictureUrls={[member.avatarUrl]} fallback={memberInitial(member)} />
+      </span>
+      {member.isAdmin ? <Crown aria-hidden="true" className="absolute -right-[3px] -top-[9px] size-[clamp(14px,50%,24px)] fill-warning text-warning-ink" /> : null}
     </>
   );
 }
@@ -69,6 +65,8 @@ export function LobbyPlayers({ capacity, members, currentUserId, arrangement, on
   const gridStyle: CSSProperties | undefined = isOrbit ? undefined : {
     ["--phone-seat-rows" as string]: Math.ceil(capacity / grid.phoneColumns),
     ["--wide-seat-rows" as string]: Math.ceil(capacity / grid.wideColumns),
+    ["--phone-named-rows" as string]: Math.ceil(members.length / grid.phoneColumns),
+    ["--wide-named-rows" as string]: Math.ceil(members.length / grid.wideColumns),
   };
 
   return (
@@ -79,7 +77,7 @@ export function LobbyPlayers({ capacity, members, currentUserId, arrangement, on
       style={gridStyle}
       className={isOrbit
         ? `pointer-events-none absolute inset-0 z-10 ${prefersReducedMotion ? "" : "lobby-orbit-turning"}`
-        : `grid min-h-0 w-full max-w-[420px] flex-1 basis-0 content-center gap-y-1.5 px-4 pt-3 [--seat-rows:var(--phone-seat-rows)] [container-type:size] md:max-w-[960px] md:[--seat-rows:var(--wide-seat-rows)] ${grid.classes}`}
+        : `grid w-full max-w-[420px] shrink-0 gap-y-2 [--named-rows:var(--phone-named-rows)] [--seat-rows:var(--phone-seat-rows)] md:min-h-[calc(var(--seat-rows)*40px+var(--named-rows)*20px+22px)] md:max-w-[960px] md:flex-1 md:basis-0 md:content-center md:gap-y-1.5 md:px-4 md:pt-3 md:[container-type:size] md:[--named-rows:var(--wide-named-rows)] md:[--seat-rows:var(--wide-seat-rows)] ${grid.classes}`}
     >
       {members.map((member, memberIndex) => {
         const name = memberName(member);
@@ -118,7 +116,7 @@ export function LobbyPlayers({ capacity, members, currentUserId, arrangement, on
                 <DropdownMenuContent className="min-w-[190px] rounded-2xl border-2 border-border p-1.5">
                   {canManage ? (
                     <>
-                      <DropdownMenuItem className="min-h-11 rounded-xl px-3 font-semibold" onSelect={() => onPromote?.(member)}>Make group admin</DropdownMenuItem>
+                      <DropdownMenuItem className="min-h-11 rounded-xl px-3 font-semibold" onSelect={() => onPromote?.(member)}>Make host</DropdownMenuItem>
                       <DropdownMenuItem variant="destructive" className="min-h-11 rounded-xl px-3 font-semibold" onSelect={() => onRemove?.(member)}>Remove</DropdownMenuItem>
                     </>
                   ) : null}

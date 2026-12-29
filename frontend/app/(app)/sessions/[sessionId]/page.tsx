@@ -1,9 +1,10 @@
 "use client";
 
-import { use, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { use, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { isTvUser } from "@/lib/lobby-model";
 import { FORBIDDEN_HTTP_STATUS, NOT_FOUND_HTTP_STATUS, queryErrorStatus } from "@/lib/query-error";
-import { ArrowDown, ArrowRight, Bell, Check, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, UserX, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowRight, Bell, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, UserX, Volume2, VolumeX } from "lucide-react";
 
 import Link from "next/link";
 import { toast } from "sonner";
@@ -26,7 +27,10 @@ import { useAudioLevels } from "@/hooks/use-audio-levels";
 import { AudioShareWarning } from "@/components/audio-share-warning";
 import { useGroupRealtime } from "@/hooks/use-group-realtime";
 import { useSongMesh } from "@/hooks/use-song-mesh";
-import { useWindowPointerDrag } from "@/hooks/use-window-pointer-drag";
+import { useTimelineDrag, type DragPoint } from "@/hooks/use-timeline-drag";
+import { useGameMessages } from "@/hooks/use-game-messages";
+import { useLeavingValue } from "@/hooks/use-leaving-value";
+import { useTextScale } from "@/hooks/use-text-scale";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useSessionAudioShare } from "@/hooks/use-session-audio-share";
 import { isRoomPlayMode } from "@/lib/play-mode";
@@ -47,7 +51,6 @@ import {
   isRoundRevealed,
   predictNextTurn,
   resultsPath,
-  secondsUntil,
 } from "@/lib/gameplay-round";
 import { linkOutForRound } from "@/lib/round-link-out";
 import {
@@ -61,24 +64,28 @@ import {
 } from "@/lib/placement-preview";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
 import { OwnTimelineStrip } from "@/components/gameplay/own-timeline-strip";
-import { BetTarget, BetToken, PhaseTimer } from "@/components/gameplay/betting";
+import { BetColumnSpace, BetTarget, BetToken, PhaseTimer } from "@/components/gameplay/betting";
 import { RevealedCard, RevealToast, revealMessage } from "@/components/gameplay/reveal";
 import { TaggedName } from "@/components/gameplay/turn-tag";
 import { Coin, HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar, TokenPile, avatarColorClass, avatarForegroundColorClass } from "@/components/gameplay/game-pieces";
 import { CARD_SIZE_VARIABLE, QuestionCard } from "@/components/gameplay/song-card";
 import { GameplayTimeline, TIMELINE_CARD_SELECTOR, TIMELINE_FOCUS_SELECTOR } from "@/components/gameplay/gameplay-timeline";
-import { ActivePlacementHand, DjPlayInstructions, DjRoomStage, DraggedPlacementCard, PLACED_CARD_LABEL, SpectatorCardPreview } from "@/components/gameplay/role-stages";
+import { ActivePlacementHand, DjLinkButtons, DjPlayInstructions, DjRoomStage, DjShareNote, DraggedPlacementCard, PLACED_CARD_LABEL, SpectatorCardPreview } from "@/components/gameplay/role-stages";
+import { CompactStage, PhoneStage, WideStage, type GameStageParts } from "@/components/gameplay/game-stage";
+import { GameMessages } from "@/components/gameplay/game-messages";
+import { TurnClock, TurnStatus, TurnTimeWarning } from "@/components/gameplay/turn-status";
 import { RoundIntro } from "@/components/gameplay/round-intro";
 import { SkipSongDialog, SkipSongRow, SongSkippedNotice } from "@/components/gameplay/skip-song";
+import { useSendPlayerId } from "@/hooks/use-send-player-id";
 import { useSongSkippedNotice } from "@/hooks/use-song-skipped-notice";
 import { SONG_SKIPPED_NOTICE_TEXT, type SongSkipReason } from "@/lib/song-skip";
-import { computeDjTimelineCardSize, computeGameplayCardSize, computeHiddenCardSize, TABLET_MINIMUM_WIDTH_PIXELS } from "@/lib/gameplay-layout";
+import { computeDjTimelineCardSize, TABLET_MINIMUM_WIDTH_PIXELS } from "@/lib/gameplay-layout";
+import { computeGameScreenLayout, type GameLayoutKind } from "@/lib/game-screen-layout";
 import { useViewportSize } from "@/hooks/use-viewport-size";
 import { buildSessionBoardModel } from "@/lib/session-board-model";
-import { recordServerTime, useServerNow } from "@/lib/server-clock";
-import { heldCardPointerY, scrollTimelineAtEdge } from "@/lib/gameplay-drag";
+import { recordServerTime } from "@/lib/server-clock";
+import { heldCardPointerY, PHONE_HELD_CARD_SCALE } from "@/lib/gameplay-drag";
 import { pluralize } from "@/lib/pluralize";
-import { formatClock } from "@/lib/format-clock";
 
 const COMPLETED_SESSION_STATUS = "COMPLETED";
 const SESSION_GONE_HTTP_STATUS = NOT_FOUND_HTTP_STATUS;
@@ -89,20 +96,18 @@ const ROUND_INTRO_MILLISECONDS = ROUND_INTRO_SECONDS * 1_000;
 const PLACEMENT_WINDOW_MILLISECONDS = 3 * 60 * 1_000;
 const ROUND_INTRO_SEEN_KEY_PREFIX = "hittiguess-round-intro-seen-";
 const TURN_NOTICE_DURATION_MILLISECONDS = 4_000;
-const CORRECT_GUESS_TOAST_DURATION_MILLISECONDS = 4_000;
-const CLOCK_TICK_MILLISECONDS = 250;
+const FULL_HELD_CARD_SCALE = 1;
 const DROP_ZONE_VERTICAL_REACH_RATIO = 0.83;
 // The dragged card floats above the pointer so the gap opening under it stays visible.
 const DRAGGED_CARD_LIFT_RATIO = 0.7;
 const DEFAULT_PREVIEW_HORIZONTAL_FRACTION = 0.5;
-const DEFAULT_IDLE_PREVIEW_VERTICAL_FRACTION = -0.4;
 const DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION = 0;
 const MINIMUM_SONG_VOLUME_PERCENT = 0;
 const ROUND_STARTED_EVENT = "ROUND_STARTED";
 const NEXT_ROUND_EVENT = "NEXT_ROUND";
 const STACK_VISIBLE_AVATARS = 3;
+const NARROW_STACK_VISIBLE_AVATARS = 2;
 const CHAT_BADGE_MAXIMUM_COUNT = 99;
-const ANNOUNCED_TURN_SECONDS = [60, 30, 10];
 const FIXED_DJ_MODE = "FIXED";
 const LEFT_PLAYER_STATUS = "LEFT";
 const IN_GAME_REMOVAL_DESCRIPTION = "They leave the game right away and can't rejoin this group. The game continues without them.";
@@ -143,12 +148,6 @@ function correctGuessHeadline(toast: CorrectGuessToast): string {
   const name = toast.displayName ?? "A player";
   if (toast.artistGuessed && toast.titleGuessed) return `${name} guessed the artist and the title`;
   return toast.artistGuessed ? `${name} guessed the artist` : `${name} guessed the title`;
-}
-
-interface PointerDrag {
-  pointerX: number;
-  pointerY: number;
-  hoverGap: number | null;
 }
 
 function readIntroSeen(sessionId: number): boolean {
@@ -234,8 +233,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const { sessionId: sessionIdParam } = use(params);
   const sessionId = Number(sessionIdParam);
   const viewportSize = useViewportSize();
-  const cardSizePixels = computeGameplayCardSize(viewportSize.width, viewportSize.height);
-  const hiddenCardSizePixels = computeHiddenCardSize(viewportSize.width);
+  const { probeReference: textProbeReference, textScale } = useTextScale();
   const prefersReducedMotion = usePrefersReducedMotion();
   const router = useRouter();
   const guestRestore = useGuestSessionRestore();
@@ -256,6 +254,10 @@ export default function GameSessionPage({ params }: PageProps) {
   const [isPlayersPanelOpen, setIsPlayersPanelOpen] = useState(false);
   const groupRealtime = useGroupRealtime(session?.groupId ?? 0, isAuthReady && Boolean(session?.groupId), isChatOpen);
   const groupQuery = useGetGroup(session?.groupId ?? 0, { query: { enabled: Boolean(session?.groupId), retry: false } });
+  const isTv = isTvUser(groupQuery.data, currentUserQuery.data?.id);
+  useEffect(() => {
+    if (isTv) router.replace(`/sessions/${sessionId}/tv`);
+  }, [isTv, router, sessionId]);
   const isRoomMode = isRoomPlayMode(session?.playMode);
   const board = buildSessionBoardModel({ session, currentUserId: currentUserQuery.data?.id });
   const {
@@ -283,8 +285,13 @@ export default function GameSessionPage({ params }: PageProps) {
     isRevealed,
     skipsRemaining,
   } = board;
+  const layout = computeGameScreenLayout({ ...viewportSize, textScale, hasVoiceButton: !isRoomMode && viewportSize.width < TABLET_MINIMUM_WIDTH_PIXELS, isPlacing: isActivePlayer, isCardLocked: isLocked });
+  const { cardSizePixels, handSizePixels, kind: layoutKind } = layout;
+  const isPhoneLayout = layoutKind === "phone";
+  const isWideLayout = layoutKind === "wide";
+  const isCompactLayout = layoutKind === "compact";
   const isDjPlayStage = isAwaitingPlacement && isDj && !isRoomMode;
-  const timelineCardSizePixels = isDjPlayStage ? computeDjTimelineCardSize(viewportSize.height, cardSizePixels) : cardSizePixels;
+  const timelineCardSizePixels = isDjPlayStage && isPhoneLayout ? computeDjTimelineCardSize(viewportSize.height, cardSizePixels) : cardSizePixels;
   const guessStateQuery = useGetGuessState(sessionId, { query: { enabled: isAuthReady && Boolean(currentRound) && !isDj, retry: false } });
   const guessState = guessStateQuery.data?.roundId === currentRound?.id ? guessStateQuery.data : undefined;
   const linkOutQuery = useGetCurrentRoundLinkOut(sessionId, { query: { enabled: isAuthReady && isDj && !isRoundRevealed(roundStatus), retry: false } });
@@ -304,6 +311,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const playerUserIds = players.flatMap((player) => (player.userId === undefined ? [] : [player.userId]));
   // Keep membership undefined while loading so remounts do not stop the DJ capture.
   const isPlayerInSession = sessionQuery.isLoading || currentUserQuery.isLoading ? undefined : currentPlayer !== undefined;
+  useSendPlayerId(sessionId, isPlayerInSession === true);
   // An empty `/api/groups/active` answer (HTTP 204) resolves to "", which counts as no membership.
   const hasGroupMembership = activeMembershipQuery.isLoading ? undefined : Boolean(activeMembershipQuery.data);
   const isPaused = !isRoomMode && Boolean(session?.pausedAt);
@@ -336,9 +344,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const draggedCardLiftPixels = cardSizePixels * DRAGGED_CARD_LIFT_RATIO;
 
   const [trackedRoundId, setTrackedRoundId] = useState<number | undefined>(undefined);
-  const [placementDrag, setPlacementDrag] = useState<{ hoverGap: number | null } | null>(null);
   const [droppedGap, setDroppedGap] = useState<number | null>(null);
-  const [betDrag, setBetDrag] = useState<PointerDrag | null>(null);
   const [stagedBetGap, setStagedBetGap] = useState<number | null>(null);
   const [pendingPlacementRoundId, setPendingPlacementRoundId] = useState<number | null>(null);
   const [pendingBetRoundId, setPendingBetRoundId] = useState<number | null>(null);
@@ -357,21 +363,20 @@ export default function GameSessionPage({ params }: PageProps) {
   const volumeControlReference = useRef<HTMLDivElement>(null);
   const playersPanelReference = useRef<HTMLDivElement>(null);
   const [isTurnNoticeVisible, setIsTurnNoticeVisible] = useState(false);
-  const [correctGuessToast, setCorrectGuessToast] = useState<CorrectGuessToast | null>(null);
+  const { messages: guessMessages, addMessage, clearMessages } = useGameMessages();
   const [isGuessResultCorrect, setIsGuessResultCorrect] = useState<boolean | null>(null);
   const [isIntroDismissed, setIsIntroDismissed] = useState(() => typeof window !== "undefined" && readIntroSeen(sessionId));
   const trackReference = useRef<HTMLDivElement>(null);
   const idleCardReference = useRef<HTMLDivElement>(null);
   const placementGhostReference = useRef<HTMLDivElement>(null);
-  const placementPointerReference = useRef<{ clientX: number; clientY: number } | null>(null);
-  const placementHoverGapReference = useRef<number | null>(null);
-  const betPointerReference = useRef<{ clientX: number; clientY: number } | null>(null);
+  const tokenGhostReference = useRef<HTMLDivElement>(null);
   const shouldRestoreTimelineFocusReference = useRef(false);
   const shouldFocusHandCardReference = useRef(false);
   const previewSendReference = useRef<(preview: PlacementPreviewMessage) => void>(() => {});
   const previewThrottleReference = useRef<PlacementPreviewThrottle | null>(null);
   const currentRoundIdReference = useRef<number | undefined>(currentRound?.id);
   const submittedStagedBetRoundReference = useRef<number | undefined>(undefined);
+  const reconnectedAtReference = useRef<number | null>(null);
   const pendingArtistGuessReference = useRef<{ roundId: number | undefined; value: string } | null>(null);
   const pendingTitleGuessReference = useRef<{ roundId: number | undefined; value: string } | null>(null);
   const lastArtistGuessReference = useRef(false);
@@ -406,9 +411,33 @@ export default function GameSessionPage({ params }: PageProps) {
     };
   }, [isPlayersPanelOpen, isVolumeOpen]);
 
+  const gapUnderPointer = (point: DragPoint, isBetting: boolean) => hoverGapAt(trackReference.current, { placedPosition: currentRound?.placedPosition, takenPositions: takenBetPositions }, point.clientX, point.clientY, isBetting, cardSizePixels);
+  const placementDrag = useTimelineDrag({
+    trackReference,
+    gapAt: (point) => gapUnderPointer(point, false),
+    drawAt: positionPlacementGhost,
+    onMove: (point, hoverGap) => {
+      const fractions = placementPreviewFractions(trackReference.current, point.clientX, point.clientY, draggedCardLiftPixels);
+      if (fractions) previewThrottleReference.current?.push({ position: hoverGap, ...fractions, phase: PLACEMENT_PREVIEW_DRAGGING_PHASE });
+    },
+    onDrop: setDroppedGap,
+    onEscape: () => setDroppedGap(null),
+  });
+  const betDrag = useTimelineDrag({
+    trackReference,
+    gapAt: (point) => gapUnderPointer(point, true),
+    drawAt: ({ clientX, clientY }) => {
+      if (tokenGhostReference.current) tokenGhostReference.current.style.transform = `translate3d(${clientX}px, ${clientY}px, 0)`;
+    },
+    onDrop: stakeBet,
+  });
+
   const [trackedRoundStatus, setTrackedRoundStatus] = useState(roundStatus);
   if (trackedRoundStatus !== roundStatus) {
     setTrackedRoundStatus(roundStatus);
+    // The clock can run out while a card or a coin is still under the finger.
+    if (!isAwaitingPlacement) placementDrag.cancel();
+    if (isRevealed) betDrag.cancel();
     if (roundStatus === COUNTDOWN_STATUS || isRevealed) {
       setFeedbackMessage("");
       setIsGuessResultCorrect(null);
@@ -417,10 +446,9 @@ export default function GameSessionPage({ params }: PageProps) {
 
   if (trackedRoundId !== currentRound?.id) {
     setTrackedRoundId(currentRound?.id);
-    placementHoverGapReference.current = null;
-    setPlacementDrag(null);
+    placementDrag.cancel();
     setDroppedGap(null);
-    setBetDrag(null);
+    betDrag.cancel();
     setStagedBetGap(null);
     setPendingPlacementRoundId(null);
     setPendingBetRoundId(null);
@@ -446,11 +474,12 @@ export default function GameSessionPage({ params }: PageProps) {
       return;
     }
     if (event.type === GUESS_CORRECT_EVENT) {
-      setCorrectGuessToast(event.payload ?? null);
+      const guess: CorrectGuessToast = event.payload ?? {};
+      addMessage({ text: correctGuessHeadline(guess), playerId: guess.playerId, playerName: guess.displayName });
       return;
     }
     if (event.type === SONG_SKIPPED_EVENT) {
-      setCorrectGuessToast(null);
+      clearMessages();
       setIsTurnNoticeVisible(false);
       showSongSkippedNotice();
       return;
@@ -458,7 +487,7 @@ export default function GameSessionPage({ params }: PageProps) {
     if (event.type === NEXT_ROUND_EVENT || event.type === ROUND_STARTED_EVENT) {
       setIsTurnNoticeVisible(true);
     }
-  }, [showSongSkippedNotice]);
+  }, [addMessage, clearMessages, showSongSkippedNotice]);
   const handleGuessResult = useCallback((result: GuessResult) => {
     if (result.artistCorrect !== undefined) pendingArtistGuessReference.current = null;
     if (result.titleCorrect !== undefined) pendingTitleGuessReference.current = null;
@@ -480,7 +509,7 @@ export default function GameSessionPage({ params }: PageProps) {
     if (hasLeftGameReference.current) return;
     const groupId = ended.groupId ?? knownGroupIdReference.current;
     if (groupId === undefined) {
-      router.replace("/playlists");
+      router.replace("/play");
       return;
     }
     // An abandoned game has no results, so the session turning missing must not lead to them.
@@ -491,6 +520,8 @@ export default function GameSessionPage({ params }: PageProps) {
     setPendingPlacementRoundId(null);
     setPendingSkipBettingRoundId(null);
     setPendingSkipSongRoundId(null);
+    setPendingBetRoundId(null);
+    reconnectedAtReference.current = Date.now();
   }, []);
   const handleActionError = useCallback((actionError: SessionActionError) => {
     const message = actionError.message?.trim() || DEFAULT_GAME_ACTION_ERROR_MESSAGE;
@@ -546,19 +577,10 @@ export default function GameSessionPage({ params }: PageProps) {
   }, [hasEnded, hasLeftGame, queryClient, router, sessionGroupId, sessionId]);
 
   useEffect(() => {
-    if (!correctGuessToast) return;
-    const timeout = window.setTimeout(() => setCorrectGuessToast(null), CORRECT_GUESS_TOAST_DURATION_MILLISECONDS);
-    return () => window.clearTimeout(timeout);
-  }, [correctGuessToast]);
-
-  useEffect(() => {
     if (!isTurnNoticeVisible) return;
     const timeout = window.setTimeout(() => setIsTurnNoticeVisible(false), TURN_NOTICE_DURATION_MILLISECONDS);
     return () => window.clearTimeout(timeout);
   }, [isTurnNoticeVisible]);
-
-  const isTimed = roundStatus === AWAITING_PLACEMENT_STATUS || roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS || isRoundRevealed(roundStatus);
-  const now = useServerNow(isTimed && !isPaused ? CLOCK_TICK_MILLISECONDS : 0, isPaused);
 
   const isSkipBettingPending = pendingSkipBettingRoundId === currentRound?.id && !hasSkippedBetting && roundStatus === BETTING_STATUS;
   const isPlacementPending = pendingPlacementRoundId === currentRound?.id && roundStatus === AWAITING_PLACEMENT_STATUS;
@@ -574,8 +596,8 @@ export default function GameSessionPage({ params }: PageProps) {
     : undefined;
   const unreadChatCount = groupRealtime.unreadChatCount ?? 0;
   const markChatRead = groupRealtime.markChatRead;
-  const isIdlePlacement = isAwaitingPlacement && isActivePlayer && placementDrag === null && droppedGap === null;
-  const isDroppedPlacement = isAwaitingPlacement && isActivePlayer && placementDrag === null && droppedGap !== null;
+  const isIdlePlacement = isAwaitingPlacement && isActivePlayer && !placementDrag.isDragging && droppedGap === null;
+  const isDroppedPlacement = isAwaitingPlacement && isActivePlayer && !placementDrag.isDragging && droppedGap !== null;
 
   useEffect(() => {
     if (!isIdlePlacement) return;
@@ -602,72 +624,17 @@ export default function GameSessionPage({ params }: PageProps) {
   }, [currentRound?.id, droppedGap, isDroppedPlacement]);
 
   useEffect(() => {
+    // A bet sent into a dead connection is missing from the first data after the reconnect, and then it goes out again.
+    if (reconnectedAtReference.current !== null && sessionQuery.dataUpdatedAt >= reconnectedAtReference.current) {
+      reconnectedAtReference.current = null;
+      submittedStagedBetRoundReference.current = undefined;
+    }
     if (roundStatus !== BETTING_STATUS || stagedBetGap === null || myBet || currentRound?.id === undefined) return;
     if (connectionState !== "connected") return;
     if (submittedStagedBetRoundReference.current === currentRound.id) return;
     if (!placeBet(stagedBetGap)) return;
     submittedStagedBetRoundReference.current = currentRound.id;
-  }, [connectionState, currentRound?.id, myBet, placeBet, roundStatus, stagedBetGap]);
-
-  const betGapContextReference = useRef<BetGapContext>({ takenPositions: [] });
-  useEffect(() => {
-    betGapContextReference.current = { placedPosition: currentRound?.placedPosition, takenPositions: takenBetPositions };
-  });
-
-
-  const isPlacementDragging = placementDrag !== null;
-  useWindowPointerDrag(isPlacementDragging, {
-    onPointerMove: (event) => {
-      placementPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
-      positionPlacementGhost(event.clientX, event.clientY);
-      const hoverGap = hoverGapAt(trackReference.current, betGapContextReference.current, event.clientX, event.clientY, false, cardSizePixels);
-      if (placementHoverGapReference.current !== hoverGap) {
-        placementHoverGapReference.current = hoverGap;
-        setPlacementDrag({ hoverGap });
-      }
-      const fractions = placementPreviewFractions(trackReference.current, event.clientX, event.clientY, draggedCardLiftPixels);
-      if (!fractions) return;
-      previewThrottleReference.current?.push({ position: hoverGap, ...fractions, phase: PLACEMENT_PREVIEW_DRAGGING_PHASE });
-    },
-    onPointerUp: (event) => {
-      const gapIndex = hoverGapAt(trackReference.current, betGapContextReference.current, event.clientX, event.clientY, false, cardSizePixels);
-      setPlacementDrag(null);
-      placementPointerReference.current = null;
-      placementHoverGapReference.current = null;
-      if (gapIndex !== null) setDroppedGap(gapIndex);
-    },
-    onPointerCancel: () => {
-      setPlacementDrag(null);
-      placementPointerReference.current = null;
-      placementHoverGapReference.current = null;
-    },
-    onEscape: () => {
-      setPlacementDrag(null);
-      placementPointerReference.current = null;
-      placementHoverGapReference.current = null;
-      setDroppedGap(null);
-    },
-    onAnimationFrame: () => {
-      const pointer = placementPointerReference.current;
-      if (!pointer || !scrollTimelineAtEdge(trackReference.current, pointer.clientX)) return;
-      const hoverGap = hoverGapAt(trackReference.current, betGapContextReference.current, pointer.clientX, pointer.clientY, false, cardSizePixels);
-      if (placementHoverGapReference.current !== hoverGap) {
-        placementHoverGapReference.current = hoverGap;
-        setPlacementDrag({ hoverGap });
-      }
-      const fractions = placementPreviewFractions(trackReference.current, pointer.clientX, pointer.clientY, draggedCardLiftPixels);
-      if (fractions) previewThrottleReference.current?.push({ position: hoverGap, ...fractions, phase: PLACEMENT_PREVIEW_DRAGGING_PHASE });
-    },
-    onCleanup: () => {
-      placementPointerReference.current = null;
-    },
-  });
-
-  useLayoutEffect(() => {
-    const pointer = placementPointerReference.current;
-    if (!isPlacementDragging || !pointer) return;
-    positionPlacementGhost(pointer.clientX, pointer.clientY);
-  }, [isPlacementDragging]);
+  }, [connectionState, currentRound?.id, myBet, placeBet, roundStatus, sessionQuery.dataUpdatedAt, stagedBetGap]);
 
   function stakeBet(gapIndex: number) {
     if (roundStatus === BETTING_STATUS && connectionState === "connected" && placeBet(gapIndex)) {
@@ -682,54 +649,25 @@ export default function GameSessionPage({ params }: PageProps) {
     if (roundStatus === BETTING_STATUS) setFeedbackMessage("The game connection is not ready. Try again in a moment.");
   }
 
-  const isBetDragging = betDrag !== null;
-  useWindowPointerDrag(isBetDragging, {
-    onPointerMove: (event) => {
-      betPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
-      setBetDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap: hoverGapAt(trackReference.current, betGapContextReference.current, event.clientX, event.clientY, true, cardSizePixels) });
-    },
-    onPointerUp: (event) => {
-      const gapIndex = hoverGapAt(trackReference.current, betGapContextReference.current, event.clientX, event.clientY, true, cardSizePixels);
-      setBetDrag(null);
-      if (gapIndex !== null) stakeBet(gapIndex);
-    },
-    onPointerCancel: () => setBetDrag(null),
-    onEscape: () => {
-      setBetDrag(null);
-      betPointerReference.current = null;
-    },
-    onAnimationFrame: () => {
-      const pointer = betPointerReference.current;
-      if (!pointer || !scrollTimelineAtEdge(trackReference.current, pointer.clientX)) return;
-      const hoverGap = hoverGapAt(trackReference.current, betGapContextReference.current, pointer.clientX, pointer.clientY, true, cardSizePixels);
-      setBetDrag((previous) =>
-        previous?.hoverGap === hoverGap
-          ? previous
-          : { pointerX: pointer.clientX, pointerY: pointer.clientY, hoverGap },
-      );
-    },
-    onCleanup: () => {
-      betPointerReference.current = null;
-    },
-  });
-
   useEffect(() => {
     if (!shouldRestoreTimelineFocusReference.current) return;
-    if (!isAwaitingPlacement || !isActivePlayer || droppedGap === null || placementDrag) return;
+    if (!isAwaitingPlacement || !isActivePlayer || droppedGap === null || placementDrag.isDragging) return;
     shouldRestoreTimelineFocusReference.current = false;
     trackReference.current?.querySelector<HTMLElement>(`${TIMELINE_FOCUS_SELECTOR} button`)?.focus();
-  }, [droppedGap, isActivePlayer, isAwaitingPlacement, placementDrag]);
+  }, [droppedGap, isActivePlayer, isAwaitingPlacement, placementDrag.isDragging]);
 
   useEffect(() => {
     if (!shouldFocusHandCardReference.current) return;
-    if (!isAwaitingPlacement || !isActivePlayer || droppedGap !== null || placementDrag) return;
+    if (!isAwaitingPlacement || !isActivePlayer || droppedGap !== null || placementDrag.isDragging) return;
     shouldFocusHandCardReference.current = false;
     idleCardReference.current?.querySelector<HTMLElement>("button")?.focus();
-  }, [droppedGap, isActivePlayer, isAwaitingPlacement, placementDrag]);
+  }, [droppedGap, isActivePlayer, isAwaitingPlacement, placementDrag.isDragging]);
 
   const dismissIntro = useCallback(() => {
     markIntroSeen(sessionId);
     setIsIntroDismissed(true);
+    // The round screen has already named the first player.
+    setIsTurnNoticeVisible(false);
   }, [sessionId]);
 
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
@@ -737,16 +675,16 @@ export default function GameSessionPage({ params }: PageProps) {
   if ((hasEnded && sessionGroupId !== undefined && !hasLeftGame) || (hasLeftGame && (isSessionGone || isSessionForbidden || !session))) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
   if (isSessionGone) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
     <p className="text-sm text-muted-foreground">This game has ended.</p>
-    <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/playlists"} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to playlists"}</Link>
+    <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/play"} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to Play"}</Link>
   </main>;
   if (isSessionForbidden) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
     <p className="text-sm text-muted-foreground">You no longer have access to this game.</p>
-    <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/playlists"} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to playlists"}</Link>
+    <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/play"} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to Play"}</Link>
   </main>;
   if (!session) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
     <p className="text-sm text-muted-foreground">Couldn&apos;t load this game. Try again.</p>
     <button type="button" onClick={() => void sessionQuery.refetch()} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">Try again</button>
-    <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/playlists"} className="rounded-full border-2 border-border px-5 py-2.5 font-display text-xs text-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to playlists"}</Link>
+    <Link href={activeMembershipQuery.data?.id ? `/groups/${activeMembershipQuery.data.id}` : "/play"} className="rounded-full border-2 border-border px-5 py-2.5 font-display text-xs text-foreground">{activeMembershipQuery.data?.id ? "Back to lobby" : "Back to Play"}</Link>
   </main>;
 
   const spectatorPreview = receivedPlacementPreview && receivedPlacementPreview.roundId === currentRound?.id ? receivedPlacementPreview : null;
@@ -755,8 +693,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const isGhostHiddenForDj = isDj && spectatorPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE;
   const spectatorCardPreview = isAwaitingPlacement && !isActivePlayer && spectatorPreview !== null && spectatorPreview.phase !== PLACEMENT_PREVIEW_DROPPED_PHASE && !isGhostHiddenForDj ? spectatorPreview : null;
   const spectatorCardX = spectatorCardPreview?.x ?? DEFAULT_PREVIEW_HORIZONTAL_FRACTION;
-  const spectatorCardY = spectatorCardPreview?.y
-    ?? (spectatorCardPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE ? DEFAULT_IDLE_PREVIEW_VERTICAL_FRACTION : DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION);
+  const spectatorCardY = spectatorCardPreview?.y ?? DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION;
   const showsIntro = !isIntroDismissed && turnNumber === FIRST_TURN_NUMBER && isAwaitingPlacement;
   const introEndsAt = currentRound?.placementEndsAt
     ? new Date(Date.parse(currentRound.placementEndsAt) - PLACEMENT_WINDOW_MILLISECONDS + ROUND_INTRO_MILLISECONDS).toISOString()
@@ -768,10 +705,10 @@ export default function GameSessionPage({ params }: PageProps) {
   const cardWinner = isRevealed && currentRound?.placementCorrect ? activePlayer : players.find((player) => player.id === winningBet?.playerId);
   const nextTurn = predictNextTurn(players, currentRound?.activePlayerId, currentRound?.djPlayerId, session.djMode);
 
-  function positionPlacementGhost(clientX: number, clientY: number) {
+  function positionPlacementGhost({ clientX, clientY }: DragPoint) {
     const ghost = placementGhostReference.current;
     if (!ghost) return;
-    const trackBounds = viewportSize.width < TABLET_MINIMUM_WIDTH_PIXELS ? trackReference.current?.getBoundingClientRect() : undefined;
+    const trackBounds = isWideLayout ? undefined : trackReference.current?.getBoundingClientRect();
     const drawnY = trackBounds
       ? heldCardPointerY({ pointerY: clientY, trackTop: trackBounds.top, trackBottom: trackBounds.bottom, cardSizePixels, liftPixels: draggedCardLiftPixels, verticalReachPixels: DROP_ZONE_VERTICAL_REACH_RATIO * cardSizePixels })
       : clientY;
@@ -782,10 +719,7 @@ export default function GameSessionPage({ params }: PageProps) {
     if (!isActivePlayer || !isAwaitingPlacement || isPlacementPending) return;
     event.preventDefault();
     shouldRestoreTimelineFocusReference.current = false;
-    placementPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
-    positionPlacementGhost(event.clientX, event.clientY);
-    placementHoverGapReference.current = droppedGap;
-    setPlacementDrag({ hoverGap: droppedGap });
+    placementDrag.start(event, droppedGap);
     const fractions = placementPreviewFractions(trackReference.current, event.clientX, event.clientY, draggedCardLiftPixels);
     if (!fractions) return;
     previewThrottleReference.current?.sendNow({ position: droppedGap, ...fractions, phase: PLACEMENT_PREVIEW_DRAGGING_PHASE });
@@ -827,8 +761,7 @@ export default function GameSessionPage({ params }: PageProps) {
   function startBetDrag(event: ReactPointerEvent<HTMLElement>) {
     if (!canStakeBet) return;
     event.preventDefault();
-    betPointerReference.current = { clientX: event.clientX, clientY: event.clientY };
-    setBetDrag({ pointerX: event.clientX, pointerY: event.clientY, hoverGap: stagedBetGap });
+    betDrag.start(event, stagedBetGap);
   }
 
   // The leave endpoint removes the player from the session and the group in one step.
@@ -843,7 +776,7 @@ export default function GameSessionPage({ params }: PageProps) {
         void queryClient.invalidateQueries({ queryKey: getGetActiveMembershipQueryKey() });
         queryClient.removeQueries({ queryKey: getGetSessionQueryKey(sessionId) });
         queryClient.removeQueries({ queryKey: getGetGroupQueryKey(leavingGroupId) });
-        router.push("/playlists");
+        router.push("/play");
       },
       onError: (error) => {
         hasLeftGameReference.current = false;
@@ -922,29 +855,30 @@ export default function GameSessionPage({ params }: PageProps) {
   const slots = new Map<number, ReactNode>();
   const slotKeys = new Map<number, string>();
   const floatingGapIndices = new Set<number>();
+  const gapIndices = Array.from({ length: cards.length + 1 }, (_, gapIndex) => gapIndex);
   if (isAwaitingPlacement && isActivePlayer) {
-    if (placementDrag?.hoverGap !== null && placementDrag?.hoverGap !== undefined) {
+    if (placementDrag.hoverGap !== null) {
       slots.set(placementDrag.hoverGap, <PlacementLandingLine />);
       slotKeys.set(placementDrag.hoverGap, "landing-line");
       floatingGapIndices.add(placementDrag.hoverGap);
-    } else if (!placementDrag && droppedGap !== null) {
+    } else if (!placementDrag.isDragging && droppedGap !== null) {
       slots.set(droppedGap, <div data-timeline-focus="" className="gameplay-placed-tilt relative z-10">
-        <div className={prefersReducedMotion ? undefined : "gameplay-placed-wobble"}>
+        <div className="gameplay-settle">
           <MysteryCard isInteractive levelsSource={audioLevelsSource} label={PLACED_CARD_LABEL} onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} className="gameplay-placed-card" />
         </div>
       </div>);
       slotKeys.set(droppedGap, "dropped-card");
     }
-    if (!placementDrag && !isPlacementPending) {
-      for (let gapIndex = 0; gapIndex <= cards.length; gapIndex += 1) {
-        if (gapIndex === droppedGap) continue;
+    if (!placementDrag.isDragging && !isPlacementPending) {
+      gapIndices.forEach((gapIndex) => {
+        if (gapIndex === droppedGap) return;
         slots.set(gapIndex, <GapClickTarget label={gapPlacementLabel(cards, gapIndex)} onSelect={() => {
           shouldRestoreTimelineFocusReference.current = true;
           setDroppedGap(gapIndex);
         }} />);
         slotKeys.set(gapIndex, `gap-click-${gapIndex}`);
         floatingGapIndices.add(gapIndex);
-      }
+      });
     }
   }
   if (isAwaitingPlacement && !isActivePlayer && spectatorPreviewGap !== null && spectatorPreview?.phase !== PLACEMENT_PREVIEW_DROPPED_PHASE) {
@@ -955,40 +889,51 @@ export default function GameSessionPage({ params }: PageProps) {
     slots.set(spectatorPreviewGap, <div data-timeline-focus=""><MysteryCard levelsSource={audioLevelsSource} /></div>);
     slotKeys.set(spectatorPreviewGap, "spectator-dropped-card");
   }
-  if (isLocked && !isRevealed && placedPosition !== undefined) slots.set(placedPosition, <div data-timeline-focus=""><QuestionCard label={isActivePlayer ? "You placed the card here" : `${activePlayer?.displayName ?? "A player"} placed the card here`} className={prefersReducedMotion ? undefined : "gameplay-locked-card"} /></div>);
+  if (isLocked && !isRevealed && placedPosition !== undefined) slots.set(placedPosition, <div data-timeline-focus=""><QuestionCard label={isActivePlayer ? "You placed the card here" : `${activePlayer?.displayName ?? "A player"} placed the card here`} className="gameplay-settle" /></div>);
   if (isRevealed && placedPosition !== undefined) {
     slots.set(placedPosition, <div data-timeline-focus=""><RevealedCard artist={currentRound?.revealedArtist} title={currentRound?.revealedTitle} year={currentRound?.revealedYear} color={currentRound?.revealedColor} isCorrect={Boolean(currentRound?.placementCorrect)} /></div>);
   }
-  const stakeGap = betDrag ? betDrag.hoverGap : stagedBetGap;
-  const showsBetTargets = canStakeBet && !hasSkippedBetting && !isSkipBettingPending && !isPaused && (roundStatus === BETTING_STATUS || betDrag !== null);
+  const stakeGap = betDrag.isDragging ? betDrag.hoverGap : stagedBetGap;
+  const showsBetTargets = canStakeBet && !hasSkippedBetting && !isSkipBettingPending && !isPaused && (roundStatus === BETTING_STATUS || betDrag.isDragging);
+  if (!isPhoneLayout && isLocked) {
+    gapIndices.forEach((gapIndex) => {
+      if (gapIndex === placedPosition) return;
+      slots.set(gapIndex, <BetColumnSpace />);
+      slotKeys.set(gapIndex, `bet-space-${gapIndex}`);
+    });
+  }
   if (showsBetTargets) {
-    for (let gapIndex = 0; gapIndex <= cards.length; gapIndex += 1) {
-      if (!isGapOpenForBet(gapIndex, placedPosition, takenBetPositions)) continue;
-      slots.set(gapIndex, <BetTarget label={gapBetLabel(cards, gapIndex)} isHighlighted={betDrag !== null && betDrag.hoverGap === gapIndex} onSelect={() => stakeBet(gapIndex)} />);
+    gapIndices.forEach((gapIndex) => {
+      if (!isGapOpenForBet(gapIndex, placedPosition, takenBetPositions)) return;
+      slots.set(gapIndex, <BetTarget label={gapBetLabel(cards, gapIndex)} isRoomy={!isPhoneLayout} isHighlighted={betDrag.isDragging && betDrag.hoverGap === gapIndex} onSelect={() => stakeBet(gapIndex)} />);
       slotKeys.set(gapIndex, `bet-target-${gapIndex}`);
-      floatingGapIndices.add(gapIndex);
-    }
+      if (isPhoneLayout) floatingGapIndices.add(gapIndex);
+    });
   }
   function setBetToken(gapIndex: number, bettor: PlayerDTO | undefined, isStaged: boolean) {
-    slots.set(gapIndex, <BetToken bettorName={bettor?.displayName} bettorAvatarUrl={bettor?.avatarUrl} colorIndex={colorIndexOf(bettor)} isStaged={isStaged} />);
+    slots.set(gapIndex, <BetToken bettorName={bettor?.displayName} bettorAvatarUrl={bettor?.avatarUrl} colorIndex={colorIndexOf(bettor)} isStaged={isStaged} isRoomy={!isPhoneLayout} />);
     slotKeys.set(gapIndex, `bet-${gapIndex}`);
-    floatingGapIndices.add(gapIndex);
+    if (isPhoneLayout) floatingGapIndices.add(gapIndex);
   }
   if (isLocked) {
     bets.forEach((bet) => {
       if (bet.position !== undefined) setBetToken(bet.position, players.find((player) => player.id === bet.playerId), false);
     });
   }
-  if (!betDrag && (canStakeBet || isBetPending) && stakeGap !== null) setBetToken(stakeGap, currentPlayer, roundStatus !== BETTING_STATUS);
+  if (!betDrag.isDragging && (canStakeBet || isBetPending) && stakeGap !== null) setBetToken(stakeGap, currentPlayer, roundStatus !== BETTING_STATUS);
 
-  const tiltGapIndex = isAwaitingPlacement ? (isActivePlayer ? placementDrag?.hoverGap ?? null : spectatorPreview?.phase === PLACEMENT_PREVIEW_DROPPED_PHASE ? null : spectatorPreviewGap) : null;
+  const tiltGapIndex = isAwaitingPlacement ? (isActivePlayer ? placementDrag.hoverGap : spectatorPreview?.phase === PLACEMENT_PREVIEW_DROPPED_PHASE ? null : spectatorPreviewGap) : null;
   const isTimelineDimmed = isAwaitingPlacement && !isActivePlayer;
-  const focusKey = isRevealed ? `revealed-${currentRound?.id}` : isLocked ? `locked-${currentRound?.id}` : droppedGap !== null && !placementDrag ? `dropped-${droppedGap}` : null;
+  const focusKey = isRevealed ? `revealed-${currentRound?.id}` : isLocked ? `locked-${currentRound?.id}` : droppedGap !== null && !placementDrag.isDragging ? `dropped-${droppedGap}` : null;
 
   // A viewer who plays but is neither placing nor DJing sees their own cards under another player's row.
   const ownStripCards = currentPlayer && currentRound && !isActivePlayer && !isDj ? currentPlayer.timeline ?? [] : null;
   const timelineOwnerText = isActivePlayer ? "Your timeline" : `${activePlayer?.displayName ?? "A player"}'s timeline`;
 
+  // The phone keeps its tag. The other screens show a plain title and one instruction.
+  let turnTitle = "";
+  let turnInstruction = "";
+  let turnTitleClassName = "text-foreground";
   let statusLabel: ReactNode = null;
   let statusClassName = "text-primary";
   let tagBorderClassName = "border-peach";
@@ -996,20 +941,41 @@ export default function GameSessionPage({ params }: PageProps) {
   const revealOutcome = isRevealed
     ? revealMessage({ isCorrect: Boolean(currentRound?.placementCorrect), viewerId: currentPlayer?.id, activePlayerId: activePlayer?.id, winnerId: cardWinner?.id, winnerName: cardWinner?.displayName })
     : null;
+  const activeName = activePlayer?.displayName ?? "A player";
   if (isAwaitingPlacement) {
+    turnTitle = isActivePlayer ? "Your turn" : isDj ? "You're the DJ" : `${activeName}'s turn`;
+    turnTitleClassName = isActivePlayer ? "text-primary" : isDj ? "text-accent" : "text-foreground";
+    if (isDj) turnInstruction = "Open the song and play it.";
+    else if (!isActivePlayer) turnInstruction = "Guess for points.";
+    else turnInstruction = droppedGap === null ? "Drag the card to its place." : "Guess both to win a token, then lock in.";
     if (isActivePlayer) statusLabel = "Your turn";
     else if (isDj) { statusLabel = "You're the DJ"; statusClassName = "text-accent"; }
     else { statusLabel = `${activePlayer?.displayName ?? "A player"}'s turn`; statusClassName = "text-muted-foreground"; }
   } else if (roundStatus === COUNTDOWN_STATUS) {
+    turnTitle = isActivePlayer ? "You locked in" : `${activeName} locked in`;
+    turnTitleClassName = "text-peach-ink";
+    turnInstruction = stagedBetGap === null ? "Betting opens soon." : "Your token goes in when betting opens.";
     statusClassName = "text-peach-ink";
     statusLabel = <><TaggedName {...activeTag} text={isActivePlayer ? "You" : undefined} />locked in</>;
   } else if (roundStatus === BETTING_STATUS) {
     statusClassName = "text-destructive";
     tagBorderClassName = "border-destructive";
     const isBettor = role === "spectator" && (Boolean(myBet) || isBetPending || (tokenCount > 0 && !hasSkippedBetting));
+    turnTitle = isActivePlayer ? "Betting on you" : `${isBettor ? "Bet against" : "Betting on"} ${activeName}`;
+    // The Skip bet button and the token need the second line of the title on a very low screen.
+    turnTitleClassName = isBettor ? "text-destructive [@media(max-height:360px)]:line-clamp-1" : "text-destructive";
+    if (isActivePlayer) turnInstruction = "The other players bet against you.";
+    else if (isDj) turnInstruction = "The other players bet now.";
+    else if (myBet || isBetPending) turnInstruction = "Your token is in.";
+    else if (hasSkippedBetting) turnInstruction = "You skipped this bet.";
+    else turnInstruction = tokenCount > 0 ? "Bet 1 token on the right spot to steal the card." : "You have no token to bet.";
     if (isActivePlayer) statusLabel = <><span>Betting on</span><TaggedName {...activeTag} text="You" /></>;
     else statusLabel = <><span>{isBettor ? "Bet against" : "Betting on"}</span><TaggedName {...activeTag} /></>;
   } else if (isRevealed) {
+    turnTitle = revealOutcome?.text ?? "";
+    turnTitleClassName = revealOutcome?.isGoodNews ? "text-green" : "text-destructive";
+    const nextDjText = !isRoomMode && nextTurn.nextDj ? ` DJ: ${nextTurn.nextDj.displayName ?? "A player"}.` : "";
+    turnInstruction = `Next turn: ${nextTurn.nextActive?.displayName ?? "A player"}.${nextDjText}`;
     statusClassName = "text-muted-foreground";
     tagBorderClassName = "border-border";
     statusLabel = <>
@@ -1024,22 +990,26 @@ export default function GameSessionPage({ params }: PageProps) {
     ? <SkipSongRow skipsRemaining={skipsRemaining} isPending={isSkipSongPending} onOpen={() => setSkipDialogRoundId(currentRound?.id ?? null)} />
     : null;
 
-  let aboveTimeline: ReactNode = null;
-  if (isAwaitingPlacement && isActivePlayer && droppedGap === null && !placementDrag) {
-    aboveTimeline = <ActivePlacementHand idleCardReference={idleCardReference} levelsSource={audioLevelsSource} onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} />;
-  } else if (isAwaitingPlacement && isDj && isRoomMode) {
-    // The room DJ stage is handled as a full stage below, not in the aboveTimeline slot.
-  } else if (isAwaitingPlacement && isDj) {
-    aboveTimeline = <DjPlayInstructions linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)} isCapturing={songMesh.isCapturing} userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent} skipControl={skipSongRow} />;
-  } else if ((roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
+  // A compact screen shows only the place under the moving card, because the card itself has no room there.
+  const showsMovingPreview = !isCompactLayout && spectatorCardPreview?.phase === PLACEMENT_PREVIEW_DRAGGING_PHASE;
+  const userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  const phaseDeadline = roundStatus === BETTING_STATUS ? currentRound?.bettingWindowEndsAt : currentRound?.countdownEndsAt;
+  const isCardLifted = placementDrag.isDragging && droppedGap === null;
+  let hand: ReactNode = null;
+  if (isIdlePlacement) {
+    hand = <ActivePlacementHand isPhone={isPhoneLayout} idleCardReference={idleCardReference} levelsSource={audioLevelsSource} onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} />;
+  } else if (isAwaitingPlacement && isCardLifted && !isPhoneLayout) {
+    // The place of the lifted card stays empty, so the timeline does not move under the finger.
+    hand = <div aria-hidden="true" className="size-[var(--hidden-card-size)]" />;
+  } else if (!isCompactLayout && spectatorCardPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE) {
+    hand = <div data-spectator-card-preview="" data-phase={PLACEMENT_PREVIEW_IDLE_PHASE} className={`opacity-60 saturate-[0.7] ${isPhoneLayout ? "mb-4 [@media(max-height:780px)]:mb-0" : ""}`}><MysteryCard size="hidden" levelsSource={audioLevelsSource} /></div>;
+  } else if (isPhoneLayout && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
     const isBettingOpen = roundStatus === BETTING_STATUS;
-    const deadline = isBettingOpen ? currentRound?.bettingWindowEndsAt : currentRound?.countdownEndsAt;
-    aboveTimeline = <div className="mb-[clamp(0px,calc((100dvh-720px)/4),3rem)]">
+    hand = <div className="mb-[clamp(0px,calc((100dvh-720px)/4),3rem)]">
       <PhaseTimer
-        key={`${roundStatus}-${deadline}`}
-        deadline={deadline}
+        key={`${roundStatus}-${phaseDeadline}`}
+        deadline={phaseDeadline}
         totalMilliseconds={isBettingOpen ? BETTING_WINDOW_MILLISECONDS : LOCK_IN_COUNTDOWN_MILLISECONDS}
-        now={now}
         tone={isBettingOpen ? "betting" : "locked"}
         label={isBettingOpen ? "Betting closes in" : "Betting opens in"}
         isReducedMotion={prefersReducedMotion}
@@ -1047,15 +1017,25 @@ export default function GameSessionPage({ params }: PageProps) {
     </div>;
   }
 
+  const linkOut = linkOutForRound(linkOutQuery.data, currentRound?.id);
+  let djPlayControls: ReactNode = null;
+  if (isDjPlayStage) {
+    djPlayControls = isPhoneLayout
+      ? <DjPlayInstructions linkOut={linkOut} isCapturing={songMesh.isCapturing} userAgent={userAgent} skipControl={skipSongRow} />
+      : <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"><DjLinkButtons linkOut={linkOut} userAgent={userAgent} /></div>;
+  }
+  let djSkipControl: ReactNode = null;
+  if (isDjPlayStage && !isPhoneLayout) djSkipControl = <><DjShareNote isCapturing={songMesh.isCapturing} />{skipSongRow}</>;
+  else if (isDj && !isAwaitingPlacement) djSkipControl = skipSongRow;
+
   const showDjRoomStage = isAwaitingPlacement && isDj && isRoomMode;
-  const djRoomTurnSecondsLeft = currentRound?.placementEndsAt ? secondsUntil(currentRound.placementEndsAt, now) : undefined;
   const djRoomStage = showDjRoomStage ? <DjRoomStage
-    linkOut={linkOutForRound(linkOutQuery.data, currentRound?.id)}
-    userAgent={typeof navigator === "undefined" ? "" : navigator.userAgent}
+    linkOut={linkOut}
+    userAgent={userAgent}
     activePlayerName={activePlayer?.displayName}
     activePlayerColorIndex={colorIndexOf(activePlayer)}
     activePlayerAvatarUrl={activePlayer?.avatarUrl}
-    timeLeft={djRoomTurnSecondsLeft !== undefined ? formatClock(djRoomTurnSecondsLeft) : undefined}
+    timeLeft={isPhoneLayout && currentRound?.placementEndsAt ? <TurnClock deadline={currentRound.placementEndsAt} className="text-foreground" /> : null}
     levelsSource={audioLevelsSource}
     skipControl={skipSongRow}
   /> : null;
@@ -1067,11 +1047,11 @@ export default function GameSessionPage({ params }: PageProps) {
     : (guessState?.correctArtistCount ?? 0) > 0 ? "Guess another artist" : "Artist";
   const titlePlaceholder = isTitleGuessClosed ? (guessState?.titleCorrect ? "Title guessed" : "Title missed") : "Title";
   const guessFields = <>
-    <GuessPill icon={<UserRound className="size-[18px] shrink-0" />} placeholder={artistPlaceholder} label="Guess the artist" sendLabel="Send artist guess" value={artistGuess} onChange={setArtistGuess} onSubmit={() => submitGuess("artist")} isClosed={isArtistGuessClosed} />
-    <GuessPill icon={<Music2 className="size-[18px] shrink-0" />} placeholder={titlePlaceholder} label="Guess the title" sendLabel="Send title guess" value={titleGuess} onChange={setTitleGuess} onSubmit={() => submitGuess("title")} isClosed={isTitleGuessClosed} />
+    <GuessPill layoutKind={layoutKind} icon={<UserRound className="size-[18px] shrink-0" />} placeholder={artistPlaceholder} label="Guess the artist" sendLabel="Send artist guess" value={artistGuess} onChange={setArtistGuess} onSubmit={() => submitGuess("artist")} isClosed={isArtistGuessClosed} />
+    <GuessPill layoutKind={layoutKind} icon={<Music2 className="size-[18px] shrink-0" />} placeholder={titlePlaceholder} label="Guess the title" sendLabel="Send title guess" value={titleGuess} onChange={setTitleGuess} onSubmit={() => submitGuess("title")} isClosed={isTitleGuessClosed} />
   </>;
   const shouldShowGuessFields = isAwaitingPlacement && !isDj;
-  const isLockInVisible = isAwaitingPlacement && isActivePlayer && droppedGap !== null && !placementDrag;
+  const isLockInVisible = isAwaitingPlacement && isActivePlayer && droppedGap !== null && !placementDrag.isDragging;
   const isSkipBetVisible = roundStatus === BETTING_STATUS && !isPaused && (canSkipBetting || (role === "spectator" && hasSkippedBetting));
   let skipBetText = "Skip bet";
   if (hasSkippedBetting) skipBetText = "Skipped";
@@ -1081,7 +1061,7 @@ export default function GameSessionPage({ params }: PageProps) {
   // A fixed DJ does not play: listed as DJ, never counted or scored as a player.
   const fixedDjPlayerId = session.djMode === FIXED_DJ_MODE ? djPlayer?.id : undefined;
   const competitors = players.filter((player) => player.id !== fixedDjPlayerId);
-  const stackPlayers = competitors.slice(0, STACK_VISIBLE_AVATARS);
+  const stackPlayers = competitors.slice(0, isCompactLayout && layout.isStacked ? NARROW_STACK_VISIBLE_AVATARS : STACK_VISIBLE_AVATARS);
   const overflowingPlayers = Math.max(0, competitors.length - stackPlayers.length);
   const unreadBadgeText = unreadChatCount > CHAT_BADGE_MAXIMUM_COUNT ? `${CHAT_BADGE_MAXIMUM_COUNT}+` : String(unreadChatCount);
   const chatButtonLabel = unreadChatCount > 0 ? `Chat, ${unreadChatCount} unread` : isChatOpen ? "Close chat" : "Open chat";
@@ -1089,10 +1069,10 @@ export default function GameSessionPage({ params }: PageProps) {
   let phaseAnnouncement = "";
   if (isAwaitingPlacement) {
     const targetText = `Target: ${pluralize(winConditionCardCount, "card")}. Everyone finishes the round.`;
-    const activeName = activePlayer?.displayName ?? "a player";
-    if (!isActivePlayer) phaseAnnouncement = isDj ? `You're the DJ. Waiting for ${activeName} to place a card once the song starts. ${targetText}` : `Waiting for ${activeName} to place a card. ${targetText}`;
-    else if (placementDrag?.hoverGap !== null && placementDrag?.hoverGap !== undefined) phaseAnnouncement = describePlacement("Dropping", cards, placementDrag.hoverGap);
-    else if (droppedGap !== null && !placementDrag) phaseAnnouncement = `${describePlacement("Placed", cards, droppedGap)} You can still drag it to a different spot.`;
+    const waitedForName = activePlayer?.displayName ?? "a player";
+    if (!isActivePlayer) phaseAnnouncement = isDj ? `You're the DJ. Waiting for ${waitedForName} to place a card once the song starts. ${targetText}` : `Waiting for ${waitedForName} to place a card. ${targetText}`;
+    else if (placementDrag.hoverGap !== null) phaseAnnouncement = describePlacement("Dropping", cards, placementDrag.hoverGap);
+    else if (droppedGap !== null && !placementDrag.isDragging) phaseAnnouncement = `${describePlacement("Placed", cards, droppedGap)} You can still drag it to a different spot.`;
     else phaseAnnouncement = `Place your card. ${targetText}`;
   }
   else if (roundStatus === COUNTDOWN_STATUS) phaseAnnouncement = "The card is locked. Betting opens soon.";
@@ -1100,59 +1080,39 @@ export default function GameSessionPage({ params }: PageProps) {
   else if (revealOutcome) phaseAnnouncement = `The card is revealed. ${revealOutcome.text}`;
   const ownBetGap = myBet?.position ?? (isBetPending ? stagedBetGap ?? undefined : undefined);
   if (roundStatus === BETTING_STATUS && ownBetGap !== undefined) phaseAnnouncement = `${gapBetLabel(cards, ownBetGap)}: your token is in.`;
+  const otherPlayersMessages = guessMessages.filter((message) => message.playerId === undefined || message.playerId !== currentPlayer?.id);
+  const newestGuessMessage = otherPlayersMessages.findLast((message) => !message.isLeaving);
   const showsSongSkippedNotice = isSongSkippedNoticeVisible && !isDj && !isRevealed;
   let liveAnnouncement = phaseAnnouncement;
   if (showsSongSkippedNotice) liveAnnouncement = SONG_SKIPPED_NOTICE_TEXT;
   else if (isTurnNoticeVisible && turnNoticePlayer) liveAnnouncement = `${turnNoticeText} Round ${roundNumber}`;
-  else if (correctGuessToast && correctGuessToast.playerId !== currentPlayer?.id) liveAnnouncement = correctGuessHeadline(correctGuessToast);
+  else if (newestGuessMessage) liveAnnouncement = newestGuessMessage.text;
   else if (feedbackMessage) liveAnnouncement = feedbackMessage;
-  const turnDeadline = roundStatus === AWAITING_PLACEMENT_STATUS ? currentRound?.placementEndsAt : undefined;
-  const turnSecondsLeft = turnDeadline ? secondsUntil(turnDeadline, now) : undefined;
-  // A screen reader hears the last marks of the own turn, not every tick.
-  const announcedSecondsLeft = isActivePlayer && !isPaused ? ANNOUNCED_TURN_SECONDS.findLast((mark) => turnSecondsLeft !== undefined && turnSecondsLeft <= mark) : undefined;
-  const timeWarning = announcedSecondsLeft === undefined ? "" : `Less than ${announcedSecondsLeft} seconds to lock in.`;
+  const turnDeadline = roundStatus === AWAITING_PLACEMENT_STATUS && !isPaused ? currentRound?.placementEndsAt : undefined;
+  const phaseClockDeadline = !isPaused && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) ? phaseDeadline : undefined;
 
   function toggleChat() {
     if (!isChatOpen) markChatRead?.();
     setIsChatOpen(!isChatOpen);
   }
 
-  // A placed or revealed card stands taller than the row, so the owner label moves up to stay clear of it.
-  let timelineOwnerLiftClassName = "top-0.5";
-  if (isRevealed) timelineOwnerLiftClassName = "-top-7";
-  else if (isDroppedPlacement) timelineOwnerLiftClassName = "-top-3";
-  const phoneNoticeTopClassName = isAwaitingPlacement ? "max-md:top-[166px]" : "max-md:top-[142px]";
-
-  return <main style={{ [CARD_SIZE_VARIABLE]: `${timelineCardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${hiddenCardSizePixels}px` } as CSSProperties} className="relative flex h-full min-h-0 flex-col gap-4 [@media(max-height:780px)]:gap-2 [@media(max-height:480px)]:gap-2 overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] [@media(max-height:780px)]:pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] [@media(max-height:780px)]:pt-[max(0.75rem,env(safe-area-inset-top))]">
-    <div className="contents" inert={isPaused}>
-      {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, avatarUrl: djPlayer?.avatarUrl, colorIndex: colorIndexOf(djPlayer) }} showDj={!isRoomMode} activePlayer={{ name: activePlayer?.displayName, avatarUrl: activePlayer?.avatarUrl, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
-      <header data-game-header="" className="absolute inset-x-4 top-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
-        <div className="relative z-10 ml-[60px] min-w-0 xl:ml-0">
+  const roundHeading = <div className="min-w-0">
           <h1 className="font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] [@media(max-height:480px)]:text-xl">Round {roundNumber}</h1>
-          {realtime.connectionState !== "connected" ? <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground" role="img" aria-label={`Session connection ${realtime.connectionState}`}><span className="size-2 rounded-full bg-muted-foreground" />Reconnecting</div> : null}
           {currentPlayer && !isRoomMode ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
-        </div>
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 max-md:translate-y-[60px]">
-          <div data-turn-tag="" className={`pointer-events-auto inline-flex h-12 max-w-[calc(100vw-2rem)] items-center gap-3 whitespace-nowrap rounded-full border-2 bg-card px-6 font-display text-[17px] ${tagBorderClassName} ${statusClassName} ${isAwaitingPlacement ? "max-md:h-auto max-md:flex-col max-md:gap-1.5 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-0 max-md:text-[22px] max-md:leading-tight" : ""}`}>
-            <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
-            <span aria-live="assertive" data-time-warning="" className="sr-only">{timeWarning}</span>
-            <span className={`flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"} ${isAwaitingPlacement ? "max-md:block max-md:max-w-[calc(100vw-2rem)]" : ""}`}>{statusLabel}</span>
-            {turnSecondsLeft !== undefined && !isPaused ? <b className={`font-sans text-xl font-bold tabular-nums text-foreground ${isAwaitingPlacement ? "max-md:text-[32px] max-md:leading-tight" : ""}`}>{formatClock(turnSecondsLeft)}</b> : null}
-          </div>
-        </div>
-        <div data-game-header-actions="" className="relative z-10 ml-auto flex items-center gap-3.5">
+  </div>;
+  const headerActions = <>
           {!isRoomMode ? <div ref={volumeControlReference} className="relative">
-            <button type="button" onClick={() => setIsVolumeOpen((isOpen) => !isOpen)} aria-label="Song volume" aria-expanded={isVolumeOpen} className="flex size-12 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] transition-colors hover:border-primary">
+            <button type="button" onClick={() => setIsVolumeOpen((isOpen) => !isOpen)} aria-label="Song volume" aria-expanded={isVolumeOpen} className="game-press flex size-12 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] hover:border-primary">
               {songVolume > MINIMUM_SONG_VOLUME_PERCENT ? <Volume2 className="size-[22px]" aria-hidden="true" /> : <VolumeX className="size-[22px]" aria-hidden="true" />}
             </button>
-            {isVolumeOpen ? <div className="absolute right-0 top-full z-30 mt-2 flex w-56 items-center gap-2.5 rounded-full border-2 border-border bg-card px-4 py-2.5 shadow-[4px_4px_0_var(--shadow-color)]">
+            {isVolumeOpen ? <div className="absolute right-0 top-full z-30 mt-2 flex w-56 max-w-[calc(100vw-1rem)] items-center gap-2.5 rounded-full border-2 border-border bg-card px-4 py-2.5 shadow-[4px_4px_0_var(--shadow-color)]">
               <VolumeX className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <input type="range" aria-label="Song volume" min={MINIMUM_SONG_VOLUME_PERCENT} max={MAX_SONG_VOLUME_PERCENT} value={songVolume} onChange={(event) => setSongVolume(Number(event.target.value))} className="h-1 min-w-0 flex-1 cursor-pointer accent-primary" />
             </div> : null}
           </div> : null}
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <button type="button" disabled={leaveSession.isPending} aria-label="Leave game" className="flex size-12 items-center justify-center rounded-full border-2 border-destructive bg-transparent text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60">
+              <button type="button" disabled={leaveSession.isPending} aria-label="Leave game" className="game-press flex size-12 items-center justify-center rounded-full border-2 border-destructive bg-transparent text-destructive hover:bg-destructive/10 disabled:opacity-60">
                 {leaveSession.isPending ? <Loader2 className="size-[22px] animate-spin" aria-hidden="true" /> : <LogOut className="size-[22px]" aria-hidden="true" />}
               </button>
             </AlertDialogTrigger>
@@ -1167,78 +1127,85 @@ export default function GameSessionPage({ params }: PageProps) {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </div>
-      </header>
+  </>;
 
-      {turnNoticePlayer && !showsIntro ? <div className={`absolute left-1/2 top-[88px] ${phoneNoticeTopClassName} z-30 flex w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 items-center justify-between gap-4 rounded-full border-[3px] border-primary bg-card px-5 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-top-2"}`}>
-        <span className="flex min-w-0 items-center gap-3"><Bell className="size-5 shrink-0 text-primary" aria-hidden="true" /><span className="truncate text-sm font-bold text-primary">{turnNoticeText}</span></span>
-        <span className="shrink-0 text-xs text-muted-foreground">Round {roundNumber}</span>
-      </div> : null}
+  let status: ReactNode;
+  if (isPhoneLayout) {
+    status = <div data-turn-tag="" className={`pointer-events-auto inline-flex max-w-[calc(100vw-2rem)] items-center whitespace-nowrap font-display ${tagBorderClassName} ${statusClassName} ${isAwaitingPlacement ? "flex-col gap-1.5 text-[22px] leading-tight" : "h-12 gap-3 rounded-full border-2 bg-card px-6 text-[17px]"}`}>
+      <span className={isAwaitingPlacement ? "block max-w-[calc(100vw-2rem)] truncate" : `flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"}`}>{statusLabel}</span>
+      <TurnClock deadline={turnDeadline} className={`font-bold text-foreground ${isAwaitingPlacement ? "text-[32px] leading-tight" : "text-xl"}`} />
+    </div>;
+  } else {
+    status = <TurnStatus title={turnTitle} titleClassName={turnTitleClassName} deadline={turnDeadline ?? phaseClockDeadline} instruction={turnInstruction} isCompact={isCompactLayout} isInRow={layout.isStatusOnOwnRow} />;
+  }
 
-      {showsSongSkippedNotice ? <SongSkippedNotice className={`top-[88px] ${phoneNoticeTopClassName} ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-top-2"}`} /> : null}
+  // A placed or revealed card stands taller than the row on a phone, so the owner label moves up to stay clear of it.
+  let phoneOwnerLiftClassName = "top-0.5";
+  if (isRevealed) phoneOwnerLiftClassName = "-top-7";
+  else if (isDroppedPlacement) phoneOwnerLiftClassName = "-top-3";
+  let ownerLabel: ReactNode = null;
+  if (currentRound && isPhoneLayout) {
+    ownerLabel = <p data-timeline-owner="" className={`pointer-events-none absolute inset-x-0 ${phoneOwnerLiftClassName} z-10 truncate px-6 text-center text-xs font-semibold tracking-[0.5px] text-foreground opacity-50`}>{timelineOwnerText}</p>;
+  } else if (currentRound && isWideLayout) {
+    ownerLabel = <p data-timeline-owner="" className="-mb-2 max-w-full truncate px-6 text-center text-[15px] font-medium text-muted-foreground">{timelineOwnerText} <b className="tabular-nums text-peach-ink">{cards.length}/{winConditionCardCount}</b></p>;
+  }
 
-      {revealOutcome && !isPaused ? <RevealToast text={revealOutcome.text} isGoodNews={revealOutcome.isGoodNews} /> : null}
-      {!isRevealed && correctGuessToast && correctGuessToast.playerId !== currentPlayer?.id ? <div data-correct-guess-toast className={`absolute right-4 top-[84px] z-30 flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-2xl border-2 border-border bg-card px-4 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] xl:right-6 ${prefersReducedMotion ? "" : "animate-in fade-in-0 slide-in-from-right-4"}`}>
-        <PlayerAvatar name={correctGuessToast.displayName} avatarUrl={players.find((player) => player.id === correctGuessToast.playerId)?.avatarUrl} colorIndex={Math.max(0, players.findIndex((player) => player.id === correctGuessToast.playerId))} />
-        <span className="text-xs font-bold text-card-foreground">{correctGuessHeadline(correctGuessToast)}</span>
-        <Check className="size-4 text-green" strokeWidth={3} aria-hidden="true" />
-      </div> : null}
-      {songMesh.isPlaybackBlocked ? <button type="button" onClick={songMesh.resumePlayback} className="absolute left-4 top-[84px] z-30 inline-flex items-center gap-2 rounded-full border-2 border-primary bg-card px-4 py-2 text-xs font-semibold text-primary shadow-[3px_3px_0_var(--shadow-color)] transition-transform hover:-translate-y-0.5 xl:left-6"><Volume2 className="size-3.5" aria-hidden="true" />Click to enable sound</button> : null}
+  const timeline = currentRound ? <>
+    <GameplayTimeline key={activePlayer?.id} layoutKind={layoutKind} cardSizePixels={timelineCardSizePixels} cards={cards} slots={slots} slotKeys={slotKeys} floatingGapIndices={floatingGapIndices} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} isLockedStage={isLocked} isRevealStage={isRevealed} />
+    {spectatorCardPreview && showsMovingPreview ? <div className={`pointer-events-none absolute inset-y-0 ${isWideLayout ? "inset-x-[68px]" : "inset-x-0"}`}><SpectatorCardPreview levelsSource={audioLevelsSource} horizontalFraction={spectatorCardX} verticalFraction={spectatorCardY} isReducedMotion={prefersReducedMotion} /></div> : null}
+  </> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>;
 
-      {djRoomStage ? <section className={`absolute inset-x-0 bottom-[80px] top-[88px] flex flex-col items-center overflow-y-auto px-4 py-2 ${phoneNoticeTopClassName}`} aria-label="Game stage">
-        <div className="my-auto flex w-full flex-col items-center gap-3">
-          {djRoomStage}
-          {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}
-        </div>
-      </section> : <section className={`absolute inset-0 grid grid-cols-1 overflow-hidden px-1 ${isDjPlayStage ? "grid-rows-[minmax(0,1fr)_auto] pb-[72px] pt-[148px] max-md:pt-[200px]" : "grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] max-md:grid-rows-[minmax(0,1fr)_auto_minmax(min-content,1fr)]"}`} aria-label="Game stage">
-        {isDjPlayStage
-          // Auto margins center the DJ controls and keep the top reachable when they are taller than the space.
-          ? <div className="relative z-10 flex min-h-0 min-w-0 flex-col items-center overflow-y-auto px-4 pb-2"><div className="my-auto flex max-w-full justify-center">{aboveTimeline}</div></div>
-          : <div className="pointer-events-none relative z-30 flex min-w-0 flex-col items-center justify-end gap-3 pb-1 *:pointer-events-auto [@media(max-height:780px)]:gap-1.5">
-            {aboveTimeline}
-          </div>}
-        <div className="relative w-full justify-self-center">
-          {currentRound ? <p data-timeline-owner="" className={`pointer-events-none absolute inset-x-0 ${timelineOwnerLiftClassName} z-10 truncate px-6 text-center text-xs font-semibold tracking-[0.5px] text-foreground opacity-50 md:hidden`}>{timelineOwnerText}</p> : null}
-          {currentRound ? <GameplayTimeline key={activePlayer?.id} cardSizePixels={timelineCardSizePixels} cards={cards} slots={slots} slotKeys={slotKeys} floatingGapIndices={floatingGapIndices} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} isLockedStage={isLocked} isRevealStage={isRevealed} /> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>}
-          {spectatorCardPreview ? <SpectatorCardPreview preview={spectatorCardPreview} levelsSource={audioLevelsSource} horizontalFraction={spectatorCardX} verticalFraction={spectatorCardY} isReducedMotion={prefersReducedMotion} /> : null}
-        </div>
-        {isDjPlayStage ? null : <div className="relative z-10 flex min-w-0 flex-col items-center gap-4 px-4 pt-3 text-center max-md:gap-2 max-md:pt-2 max-md:pb-[100px] max-md:[@media(max-height:780px)]:pb-[80px] [@media(max-height:780px)]:gap-2 [@media(max-height:780px)]:pt-0">
-          {ownStripCards ? <div className="w-full md:hidden max-md:[@media(max-height:700px)]:-mt-3"><OwnTimelineStrip cards={ownStripCards} targetCardCount={winConditionCardCount} /></div> : null}
-          {shouldShowGuessFields ? <div className="flex w-full justify-center gap-3 max-md:order-2 max-md:mt-auto max-md:flex-col max-md:gap-2">{guessFields}</div> : null}
-          {shouldShowGuessFields && isActivePlayer ? <div className="flex min-h-[52px] shrink-0 items-center justify-center max-md:order-1 xl:min-h-12">
-            {isLockInVisible ? <button ref={lockInButtonReference} type="button" onClick={lockIn} disabled={isPlacementPending} aria-label={isPlacementPending ? undefined : "Lock in answer"} className="inline-flex min-h-[52px] w-[180px] items-center justify-center gap-2 rounded-full bg-primary font-display text-[17px] text-primary-foreground shadow-[4px_4px_0_rgba(0,0,0,0.4)] disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">
-              <Lock className="size-4" strokeWidth={2.5} aria-hidden="true" />{isPlacementPending ? "Locking in…" : "Lock in"}
-            </button> : null}
-          </div> : null}
-          {isSkipBetVisible ? <>
-            <div aria-hidden="true" className={`h-12 shrink-0 xl:h-11 ${ownStripCards ? "max-md:[@media(max-height:780px)]:hidden" : ""}`} />
-            <div className="flex min-h-[52px] shrink-0 items-center justify-center xl:min-h-12">
-              <button type="button" onClick={skipBetting} disabled={isSkipBettingPending || hasSkippedBetting} className="inline-flex min-h-[52px] w-[180px] items-center justify-center rounded-full border-2 border-border bg-card text-base font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] transition-colors enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-60 xl:min-h-12">{skipBetText}</button>
-            </div>
-          </> : null}
-          {isDj && !isAwaitingPlacement ? skipSongRow : null}
-          {feedbackMessage ? <p key={guessFeedbackSequence} data-feedback-toast aria-hidden="true" className={`rounded-full border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] max-md:order-3 ${isGuessResultCorrect === true ? "font-semibold text-green" : isGuessResultCorrect === false ? "incorrect-guess-feedback text-destructive" : "text-muted-foreground"}`}>{feedbackMessage}</p> : null}
-        </div>}
-      </section>}
-
-      <footer className="absolute inset-x-4 bottom-6 z-20 flex h-12 items-center justify-between gap-3.5 xl:inset-x-6">
+  let lockInButton: ReactNode = null;
+  if (shouldShowGuessFields && isActivePlayer) {
+    const lockButton = isLockInVisible ? <button ref={lockInButtonReference} type="button" onClick={lockIn} disabled={isPlacementPending} aria-label={isPlacementPending ? undefined : "Lock in answer"} className={`gameplay-appear game-press inline-flex items-center justify-center gap-2 rounded-full bg-primary font-display text-[17px] text-primary-foreground shadow-[4px_4px_0_rgba(0,0,0,0.4)] disabled:cursor-not-allowed disabled:opacity-60 ${LOCK_IN_SIZE_CLASSES[layoutKind]}`}>
+      <Lock className="size-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />{isPlacementPending ? "Locking in…" : "Lock in"}
+    </button> : null;
+    // The room of the button stays while a placed card is lifted again, so the timeline does not move under the finger.
+    const isPlacedCardLifted = placementDrag.isDragging && droppedGap !== null;
+    if (isCompactLayout) lockInButton = lockButton ?? (isPlacedCardLifted ? <span aria-hidden="true" className={LOCK_IN_SIZE_CLASSES[layoutKind]} /> : null);
+    else lockInButton = <div className={isPhoneLayout ? "flex min-h-[52px] items-center" : "flex min-h-12 items-center"}>{lockButton}</div>;
+  }
+  const skipBetButton = isSkipBetVisible
+    ? <button type="button" onClick={skipBetting} disabled={isSkipBettingPending || hasSkippedBetting} className={`game-press inline-flex shrink-0 items-center justify-center rounded-full border-2 border-border bg-card font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-60 ${SKIP_BET_SIZE_CLASSES[layoutKind]}`}>{skipBetText}</button>
+    : null;
+  const feedback = feedbackMessage ? <p key={`${guessFeedbackSequence}-${feedbackMessage}`} data-feedback-toast="" aria-hidden="true" className={`rounded-[20px] border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] ${isCompactLayout ? "compact-feedback pointer-events-none fixed inset-x-2 bottom-2 z-30 mx-auto w-fit text-center text-[13px]" : ""} ${feedbackToneClassName(isGuessResultCorrect)}`}>{feedbackMessage}</p> : null;
+  const compactNote = isCompactLayout && !isAwaitingPlacement ? <p className="text-center text-[13px] font-medium leading-snug text-muted-foreground [@media(max-height:360px)]:hidden">{turnInstruction}</p> : null;
+  const canShowOwnStrip = ownStripCards && (isPhoneLayout || layout.hasRoomForOwnStrip);
+  const parts: GameStageParts = {
+    roundHeading,
+    headerActions,
+    status,
+    hand,
+    ownerLabel,
+    timeline,
+    djStage: djRoomStage,
+    djPlayControls,
+    djSkipControl,
+    ownStrip: canShowOwnStrip ? <OwnTimelineStrip cards={ownStripCards} targetCardCount={winConditionCardCount} isWide={!layout.isStacked} /> : null,
+    guessFields: shouldShowGuessFields ? guessFields : null,
+    lockInButton,
+    skipBetButton,
+    note: compactNote,
+    soundButton: songMesh.isPlaybackBlocked ? <button type="button" onClick={songMesh.resumePlayback} className={`game-press inline-flex items-center gap-2 rounded-full border-2 border-primary bg-card px-4 py-2 text-xs font-semibold text-primary shadow-[3px_3px_0_var(--shadow-color)] ${isPhoneLayout ? "absolute left-4 top-[84px] z-30" : ""}`}><Volume2 className="size-3.5" aria-hidden="true" />Click to enable sound</button> : null,
+    feedback,
+    playersControl: <>
         <div ref={playersPanelReference} className="relative flex items-center">
-          <button type="button" onClick={() => setIsPlayersPanelOpen((isOpen) => !isOpen)} aria-label={`Players (${competitors.length})`} aria-expanded={isPlayersPanelOpen} className={`inline-flex min-h-12 items-center rounded-full p-0 ${isPlayersPanelOpen ? "bg-card" : ""}`}>
-            {stackPlayers.map((player, playerIndex) => <PlayerAvatar key={player.id ?? playerIndex} name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className={`size-11 border-[3px] border-background text-base ${playerIndex > 0 ? "-ml-2.5" : ""} ${player.id === activePlayer?.id ? "relative z-[1] shadow-[0_0_0_3px_var(--peach)]" : ""}`} />)}
-            {overflowingPlayers > 0 ? <span className="flex size-11 items-center justify-center rounded-full border-[3px] border-background bg-border text-xs font-display text-foreground -ml-2.5">+{overflowingPlayers}</span> : null}
+          <button type="button" onClick={() => setIsPlayersPanelOpen((isOpen) => !isOpen)} aria-label={`Players (${competitors.length})`} aria-expanded={isPlayersPanelOpen} className={`game-press inline-flex min-h-10 items-center rounded-full p-0 ${isPlayersPanelOpen ? "bg-card" : ""}`}>
+            {stackPlayers.map((player, playerIndex) => <PlayerAvatar key={player.id ?? playerIndex} name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className={`${isCompactLayout ? "size-9 text-sm" : "size-11 text-base"} border-[3px] border-background ${playerIndex > 0 ? "-ml-2.5" : ""} ${player.id === activePlayer?.id ? "relative z-[1] shadow-[0_0_0_3px_var(--peach)]" : ""}`} />)}
+            {overflowingPlayers > 0 ? <span className={`flex items-center justify-center rounded-full border-[3px] border-background bg-border text-xs font-display text-foreground -ml-2.5 ${isCompactLayout ? "size-9" : "size-11"}`}>+{overflowingPlayers}</span> : null}
           </button>
-          {isPlayersPanelOpen ? <section aria-label="Players" className="absolute bottom-[calc(100%+12px)] left-0 z-30 max-h-[calc(100dvh-10rem)] w-[460px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[18px] border-[3px] border-sidebar bg-card shadow-[6px_6px_0_rgba(0,0,0,0.4)]">
-            <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] items-end border-b-2 border-background px-3 pb-2 pl-4 pt-3 text-center text-xs text-muted-foreground">
-              <span className="text-left font-display text-card-foreground">Players ({competitors.length})</span>
+          {isPlayersPanelOpen ? <section aria-label="Players" className="absolute bottom-[calc(100%+12px)] left-0 z-30 max-h-[calc(100dvh-10rem)] w-[460px] max-w-[calc(100vw-2rem)] overflow-y-auto max-[21.25rem]:max-w-[calc(100vw-1rem)] [@media(max-height:480px)]:max-h-[calc(100dvh-7rem)] rounded-[18px] border-[3px] border-sidebar bg-card shadow-[6px_6px_0_rgba(0,0,0,0.4)]">
+            <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] max-[21.25rem]:grid-cols-4 max-[21.25rem]:text-[10px] items-end border-b-2 border-background px-3 pb-2 pl-4 pt-3 text-center text-xs text-muted-foreground">
+              <span className="text-left font-display text-card-foreground max-[21.25rem]:col-span-4 max-[21.25rem]:text-xs">Players ({competitors.length})</span>
               <span className="flex flex-col items-center gap-1"><Square className="size-4" aria-hidden="true" />Cards</span>
               <span className="flex flex-col items-center gap-1"><UserRound className="size-4" aria-hidden="true" />Artists</span>
               <span className="flex flex-col items-center gap-1"><Music2 className="size-4" aria-hidden="true" />Songs</span>
               <span className="flex flex-col items-center gap-1"><Coins className="size-4" aria-hidden="true" />Tokens</span>
             </div>
-            {players.map((player) => <div key={player.id} className="grid h-14 grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] items-center border-b border-background px-3 pl-4 text-center last:border-b-0">
-              <span className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold text-card-foreground">
+            {players.map((player) => <div key={player.id} className="grid h-14 grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] max-[21.25rem]:h-auto max-[21.25rem]:grid-cols-4 max-[21.25rem]:gap-y-1 max-[21.25rem]:py-2 items-center border-b border-background px-3 pl-4 text-center last:border-b-0">
+              <span className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold text-card-foreground max-[21.25rem]:col-span-4 max-[21.25rem]:flex-wrap">
                 <PlayerAvatar name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className="size-[30px] text-xs" />
-                <span className="truncate">{player.displayName}</span>
+                <span className="truncate max-[21.25rem]:flex-1 max-[21.25rem]:basis-[calc(100%-38px)] max-[21.25rem]:whitespace-normal max-[21.25rem]:[overflow-wrap:anywhere]">{player.displayName}</span>
                 {isGroupAdmin(player) ? <span title="Group admin" aria-label="Group admin" role="img" className="flex shrink-0 text-peach-ink"><Crown className="size-3.5" aria-hidden="true" /></span> : null}
                 {player.id === activePlayer?.id ? <span className="shrink-0 rounded-full bg-peach px-[7px] py-px text-xs font-bold text-peach-foreground">Turn</span> : null}
                 {player.status === LEFT_PLAYER_STATUS ? <span className="shrink-0 rounded-full border border-border px-[7px] py-px text-xs text-muted-foreground">Left</span> : null}
@@ -1254,27 +1221,47 @@ export default function GameSessionPage({ params }: PageProps) {
             </div>)}
           </section> : null}
         </div>
-        <div className="flex items-center gap-4">
+    </>,
+    chatControl: <>
           <div className="relative">
             {isChatOpen ? <GroupChatOverlay floating floatingAlign="right" groupId={session.groupId ?? 0} connectionState={groupRealtime.connectionState} sendChat={groupRealtime.sendChat} onClose={() => setIsChatOpen(false)} /> : null}
-            <button type="button" onClick={toggleChat} aria-label={chatButtonLabel} className={`relative flex size-12 items-center justify-center rounded-full border-2 bg-card transition-colors ${isChatOpen ? "border-primary text-primary" : "border-border text-card-foreground hover:border-primary"}`}>
+            <button type="button" onClick={toggleChat} aria-label={chatButtonLabel} className={`game-press relative flex items-center justify-center rounded-full border-2 bg-card ${isCompactLayout ? "size-10" : "size-12"} ${isChatOpen ? "border-primary text-primary" : "border-border text-card-foreground hover:border-primary"}`}>
               <MessageCircle className="size-5" aria-hidden="true" />
               {unreadChatCount > 0 ? <span className="absolute -right-[6px] -top-[6px] min-w-5 rounded-full bg-destructive px-1 text-center text-xs font-bold leading-5 text-[#11111b] tabular-nums">{unreadBadgeText}</span> : null}
             </button>
           </div>
-          {!showDjRoomStage ? <div onPointerDown={startBetDrag} className={`ml-auto ${canStakeBet ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}`} title={canStakeBet ? "Drag a token onto the timeline to bet" : undefined}>
-            <TokenPile tokenCount={Math.max(0, tokenCount - (betDrag ? 1 : 0))} label={isSittingOut ? "Sitting out" : "Your tokens"} isDimmed={isSittingOut} earnedTokenRoundId={earnedTokenRoundId} />
-          </div> : null}
-        </div>
-      </footer>
+    </>,
+    tokens: showDjRoomStage ? null : <div onPointerDown={startBetDrag} className={canStakeBet ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""} title={canStakeBet ? "Drag a token onto the timeline to bet" : undefined}>
+      <TokenPile countedSize={isPhoneLayout ? undefined : isCompactLayout ? "small" : "medium"} tokenCount={Math.max(0, tokenCount - (betDrag.isDragging ? 1 : 0))} label={isSittingOut ? "Sitting out" : "Your tokens"} isDimmed={isSittingOut} earnedTokenRoundId={earnedTokenRoundId === currentRound?.id ? earnedTokenRoundId : undefined} />
+    </div>,
+  };
+  const phoneNoticeTopClassName = isAwaitingPlacement ? "top-[166px]" : "top-[142px]";
+  const pageStyle = { [CARD_SIZE_VARIABLE]: `${timelineCardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${handSizePixels}px` } as CSSProperties;
+
+  return <main data-game-layout={layoutKind} style={pageStyle} className="relative h-full min-h-0 overflow-hidden">
+    <span ref={textProbeReference} data-text-probe="" aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 block text-[100px] leading-none">x</span>
+    <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
+    {isActivePlayer ? <TurnTimeWarning deadline={turnDeadline} /> : null}
+    <div className="contents" inert={isPaused}>
+      {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, avatarUrl: djPlayer?.avatarUrl, colorIndex: colorIndexOf(djPlayer) }} showDj={!isRoomMode} activePlayer={{ name: activePlayer?.displayName, avatarUrl: activePlayer?.avatarUrl, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
+      {isPhoneLayout ? <PhoneStage parts={parts} isAwaitingPlacement={isAwaitingPlacement} /> : null}
+      {isWideLayout ? <WideStage parts={parts} /> : null}
+      {isCompactLayout ? <CompactStage parts={parts} isStacked={layout.isStacked} isStatusOnOwnRow={layout.isStatusOnOwnRow} /> : null}
+
+      {isPhoneLayout ? <>
+        <TurnBanner text={turnNoticePlayer && !showsIntro ? turnNoticeText : null} roundNumber={roundNumber} className={phoneNoticeTopClassName} />
+        <SongSkippedNotice isVisible={showsSongSkippedNotice} className={phoneNoticeTopClassName} />
+        {revealOutcome && !isPaused ? <RevealToast text={revealOutcome.text} isGoodNews={revealOutcome.isGoodNews} /> : null}
+      </> : null}
+      <GameMessages messages={isPhoneLayout && isRevealed ? [] : otherPlayersMessages} noticeText={!isPhoneLayout && showsSongSkippedNotice ? SONG_SKIPPED_NOTICE_TEXT : null} players={players} layoutKind={layoutKind} />
 
       <RemoveMemberDialog member={memberPendingRemoval} description={IN_GAME_REMOVAL_DESCRIPTION} onConfirm={removePlayer} onClose={() => setMemberPendingRemoval(null)} />
 
       <SkipSongDialog open={canSkipSongNow && skipDialogRoundId !== null && skipDialogRoundId === currentRound?.id} skipsRemaining={skipsRemaining} onOpenChange={(isOpen) => { if (!isOpen) setSkipDialogRoundId(null); }} onConfirm={skipSong} />
 
-      {placementDrag ? <DraggedPlacementCard ghostReference={placementGhostReference} levelsSource={audioLevelsSource} liftPixels={draggedCardLiftPixels} isReducedMotion={prefersReducedMotion} /> : null}
-      {betDrag ? <div className="pointer-events-none fixed left-0 top-0 z-50" style={{ transform: `translate(${betDrag.pointerX}px, ${betDrag.pointerY}px)` }}>
-        <div className="-translate-x-1/2 -translate-y-1/2"><Coin size="large" className="gameplay-wobble" /></div>
+      {placementDrag.isDragging ? <DraggedPlacementCard ghostReference={placementGhostReference} levelsSource={audioLevelsSource} liftPixels={draggedCardLiftPixels} scale={isWideLayout ? FULL_HELD_CARD_SCALE : PHONE_HELD_CARD_SCALE} /> : null}
+      {betDrag.isDragging ? <div ref={tokenGhostReference} data-dragged-token="" className="pointer-events-none fixed left-0 top-0 z-50 will-change-transform">
+        <div className="-translate-x-1/2 -translate-y-1/2"><Coin size="large" className="gameplay-drag-grow" /></div>
       </div> : null}
     </div>
     {isPaused ? <AudioPauseOverlay
@@ -1285,10 +1272,62 @@ export default function GameSessionPage({ params }: PageProps) {
   </main>;
 }
 
-function GuessPill({ icon, placeholder, label, sendLabel, value, onChange, onSubmit, isClosed }: { icon: ReactNode; placeholder: string; label: string; sendLabel: string; value: string; onChange: (value: string) => void; onSubmit: () => void; isClosed: boolean }) {
-  return <label className={`flex h-12 w-full min-w-0 items-center gap-2 rounded-full border-2 border-border bg-card pl-3.5 pr-px text-muted-foreground shadow-[3px_3px_0_rgba(0,0,0,0.3)] md:w-[240px] xl:h-11 xl:w-[220px] xl:pr-0 ${isClosed ? "opacity-60" : ""}`}>
+const LOCK_IN_SIZE_CLASSES: Record<GameLayoutKind, string> = {
+  phone: "min-h-[52px] min-w-[180px] px-5",
+  wide: "min-h-12 min-w-[180px] px-5",
+  compact: "min-h-11 w-full min-w-[140px] px-4",
+};
+
+const SKIP_BET_SIZE_CLASSES: Record<GameLayoutKind, string> = {
+  phone: "min-h-[52px] min-w-[180px] px-5 text-base",
+  wide: "min-h-12 min-w-[180px] px-5 text-base",
+  compact: "min-h-11 min-w-[140px] px-4 text-[15px]",
+};
+
+const GUESS_FIELD_CLASSES: Record<GameLayoutKind, string> = {
+  phone: "h-12 w-full text-[14px]",
+  wide: "h-12 w-[300px] shrink text-[15px]",
+  compact: "h-11 w-full text-[15px]",
+};
+
+const GUESS_SEND_CLASSES: Record<GameLayoutKind, string> = {
+  phone: "size-11 bg-primary text-primary-foreground",
+  wide: "mr-[3px] size-[38px] bg-peach text-peach-foreground",
+  compact: "mr-px size-[38px] bg-peach text-peach-foreground",
+};
+
+function feedbackToneClassName(isCorrect: boolean | null): string {
+  if (isCorrect === null) return "text-muted-foreground";
+  return isCorrect ? "font-semibold text-green" : "incorrect-guess-feedback text-destructive";
+}
+
+function TurnBanner({ text, roundNumber, className }: { text: string | null; roundNumber: number | undefined; className: string }) {
+  const { shownValue, isLeaving } = useLeavingValue(text);
+  if (shownValue === null) return null;
+  return <div className={`absolute inset-x-4 z-30 ${className}`}>
+    <div data-turn-notice="" data-leaving={isLeaving || undefined} className="gameplay-message mx-auto flex max-w-[520px] items-center justify-between gap-4 rounded-full border-[3px] border-primary bg-card px-5 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] [--message-shift-y:-8px]">
+      <span className="flex min-w-0 items-center gap-3"><Bell className="size-5 shrink-0 text-primary" aria-hidden="true" /><span className="truncate text-sm font-bold text-primary">{shownValue}</span></span>
+      <span className="shrink-0 text-xs text-muted-foreground">Round {roundNumber}</span>
+    </div>
+  </div>;
+}
+
+interface GuessPillProps {
+  layoutKind: GameLayoutKind;
+  icon: ReactNode;
+  placeholder: string;
+  label: string;
+  sendLabel: string;
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+  isClosed: boolean;
+}
+
+function GuessPill({ layoutKind, icon, placeholder, label, sendLabel, value, onChange, onSubmit, isClosed }: GuessPillProps) {
+  return <label className={`flex min-w-0 items-center gap-2 rounded-full border-2 border-border bg-card pl-3.5 pr-px text-muted-foreground shadow-[3px_3px_0_rgba(0,0,0,0.3)] ${GUESS_FIELD_CLASSES[layoutKind]} ${isClosed ? "opacity-60" : ""}`}>
     {icon}
-    <input aria-label={label} value={isClosed ? "" : value} disabled={isClosed} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onSubmit(); }} placeholder={placeholder} className="h-11 min-w-0 flex-1 bg-transparent text-[14px] text-card-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed xl:h-10 xl:text-[15px]" />
-    <button type="button" onClick={onSubmit} disabled={isClosed || !value.trim()} aria-label={sendLabel} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform enabled:hover:scale-105 disabled:opacity-45 xl:size-10">{isClosed ? <Lock className="size-[18px]" strokeWidth={2.5} aria-hidden="true" /> : <ArrowRight className="size-[18px]" strokeWidth={2.5} aria-hidden="true" />}</button>
+    <input aria-label={label} value={isClosed ? "" : value} disabled={isClosed} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onSubmit(); }} placeholder={placeholder} className="h-full min-w-0 flex-1 bg-transparent text-card-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" />
+    <button type="button" onClick={onSubmit} disabled={isClosed || !value.trim()} aria-label={sendLabel} className={`game-press flex shrink-0 items-center justify-center rounded-full disabled:opacity-45 ${GUESS_SEND_CLASSES[layoutKind]}`}>{isClosed ? <Lock className="size-[18px]" strokeWidth={2.5} aria-hidden="true" /> : <ArrowRight className="size-[18px]" strokeWidth={2.5} aria-hidden="true" />}</button>
   </label>;
 }

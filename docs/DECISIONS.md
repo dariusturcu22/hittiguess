@@ -2148,14 +2148,6 @@ Why: the interface is inconsistent across screens and much of its text reads as 
 
 ---
 
-## 2026-12-17 | Profile pictures are normal photos or ready-made pictures
-
-Decision: a profile picture is one of 12 original ready-made pictures or an uploaded photo that the player crops, zooms and rotates. Photos are shown as normal photos, not pixel art, and stay in the database. This replaces the user avatar part of the 2026-09 pixel art image rule. Playlist covers keep that rule.
-
-Why: the owner does not want pixelized profile pictures.
-
----
-
 ## 2026-12-17 | Playlist actions are visible and members open from a picture stack
 
 Decision: the playlist page shows every playlist action without a menu, and song rows show their actions as buttons. Members are a stack of overlapping profile pictures in the header, and clicking it opens the full member list. In that list the owner has icon buttons for Kick and Ban, and the song permissions sit under a three-dots menu on each member row. The invite code is always visible next to the playlist title, and clicking it copies the invite link. The page has no member column.
@@ -2593,3 +2585,141 @@ Why: players know the song by its short title.
 Decision: the game screen uses the layout it had before the 2026-12-26 game screen change, with floating guess toasts. The DJ screen still shows no song card. This replaces the layout part of "Game screen on phone and desktop (2026-12-26)".
 
 Why: the owner judged the changed screens worse. A further layout change needs an approved mockup first.
+
+---
+
+## 2026-12-29 | Ease of use for new players comes first
+
+Decision: the playtest list at the top of `TASKS.md` comes before other work. The comparison of every built screen with its mockup is dropped, except for the enter code screen, which follows its mockup. After sign in, players land on a full Play page. Every account has one of 16 ready-made artworks by default, and the Google picture and an uploaded photo are optional. Removing a picture returns to the artwork.
+
+Why: playtests with family and friends showed that new players get lost before the game starts. The phone game screen works well and stays as it is.
+
+## 2026-12-29 | Guests stay in the lobby after a game
+
+Decision: a guest keeps its record, member slot, name, picture and restore token when a game ends, and can play the next game in the same lobby. The guest is deleted at once when it leaves an open lobby or the host removes it, and with the lobby when that closes. A lobby expires 30 minutes after its last game ends when no new game starts. A guest who leaves or is removed during a game is still deleted when that game ends. The results page shows Play again to guests, and the browser keeps the restore token. This replaces the deletion of every guest at game end in the 2026-12-18 and 2026-12-19 guest decisions, and the `Join another game` link. Game history stores a guest's name with no account link, so a game is still deleted with its last account.
+
+The privacy policy and the terms describe the same rules. The owner approved the wording on 2026-12-29.
+
+Why: at a party the same people play several games in a row, and guests had to join again after each one.
+
+## 2026-12-29 | Profile pictures are sharp squares with a versioned address
+
+Decision: an upload is stored as a square JPEG of at most 512px. The browser crops and turns the picture upright, and the server crops and encodes it again, which removes the metadata of the file. Playlist covers stay pixel art. Every screen shows the upload, then the Google picture, then the first letter. The picture address ends with the md5 of the picture, computed by the database, so no migration is needed. A browser keeps a picture for one day.
+
+Why: the pixel effect made a photo hard to recognise. A versioned address shows a new upload at once and lets the browser keep an unchanged one. The address contains the numeric account id, and a public invite preview can show it. The id gives access to nothing but the picture. Pictures from before this change are 32px and stay soft until their owner uploads again.
+
+## 2026-12-29 | The game reconnects when the player returns
+
+Decision: a return to the page or to the network connects a dropped socket at once and checks a socket that looks open. The check is a subscription to `/app/connection-check` with a 2 second limit. The first retry waits less than half a second, and longer waits stay for repeated failures. The word Reconnecting shows only after 2 seconds.
+
+Why: a phone closes the socket while the player is in the YouTube app, and the old fixed 3 second wait started only after the return. The message broker sends no receipts, so the check needs its own destination. Random delays keep all players from connecting at the same moment after a server restart. The core service must be live before the web app, because an older core service refuses the check.
+
+## 2026-12-29 | New account menu and settings page
+
+Decision: the owner approved a new account menu and settings page. Both use one picture with a camera button, one statistics strip, and plain rows. On a computer the menu is a pop-up of the dialog type and no longer a menu of the `menu` type, because it holds links, buttons and a file picker. Text sizes use `rem`, and rows wrap when the text is large. Sheets take up to 280 ms and pop-ups 200 ms, with only opacity and transform, and no motion when the system asks for less.
+
+Why: the old proportions felt childish, and older players use large text. Light theme colours map from the dark design one by one.
+
+---
+
+## 2026-12-29 | Play is a page and phones have one menu
+
+Decision: `/play` is the first page after every sign-in and holds both ways into a game: a code and a new lobby. The Play popup and the Play sheet are gone. Phones use one bottom bar on every app page. The game and results screens open it from a button. The four code boxes are one text field with four drawn boxes.
+
+Why: new players typed the game code into the playlist field, because the popup was hard to find. The phone lobby showed the computer rail, where entries were cut off or doubled. One real field keeps pasting, deleting, code suggestions and screen readers working without extra code.
+
+---
+
+## 2026-12-29 | Landing answers open with grid rows
+
+Decision: the landing questions are buttons whose answers grow with `grid-template-rows`. They replace `details` elements. A `scripting: none` rule shows all answers when scripts are off.
+
+Why: Safari does not animate the height of `details`, and the answers must stay in the HTML for search engines.
+
+## 2026-12-29 | A year read from the video is only a proposal
+
+Decision: when no music source has a year, the song gets the original release year that the video's description states. When the description states none, it gets the upload year. Both are low confidence and `NEEDS_REVIEW`. The precheck reads the stated year, and code accepts it only when the description contains it and it is not after the upload. A year from the video never replaces a year the song already has: it is stored as the proposed year. A stored year of 0 means no known year. The app shows `No year` for it, and the song never enters a game, a catalog search or a printed card. No migration changes stored rows.
+
+Why: a failed lookup stored 0 as the year, and an old song on a new upload got the upload year. Stored rows do not record where their year came from, so a wrong upload year cannot be told apart from a right one.
+
+## 2026-12-29 | The server counts the songs of a choice before it is saved
+
+Decision: the song choice pop-ups ask `song-check` for the count of the unsaved choice, 250 ms after the last tap. The answer uses the same rule as the start. The playlist rows keep their order while the pop-up is open, and the chosen ones move to the top at the next opening.
+
+Why: a sum of playlist sizes counts a shared song twice and counts songs that cannot be played. The short wait turns a row of quick taps into one request. A row that moves on a tap makes the next tap land on the wrong playlist.
+
+## 2026-12-29 | Shared places on the results
+
+Decision: places use competition ranking for cards, artists and songs, so the places after a tie are skipped (1, 1, 3). The podium has one step for each place and holds every player of that place. `Everybody wins` appears when all players share first place. A board with only zeros has no leader, and history shows no guess rank for a player without correct guesses. The results page, the TV and the downloads follow the same rules.
+
+Why: a game ends at the end of the round, so several players often share first place, and the podium left some of them out.
+
+## 2026-12-29 | A fixed DJ is always a named player
+
+Decision: the lobby settings no longer offer "First to join" as a fixed DJ. The admin picks a player, and `Save` waits for that choice. The server still accepts a fixed DJ mode without a player, for a chosen player who leaves before the start, and then uses the player who joined first. Cards to win is typed or stepped by one, and the box shows the range for the current number of players.
+
+Why: the drop-down lists hid what the two DJ choices mean, and an automatic DJ surprised the group at the start.
+
+## 2026-12-29 | The TV is a lobby member that does not play
+
+Decision: the host turns on the TV in the lobby settings and chooses a joined member, an account or a guest. The group stores that member, and a game creates no player for it. The TV does not count for the 2 to 16 players, the range of cards to win or the songs that a game needs, so a lobby with a TV holds up to 17 members. The host and the fixed DJ cannot be the TV, and the host role never moves to it. Remote play turns the TV off. The choice changes between games only. A TV that leaves or loses its connection never stops a game.
+
+This replaces the parts of the 2026-12-18 decisions that made the device that starts the lobby the TV, and the part of the room size decision that said the TV is not a member. It completes "TV mode is an optional setting, built later" of 2026-12-25.
+
+Why: the TV needs the lobby code and the live connection that a member already has. The host starts the game and changes the settings, and a screen without controls cannot do that.
+
+---
+
+## 2026-12-29 | Three game screen layouts, picked by window and text size
+
+Decision: the game screen has a phone, a wide and a compact layout. The window size divided by the browser's text size picks one. The phone layout keeps its look and `song-card.tsx` is unchanged. Guess results use their own stack in the game and not the app's toasts. Cards opt out of the browser's text enlargement, because they already grow with it. One component draws the waveform everywhere. This replaces "the game screen uses the layout it had before the 2026-12-26 game screen change" for screens other than the normal phone.
+
+Why: guests with large text could hardly place a card. Page zoom and large text both leave less room for the same content, so one rule covers both. A toast takes the touch that starts under it and hides older results behind newer ones, and that blocks a drag. Text that the browser enlarges on a card runs out of the card.
+
+## 2026-12-29 | The guest code is checked before the name and picture
+
+Decision: `POST /api/guest/check-code` tells a guest at the code step whether the code opens a game. It changes nothing and shares the miss limit of the guest join, so it gives a guesser no extra tries. The join checks the code again.
+
+Why: guests typed a name and picked a picture before they learned that the code was wrong.
+
+## 2026-12-29 | The host decides about songs with an unconfirmed year
+
+Decision: a playlist game plays every song that has a year unless the host leaves out the songs whose year is not confirmed. The question appears in the playlist pop-up only when the choice has such songs. A song counts as confirmed under the same rule as the "Year not confirmed" label. A difficulty game asks nothing, and a song with no year never enters a game.
+
+Why: a wrong year makes a correct guess lose, but a small playlist can become too short without those songs. The host knows which matters more.
+
+## 2026-12-29 | The number of players is estimated from accounts and a random browser ID
+
+Decision: `hittiguess-player-id` in the browser's storage holds a random ID. The page sends it once per game, and the server stores only its SHA-256 hash. The hash enters the history when a game finishes and is deleted with the account. Accounts and guests that share a browser count as one person, and an account on two browsers links both. An account marked as a test account is left out together with its browsers. The dashboard shows the estimate, the accounts and the guest devices.
+
+Why: guest records are deleted after a game, so names cannot be counted. Joining accounts and browsers avoids counting the same person twice. The number stays an estimate, because one person can use two browsers as a guest and several people can share one computer.
+
+## 2026-12-29 | Clocks tolerate a quarter of a second
+
+Decision: a clock that shows whole seconds treats a rest of up to 250 ms as zero, on every screen. The round screen starts its ring once and does not change its delay while it runs. It does not appear when less than one second is left.
+
+Why: the page and the server differ by a fraction of a second, so a clock of 5 seconds started at 6 and the ring jumped at each tick.
+
+## 2026-12-29 | Every account has one of 20 ready-made characters
+
+Decision: the ready-made pictures are 20 animals with music accessories in one close-up style. Guests and accounts choose from the same set. A new account starts with a random one, also after a Google sign-up. The account chooses between its character, its upload and its Google picture at any time, and every place shows that choice. Deleting the upload, or a takedown, returns to the character. The characters have no names, and a screen reader announces the kind of animal. An account from before this change keeps the picture it showed. This replaces the fixed order of upload, Google picture and first letter.
+
+Why: an account without a photo showed only a letter, and an account could not go back from an upload to another picture. The stored value stays `guest-picture:<id>`, so games, results and chat messages from before the change still work.
+
+## 2026-12-29 | A playlist remembers who added each song
+
+Decision: `song_playlists.added_by` names the account that put a song into a playlist, and playlist pages show that account. `songs.added_by` stays the account that first brought the song into the catalog, and only the admin catalog shows it, with `Admin seed` for seeded songs. A copy from another playlist or an import names the account that ran it. The app does not show who edited a song. An unknown account hides the line.
+
+Why: one catalog song can be in many playlists, so one account per song cannot answer who added it to this playlist. Seeded songs had no account and read as added by a deleted account.
+
+## 2026-12-29 | Results come from the database, and a guest session needs a seat
+
+Decision: `SessionResultsStore` reads the last results of a group from `session_results` on each request and keeps no copy in memory. `POST /api/guest/restore` answers only while the guest holds a seat in the group. A chosen difficulty clears the chosen playlists. `RoundLinkOutDTO` carries only the round and the link.
+
+Why: the copy in memory grew with every group and was never removed. The record of a guest who leaves during a game stays until the game ends, so the record alone does not prove a seat. Difficulty and playlists exclude each other. The DJ screen uses only the link.
+
+## 2026-12-29 | Guests on one network have their own request limit
+
+Decision: `/api/guest/check-code`, `/api/guest/join` and `/api/guest/restore` share a limit of 160 requests a minute for each address, which is 10 for each of the 16 members of a room. They no longer count towards the general limit of 60. `JoinCodeGuard` still limits wrong codes to 10 for each address and 300 overall in 10 minutes. The join page asks for the current user only when the request carries the `session_hint` cookie. The home page never asks, because the proxy already sends a visitor with that cookie to Play.
+
+Why: players at one party share one address. The login checks and joins of a full room passed 60 requests a minute, so some guests were refused. Code guessing stays limited by its own rule, and a restore token is too long to guess.

@@ -54,6 +54,7 @@ async function fixture(page: Page, theme: string, failStart = false) {
     else if (path === "/api/groups/active") { status = HTTP_NO_CONTENT; body = undefined; }
     else if (path.endsWith("/playlists") || path.includes("/chat/messages")) body = [];
     else if (path.includes("/active") || path.includes("/import")) { status = HTTP_NO_CONTENT; body = undefined; }
+    if (path.endsWith("/song-check")) body = { availableSongCount: 32, requiredSongCount: 16, playerCount: 2, enoughSongs: true };
     if (path.endsWith("/start-session") && failStart) { status = HTTP_CONFLICT; body = { message: "Not enough internationally known verified songs" }; }
     await route.fulfill({ status, contentType: "application/json", body: body === undefined ? undefined : JSON.stringify(body),
       headers: { "access-control-allow-origin": "http://localhost:3000", "access-control-allow-credentials": "true" } });
@@ -74,9 +75,9 @@ for (const theme of THEMES) {
     await page.screenshot({ path: testInfo.outputPath("history-detail.png"), animations: "disabled" });
     await page.goto(`/groups/${GROUP_ID}`);
     await page.getByRole("button", { name: /Choose your playlist/ }).click();
-    await page.getByRole("button", { name: "Hard", exact: true }).click();
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
-    await expect(page.getByText("Hard difficulty", { exact: true })).toBeVisible();
+    await page.getByRole("radio", { name: /^Hard/ }).check();
+    await page.getByRole("button", { name: "Use Hard", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Hard. Choose your playlist", exact: true })).toBeVisible();
     expect(requests.some((request) => request.includes("/session/generate"))).toBe(false);
     expect(requests.some((request) => request.includes("/start-session"))).toBe(false);
     await page.getByRole("button", { name: "Start game", exact: true }).click();
@@ -84,13 +85,13 @@ for (const theme of THEMES) {
   });
 }
 
-test("desktop: Custom selection persists without starting a game", async ({ page }) => {
+test("desktop: a playlist choice persists without starting a game", async ({ page }) => {
   const requests = await fixture(page, "dark");
   await page.goto(`/groups/${GROUP_ID}`);
   await page.getByRole("button", { name: /Choose your playlist/ }).click();
-  await page.getByRole("button", { name: "Custom", exact: true }).click();
-  await page.getByRole("button", { name: "Road Trip 32 songs" }).click();
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.getByRole("button", { name: /^Playlists/ }).click();
+  await page.getByRole("checkbox", { name: /Road Trip/ }).check();
+  await page.getByRole("button", { name: "Use 32 songs", exact: true }).click();
   await expect(page.getByRole("button", { name: /Choose your playlist/ }).getByText("Road Trip")).toBeVisible();
   expect(requests.some((request) => request.includes("/start-session"))).toBe(false);
   await page.getByRole("button", { name: "Start game", exact: true }).click();

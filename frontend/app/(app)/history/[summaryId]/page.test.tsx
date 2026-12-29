@@ -29,7 +29,7 @@ describe("Game history detail", () => {
   it("explains that interruptions do not count as wins", async () => {
     mocks.detail.mockReturnValue({ data: { ...summary, endingReason: "INTERRUPTED" } });
     await show();
-    expect(screen.getByText(/does not count as a competitive win/)).toBeVisible();
+    expect(screen.getByText(/does not count as a win/)).toBeVisible();
   });
   it("does not expose results when access fails", async () => {
     mocks.detail.mockReturnValue({ isError: true });
@@ -41,6 +41,15 @@ describe("Game history detail", () => {
     await show();
     const placementsValue = screen.getByText("7 / 9");
     expect(placementsValue).toHaveClass("tabular-nums", "text-end");
+  });
+
+  it("shows no guess rank for a player without correct guesses", async () => {
+    const [participant] = summary.participants;
+    mocks.detail.mockReturnValue({ data: { ...summary, participants: [{ ...participant, titleRank: 1, correctTitles: 0, artistRank: 2 }] } });
+    await show();
+    expect(screen.getByText("0 / 7")).toBeVisible();
+    expect(screen.queryByText("Rank 1")).toBeNull();
+    expect(screen.getByText("Rank 2")).toBeVisible();
   });
 
   it("handles malformed history links", async () => {

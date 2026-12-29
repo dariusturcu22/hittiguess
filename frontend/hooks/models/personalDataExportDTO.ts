@@ -9,6 +9,7 @@ import type { ContentReportExportDTO } from './contentReportExportDTO';
 import type { GameSummary } from './gameSummary';
 import type { GroupMembershipExportDTO } from './groupMembershipExportDTO';
 import type { ImportQuotaUsageExportDTO } from './importQuotaUsageExportDTO';
+import type { PersonalDataExportDTOPictureSource } from './personalDataExportDTOPictureSource';
 import type { PlaylistImportJobExportDTO } from './playlistImportJobExportDTO';
 import type { PlaylistMembershipExportDTO } from './playlistMembershipExportDTO';
 import type { SavedPlaylistExportDTO } from './savedPlaylistExportDTO';
@@ -23,6 +24,8 @@ export interface PersonalDataExportDTO {
   email?: string;
   imageUrl?: string;
   avatarImage?: string;
+  pictureSource?: PersonalDataExportDTOPictureSource;
+  readyMadePicture?: string;
   twoFactorEnabled?: boolean;
   authProvider?: string;
   authProviderId?: string;

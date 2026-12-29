@@ -41,7 +41,7 @@ export function LandingSteps() {
       <h2 id="landing-steps-title" className="section-title">Play in three steps</h2>
       <ol className="steps-list">
         {PLAY_STEPS.map((step) => (
-          <li key={step.title} className="steps-item">
+          <li key={step.title} className="steps-item" data-reveal="">
             <div className="steps-shot">
               <Image className="shot-light" src={step.light} alt={step.alt} width={SCREENSHOT_WIDTH} height={SCREENSHOT_HEIGHT} sizes={SCREENSHOT_SIZES} />
               <Image className="shot-dark" src={step.dark} alt={step.alt} width={SCREENSHOT_WIDTH} height={SCREENSHOT_HEIGHT} sizes={SCREENSHOT_SIZES} />

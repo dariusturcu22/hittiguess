@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BetTarget, BetToken, PhaseTimer } from "./betting";
 
@@ -7,15 +7,19 @@ const NOW = Date.parse("2026-12-17T12:00:00Z");
 const WINDOW_MILLISECONDS = 15_000;
 
 describe("PhaseTimer", () => {
-  it("shows the clock and starts the bar at the elapsed time", () => {
-    const deadline = new Date(NOW + 8_000).toISOString();
-    const view = render(<PhaseTimer deadline={deadline} totalMilliseconds={WINDOW_MILLISECONDS} now={NOW} tone="betting" label="Betting closes in" />);
+  afterEach(() => vi.useRealTimers());
+
+  it("counts down on its own and starts the bar at the elapsed time", () => {
+    vi.useFakeTimers({ now: NOW });
+    const view = render(<PhaseTimer deadline={new Date(NOW + 8_000).toISOString()} totalMilliseconds={WINDOW_MILLISECONDS} tone="betting" label="Betting closes in" />);
+    const barStyle = () => view.container.querySelector("[data-phase-bar]")?.getAttribute("style");
 
     expect(screen.getByRole("timer", { name: "Betting closes in 8" })).toHaveTextContent("0:08");
-    expect(view.container.querySelector("[data-phase-bar]")?.getAttribute("style")).toContain("animation-delay: -7000ms");
+    expect(barStyle()).toContain("animation-delay: -7000ms");
 
-    view.rerender(<PhaseTimer deadline={deadline} totalMilliseconds={WINDOW_MILLISECONDS} now={NOW + 2_000} tone="betting" label="Betting closes in" />);
-    expect(view.container.querySelector("[data-phase-bar]")?.getAttribute("style")).toContain("animation-delay: -7000ms");
+    act(() => vi.advanceTimersByTime(2_000));
+    expect(screen.getByRole("timer")).toHaveTextContent("0:06");
+    expect(barStyle()).toContain("animation-delay: -7000ms");
   });
 });
 
@@ -34,12 +38,13 @@ describe("BetTarget", () => {
 });
 
 describe("BetToken", () => {
-  it("names the bettor and wobbles only while staged", () => {
+  it("names the bettor and marks a staged token", () => {
     const view = render(<BetToken bettorName="Jo" colorIndex={2} isStaged />);
-    expect(screen.getByRole("img", { name: "Jo's bet" })).toHaveTextContent("J");
-    expect(view.container.querySelector(".gameplay-wobble")).not.toBeNull();
+    const token = screen.getByRole("img", { name: "Jo's bet" });
+    expect(token).toHaveTextContent("J");
+    expect(token).toHaveAttribute("data-staged");
 
     view.rerender(<BetToken bettorName="Jo" colorIndex={2} />);
-    expect(view.container.querySelector(".gameplay-wobble")).toBeNull();
+    expect(token).not.toHaveAttribute("data-staged");
   });
 });

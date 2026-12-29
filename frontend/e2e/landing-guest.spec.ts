@@ -10,7 +10,7 @@ test("logged-out landing stays put with hero, toggle, and animation", async ({ p
   await expect(page).toHaveURL("/");
 
   await expect(page.getByRole("heading", { name: /PLACE IT/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Start a session" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start a game" }).first()).toBeVisible();
 
   const toggle = page.getByRole("switch").first();
   await expect(toggle).toBeVisible();

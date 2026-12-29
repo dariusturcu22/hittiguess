@@ -67,4 +67,10 @@ describe("SongForm validation", () => {
 
     expect(screen.getByText(sharedSongMessage)).toBeInTheDocument();
   });
+
+  it("starts with an empty year for a song stored without one", () => {
+    render(<QueryClientProvider client={new QueryClient()}><SongForm song={{ ...song, releaseYear: 0 }} playlistId={1} backPath="/playlists/1" /></QueryClientProvider>);
+
+    expect(screen.getByLabelText("Release year")).toHaveValue(null);
+  });
 });

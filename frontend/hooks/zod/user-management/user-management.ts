@@ -49,6 +49,11 @@ export const JoinPlaylistResponse = zod.unknown()
 export const MarkHowToPlaySeenResponse = zod.unknown()
 
 /**
+ * @summary Record that the current user accepted the current Terms of Service and Privacy Policy
+ */
+export const AcceptCurrentTermsResponse = zod.unknown()
+
+/**
  * @summary Get current user information
  */
 export const GetCurrentUserResponse = zod.unknown()

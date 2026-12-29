@@ -26,4 +26,6 @@ export interface GroupDetailDTO {
   expiresAt?: string;
   difficultyTier?: GroupDetailDTODifficultyTier;
   audioCheck?: AudioCheckDTO;
+  tvMemberId?: number;
+  confirmedYearsOnly?: boolean;
 }

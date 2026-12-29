@@ -27,6 +27,7 @@ import type {
   AudioCheckStatusRequest,
   GameSessionDTO,
   GuessStateDTO,
+  PlayerDeviceRequest,
   RoundLinkOutDTO,
   SessionResultsDTO
 } from '../../models';
@@ -117,6 +118,72 @@ export const useLeaveSession = <TError = unknown,
       return useMutation(getLeaveSessionMutationOptions(options), queryClient);
     }
     /**
+ * @summary Send the random ID of the calling player's browser, kept only as a hash and only for a finished game
+ */
+export const recordDevice = (
+    sessionId: number,
+    playerDeviceRequest: PlayerDeviceRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/sessions/${sessionId}/device`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: playerDeviceRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getRecordDeviceMutationKey = () => ['recordDevice'] as const;
+
+export const getRecordDeviceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordDevice>>, TError,RecordDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordDevice>>, TError,RecordDeviceMutationVariables, TContext> => {
+
+const mutationKey = getRecordDeviceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordDevice>>, RecordDeviceMutationVariables> = (props) => {
+          const {sessionId,data} = props ?? {};
+
+          return  recordDevice(sessionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof recordDevice>>>
+    export type RecordDeviceMutationBody = PlayerDeviceRequest
+    export type RecordDeviceMutationError = unknown
+    export type RecordDeviceMutationVariables = {sessionId: number;data: PlayerDeviceRequest}
+
+    /** @summary Send the random ID of the calling player's browser, kept only as a hash and only for a finished game */
+export const useRecordDevice = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordDevice>>, TError,RecordDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordDevice>>,
+        TError,
+        RecordDeviceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordDeviceMutationOptions(options), queryClient);
+    }
+    /**
  * @summary Report the calling player's own audio share while the game runs, a required DJ without a working share pauses the game
  */
 export const reportAudioStatus = (
@@ -183,7 +250,7 @@ export const useReportAudioStatus = <TError = unknown,
       return useMutation(getReportAudioStatusMutationOptions(options), queryClient);
     }
     /**
- * @summary Get the current state of a game session, must be a player in it
+ * @summary Get the current state of a game session, must be a player or the TV in it
  */
 export const getSession = (
     sessionId: number,
@@ -230,7 +297,7 @@ export type GetSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getSes
 export type GetSessionQueryError = unknown
 
 
-/** @summary Get the current state of a game session, must be a player in it */
+/** @summary Get the current state of a game session, must be a player or the TV in it */
 export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = unknown>(
  sessionId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -241,7 +308,7 @@ export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TE
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> }
-/** @summary Get the current state of a game session, must be a player in it */
+/** @summary Get the current state of a game session, must be a player or the TV in it */
 export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -252,12 +319,12 @@ export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TE
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> }
-/** @summary Get the current state of a game session, must be a player in it */
+/** @summary Get the current state of a game session, must be a player or the TV in it */
 export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> }
-/** @summary Get the current state of a game session, must be a player in it */
+/** @summary Get the current state of a game session, must be a player or the TV in it */
 export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = unknown>(
  sessionId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -462,7 +529,7 @@ export function useGetGuessState<TData = Awaited<ReturnType<typeof getGuessState
 
 
 /**
- * @summary Get the most recently completed session's results export for a group, must have played in it
+ * @summary Get the most recently completed session's results export for a group, must have played in it or be the TV
  */
 export const getResults = (
     groupId: number,
@@ -509,7 +576,7 @@ export type GetResultsQueryResult = NonNullable<Awaited<ReturnType<typeof getRes
 export type GetResultsQueryError = unknown
 
 
-/** @summary Get the most recently completed session's results export for a group, must have played in it */
+/** @summary Get the most recently completed session's results export for a group, must have played in it or be the TV */
 export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TError = unknown>(
  groupId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getResults>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -520,7 +587,7 @@ export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TE
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResults>>, TError> }
-/** @summary Get the most recently completed session's results export for a group, must have played in it */
+/** @summary Get the most recently completed session's results export for a group, must have played in it or be the TV */
 export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getResults>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -531,12 +598,12 @@ export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TE
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResults>>, TError> }
-/** @summary Get the most recently completed session's results export for a group, must have played in it */
+/** @summary Get the most recently completed session's results export for a group, must have played in it or be the TV */
 export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getResults>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResults>>, TError> }
-/** @summary Get the most recently completed session's results export for a group, must have played in it */
+/** @summary Get the most recently completed session's results export for a group, must have played in it or be the TV */
 export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getResults>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -555,7 +622,7 @@ export function useGetResults<TData = Awaited<ReturnType<typeof getResults>>, TE
 
 
 /**
- * @summary Get a group's active game session, must be a player in it
+ * @summary Get a group's active game session, must be a player or the TV in it
  */
 export const getActiveSessionForGroup = (
     groupId: number,
@@ -602,7 +669,7 @@ export type GetActiveSessionForGroupQueryResult = NonNullable<Awaited<ReturnType
 export type GetActiveSessionForGroupQueryError = unknown
 
 
-/** @summary Get a group's active game session, must be a player in it */
+/** @summary Get a group's active game session, must be a player or the TV in it */
 export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError = unknown>(
  groupId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -613,7 +680,7 @@ export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof ge
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError> }
-/** @summary Get a group's active game session, must be a player in it */
+/** @summary Get a group's active game session, must be a player or the TV in it */
 export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -624,12 +691,12 @@ export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof ge
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError> }
-/** @summary Get a group's active game session, must be a player in it */
+/** @summary Get a group's active game session, must be a player or the TV in it */
 export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError> }
-/** @summary Get a group's active game session, must be a player in it */
+/** @summary Get a group's active game session, must be a player or the TV in it */
 export function useGetActiveSessionForGroup<TData = Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError = unknown>(
  groupId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveSessionForGroup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient

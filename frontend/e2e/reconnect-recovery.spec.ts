@@ -66,7 +66,8 @@ test.describe("Reconnect recovery", () => {
 
     // Reconnect refetches session (which is 404) and navigates to the results page
     await expect(page).toHaveURL(new RegExp(`/sessions/${SESSION_ID}/results`));
-    await expect(page.getByText("Alex won!")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Game over" })).toBeVisible();
+    await expect(page.getByText(/^Alex wins with/)).toHaveCount(1);
   });
 
   test("shows removed state when group removal occurred while offline", async ({ page }) => {
@@ -77,9 +78,11 @@ test.describe("Reconnect recovery", () => {
     await page.goto(`/groups/${GROUP_ID}`);
     await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
 
-    await expect(page.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Lobby" })).toBeVisible();
 
-    const activeConnection = [...broker.connections].find((connection) => connection.subscriptions.has(`/topic/groups/${GROUP_ID}/membership`));
+    const findGroupConnection = () => [...broker.connections].find((connection) => connection.subscriptions.has(`/topic/groups/${GROUP_ID}/membership`));
+    await expect.poll(() => findGroupConnection() !== undefined).toBe(true);
+    const activeConnection = findGroupConnection();
     if (!activeConnection) {
       throw new Error("Missing group membership subscription");
     }
@@ -97,7 +100,7 @@ test.describe("Reconnect recovery", () => {
     ).toBe(true);
 
     // Reconnect refetches group, receives 403 / removed status, and shows unavailable screen
-    await expect(page.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
-    await expect(page.getByText("This group may have ended, or this account no longer has access to it.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Lobby unavailable" })).toBeVisible();
+    await expect(page.getByText("This lobby is closed, or you are not in it.")).toBeVisible();
   });
 });

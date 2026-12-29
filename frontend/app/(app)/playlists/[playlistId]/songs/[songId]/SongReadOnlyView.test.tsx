@@ -86,6 +86,18 @@ describe("SongReadOnlyView community actions", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("says that a medium-confidence year is not confirmed", () => {
+    renderWithProviders({ ...buildSong(SongDTOVerificationStatus.NEEDS_REVIEW, "medium"), yearUnconfirmed: true });
+
+    expect(screen.getByText("Year not confirmed")).toBeInTheDocument();
+  });
+
+  it("says No year for a song stored without one", () => {
+    renderWithProviders({ ...buildSong(), releaseYear: 0 });
+
+    expect(screen.getByText(/\(No year\)/)).toBeInTheDocument();
+  });
+
   it("submits a confirmation when the confirm button is clicked", () => {
     renderWithProviders(buildSong(SongDTOVerificationStatus.NEEDS_REVIEW));
 
@@ -120,7 +132,7 @@ describe("SongReadOnlyView community actions", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
 
-    expect(screen.getByText("Enter a plausible year for the correction.")).toBeVisible();
+    expect(screen.getByText("Enter a real year.")).toBeVisible();
     expect(mockSubmitReport).not.toHaveBeenCalled();
   });
 
@@ -157,13 +169,13 @@ describe("validateReportFields", () => {
 
   it("rejects a malformed year that parses to NaN", () => {
     expect(validateReportFields("The release year looks wrong", "not-a-year")).toBe(
-      "Enter a plausible year for the correction.",
+      "Enter a real year.",
     );
   });
 
   it("rejects an out-of-range year", () => {
     expect(validateReportFields("The release year looks wrong", "3000")).toBe(
-      "Enter a plausible year for the correction.",
+      "Enter a real year.",
     );
   });
 
@@ -173,5 +185,17 @@ describe("validateReportFields", () => {
 
   it("accepts a detailed report with a plausible year", () => {
     expect(validateReportFields("The release year looks wrong", "1985")).toBeNull();
+  });
+});
+
+describe("SongReadOnlyView adder", () => {
+  it("names the account that added the song", () => {
+    renderWithProviders({ ...buildSong(), addedBy: { id: 7, username: "mara" } });
+    expect(screen.getByText("Added by mara")).toBeVisible();
+  });
+
+  it("shows no line when nobody is known to have added the song", () => {
+    renderWithProviders(buildSong());
+    expect(screen.queryByText(/Added by/)).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,7 +22,7 @@ let playlistMembers = [
   { userId: 11, displayName: "Alex", username: "alex", owner: true },
   { userId: 12, displayName: "Sam", username: "sam", owner: false, canRead: true, canWrite: false, canDelete: false },
 ];
-let playlistSongs: Array<{ id: number; title: string; artists: Array<{ name: string }>; youtubeId: string; durationSeconds?: number; releaseYear?: number; verificationStatus?: string }> = [];
+let playlistSongs: Array<{ id: number; title: string; artists: Array<{ name: string }>; youtubeId: string; durationSeconds?: number; releaseYear?: number; verificationStatus?: string; needsUserAttention?: boolean; yearUnconfirmed?: boolean }> = [];
 let needsReviewFacts: { needsReviewCount: number; firstNeedsReviewSongId?: number } = { needsReviewCount: 0 };
 let getPlaylistResult: { isLoading?: boolean; isError?: boolean } = {};
 // Stands in for the paged, searched song endpoint.
@@ -217,6 +217,31 @@ describe("PlaylistContent detail states", () => {
 
     fireEvent.change(screen.getByPlaceholderText("Search songs"), { target: { value: "nothing" } });
     expect(await screen.findByText("No matches")).toBeVisible();
+  });
+
+  it("says No year for a song stored without one, and never 0", async () => {
+    playlistSongs = [
+      { ...numberedSong(1, "Alpha"), releaseYear: 0 },
+      { ...numberedSong(2, "Bravo"), releaseYear: undefined },
+    ];
+    await renderContent();
+    await screen.findByText("Alpha");
+
+    expect(screen.getAllByText("No year")).toHaveLength(2);
+    expect(screen.queryByText("0")).toBeNull();
+  });
+
+  it("marks a year that nobody confirmed, and leaves a confirmed one alone", async () => {
+    playlistSongs = [
+      { ...numberedSong(1, "Alpha"), verificationStatus: "UNVERIFIED", needsUserAttention: false, yearUnconfirmed: true },
+      { ...numberedSong(2, "Bravo"), verificationStatus: "VERIFIED", needsUserAttention: false, yearUnconfirmed: false },
+    ];
+    await renderContent();
+    const unconfirmedRow = (await screen.findByText("Alpha")).closest<HTMLElement>(".lib-song-row")!;
+    const confirmedRow = screen.getByText("Bravo").closest<HTMLElement>(".lib-song-row")!;
+
+    expect(within(unconfirmedRow).getAllByText("Year not confirmed").length).toBeGreaterThan(0);
+    expect(within(confirmedRow).queryByText("Year not confirmed")).toBeNull();
   });
 
   it("links the review banner to a song that is not loaded yet", async () => {
@@ -455,6 +480,80 @@ describe("PlaylistContent detail states", () => {
     fireEvent.click(screen.getByRole("button", { name: "Leave" }));
 
     expect(leaveMutate).toHaveBeenCalledWith({ playlistId: 7 }, expect.anything());
+  });
+
+  it("says so when leaving fails", async () => {
+    leaveMutate.mockImplementation((_input, options) => options.onError(new Error("refused")));
+    await renderContent();
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave playlist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't leave the playlist. Try again.");
+    expect(routerPush).not.toHaveBeenCalled();
+  });
+
+  it("says so when removing a song fails", async () => {
+    deleteMutate.mockImplementation((_input, options) => options.onError(new Error("refused")));
+    playlistSongs = [numberedSong(4, "Teardrop")];
+    await renderContent();
+    await screen.findByText("Teardrop");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove from playlist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't remove the song. Try again.");
+  });
+
+  it("shows a visitor only what a visitor may do", async () => {
+    playlistMembers = [{ userId: 12, displayName: "Sam", username: "sam", owner: true }];
+    playlistSongs = [numberedSong(4, "Teardrop")];
+    await renderContent();
+    await screen.findByText("Teardrop");
+
+    expect(screen.queryByRole("link", { name: "Edit playlist" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Leave playlist" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add a song" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Import" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove from playlist" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Play" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Export cards" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "View song details" })).toBeVisible();
+  });
+
+  it("offers a visitor no way to fill an empty playlist", async () => {
+    playlistMembers = [{ userId: 12, displayName: "Sam", username: "sam", owner: true }];
+    await renderContent();
+
+    expect(screen.getByText("No songs yet")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Add a song" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Import a playlist" })).toBeNull();
+  });
+
+  it("gives a member the song actions the owner allowed", async () => {
+    playlistMembers = [
+      { userId: 12, displayName: "Sam", username: "sam", owner: true },
+      { userId: 11, displayName: "Alex", username: "alex", owner: false, canRead: true, canWrite: true, canDelete: false },
+    ];
+    playlistSongs = [numberedSong(4, "Teardrop")];
+    await renderContent();
+    await screen.findByText("Teardrop");
+
+    expect(screen.getByRole("link", { name: "Add a song" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Leave playlist" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Edit playlist" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove from playlist" })).toBeNull();
+  });
+
+  it("warns the only member that leaving deletes the playlist", async () => {
+    const everyMember = playlistMembers;
+    playlistMembers = everyMember.slice(0, 1);
+    await renderContent();
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave playlist" }));
+
+    expect(screen.getByText("This deletes the playlist for good.")).toBeVisible();
+    playlistMembers = everyMember;
   });
 
   it("asks for confirmation before removing a song with the new copy", async () => {

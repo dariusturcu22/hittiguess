@@ -1,5 +1,7 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
 
+// The page under test runs here, and the mocked API must allow this origin.
+const FRONTEND_ORIGIN = new URL(process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000").origin;
 export const GROUP_ID = 4;
 export const SESSION_ID = 9;
 export const FIRST_USER_ID = 11;
@@ -23,6 +25,7 @@ export const HTTP_OK_STATUS = 200;
 export const HTTP_NO_CONTENT_STATUS = 204;
 export const HTTP_FORBIDDEN_STATUS = 403;
 export const HTTP_NOT_FOUND_STATUS = 404;
+const CONNECTION_CHECK_DESTINATION = "/app/connection-check";
 export const STOMP_COMMAND = { connect: "CONNECT", stomp: "STOMP", subscribe: "SUBSCRIBE", send: "SEND" };
 export const TERMINATOR = "\0";
 export const HEADER_SEPARATOR = ":";
@@ -35,6 +38,8 @@ export class ReconnectFixtureBroker {
   readonly connections = new Set<Connection>();
   activeGame = true;
   isAccessTokenValid = true;
+  isRefusingSockets = false;
+  isAnsweringChecks = true;
   refreshRequestCount = 0;
   refreshDelayMilliseconds = 0;
   gameCompleted = false;
@@ -69,9 +74,13 @@ export class ReconnectFixtureBroker {
 
   async setupRoutes(page: Page, userId: number) {
     await page.setViewportSize(DESKTOP);
-    await page.context().addCookies([{ name: "session_hint", value: "reconnect-fixture", url: "http://localhost:3000" }]);
+    await page.context().addCookies([{ name: "session_hint", value: "reconnect-fixture", url: FRONTEND_ORIGIN }]);
 
     await page.routeWebSocket("**/ws", (socket) => {
+      if (this.isRefusingSockets) {
+        void socket.close({ code: SOCKET_CLOSE_CODE });
+        return;
+      }
       const connection: Connection = { userId, socket, subscriptions: new Map() };
       this.connections.add(connection);
       socket.onClose(() => this.connections.delete(connection));
@@ -92,13 +101,14 @@ export class ReconnectFixtureBroker {
         }
         if (command === STOMP_COMMAND.subscribe) {
           connection.subscriptions.set(headers.get("destination") ?? "", headers.get("id") ?? "");
+          if (this.isAnsweringChecks && headers.get("destination") === CONNECTION_CHECK_DESTINATION) this.send(CONNECTION_CHECK_DESTINATION, "alive");
         }
       });
     });
 
     await page.route("**/auth/refresh", async (route) => {
       const corsHeaders = {
-        "access-control-allow-origin": "http://localhost:3000",
+        "access-control-allow-origin": FRONTEND_ORIGIN,
         "access-control-allow-credentials": "true",
         "access-control-allow-methods": "POST",
         "access-control-allow-headers": route.request().headers()["access-control-request-headers"] ?? "content-type",
@@ -183,7 +193,7 @@ export class ReconnectFixtureBroker {
         contentType: "application/json",
         body: body === undefined ? undefined : JSON.stringify(body),
         headers: {
-          "access-control-allow-origin": "http://localhost:3000",
+          "access-control-allow-origin": FRONTEND_ORIGIN,
           "access-control-allow-credentials": "true",
         },
       });

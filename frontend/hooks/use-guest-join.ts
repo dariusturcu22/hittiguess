@@ -35,6 +35,23 @@ export function useGuestJoin() {
   });
 }
 
+export interface GuestCodeCheckInput {
+  code: string;
+  restoreToken?: string;
+}
+
+/** Refuses a code that opens no game, before the guest picks a name and a picture. */
+export function useGuestCodeCheck() {
+  return useMutation({
+    mutationFn: (input: GuestCodeCheckInput) =>
+      customInstance<void>({
+        url: "/api/guest/check-code",
+        method: "POST",
+        data: input,
+      }),
+  });
+}
+
 export function useGuestRestore() {
   return useMutation({
     mutationFn: (restoreToken: string) => restoreGuestSessionOnce(restoreToken),

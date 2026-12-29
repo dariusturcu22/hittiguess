@@ -33,7 +33,7 @@ import { PlaylistMembers } from "@/components/playlist-members";
 import { ReportDialog } from "@/components/report-dialog";
 import type { SongDTO } from "@/hooks/models";
 import { SongDTOVerificationStatus } from "@/hooks/models";
-import { needsUserAttention } from "@/lib/song-attention";
+import { songYearMark } from "@/lib/song-attention";
 import {
   getGetPlaylistQueryKey,
   useDeleteSong,
@@ -55,13 +55,17 @@ import { playlistTitleColor } from "@/lib/playlist-colors";
 import { countImportItems } from "@/lib/playlist-import-job";
 import { formatPlaylistCreation, formatSongDuration } from "@/lib/playlist-metadata";
 import { pluralize } from "@/lib/pluralize";
+import { formatReleaseYear, hasReleaseYear } from "@/lib/release-year";
 
 const ACTIVE_IMPORT_REFRESH_MILLISECONDS = 5_000;
 const GROUP_LOCKED_STATUS = "LOCKED";
 const COPY_CONFIRM_MILLISECONDS = 2_000;
 const EXPORT_DIALOG_WIDTH = 520;
 const CONFIRM_DIALOG_WIDTH = 384;
+const UNCONFIRMED_YEAR_LABEL = "Year not confirmed";
 const EXPORT_ERROR_MESSAGE = "Couldn't export the cards. Try again.";
+const LEAVE_ERROR_MESSAGE = "Couldn't leave the playlist. Try again.";
+const REMOVE_ERROR_MESSAGE = "Couldn't remove the song. Try again.";
 const COPY_ERROR_MESSAGE = "Couldn't copy the link. Try again.";
 
 type ExportContent = "info" | "qr" | "duplex";
@@ -164,7 +168,9 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
   const [isExporting, setIsExporting] = React.useState(false);
   const [exportError, setExportError] = React.useState("");
   const [isLeaveOpen, setIsLeaveOpen] = React.useState(false);
+  const [leaveError, setLeaveError] = React.useState("");
   const [songToRemove, setSongToRemove] = React.useState<SongDTO | null>(null);
+  const [removeError, setRemoveError] = React.useState("");
 
   function openExportDialog() {
     if ((playlist?.songCount ?? 0) === 0) {
@@ -176,6 +182,7 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
   }
 
   const handleDeleteSong = (songId: number) => {
+    setRemoveError("");
     removeSong(
       { playlistId, songId },
       {
@@ -185,11 +192,13 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
             queryKey: getGetPlaylistQueryKey(playlistId),
           });
         },
+        onError: () => setRemoveError(REMOVE_ERROR_MESSAGE),
       },
     );
   };
 
   const handleLeavePlaylist = () => {
+    setLeaveError("");
     leavePlaylist(
       { playlistId },
       {
@@ -200,6 +209,7 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
           });
           router.push("/playlists");
         },
+        onError: () => setLeaveError(LEAVE_ERROR_MESSAGE),
       },
     );
   };
@@ -272,12 +282,18 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
   }
 
   const members = membersQuery.data && membersQuery.data.length > 0 ? membersQuery.data : playlist.members ?? [];
+  const isOnlyMember = members.length === 1;
   const owner = members.find((member) => member.owner);
   const ownerName = owner ? owner.displayName || owner.username : undefined;
   const currentUserId = currentUserQuery.data?.id;
   const isOwnerViewer =
     currentUserId !== undefined &&
     (playlist.ownerId === currentUserId || members.some((member) => member.owner && member.userId === currentUserId));
+  // The same rules as the server: a visitor of a public playlist can only look, play and export.
+  const viewerMembership = members.find((member) => currentUserId !== undefined && member.userId === currentUserId);
+  const canLeave = isOwnerViewer || viewerMembership !== undefined;
+  const canAddSongs = isOwnerViewer || Boolean(viewerMembership?.canWrite);
+  const canRemoveSongs = isOwnerViewer || Boolean(viewerMembership?.canDelete);
   const hasSongs = playlist.songCount > 0;
   const needsReviewCount = playlist.needsReviewCount ?? 0;
   const description = playlist.description?.trim();
@@ -347,10 +363,12 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
             {isCreatingGroup ? "Opening lobby..." : "Play"}
           </button>
 
-          <Link href={`/playlists/${playlistId}/edit`} className="lib-btn lib-btn-secondary">
-            <Pencil className="size-4" aria-hidden="true" />
-            {isMobile ? "Edit" : "Edit playlist"}
-          </Link>
+          {isOwnerViewer ? (
+            <Link href={`/playlists/${playlistId}/edit`} className="lib-btn lib-btn-secondary">
+              <Pencil className="size-4" aria-hidden="true" />
+              {isMobile ? "Edit" : "Edit playlist"}
+            </Link>
+          ) : null}
 
           <button type="button" className="lib-btn lib-btn-secondary" onClick={openExportDialog}>
             <FileDown className="size-4" aria-hidden="true" />
@@ -364,14 +382,16 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
             </button>
           ) : null}
 
-          <button
-            type="button"
-            className="lib-btn lib-btn-danger"
-            onClick={() => setIsLeaveOpen(true)}
-          >
-            <LogOut className="size-4" aria-hidden="true" />
-            {isMobile ? "Leave" : "Leave playlist"}
-          </button>
+          {canLeave ? (
+            <button
+              type="button"
+              className="lib-btn lib-btn-danger"
+              onClick={() => { setLeaveError(""); setIsLeaveOpen(true); }}
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+              {isMobile ? "Leave" : "Leave playlist"}
+            </button>
+          ) : null}
         </div>
 
         {members.length > 0 ? (
@@ -393,14 +413,18 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
                 onChange={(event) => setSearchQuery(event.target.value)}
               />
             </label>
-            <Link href={`/playlists/${playlistId}/songs/add`} className="lib-btn lib-btn-secondary">
-              <Plus className="size-4" aria-hidden="true" />
-              Add a song
-            </Link>
-            <Link href={`/playlists/${playlistId}/import`} className="lib-btn lib-btn-secondary">
-              <Upload className="size-4" aria-hidden="true" />
-              Import
-            </Link>
+            {canAddSongs ? (
+              <>
+                <Link href={`/playlists/${playlistId}/songs/add`} className="lib-btn lib-btn-secondary">
+                  <Plus className="size-4" aria-hidden="true" />
+                  Add a song
+                </Link>
+                <Link href={`/playlists/${playlistId}/import`} className="lib-btn lib-btn-secondary">
+                  <Upload className="size-4" aria-hidden="true" />
+                  Import
+                </Link>
+              </>
+            ) : null}
           </div>
 
           {needsReviewCount > 0 ? (
@@ -437,7 +461,7 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
           <div className="lib-center">
             <PhantomTrio />
             <h2 className="lib-center-title">No songs yet</h2>
-            <div className={`lib-center-actions ${isMobile ? "lib-center-actions-phone" : ""}`}>
+            {canAddSongs ? <div className={`lib-center-actions ${isMobile ? "lib-center-actions-phone" : ""}`}>
               <Link
                 href={`/playlists/${playlistId}/songs/add`}
                 className="lib-btn lib-btn-primary lib-btn-large"
@@ -452,7 +476,7 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
                 <Upload className="size-4" aria-hidden="true" />
                 Import a playlist
               </Link>
-            </div>
+            </div> : null}
           </div>
         </div>
       ) : songsQuery.isPending ? (
@@ -477,7 +501,8 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
                 song={song}
                 index={index + 1}
                 playlistId={playlistId}
-                onRemoveRequest={() => setSongToRemove(song)}
+                canEdit={canAddSongs}
+                onRemoveRequest={canRemoveSongs ? () => { setRemoveError(""); setSongToRemove(song); } : undefined}
               />
             ))}
           </div>
@@ -532,7 +557,9 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
           </>
         }
       >
-        <p className="lib-muted lib-export-count">{pluralize(playlist.songCount ?? 0, "song")}</p>
+        <p className="lib-muted lib-export-count">
+          {pluralize(playlist.songCount ?? 0, "song")}. Songs with no year are not printed.
+        </p>
         <div className="lib-label" role="radiogroup" aria-label="Cards">
           Cards
           {EXPORT_CONTENT_OPTIONS.map((option) => (
@@ -589,7 +616,10 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
           </>
         }
       >
-        <p className="lib-dialog-text">You can come back with an invite link.</p>
+        <p className="lib-dialog-text">
+          {isOnlyMember ? "This deletes the playlist for good." : "You can come back with an invite link."}
+        </p>
+        {leaveError ? <p role="alert" className="lib-error">{leaveError}</p> : null}
       </ModalSurface>
 
       <ModalSurface
@@ -621,6 +651,7 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
         <p className="lib-dialog-text">
           {songToRemove ? `“${songToRemove.title}” leaves this playlist.` : ""}
         </p>
+        {removeError ? <p role="alert" className="lib-error">{removeError}</p> : null}
       </ModalSurface>
 
       <ModalSurface
@@ -673,15 +704,20 @@ function SongRow({
   song,
   index,
   playlistId,
+  canEdit,
   onRemoveRequest,
 }: {
   song: SongDTO;
   index: number;
   playlistId: number;
-  onRemoveRequest: () => void;
+  canEdit: boolean;
+  /** Left out when the viewer may not remove songs. */
+  onRemoveRequest?: () => void;
 }) {
   const isManualEntry = song.verificationStatus === SongDTOVerificationStatus.MANUAL_ENTRY;
-  const isNeedsReview = needsUserAttention(song);
+  const yearMark = songYearMark(song);
+  const isNeedsReview = yearMark === "needs-review";
+  const isUnconfirmed = yearMark === "unconfirmed";
   const artistNames = song.artists.map((artist) => artist.name).join(", ");
   const duration = formatSongDuration(song.durationSeconds);
 
@@ -694,11 +730,13 @@ function SongRow({
         <strong className="lib-song-title lib-one-line">{song.title}</strong>
         <span className="lib-song-artist lib-one-line">{artistNames}</span>
         <span className="lib-song-mobile-meta lib-one-line">
-          {song.releaseYear} ·{" "}
+          {formatReleaseYear(song.releaseYear)} ·{" "}
           {isNeedsReview ? (
             <b className="lib-song-tag-inline lib-tag-warn">Needs review</b>
           ) : isManualEntry ? (
             <b className="lib-song-tag-inline lib-tag-typed">Manual entry</b>
+          ) : isUnconfirmed ? (
+            <b className="lib-song-tag-inline">{UNCONFIRMED_YEAR_LABEL}</b>
           ) : (
             artistNames
           )}
@@ -714,31 +752,37 @@ function SongRow({
           <HelpCircle className="size-3" aria-hidden="true" />
           Manual entry
         </span>
+      ) : isUnconfirmed ? (
+        <span className="lib-tag lib-song-tag-desktop">{UNCONFIRMED_YEAR_LABEL}</span>
       ) : (
         <span className="lib-song-tag-desktop" aria-hidden="true" />
       )}
-      <span className="lib-song-year lib-num">{song.releaseYear}</span>
+      <span className={`lib-song-year lib-num ${hasReleaseYear(song.releaseYear) ? "" : "is-missing"}`}>
+        {formatReleaseYear(song.releaseYear)}
+      </span>
       <span className="lib-song-length lib-num">{duration}</span>
       <div className="lib-song-actions">
         <Link
           href={`/playlists/${playlistId}/songs/${song.id}`}
-          aria-label={isManualEntry ? "Edit song details" : "View song details"}
+          aria-label={isManualEntry && canEdit ? "Edit song details" : "View song details"}
           className="lib-row-btn"
         >
-          {isManualEntry ? (
+          {isManualEntry && canEdit ? (
             <Pencil className="size-4" aria-hidden="true" />
           ) : (
             <Eye className="size-4" aria-hidden="true" />
           )}
         </Link>
-        <button
-          type="button"
-          className="lib-row-btn lib-row-btn-danger"
-          aria-label="Remove from playlist"
-          onClick={onRemoveRequest}
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-        </button>
+        {onRemoveRequest ? (
+          <button
+            type="button"
+            className="lib-row-btn lib-row-btn-danger"
+            aria-label="Remove from playlist"
+            onClick={onRemoveRequest}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
     </div>
   );

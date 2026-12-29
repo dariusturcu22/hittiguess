@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   INVALID_LOGIN_MESSAGE,
+  LOGIN_FAILED_MESSAGE,
   RESEND_FAILED_MESSAGE,
   isEmailNotVerifiedError,
   loginErrorMessage,
@@ -32,17 +33,17 @@ describe("loginErrorMessage", () => {
     expect(loginErrorMessage(failedResponse(TOO_MANY_REQUESTS_STATUS, LOCKED_MESSAGE))).toBe(LOCKED_MESSAGE);
   });
 
-  it("falls back to the generic message when a refusal has no readable reason", () => {
-    expect(loginErrorMessage(failedResponse(FORBIDDEN_STATUS))).toBe(INVALID_LOGIN_MESSAGE);
+  it("does not blame the password when a refusal has no readable reason", () => {
+    expect(loginErrorMessage(failedResponse(FORBIDDEN_STATUS))).toBe(LOGIN_FAILED_MESSAGE);
   });
 
   it("does not expose messages from unexpected server errors", () => {
-    expect(loginErrorMessage(failedResponse(SERVER_ERROR_STATUS, "Internal detail"))).toBe(INVALID_LOGIN_MESSAGE);
+    expect(loginErrorMessage(failedResponse(SERVER_ERROR_STATUS, "Internal detail"))).toBe(LOGIN_FAILED_MESSAGE);
   });
 
-  it("falls back to the generic message when there is no response at all", () => {
-    expect(loginErrorMessage(new Error("Network Error"))).toBe(INVALID_LOGIN_MESSAGE);
-    expect(loginErrorMessage(undefined)).toBe(INVALID_LOGIN_MESSAGE);
+  it("does not blame the password when there is no response at all", () => {
+    expect(loginErrorMessage(new Error("Network Error"))).toBe(LOGIN_FAILED_MESSAGE);
+    expect(loginErrorMessage(undefined)).toBe(LOGIN_FAILED_MESSAGE);
   });
 });
 

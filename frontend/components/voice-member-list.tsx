@@ -1,14 +1,12 @@
 "use client";
 
-import { guestPictureEmoji } from "@/lib/guest-pictures";
+import { PictureWithFallback } from "@/components/user-avatar";
 import { useEffect, useState, type ReactNode } from "react";
 import { HeadphoneOff, MicOff } from "lucide-react";
-import Image from "next/image";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import type { VoiceStatus } from "@/lib/voice-status";
 
 const MEMBER_EXIT_MILLISECONDS = 220;
-const AVATAR_SIZE_PIXELS = 46;
 const MEMBER_COLORS = ["bg-primary text-primary-foreground", "bg-accent text-accent-foreground", "bg-warning text-warning-foreground", "bg-secondary text-secondary-foreground"];
 const UNKNOWN_STATUS: VoiceStatus = { isMuted: false, isDeafened: false, isSpeaking: false };
 
@@ -37,8 +35,7 @@ export function VoiceMemberList({ members, currentUserId, localStatus = UNKNOWN_
       const colorIndex = (member.userId ?? 0) % MEMBER_COLORS.length;
       return <div key={member.userId} aria-label={`${name}, ${statusLabel}`} aria-hidden={isDeparting || undefined} className={`voice-member flex h-[86px] shrink-0 flex-col items-center gap-1.5 ${isDeparting ? "voice-member-leaving" : ""}`}>
         <div className={`relative flex size-[46px] shrink-0 items-center justify-center rounded-full font-display text-base transition-shadow ${MEMBER_COLORS.at(colorIndex)} ${status?.isSpeaking ? "ring-[3px] ring-green ring-offset-2 ring-offset-sidebar" : ""}`}>
-          {guestPictureEmoji(member.avatarUrl) ?? name.charAt(0).toUpperCase()}
-          {member.avatarUrl && !guestPictureEmoji(member.avatarUrl) ? <Image key={member.avatarUrl} src={member.avatarUrl} alt="" width={AVATAR_SIZE_PIXELS} height={AVATAR_SIZE_PIXELS} unoptimized className="absolute inset-0 size-full rounded-full object-cover" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : null}
+          <PictureWithFallback pictureUrls={[member.avatarUrl]} fallback={name.charAt(0).toUpperCase()} />
           {status?.isMuted ? <span title="Muted" className="absolute -bottom-1 -left-1 rounded-full bg-sidebar p-0.5 text-destructive"><MicOff className="size-3.5" /></span> : null}
           {status?.isDeafened ? <span title="Deafened" className="absolute -bottom-1 -right-1 rounded-full bg-sidebar p-0.5 text-warning-ink"><HeadphoneOff className="size-3.5" /></span> : null}
         </div>

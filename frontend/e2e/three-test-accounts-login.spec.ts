@@ -38,7 +38,7 @@ test("three seeded test accounts can log in as genuinely separate sessions", asy
 
   try {
     for (const page of pages) {
-      await expect(page).toHaveURL("/playlists");
+      await expect(page).toHaveURL("/play");
       await expect(
         page.getByRole("heading", { name: "Welcome back" }),
       ).toHaveCount(0);

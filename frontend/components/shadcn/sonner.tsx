@@ -14,7 +14,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 export const TOAST_TOP_OFFSET_PIXELS = 72
 export const TOAST_EDGE_GAP_PIXELS = 16
 
-// The rail width is zero outside the app shell (see globals.css).
+// The rail width is zero on a page without the right rail (see globals.css).
 export const TOAST_SIDE_OFFSET = `calc(var(--app-rail-width, 0px) + ${TOAST_EDGE_GAP_PIXELS}px)`
 
 const TOAST_OFFSET = {

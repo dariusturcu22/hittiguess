@@ -26,10 +26,12 @@ import type {
 import type {
   AudioCapabilityRequest,
   AudioCheckStatusRequest,
+  CheckSongsParams,
   CreateGroupRequest,
   GroupDetailDTO,
   GroupInvitePreviewDTO,
   JoinGroupRequest,
+  SongCheckDTO,
   SwitchToFixedDjRequest,
   TurnCredentialsResponse,
   UpdateGroupSettingsRequest
@@ -312,7 +314,7 @@ export const useStartGameSession = <TError = unknown,
       return useMutation(getStartGameSessionMutationOptions(options), queryClient);
     }
     /**
- * @summary Remove another member from the group for good, admin only, not during a game session
+ * @summary Remove another member from the group for good, admin only; a player in a running game also leaves it
  */
 export const removeMember = (
     groupId: number,
@@ -364,7 +366,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemoveMemberMutationError = unknown
     export type RemoveMemberMutationVariables = {groupId: number;memberId: number}
 
-    /** @summary Remove another member from the group for good, admin only, not during a game session */
+    /** @summary Remove another member from the group for good, admin only; a player in a running game also leaves it */
 export const useRemoveMember = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMember>>, TError,RemoveMemberMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1134,6 +1136,107 @@ export function useGetVoiceTurnCredentials<TData = Awaited<ReturnType<typeof get
   const queryOptions = getGetVoiceTurnCredentialsQueryOptions(groupId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getVoiceTurnCredentials>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Count the songs a choice can play against the songs a start needs, admin only; without a difficulty or playlists it checks the saved choice
+ */
+export const checkSongs = (
+    groupId: number,
+    params?: CheckSongsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SongCheckDTO>(
+      {url: `/api/groups/${groupId}/song-check`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCheckSongsQueryKey = (groupId: number,
+    params?: CheckSongsParams,) => {
+    const queryKey = [
+    `/api/groups/${groupId}/song-check`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof checkSongs>>, unknown>;
+    }
+
+
+export const getCheckSongsQueryOptions = <TData = Awaited<ReturnType<typeof checkSongs>>, TError = unknown>(groupId: number,
+    params?: CheckSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCheckSongsQueryKey(groupId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof checkSongs>>> = ({ signal }) => checkSongs(groupId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: groupId !== null && groupId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof checkSongs>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkSongs>>, TError> }
+}
+
+export type CheckSongsQueryResult = NonNullable<Awaited<ReturnType<typeof checkSongs>>>
+export type CheckSongsQueryError = unknown
+
+
+/** @summary Count the songs a choice can play against the songs a start needs, admin only; without a difficulty or playlists it checks the saved choice */
+export function useCheckSongs<TData = Awaited<ReturnType<typeof checkSongs>>, TError = unknown>(
+ groupId: number,
+    params: undefined |  CheckSongsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkSongs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof checkSongs>>,
+          TError,
+          Awaited<ReturnType<typeof checkSongs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkSongs>>, TError> }
+/** @summary Count the songs a choice can play against the songs a start needs, admin only; without a difficulty or playlists it checks the saved choice */
+export function useCheckSongs<TData = Awaited<ReturnType<typeof checkSongs>>, TError = unknown>(
+ groupId: number,
+    params?: CheckSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkSongs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof checkSongs>>,
+          TError,
+          Awaited<ReturnType<typeof checkSongs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkSongs>>, TError> }
+/** @summary Count the songs a choice can play against the songs a start needs, admin only; without a difficulty or playlists it checks the saved choice */
+export function useCheckSongs<TData = Awaited<ReturnType<typeof checkSongs>>, TError = unknown>(
+ groupId: number,
+    params?: CheckSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkSongs>>, TError> }
+/** @summary Count the songs a choice can play against the songs a start needs, admin only; without a difficulty or playlists it checks the saved choice */
+export function useCheckSongs<TData = Awaited<ReturnType<typeof checkSongs>>, TError = unknown>(
+ groupId: number,
+    params?: CheckSongsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkSongs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkSongs>>, TError> } {
+
+  const queryOptions = getCheckSongsQueryOptions(groupId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof checkSongs>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -13,6 +13,7 @@ import {
   getGetPlaylistQueryKey,
   useCreateSong,
 } from "@/hooks/generated/playlist-management/playlist-management";
+import { formatReleaseYear } from "@/lib/release-year";
 import { buildCreateSongRequestFromCatalog } from "./songs/add/songCatalogRequest";
 import {
   useDebouncedValue,
@@ -99,7 +100,7 @@ export function SongCatalogQuickAdd({ playlistId }: SongCatalogQuickAddProps) {
                 <div className="min-w-0">
                   <div className="truncate text-sm">{song.title}</div>
                   <div className="truncate text-xs text-muted-foreground">
-                    {artistNames} &middot; {song.releaseYear}
+                    {artistNames} &middot; {formatReleaseYear(song.releaseYear)}
                   </div>
                 </div>
                 <Button

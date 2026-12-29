@@ -111,13 +111,13 @@ test("a full game ends on the results screen for every player, and the lobby reo
 
     for (const page of [adminPage, memberPage]) {
       await expect(page).toHaveURL(RESULTS_URL_PATTERN);
-      await expect(page.getByRole("heading", { name: "Game over" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /win(s|ners)?$/i })).toBeVisible();
       await expect(page.getByText("FINAL RANKING")).toBeVisible();
     }
 
     await memberPage.getByRole("link", { name: "Back to lobby" }).click();
     await expect(memberPage).toHaveURL(new RegExp(`/groups/${group.id}$`));
-    await expect(memberPage.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
+    await expect(memberPage.getByRole("heading", { name: "Lobby" })).toBeVisible();
     await memberPage.waitForTimeout(TURN_POLL_MILLISECONDS * 4);
     await expect(memberPage).toHaveURL(new RegExp(`/groups/${group.id}$`));
   } finally {

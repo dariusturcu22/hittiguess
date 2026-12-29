@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 
 export interface WindowPointerDragHandlers {
+  // A second finger on the screen must not move or end the drag.
+  isTrackedPointer?: (pointerId: number) => boolean;
   onPointerMove: (event: PointerEvent) => void;
   onPointerUp: (event: PointerEvent) => void;
   onPointerCancel: () => void;
@@ -17,13 +19,17 @@ export function useWindowPointerDrag(isDragging: boolean, handlers: WindowPointe
 
   useEffect(() => {
     if (!isDragging) return;
+    const isForeignPointer = (event: PointerEvent) => handlersReference.current.isTrackedPointer?.(event.pointerId) === false;
     function handlePointerMove(event: PointerEvent) {
+      if (isForeignPointer(event)) return;
       handlersReference.current.onPointerMove(event);
     }
     function handlePointerUp(event: PointerEvent) {
+      if (isForeignPointer(event)) return;
       handlersReference.current.onPointerUp(event);
     }
-    function handlePointerCancel() {
+    function handlePointerCancel(event: PointerEvent) {
+      if (isForeignPointer(event)) return;
       handlersReference.current.onPointerCancel();
     }
     function handleKeyDown(event: KeyboardEvent) {

@@ -30,6 +30,7 @@ vi.mock("@stomp/stompjs", async (importOriginal) => ({
     constructor(private readonly options: { onConnect: () => void }) {}
     activate() { this.options.onConnect(); }
     deactivate() { return Promise.resolve(); }
+    forceDisconnect() {}
     subscribe(destination: string, callback: (message: { body: string }) => void) {
       if (destination.endsWith("/round")) {
         roundMessageHandler = callback;
@@ -40,6 +41,7 @@ vi.mock("@stomp/stompjs", async (importOriginal) => ({
       if (destination.endsWith("/action-error")) {
         actionErrorMessageHandler = callback;
       }
+      return { unsubscribe() {} };
     }
     get connected() { return true; }
     publish() {}
@@ -440,12 +442,11 @@ describe("useGameSessionRealtime link-out requests", () => {
     expect(queryClient.getQueryData(["round-link-out", SESSION_ID])).toEqual({ roundId: ROUND_ID });
   });
 
-  it("saves guest results and cancels the session query instead of removing it on ended", () => {
+  it("saves guest results and keeps the restore token for the next game", () => {
     window.localStorage.setItem("hittiguess-guest-restore-token", "guest-token");
     window.sessionStorage.clear();
     try {
       const queryClient = new QueryClient();
-      const cancelQueries = vi.spyOn(queryClient, "cancelQueries");
       const removeQueries = vi.spyOn(queryClient, "removeQueries");
       const onSessionEnded = vi.fn();
       const results = {
@@ -462,9 +463,8 @@ describe("useGameSessionRealtime link-out requests", () => {
         endedMessageHandler?.({ body: JSON.stringify({ type: "SESSION_ENDED", payload: results }) });
       });
 
-      expect(cancelQueries).toHaveBeenCalledWith({ queryKey: ["session", 1] });
-      expect(removeQueries).not.toHaveBeenCalledWith({ queryKey: ["session", 1] });
-      expect(window.localStorage.getItem("hittiguess-guest-restore-token")).toBeNull();
+      expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["session", 1] });
+      expect(window.localStorage.getItem("hittiguess-guest-restore-token")).toBe("guest-token");
       expect(JSON.parse(window.sessionStorage.getItem("hittiguess-guest-results-1") ?? "null")).toEqual(results);
       expect(onSessionEnded).toHaveBeenCalledWith({ groupId: 4 });
     } finally {

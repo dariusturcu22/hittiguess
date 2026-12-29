@@ -7,8 +7,6 @@ const MEMBER_USER_ID = 12;
 const MEMBER_ID = 2;
 const DESKTOP = { width: 1440, height: 900 };
 const API_PATTERN = "**/api/**";
-const RECTANGLE_CENTER_DIVISOR = 2;
-const ALIGNMENT_TOLERANCE_PIXELS = 1;
 const THEMES = ["dark", "light"] as const;
 const PLAYLISTS = [
   { id: PLAYLIST_ID, name: "Midnight Radio", color: "cba6f7", songCount: 32, ownedByCurrentUser: true, previewYoutubeIds: [] },
@@ -83,35 +81,33 @@ for (const theme of THEMES) {
       await page.screenshot({ path: testInfo.outputPath("playlist-add-page.png"), animations: "disabled" });
       await page.goto(`/groups/${GROUP_ID}`);
       await page.getByRole("button", { name: /Choose your playlist/ }).click();
-      await expect(page.getByRole("button", { name: "Confirm", exact: true })).toBeVisible();
-      const tierButtons = page.getByRole("region", { name: "Start options" }).getByRole("button").filter({ hasNotText: "Confirm" });
-      const tierPositions = await tierButtons.evaluateAll((buttons, centerDivisor) => buttons.map((button) => {
-        const rectangle = button.getBoundingClientRect();
-        return rectangle.top + rectangle.height / centerDivisor;
-      }), RECTANGLE_CENTER_DIVISOR);
-      expect(Math.max(...tierPositions) - Math.min(...tierPositions)).toBeLessThan(ALIGNMENT_TOLERANCE_PIXELS);
-      const tierBounds = await tierButtons.evaluateAll((buttons) => buttons.map((button) => {
-        const rectangle = button.getBoundingClientRect();
-        return { left: rectangle.left, right: rectangle.right };
-      }));
-      for (const bounds of tierBounds) {
-        expect(bounds.left).toBeGreaterThanOrEqual(0);
-        expect(bounds.right).toBeLessThanOrEqual(viewport.width);
-      }
-      await page.screenshot({ path: testInfo.outputPath("lobby-tiers.png"), animations: "disabled" });
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
-      await expect(page.getByText("Medium difficulty", { exact: true })).toBeVisible();
+      const songPicker = page.getByRole("dialog", { name: "Choose songs" });
+      await expect(songPicker).toBeVisible();
+      const pickerBounds = await songPicker.evaluate(async (dialog) => {
+        await Promise.all(dialog.getAnimations().map((animation) => animation.finished));
+        const rectangle = dialog.getBoundingClientRect();
+        return { left: rectangle.left, right: rectangle.right, bottom: rectangle.bottom };
+      });
+      expect(pickerBounds.left).toBeGreaterThanOrEqual(0);
+      expect(pickerBounds.right).toBeLessThanOrEqual(viewport.width);
+      expect(pickerBounds.bottom).toBeLessThanOrEqual(viewport.height);
+      await page.screenshot({ path: testInfo.outputPath("lobby-choose-songs.png"), animations: "disabled" });
+      await songPicker.getByRole("button", { name: "Use Medium", exact: true }).click();
+      await expect(songPicker).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Medium. Choose your playlist", exact: true })).toBeVisible();
       await page.getByRole("button", { name: /Choose your playlist/ }).click();
-      await page.getByRole("button", { name: "Custom", exact: true }).click();
-      await expect(page.getByRole("region", { name: "Custom playlist selection" })).toBeVisible();
-      await page.screenshot({ path: testInfo.outputPath("lobby-custom.png"), animations: "disabled" });
-      await page.getByRole("button", { name: "Close", exact: true }).first().click();
+      await songPicker.getByRole("button", { name: /^Playlists/ }).click();
+      const playlistPicker = page.getByRole("dialog", { name: "Playlists" });
+      await expect(playlistPicker.getByRole("searchbox", { name: "Search playlists" })).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath("lobby-playlists.png"), animations: "disabled" });
+      await playlistPicker.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(playlistPicker).toHaveCount(0);
       // The seats turn slowly, which Playwright reads as an unstable target.
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.getByRole("button", { name: "Sam, options" }).click();
-      await page.getByRole("menuitem", { name: "Make group admin" }).click();
+      await page.getByRole("menuitem", { name: "Make host" }).click();
       await page.screenshot({ path: testInfo.outputPath("lobby-transfer.png"), animations: "disabled" });
-      await page.getByRole("button", { name: "Transfer admin", exact: true }).click();
+      await page.getByRole("button", { name: "Make host", exact: true }).click();
       await expect(page.getByRole("button", { name: "Sam, options" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: /Choose your playlist/ })).toHaveCount(0);
       const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);

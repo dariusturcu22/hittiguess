@@ -6,7 +6,7 @@ Approved product requirements take precedence over older mockups. Any newly appr
 
 Approved library and lobby requirements keep library and Explore filters, playlist member popups, the separate Import action on the playlist page, and the separate lobby playlist picker; older layouts omitting these controls are superseded. Explore and the import playlist picker load public playlists in pages through `hooks/use-public-playlists.ts` and show a Load more button that the mockups do not draw. Playlist detail and `/admin/songs/recheck` page their songs through `hooks/use-playlist-songs.ts` and `hooks/use-recheck-candidates.ts` and show a Load more songs button that the mockups also do not draw. Approved gameplay requirements keep automatic reveal after betting, full-pass rounds, joint winners, and guessing that closes at placement lock-in. Voice uses a 76px rail without collapse, with join at the top outside a call. Away-turn notifications, phase deadlines, and token-award feedback follow `FRONTEND_CONTENT.md`. App screens have desktop scope; only the landing page has mobile variants.
 
-Library filter states use `YourPlaylistsOwned*`, `YourPlaylistsJoined*`, and `YourPlaylistsSaved*`. Lobby picker, custom selection, and admin transfer use `GroupLobbyTierPicker*`, `GroupLobbyCustomPicker*`, and `GroupLobbyAdminTransfer*`. Each state has dark and light source files alongside its base screen.
+Library filter states use `YourPlaylistsOwned*`, `YourPlaylistsJoined*`, and `YourPlaylistsSaved*`. Admin transfer uses `GroupLobbyAdminTransfer*`. The lobby song choice follows the mockup approved on 2026-12-29, described in [FRONTEND_CONTENT.md](FRONTEND_CONTENT.md), and no longer `GroupLobbyTierPicker*` or `GroupLobbyCustomPicker*`. Each state has dark and light source files alongside its base screen.
 
 ## Design tokens
 
@@ -20,13 +20,13 @@ A dialog that opens without a dialog trigger returns focus through `hooks/use-re
 
 One `Toaster` (`components/shadcn/sonner.tsx`) is mounted in `components/providers.tsx`. Its look follows `NotificationOptions.dc.html`: top right, a colored circular icon per type, the card colors, and the flat offset shadow. The styles are in `globals.css`. Each toast has a close button, the toaster uses the resolved theme, and the loading spinner stops for reduced motion.
 
-The top offset keeps toasts below the auth theme toggle and the reconnect banner. The side offset adds the rail width, which `globals.css` sets to 76px when the app shell (`data-app-shell`) is on the page. A toast raised from an effect passes a stable `id`, so StrictMode does not show it twice.
+The top offset keeps toasts below the auth theme toggle and the reconnect banner. The side offset adds the rail width (`--app-rail-width`), which `globals.css` sets to 76px only from 768px and only when the right rail is on the page. The game screen shows guess results in its own stack (`components/gameplay/game-messages.tsx`), because a toast would take the drag that starts under it. A toast raised from an effect passes a stable `id`, so StrictMode does not show it twice.
 
 An open `AlertDialog` hides the toaster from assistive technology and blocks its close button. An action that leaves its dialog open on failure shows the reason inside the dialog with `components/dialog-error.tsx` or an element with `role="alert"`, and raises no toast. An action that closes its dialog first reports failure with a toast. Admin mutations use `useAdminDialogFeedback` inside dialogs and `useAdminMutationFeedback` elsewhere.
 
 ## App shell behavior
 
-Below 768px the app shell shows a fixed bottom bar with Play, Playlists, Explore, History and Account instead of the two side rails. Play opens a bottom sheet for a new lobby or a join code, Account opens a bottom sheet with stats, Profile settings, How to play, theme, Admin when allowed and Log out, and How to play opens a bottom sheet with the five steps and the rule topics listed in `FRONTEND_CONTENT.md`. Remote voice shows a headphones pill that opens the Voice sheet; Voice settings open in a second sheet. The away game bar sits above the bottom bar. Below 768px the lobby fits the screen with no scrolling: a small join code, a four column seat grid that shrinks with the height left, and the start and leave buttons side by side. Text fields are at least 16px on touch screens, so a focused field does not zoom the page. From 768px up the left rail shows visible labels under each icon and keeps How to play, theme and Profile at the bottom. The shell uses `h-dvh`.
+Below 768px every app page shows one bottom bar with Play, Playlists, Explore, History and Account, and never the side rail. The first entry opens `/play`, or reads Lobby and opens the lobby while the player is in one. The bar stays in view in the lobby. In a game and on the results the menu button slides the same bar over the page, so the game keeps the full screen. Below 300px of width, a phone at double zoom, the labels hide and keep their accessible names. Account opens a bottom sheet with stats, Profile settings, How to play, theme, Admin when allowed and Log out, and How to play opens a bottom sheet with the five steps and the rule topics listed in `FRONTEND_CONTENT.md`. Remote voice shows a headphones pill that opens the Voice sheet; Voice settings open in a second sheet. The away game bar sits above the bottom bar. Below 768px a room lobby fits a 375x667 screen at normal text size: the page title, the playlist pill, the code, three filled pill buttons, a four column seat grid, and Start game next to Leave, with the free height shared between them. Seats follow the window at about 48px on a small phone and never go below 40px, or 17% of the width when that is less. When the content is taller than the screen, the page scrolls and the start row stays in view. The remote mode notice is folded to one line that opens on a tap. Text fields are at least 16px on touch screens, so a focused field does not zoom the page. From 768px up the left rail shows visible labels under each icon and keeps How to play, theme and Profile at the bottom. The shell uses `h-dvh`.
 
 ## Story 58 game screen mockups
 
@@ -42,13 +42,13 @@ These dark theme mockups cover the lobby, gameplay and results. The owner approv
 
 Lobby:
 
-- Desktop: the code and its controls form one centered column, sized by importance. "Enter code to join" is 13px, spaced out and muted. The code is the largest element, Bungee at 104px. Copy link, Chat and Settings are 34px outline buttons with 13px text, in a row no wider than the code. Start game is a filled accent button, 200x48 with 16px text. The visible gaps are about 20px under the label, 32px under the code and 36px above Start game.
-- Desktop: the page title is small and muted. The playlist button is in the top right with an up arrow and "Choose your playlist" under it. Leave lobby is a red outline button in the bottom right, and every leave and hang-up button is red. Avatars are 88px with 15px names.
+- Desktop: the code and its controls form one centered column, sized by importance. "Game code" is 13px, spaced out and muted. The code is the largest element, Bungee at 104px. Copy link, Chat and Settings are 34px outline buttons with 13px text, in a row no wider than the code. Start game is a filled accent button, 200x48 with 16px text. The visible gaps are about 20px under the label, 32px under the code and 36px above Start game.
+- Desktop: the page title is small and muted. The playlist button is in the top right with an up arrow and "Choose your playlist" under it while nothing is chosen. Leave lobby is a red outline button in the bottom right, and every leave and hang-up button is red. Avatars are 88px with 15px names.
 - Desktop: the players sit on an ellipse around the center, 460px by 300px in radius. The ellipse is not drawn. The seats are spaced by distance along the ellipse, and the whole group turns together once in 300 seconds. No avatar bobs, rotates or moves on its own. Reduced motion stops the turn. Sixteen players never overlap each other or the fixed controls at 1280x720 and larger. The invite page shows 16 smaller member slots for a room group and 8 for a remote group. The TV card size follows the screen, and the player row stays visible under 15 cards.
 - Tablet: the desktop layout, with the same 300 second turn. The code is 96px, the outline buttons are 44px high, Start game is 220x56 and the ellipse is 248px by 370px in radius.
 - A player menu (make admin, remove) opens from the player's avatar.
 - `frontend/lib/lobby-orbit.ts` shrinks the ellipse, then the names, then the avatars to keep the players clear of the controls. A window too small for any ellipse shows the still grid. A phone lobby scrolls when it is taller than the screen, and its rails open from a menu button and a voice button.
-- Phone: no orbit. The playlist button sits under the page title, then the code, then the players in a still grid of three columns with 72px avatars. A phone plays only party mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. Leave lobby is a red outline button. A guest sees the playlist without the button action and a line that names the admin who picks it. The party mode rules are in `DECISIONS.md` (2026-12-18).
+- Phone: no orbit. The playlist button sits under the page title, then the code, then the players in a still grid of four columns, or three for eight places in remote mode. A phone plays only party mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. The leave button is a red outline button that reads Leave and keeps the accessible name Leave lobby. A guest sees the playlist without the button action and a line that names the admin who picks it. The party mode rules are in `DECISIONS.md` (2026-12-18).
 
 Game screen, all widths:
 
@@ -59,8 +59,8 @@ Game screen, all widths:
 - The hidden card waits small above the timeline. It grows to full size while dragged and does not move the timeline. The card size does not change during a turn.
 - A dragged card makes the neighbors slide apart and sway. A thin peach line marks the landing gap.
 - A drop places the card and does not lock it. A locked card lies flat and still. The player can drag the placed card again. The arrow keys move it and Escape returns it to the hand. A drag released away from the timeline returns the card to where it started.
-- The placed card sits 14px higher than the other cards, with a peach border, a small tilt and a wobble.
-- The artist and title fields are centered under the timeline, with peach send arrows. Lock in is centered under the fields. Its space is always reserved, so nothing moves when it appears.
+- The placed card sits 14px higher than the other cards, with a peach border and a small tilt. On the wide screen it tilts by 2 degrees, and on the compact screen it stays in line with the row. It settles once and then stays still.
+- The artist and title fields are centered under the timeline, with peach send arrows. Lock in is centered under the fields. On the phone and wide screens its space is always reserved, so nothing moves when it appears. On the compact screen it takes its place when a card is placed.
 - Only Lock in locks the card. Enter on the card moves focus to the button. Lock in drops the card flat with a short pop, closes guessing and starts the existing lock countdown, betting and reveal.
 - The round title is in Bungee in the top left. A bordered tag is centered at the top: the turn and its timer, the next player on reveal, or the bet target. Sound and leave are 48px in the top right, and leave is red.
 - The players are a stack of avatars in the bottom left: three avatars, a count, and a popover, like the member stack of the playlist page. The popover lists cards, artists guessed, songs guessed and tokens for each player, and marks the turn and the DJ. The data comes from `PlayerDTO` (`totalArtistsGuessed`, `totalTitlesGuessed`, `tokenCount`, `timeline`). The stack replaces the DJ and Turn pill. Chat and tokens are in the bottom right at the same height.
@@ -68,7 +68,15 @@ Game screen, all widths:
 - Countdown and betting: a large clock over a draining bar sits above the timeline, peach for the 4 second countdown and red for the 30 second window. The tag reads "<player> locked in", then "Bet against <player>" for a bettor and "Betting on <player>" for everyone else. A round dashed drop spot sits on each open gap line. A dragged token, a click or the keyboard places the bet. A taken gap shows the token with the bettor's avatar, and the locked card shows a "?". Targets show only to a player who can still bet. During the countdown they show only while a token is dragged.
 - Reveal: the revealed card is lifted with a green outline and sparkles, or a red outline when the placement is wrong. The result is a small toast with a few words, under the sound and leave buttons. The tag names the next player and DJ. The flip runs for 280ms. Reduced motion stops the flip and the sparkles.
 - A locked row keeps room beside its end cards for the outer gaps. A side with nothing beyond it has no fade and no arrow there.
-- Below 1024px the betting and reveal tag moves under the header row.
+- The screen has three layouts, picked by `lib/game-screen-layout.ts` from the window size and the text size (`components/gameplay/game-stage.tsx`):
+  - `phone`: the normal phone screen. The rules for "Below 768px" in this list are about this layout.
+  - `wide`: from 768px. The header has the title, a 34px clock and one short instruction for each state. The timeline is at the exact center. The viewer's own cards sit at the bottom center on another player's turn. The arrows stand beside the cards and never on them. Open gaps get their own 64px column in betting. The token pile is one coin with the count.
+  - `compact`: when the window divided by the text size is under 340px wide or under 600px high. Page zoom of 200% leads here on every device. One header row, the timeline centered on the placed card, the fields and one bottom row. On a very low screen (188x334) the bottom row can need a scroll.
+- Text size: a hidden line of text shows how much the browser enlarges text (`hooks/use-text-scale.ts`). The cards grow with it. The text on a card then keeps its share of the card, so a year never leaves its card.
+- The row has 44px of room outside its end cards. A fade ends where the row ends, so the first and last place are always free.
+- Guess results stack on the right, up to three. Each stays for four seconds and leaves with the same motion as it came. The compact screen shows only the newest one, over the bottom row.
+- Motion uses one curve, `--ease-out`, stays under 300ms and changes only `transform` and `opacity`. Reduced motion stops it. A drag writes a transform and renders the page only when the gap under the finger changes (`hooks/use-timeline-drag.ts`). Clocks render only themselves (`hooks/use-seconds-left.ts`).
+- `components/waveform.tsx` is the only drawing of the sound bars, on hidden cards and in the logo. It scales with its card. It follows the song level where one is known and moves gently where none is, as in room mode.
 - Below 768px, while a card is being placed, the turn is plain text with no border: Bungee 22px, with the timer under it in Space Grotesk bold 32px. Countdown, betting and reveal keep the bordered tag. A long player name ends in an ellipsis.
 - Below 768px a faded 12px owner label sits above the timeline. It moves up while a card is placed or revealed.
 - Below 768px the viewer's own cards sit under another player's timeline (`components/gameplay/own-timeline-strip.tsx`): card color, rounded corners, dark outline, shadow and a Bungee year. The strip does not scroll and keeps one height. Up to 12 cards use one row of squares up to 42px. From 13 cards it uses two rows of squares up to 19px.
@@ -91,30 +99,30 @@ Sizes by width:
 
 Results:
 
-- The header matches the game screen: "Game over" in Bungee in the top left, a tag with the winner in the center and a round download button in the top right.
-- A podium by cards, then three leaderboards: most artists guessed, most cards, and most songs guessed.
-- Play again is the filled accent button. Back to lobby is a small outline button.
-- Phone: a compact podium and one leaderboard with a tab for songs, artists and cards. Play again and Lobby sit at the bottom.
+- The approved picture of 2026-12-29 replaces the older results mockups. The parts live in `frontend/components/results`, and the TV uses the same podium and award panels.
+- The title names the winners: `X wins`, `X and Y win`, `N winners`, or `Everybody wins` when all players share first place. `ResultsTitle` measures the text. Two names that do not fit become `2 winners`, and one long name is shortened. A round download button sits in the top right.
+- The podium has one step for each place from 1 to 3, with every player of that place on it. A place that a tie skips has no step. `SharedPlacesPodium` shrinks all faces together when they do not fit the width.
+- `Most artists` and `Most songs` are panels at the left and right with every leader. The places after the leaders are in a list below. A board where nobody scored says `Nobody guessed`.
+- From 1024px wide and 480px high there are three columns. A list that does not fit scrolls inside its column, so the winners stay visible and nothing goes under the buttons. All sizes follow the CSS variable `--unit`, which comes from the width and height of the screen area.
+- Smaller screens show the podium, then three buttons with the leaders of cards, artists and songs. A button selects the list below it. A second or third place with more than three players shows three pictures and a count. All winners stay on the podium.
+- Play again is the filled accent button. Lobby is an outline button beside it.
 - Reduced motion shows the podium at full height and hides the confetti.
-- Below 1024px the leaderboards use the tabs. From 768px to 1023px the winner tag takes its own row under the header.
-- The podium shrinks with the window height. A leaderboard that does not fit scrolls inside its column.
-- A phone has no voice rail on this screen. While a call runs, a headphones button beside the bottom buttons opens it.
-- A tie for first puts the gold place and crown on each winner. The tag names two tied winners and counts three or more.
+- A phone has no voice rail on this screen. A headphones button beside the bottom buttons opens it.
 
 Open before the build:
 
 - The playlist name is not on the game screen mockups.
-- Phone mockups open the navigation from a menu button. The app shows the side rail on phones today.
+- Phone mockups open the navigation from a menu button. The button opens the bottom bar.
 - Not drawn: the DJ view, round intro, audio check, pause, shared ranks, the settings, song picker and chat panels, and loading and error states. The TV and controller views belong to story 59.
 
 ## App redesign mockups, batch 1
 
-These dark theme mockups cover the app frame, the playlist screens, Explore and profile settings. The owner approved them on 2026-12-18 (`DECISIONS.md`). They replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail`, `ExplorePlaylists` and `AccountSettings` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`. The 12 ready-made profile pictures are in `docs/design/avatars`.
+These dark theme mockups cover the app frame, the playlist screens, Explore and profile settings. The owner approved them on 2026-12-18 (`DECISIONS.md`). They replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail`, `ExplorePlaylists` and `AccountSettings` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`. The 20 ready-made profile pictures are in `frontend/public/pictures`. The owner chose their close-up style on 2026-12-29.
 
 | Screen | Phone (390x844) | Desktop (1440x900) |
 | --- | --- | --- |
 | Play menu | `RebuildShellPlayMobileDark` | `RebuildShellPlayDesktopDark` |
-| Account menu | `RebuildShellAccountMobileDark` | `RebuildShellAccountDesktopDark` |
+| Account menu | Design of 2026-12-29, see `/settings` below | Design of 2026-12-29, see `/settings` below |
 | How to play | `RebuildShellHelpMobileDark` | `RebuildShellHelpDesktopDark` |
 | Voice | `RebuildShellVoiceMobileDark`, `RebuildShellVoiceSettingsMobileDark` | `RebuildShellVoiceDesktopDark` |
 | Game in progress and your turn | `RebuildShellGameBarMobileDark`, `RebuildShellGameBarTurnMobileDark` | `RebuildShellGameBarDesktopDark`, `RebuildShellGameBarTurnDesktopDark` |
@@ -126,9 +134,9 @@ These dark theme mockups cover the app frame, the playlist screens, Explore and 
 | Whole page, scrolled state and ban confirmation | `RebuildPlaylistFullMobileDark` (full length), `RebuildPlaylistSongsMobileDark` (scrolled), `RebuildPlaylistBanMobileDark` | `RebuildPlaylistBanDesktopDark` |
 | Export and confirm dialogs | `RebuildPlaylistExportMobileDark` | `RebuildPlaylistExportDesktopDark`, `RebuildPlaylistConfirmsDesktopDark` |
 | `/explore` | `RebuildExploreMobileDark`, `RebuildExploreEmptyMobileDark` | `RebuildExploreDesktopDark`, `RebuildExploreEmptyDesktopDark` |
-| `/settings` | `RebuildSettingsMobileDark` | `RebuildSettingsDesktopDark`, `RebuildSettingsEmailDesktopDark` |
+| `/settings` | Design of 2026-12-29, see below | Design of 2026-12-29, see below |
 | Two-step sign-in and account deletion | `RebuildSettingsTwoFactorMobileDark`, `RebuildSettingsBackupCodesMobileDark`, `RebuildSettingsDisableMobileDark`, `RebuildSettingsDeleteMobileDark` | `RebuildSettingsTwoFactorDesktopDark`, `RebuildSettingsBackupCodesDesktopDark`, `RebuildSettingsConfirmsDesktopDark` |
-| Profile picture | `RebuildAvatarPickerMobileDark`, `RebuildAvatarCropMobileDark` | `RebuildAvatarPickerDesktopDark`, `RebuildAvatarCropDesktopDark`, `RebuildAvatarSetDesktopDark` |
+| Profile picture (older; the box `frontend/components/picture-dialog.tsx` with the 20 characters replaces them) | `RebuildAvatarPickerMobileDark`, `RebuildAvatarCropMobileDark` | `RebuildAvatarPickerDesktopDark`, `RebuildAvatarCropDesktopDark`, `RebuildAvatarSetDesktopDark` |
 
 Tablet (768x1024) differs in the column count, the stacked playlist page and the settings layout: `RebuildLibraryTabletDark`, `RebuildPlaylistTabletDark` and `RebuildSettingsTabletDark`.
 
@@ -147,7 +155,7 @@ The settings page centres the picture, username, email and Save changes, with De
 
 | Button height | Use |
 | --- | --- |
-| 52px | The one lead action of a content area: Play, Profile settings, New lobby, an empty state action, a full-width phone action |
+| 52px | The one lead action of a content area: Play, New lobby, an empty state action, a full-width phone action |
 | 44px | Every other button, field, tab bar and icon button |
 | 36px | Inside cards, banners and covers |
 
@@ -169,7 +177,7 @@ Density is the owner's call. A screen is not shrunk or made calmer without a bef
 
 In the tables, a frame name is followed by its sizes. D is desktop (1440x900), P is phone (390x844), F is the whole phone page where it is taller than the screen, T is tablet (768x1024) and TV is 1920x1080. A file name is the frame name, then `Desktop`, `Mobile`, `FullMobile` or `Tablet`, then `Dark`. TV frames have no size word. Landing, about and credits are full page captures that scroll.
 
-App pages use the labelled rail of batch 1 on desktop and the bottom bar on phone. Lobby and game frames use the icon rail of the approved game screens. Sign in, invite, public and error pages have their own header.
+App pages use the labelled rail of batch 1 on desktop and the bottom bar on phone. The lobby and game screens use the same labelled rail on desktop. In a phone game the bar opens from the menu button. Sign in, invite, public and error pages have their own header.
 
 ### Batch 2: edit playlist, add song, song page and import
 
@@ -221,7 +229,7 @@ Authoritative variants: add song uses the larger original frames, with the 520px
 | Route | Frames |
 | --- | --- |
 | `/` | `RebuildLanding` D P |
-| new route, proposed `/join` | `RebuildGuestJoinCode` D P, `RebuildGuestJoinFull` D P, `RebuildGuestJoinIdentity` D P, `RebuildGuestJoinNameError` D P, `RebuildGuestJoinStarted` D P, `RebuildGuestJoinWaiting` D P, `RebuildGuestJoinWrongCode` D P |
+| `/join` | `RebuildGuestJoinCode` D P, `RebuildGuestJoinFull` D P, `RebuildGuestJoinIdentity` D P, `RebuildGuestJoinNameError` D P, `RebuildGuestJoinStarted` D P, `RebuildGuestJoinWaiting` D P, `RebuildGuestJoinWrongCode` D P |
 
 The landing page also has Play in three steps with screenshots and a FAQ, which `RebuildLanding` does not draw. `FRONTEND_CONTENT.md` holds their copy. The screenshots are in `app/(marketing)/(landing)/screenshots`.
 
@@ -244,12 +252,12 @@ Report actions, the report dialog, the Content tab of `/admin/reports` and its a
 
 ### Party mode (story 59)
 
-Party mode is in-room play. The device that starts the lobby is the TV by default. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. The DJ never places a card, guesses or bets. Every other member joins by the 4-letter code on any device, so the controller screens exist for desktop, tablet and phone. There is no paired device and no pairing code. The TV and controller game screens are the approved game screens with only the inapplicable controls removed, and the controllers use the same full-size timeline, up to 20 cards, with no miniature cards. See `DECISIONS.md` (2026-12-18).
+Party mode is in-room play. A TV is optional: the host turns it on in the lobby settings and chooses a joined member. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. The DJ never places a card, guesses or bets. Every other member joins by the 4-letter code on any device, so the controller screens exist for desktop, tablet and phone. There is no paired device and no pairing code. The TV and controller game screens are the approved game screens with only the inapplicable controls removed, and the controllers use the same full-size timeline, up to 20 cards, with no miniature cards. See `DECISIONS.md` (2026-12-18).
 
 | Screen | Frames |
 | --- | --- |
-| Lobby game settings (play mode, DJ mode, cards to win) | `RebuildPartySettings` D, `RebuildPartySettingsFixed` D |
-| TV | `RebuildPartyTvLobby` TV, `RebuildPartyTvTurn` TV, `RebuildPartyTvBetting` TV, `RebuildPartyTvReveal` TV, `RebuildPartyTvGameOver` TV |
+| Lobby game settings (play mode, DJ mode, cards to win) | Replaced by the picture approved on 2026-12-29. Older frames: `RebuildPartySettings` D, `RebuildPartySettingsFixed` D |
+| TV | Replaced by the pictures approved on 2026-12-29. Older frames: `RebuildPartyTvLobby` TV, `RebuildPartyTvTurn` TV, `RebuildPartyTvBetting` TV, `RebuildPartyTvReveal` TV, `RebuildPartyTvGameOver` TV |
 | Controller lobby | `RebuildPartyPlayerLobby` D P T |
 | Controller, waiting for another player's turn | `RebuildPartyPlayerWaiting` D P |
 | Controller, your turn | `RebuildPartyPlayerTurn` D P T, `RebuildPartyPlayerTurnLong` D P, `RebuildPartyPlayerDropped` D P T, `RebuildPartyPlayerTurnDjOffline` D P |
@@ -258,7 +266,9 @@ Party mode is in-room play. The device that starts the lobby is the TV by defaul
 | DJ screens | `RebuildPartyDjPlay` D P, `RebuildPartyDjWait` D P |
 | DJ skips the song | `RebuildDjSkipPlay` D P, `RebuildDjSkipConfirm` D P, `RebuildDjSkipNotice` D P, `RebuildDjSkipNone` D P |
 
-The TV is a display and not a player. The host plays from their own phone or laptop with the code. The TV shows a small tag with the DJ's name. Betting on a controller is the normal timeline. The player moves a token into a gap and then presses Lock in. The token moves freely until locked, and a locked token is final. Skip bet sits under Lock in. The DJ never bets. The DJ can skip a hidden song up to 3 times per game: Skip song sits in its own row under the Now placing panel, away from Open on YouTube, and opens a confirm sheet (phone) or dialog (desktop) with a reason (Broken link, Not suitable, Song was leaked). Other players see the toast Song skipped. New song coming up. with no title and no year. The first player to lock a token into a gap takes that gap, as in the board game. A gap another player took shows "<name> took that gap. Pick another." On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom of the page.
+The TV screens live in `frontend/components/tv`. Every size is a multiple of `--unit`, one part of a 1920 by 1080 screen, so the same layout fits any TV browser from 960x540 to 3840x2160 without scrolling. `largestCardLayout` tries one, two and three rows for the timeline and takes the largest card, with a preference for fewer rows. One extra place is always kept for the hidden card, so the layout does not jump. The song card keeps its proportions. The player list has two rows from 9 players. The hidden card glides to a new place, and reduced motion turns that off. `useWakeLock` keeps the screen on where the browser allows it.
+
+The TV is a display and not a player. The host plays from their own phone or laptop. The TV shows a small tag with the DJ's name. Betting on a controller is the normal timeline. The player moves a token into a gap and then presses Lock in. The token moves freely until locked, and a locked token is final. Skip bet sits under Lock in. The DJ never bets. The DJ can skip a hidden song up to 3 times per game: Skip song sits in its own row under the Now placing panel, away from Open on YouTube, and opens a confirm sheet (phone) or dialog (desktop) with a reason (Broken link, Not suitable, Song was leaked). Other players see the toast Song skipped. New song coming up. with no title and no year. The first player to lock a token into a gap takes that gap, as in the board game. A gap another player took shows "<name> took that gap. Pick another." On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom of the page.
 
 ### Design choices
 
@@ -271,10 +281,10 @@ The TV is a display and not a player. The host plays from their own phone or lap
 - The empty source state has an Explore button, and the empty confirm state has "Pick another playlist". Neither button exists in the code.
 - History shows games and players as cards in place of the tables. The history list is paged at 20 games, and the card grid scrolls.
 - Audio check players are square cards. Lobby panels open as dialogs on desktop and bottom sheets on phones. The difficulty choice is four square cards.
-- Settings in the lobby use a two-way switch for DJ mode and a stepper for cards to win.
+- Settings in the lobby follow the picture approved on 2026-12-29, not the older party settings frames. The box is `frontend/components/lobby/lobby-settings-panel.tsx`: a two-way switch for the DJ, a button and list for a fixed DJ, and a number field with minus and plus for cards to win. On a screen up to 340px wide, also at 200% zoom, the player button moves under the switch.
 - Phone betting and reveal have no scroll arrows. The timeline scrolls by swipe.
 - The sign in, invite and error pages have no centred card.
-- "Start a session" signs a visitor in first when needed, then opens a new group lobby.
+- "Start a game" signs a visitor in first when needed, then opens a new group lobby.
 - The footer keeps the current links. The phone footer hides the same links the app hides today.
 - The admin rail has one Admin item. The five sections are tabs at the top of each admin page, in the order and with the icons of `lib/admin-navigation.ts`. Phone tabs are Dashboard, Queue, Songs, Reports and Audit, and they scroll with the page. On phone, Admin opens from the Account sheet, so Account is active in the bottom bar. Recheck belongs to Songs, and a queue stage belongs to Queue.
 - Admin page subtitles are removed on the dashboard, song catalog, backfill queue, recheck and queue stage pages. Song detail is a 920px drawer in two columns on desktop and a full page on phone. Stored values are open. Tables become stacked rows on phone. The recheck action bar is docked.
@@ -284,7 +294,7 @@ The TV is a display and not a player. The host plays from their own phone or lap
 - Light theme mockups. None are drawn. The light theme maps color for color from the dark theme and needs no approval step.
 - Hover and focus states.
 - Tablet versions of the batch 4, 5 and 6 pages, and of most lobby panels, dialogs and error states.
-- The moving waveform on public pages and the ready-made pictures. Both are deferred with no date and block nothing.
+- The moving waveform on public pages. It is deferred with no date and blocks nothing.
 - Privacy, terms, copyright and contact pages.
 - Lobby and game screens for a guest after the host starts.
 - Generated set review. The build has no such screen, and `GAME_DESIGN.md` keeps the song pool hidden.
@@ -295,7 +305,7 @@ The TV is a display and not a player. The host plays from their own phone or lap
 
 - Guest play does not exist yet. The approach is decided (`DECISIONS.md`, 2026-12-18) and the draft task breakdown is in `TASKS.md` under story 59. Guests join by the 4-letter code only. The logged-out group invite page (`RebuildInviteGroupLoggedOut`) shows Log in to join and Not now, with no guest button.
 - The invite preview returns only a member count. The full, started and removed states show before the join attempt in the mockups, and the app learns of them only after it.
-- Member avatar URLs accept Google profile images only. Ready-made pictures and uploads on an invite need backend support.
+- Member avatar URLs accept Google profile images only. An account that joins by an invite shows the picture it chose in its profile.
 - Two-step sign-in has six digit boxes and a separate backup code view. The page has one field for both.
 - `MANUAL_ENTRY` songs go to the edit form, which has no confirmation, report or Remove. The mockups and `FRONTEND_CONTENT.md` follow this.
 - A queue add that fails in part shows a toast on the playlist page. A started import with a finished job that cannot be read by id has no error state.
@@ -383,7 +393,7 @@ The rail tightens icon sizes and gaps below 860px and 700px of viewport height. 
 
 The approved app screen mockups are drawn for desktop, and only the landing page has an approved mobile mockup. Phone and tablet versions of the lobby, gameplay and results screens are proposed above. The route screenshot check covers every route at phone, tablet and desktop widths. Live Playwright validation of group and gameplay flows requires running the backend services from the same checkout.
 
-The group lobby (including its loading and error states) and every round phase of the game session fill the viewport, without scrolling on desktop and tablet, occupying the `(app)` layout's single scroll container and clipping overflow. Corner elements (round title, notices, sound-enable button) anchor to the viewport edges. `computeGameplayCardSize` (`frontend/lib/gameplay-layout.ts`) computes one card size between 132 and 220 pixels from measured screen width and height, and cards, tokens, and buttons scale from it across window sizes. The timeline flows cards in non-overlapping rows and steps scroll buttons by the measured card width. Card titles and artists use `FitText` (`frontend/components/gameplay/fit-text.tsx`), which fills its parent container, wraps up to three lines, and shrinks font size only when needed so titles never truncate, with a 12 px minimum. On short laptop heights up to 700 px, the session page uses tighter vertical padding and gaps and hides the idle card labels so the guess fields stay visible without scrolling. The playlist picker modal, chat panel, voice rail member list, and timeline track keep their own internal scroll, while the results page scrolls normally.
+The group lobby (including its loading and error states) and every round phase of the game session fill the viewport, without scrolling on desktop and tablet, occupying the `(app)` layout's single scroll container and clipping overflow. Corner elements (round title, notices, sound-enable button) anchor to the viewport edges. `computeGameScreenLayout` (`frontend/lib/game-screen-layout.ts`) picks the layout and one card size from the window size and the text size. The timeline flows cards in non-overlapping rows and steps scroll buttons by the measured card width. Card titles and artists use `FitText` (`frontend/components/gameplay/fit-text.tsx`), which fills its parent container, wraps up to three lines, and shrinks font size only when needed so titles never truncate, with a 12 px minimum. On short laptop heights up to 700 px, the session page uses tighter vertical padding and gaps and hides the idle card labels so the guess fields stay visible without scrolling. The playlist picker modal, chat panel, voice rail member list, and timeline track keep their own internal scroll, while the results page scrolls normally.
 
 Realtime data flow on the lobby, audio check, and game screens: the pages read group and session data through the generated query hooks, and `useGroupRealtime` and `useGameSessionRealtime` write the full snapshots from socket events into the same query cache. A screen sends no request when an event arrives. REST loads the data once and loads it again after the socket connects or reconnects. A screen that has no group data yet (its loading state) opens no socket. The lobby and the audio check share one group socket, and the group chat reads its history from the cache that chat events update. The chat list scrolls to the newest message by the id of the last message, because the server caps the history at 50 messages and the length stops changing. Every socket comes from `createRealtimeTransport` in `frontend/lib/realtime-transport.ts`. A page never creates a STOMP client itself. The transport refreshes the login before each reconnect and refetches on connect and when the page becomes visible. The game screen also refetches when a phase deadline passes with no event, and it sends the last placement preview again when the socket connects. The app layout mounts `RealtimeReconnectBanner`, so a page shows the reconnect banner without extra code. Voice and song audio use `createPeerAudioMesh` through `useVoiceMesh` and `useSongMesh`. See `docs/SYSTEM_REFERENCE.md` for the event payloads and the transport rules.
 
@@ -404,7 +414,13 @@ These component-variant exploration boards (flat gray canvas, not themed app pag
 | --- | --- |
 | `/settings` | `RebuildSettingsMobileDark`, `RebuildSettingsTabletDark`, `RebuildSettingsDesktopDark`, `RebuildSettingsEmailDesktopDark`, `RebuildSettingsTwoFactorMobileDark`, `RebuildSettingsTwoFactorDesktopDark`, `RebuildSettingsBackupCodesMobileDark`, `RebuildSettingsBackupCodesDesktopDark`, `RebuildSettingsDisableMobileDark`, `RebuildSettingsConfirmsDesktopDark`, `RebuildSettingsDeleteMobileDark` |
 
-The `/settings` route covers profile management, personal data export, two-step sign-in setup and disable, and account deletion. Its layout is one centered group inside the application shell with Delete account below, as `RebuildSettingsDesktopDark` shows. The earlier `AccountSettingsDark.dc.html` and `AccountSettingsLight.dc.html` four-card layout is superseded. Deletion requires explicit typed confirmation matching the current username.
+The `/settings` route covers profile management, personal data export, two-step sign-in setup and disable, and account deletion. Its layout is two columns from 768px and one column below, as approved on 2026-12-29 (`DECISIONS.md`). That design replaces `RebuildSettingsDesktopDark`, `RebuildSettingsTabletDark` and `RebuildSettingsMobileDark` for the page, and `RebuildShellAccountDesktopDark` and `RebuildShellAccountMobileDark` for the account menu. The dialogs keep their mockups. The `.profile-*` rules in `globals.css` hold the parts that the menu and the page share. Their text sizes use `rem`, so they follow the text size of the browser. The earlier `AccountSettingsDark.dc.html` and `AccountSettingsLight.dc.html` four-card layout is superseded. Deletion requires explicit typed confirmation matching the current username.
+
+## Motion and large text
+
+`globals.css` holds one curve, `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, for every short motion. Pages rise by 10px in 300ms after a navigation and stay still on a filter change. Dialogs and sheets take 220ms and 280ms to open and less to close. Buttons shrink to 97% while pressed. Only opacity and offsets move. The one exception is the row height of a landing question, which goes from `0fr` to `1fr`. Reduced motion removes the movement.
+
+Pages stay usable at 200% zoom (195x422 for a phone and 720x450 for a computer) and with text at 160%. Boxes that hold text use a minimum height, and rows wrap.
 
 ## Game history
 

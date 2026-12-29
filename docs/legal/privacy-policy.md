@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-12-23
+Last updated: 2026-12-29
 
 This policy says what hittiguess stores about you, why, for how long, and what you can do about it. hittiguess is a multiplayer music guessing game.
 
@@ -19,9 +19,9 @@ You must be at least 16 to use hittiguess. Sign-up asks you to confirm that you 
 - Username and email address.
 - Password, stored only as a hash. A Google account has no password here.
 - For Google sign-in, your Google account identifier and the address of your Google profile picture.
-- A profile picture that you upload.
+- A profile picture that you upload, your ready-made character, and which picture you chose to show.
 - If you turn on two-step sign-in: an encrypted secret and hashed backup codes.
-- The date the account was created, sign-in protection counters, whether the first-run guide was closed, whether an administrator removed a provider profile picture, and whether an administrator has suspended the account or muted its chat.
+- The date the account was created, sign-in protection counters, whether the first-run guide was closed, whether an administrator removed a provider profile picture, and whether an administrator has suspended the account, muted its chat or marked it as a test account.
 - Which version of the Terms of Service and Privacy Policy you accepted, and when.
 - Hashes of the tokens that keep you signed in, verify your email address and reset your password.
 
@@ -40,11 +40,12 @@ You must be at least 16 to use hittiguess. Sign-up asks you to confirm that you 
 - Text chat messages in a group.
 - The state of a running game, and the latest results of the group.
 - Game history: the display name, result and counts of each player, with the date and settings of the game.
+- To count how many people play, hittiguess saves a random ID on your device. The server keeps a scrambled copy of it with the game history. The ID is not made from your name or your device details.
 - Song statistics: whether a turn placed a card correctly and how many title and artist guesses were right. The record holds a random player identifier in place of your account. A separate table links that identifier to your account.
 
 ### Guests
 
-A guest joins one in-room game by a code and has no account. hittiguess creates a temporary record with the name and the picture the guest picks, the group, a hashed restore token and the time of a removal. The record is deleted when the guest leaves an open lobby, when the host removes the guest from an open lobby, when the game ends and when the group expires. A guest who is removed or leaves during a game is deleted when the game ends.
+A guest joins the in-room games of one lobby by a code and has no account. hittiguess creates a temporary record with the name and the picture the guest picks, the group, a hashed restore token and the time of a removal. The record is deleted when the guest leaves an open lobby, when the host removes the guest from an open lobby, and when the lobby closes. After a game, the lobby closes if no new game starts within 30 minutes. A guest who is removed or leaves during a game is deleted when the game ends.
 
 Some data about a guest's game stays after that. The guest's name stays in the game history of the other players. Song statistics and internal events about the game stay for their normal periods.
 
@@ -106,7 +107,7 @@ Several providers in the table are based outside Romania, including in the Unite
 | Password reset token | 1 hour, or until used, then deleted |
 | Email verification token | 24 hours, then deleted |
 | Group, its members, chat messages and latest results | Until the group is deleted. A group expires 30 minutes after it is created or its game ends, unless a game starts |
-| Guest record | Until the guest is removed or the game or group ends, as described above |
+| Guest record | Until the guest leaves, is removed or the lobby closes, as described above |
 | Game history | Until every account in that game is deleted |
 | Catalog songs | No fixed limit. A song stays after the account that added it is deleted, without a link to the account |
 | Video durations from YouTube | Refreshed or cleared within 29 days |
@@ -136,7 +137,7 @@ When you delete your account:
 - Your account, chat messages, saved playlists, tokens and two-step data are deleted.
 - Playlists where you are the only member are deleted. A shared playlist that you own passes to another member.
 - Songs you added stay in the catalog without your name.
-- Game history shows "Deleted player" in place of your name. A game with no remaining account is deleted.
+- Game history shows "Deleted player" in place of your name, and the copy of your random ID there is deleted. A game with no remaining account is deleted.
 - The link between your account and your song statistics is deleted. Internal events that name your account are deleted, including a game event that also names other players.
 - Your song reports stay without your account.
 - Content reports stay, including reports about your account, until the periods above remove them.
@@ -145,7 +146,7 @@ When you delete your account:
 
 ## Cookies and browser storage
 
-All cookies and storage keys below are strictly necessary to run the service or to keep a choice that you made. No advertising or analytics cookies are set.
+All cookies and storage keys below are strictly necessary to run the service or to keep a choice that you made, except `hittiguess-player-id`, which counts how many people play. No advertising or analytics cookies are set.
 
 ### Cookies
 
@@ -166,6 +167,7 @@ All cookies and storage keys below are strictly necessary to run the service or 
 - `hittiguess-noise-gate-sensitivity`, `hittiguess-rnnoise-enabled`: noise settings.
 - `hittiguess-muted-chat-players`: the player identifiers whose chat messages this browser hides. An administrator can also mute an account's chat, which is stored with the account.
 - `hittiguess-guest-restore-token`: lets a guest rejoin after a page reload.
+- `hittiguess-player-id`: a random ID that counts how many people play. It is created when you play a game.
 - `hittiguess-active-playlist-import`: the playlist import in progress.
 
 ### Session storage (lasts while the tab is open)

@@ -1,105 +1,151 @@
 "use client";
 
-import { use, type CSSProperties } from "react";
+import { use, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
-import { useGetSession } from "@/hooks/generated/game-session/game-session";
-import { SONG_SKIPPED_EVENT, useGameSessionRealtime, type SessionRoundEvent } from "@/hooks/use-game-session-realtime";
+import { TvGame, type TvPlacementPreview } from "@/components/tv/tv-game";
+import type { CorrectGuess } from "@/components/tv/tv-model";
+import { TvResults } from "@/components/tv/tv-results";
+import { TvStage } from "@/components/tv/tv-stage";
+import styles from "@/components/tv/tv.module.css";
+import { useGetActiveSessionForGroup, useGetResults, useGetSession } from "@/hooks/generated/game-session/game-session";
+import { useGetActiveMembership, useGetGroup } from "@/hooks/generated/group-management/group-management";
+import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
+import {
+  GUESS_CORRECT_EVENT,
+  PLACEMENT_PREVIEW_EVENT,
+  SONG_SKIPPED_EVENT,
+  useGameSessionRealtime,
+  type SessionEnded,
+  type SessionRoundEvent,
+} from "@/hooks/use-game-session-realtime";
+import { useGroupRealtime } from "@/hooks/use-group-realtime";
+import { useGuestSessionRestore } from "@/hooks/use-guest-join";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
 import { useSongSkippedNotice } from "@/hooks/use-song-skipped-notice";
-import { SongSkippedNotice } from "@/components/gameplay/skip-song";
-import { SONG_SKIPPED_NOTICE_TEXT } from "@/lib/song-skip";
-import { buildSessionBoardModel } from "@/lib/session-board-model";
-import { isRoundRevealed, secondsUntil } from "@/lib/gameplay-round";
-import { formatClock } from "@/lib/format-clock";
-import { useServerNow } from "@/lib/server-clock";
-import { SongCard } from "@/components/gameplay/song-card";
-import { HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar } from "@/components/gameplay/game-pieces";
+import { isTvUser } from "@/lib/lobby-model";
+import { NOT_FOUND_HTTP_STATUS, queryErrorStatus } from "@/lib/query-error";
+import { recordServerTime } from "@/lib/server-clock";
+import { ResultsConfetti } from "../results/results-confetti";
 
-const FIXED_DJ_MODE = "FIXED";
-const AWAITING_PLACEMENT_STATUS = "AWAITING_PLACEMENT";
-const BETTING_STATUS = "BETTING";
-const COUNTDOWN_STATUS = "COUNTDOWN";
-const CLOCK_TICK_MILLISECONDS = 1_000;
-// Follows the screen, so a long timeline leaves room for the player row below it.
-const TV_TIMELINE_CARD_SIZE = "min(160px, 8.5vw, 15vh)";
-const TV_HIDDEN_CARD_SIZE = "112px";
+const GROUP_IN_GAME_STATUS = "LOCKED";
+// Long enough to read every place. The lobby screen after it shows the code for the next game.
+const RESULTS_VISIBLE_MILLISECONDS = 120_000;
+// The lobby locks a moment before the next game answers, so the TV asks again until it does.
+const NEXT_GAME_POLL_MILLISECONDS = 3_000;
+// No event reports a player who drops or returns, so the TV asks for the session again.
+const PRESENCE_POLL_MILLISECONDS = 5_000;
+const LEAVING_PATH = "/play";
 
-// The TV is a display only. It never shows the hidden song of the current turn, no
-// controls, no guess fields, and no link-out. It reads the same session state the
-// players read and renders the board for the room to watch.
+function recordSessionClockOffset(session: GameSessionDTO): GameSessionDTO {
+  recordServerTime(session.currentRound?.serverTime);
+  return session;
+}
+
 export default function SessionTvPage({ params }: { params: Promise<{ sessionId: string }> }) {
-  const { sessionId: sessionIdParam } = use(params);
-  const sessionId = Number(sessionIdParam);
-  const sessionQuery = useGetSession(sessionId, { query: { retry: false } });
-  const session = sessionQuery.data;
-  const groupId = session?.groupId;
+  const { sessionId } = use(params);
+  return <SessionTvScreen key={sessionId} sessionId={Number(sessionId)} />;
+}
+
+// The TV is a display only. It reads the session that every player reads, which leaves out the hidden song.
+function SessionTvScreen({ sessionId }: { sessionId: number }) {
+  const router = useRouter();
+  const guestRestore = useGuestSessionRestore();
+  const isAuthReady = !guestRestore.isRestoring;
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const [preview, setPreview] = useState<TvPlacementPreview | null>(null);
+  const [guesses, setGuesses] = useState<CorrectGuess[]>([]);
+  const [endedGroupId, setEndedGroupId] = useState<number | null>(null);
+  const [isAbandoned, setIsAbandoned] = useState(false);
+  const [wasTv, setWasTv] = useState(false);
   const { isNoticeVisible, showNotice } = useSongSkippedNotice();
-  const handleRoundEvent = (event: SessionRoundEvent) => {
-    if (event.type === SONG_SKIPPED_EVENT) showNotice();
-  };
-  useGameSessionRealtime(sessionId, handleRoundEvent, () => {}, () => {}, groupId, () => {}, () => {});
 
-  const board = buildSessionBoardModel({ session });
-  const { currentRound, roundStatus, players, activePlayer, djPlayer, roundNumber } = board;
-  const isTimed = roundStatus === AWAITING_PLACEMENT_STATUS || roundStatus === BETTING_STATUS || roundStatus === COUNTDOWN_STATUS;
-  const now = useServerNow(isTimed ? CLOCK_TICK_MILLISECONDS : 0, false);
-  const isRevealed = isRoundRevealed(roundStatus);
+  const sessionQuery = useGetSession(sessionId, {
+    query: {
+      enabled: isAuthReady,
+      retry: false,
+      select: recordSessionClockOffset,
+      refetchInterval: (query) => (query.state.status === "error" ? false : PRESENCE_POLL_MILLISECONDS),
+    },
+  });
+  const membershipQuery = useGetActiveMembership({ query: { enabled: isAuthReady, retry: false } });
+  const currentUserQuery = useGetCurrentUser({ query: { enabled: isAuthReady } });
+  const session = sessionQuery.data;
+  const memberGroupId = membershipQuery.data ? membershipQuery.data.id : undefined;
+  const groupId = endedGroupId ?? session?.groupId ?? memberGroupId;
+  const groupQuery = useGetGroup(groupId ?? 0, { query: { enabled: isAuthReady && groupId !== undefined, retry: false } });
+  const group = groupQuery.data;
+  const isTv = isTvUser(group, currentUserQuery.data?.id);
+  if (isTv && !wasTv) setWasTv(true);
 
-  const colorIndexOf = (playerId?: number) => Math.max(0, players.findIndex((candidate) => candidate.id === playerId));
+  // A finished session is deleted, so a missing session with a known group means that the game is over.
+  const isSessionGone = sessionQuery.isError && queryErrorStatus(sessionQuery.error) === NOT_FOUND_HTTP_STATUS;
+  const isGameOver = endedGroupId !== null || (isSessionGone && groupId !== undefined);
+  const resultsQuery = useGetResults(groupId ?? 0, { query: { enabled: isGameOver && !isAbandoned && groupId !== undefined, retry: false } });
+  const nextSessionQuery = useGetActiveSessionForGroup(groupId ?? 0, {
+    query: { enabled: isGameOver && group?.status === GROUP_IN_GAME_STATUS, retry: false, staleTime: 0, refetchInterval: NEXT_GAME_POLL_MILLISECONDS },
+  });
 
-  const competitors = players.filter((player) => session?.djMode !== FIXED_DJ_MODE || player.id !== djPlayer?.id);
+  const handleRoundEvent = useCallback((event: SessionRoundEvent) => {
+    if (event.type === PLACEMENT_PREVIEW_EVENT) {
+      setPreview({ roundId: event.payload?.roundId, position: event.payload?.position ?? null });
+    } else if (event.type === GUESS_CORRECT_EVENT && event.payload) {
+      const { payload } = event;
+      setGuesses((current) => [...current.filter((guess) => guess.roundId === payload.roundId), payload]);
+    } else if (event.type === SONG_SKIPPED_EVENT) {
+      setGuesses([]);
+      setPreview(null);
+      showNotice();
+    }
+  }, [showNotice]);
+  const handleSessionEnded = useCallback((ended: SessionEnded) => {
+    if (ended.groupId === undefined) setIsAbandoned(true);
+    else setEndedGroupId(ended.groupId);
+  }, []);
+  useGameSessionRealtime(isAuthReady && !isGameOver ? sessionId : 0, handleRoundEvent, undefined, handleSessionEnded, groupId);
+  useGroupRealtime(groupId ?? 0, isAuthReady && groupId !== undefined, false);
 
-  const deadline = roundStatus === BETTING_STATUS ? currentRound?.bettingWindowEndsAt : currentRound?.placementEndsAt;
-  const secondsLeft = deadline ? secondsUntil(deadline, now) : undefined;
-  const timelineCards = [...(activePlayer?.timeline ?? [])].sort((first, second) => (first.position ?? 0) - (second.position ?? 0));
+  const lobbyPath = groupId === undefined ? LEAVING_PATH : `/groups/${groupId}`;
+  const isMembershipLost = membershipQuery.isSuccess && !membershipQuery.isFetching && !membershipQuery.data;
+  const isTvNoLonger = wasTv && group !== undefined && !isTv;
+  const nextSessionId = nextSessionQuery.data ? nextSessionQuery.data.id : undefined;
+  const hasNextGame = isGameOver && group?.status === GROUP_IN_GAME_STATUS && nextSessionId !== undefined && nextSessionId !== sessionId;
+  const hasNoResults = isGameOver && resultsQuery.isError;
+  const areResultsVisible = isGameOver && resultsQuery.data !== undefined;
 
-  let turnTitle = "Get ready";
-  if (roundStatus === BETTING_STATUS) turnTitle = "Betting";
-  else if (activePlayer?.displayName) turnTitle = `${activePlayer.displayName}'s turn`;
+  let destination: string | null = null;
+  if (isMembershipLost) destination = LEAVING_PATH;
+  else if (isTvNoLonger || isAbandoned || hasNoResults) destination = lobbyPath;
+  else if (hasNextGame) destination = `/sessions/${nextSessionId}/tv`;
+  useEffect(() => {
+    if (destination !== null) router.replace(destination);
+  }, [destination, router]);
 
-  const outcomeText = currentRound?.placementCorrect ? "Correct" : "Wrong";
-  const phaseAnnouncement = isRevealed ? `Round ${roundNumber}. ${outcomeText}` : `Round ${roundNumber}. ${turnTitle}`;
+  useEffect(() => {
+    if (!areResultsVisible) return;
+    const returnTimer = window.setTimeout(() => router.replace(lobbyPath), RESULTS_VISIBLE_MILLISECONDS);
+    return () => window.clearTimeout(returnTimer);
+  }, [areResultsVisible, lobbyPath, router]);
 
-  if (!session) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
-    {sessionQuery.isError ? <>
-      <p role="alert" className="text-sm text-muted-foreground">Couldn&apos;t load this game.</p>
-      <button type="button" onClick={() => void sessionQuery.refetch()} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">Try again</button>
-    </> : <p role="status" className="text-sm text-muted-foreground">Loading game...</p>}
-  </main>;
-
-  return <main className="relative flex h-full min-h-0 flex-col overflow-hidden p-10">
-    <header className="flex items-center justify-between gap-4">
-      <h1 className="font-display text-[32px] text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)]">{`Round ${roundNumber}`}</h1>
-      <div className="inline-flex items-center gap-3 rounded-full border-2 border-peach bg-card px-6 py-2.5 font-display text-[20px] text-primary">
-        <span>{turnTitle}</span>
-        {secondsLeft !== undefined ? <b className="font-sans tabular-nums text-foreground">{formatClock(secondsLeft)}</b> : null}
+  const leavingGroupId = isTv ? groupId : undefined;
+  if (areResultsVisible && resultsQuery.data) {
+    return <TvResults groupId={leavingGroupId} results={resultsQuery.data} isAnimated={!prefersReducedMotion} decoration={<ResultsConfetti />} />;
+  }
+  if (session && !isGameOver) {
+    return <TvGame session={session} preview={preview} guesses={guesses} isSkipNoticeVisible={isNoticeVisible} groupId={leavingGroupId} />;
+  }
+  const hasFailed = sessionQuery.isError && !isSessionGone;
+  return (
+    <TvStage groupId={leavingGroupId} sceneKey="message">
+      <div className={styles.message}>
+        {hasFailed ? (
+          <>
+            <p role="alert">Couldn&apos;t load this game.</p>
+            <button type="button" onClick={() => void sessionQuery.refetch()} className={styles.button}>Try again</button>
+          </>
+        ) : <p role="status">Loading game...</p>}
       </div>
-      {djPlayer?.displayName ? <div className="inline-flex items-center gap-2.5 rounded-full border-2 border-border bg-card px-5 py-2.5 font-display text-[15px] text-card-foreground">
-        <span className="text-muted-foreground">DJ</span>
-        <PlayerAvatar name={djPlayer.displayName} avatarUrl={djPlayer.avatarUrl} colorIndex={colorIndexOf(djPlayer.id)} className="size-7 text-xs" />
-        <span>{djPlayer.displayName}</span>
-      </div> : <span className="w-24" />}
-    </header>
-    <span role="status" aria-live="polite" className="sr-only">{isNoticeVisible ? SONG_SKIPPED_NOTICE_TEXT : phaseAnnouncement}</span>
-    {isNoticeVisible ? <SongSkippedNotice className="top-28" /> : null}
-
-    <section className="flex min-h-0 flex-1 flex-col items-center justify-center gap-8 overflow-y-auto" aria-label="Table">
-      {!isRevealed && currentRound ? <div style={{ [HIDDEN_CARD_SIZE_VARIABLE]: TV_HIDDEN_CARD_SIZE } as CSSProperties}>
-        <MysteryCard size="hidden" />
-      </div> : null}
-      {isRevealed ? <div className="inline-flex items-center gap-3 rounded-full border-2 border-border bg-card px-6 py-3 font-display text-[18px] text-card-foreground">
-        {outcomeText}
-      </div> : null}
-      {timelineCards.length > 0 ? <div className="flex flex-wrap items-center justify-center gap-5" style={{ ["--card-size" as string]: TV_TIMELINE_CARD_SIZE }}>
-        {timelineCards.map((card) => (
-          <SongCard key={card.songId ?? card.position} artist={card.artist} title={card.title} year={card.releaseYear} color={card.color} />
-        ))}
-      </div> : <p className="text-lg text-muted-foreground">The timeline appears when the round starts.</p>}
-    </section>
-
-    <footer className="flex flex-wrap items-center gap-3" aria-label="Players">
-      {competitors.map((player) => (
-        <PlayerAvatar key={player.id} name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player.id)} className="size-11 text-sm" />
-      ))}
-    </footer>
-  </main>;
+    </TvStage>
+  );
 }

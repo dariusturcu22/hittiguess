@@ -1,0 +1,602 @@
+.song-picker-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(17, 17, 27, 0.72);
+}
+
+.song-picker {
+  --picker-panel: var(--card);
+  --picker-line: var(--border);
+  --picker-chosen: color-mix(in srgb, var(--primary) 10%, var(--background));
+  --picker-side: 24px;
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  width: min(460px, calc(100% - 32px));
+  height: fit-content;
+  max-height: calc(100% - 32px);
+  margin: auto;
+  display: flex;
+  overflow: hidden;
+  border: 1.5px solid var(--border);
+  border-radius: 26px;
+  background: var(--picker-panel);
+  color: var(--foreground);
+  box-shadow: 0 24px 70px rgba(11, 11, 20, 0.6);
+  outline: none;
+  container: song-picker / inline-size;
+}
+
+.dark .song-picker {
+  --picker-panel: #282838;
+  --picker-line: #3b3c50;
+}
+
+.song-picker:has(> .is-list) {
+  width: min(860px, calc(100% - 32px));
+  height: min(660px, calc(100% - 32px));
+}
+
+.song-picker-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.song-picker-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px 8px var(--picker-side);
+}
+
+.song-picker-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: -10px;
+}
+
+.song-picker-title {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.song-picker-icon-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.song-picker-body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px var(--picker-side) 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* The native control stays in the page for the keyboard and for assistive technology. */
+.song-picker-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.song-picker-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.song-picker-level {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-width: min-content;
+  padding: 16px 10px 14px;
+  border: 2px solid var(--picker-line);
+  border-radius: 18px;
+  background: var(--background);
+  text-align: center;
+}
+
+.song-picker-level strong,
+.song-picker-playlists strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+.song-picker-level strong {
+  margin-top: 10px;
+  font-size: 1.0625rem;
+  line-height: 1.2;
+}
+
+.song-picker-level small {
+  margin-top: 3px;
+  font-size: 0.84375rem;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+}
+
+.song-picker-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 26px;
+}
+
+.song-picker-bars i {
+  width: 7px;
+  height: 11px;
+  border-radius: 9px;
+  background: var(--border);
+}
+
+.song-picker-bars i:nth-child(2) { height: 18px; }
+.song-picker-bars i:nth-child(3) { height: 26px; }
+.song-picker-level[data-level="EASY"] i[data-filled] { background: var(--green); }
+.song-picker-level[data-level="MEDIUM"] i[data-filled] { background: var(--warning); }
+.song-picker-level[data-level="HARD"] i[data-filled] { background: var(--destructive); }
+
+.song-picker-level:has(:checked),
+.song-picker-row:has(:checked),
+.song-picker-playlists[data-chosen] {
+  border-color: var(--primary);
+  background: var(--picker-chosen);
+}
+
+.song-picker-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 14px;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.song-picker-or::before,
+.song-picker-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1.5px solid var(--picker-line);
+}
+
+.song-picker-playlists {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 80px;
+  padding: 12px 16px 12px 12px;
+  border: 2px solid var(--picker-line);
+  border-radius: 18px;
+  background: var(--background);
+  text-align: left;
+  cursor: pointer;
+}
+
+.song-picker-playlists-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--muted);
+  color: var(--accent);
+}
+
+.song-picker-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.song-picker-text > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-picker-text strong {
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.song-picker-text small {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+
+.song-picker-cover {
+  width: 52px;
+  flex: none;
+  align-self: center;
+  gap: 0;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.song-picker-stack {
+  display: flex;
+  flex: none;
+}
+
+.song-picker-stack .song-picker-cover {
+  width: 48px;
+  border: 2px solid var(--picker-panel);
+}
+
+.song-picker-stack .song-picker-cover + .song-picker-cover { margin-left: -18px; }
+
+.song-picker-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  margin: 0 var(--picker-side) 12px;
+  padding: 0 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 99px;
+  background: var(--background);
+  color: var(--muted-foreground);
+}
+
+.song-picker-search input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 44px;
+  background: transparent;
+  font-size: 1rem;
+  color: var(--foreground);
+  outline: none;
+}
+
+.song-picker-search input::placeholder { color: var(--muted-foreground); }
+
+.song-picker-body h3 {
+  margin: 14px 0 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.song-picker-body h3:first-child { margin-top: 0; }
+
+.song-picker-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Rows out of view are not laid out or painted, so a long list scrolls smoothly. */
+.song-picker-rows li {
+  min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 74px;
+  border-radius: 16px;
+}
+
+.song-picker-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 9px 12px 9px 9px;
+  border: 2px solid var(--picker-line);
+  border-radius: 16px;
+  background: var(--background);
+}
+
+.song-picker-row strong { font-weight: 600; }
+
+.song-picker-check {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--muted-foreground);
+  border-radius: 8px;
+  color: transparent;
+}
+
+.song-picker-row:has(:checked) .song-picker-check {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* A chosen option has the primary color, so focus uses another one. */
+.song-picker-level:has(:focus-visible),
+.song-picker-row:has(:focus-visible),
+.song-picker-year:has(:focus-visible),
+.song-picker .song-picker-playlists:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -6px;
+}
+
+.song-picker-search:has(:focus-visible),
+.song-picker button:focus-visible,
+.song-picker a:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: -3px;
+}
+
+.song-picker .song-picker-save:focus-visible { outline-offset: 2px; }
+
+.song-picker-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 80%;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+
+.song-picker-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 1.5px solid var(--border);
+  border-radius: 99px;
+  font-weight: 600;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.song-picker-footer {
+  flex: none;
+  padding: 14px var(--picker-side) 20px;
+  border-top: 1.5px solid var(--picker-line);
+}
+
+.song-picker-years {
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.song-picker-years > legend {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.song-picker-years > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.song-picker-year {
+  position: relative;
+  flex: 1 1 8.5rem;
+  min-width: 0;
+  min-height: 48px;
+  padding: 7px 10px;
+  border: 1.5px solid var(--picker-line);
+  border-radius: 14px;
+  text-align: center;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.song-picker-year strong { display: block; font-size: 0.875rem; }
+.song-picker-year small { font-size: 0.8125rem; color: var(--muted-foreground); }
+.song-picker-year:has(:checked) { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+
+.song-picker-message {
+  margin: 0 0 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--warning-ink);
+}
+
+.song-picker-message.is-error { color: var(--destructive-ink); }
+
+.song-picker-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.song-picker-count {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.song-picker-clear {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.song-picker-clear:disabled { visibility: hidden; }
+
+.song-picker-save {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 20px;
+  border-radius: 99px;
+  background: var(--primary);
+  box-shadow: 2px 3px 0 var(--shadow-color);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  color: var(--primary-foreground);
+  cursor: pointer;
+}
+
+.song-picker-save:disabled {
+  background: var(--secondary);
+  box-shadow: none;
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+
+@container song-picker (max-width: 640px) {
+  .song-picker-rows {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .is-list .song-picker-actions { flex-wrap: wrap; }
+  .is-list .song-picker-count { flex: 1; }
+  .is-list .song-picker-save { flex: 1 0 100%; }
+}
+
+@media (max-width: 767px) {
+  .song-picker,
+  .song-picker:has(> .is-list) {
+    --picker-side: 18px;
+    top: auto;
+    width: 100%;
+    max-height: 94%;
+    margin: 0;
+    border-width: 1.5px 0 0;
+    border-radius: 26px 26px 0 0;
+  }
+
+  .song-picker:has(> .is-list) { height: 94%; }
+  .song-picker-header { padding: 10px 10px 6px var(--picker-side); }
+  .song-picker-body { padding-bottom: 16px; }
+  .song-picker-footer { padding: 12px var(--picker-side) calc(18px + env(safe-area-inset-bottom)); }
+  .song-picker-levels { gap: 8px; }
+  .song-picker-level { padding: 13px 6px 11px; }
+  .song-picker-level strong { font-size: 0.90625rem; }
+  .song-picker-level small { font-size: 0.78125rem; }
+
+}
+
+/* Large text or a narrow window. The difficulties become rows, so no word is cut. */
+@container song-picker (max-width: 17rem) {
+  .song-picker-levels { flex-direction: column; }
+
+  .song-picker-level {
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 12px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    text-align: left;
+  }
+
+  .song-picker-level strong { margin: 0; }
+  .song-picker-level small { margin: 0; }
+}
+
+/* Too low for a list between the search and the question, so the whole pop-up scrolls. */
+@media (max-height: 520px) {
+  .song-picker > .song-picker-view:has(.song-picker-years) {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .song-picker-view:has(.song-picker-years) > .song-picker-body { overflow: visible; }
+}
+
+@media (max-width: 300px) {
+  .song-picker,
+  .song-picker:has(> .is-list) { --picker-side: 14px; }
+
+  .song-picker-title { font-size: 0.9375rem; }
+  .song-picker-header { padding: 4px 4px 2px var(--picker-side); }
+  .song-picker-back { gap: 0; }
+  .song-picker-level small { display: none; }
+  .song-picker-or { margin-block: 8px; }
+  .song-picker-stack, .song-picker-playlists-icon { display: none; }
+  .song-picker-playlists { min-height: 52px; padding: 8px 10px; gap: 8px; }
+  .song-picker-search { min-height: 44px; margin-bottom: 8px; }
+  .song-picker-row { gap: 9px; padding: 7px 9px 7px 7px; }
+  .song-picker-row .song-picker-cover { width: 40px; }
+  .song-picker-footer { padding-block: 8px calc(10px + env(safe-area-inset-bottom)); }
+}
+
+.song-picker :is(button, a, .song-picker-level, .song-picker-row, .song-picker-year, .song-picker-check) {
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .song-picker :is(.song-picker-level, .song-picker-row, .song-picker-year, .song-picker-playlists):not(:has(:checked), [data-chosen]):hover { border-color: var(--muted-foreground); }
+  .song-picker-icon-button:hover { background: var(--secondary); color: var(--foreground); }
+}
+
+@keyframes song-picker-fade { from { opacity: 0; } }
+@keyframes song-picker-fade-away { to { opacity: 0; } }
+@keyframes song-picker-pop { from { opacity: 0; scale: 0.96; } }
+@keyframes song-picker-leave { to { opacity: 0; scale: 0.98; } }
+@keyframes song-picker-rise { from { translate: 0 100%; } }
+@keyframes song-picker-sink { to { translate: 0 100%; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .song-picker-scrim[data-state="open"] { animation: song-picker-fade 180ms var(--ease-out); }
+  .song-picker-scrim[data-state="closed"] { animation: song-picker-fade-away 140ms var(--ease-out) forwards; }
+  .song-picker[data-state="open"] { animation: song-picker-pop 220ms var(--ease-out); }
+  .song-picker[data-state="closed"] { animation: song-picker-leave 140ms var(--ease-out) forwards; }
+  .song-picker-view { animation: song-picker-fade 180ms var(--ease-out); }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .song-picker[data-state="open"] { animation: song-picker-rise 280ms var(--ease-out); }
+  .song-picker[data-state="closed"] { animation: song-picker-sink 200ms var(--ease-out) forwards; }
+}

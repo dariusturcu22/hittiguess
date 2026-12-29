@@ -288,7 +288,7 @@ export default function PlaylistsPage() {
           : joinedPlaylists;
   const visiblePlaylists = tabPlaylists.filter((playlist) => matchesSearch(playlist.name));
   const hasSearch = normalizedSearch.length > 0;
-  const libraryIsEmpty = !hasSearch && allPlaylists.length === 0;
+  const libraryIsEmpty = !isLoading && !isError && !hasSearch && allPlaylists.length === 0;
   const tabCounts: Record<LibraryTab, number> = {
     all: allPlaylists.length,
     owned: ownedPlaylists.length,
@@ -301,13 +301,13 @@ export default function PlaylistsPage() {
     : libraryTab === "joined"
       ? "Nothing joined yet"
       : libraryTab === "owned"
-        ? "You haven't made one yet"
+        ? "No playlists yet"
         : libraryTab === "saved"
           ? "Nothing saved yet"
           : "No playlists yet";
 
   return (
-    <div className={`lib-page ${isMobile ? "lib-page-phone" : ""}`}>
+    <div className={`lib-page ${isMobile ? "lib-page-phone" : ""} ${libraryIsEmpty ? "lib-page-empty" : ""}`}>
       {libraryIsEmpty ? (
         <>
           <header className="lib-head">
@@ -331,7 +331,7 @@ export default function PlaylistsPage() {
                 onClick={() => setIsJoinOpen(true)}
               >
                 <Link2 className="size-4" aria-hidden="true" />
-                Join
+                Join a playlist
               </button>
               <Link href="/explore" className="lib-btn lib-btn-secondary lib-btn-large">
                 Explore
@@ -347,7 +347,7 @@ export default function PlaylistsPage() {
               <div className="lib-head-actions">
                 <button type="button" className="lib-btn lib-btn-secondary" onClick={() => setIsJoinOpen(true)}>
                   <Link2 className="size-4" aria-hidden="true" />
-                  Join
+                  Join a playlist
                 </button>
                 <button type="button" className="lib-btn lib-btn-primary" onClick={() => setIsCreateOpen(true)}>
                   <Plus className="size-4" aria-hidden="true" />
@@ -369,7 +369,7 @@ export default function PlaylistsPage() {
               </button>
               <button type="button" className="lib-btn lib-btn-secondary" onClick={() => setIsJoinOpen(true)}>
                 <Link2 className="size-4" aria-hidden="true" />
-                Join
+                Join a playlist
               </button>
             </div>
           ) : null}
@@ -432,7 +432,7 @@ export default function PlaylistsPage() {
                   onClick={() => setIsJoinOpen(true)}
                 >
                   <Link2 className="size-4" aria-hidden="true" />
-                  Join
+                  Join a playlist
                 </button>
               ) : null}
             </div>

@@ -104,8 +104,8 @@ async function readActiveGroup(page: Page): Promise<GroupResponse | null> {
 
 async function createGroup(page: Page): Promise<GroupResponse> {
   await leaveActiveGroup(page);
-  await page.getByTitle("Start or join a lobby").click();
-  await page.getByRole("button", { name: "New lobby" }).click();
+  await page.goto("/play");
+  await page.getByRole("button", { name: "Start lobby" }).click();
   await page.waitForURL(/\/groups\/\d+/);
   const response = await page.request.get(apiUrl(`${GROUPS_PATH}/active`));
   expect(response.ok(), `${response.status()} ${await response.text()}`).toBeTruthy();

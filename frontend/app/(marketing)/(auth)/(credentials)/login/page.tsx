@@ -22,18 +22,28 @@ import {
 
 import {
   useLogin,
-  useResendVerification,
   useVerifyTwoFactor,
 } from "@/hooks/generated/authentication-management/authentication-management";
 import { useSignInSuspended } from "@/hooks/generated/suspended-account-data/suspended-account-data";
 import { SuspendedAccountPanel, type SuspendedAccess } from "./suspended-account-panel";
-import { LoginBody } from "@/hooks/zod/authentication-management/authentication-management";
-import { isAccountSuspendedError, isEmailNotVerifiedError, loginErrorMessage, resendVerificationErrorMessage } from "@/lib/login-error";
+import { FormAlert } from "../form-alert";
+import { GoogleSignIn } from "../google-sign-in";
+import { ResendVerification } from "../resend-verification";
+import { LoginBody, loginBodyPasswordMin } from "@/hooks/zod/authentication-management/authentication-management";
+import { isAccountSuspendedError, isEmailNotVerifiedError, loginErrorMessage } from "@/lib/login-error";
+import { REGISTRATION_PAUSED_MESSAGE } from "@/lib/register-error";
+import { PLAY_ROUTE } from "@/lib/app-routes";
 import { safeReturnToPath } from "@/lib/return-to";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearGuestRestoreToken } from "@/hooks/use-guest-join";
 
-const LoginFormSchema = LoginBody;
+const EMAIL_INVALID_MESSAGE = "Enter a valid email.";
+const PASSWORD_MISSING_MESSAGE = "Enter your password.";
+
+const LoginFormSchema = LoginBody.extend({
+  email: z.email(EMAIL_INVALID_MESSAGE),
+  password: z.string().min(loginBodyPasswordMin, PASSWORD_MISSING_MESSAGE),
+});
 
 type LoginFormValues = z.infer<typeof LoginFormSchema>;
 
@@ -45,29 +55,26 @@ const SUSPENDED_TWO_FACTOR_FRAGMENT_PARAMETER = "suspendedTwoFactorToken";
 const FRAGMENT_PREFIX_LENGTH = "#".length;
 
 const ACCOUNT_EXISTS_ERROR_CODE = "account_exists";
-const ACCOUNT_EXISTS_MESSAGE = "An account with this email already exists. Log in with your password instead.";
+const ACCOUNT_EXISTS_MESSAGE = "You already have an account with this email. Log in with your password.";
 const REGISTRATION_PAUSED_ERROR_CODE = "registration_paused";
-const REGISTRATION_PAUSED_MESSAGE = "New sign-ups are paused during high demand. Please check back soon.";
 const ACCOUNT_SUSPENDED_ERROR_CODE = "account_suspended";
 const ACCOUNT_SUSPENDED_MESSAGE = "This account is suspended.";
 const GOOGLE_SIGN_IN_FAILED_MESSAGE = "Google sign-in failed. Try again or use email and password.";
-const OAUTH_ERROR_TOAST_ID = "oauth-sign-in-error";
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   [ACCOUNT_EXISTS_ERROR_CODE]: ACCOUNT_EXISTS_MESSAGE,
   [REGISTRATION_PAUSED_ERROR_CODE]: REGISTRATION_PAUSED_MESSAGE,
   [ACCOUNT_SUSPENDED_ERROR_CODE]: ACCOUNT_SUSPENDED_MESSAGE,
 };
 
-function OAuthErrorToast() {
+function OAuthErrorCapture({ onCapture }: { onCapture: (message: string) => void }) {
   const searchParams = useSearchParams();
 
   useEffect(() => {
     const error = searchParams.get("error");
     if (error) {
-      const message = OAUTH_ERROR_MESSAGES[error] ?? GOOGLE_SIGN_IN_FAILED_MESSAGE;
-      toast.error(message, { id: OAUTH_ERROR_TOAST_ID });
+      onCapture(OAUTH_ERROR_MESSAGES[error] ?? GOOGLE_SIGN_IN_FAILED_MESSAGE);
     }
-  }, [searchParams]);
+  }, [searchParams, onCapture]);
 
   return null;
 }
@@ -129,6 +136,7 @@ function extractTwoFactorErrorMessage(error: unknown): string {
 export default function LoginPage() {
   const router = useRouter();
   const [returnTo, setReturnTo] = useState<string | null>(null);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   const [twoFactorPendingToken, setTwoFactorPendingToken] = useState<string | null>(null);
@@ -147,7 +155,7 @@ export default function LoginPage() {
         }
         setSuspendedCredentials(null);
       },
-      onError: (error) => toast.error(loginErrorMessage(error)),
+      onError: (error) => setLoginError(loginErrorMessage(error)),
     },
   });
 
@@ -162,16 +170,19 @@ export default function LoginPage() {
           return;
         }
         clearGuestRestoreToken();
-        router.push(returnTo ?? "/playlists");
+        router.push(returnTo ?? PLAY_ROUTE);
       },
       onError: (error, variables) => {
-        setUnverifiedEmail(isEmailNotVerifiedError(error) ? variables.data.email : null);
+        const isUnverified = isEmailNotVerifiedError(error);
+        const isSuspended = isAccountSuspendedError(error);
+        setUnverifiedEmail(isUnverified ? variables.data.email : null);
         setSuspendedCredentials(
-          isAccountSuspendedError(error)
+          isSuspended
             ? { email: variables.data.email, password: variables.data.password }
             : null,
         );
-        toast.error(loginErrorMessage(error));
+        // These two have their own notice with the next step.
+        setLoginError(isUnverified || isSuspended ? null : loginErrorMessage(error));
       },
     },
   });
@@ -181,23 +192,10 @@ export default function LoginPage() {
       onSuccess: () => {
         toast.success("Logged in successfully.");
         clearGuestRestoreToken();
-        router.push(returnTo ?? "/playlists");
+        router.push(returnTo ?? PLAY_ROUTE);
       },
       onError: (error) => {
-        const message = extractTwoFactorErrorMessage(error);
-        setTwoFactorErrorMessage(message);
-        toast.error(message);
-      },
-    },
-  });
-
-  const { mutate: resendVerification, isPending: isResending } = useResendVerification({
-    mutation: {
-      onSuccess: () => {
-        toast.success("If that account still needs verifying, a new link is on its way.");
-      },
-      onError: (error) => {
-        toast.error(resendVerificationErrorMessage(error));
+        setTwoFactorErrorMessage(extractTwoFactorErrorMessage(error));
       },
     },
   });
@@ -212,6 +210,7 @@ export default function LoginPage() {
   });
 
   function onSubmit(values: LoginFormValues) {
+    setLoginError(null);
     setUnverifiedEmail(null);
     setSuspendedCredentials(null);
     mutate({
@@ -249,17 +248,17 @@ export default function LoginPage() {
       <TwoFactorHandoffCapture onCapture={setTwoFactorPendingToken} />
       <SuspendedHandoffCapture onCapture={setSuspendedAccess} />
       <Suspense fallback={null}>
-        <OAuthErrorToast />
+        <OAuthErrorCapture onCapture={setLoginError} />
         <ReturnToCapture onCapture={setReturnTo} />
       </Suspense>
 
       {suspendedAccess ? (
         <SuspendedAccountPanel access={suspendedAccess} onAccessChange={setSuspendedAccess} />
       ) : twoFactorPendingToken ? (
-        <>
+        <div className="auth-step">
           <div className="w-full text-center">
-            <h1 className="pub-h1 text-[28px]">
-              Two-factor authentication
+            <h1 className="auth-title">
+              Two-step sign-in
             </h1>
             <p className="pub-prose text-muted-foreground text-sm mt-2 mx-auto">
               Enter the 6-digit code from your authenticator app or an unused backup code.
@@ -267,15 +266,11 @@ export default function LoginPage() {
           </div>
 
           <form method="post" onSubmit={handleVerifyTwoFactorSubmit} className="w-full space-y-[18px]">
-            {twoFactorErrorMessage && (
-              <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">
-                {twoFactorErrorMessage}
-              </div>
-            )}
+            <FormAlert message={twoFactorErrorMessage} />
 
             <div>
-              <label htmlFor="two-factor-code-input" className="text-[13px] font-semibold text-muted-foreground block mb-1.5">
-                Authentication or backup code
+              <label htmlFor="two-factor-code-input" className="auth-label mb-1.5 block">
+                Code
               </label>
               <Input
                 id="two-factor-code-input"
@@ -308,27 +303,21 @@ export default function LoginPage() {
               Back to login
             </Button>
           </form>
-        </>
+        </div>
       ) : (
         <>
-          <div className="w-full text-center">
-            <h1 className="pub-h1 text-[28px]">
-              Welcome back
-            </h1>
-            <p className="pub-prose text-muted-foreground text-sm mt-2 mx-auto">
-              Log in to keep your streak alive.
-            </p>
-          </div>
+          <h1 className="auth-title">Welcome back</h1>
+
+          <GoogleSignIn returnTo={returnTo} />
 
           <Form {...form}>
-        <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="w-full">
-          <div className="space-y-[18px]">
+        <form method="post" noValidate onSubmit={form.handleSubmit(onSubmit)} className="auth-form">
             <FormField
               control={form.control}
               name="email"
               render={({ field }) => (
                 <FormItem className="gap-[7px]">
-                  <FormLabel className="text-[13px] font-semibold text-muted-foreground">
+                  <FormLabel className="auth-label">
                     Email
                   </FormLabel>
                   <FormControl>
@@ -350,13 +339,13 @@ export default function LoginPage() {
               name="password"
               render={({ field }) => (
                 <FormItem className="gap-[7px]">
-                  <FormLabel className="text-[13px] font-semibold text-muted-foreground">
+                  <FormLabel className="auth-label">
                     Password
                   </FormLabel>
                   <FormControl>
                     <PasswordInput
                       autoComplete="current-password"
-                      placeholder="••••••••••"
+                      placeholder="••••••••"
                       className={AUTH_INPUT_CLASSES}
                       {...field}
                     />
@@ -366,7 +355,7 @@ export default function LoginPage() {
               )}
             />
 
-            <div className="flex items-center justify-between gap-2 !mt-4 !mb-7">
+            <div className="auth-remember">
               <FormField
                 control={form.control}
                 name="rememberMe"
@@ -377,19 +366,21 @@ export default function LoginPage() {
                         id="remember-me"
                         checked={field.value}
                         onCheckedChange={field.onChange}
-                        className="size-[18px] rounded-[5px] border-2 border-border bg-background accent-primary"
+                        className="auth-checkbox"
                       />
                     </FormControl>
-                    <FormLabel htmlFor="remember-me" className="!mt-0 text-[13px] font-normal text-muted-foreground cursor-pointer">
+                    <FormLabel htmlFor="remember-me" className="cursor-pointer text-sm font-semibold text-muted-foreground">
                       Remember me
                     </FormLabel>
                   </FormItem>
                 )}
               />
-              <Link href="/forgot-password" className="text-[13px] text-primary underline underline-offset-[3px]">
+              <Link href="/forgot-password" className="auth-link">
                 Forgot password?
               </Link>
             </div>
+
+            <FormAlert message={loginError} />
 
             <Button type="submit" className="pub-btn pub-btn-primary pub-btn-wide auth-submit" disabled={isPending}>
               {isPending ? "Signing in..." : "Log in"}
@@ -411,57 +402,14 @@ export default function LoginPage() {
             ) : null}
 
             {unverifiedEmail ? (
-              <div className="text-center text-[13px] text-muted-foreground" role="status">
-                <p>Your email isn&apos;t verified yet.</p>
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-auto p-0 text-[13px]"
-                  disabled={isResending}
-                  onClick={() => resendVerification({ data: { email: unverifiedEmail } })}
-                >
-                  {isResending ? "Sending..." : "Resend verification email"}
-                </Button>
+              <div>
+                <p role="status" className="text-center text-[13px] text-muted-foreground">Open the link we sent to your email first.</p>
+                <ResendVerification email={unverifiedEmail} />
               </div>
             ) : null}
-          </div>
         </form>
       </Form>
 
-      <div className="flex items-center gap-3 w-full mt-6">
-        <div className="flex-1 h-0.5 bg-border" />
-        <span className="text-xs text-muted-foreground">or</span>
-        <div className="flex-1 h-0.5 bg-border" />
-      </div>
-
-      <Button asChild variant="outline" className="auth-google w-full mt-5">
-        <a href={`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/oauth2/authorization/google${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`}>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="18"
-            height="18"
-            viewBox="0 0 256 262"
-          >
-            <path
-              fill="#4285f4"
-              d="M255.878 133.451c0-10.734-.871-18.567-2.756-26.69H130.55v48.448h71.947c-1.45 12.04-9.283 30.172-26.69 42.356l-.244 1.622l38.755 30.023l2.685.268c24.659-22.774 38.875-56.282 38.875-96.027"
-            />
-            <path
-              fill="#34a853"
-              d="M130.55 261.1c35.248 0 64.839-11.605 86.453-31.622l-41.196-31.913c-11.024 7.688-25.82 13.055-45.257 13.055c-34.523 0-63.824-22.773-74.269-54.25l-1.531.13l-40.298 31.187l-.527 1.465C35.393 231.798 79.49 261.1 130.55 261.1"
-            />
-            <path
-              fill="#fbbc05"
-              d="M56.281 156.37c-2.756-8.123-4.351-16.827-4.351-25.82c0-8.994 1.595-17.697 4.206-25.82l-.073-1.73L15.26 71.312l-1.335.635C5.077 89.644 0 109.517 0 130.55s5.077 40.905 13.925 58.602z"
-            />
-            <path
-              fill="#eb4335"
-              d="M130.55 50.479c24.514 0 41.05 10.589 50.479 19.438l36.844-35.974C195.245 12.91 165.798 0 130.55 0C79.49 0 35.393 29.301 13.925 71.947l42.211 32.783c10.59-31.477 39.891-54.251 74.414-54.251"
-            />
-          </svg>
-          <span>Continue with Google</span>
-        </a>
-      </Button>
         </>
       )}
     </>

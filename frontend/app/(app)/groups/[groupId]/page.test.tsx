@@ -33,7 +33,9 @@ const lobbyState = vi.hoisted(() => ({
   playMode: "REMOTE",
   djMode: "ROTATING",
   fixedDjMemberId: undefined as number | undefined,
+  tvMemberId: undefined as number | undefined,
   unreadChatCount: 0,
+  playlists: [] as { id: number; name: string; songCount: number }[],
 }));
 const lobbyQueryState = vi.hoisted(() => ({
   isLoading: false,
@@ -58,11 +60,12 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
       playMode: lobbyState.playMode,
       djMode: lobbyState.djMode,
       fixedDjMemberId: lobbyState.fixedDjMemberId,
+      tvMemberId: lobbyState.tvMemberId,
       winConditionCardCount: 5,
       joinCode: "ABCD",
       inviteCode: "invite-code",
       members: lobbyMembers,
-      playlists: [],
+      playlists: lobbyState.playlists,
     },
     isLoading: lobbyQueryState.isLoading,
     isError: lobbyQueryState.isError,
@@ -84,12 +87,29 @@ vi.mock("@/hooks/generated/user-management/user-management", () => ({
   }),
 }));
 
+vi.mock("@/hooks/generated/playlist-management/playlist-management", () => ({
+  useGetPlaylist: () => ({ data: undefined }),
+}));
+
 vi.mock("@/hooks/generated/game-session/game-session", () => ({
   useGetActiveSessionForGroup: () => ({ data: lobbyState.cachedSessionId === undefined ? undefined : { id: lobbyState.cachedSessionId } }),
 }));
 
 vi.mock("@/hooks/use-group-realtime", () => ({
   useGroupRealtime: () => ({ connectionState: "connected", sendChat: vi.fn(() => true), unreadChatCount: lobbyState.unreadChatCount }),
+}));
+
+const songCheckState = vi.hoisted(() => ({
+  isEnabled: false,
+  data: undefined as { availableSongCount: number; requiredSongCount: number; playerCount: number; enoughSongs: boolean } | undefined,
+}));
+
+vi.mock("@/hooks/use-group-song-check", () => ({
+  useGroupSongCheck: (_groupId: number, _group: unknown, isEnabled: boolean) => {
+    songCheckState.isEnabled = isEnabled;
+    return { data: isEnabled ? songCheckState.data : undefined };
+  },
+  useSongChoiceCheck: () => ({ songCheck: undefined, error: null }),
 }));
 
 vi.mock("@/components/group-chat-overlay", () => ({
@@ -115,7 +135,7 @@ async function renderPage() {
   });
 }
 
-const PLAYLIST_BUTTON = { name: /Choose your playlist/ };
+const PLAYLIST_BUTTON = { name: /Choose the music/ };
 const DESKTOP_WIDTH_PIXELS = 1024;
 const MENU_OPEN_ATTEMPTS = 3;
 const PHONE_WIDTH_PIXELS = 390;
@@ -139,25 +159,25 @@ describe("GroupLobbyPage start options", () => {
     promoteMemberMutate.mockImplementation((_arguments, options) => options.onSuccess({ id: 1, members: lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 })) }));
     await renderPage();
     expect(screen.queryByRole("button", { name: /^Admin.*options$/ })).not.toBeInTheDocument();
-    await choosePlayerAction("Sam", "Make group admin");
+    await choosePlayerAction("Sam", "Make host");
     expect(promoteMemberMutate).not.toHaveBeenCalled();
-    fireEvent.click(await screen.findByRole("button", { name: "Transfer admin" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Make host" }));
     expect(promoteMemberMutate).toHaveBeenCalledWith({ groupId: 1, memberId: 2 }, expect.anything());
-    await waitFor(() => expect(toastMocks.success).toHaveBeenCalledWith("Group admin transferred"));
+    await waitFor(() => expect(toastMocks.success).toHaveBeenCalledWith("Host changed"));
   });
 
   it("keeps the confirmation open and reports a failed transfer", async () => {
     promoteMemberMutate.mockImplementation((_arguments, options) => options.onError({ response: { data: { message: "Only the group admin can do that" } } }));
     await renderPage();
-    await choosePlayerAction("Sam", "Make group admin");
-    fireEvent.click(await screen.findByRole("button", { name: "Transfer admin" }));
+    await choosePlayerAction("Sam", "Make host");
+    fireEvent.click(await screen.findByRole("button", { name: "Make host" }));
     const dialog = within(screen.getByRole("alertdialog"));
     expect(dialog.getByRole("alert")).toHaveTextContent("Only the group admin can do that");
     expect(toastMocks.error).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Transfer admin" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Make host" })).toBeVisible();
 
     fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
-    await choosePlayerAction("Sam", "Make group admin");
+    await choosePlayerAction("Sam", "Make host");
     expect(within(screen.getByRole("alertdialog")).queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -165,7 +185,7 @@ describe("GroupLobbyPage start options", () => {
     lobbyMembers = lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 }));
     await renderPage();
     await openPlayerMenu("Sam");
-    expect(screen.queryByRole("menuitem", { name: "Make group admin" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Make host" })).not.toBeInTheDocument();
   });
   beforeEach(() => {
     lobbyState.status = "OPEN";
@@ -173,6 +193,9 @@ describe("GroupLobbyPage start options", () => {
     lobbyState.playMode = "REMOTE";
     lobbyState.djMode = "ROTATING";
     lobbyState.fixedDjMemberId = undefined;
+    lobbyState.playlists = [];
+    songCheckState.data = undefined;
+    lobbyState.tvMemberId = undefined;
     currentUserState.remotePlayModeAllowed = true;
     routerMock.replace.mockClear();
     startSessionMutate.mockReset();
@@ -187,6 +210,42 @@ describe("GroupLobbyPage start options", () => {
     updateSettingsMutate.mockImplementation((_args, options) => options?.onSuccess?.({}));
     toastMocks.success.mockReset();
     toastMocks.error.mockReset();
+  });
+
+  it("asks for songs before Start game when no playlist is chosen", async () => {
+    songCheckState.data = { availableSongCount: 0, requiredSongCount: 10, playerCount: 2, enoughSongs: false };
+    await renderPage();
+
+    expect(screen.getByText("Choose your songs before you start.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Choose songs" }));
+    expect(screen.getByRole("dialog", { name: "Choose songs" })).toBeVisible();
+  });
+
+  it("says how many songs are missing when the playlist is too small", async () => {
+    lobbyState.playlists = [{ id: 21, name: "Party mix", songCount: 9 }];
+    songCheckState.data = { availableSongCount: 8, requiredSongCount: 10, playerCount: 2, enoughSongs: false };
+    await renderPage();
+
+    expect(screen.getByText("Not enough songs. 2 players need 10 songs, and you have 8.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Choose more songs" }));
+    expect(screen.getByRole("dialog", { name: "Choose songs" })).toBeVisible();
+  });
+
+  it("shows no song warning when there are enough songs", async () => {
+    lobbyState.playlists = [{ id: 21, name: "Party mix", songCount: 40 }];
+    songCheckState.data = { availableSongCount: 40, requiredSongCount: 10, playerCount: 2, enoughSongs: true };
+    await renderPage();
+
+    expect(screen.queryByText(/Not enough songs|Choose your songs/)).not.toBeInTheDocument();
+  });
+
+  it("does not ask or warn a guest about songs", async () => {
+    lobbyMembers = lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 }));
+    songCheckState.data = { availableSongCount: 0, requiredSongCount: 10, playerCount: 2, enoughSongs: false };
+    await renderPage();
+
+    expect(songCheckState.isEnabled).toBe(false);
+    expect(screen.queryByText(/Choose your songs/)).not.toBeInTheDocument();
   });
 
   it("stays in the reopened lobby when a finished game's session is still cached", async () => {
@@ -223,10 +282,43 @@ describe("GroupLobbyPage start options", () => {
     expect(screen.queryByRole("button", PLAYLIST_BUTTON)).toBeNull();
   });
 
-  it("saves the difficulty on Confirm without starting", async () => {
+  it("shows only the code and the players on the TV", async () => {
+    lobbyState.playMode = "ROOM";
+    lobbyState.tvMemberId = 1;
+    await renderPage();
+
+    expect(screen.getByRole("img", { name: "Code ABCD" })).toBeVisible();
+    expect(screen.getByText("Sam")).toBeVisible();
+    expect(screen.queryByText("Admin")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start game" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
+  });
+
+  it("opens the TV screen of the game on the TV", async () => {
+    lobbyState.playMode = "ROOM";
+    lobbyState.tvMemberId = 1;
+    lobbyState.status = "LOCKED";
+    lobbyState.cachedSessionId = 44;
+    await renderPage();
+
+    expect(routerMock.replace).toHaveBeenCalledWith("/sessions/44/tv");
+  });
+
+  it("does not count the TV towards the players that a game needs", async () => {
+    lobbyState.playMode = "ROOM";
+    lobbyState.tvMemberId = 2;
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Start game" }));
+
+    expect(startSessionMutate).not.toHaveBeenCalled();
+    expect(screen.queryByText("Sam")).toBeNull();
+  });
+
+  it("saves the difficulty without starting", async () => {
     await renderPage();
     fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Medium/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Use Medium" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       { groupId: 1, data: { difficultyTier: "MEDIUM" } }, expect.anything(),
     );
@@ -236,87 +328,53 @@ describe("GroupLobbyPage start options", () => {
     expect(startSessionMutate).toHaveBeenCalledWith({ groupId: 1 }, expect.anything());
   });
 
-  it("saves the requested difficulty tier", async () => {
-    await renderPage();
-    fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
-    fireEvent.click(screen.getByRole("button", { name: "Hard" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { difficultyTier: "HARD" } }, expect.anything(),
-    );
-  });
-
-  it("opens the fullscreen custom picker with a back path to the tiers", async () => {
-    await renderPage();
-
-    fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
-    fireEvent.click(screen.getByRole("button", { name: "Custom" }));
-
-    expect(screen.getByRole("button", { name: "Back" })).toBeVisible();
-    expect(screen.getByText("No playlists selected")).toBeVisible();
-
-    fireEvent.click(screen.getByRole("button", { name: /Party mix/ }));
-    expect(screen.getByText("Chosen: Party mix (9 songs)")).toBeVisible();
-
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
-  });
-
-  it("confirms a custom multi-playlist selection without starting", async () => {
+  it("saves chosen playlists without starting", async () => {
     startSessionMutate.mockImplementation((_args, options) => options?.onSuccess?.({}));
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
-    fireEvent.click(screen.getByRole("button", { name: "Custom" }));
-    fireEvent.click(screen.getByRole("button", { name: /Party mix/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Playlists/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Party mix/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Use 1 playlist" }));
 
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { playlistIds: [21] } },
+      { groupId: 1, data: { playlistIds: [21], confirmedYearsOnly: false } },
       expect.anything(),
     );
     expect(startSessionMutate).not.toHaveBeenCalled();
   });
 
-  it("highlights Custom once a custom selection is active", async () => {
-    await renderPage();
-
-    fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
-    fireEvent.click(screen.getByRole("button", { name: "Custom" }));
-    fireEvent.click(screen.getByRole("button", { name: /Party mix/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-
-    fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
-
-    expect(screen.getByRole("button", { name: "Custom" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Medium" })).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("closes the custom picker on outside click", async () => {
-    await renderPage();
-
-    fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
-    fireEvent.click(screen.getByRole("button", { name: "Custom" }));
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
-
-    fireEvent.click(screen.getByRole("button", { name: "Close playlist selection" }));
-
-    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
-  });
-
-  it("opens the custom picker with the playlist preselected from the link", async () => {
+  it("saves the playlist from the link at once, without the pop-up", async () => {
     lobbySearchParams = new URLSearchParams("playlist=21");
     await renderPage();
 
-    expect(screen.getByText("Chosen: Party mix (9 songs)")).toBeVisible();
-
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-
+    expect(updateSettingsMutate).toHaveBeenCalledTimes(1);
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       { groupId: 1, data: { playlistIds: [21] } },
       expect.anything(),
     );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(routerMock.replace).toHaveBeenCalledWith("/groups/1", { scroll: false });
+  });
+
+  it("opens the pop-up with the playlist ticked when saving it fails", async () => {
+    updateSettingsMutate.mockImplementationOnce((_input, options) => options.onError(new Error("network failure")));
+    lobbySearchParams = new URLSearchParams("playlist=21");
+    await renderPage();
+
+    expect(screen.getByRole("checkbox", { name: /Party mix/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not change the songs for a player who is not the host", async () => {
+    lobbySearchParams = new URLSearchParams("playlist=21");
+    const hostMembers = lobbyMembers;
+    lobbyMembers = hostMembers.map((member) => ({ ...member, isAdmin: member.userId !== 11 }));
+    await renderPage();
+    lobbyMembers = hostMembers;
+
+    expect(updateSettingsMutate).not.toHaveBeenCalled();
   });
 
   it("shows the stored DJ mode in the lobby", async () => {
@@ -344,16 +402,15 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.click(screen.getByRole("combobox", { name: "DJ mode" }));
-    fireEvent.click(screen.getByRole("option", { name: "Fixed" }));
-    fireEvent.click(screen.getByRole("combobox", { name: "Fixed DJ" }));
-    fireEvent.click(screen.getByRole("option", { name: "Sam" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fixed" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose player" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Sam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       {
         groupId: 1,
-        data: { playMode: "REMOTE", djMode: "FIXED", winConditionCardCount: 5, fixedDjMemberId: 2 },
+        data: { playMode: "REMOTE", djMode: "FIXED", winConditionCardCount: 5, fixedDjMemberId: 2, tvEnabled: false, tvMemberId: undefined },
       },
       expect.anything(),
     );
@@ -365,10 +422,10 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined, tvEnabled: false, tvMemberId: undefined } },
       expect.anything(),
     );
   });
@@ -377,17 +434,15 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    expect(screen.getByRole("combobox", { name: "DJ mode" })).toBeVisible();
-    fireEvent.click(screen.getByRole("combobox", { name: "Play mode" }));
-    fireEvent.click(screen.getByRole("option", { name: "Room" }));
+    fireEvent.click(screen.getByRole("button", { name: "Room" }));
 
-    expect(screen.getByRole("combobox", { name: "DJ mode" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(screen.getByRole("group", { name: "DJ" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       {
         groupId: 1,
-        data: { playMode: "ROOM", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined },
+        data: { playMode: "ROOM", djMode: "ROTATING", winConditionCardCount: 5, fixedDjMemberId: undefined, tvEnabled: false, tvMemberId: undefined },
       },
       expect.anything(),
     );
@@ -398,10 +453,9 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.click(screen.getByRole("combobox", { name: "Play mode" }));
 
-    expect(screen.getByRole("option", { name: "Room" })).toBeVisible();
-    expect(screen.queryByRole("option", { name: "Remote" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Where you play" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remote" })).toBeNull();
   });
 
   it("disables the remote option once the group is past the remote limit", async () => {
@@ -411,9 +465,8 @@ describe("GroupLobbyPage start options", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByText("Remote play holds at most 8 players.")).toBeVisible();
-    fireEvent.click(screen.getByRole("combobox", { name: "Play mode" }));
 
-    expect(screen.getByRole("option", { name: "Remote" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Remote" })).toBeDisabled();
   });
 
   it("shows room mode to guests with the DJ mode line", async () => {
@@ -422,10 +475,10 @@ describe("GroupLobbyPage start options", () => {
     lobbyMembers = lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 }));
     await renderPage();
 
-    expect(screen.getByText("Play mode: Room")).toBeVisible();
+    expect(screen.getByText("Where you play: Room")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    const settings = screen.getByLabelText("Group settings");
-    expect(within(settings).getByText("Play mode: Room")).toBeVisible();
+    const settings = screen.getByRole("dialog", { name: "Settings" });
+    expect(within(settings).getByText("Where you play: Room")).toBeVisible();
     expect(within(settings).getByText(/^DJ:/)).toBeVisible();
   });
 
@@ -470,11 +523,11 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.change(winConditionInput, { target: { value: "99" } });
     fireEvent.blur(winConditionInput);
     expect(winConditionInput).toHaveValue(20);
-    expect(screen.getByText("Choose 5 to 20 cards.")).toBeVisible();
+    expect(screen.getByText("5 to 20")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 20, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 20, fixedDjMemberId: undefined, tvEnabled: false, tvMemberId: undefined } },
       expect.anything(),
     );
   });
@@ -496,9 +549,9 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.blur(winConditionInput);
     expect(winConditionInput).toHaveValue(12);
 
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 12, fixedDjMemberId: undefined } },
+      { groupId: 1, data: { playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: 12, fixedDjMemberId: undefined, tvEnabled: false, tvMemberId: undefined } },
       expect.anything(),
     );
   });
@@ -517,7 +570,7 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.blur(winConditionInput);
 
     expect(winConditionInput).toHaveValue(15);
-    expect(screen.getByText("Choose 5 to 15 cards.")).toBeVisible();
+    expect(screen.getByText("5 to 15")).toBeVisible();
   });
 
   it("shows the server error when settings are refused", async () => {
@@ -529,15 +582,15 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     const message = "Win-condition card count must be between 5 and 15 for a group of this size";
     expect(screen.getByRole("alert")).toHaveTextContent(message);
     expect(toastMocks.error).toHaveBeenCalledWith(message);
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
   });
 
-  it("closes settings on outside click", async () => {
+  it("closes settings with the close button", async () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
@@ -554,14 +607,16 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByText("Cards to win")).toBeVisible();
 
+    fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
     fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
     expect(screen.queryByText("Cards to win")).toBeNull();
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Choose songs" })).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Choose songs" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
     expect(screen.getByText("Cards to win")).toBeVisible();
 
+    fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
     fireEvent.click(screen.getByRole("button", { name: "Chat" }));
     expect(screen.queryByText("Cards to win")).toBeNull();
     expect(screen.getByRole("complementary", { name: "Chat" })).toBeVisible();
@@ -571,13 +626,13 @@ describe("GroupLobbyPage start options", () => {
     startSessionMutate.mockImplementation((_args, options) => options?.onSuccess?.({}));
     await renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    expect(screen.getByText("Cards to win")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
+    expect(screen.getByRole("dialog", { name: "Choose songs" })).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Start game" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start game", hidden: true }));
 
     expect(startSessionMutate).toHaveBeenCalled();
-    expect(screen.queryByText("Cards to win")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Choose songs" })).toBeNull();
   });
 
   it("asks for confirmation before leaving the lobby", async () => {
@@ -672,31 +727,11 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.click(within(screen.getByLabelText("Group settings")).getAllByRole("button", { name: "Close" })[0]!);
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Settings" })).getByRole("button", { name: "Close settings" }));
 
-    expect(screen.queryByLabelText("Group settings")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
   });
 
-  it("renders the start options as one compact row with the tier confirmation", async () => {
-    await renderPage();
-
-    fireEvent.click(screen.getByRole("button", PLAYLIST_BUTTON));
-
-    const startOptions = screen.getByLabelText("Start options");
-    const tierRow = screen.getByRole("button", { name: "Easy" }).parentElement;
-
-    expect(startOptions.className).toContain("w-[480px]");
-    expect(screen.getByText("Songs are selected when the session starts.")).toBeVisible();
-    expect(tierRow).toContainElement(screen.getByRole("button", { name: "Custom" }));
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
-
-    fireEvent.click(screen.getByRole("button", { name: "Easy" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-
-    expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { difficultyTier: "EASY" } }, expect.anything(),
-    );
-  });
 });
 
 describe("GroupLobbyPage viewport layout", () => {
@@ -744,7 +779,7 @@ describe("GroupLobbyPage viewport layout", () => {
     expect(root.className).toContain("h-full");
     expect(root.className).toContain("overflow-hidden");
     expect(root.className).not.toContain("min-h-[720px]");
-    expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Lobby unavailable" })).toBeVisible();
   });
 
   it("keeps the lobby on screen when a background refetch fails with a server error", async () => {
@@ -753,8 +788,8 @@ describe("GroupLobbyPage viewport layout", () => {
     lobbyQueryState.error = { isAxiosError: true, response: { status: 500 } };
     await renderPage();
 
-    expect(screen.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "Group unavailable" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Lobby" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Lobby unavailable" })).toBeNull();
   });
 
   it("shows group unavailable when a background refetch answers forbidden", async () => {
@@ -763,7 +798,7 @@ describe("GroupLobbyPage viewport layout", () => {
     lobbyQueryState.error = { isAxiosError: true, response: { status: 403 } };
     await renderPage();
 
-    expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Lobby unavailable" })).toBeVisible();
   });
 
   it("shows group unavailable instead of the lobby on a first load 500 or 429", async () => {
@@ -777,14 +812,14 @@ describe("GroupLobbyPage viewport layout", () => {
           <GroupLobbyPage params={GROUP_PARAMS} />
         </QueryClientProvider>,
       );
-      expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+      expect(screen.getByRole("heading", { name: "Lobby unavailable" })).toBeVisible();
       view.unmount();
     }
   });
 
   it("fills the height and scrolls inside the lobby when the content is taller", async () => {
     await renderPage();
-    const stage = screen.getByText("Enter code to join").closest("section")?.parentElement;
+    const stage = screen.getByText("Game code").closest("section")?.parentElement;
 
     expect(stage?.className).toContain("flex-1");
     expect(stage?.className).toContain("min-h-0");
@@ -830,7 +865,7 @@ describe("GroupLobbyPage host and guest controls", () => {
     await renderPage();
 
     expect(screen.getByText("ABCD")).toBeVisible();
-    expect(screen.getByRole("button", { name: "No playlist selected. Choose your playlist" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Choose the music" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Start game" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Leave lobby" })).toBeVisible();
@@ -852,12 +887,12 @@ describe("GroupLobbyPage host and guest controls", () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    const settings = within(screen.getByLabelText("Group settings"));
+    const settings = within(screen.getByRole("dialog", { name: "Settings" }));
 
     expect(settings.getByText("DJ: Rotating")).toBeVisible();
     expect(settings.getByText("Cards to win: 5")).toBeVisible();
     expect(settings.queryByRole("combobox")).toBeNull();
-    expect(settings.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(settings.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
   it("confirms the copied invite link and reports it to screen readers", async () => {
@@ -868,6 +903,17 @@ describe("GroupLobbyPage host and guest controls", () => {
 
     expect(screen.getByRole("button", { name: "Copied" })).toBeVisible();
     expect(screen.getByText("Invite link copied")).toBeInTheDocument();
+  });
+
+  it("says so when the invite link could not be copied", async () => {
+    Object.assign(navigator, { clipboard: { writeText: vi.fn(() => Promise.reject(new Error("denied"))) } });
+    document.execCommand = vi.fn(() => false);
+    await renderPage();
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy link" })); });
+
+    expect(toastMocks.error).toHaveBeenCalledWith("Couldn't copy the link. Try again.");
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
   });
 
   it("counts unread chat messages on the Chat button", async () => {
@@ -906,7 +952,7 @@ describe("GroupLobbyPage host and guest controls", () => {
     await openPlayerMenu("Sam");
 
     expect(screen.getByRole("list", { name: "Players, 2 of 8", hidden: true })).toHaveAttribute("data-paused", "true");
-    expect(screen.getByRole("menuitem", { name: "Make group admin" })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Make host" })).toBeVisible();
     expect(screen.getByRole("menuitem", { name: "Remove" })).toBeVisible();
   });
 

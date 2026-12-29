@@ -4,18 +4,21 @@ import { useState } from "react";
 import { Check, Copy, Download, FileSpreadsheet, Printer } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/shadcn/popover";
+import { summarizeResults, type ResultBoards } from "@/components/results/results-model";
 import { copyText } from "@/lib/clipboard";
 import { csvCell, escapeHtml } from "./results-export";
-import { summarizeResults, type ResultBoards } from "./results-model";
 
 const RESULTS_FILE_PREFIX = "hittiguess-results";
 const CSV_MEDIA_TYPE = "text/csv;charset=utf-8";
 const COPIED_FEEDBACK_MILLISECONDS = 2000;
 const OPTION_CLASSES = "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-border bg-background px-4 text-[13px] font-semibold text-card-foreground hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+type CopyOutcome = "copied" | "failed";
+const COPY_OUTCOME_LABELS: Record<CopyOutcome, string> = { copied: "Copied", failed: "Couldn't copy" };
+
 export function ResultsDownload({ boards, sessionId }: { boards: ResultBoards; sessionId: number }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [hasCopied, setHasCopied] = useState(false);
+  const [copyOutcome, setCopyOutcome] = useState<CopyOutcome | null>(null);
 
   function downloadCsv() {
     const header = ["Rank", "Player", "Cards"];
@@ -48,9 +51,8 @@ export function ResultsDownload({ boards, sessionId }: { boards: ResultBoards; s
   }
 
   async function copyResultsText() {
-    await copyText(resultsText());
-    setHasCopied(true);
-    window.setTimeout(() => setHasCopied(false), COPIED_FEEDBACK_MILLISECONDS);
+    setCopyOutcome((await copyText(resultsText())) ? "copied" : "failed");
+    window.setTimeout(() => setCopyOutcome(null), COPIED_FEEDBACK_MILLISECONDS);
   }
 
   function printResults() {
@@ -61,11 +63,11 @@ export function ResultsDownload({ boards, sessionId }: { boards: ResultBoards; s
       return;
     }
     printWindow.document.write(
-      `<html><head><title>hittiguess results</title></head><body style="font-family:sans-serif">`
+      `<html><head><title>hittiguess results</title><style>ul{list-style:none;padding:0}</style></head><body style="font-family:sans-serif">`
         + `<h1>hittiguess results</h1><p>${escapeHtml(summary.winnerLine)}</p>`
-        + `<h2>Ranking</h2><ol>${listItems(summary.rankingLines)}</ol>`
-        + `<h2>Most artists guessed</h2><ol>${listItems(summary.artistsLines)}</ol>`
-        + `<h2>Most titles guessed</h2><ol>${listItems(summary.titlesLines)}</ol>`
+        + `<h2>Ranking</h2><ul>${listItems(summary.rankingLines)}</ul>`
+        + `<h2>Most artists guessed</h2><ul>${listItems(summary.artistsLines)}</ul>`
+        + `<h2>Most titles guessed</h2><ul>${listItems(summary.titlesLines)}</ul>`
         + `</body></html>`,
     );
     printWindow.document.close();
@@ -84,8 +86,8 @@ export function ResultsDownload({ boards, sessionId }: { boards: ResultBoards; s
       <PopoverContent align="end" aria-label="Download options" className="flex w-52 flex-col gap-2 p-3">
         <button type="button" onClick={printResults} className={OPTION_CLASSES}><Printer aria-hidden="true" className="size-4" />Download PDF</button>
         <button type="button" onClick={copyResultsText} className={OPTION_CLASSES}>
-          {hasCopied ? <Check aria-hidden="true" className="size-4 text-primary" /> : <Copy aria-hidden="true" className="size-4" />}
-          {hasCopied ? "Copied" : "Copy as text"}
+          {copyOutcome === "copied" ? <Check aria-hidden="true" className="size-4 text-primary" /> : <Copy aria-hidden="true" className="size-4" />}
+          {copyOutcome ? COPY_OUTCOME_LABELS[copyOutcome] : "Copy as text"}
         </button>
         <button type="button" onClick={downloadCsv} className={OPTION_CLASSES}><FileSpreadsheet aria-hidden="true" className="size-4" />Download CSV</button>
       </PopoverContent>

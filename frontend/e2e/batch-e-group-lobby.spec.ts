@@ -126,8 +126,8 @@ async function leaveActiveGroup(page: Page): Promise<void> {
 
 async function createGroupFromSidebar(page: Page): Promise<GroupResponse> {
   await leaveActiveGroup(page);
-  await page.getByTitle("Start or join a lobby").click();
-  await page.getByRole("button", { name: "New lobby" }).click();
+  await page.goto("/play");
+  await page.getByRole("button", { name: "Start lobby" }).click();
   await page.waitForURL(/\/groups\/\d+/);
   const response = await page.request.get(apiUrl(`${GROUPS_PATH}/active`));
   expect(response.ok(), `${response.status()} ${await response.text()}`).toBeTruthy();
@@ -197,13 +197,12 @@ test("group lobby joins members, persists settings, relays chat, and starts the 
       adminPage.goto(`/groups/${group.id}`),
       memberPage.goto(`/groups/${group.id}`),
     ]);
-    await expect(adminPage.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
+    await expect(adminPage.getByRole("heading", { name: "Lobby" })).toBeVisible();
     await expect(memberPage.getByText(MEMBER_DISPLAY_NAME)).toBeVisible();
 
     await adminPage.getByRole("button", { name: "Settings", exact: true }).click();
-    await adminPage.getByRole("combobox", { name: "DJ mode" }).click();
-    await adminPage.getByRole("option", { name: "Rotating" }).click();
-    await adminPage.getByRole("button", { name: "Save changes" }).click();
+    await adminPage.getByRole("button", { name: "Rotating" }).click();
+    await adminPage.getByRole("button", { name: "Save", exact: true }).click();
     await expect(adminPage.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
 
     await adminPage.getByRole("button", { name: "Chat" }).click();
@@ -240,7 +239,7 @@ test("lobby keeps its footer actions on screen in a short or zoomed window", asy
     const group = await createGroupFromSidebar(page);
     groupId = group.id;
     await page.setViewportSize(SHORT_VIEWPORT);
-    await expect(page.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Lobby" })).toBeVisible();
 
     for (const footerAction of LOBBY_FOOTER_ACTIONS) {
       await expectButtonFullyOnScreen(page, footerAction);
@@ -263,7 +262,7 @@ test("lobby fits every desktop viewport without vertical scrolling", async ({ br
 
     for (const viewport of DESKTOP_VIEWPORTS) {
       await page.setViewportSize(viewport);
-      await expect(page.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Lobby" })).toBeVisible();
 
       const measurements = await appScrollMeasurements(page);
       expect(
@@ -313,7 +312,7 @@ test("results screen exports the final ranking", async ({ browser }) => {
     // The development badge sits over the top right corner, where the download button is.
     await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
 
-    await expect(page.getByRole("heading", { name: "Game over" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /win(s|ners)?$/i })).toBeVisible();
     await page.getByRole("button", { name: "Download results" }).click();
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download CSV" }).click();

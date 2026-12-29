@@ -54,8 +54,8 @@ test.describe("Two-factor authentication flows", () => {
     await page.getByRole("button", { name: "Log in" }).click();
 
     // Second step should appear
-    await expect(page.getByRole("heading", { name: "Two-factor authentication" })).toBeVisible();
-    const codeInput = page.getByLabel("Authentication or backup code");
+    await expect(page.getByRole("heading", { name: "Two-step sign-in" })).toBeVisible();
+    const codeInput = page.getByLabel("Code", { exact: true });
     await expect(codeInput).toBeVisible();
     await expect(codeInput).toHaveAttribute("autocomplete", "one-time-code");
 
@@ -73,7 +73,7 @@ test.describe("Two-factor authentication flows", () => {
       code: "123456",
     });
 
-    await expect(page).toHaveURL("/playlists");
+    await expect(page).toHaveURL("/play");
   });
 
   test("settings route covers two-factor setup, backup codes, and disable proof", async ({ page }) => {
@@ -157,7 +157,7 @@ test.describe("Two-factor authentication flows", () => {
     await expect(page.getByText("Off", { exact: true })).toBeVisible();
 
     // Start setup
-    await page.getByRole("button", { name: "Set up", exact: true }).click();
+    await page.getByRole("button", { name: "Turn on", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Set up two-step sign-in" })).toBeVisible();
     await expect(page.getByAltText("Two-factor authentication QR code")).toBeVisible();
     await expect(page.getByText("JBSW Y3DP EHPK 3PXP")).toBeVisible();

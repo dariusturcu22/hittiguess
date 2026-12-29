@@ -10,7 +10,7 @@ import type { RoundDTO } from "@/hooks/models/roundDTO";
 import type { RoundLinkOutDTO } from "@/hooks/models/roundLinkOutDTO";
 import type { SessionResultsDTO } from "@/hooks/models/sessionResultsDTO";
 import { HISTORY_QUERY_KEY } from "@/hooks/game-history";
-import { clearGuestRestoreToken, readGuestRestoreToken } from "@/lib/guest-restore";
+import { readGuestRestoreToken } from "@/lib/guest-restore";
 import { saveGuestSessionResults } from "@/lib/guest-results";
 import type { SongSkipReason } from "@/lib/song-skip";
 import type { SessionActionError } from "@/lib/game-actions";
@@ -222,35 +222,25 @@ export function useGameSessionRealtime(
         console.warn(SESSION_ENDED_PARSE_FAILURE_MESSAGE, parseError);
       }
       const endedGroupId = endedPayload?.groupId ?? undefined;
-      const isGuestSession = readGuestRestoreToken() !== null;
       const hasResultsSnapshot = endedGroupId !== undefined && Array.isArray(endedPayload?.cardCountRanking);
-      if (isGuestSession && hasResultsSnapshot && endedPayload) {
+      if (hasResultsSnapshot && endedPayload && readGuestRestoreToken() !== null) {
         saveGuestSessionResults(sessionId, endedPayload);
-        clearGuestRestoreToken();
       }
-      if (isGuestSession && hasResultsSnapshot) {
-        void queryClient.cancelQueries({ queryKey: sessionKey });
-      } else {
-        queryClient.removeQueries({ queryKey: sessionKey });
-      }
+      queryClient.removeQueries({ queryKey: sessionKey });
       if (hasResultsSnapshot && endedPayload) {
         queryClient.setQueryData(getGetResultsQueryKey(endedGroupId), endedPayload);
       }
       if (endedGroupId !== undefined) {
         queryClient.removeQueries({ queryKey: getGetActiveSessionForGroupQueryKey(endedGroupId) });
-        if (!isGuestSession) {
-          if (!hasResultsSnapshot) {
-            void queryClient.invalidateQueries({ queryKey: getGetResultsQueryKey(endedGroupId) });
-          }
-          void queryClient.invalidateQueries({ queryKey: getGetGroupQueryKey(endedGroupId) });
+        if (!hasResultsSnapshot) {
+          void queryClient.invalidateQueries({ queryKey: getGetResultsQueryKey(endedGroupId) });
         }
+        void queryClient.invalidateQueries({ queryKey: getGetGroupQueryKey(endedGroupId) });
       } else {
         queryClient.removeQueries({ predicate: (query) => ACTIVE_SESSION_QUERY_PATTERN.test(String(query.queryKey.at(0) ?? "")) });
       }
-      if (!isGuestSession) {
-        void queryClient.invalidateQueries({ queryKey: getGetActiveMembershipQueryKey() });
-        void queryClient.invalidateQueries({ queryKey: HISTORY_QUERY_KEY });
-      }
+      void queryClient.invalidateQueries({ queryKey: getGetActiveMembershipQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: HISTORY_QUERY_KEY });
       onSessionEndedReference.current?.({ groupId: endedGroupId });
     });
 
