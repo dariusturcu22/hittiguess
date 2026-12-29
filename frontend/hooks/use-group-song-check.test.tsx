@@ -12,7 +12,7 @@ const request = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/axios-instance", () => ({ customInstance: request }));
 
 const GROUP = { id: 1, winConditionCardCount: 5, members: [{ isConnected: true }], playlists: [] } as unknown as GroupDetailDTO;
-const choose = (...playlistIds: number[]): SongChoice => ({ difficultyTier: null, playlistIds });
+const choose = (...playlistIds: number[]): SongChoice => ({ difficultyTier: null, playlistIds, confirmedYearsOnly: false });
 const answer = (availableSongCount: number) => ({ availableSongCount, requiredSongCount: 10, playerCount: 2, enoughSongs: true });
 
 function renderCheck(initialChoice: SongChoice) {
@@ -42,14 +42,14 @@ describe("useSongChoiceCheck", () => {
     await waitFor(() => expect(result.current.songCheck?.availableSongCount).toBe(120));
 
     expect(request).toHaveBeenCalledTimes(2);
-    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ params: { playlistIds: "1,2,3" } }));
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ params: { playlistIds: "1,2,3", confirmedYearsOnly: false } }));
   });
 
   it("never shows a playlist count for a difficulty", async () => {
     request.mockResolvedValue(answer(48));
     const { result, rerender } = renderCheck(choose(3));
     await waitFor(() => expect(result.current.songCheck).toBeDefined());
-    rerender({ choice: { difficultyTier: "EASY", playlistIds: [] } });
+    rerender({ choice: { difficultyTier: "EASY", playlistIds: [], confirmedYearsOnly: false } });
     expect(result.current.songCheck).toBeUndefined();
     await waitFor(() => expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ params: { difficultyTier: "EASY" } })));
   });

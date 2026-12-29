@@ -39,6 +39,7 @@ vi.mock("@/hooks/use-group-song-check", () => ({
 
 const songCheck = (availableSongCount: number, requiredSongCount: number) => ({
   availableSongCount, requiredSongCount, playerCount: 2, enoughSongs: availableSongCount >= requiredSongCount,
+  allSongCount: availableSongCount, confirmedSongCount: availableSongCount,
 });
 
 function notFoundError() {
@@ -110,6 +111,40 @@ describe("LobbySongPicker difficulties", () => {
   });
 });
 
+describe("LobbySongPicker unconfirmed years", () => {
+  const partyGroup = { playlists: [PLAYLISTS[0]!] as never };
+
+  it("asks what to do with both counts and saves the answer", () => {
+    state.check = { songCheck: { ...songCheck(48, 10), confirmedSongCount: 40 }, error: null };
+    render(picker(partyGroup));
+    expect(screen.getByRole("group", { name: "8 songs have a year that may be wrong" })).toBeVisible();
+    expect(screen.getByRole("radio", { name: /^Play all songs\s*48 songs$/ })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: /^Leave them out\s*40 songs$/ }));
+    fireEvent.click(mainButton());
+    expect(state.save).toHaveBeenCalledWith({ groupId: 1, data: { playlistIds: [PARTY_ID], confirmedYearsOnly: true } }, expect.anything());
+  });
+
+  it("opens with the saved answer and says when too few songs are left", () => {
+    state.check = { songCheck: { ...songCheck(6, 10), allSongCount: 48 }, error: null };
+    render(picker({ ...partyGroup, confirmedYearsOnly: true }));
+    expect(screen.getByRole("radio", { name: /^Leave them out/ })).toBeChecked();
+    expect(screen.getByText("Too few songs are left. Play all songs, or add 4 more.")).toBeVisible();
+    expect(mainButton()).toBeDisabled();
+  });
+
+  it("asks nothing when every year is confirmed or a difficulty is chosen", () => {
+    state.check = { songCheck: songCheck(48, 10), error: null };
+    const { unmount } = render(picker(partyGroup));
+    expect(screen.queryByText(/may be wrong/)).not.toBeInTheDocument();
+    unmount();
+
+    state.check = { songCheck: { ...songCheck(48, 10), confirmedSongCount: 40 }, error: null };
+    render(picker({ difficultyTier: "EASY" }));
+    expect(screen.queryByText(/may be wrong/)).not.toBeInTheDocument();
+  });
+});
+
 describe("LobbySongPicker playlists", () => {
   it("keeps the choice when going back and shows it on the Playlists button", () => {
     state.check = { songCheck: songCheck(84, 10), error: null };
@@ -127,7 +162,7 @@ describe("LobbySongPicker playlists", () => {
     expect(screen.getByRole("button", { name: /^Playlists/ })).toHaveFocus();
 
     fireEvent.click(screen.getByRole("button", { name: "Use 84 songs" }));
-    expect(state.save).toHaveBeenCalledWith({ groupId: 1, data: { playlistIds: [PARTY_ID, ROMANIAN_ID] } }, expect.anything());
+    expect(state.save).toHaveBeenCalledWith({ groupId: 1, data: { playlistIds: [PARTY_ID, ROMANIAN_ID], confirmedYearsOnly: false } }, expect.anything());
   });
 
   it("drops the playlists when a difficulty is chosen", () => {

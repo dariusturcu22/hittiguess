@@ -338,7 +338,7 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use 1 playlist" }));
 
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { playlistIds: [21] } },
+      { groupId: 1, data: { playlistIds: [21], confirmedYearsOnly: false } },
       expect.anything(),
     );
     expect(startSessionMutate).not.toHaveBeenCalled();

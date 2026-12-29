@@ -387,6 +387,30 @@ class GameSongListStartIntegrationTest {
     }
 
     @Test
+    void aGroupThatChoseConfirmedYearsOnlyNeverPlaysAnUnconfirmedSong() {
+        User admin = persistUser("confirmed-admin-" + System.nanoTime());
+        User other = persistUser("confirmed-player-" + System.nanoTime());
+        Playlist playlist = playlistWithSongs("confirmed", admin, NEEDED_PLAYLIST_SONGS + 1, EASY_SITELINKS);
+        playlist.getSongs().forEach(song -> song.setVerificationStatus(VerificationStatus.VERIFIED));
+        Song unconfirmed = playlist.getSongs().iterator().next();
+        unconfirmed.setVerificationStatus(VerificationStatus.UNVERIFIED);
+        GroupDetailDTO group = twoPlayerGroup(admin, other, TWO_PLAYER_WIN_CONDITION_CARD_COUNT);
+        songRepository.flush();
+
+        GroupDetailDTO savedGroup = groupService.updateGroupSettings(group.id(), new UpdateGroupSettingsRequest(
+                Set.of(playlist.getId()), null, null, null, null, null, null, null, true));
+
+        assertThat(savedGroup.confirmedYearsOnly()).isTrue();
+        assertThat(gameSessionService.checkSongs(group.id())).isEqualTo(new SongCheckDTO(
+                NEEDED_PLAYLIST_SONGS, NEEDED_PLAYLIST_SONGS, PLAYER_COUNT, true, NEEDED_PLAYLIST_SONGS + 1, NEEDED_PLAYLIST_SONGS));
+
+        groupService.startGameSession(group.id());
+
+        GameSession session = gameSessionRepository.findByGroupId(group.id()).orElseThrow();
+        assertThat(playedSongIds(session)).hasSize(NEEDED_PLAYLIST_SONGS).doesNotContain(unconfirmed.getId());
+    }
+
+    @Test
     void aSongInTwoUnsavedPlaylistsCountsOnce() {
         User admin = persistUser("shared-song-admin-" + System.nanoTime());
         User other = persistUser("shared-song-player-" + System.nanoTime());
@@ -397,7 +421,7 @@ class GameSongListStartIntegrationTest {
         GroupDetailDTO group = twoPlayerGroup(admin, other, TWO_PLAYER_WIN_CONDITION_CARD_COUNT);
 
         SongCheckDTO songCheck = gameSessionService.checkSongs(
-                group.id(), null, Set.of(firstPlaylist.getId(), secondPlaylist.getId()));
+                group.id(), null, Set.of(firstPlaylist.getId(), secondPlaylist.getId()), false);
 
         assertThat(songCheck.availableSongCount()).isEqualTo(2 * SHORT_EASY_BAND_SIZE);
         assertThat(songCheck.enoughSongs()).isFalse();

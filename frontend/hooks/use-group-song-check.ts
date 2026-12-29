@@ -12,6 +12,8 @@ export interface GroupSongCheck {
   requiredSongCount: number;
   playerCount: number;
   enoughSongs: boolean;
+  allSongCount: number;
+  confirmedSongCount: number;
 }
 
 /** Everything in the group that changes how many songs it has or needs. */
@@ -19,6 +21,7 @@ function songCheckInputs(group: GroupDetailDTO | undefined) {
   return {
     difficultyTier: group?.difficultyTier ?? null,
     playlists: (group?.playlists ?? []).map((playlist) => [playlist.id, playlist.songCount]),
+    confirmedYearsOnly: group?.confirmedYearsOnly ?? false,
     winConditionCardCount: group?.winConditionCardCount,
     connectedPlayerCount: (group?.members ?? []).filter((member) => member.isConnected && member.id !== group?.tvMemberId).length,
   };
@@ -45,16 +48,16 @@ export function useGroupSongCheck(groupId: number, group: GroupDetailDTO | undef
  */
 export function useSongChoiceCheck(groupId: number, group: GroupDetailDTO | undefined, choice: SongChoice) {
   const settledChoice = useDebouncedValue(choice, CHOICE_DEBOUNCE_MILLISECONDS);
-  const { difficultyTier } = settledChoice;
+  const { difficultyTier, confirmedYearsOnly } = settledChoice;
   const playlistIds = [...settledChoice.playlistIds].sort((firstId, secondId) => firstId - secondId).join(",");
   const { winConditionCardCount, connectedPlayerCount } = songCheckInputs(group);
   const checkQuery = useQuery({
-    queryKey: [`/api/groups/${groupId}/song-check`, "choice", difficultyTier, playlistIds, winConditionCardCount, connectedPlayerCount],
+    queryKey: [`/api/groups/${groupId}/song-check`, "choice", difficultyTier, playlistIds, confirmedYearsOnly, winConditionCardCount, connectedPlayerCount],
     queryFn: ({ signal }) =>
       customInstance<GroupSongCheck>({
         url: `/api/groups/${groupId}/song-check`,
         method: "GET",
-        params: difficultyTier ? { difficultyTier } : { playlistIds },
+        params: difficultyTier ? { difficultyTier } : { playlistIds, confirmedYearsOnly },
         signal,
       }),
     enabled: !isEmptyChoice(settledChoice),

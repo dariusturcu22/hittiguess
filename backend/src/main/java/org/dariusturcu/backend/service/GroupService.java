@@ -281,6 +281,9 @@ public class GroupService {
         if (request.difficultyTier() != null) {
             group.setDifficultyTier(request.difficultyTier());
         }
+        if (request.confirmedYearsOnly() != null) {
+            group.setConfirmedYearsOnly(request.confirmedYearsOnly());
+        }
         if (request.playMode() != null) {
             group.setPlayMode(request.playMode());
         }

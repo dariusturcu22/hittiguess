@@ -13,7 +13,15 @@ public record UpdateGroupSettingsRequest(
         PlayMode playMode,
         // Turns TV mode on for tvMemberId, or off.
         Boolean tvEnabled,
-        Long tvMemberId) {
+        Long tvMemberId,
+        Boolean confirmedYearsOnly) {
+    public UpdateGroupSettingsRequest(Set<Long> playlistIds, DjMode djMode,
+            Integer winConditionCardCount, Long fixedDjMemberId,
+            org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier, PlayMode playMode,
+            Boolean tvEnabled, Long tvMemberId) {
+        this(playlistIds, djMode, winConditionCardCount, fixedDjMemberId, difficultyTier, playMode, tvEnabled, tvMemberId, null);
+    }
+
     public UpdateGroupSettingsRequest(Set<Long> playlistIds, DjMode djMode,
             Integer winConditionCardCount, Long fixedDjMemberId,
             org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier, PlayMode playMode) {

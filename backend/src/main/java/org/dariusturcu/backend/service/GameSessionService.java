@@ -46,8 +46,9 @@ public class GameSessionService {
         return sessionStartService.checkSongs(groupId);
     }
 
-    public SongCheckDTO checkSongs(Long groupId, DifficultyTier difficultyTier, Set<Long> playlistIds) {
-        return sessionStartService.checkSongs(groupId, difficultyTier, playlistIds);
+    public SongCheckDTO checkSongs(Long groupId, DifficultyTier difficultyTier, Set<Long> playlistIds,
+            boolean confirmedYearsOnly) {
+        return sessionStartService.checkSongs(groupId, difficultyTier, playlistIds, confirmedYearsOnly);
     }
 
     public SessionResultsDTO completeSession(Long sessionId) {

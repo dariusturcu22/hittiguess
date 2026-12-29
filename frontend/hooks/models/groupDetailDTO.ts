@@ -27,4 +27,5 @@ export interface GroupDetailDTO {
   difficultyTier?: GroupDetailDTODifficultyTier;
   audioCheck?: AudioCheckDTO;
   tvMemberId?: number;
+  confirmedYearsOnly?: boolean;
 }

@@ -96,10 +96,11 @@ public class GroupController {
     public ResponseEntity<SongCheckDTO> checkSongs(
             @PathVariable Long groupId,
             @RequestParam(required = false) DifficultyTier difficultyTier,
-            @RequestParam(required = false) Set<Long> playlistIds) {
+            @RequestParam(required = false) Set<Long> playlistIds,
+            @RequestParam(defaultValue = "false") boolean confirmedYearsOnly) {
         boolean hasUnsavedChoice = difficultyTier != null || (playlistIds != null && !playlistIds.isEmpty());
         return ResponseEntity.ok(hasUnsavedChoice
-                ? gameSessionService.checkSongs(groupId, difficultyTier, playlistIds)
+                ? gameSessionService.checkSongs(groupId, difficultyTier, playlistIds, confirmedYearsOnly)
                 : gameSessionService.checkSongs(groupId));
     }
 

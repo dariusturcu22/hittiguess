@@ -54,6 +54,10 @@ public class Song {
         return releaseYear > NO_RELEASE_YEAR;
     }
 
+    public boolean hasConfirmedYear() {
+        return hasReleaseYear() && verificationStatus == VerificationStatus.VERIFIED;
+    }
+
     public Integer getKnownReleaseYear() {
         return hasReleaseYear() ? releaseYear : null;
     }
