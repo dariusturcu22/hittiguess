@@ -226,8 +226,7 @@ export default function JoinPlaylistPage({ params }: PageProps) {
             ) : null}
 
             <p className="pub-prose text-xs leading-relaxed text-muted-foreground text-center">
-              Defaults to your account name and picture. Edit either one to use a
-              different name or picture in this playlist.
+              You can use a different name and picture here.
             </p>
           </div>
 

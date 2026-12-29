@@ -21,7 +21,6 @@ export function PublicFooter({ className = "" }: PublicFooterProps) {
         </div>
         <p>
           No ads from us. No third-party tracking. Free, always.
-          <span className="desktop-only"> Built for friends, not for profit.</span>
         </p>
       </div>
       <div className="footer-columns">

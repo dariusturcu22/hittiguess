@@ -9,15 +9,16 @@ import { pluralize } from "@/lib/pluralize";
 
 const DIFFICULTY_TIERS: UpdateGroupSettingsRequestDifficultyTier[] = ["EASY", "MEDIUM", "HARD"];
 const PICKER_LABEL = "Choose your playlist";
+const NOTHING_CHOSEN_LABEL = "No music yet";
 
-const PILL_CLASSES = "inline-flex h-[46px] max-w-[min(320px,calc(100vw-3rem))] items-center gap-2.5 rounded-full border border-border px-5 text-base font-medium text-muted-foreground md:max-xl:h-12";
+const PILL_CLASSES = "inline-flex h-[46px] max-w-[min(320px,calc(100vw-3rem))] items-center gap-2.5 rounded-full border border-border px-5 text-base font-medium text-muted-foreground max-md:h-auto max-md:min-h-12 max-md:max-w-full max-md:border-2 max-[300px]:px-3.5 max-md:bg-card max-md:font-bold max-md:text-foreground md:max-xl:h-12";
 
 function PlaylistSummaryContent({ playlist }: { playlist: LobbyPlaylistSummary }) {
   return (
     <>
       <span aria-hidden="true" className="size-[18px] shrink-0 rounded-[5px]" style={{ backgroundColor: playlist.color ? playlistColorHex(playlist.color) : "var(--primary)" }} />
       <span className="truncate">{playlist.label}</span>
-      {playlist.songCount === null ? null : <span className="shrink-0 tabular-nums">{playlist.songCount}</span>}
+      {playlist.songCount === null ? null : <span className="shrink-0 tabular-nums max-[300px]:hidden">{playlist.songCount}</span>}
     </>
   );
 }
@@ -31,7 +32,7 @@ export function GuestPlaylist({ playlist, adminName }: { playlist: LobbyPlaylist
   return (
     <>
       <span data-orbit-obstacle="" className={PILL_CLASSES}>
-        <PlaylistSummaryContent playlist={playlist} />
+        <PlaylistSummaryContent playlist={playlist.isChosen ? playlist : { ...playlist, label: NOTHING_CHOSEN_LABEL }} />
       </span>
       <small data-orbit-obstacle="" className="block max-w-[min(320px,calc(100vw-3rem))] truncate text-[13px] leading-4 text-muted-foreground">
         {adminName} picks the playlist<span className="sr-only">{songCountDescription(playlist)}</span>
@@ -47,15 +48,17 @@ export function AdminPlaylistButton({ playlist, onOpen }: { playlist: LobbyPlayl
         type="button"
         data-orbit-obstacle=""
         onClick={onOpen}
-        aria-label={`${playlist.label}${songCountDescription(playlist)}. ${PICKER_LABEL}`}
+        aria-label={playlist.isChosen ? `${playlist.label}${songCountDescription(playlist)}. ${PICKER_LABEL}` : playlist.label}
         className={`${PILL_CLASSES} cursor-pointer transition-colors hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
       >
         <PlaylistSummaryContent playlist={playlist} />
       </button>
-      <small data-orbit-obstacle="" aria-hidden="true" className="flex items-center gap-1.5 text-[13px] leading-4 text-muted-foreground">
-        <ArrowUp className="size-3.5" />
-        {PICKER_LABEL}
-      </small>
+      {playlist.isChosen ? null : (
+        <small data-orbit-obstacle="" aria-hidden="true" className="flex items-center gap-1.5 text-[13px] leading-4 text-muted-foreground">
+          <ArrowUp className="size-3.5" />
+          {PICKER_LABEL}
+        </small>
+      )}
     </>
   );
 }
@@ -97,7 +100,7 @@ export function PlaylistTierPanel({ selectedTier, isTierSource, isSaving, error,
         <button type="button" onClick={onConfirm} disabled={isSaving} className="mt-4 min-h-11 cursor-pointer rounded-full bg-accent px-6 font-display text-[12px] text-accent-foreground disabled:opacity-60">
           {isSaving ? "Saving" : "Confirm"}
         </button>
-        <p className="mt-2 text-[12px] text-muted-foreground">Songs are selected when the session starts.</p>
+        <p className="mt-2 text-[12px] text-muted-foreground">Songs are picked when the game starts.</p>
         {error ? <p role="alert" className="mt-3 text-sm text-destructive">{error}</p> : null}
       </section>
     </>

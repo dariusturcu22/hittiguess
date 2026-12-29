@@ -54,6 +54,13 @@ describe("LeftGamePrompt", () => {
     expect(screen.getByText(GAME_PROMPT)).toBeVisible();
   });
 
+  it("stays quiet on the Play page, which offers the way back itself", () => {
+    location.pathname = "/play";
+    render(<LeftGamePrompt />);
+
+    expect(screen.queryByText(GAME_PROMPT)).toBeNull();
+  });
+
   it("leaves a guest to the route guard", () => {
     user.provider = "GUEST";
     render(<LeftGamePrompt />);

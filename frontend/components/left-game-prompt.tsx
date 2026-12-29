@@ -7,11 +7,13 @@ import { RejoinDialog } from "@/components/rejoin-dialog";
 import { GUEST_AUTH_PROVIDER } from "@/components/report-dialog";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useHeldSeat } from "@/hooks/use-held-seat";
+import { PLAY_ROUTE } from "@/lib/app-routes";
 
 const SEAT_PAGE_PREFIXES = ["/groups/", "/sessions/"];
 
+// The Play page offers the way back itself.
 function isSeatPage(pathname: string): boolean {
-  return SEAT_PAGE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  return pathname === PLAY_ROUTE || SEAT_PAGE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
 // Asks an account that ended up outside its lobby or game by accident: by opening the site again

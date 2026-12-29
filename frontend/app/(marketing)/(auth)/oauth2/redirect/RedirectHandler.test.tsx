@@ -31,12 +31,12 @@ vi.mock("next/link", () => ({
 }));
 
 describe("OAuth2RedirectHandler", () => {
-  it("routes a clean callback into the library", () => {
+  it("routes a clean callback to the Play page", () => {
     pushedPaths.length = 0;
     redirectSearchParams = new URLSearchParams();
     render(<OAuth2RedirectHandler />);
 
-    expect(pushedPaths).toEqual(["/playlists"]);
+    expect(pushedPaths).toEqual(["/play"]);
   });
 
   it("routes a failed callback back to login with the error", () => {
@@ -60,6 +60,6 @@ describe("OAuth2RedirectHandler", () => {
     redirectSearchParams = new URLSearchParams("returnTo=https://evil.example.com");
     render(<OAuth2RedirectHandler />);
 
-    expect(pushedPaths).toEqual(["/playlists"]);
+    expect(pushedPaths).toEqual(["/play"]);
   });
 });

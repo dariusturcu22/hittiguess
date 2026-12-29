@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import Link from "next/link";
+import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { AxiosError } from "axios";
+import { ArrowRight } from "lucide-react";
 
-import { Button } from "@/components/shadcn/button";
-import { LogoIcon } from "@/components/logo";
+import { JoinCodeForm } from "@/components/join-code-form";
+import { PublicHeader } from "@/components/public-header";
+import { WaveformStrip } from "@/components/waveform-strip";
+import { WRONG_CODE_MESSAGE, isCompleteJoinCode, joinCodeErrorMessage, normalizeJoinCode } from "@/lib/join-code";
 import { GUEST_PICTURES } from "@/lib/guest-pictures";
 import { GUEST_AUTH_PROVIDER } from "@/components/report-dialog";
 import { useJoinGroup } from "@/hooks/generated/group-management/group-management";
@@ -15,24 +16,15 @@ import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
 import { readGuestRestoreToken, saveGuestRestoreToken, useGuestJoin } from "@/hooks/use-guest-join";
 import { RejoinDialog } from "@/components/rejoin-dialog";
 import { useHeldSeat } from "@/hooks/use-held-seat";
+import "./join.css";
 
-const CODE_LENGTH = 4;
 const MAX_NAME_LENGTH = 30;
+const WAVEFORM_BAR_COUNT = 92;
+const WAVEFORM_PLAYED_BAR_COUNT = 37;
+const PHONE_WAVEFORM_BAR_COUNT = 44;
+const PHONE_WAVEFORM_PLAYED_BAR_COUNT = 18;
 
 type Step = "code" | "identity";
-
-function errorMessage(error: unknown): string {
-  const axiosError = error as AxiosError<{ message?: string }>;
-  const status = axiosError?.response?.status;
-  if (status === 404) return "That code did not match an open game. Check it and try again.";
-  if (status === 409) return axiosError.response?.data?.message ?? "That game cannot be joined right now.";
-  if (status === 429) return "Too many tries. Wait a few minutes and try again.";
-  return "Something went wrong. Try again.";
-}
-
-function toJoinCode(value: string): string {
-  return value.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, CODE_LENGTH);
-}
 
 export default function GuestJoinPage() {
   return (
@@ -45,13 +37,13 @@ export default function GuestJoinPage() {
 // An invite link carries the code, so it opens straight on the second step.
 function JoinByCode() {
   const router = useRouter();
-  const linkedCode = toJoinCode(useSearchParams().get("code") ?? "");
+  const linkedCode = normalizeJoinCode(useSearchParams().get("code") ?? "");
   const guestJoin = useGuestJoin();
   const accountJoin = useJoinGroup();
   const { openGroup } = useCreateGroupAndOpen();
   const { data: currentUser } = useGetCurrentUser({ query: { retry: false }, request: { skipAuthRedirect: true } });
   const account = currentUser && currentUser.provider !== GUEST_AUTH_PROVIDER ? currentUser : null;
-  const [step, setStep] = useState<Step>(linkedCode.length === CODE_LENGTH ? "identity" : "code");
+  const [step, setStep] = useState<Step>(isCompleteJoinCode(linkedCode) ? "identity" : "code");
   const [code, setCode] = useState(linkedCode);
   const [name, setName] = useState("");
   const [pictureId, setPictureId] = useState(GUEST_PICTURES[0]!.id);
@@ -60,16 +52,28 @@ function JoinByCode() {
   const { seat, dismissSeat } = useHeldSeat({
     currentUser,
     isSuppressed: Boolean(guestJoin.isPending || guestJoin.isSuccess || accountJoin.isPending || accountJoin.isSuccess),
-    isAskedFor: (group) => linkedCode.length !== CODE_LENGTH || group.joinCode === linkedCode,
+    isAskedFor: (group) => !isCompleteJoinCode(linkedCode) || group.joinCode === linkedCode,
   });
 
-  const isCodeComplete = code.length === CODE_LENGTH;
   const isNameValid = name.trim().length > 0 && name.trim().length <= MAX_NAME_LENGTH;
 
+  const selectedPicture = GUEST_PICTURES.find((picture) => picture.id === pictureId);
+
+  function changeCode(nextCode: string) {
+    setError("");
+    setCode(nextCode);
+  }
+
   function goToIdentity() {
-    if (!isCodeComplete) return;
     setError("");
     setStep("identity");
+  }
+
+  // The server checks the code together with the name, so a wrong code leads back to its boxes.
+  function showJoinError(joinError: unknown) {
+    const message = joinCodeErrorMessage(joinError);
+    setError(message);
+    if (message === WRONG_CODE_MESSAGE) setStep("code");
   }
 
   function joinWithAccount() {
@@ -79,12 +83,13 @@ function JoinByCode() {
       { data: { joinCode: code } },
       {
         onSuccess: (group) => openGroup(group.id, undefined, group),
-        onError: (joinError) => setError(errorMessage(joinError)),
+        onError: showJoinError,
       },
     );
   }
 
-  function join() {
+  function join(event: FormEvent) {
+    event.preventDefault();
     if (!isNameValid || guestJoin.isPending) return;
     setError("");
     guestJoin.mutate(
@@ -94,84 +99,80 @@ function JoinByCode() {
           if (session.restoreToken) saveGuestRestoreToken(session.restoreToken);
           if (session.groupId !== undefined) router.push(`/groups/${session.groupId}`);
         },
-        onError: (joinError) => setError(errorMessage(joinError)),
+        onError: showJoinError,
       },
     );
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 py-8">
-      <header className="mb-10 flex items-center justify-between">
-        <LogoIcon />
-        <Link href="/login" className="rounded-full border-2 border-border px-4 py-2 text-sm font-semibold text-foreground">Log in</Link>
-      </header>
+    <div className="pub-screen join-screen">
+      <span aria-hidden="true" className="pub-blob join-blob-top" />
+      <span aria-hidden="true" className="pub-blob join-blob-bottom" />
+      <span aria-hidden="true" className="pub-blob join-square" />
+      <PublicHeader showLoginLink showThemeToggle={false} />
 
-      {step === "code" ? (
-        <section aria-label="Enter the code" className="flex flex-1 flex-col items-center justify-center gap-7">
-          <h1 className="font-display text-3xl text-accent">Enter the code</h1>
-          <label className="sr-only" htmlFor="guest-code">Game code</label>
-          <input
-            id="guest-code"
-            inputMode="text"
-            autoCapitalize="characters"
-            autoFocus
-            maxLength={CODE_LENGTH}
-            value={code}
-            onChange={(event) => setCode(toJoinCode(event.target.value))}
-            onKeyDown={(event) => { if (event.key === "Enter") goToIdentity(); }}
-            placeholder="CODE"
-            data-large-text=""
-            className="w-full rounded-2xl border-2 border-border bg-background px-4 py-5 text-center font-display text-4xl tracking-[0.5em] text-foreground outline-none focus-visible:border-primary"
-          />
-          <Button type="button" className="w-full" onClick={goToIdentity} disabled={!isCodeComplete}>Join game</Button>
-          {error ? <p role="alert" className="text-sm font-semibold text-destructive">{error}</p> : null}
-        </section>
-      ) : account ? (
-        <section aria-label="Join with your account" className="flex flex-1 flex-col items-center justify-center gap-5">
-          <h1 className="text-center font-display text-3xl text-accent">You&rsquo;re invited</h1>
-          <Button type="button" className="w-full" onClick={joinWithAccount} disabled={accountJoin.isPending}>
-            {accountJoin.isPending ? "Joining..." : `Join as ${account.username}`}
-          </Button>
-          {error ? <p role="alert" className="text-sm font-semibold text-destructive">{error}</p> : null}
-        </section>
-      ) : (
-        <section aria-label="Who are you" className="flex flex-1 flex-col gap-5">
-          <h1 className="text-center font-display text-3xl text-accent">Who are you?</h1>
-          <div>
-            <label htmlFor="guest-name" className="mb-1.5 block text-sm text-muted-foreground">Your name</label>
+      <main className="join-main">
+        {step === "code" ? (
+          <section aria-labelledby="join-title" className="join-step">
+            <h1 id="join-title" className="play-title">Enter code</h1>
+            <JoinCodeForm code={code} error={error} onCodeChange={changeCode} onSubmit={goToIdentity} />
+          </section>
+        ) : account ? (
+          <section aria-labelledby="join-title" className="join-step">
+            <h1 id="join-title" className="play-title">You&rsquo;re invited</h1>
+            <div className="join-code-form">
+              <button type="button" className="play-button play-button-primary" onClick={joinWithAccount} disabled={accountJoin.isPending}>
+                <span className="min-w-0 break-words">{accountJoin.isPending ? "Joining..." : `Join as ${account.username}`}</span>
+              </button>
+              {error ? <p role="alert" className="join-code-error">{error}</p> : null}
+            </div>
+          </section>
+        ) : (
+          <form aria-labelledby="join-title" onSubmit={join} className="join-identity">
+            <h1 id="join-title" className="play-title join-identity-title">Your name</h1>
+            <span aria-hidden="true" className="join-picture-preview">{selectedPicture?.emoji}</span>
             <input
-              id="guest-name"
+              aria-label="Your name"
               autoFocus
+              autoComplete="nickname"
               maxLength={MAX_NAME_LENGTH}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className="w-full rounded-full border-2 border-primary bg-background px-4 py-3 text-foreground outline-none"
+              className="pub-input join-name"
             />
-          </div>
-          <p className="text-center text-sm font-semibold text-muted-foreground">Pick a picture</p>
-          <div role="radiogroup" aria-label="Pick a picture" className="grid grid-cols-4 gap-3">
-            {GUEST_PICTURES.map((picture) => (
-              <button
-                key={picture.id}
-                type="button"
-                role="radio"
-                aria-checked={pictureId === picture.id}
-                aria-label={picture.label}
-                onClick={() => setPictureId(picture.id)}
-                className={`flex aspect-square items-center justify-center rounded-full border-2 text-3xl ${pictureId === picture.id ? "border-primary bg-primary/15" : "border-border bg-card"}`}
-              >
-                <span aria-hidden="true">{picture.emoji}</span>
+            <div className="join-pictures">
+              <h2 id="join-pictures-title" className="join-pictures-title">Pick a picture</h2>
+              <div role="radiogroup" aria-labelledby="join-pictures-title" className="join-picture-grid">
+                {GUEST_PICTURES.map((picture) => (
+                  <button
+                    key={picture.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={pictureId === picture.id}
+                    aria-label={picture.label}
+                    onClick={() => setPictureId(picture.id)}
+                    className="join-picture"
+                  >
+                    <span aria-hidden="true">{picture.emoji}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="join-identity-actions">
+              <button type="submit" className="play-button play-button-primary" disabled={!isNameValid || guestJoin.isPending}>
+                {guestJoin.isPending ? null : <ArrowRight className="size-5 shrink-0" aria-hidden="true" />}
+                {guestJoin.isPending ? "Joining..." : "Join game"}
               </button>
-            ))}
-          </div>
-          <Button type="button" className="mt-2 w-full" onClick={join} disabled={!isNameValid || guestJoin.isPending}>
-            {guestJoin.isPending ? "Joining..." : "Join game"}
-          </Button>
-          {error ? <p role="alert" className="text-sm font-semibold text-destructive">{error}</p> : null}
-          <button type="button" onClick={() => { setError(""); setStep("code"); }} className="text-sm text-muted-foreground underline">Back to the code</button>
-        </section>
-      )}
+              {error ? <p role="alert" className="join-code-error">{error}</p> : null}
+              <button type="button" onClick={() => { setError(""); setStep("code"); }} className="join-back">Back to the code</button>
+            </div>
+          </form>
+        )}
+      </main>
+
+      <WaveformStrip barCount={WAVEFORM_BAR_COUNT} playedBarCount={WAVEFORM_PLAYED_BAR_COUNT} className="join-waveform join-waveform-wide" />
+      <WaveformStrip barCount={PHONE_WAVEFORM_BAR_COUNT} playedBarCount={PHONE_WAVEFORM_PLAYED_BAR_COUNT} className="join-waveform join-waveform-phone" />
       <RejoinDialog seat={seat} onRejoin={(groupId) => router.push(`/groups/${groupId}`)} onDismiss={account ? dismissSeat : undefined} />
-    </main>
+    </div>
   );
 }

@@ -274,7 +274,7 @@ describe("ImportYoutubePage background import", () => {
     activeImportState = { isError: true, error: transientError(), data: undefined };
     const renderResult = await renderPage();
 
-    expect(await screen.findByText("Connection hiccup. Retrying...")).toBeVisible();
+    expect(await screen.findByText("Connection lost. Trying again...")).toBeVisible();
     expect(screen.queryByText(/added$/)).toBeNull();
     renderResult.unmount();
 

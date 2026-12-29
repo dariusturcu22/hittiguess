@@ -120,7 +120,7 @@ describe("SongReadOnlyView community actions", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
 
-    expect(screen.getByText("Enter a plausible year for the correction.")).toBeVisible();
+    expect(screen.getByText("Enter a real year.")).toBeVisible();
     expect(mockSubmitReport).not.toHaveBeenCalled();
   });
 
@@ -157,13 +157,13 @@ describe("validateReportFields", () => {
 
   it("rejects a malformed year that parses to NaN", () => {
     expect(validateReportFields("The release year looks wrong", "not-a-year")).toBe(
-      "Enter a plausible year for the correction.",
+      "Enter a real year.",
     );
   });
 
   it("rejects an out-of-range year", () => {
     expect(validateReportFields("The release year looks wrong", "3000")).toBe(
-      "Enter a plausible year for the correction.",
+      "Enter a real year.",
     );
   });
 

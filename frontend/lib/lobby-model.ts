@@ -67,6 +67,7 @@ export interface LobbyPlaylistSummary {
   /** Null when the label stands for no fixed list of songs. */
   songCount: number | null;
   color: string | null;
+  isChosen: boolean;
 }
 
 function summarizePlaylists(group: GroupDetailDTO | undefined): LobbyPlaylistSummary {
@@ -75,12 +76,12 @@ function summarizePlaylists(group: GroupDetailDTO | undefined): LobbyPlaylistSum
   const color = featuredPlaylist?.color ?? null;
   const savedTier = group?.difficultyTier;
   if (savedTier) {
-    return { label: `${savedTier.charAt(0)}${savedTier.slice(1).toLowerCase()} difficulty`, songCount: null, color };
+    return { label: `${savedTier.charAt(0)}${savedTier.slice(1).toLowerCase()}`, songCount: null, color, isChosen: true };
   }
-  if (!featuredPlaylist) return { label: "No playlist selected", songCount: null, color: null };
+  if (!featuredPlaylist) return { label: "Choose the music", songCount: null, color: null, isChosen: false };
   const songCount = playlists.reduce((total, playlist) => total + (playlist.songCount ?? 0), 0);
   const label = playlists.length === 1 ? (featuredPlaylist.name ?? "Playlist") : pluralize(playlists.length, "playlist");
-  return { label, songCount, color };
+  return { label, songCount, color, isChosen: true };
 }
 
 export interface LobbyModel {
@@ -109,7 +110,7 @@ export function buildLobbyModel(group: GroupDetailDTO | undefined, currentUserId
     isCurrentUserAdmin: Boolean(currentMember?.isAdmin),
     adminName: admin ? memberName(admin) : "The admin",
     playlist: summarizePlaylists(group),
-    playModeSummary: isRoomMode ? "Play mode: Room" : "Play mode: Remote",
+    playModeSummary: isRoomMode ? "Where you play: Room" : "Where you play: Remote",
     djModeSummary: group?.djMode === "ROTATING" ? "DJ: Rotating" : `DJ: Fixed, ${fixedDj?.displayName || "first to join"}`,
     maximumWinCards: maximumWinCondition(members.length),
     winCardCount: group?.winConditionCardCount ?? MINIMUM_WIN_CONDITION,

@@ -275,9 +275,9 @@ test("rejoining by code clears the cached locked group and old session link", as
   await expect(page).toHaveURL(/\/playlists$/);
 
   const requestsBeforeJoin = state.requests.length;
-  await page.getByTitle("Start or join a lobby").click();
-  await page.getByRole("textbox", { name: "Lobby code" }).fill("ABCD");
-  await page.getByRole("button", { name: "Join lobby" }).click();
+  await page.goto("/play");
+  await page.getByRole("textbox", { name: "Game code" }).fill("ABCD");
+  await page.getByRole("button", { name: "Join game" }).click();
   await expect(page).toHaveURL(new RegExp(`/groups/${GROUP_ID}$`));
   await expect(page.getByText("ABCD").first()).toBeVisible();
   expect(state.requests.slice(requestsBeforeJoin)).not.toContain(`GET /api/sessions/${SESSION_ID}`);
@@ -297,7 +297,7 @@ test("invite join reports audio capability only for the joined group", async ({ 
   });
 
   await page.goto("/groups/join/WXYZ");
-  await page.getByRole("button", { name: "Join group" }).click();
+  await page.getByRole("button", { name: "Join game" }).click();
   await expect(page).toHaveURL(new RegExp(`/groups/${GROUP_ID}$`));
   await expect.poll(() => state.capabilityGroupIds).toEqual([GROUP_ID]);
 

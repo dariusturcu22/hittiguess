@@ -2627,3 +2627,19 @@ Why: a phone closes the socket while the player is in the YouTube app, and the o
 Decision: the owner approved a new account menu and settings page. Both use one picture with a camera button, one statistics strip, and plain rows. On a computer the menu is a pop-up of the dialog type and no longer a menu of the `menu` type, because it holds links, buttons and a file picker. Text sizes use `rem`, and rows wrap when the text is large. Sheets take up to 280 ms and pop-ups 200 ms, with only opacity and transform, and no motion when the system asks for less.
 
 Why: the old proportions felt childish, and older players use large text. Light theme colours map from the dark design one by one.
+
+---
+
+## 2026-12-29 | Play is a page and phones have one menu
+
+Decision: `/play` is the first page after every sign-in and holds both ways into a game: a code and a new lobby. The Play popup and the Play sheet are gone. Phones use one bottom bar on every app page. The game and results screens open it from a button. The four code boxes are one text field with four drawn boxes.
+
+Why: new players typed the game code into the playlist field, because the popup was hard to find. The phone lobby showed the computer rail, where entries were cut off or doubled. One real field keeps pasting, deleting, code suggestions and screen readers working without extra code.
+
+---
+
+## 2026-12-29 | Landing answers open with grid rows
+
+Decision: the landing questions are buttons whose answers grow with `grid-template-rows`. They replace `details` elements. A `scripting: none` rule shows all answers when scripts are off.
+
+Why: Safari does not animate the height of `details`, and the answers must stay in the HTML for search engines.

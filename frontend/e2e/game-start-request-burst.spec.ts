@@ -179,11 +179,11 @@ test("game start from the lobby to the first turn stays far below the request li
 
   try {
     await Promise.all([adminPage.goto(`/groups/${group.id}`), firstMemberPage.goto(`/groups/${group.id}`)]);
-    for (const page of [adminPage, firstMemberPage]) await expect(page.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
+    for (const page of [adminPage, firstMemberPage]) await expect(page.getByRole("heading", { name: "Lobby" })).toBeVisible();
     await adminPage.waitForTimeout(SOCKET_SETTLE_MILLISECONDS);
     await joinGroup(lateMemberPage, group, LATE_MEMBER_NAME);
     await lateMemberPage.goto(`/groups/${group.id}`);
-    await expect(lateMemberPage.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
+    await expect(lateMemberPage.getByRole("heading", { name: "Lobby" })).toBeVisible();
     await expect(adminPage.getByText(LATE_MEMBER_NAME)).toBeVisible();
     await adminPage.waitForTimeout(SOCKET_SETTLE_MILLISECONDS);
 

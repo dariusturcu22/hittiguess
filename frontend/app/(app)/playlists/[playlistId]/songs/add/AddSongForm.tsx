@@ -111,14 +111,14 @@ export function AddSongForm({ playlistId, backPath }: AddSongFormProps) {
       if (response.status === "REJECTED") {
         setMetadataFetchError(
           response.rejectionDetail ??
-            "That video was rejected by content-safety checks.",
+            "This video can't be added.",
         );
         return;
       }
 
       if (response.status !== "SUCCESS" || !response.content) {
         setMetadataFetchError(
-          "Couldn't fetch metadata for that link. Try again.",
+          "Couldn't read that video. Try again.",
         );
         return;
       }
@@ -137,7 +137,7 @@ export function AddSongForm({ playlistId, backPath }: AddSongFormProps) {
       setMode("new-review");
     } catch {
       setMetadataFetchError(
-        "Couldn't fetch metadata for that link. Try again.",
+        "Couldn't read that video. Try again.",
       );
     } finally {
       setIsFetchingMetadata(false);

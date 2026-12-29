@@ -8,7 +8,7 @@ New wording proposed with the app redesign mockups. It applies when a screen is 
 
 | Old | New |
 | --- | --- |
-| Start or join a lobby (Play tooltip) | Play |
+| Join or start a game (Play tooltip) | Play |
 | Open group lobby, Group lobby (active session) | Lobby |
 | Your playlists (rail tooltip) | Playlists |
 | Explore public playlists (rail tooltip) | Explore |
@@ -61,7 +61,7 @@ New in the frame: a How to play panel.
 | Join playlist (button in the join box) | Join |
 | Your library is empty. Create or join a playlist to get started. | No playlists yet |
 | You haven't joined any playlists yet. | Nothing joined yet |
-| You haven't created any playlists yet. | You haven't made one yet |
+| You haven't created any playlists yet. | No playlists yet |
 | You haven't saved any playlists yet. | Nothing saved yet |
 | No playlists matching "rock". | No matches |
 | Failed to load playlists. | Couldn't load your playlists. |
@@ -275,6 +275,8 @@ New with profile pictures: Change picture, Your picture, Upload a photo, Save, C
 | (new) | Fewer cards, More cards (accessible names of the stepper) |
 | (new) | Cards to win (row in the guest view) |
 | (new) | Choose your playlist (difficulty panel title) |
+| Medium difficulty | Medium (the same for Easy and Hard) |
+| Leave lobby | Leave (on a phone) |
 
 ## Batch 4: sign in
 

@@ -29,7 +29,7 @@ describe("Game history detail", () => {
   it("explains that interruptions do not count as wins", async () => {
     mocks.detail.mockReturnValue({ data: { ...summary, endingReason: "INTERRUPTED" } });
     await show();
-    expect(screen.getByText(/does not count as a competitive win/)).toBeVisible();
+    expect(screen.getByText(/does not count as a win/)).toBeVisible();
   });
   it("does not expose results when access fails", async () => {
     mocks.detail.mockReturnValue({ isError: true });

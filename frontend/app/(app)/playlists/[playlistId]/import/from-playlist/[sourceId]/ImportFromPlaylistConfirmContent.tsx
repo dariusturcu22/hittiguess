@@ -96,7 +96,7 @@ export function ImportFromPlaylistConfirmContent({
           <strong className="text-foreground">
             {sourcePlaylist?.name ?? "this playlist"}
           </strong>
-          . They are already in the database, so they copy over right away.
+          . They copy right away.
         </p>
       </div>
 

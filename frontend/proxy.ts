@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { PLAY_ROUTE } from "./lib/app-routes";
 import {
   buildContentSecurityPolicy,
   DEFAULT_API_URL,
@@ -55,10 +56,10 @@ export default function proxy(request: NextRequest) {
     return response;
   };
 
-  // The hint cookie can outlive the session; the playlists page then sends the
+  // The hint cookie can outlive the session; the Play page then sends the
   // visitor to /login, so routing here only saves the landing render.
   if (pathname === "/" && request.cookies.has("session_hint")) {
-    return redirect(new URL("/playlists", request.url));
+    return redirect(new URL(PLAY_ROUTE, request.url));
   }
 
   const isPublic =

@@ -7,6 +7,7 @@ import { Loader2, RotateCcw, Trophy, Users } from "lucide-react";
 import { useGetResults, useGetSession } from "@/hooks/generated/game-session/game-session";
 import { useGetActiveMembership } from "@/hooks/generated/group-management/group-management";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { PLAY_ROUTE } from "@/lib/app-routes";
 import { RESULTS_GROUP_SEARCH_PARAM } from "@/lib/gameplay-round";
 import { readGuestSessionResults } from "@/lib/guest-results";
 import { ResultsConfetti } from "./results-confetti";
@@ -68,7 +69,7 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
     const lobbyGroupId = activeMembershipQuery.data?.id;
     return <main className="flex h-full flex-col items-center justify-center gap-4 p-10 text-center">
       <p className="text-sm text-muted-foreground">Results are unavailable for this session.</p>
-      <Link href={lobbyGroupId ? `/groups/${lobbyGroupId}` : "/playlists"} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{lobbyGroupId ? "Back to lobby" : "Back to playlists"}</Link>
+      <Link href={lobbyGroupId ? `/groups/${lobbyGroupId}` : PLAY_ROUTE} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{lobbyGroupId ? "Back to lobby" : "Back to Play"}</Link>
     </main>;
   }
 

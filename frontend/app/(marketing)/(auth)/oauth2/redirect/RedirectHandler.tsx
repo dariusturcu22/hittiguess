@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { PublicHeader } from "@/components/public-header";
+import { PLAY_ROUTE } from "@/lib/app-routes";
 import { safeReturnToPath } from "@/lib/return-to";
 import { clearGuestRestoreToken } from "@/hooks/use-guest-join";
 
@@ -18,7 +19,7 @@ export default function OAuth2RedirectHandler() {
       router.push("/login?error=" + encodeURIComponent(error));
     } else {
       clearGuestRestoreToken();
-      router.push(safeReturnToPath(searchParams.get("returnTo")) ?? "/playlists");
+      router.push(safeReturnToPath(searchParams.get("returnTo")) ?? PLAY_ROUTE);
     }
   }, [router, searchParams]);
 
@@ -54,9 +55,6 @@ export default function OAuth2RedirectHandler() {
         <h1 className="pub-h1 text-[28px] md:text-[36px]">
           Signing you in&hellip;
         </h1>
-        <p className="pub-prose text-sm text-muted-foreground">
-          Finishing up with your account provider. This only takes a second.
-        </p>
       </main>
     </div>
   );

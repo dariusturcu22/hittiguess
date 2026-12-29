@@ -115,7 +115,7 @@ async function renderPage() {
   });
 }
 
-const PLAYLIST_BUTTON = { name: /Choose your playlist/ };
+const PLAYLIST_BUTTON = { name: /Choose the music/ };
 const DESKTOP_WIDTH_PIXELS = 1024;
 const MENU_OPEN_ATTEMPTS = 3;
 const PHONE_WIDTH_PIXELS = 390;
@@ -139,25 +139,25 @@ describe("GroupLobbyPage start options", () => {
     promoteMemberMutate.mockImplementation((_arguments, options) => options.onSuccess({ id: 1, members: lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 })) }));
     await renderPage();
     expect(screen.queryByRole("button", { name: /^Admin.*options$/ })).not.toBeInTheDocument();
-    await choosePlayerAction("Sam", "Make group admin");
+    await choosePlayerAction("Sam", "Make host");
     expect(promoteMemberMutate).not.toHaveBeenCalled();
-    fireEvent.click(await screen.findByRole("button", { name: "Transfer admin" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Make host" }));
     expect(promoteMemberMutate).toHaveBeenCalledWith({ groupId: 1, memberId: 2 }, expect.anything());
-    await waitFor(() => expect(toastMocks.success).toHaveBeenCalledWith("Group admin transferred"));
+    await waitFor(() => expect(toastMocks.success).toHaveBeenCalledWith("Host changed"));
   });
 
   it("keeps the confirmation open and reports a failed transfer", async () => {
     promoteMemberMutate.mockImplementation((_arguments, options) => options.onError({ response: { data: { message: "Only the group admin can do that" } } }));
     await renderPage();
-    await choosePlayerAction("Sam", "Make group admin");
-    fireEvent.click(await screen.findByRole("button", { name: "Transfer admin" }));
+    await choosePlayerAction("Sam", "Make host");
+    fireEvent.click(await screen.findByRole("button", { name: "Make host" }));
     const dialog = within(screen.getByRole("alertdialog"));
     expect(dialog.getByRole("alert")).toHaveTextContent("Only the group admin can do that");
     expect(toastMocks.error).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Transfer admin" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Make host" })).toBeVisible();
 
     fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
-    await choosePlayerAction("Sam", "Make group admin");
+    await choosePlayerAction("Sam", "Make host");
     expect(within(screen.getByRole("alertdialog")).queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -165,7 +165,7 @@ describe("GroupLobbyPage start options", () => {
     lobbyMembers = lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 }));
     await renderPage();
     await openPlayerMenu("Sam");
-    expect(screen.queryByRole("menuitem", { name: "Make group admin" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Make host" })).not.toBeInTheDocument();
   });
   beforeEach(() => {
     lobbyState.status = "OPEN";
@@ -378,7 +378,7 @@ describe("GroupLobbyPage start options", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByRole("combobox", { name: "DJ mode" })).toBeVisible();
-    fireEvent.click(screen.getByRole("combobox", { name: "Play mode" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Where you play" }));
     fireEvent.click(screen.getByRole("option", { name: "Room" }));
 
     expect(screen.getByRole("combobox", { name: "DJ mode" })).toBeVisible();
@@ -398,7 +398,7 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.click(screen.getByRole("combobox", { name: "Play mode" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Where you play" }));
 
     expect(screen.getByRole("option", { name: "Room" })).toBeVisible();
     expect(screen.queryByRole("option", { name: "Remote" })).toBeNull();
@@ -411,7 +411,7 @@ describe("GroupLobbyPage start options", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByText("Remote play holds at most 8 players.")).toBeVisible();
-    fireEvent.click(screen.getByRole("combobox", { name: "Play mode" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Where you play" }));
 
     expect(screen.getByRole("option", { name: "Remote" })).toHaveAttribute("aria-disabled", "true");
   });
@@ -422,10 +422,10 @@ describe("GroupLobbyPage start options", () => {
     lobbyMembers = lobbyMembers.map((member) => ({ ...member, isAdmin: member.userId === 12 }));
     await renderPage();
 
-    expect(screen.getByText("Play mode: Room")).toBeVisible();
+    expect(screen.getByText("Where you play: Room")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    const settings = screen.getByLabelText("Group settings");
-    expect(within(settings).getByText("Play mode: Room")).toBeVisible();
+    const settings = screen.getByLabelText("Game settings");
+    expect(within(settings).getByText("Where you play: Room")).toBeVisible();
     expect(within(settings).getByText(/^DJ:/)).toBeVisible();
   });
 
@@ -672,9 +672,9 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.click(within(screen.getByLabelText("Group settings")).getAllByRole("button", { name: "Close" })[0]!);
+    fireEvent.click(within(screen.getByLabelText("Game settings")).getAllByRole("button", { name: "Close" })[0]!);
 
-    expect(screen.queryByLabelText("Group settings")).toBeNull();
+    expect(screen.queryByLabelText("Game settings")).toBeNull();
   });
 
   it("renders the start options as one compact row with the tier confirmation", async () => {
@@ -686,7 +686,7 @@ describe("GroupLobbyPage start options", () => {
     const tierRow = screen.getByRole("button", { name: "Easy" }).parentElement;
 
     expect(startOptions.className).toContain("w-[480px]");
-    expect(screen.getByText("Songs are selected when the session starts.")).toBeVisible();
+    expect(screen.getByText("Songs are picked when the game starts.")).toBeVisible();
     expect(tierRow).toContainElement(screen.getByRole("button", { name: "Custom" }));
     expect(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
 
@@ -744,7 +744,7 @@ describe("GroupLobbyPage viewport layout", () => {
     expect(root.className).toContain("h-full");
     expect(root.className).toContain("overflow-hidden");
     expect(root.className).not.toContain("min-h-[720px]");
-    expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Lobby unavailable" })).toBeVisible();
   });
 
   it("keeps the lobby on screen when a background refetch fails with a server error", async () => {
@@ -753,8 +753,8 @@ describe("GroupLobbyPage viewport layout", () => {
     lobbyQueryState.error = { isAxiosError: true, response: { status: 500 } };
     await renderPage();
 
-    expect(screen.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "Group unavailable" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Lobby" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Lobby unavailable" })).toBeNull();
   });
 
   it("shows group unavailable when a background refetch answers forbidden", async () => {
@@ -763,7 +763,7 @@ describe("GroupLobbyPage viewport layout", () => {
     lobbyQueryState.error = { isAxiosError: true, response: { status: 403 } };
     await renderPage();
 
-    expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Lobby unavailable" })).toBeVisible();
   });
 
   it("shows group unavailable instead of the lobby on a first load 500 or 429", async () => {
@@ -777,14 +777,14 @@ describe("GroupLobbyPage viewport layout", () => {
           <GroupLobbyPage params={GROUP_PARAMS} />
         </QueryClientProvider>,
       );
-      expect(screen.getByRole("heading", { name: "Group unavailable" })).toBeVisible();
+      expect(screen.getByRole("heading", { name: "Lobby unavailable" })).toBeVisible();
       view.unmount();
     }
   });
 
   it("fills the height and scrolls inside the lobby when the content is taller", async () => {
     await renderPage();
-    const stage = screen.getByText("Enter code to join").closest("section")?.parentElement;
+    const stage = screen.getByText("Game code").closest("section")?.parentElement;
 
     expect(stage?.className).toContain("flex-1");
     expect(stage?.className).toContain("min-h-0");
@@ -830,7 +830,7 @@ describe("GroupLobbyPage host and guest controls", () => {
     await renderPage();
 
     expect(screen.getByText("ABCD")).toBeVisible();
-    expect(screen.getByRole("button", { name: "No playlist selected. Choose your playlist" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Choose the music" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Start game" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Leave lobby" })).toBeVisible();
@@ -852,7 +852,7 @@ describe("GroupLobbyPage host and guest controls", () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    const settings = within(screen.getByLabelText("Group settings"));
+    const settings = within(screen.getByLabelText("Game settings"));
 
     expect(settings.getByText("DJ: Rotating")).toBeVisible();
     expect(settings.getByText("Cards to win: 5")).toBeVisible();
@@ -906,7 +906,7 @@ describe("GroupLobbyPage host and guest controls", () => {
     await openPlayerMenu("Sam");
 
     expect(screen.getByRole("list", { name: "Players, 2 of 8", hidden: true })).toHaveAttribute("data-paused", "true");
-    expect(screen.getByRole("menuitem", { name: "Make group admin" })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Make host" })).toBeVisible();
     expect(screen.getByRole("menuitem", { name: "Remove" })).toBeVisible();
   });
 

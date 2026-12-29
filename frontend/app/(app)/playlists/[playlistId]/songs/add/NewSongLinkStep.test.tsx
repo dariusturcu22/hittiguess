@@ -22,7 +22,7 @@ describe("NewSongLinkStep", () => {
     const onFetch = renderStep();
     fireEvent.change(screen.getByLabelText("YouTube link"), { target: { value: "not a link" } });
     fireEvent.click(screen.getByRole("button", { name: "Fetch details" }));
-    expect(screen.getByText(/couldn.t extract a youtube id/i)).toBeInTheDocument();
+    expect(screen.getByText(/not a youtube video link/i)).toBeInTheDocument();
     expect(onFetch).not.toHaveBeenCalled();
   });
 
@@ -45,7 +45,7 @@ describe("NewSongLinkStep", () => {
     );
     const view = render(step(true));
     act(() => vi.advanceTimersByTime(FETCH_STAGE_ROTATE_MILLISECONDS));
-    expect(screen.getByText(/consulting musicbrainz/i)).toBeInTheDocument();
+    expect(screen.getByText(/checking musicbrainz/i)).toBeInTheDocument();
 
     view.rerender(step(false));
     view.rerender(step(true));

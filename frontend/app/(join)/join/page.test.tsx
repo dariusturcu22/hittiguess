@@ -8,7 +8,7 @@ const guestJoinMutate = vi.hoisted(() => vi.fn());
 const saveRestoreToken = vi.hoisted(() => vi.fn());
 
 vi.mock("next/link", () => ({
-  default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
+  default: ({ children, href, ...linkProps }: { children: React.ReactNode; href: string }) => <a href={href} {...linkProps}>{children}</a>,
 }));
 
 const membershipState = vi.hoisted(() => ({ value: undefined as { id: number; status: string; joinCode: string } | undefined }));
@@ -94,7 +94,7 @@ describe("GuestJoinPage", () => {
     linkedQuery.value = "code=kqxj";
     render(<GuestJoinPage />);
 
-    expect(screen.getByText("Who are you?")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Your name" })).toBeVisible();
   });
 
   it("lets a signed-in account join an invite link as itself", () => {
@@ -112,10 +112,10 @@ describe("GuestJoinPage", () => {
 
     fireEvent.change(screen.getByLabelText("Game code"), { target: { value: "KQ" } });
     fireEvent.click(screen.getByRole("button", { name: "Join game" }));
-    expect(screen.queryByText("Who are you?")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Your name" })).toBeNull();
 
     enterCodeAndContinue("KQXJ");
-    expect(screen.getByText("Who are you?")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Your name" })).toBeVisible();
   });
 
   it("joins with the code, name and picture and opens the lobby", async () => {
@@ -123,7 +123,7 @@ describe("GuestJoinPage", () => {
     render(<GuestJoinPage />);
 
     enterCodeAndContinue("KQXJ");
-    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Sam" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Your name" }), { target: { value: "Sam" } });
     fireEvent.click(screen.getByRole("radio", { name: "Owl" }));
     fireEvent.click(screen.getByRole("button", { name: "Join game" }));
 
@@ -140,9 +140,22 @@ describe("GuestJoinPage", () => {
     render(<GuestJoinPage />);
 
     enterCodeAndContinue("KQXJ");
-    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Sam" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Your name" }), { target: { value: "Sam" } });
     fireEvent.click(screen.getByRole("button", { name: "Join game" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("did not match an open game");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wrong code. Check it and try again.");
+    expect(screen.getByRole("heading", { name: "Enter code" })).toBeVisible();
+    expect(screen.getByLabelText("Game code")).toBeInvalid();
+  });
+
+  it("keeps the name and picture step when the game is full", async () => {
+    guestJoinMutate.mockImplementation((_input, options) => options.onError({ response: { status: 409, data: { message: "Group is full" } } }));
+    render(<GuestJoinPage />);
+
+    enterCodeAndContinue("KQXJ");
+    fireEvent.change(screen.getByRole("textbox", { name: "Your name" }), { target: { value: "Sam" } });
+    fireEvent.click(screen.getByRole("button", { name: "Join game" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This game is full or already started.");
   });
 });

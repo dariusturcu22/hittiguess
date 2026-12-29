@@ -24,7 +24,7 @@ function SettingsFrame({ onClose, children }: { onClose: () => void; children: R
   return (
     <>
       <button type="button" aria-label="Close settings" onClick={onClose} className="fixed inset-0 z-30 cursor-default bg-black/30" />
-      <section aria-label="Group settings" className="absolute left-1/2 top-1/2 z-40 max-h-[calc(100%-2rem)] w-[400px] max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[18px] border-[3px] border-border bg-card p-[26px_28px] text-left shadow-[6px_6px_0_var(--shadow-color)]">
+      <section aria-label="Game settings" className="absolute left-1/2 top-1/2 z-40 max-h-[calc(100%-2rem)] w-[400px] max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[18px] border-[3px] border-border bg-card p-[26px_28px] text-left shadow-[6px_6px_0_var(--shadow-color)]">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="font-display text-[18px] text-card-foreground">Settings</h2>
           <button type="button" onClick={onClose} className="min-h-11 cursor-pointer text-muted-foreground hover:text-card-foreground">Close</button>
@@ -76,7 +76,7 @@ export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, 
     <SettingsFrame onClose={onClose}>
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <span id="play-mode-label" className="text-[13px] text-muted-foreground">Play mode</span>
+          <span id="play-mode-label" className="text-[13px] text-muted-foreground">Where you play</span>
           <Select value={playMode} onValueChange={(value) => setPlayMode(value as PlayMode)}>
             <SelectTrigger aria-labelledby="play-mode-label" className="w-[140px] rounded-full border-2 border-border bg-background">
               <SelectValue />
@@ -107,10 +107,10 @@ export function LobbySettingsPanel({ initialSettings, members, maximumWinCards, 
             <span id="fixed-dj-label" className="text-[13px] text-muted-foreground">Fixed DJ</span>
             <Select value={fixedDjMemberId === undefined ? AUTOMATIC_DJ : String(fixedDjMemberId)} onValueChange={(value) => setFixedDjMemberId(value === AUTOMATIC_DJ ? undefined : Number(value))}>
               <SelectTrigger aria-labelledby="fixed-dj-label" className="w-[140px] rounded-full border-2 border-border bg-background">
-                <SelectValue placeholder="First to join" />
+                <SelectValue placeholder="First player to join" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={AUTOMATIC_DJ}>First to join</SelectItem>
+                <SelectItem value={AUTOMATIC_DJ}>First player to join</SelectItem>
                 {members.map((member) => (
                   <SelectItem key={member.id} value={String(member.id ?? "")}>{memberName(member)}</SelectItem>
                 ))}

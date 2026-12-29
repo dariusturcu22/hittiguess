@@ -20,10 +20,10 @@ describe("buildLobbyModel", () => {
   });
 
   it.each([
-    { name: "no playlist", group: { playlists: [] }, label: "No playlist selected", songCount: null },
+    { name: "no playlist", group: { playlists: [] }, label: "Choose the music", songCount: null },
     { name: "one playlist", group: { playlists: [MIX] }, label: "Party mix", songCount: 9 },
     { name: "several playlists", group: { playlists: [MIX, CLASSICS] }, label: "2 playlists", songCount: 13 },
-    { name: "a difficulty tier", group: { playlists: [MIX], difficultyTier: "HARD" as const }, label: "Hard difficulty", songCount: null },
+    { name: "a difficulty tier", group: { playlists: [MIX], difficultyTier: "HARD" as const }, label: "Hard", songCount: null },
   ])("summarizes $name", ({ group, label, songCount }) => {
     const { playlist } = buildLobbyModel(group, 11);
 
@@ -34,14 +34,14 @@ describe("buildLobbyModel", () => {
   it("summarizes room mode with the stored DJ mode", () => {
     const model = buildLobbyModel({ playMode: "ROOM", djMode: "ROTATING", members: MEMBERS }, 12);
 
-    expect(model.playModeSummary).toBe("Play mode: Room");
+    expect(model.playModeSummary).toBe("Where you play: Room");
     expect(model.djModeSummary).toBe("DJ: Rotating");
   });
 
   it("summarizes remote mode with the stored DJ mode", () => {
     const model = buildLobbyModel({ playMode: "REMOTE", djMode: "FIXED", members: MEMBERS, fixedDjMemberId: 2 }, 12);
 
-    expect(model.playModeSummary).toBe("Play mode: Remote");
+    expect(model.playModeSummary).toBe("Where you play: Remote");
     expect(model.djModeSummary).toBe("DJ: Fixed, Sam");
   });
 

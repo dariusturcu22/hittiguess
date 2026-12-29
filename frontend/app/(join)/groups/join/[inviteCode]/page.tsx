@@ -18,6 +18,7 @@ import { useGetCurrentUser } from "@/hooks/generated/user-management/user-manage
 import { useGroupInvitePreview } from "@/hooks/use-group-invite-preview";
 import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
 import { maximumGroupMembers } from "@/lib/lobby-model";
+import { PLAY_ROUTE } from "@/lib/app-routes";
 import { isRoomPlayMode } from "@/lib/play-mode";
 import {
   useGetActiveMembership,
@@ -182,7 +183,7 @@ export default function JoinGroupPage({ params }: PageProps) {
             This invite link is no longer valid
           </h1>
           <p className="pub-prose text-base text-muted-foreground">
-            The group may have ended or the link revoked. Ask the host for a fresh one.
+            This link no longer works. Ask the host for a new one.
           </p>
           <Link href="/" className="pub-btn pub-btn-primary">
             Back to home
@@ -210,7 +211,7 @@ export default function JoinGroupPage({ params }: PageProps) {
         <div className="flex flex-col items-center gap-6 text-center">
           <div
             data-testid="lobby-slots"
-            className={isCrowdedLobby ? "grid grid-cols-8 gap-1.5 sm:gap-3" : "grid grid-cols-4 gap-3 sm:gap-6"}
+            className={isCrowdedLobby ? "grid grid-cols-8 gap-1.5 max-[300px]:hidden sm:gap-3" : "grid grid-cols-4 gap-3 sm:gap-6"}
             aria-hidden="true"
           >
             {Array.from({ length: lobbySlotCount }, (_, slotIndex) => {
@@ -233,10 +234,10 @@ export default function JoinGroupPage({ params }: PageProps) {
           </div>
           <div className="flex flex-col gap-1">
             <b className="font-display text-lg text-[var(--primary)] tabular-nums">
-              {invitePreview ? `${pluralize(memberCount, "member")}` : "Group Lobby"}
+              {invitePreview ? `${pluralize(memberCount, "member")}` : "Lobby"}
             </b>
             <span className="text-sm text-muted-foreground">
-              Join this group to play together
+              Join the game
             </span>
           </div>
         </div>
@@ -256,7 +257,7 @@ export default function JoinGroupPage({ params }: PageProps) {
                 type="button"
                 onClick={() => setIsEditingIdentity((previousValue) => !previousValue)}
                 aria-label="Change picture"
-                title="Customize how you appear in this group"
+                title="Your name and picture in this game"
                 className="relative flex size-[72px] shrink-0 items-center justify-center rounded-full border-[3px] border-border-strong bg-primary"
               >
                 <span className="avatar-initial size-full font-display text-xl text-primary-foreground">
@@ -306,8 +307,7 @@ export default function JoinGroupPage({ params }: PageProps) {
             ) : null}
 
             <p className="pub-prose text-xs leading-relaxed text-muted-foreground text-center">
-              Defaults to your account name and picture. Edit either one to use a
-              different name or picture in this group.
+              You can use a different name and picture here.
             </p>
           </div>
 
@@ -322,7 +322,7 @@ export default function JoinGroupPage({ params }: PageProps) {
               onClick={handleLeaveAndRetry}
               disabled={isLeavingGroup}
             >
-              {isLeavingGroup ? "Leaving…" : "Leave your current group and join this one"}
+              {isLeavingGroup ? "Leaving…" : "Leave your lobby and join this one"}
             </Button>
           ) : null}
 
@@ -341,17 +341,17 @@ export default function JoinGroupPage({ params }: PageProps) {
               disabled={isPending || isLeavingGroup}
             >
               <ArrowRight className="size-4" aria-hidden="true" />
-              {isPending ? "Joining…" : "Join group"}
+              {isPending ? "Joining…" : "Join game"}
             </Button>
           )}
 
           {isCurrentUserError && invitePreview && isRoomPlayMode(invitePreview.playMode) ? (
             <Link href="/join" className="pub-btn pub-btn-secondary pub-btn-wide">
-              Play without an account
+              Join as a guest
             </Link>
           ) : null}
 
-          <Link href="/playlists" className="pub-btn pub-btn-quiet">
+          <Link href={PLAY_ROUTE} className="pub-btn pub-btn-quiet">
             Not now
           </Link>
         </div>

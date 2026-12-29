@@ -100,7 +100,7 @@ for (const theme of THEMES) {
       }
       await page.screenshot({ path: testInfo.outputPath("lobby-tiers.png"), animations: "disabled" });
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
-      await expect(page.getByText("Medium difficulty", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Medium. Choose your playlist", exact: true })).toBeVisible();
       await page.getByRole("button", { name: /Choose your playlist/ }).click();
       await page.getByRole("button", { name: "Custom", exact: true }).click();
       await expect(page.getByRole("region", { name: "Custom playlist selection" })).toBeVisible();
@@ -109,9 +109,9 @@ for (const theme of THEMES) {
       // The seats turn slowly, which Playwright reads as an unstable target.
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.getByRole("button", { name: "Sam, options" }).click();
-      await page.getByRole("menuitem", { name: "Make group admin" }).click();
+      await page.getByRole("menuitem", { name: "Make host" }).click();
       await page.screenshot({ path: testInfo.outputPath("lobby-transfer.png"), animations: "disabled" });
-      await page.getByRole("button", { name: "Transfer admin", exact: true }).click();
+      await page.getByRole("button", { name: "Make host", exact: true }).click();
       await expect(page.getByRole("button", { name: "Sam, options" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: /Choose your playlist/ })).toHaveCount(0);
       const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);

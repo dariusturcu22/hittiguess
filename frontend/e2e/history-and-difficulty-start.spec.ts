@@ -76,7 +76,7 @@ for (const theme of THEMES) {
     await page.getByRole("button", { name: /Choose your playlist/ }).click();
     await page.getByRole("button", { name: "Hard", exact: true }).click();
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
-    await expect(page.getByText("Hard difficulty", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hard. Choose your playlist", exact: true })).toBeVisible();
     expect(requests.some((request) => request.includes("/session/generate"))).toBe(false);
     expect(requests.some((request) => request.includes("/start-session"))).toBe(false);
     await page.getByRole("button", { name: "Start game", exact: true }).click();

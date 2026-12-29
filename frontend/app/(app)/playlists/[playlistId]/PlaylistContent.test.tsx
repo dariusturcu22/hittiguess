@@ -457,6 +457,17 @@ describe("PlaylistContent detail states", () => {
     expect(leaveMutate).toHaveBeenCalledWith({ playlistId: 7 }, expect.anything());
   });
 
+  it("warns the only member that leaving deletes the playlist", async () => {
+    const everyMember = playlistMembers;
+    playlistMembers = everyMember.slice(0, 1);
+    await renderContent();
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave playlist" }));
+
+    expect(screen.getByText("This deletes the playlist for good.")).toBeVisible();
+    playlistMembers = everyMember;
+  });
+
   it("asks for confirmation before removing a song with the new copy", async () => {
     playlistSongs = [numberedSong(4, "Teardrop")];
     await renderContent();

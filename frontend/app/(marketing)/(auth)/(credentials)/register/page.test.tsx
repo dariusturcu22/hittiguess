@@ -28,7 +28,8 @@ describe("RegisterPage", () => {
 
   it("rejects mismatched passwords", async () => {
     render(<RegisterPage />);
-    const [passwordField, confirmationField] = screen.getAllByLabelText(/password/i);
+    const passwordField = screen.getByLabelText("Password");
+    const confirmationField = screen.getByLabelText("Repeat it");
     fireEvent.change(passwordField, { target: { value: "CorrectHorseBatteryStaple1!" } });
     fireEvent.change(confirmationField, { target: { value: "DifferentHorseBatteryStaple1!" } });
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
@@ -40,7 +41,8 @@ describe("RegisterPage", () => {
     render(<RegisterPage />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "player" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "player@example.com" } });
-    const [passwordField, confirmationField] = screen.getAllByLabelText(/password/i);
+    const passwordField = screen.getByLabelText("Password");
+    const confirmationField = screen.getByLabelText("Repeat it");
     fireEvent.change(passwordField, { target: { value: "CorrectHorseBatteryStaple1!" } });
     fireEvent.change(confirmationField, { target: { value: "CorrectHorseBatteryStaple1!" } });
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
@@ -57,7 +59,8 @@ describe("RegisterPage", () => {
     render(<RegisterPage />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "player" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "player@example.com" } });
-    const [passwordField, confirmationField] = screen.getAllByLabelText(/password/i);
+    const passwordField = screen.getByLabelText("Password");
+    const confirmationField = screen.getByLabelText("Repeat it");
     fireEvent.change(passwordField, { target: { value: "CorrectHorseBatteryStaple1!" } });
     fireEvent.change(confirmationField, { target: { value: "CorrectHorseBatteryStaple1!" } });
     fireEvent.click(screen.getByRole("checkbox"));
@@ -79,7 +82,8 @@ describe("RegisterPage", () => {
     render(<RegisterPage />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "player" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "player@example.com" } });
-    const [passwordField, confirmationField] = screen.getAllByLabelText(/password/i);
+    const passwordField = screen.getByLabelText("Password");
+    const confirmationField = screen.getByLabelText("Repeat it");
     fireEvent.change(passwordField, { target: { value: "CorrectHorseBatteryStaple1!" } });
     fireEvent.change(confirmationField, { target: { value: "CorrectHorseBatteryStaple1!" } });
     fireEvent.click(screen.getByRole("checkbox"));

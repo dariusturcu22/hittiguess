@@ -6,6 +6,7 @@ const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || PRODUCTION_URL;
 const DISALLOWED_APP_PATHS = [
   "/admin",
   "/admin/*",
+  "/play",
   "/playlists",
   "/playlists/*",
   "/groups",
