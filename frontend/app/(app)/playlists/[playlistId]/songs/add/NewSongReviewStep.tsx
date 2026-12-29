@@ -3,24 +3,10 @@
 import { useState } from "react";
 import { ChevronLeft, Flag, Lock, ShieldCheck } from "lucide-react";
 
+import { SongCard } from "@/components/gameplay/song-card";
 import { CreateSongRequest, CreateSongRequestCountry } from "@/hooks/models";
 
 const DEFAULT_PREVIEW_COLOR = "#8B5CF6";
-const LUMINANCE_THRESHOLD_FOR_DARK_TEXT = 150;
-const DARK_TEXT_COLOR = "#1e1e2e";
-const LIGHT_TEXT_COLOR = "#ffffff";
-
-function readableTextColorFor(hexColor: string): string {
-  const hex = hexColor.replace("#", "");
-  if (hex.length !== 6) {
-    return LIGHT_TEXT_COLOR;
-  }
-  const red = parseInt(hex.slice(0, 2), 16);
-  const green = parseInt(hex.slice(2, 4), 16);
-  const blue = parseInt(hex.slice(4, 6), 16);
-  const luminance = 0.299 * red + 0.587 * green + 0.114 * blue;
-  return luminance > LUMINANCE_THRESHOLD_FOR_DARK_TEXT ? DARK_TEXT_COLOR : LIGHT_TEXT_COLOR;
-}
 
 export interface PendingSongDetails {
   title: string;
@@ -61,7 +47,6 @@ export function NewSongReviewStep({
 
   const isLocked = details.isHighConfidence && !forceEditable;
   const fillColor = formData.color.startsWith("#") ? formData.color : `#${formData.color}`;
-  const cardTextColor = readableTextColorFor(fillColor);
   const currentYear = new Date().getFullYear();
 
   const handleChange = (field: "title" | "artist" | "releaseYear", value: string) => {
@@ -112,16 +97,8 @@ export function NewSongReviewStep({
       ) : null}
 
       <div className="song-stage">
-        <div className="song-card-slot">
-          <div
-            className="song-card-preview"
-            style={{ backgroundColor: fillColor, color: cardTextColor }}
-            aria-label="Song card preview"
-          >
-            <span>{formData.artist || "Artist"}</span>
-            <strong>{formData.releaseYear || "?"}</strong>
-            <em>{formData.title || "Title"}</em>
-          </div>
+        <div className="song-card-slot" role="group" aria-label="Song card preview">
+          <SongCard artist={formData.artist || "Artist"} title={formData.title || "Title"} year={formData.releaseYear || undefined} color={fillColor} />
         </div>
 
         <div className="song-side">

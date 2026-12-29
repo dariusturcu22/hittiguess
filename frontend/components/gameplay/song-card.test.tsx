@@ -66,4 +66,13 @@ describe("QuestionCard", () => {
 
     expect(screen.getByRole("img", { name: "Locked card" })).toHaveClass("size-[var(--card-size,168px)]", "rounded-[22px]", "border-[5px]", "shadow-[6px_6px_0_var(--shadow-color)]");
   });
+
+  it("fills a card with a mark of its own in the frame of the song card", () => {
+    render(<QuestionCard mark="4" color="#a6e3a1" label="Four" />);
+
+    const card = screen.getByRole("img", { name: "Four" });
+    expect(card).toHaveTextContent("4");
+    expect(card).toHaveClass("rounded-[22px]", "border-[5px]", "border-background");
+    expect(card).toHaveStyle({ backgroundColor: "#a6e3a1" });
+  });
 });

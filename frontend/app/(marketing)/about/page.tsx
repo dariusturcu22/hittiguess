@@ -1,3 +1,4 @@
+import { ExampleTimeline } from "@/components/example-timeline";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter, GITHUB_REPOSITORY_URL } from "@/components/public-footer";
@@ -87,25 +88,7 @@ export default function AboutPage() {
             className="hidden lg:flex items-center justify-center"
             aria-hidden="true"
           >
-            <div
-              className="pub-card h-[176px] w-[176px] -rotate-[8deg]"
-              style={{ background: "var(--pub-green)" }}
-            >
-              <b className="pub-card-artist">RADIOHEAD</b>
-              <div className="pub-card-year">1994</div>
-              <span className="pub-card-title">Creep</span>
-            </div>
-            <div className="pub-card pub-card-hidden h-[176px] w-[176px] rotate-[5deg] mt-8 -ms-3">
-              <div className="pub-card-year text-[56px]">?</div>
-            </div>
-            <div
-              className="pub-card h-[176px] w-[176px] -rotate-[5deg] -mt-4 -ms-3"
-              style={{ background: "var(--pub-yellow)" }}
-            >
-              <b className="pub-card-artist">SNOW PATROL</b>
-              <div className="pub-card-year">2006</div>
-              <span className="pub-card-title">Chasing Cars</span>
-            </div>
+            <ExampleTimeline className="[--card-size:176px]" />
           </div>
         </section>
 

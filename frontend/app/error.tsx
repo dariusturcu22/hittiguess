@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
+import { EXAMPLE_CARD_COLORS } from "@/components/example-timeline";
+import { QuestionCard } from "@/components/gameplay/song-card";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
 
@@ -32,15 +34,8 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
 
       <main className="pub-main-center">
         <div className="pub-status-cards" aria-hidden="true">
-          <div className="pub-card pub-card-hidden pub-status-card -rotate-[10deg]">
-            <div className="pub-status-glyph">!</div>
-          </div>
-          <div
-            className="pub-card pub-status-card rotate-[8deg] mt-6 -ms-2"
-            style={{ background: "var(--pub-red)" }}
-          >
-            <div className="pub-status-glyph">?</div>
-          </div>
+          <QuestionCard mark="!" className="-rotate-[10deg]" />
+          <QuestionCard mark="?" color={EXAMPLE_CARD_COLORS.red} className="rotate-[8deg] mt-6 -ms-2" />
         </div>
         <h1 className="pub-h1 md:text-[52px]">Something Went Wrong</h1>
         <p className="pub-prose text-base text-muted-foreground">

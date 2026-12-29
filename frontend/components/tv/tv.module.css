@@ -47,7 +47,7 @@
 .card > .hiddenCard { border-width: calc(var(--unit) * 5); border-radius: 15%; }
 .hiddenCard[data-placing="true"] { border-color: var(--peach-ink); }
 .bar { width: 7%; border-radius: 99px; background: var(--green); }
-.question { font-family: var(--font-display); font-size: calc(var(--card-size) * 0.42); line-height: 1; color: var(--peach-ink); }
+.question { font-family: var(--font-display); font-size: calc(var(--card-size) * 0.36); line-height: 1; color: var(--primary); }
 
 .gap { position: relative; display: flex; width: var(--gap-size); height: var(--card-size); flex: none; align-items: center; justify-content: center; }
 .gap[data-kind="blank"] { width: var(--blank-gap-size); }

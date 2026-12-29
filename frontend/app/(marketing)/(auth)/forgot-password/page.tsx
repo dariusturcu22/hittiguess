@@ -1,5 +1,6 @@
 "use client";
 
+import { ExampleTimeline } from "@/components/example-timeline";
 import { useState } from "react";
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
@@ -55,25 +56,7 @@ export default function ForgotPasswordPage() {
             GUESS IT.
           </div>
           <div className="flex items-center justify-center">
-            <div
-              className="pub-card h-[176px] w-[176px] -rotate-[8deg]"
-              style={{ background: "var(--pub-green)" }}
-            >
-              <b className="pub-card-artist">RADIOHEAD</b>
-              <div className="pub-card-year">1994</div>
-              <span className="pub-card-title">Creep</span>
-            </div>
-            <div className="pub-card pub-card-hidden h-[176px] w-[176px] rotate-[5deg] mt-10 -ms-3">
-              <div className="pub-card-year text-[56px]">?</div>
-            </div>
-            <div
-              className="pub-card h-[176px] w-[176px] -rotate-[5deg] -mt-5 -ms-3"
-              style={{ background: "var(--pub-yellow)" }}
-            >
-              <b className="pub-card-artist">SNOW PATROL</b>
-              <div className="pub-card-year">2006</div>
-              <span className="pub-card-title">Chasing Cars</span>
-            </div>
+            <ExampleTimeline className="[--card-size:176px]" />
           </div>
         </div>
 

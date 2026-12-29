@@ -14,6 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { SongCard } from "@/components/gameplay/song-card";
 import { ModalSurface } from "@/components/modal-surface";
 import { SongDTO } from "@/hooks/models";
 import {
@@ -31,26 +32,7 @@ import { formatReleaseYear } from "@/lib/release-year";
 const REPORT_MESSAGE_MIN_LENGTH = 10;
 const REPORT_YEAR_MIN = 1000;
 const DEFAULT_PREVIEW_COLOR = "#8B5CF6";
-const LUMINANCE_THRESHOLD_FOR_DARK_TEXT = 150;
-const DARK_TEXT_COLOR = "#1e1e2e";
-const LIGHT_TEXT_COLOR = "#ffffff";
-const HEX_RADIX = 16;
 const HEX_LENGTH = 6;
-const RED_WEIGHT = 0.299;
-const GREEN_WEIGHT = 0.587;
-const BLUE_WEIGHT = 0.114;
-
-function readableTextColorFor(hexColor: string): string {
-  const hex = hexColor.replace("#", "");
-  if (hex.length !== HEX_LENGTH) {
-    return LIGHT_TEXT_COLOR;
-  }
-  const red = parseInt(hex.slice(0, 2), HEX_RADIX);
-  const green = parseInt(hex.slice(2, 4), HEX_RADIX);
-  const blue = parseInt(hex.slice(4, 6), HEX_RADIX);
-  const luminance = RED_WEIGHT * red + GREEN_WEIGHT * green + BLUE_WEIGHT * blue;
-  return luminance > LUMINANCE_THRESHOLD_FOR_DARK_TEXT ? DARK_TEXT_COLOR : LIGHT_TEXT_COLOR;
-}
 
 export function validateReportFields(message: string, yearInput: string): string | null {
   if (message.trim().length < REPORT_MESSAGE_MIN_LENGTH) {
@@ -100,7 +82,6 @@ export function SongReadOnlyView({
   const isNeedsReview = yearMark === "needs-review";
   const rawColor = song.color ? song.color.replace("#", "") : "";
   const fillColor = rawColor.length === HEX_LENGTH ? `#${rawColor}` : DEFAULT_PREVIEW_COLOR;
-  const cardTextColor = readableTextColorFor(fillColor);
   const backLabel = playlistName || "Back to playlist";
 
   const invalidateSong = () => {
@@ -185,16 +166,8 @@ export function SongReadOnlyView({
       </Link>
 
       <div className="song-stage">
-        <div className="song-card-slot">
-          <div
-            className="song-card-preview"
-            style={{ backgroundColor: fillColor, color: cardTextColor }}
-            aria-label="Song card preview"
-          >
-            <span>{artistNames || "Artist"}</span>
-            <strong>{song.releaseYear || "?"}</strong>
-            <em>{song.title || "Title"}</em>
-          </div>
+        <div className="song-card-slot" role="group" aria-label="Song card preview">
+          <SongCard artist={artistNames || "Artist"} title={song.title || "Title"} year={song.releaseYear || undefined} color={fillColor} />
         </div>
 
         <div className="song-side">

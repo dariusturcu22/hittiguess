@@ -3,21 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { ExampleTimeline } from "@/components/example-timeline";
 import { PublicHeader } from "@/components/public-header";
 import { WaveformStrip } from "@/components/waveform-strip";
 
 const WAVEFORM_BAR_COUNT = 60;
 const WAVEFORM_PLAYED_BAR_COUNT = 25;
-
-function AuthCards() {
-  return (
-    <div className="auth-cards">
-      <div className="auth-card auth-card-first"><span>Radiohead</span><b>1994</b><span>Creep</span></div>
-      <div className="auth-card auth-card-hidden"><b>?</b></div>
-      <div className="auth-card auth-card-last"><span>Snow Patrol</span><b>2006</b><span>Chasing Cars</span></div>
-    </div>
-  );
-}
 
 // Shared shell keeps the tab switcher mounted across login and register transitions.
 export default function CredentialsAuthLayout({
@@ -41,14 +32,14 @@ export default function CredentialsAuthLayout({
             <br />
             Guess it.
           </div>
-          <AuthCards />
+          <ExampleTimeline className="[--card-size:138px]" />
           <WaveformStrip barCount={WAVEFORM_BAR_COUNT} playedBarCount={WAVEFORM_PLAYED_BAR_COUNT} className="auth-waveform" />
         </div>
 
         <div className="auth-column">
           {isRegisterActive ? null : (
             <div className="auth-mini-cards" aria-hidden="true">
-              <AuthCards />
+              <ExampleTimeline className="[--card-size:94px]" />
             </div>
           )}
 

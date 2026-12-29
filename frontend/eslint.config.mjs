@@ -2,6 +2,10 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+const ONE_CARD_MESSAGE = "Do not draw a song card by hand. Use SongCard, QuestionCard or MysteryCard from components/gameplay.";
+// A lone question mark or year in an element is the face of a card.
+const CARD_FACE_TEXT = "/^\\s*(\\?|(19|20)[0-9]{2})\\s*$/";
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -23,6 +27,7 @@ const eslintConfig = defineConfig([
   {
     rules: {
       "react-hooks/set-state-in-effect": "error",
+      "no-restricted-syntax": ["error", { selector: `JSXElement[children.length=1] > JSXText[value=${CARD_FACE_TEXT}]`, message: ONE_CARD_MESSAGE }],
     },
   },
 ]);
