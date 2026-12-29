@@ -1,29 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { REGISTER_FAILED_MESSAGE, registerErrorMessage } from "./register-error";
-
-const WAITLIST_MESSAGE = "New sign-ups are paused during high demand. Please check back soon.";
+import { ACCOUNT_TAKEN_MESSAGE, REGISTER_FAILED_MESSAGE, REGISTRATION_PAUSED_MESSAGE, registerErrorMessage } from "./register-error";
 
 describe("registerErrorMessage", () => {
-  it("shows the server's waitlist message on a 503", () => {
-    const error = { response: { status: 503, data: { message: WAITLIST_MESSAGE } } };
+  it("says that new accounts are paused on a 503", () => {
+    const error = { response: { status: 503, data: { message: "server text" } } };
 
-    expect(registerErrorMessage(error)).toBe(WAITLIST_MESSAGE);
+    expect(registerErrorMessage(error)).toBe(REGISTRATION_PAUSED_MESSAGE);
   });
 
-  it("shows the generic message for a duplicate account conflict", () => {
+  it("says that the name or email is taken on a 409", () => {
     const error = { response: { status: 409, data: { message: "Username or email already in use" } } };
 
-    expect(registerErrorMessage(error)).toBe(REGISTER_FAILED_MESSAGE);
+    expect(registerErrorMessage(error)).toBe(ACCOUNT_TAKEN_MESSAGE);
   });
 
-  it("shows the generic message when there is no response", () => {
+  it("shows the generic message for any other failure", () => {
     expect(registerErrorMessage(new Error("network down"))).toBe(REGISTER_FAILED_MESSAGE);
-  });
-
-  it("shows the generic message on a 503 without a body message", () => {
-    const error = { response: { status: 503, data: {} } };
-
-    expect(registerErrorMessage(error)).toBe(REGISTER_FAILED_MESSAGE);
+    expect(registerErrorMessage({ response: { status: 500 } })).toBe(REGISTER_FAILED_MESSAGE);
   });
 });

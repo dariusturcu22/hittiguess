@@ -125,7 +125,7 @@ export function SuspendedAccountPanel({
   return (
     <>
       <div className="w-full text-center">
-        <h1 className="pub-h1 text-[28px]">Your data</h1>
+        <h1 className="auth-title">Your data</h1>
         <p className="pub-prose text-muted-foreground text-sm mt-2 mx-auto">
           This account is suspended. You can still download your data or delete the account.
         </p>

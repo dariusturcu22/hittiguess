@@ -127,15 +127,15 @@ describe("LoginPage", () => {
     loginSearchParams = new URLSearchParams("error=registration_paused");
     render(<LoginPage />);
     await waitFor(() => expect(toastError).toHaveBeenCalledWith(
-      "New sign-ups are paused during high demand. Please check back soon.",
+      "New accounts are paused. Try again later.",
       { id: "oauth-sign-in-error" },
     ));
   });
 
-  it("redirects to /playlists after successful password login without 2FA", async () => {
+  it("redirects to the Play page after successful password login without 2FA", async () => {
     render(<LoginPage />);
     act(() => loginMutationCallbacks.onSuccess?.({ id: 1, username: "alex" }));
-    expect(loginPush).toHaveBeenCalledWith("/playlists");
+    expect(loginPush).toHaveBeenCalledWith("/play");
   });
 
   it("honors safe returnTo query parameter after successful password login", async () => {
@@ -149,8 +149,8 @@ describe("LoginPage", () => {
     render(<LoginPage />);
     act(() => loginMutationCallbacks.onSuccess?.({ twoFactorRequired: true, pendingToken: "pending-jwt-token" }));
 
-    expect(screen.getByRole("heading", { name: "Two-factor authentication" })).toBeVisible();
-    expect(screen.getByLabelText("Authentication or backup code")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Two-step sign-in" })).toBeVisible();
+    expect(screen.getByLabelText("Code")).toBeVisible();
     expect(screen.getByRole("button", { name: "Verify and log in" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Back to login" })).toBeVisible();
   });
@@ -159,7 +159,7 @@ describe("LoginPage", () => {
     render(<LoginPage />);
     act(() => loginMutationCallbacks.onSuccess?.({ twoFactorRequired: true, pendingToken: "pending-jwt-token" }));
 
-    const codeInput = screen.getByLabelText("Authentication or backup code");
+    const codeInput = screen.getByLabelText("Code");
     fireEvent.change(codeInput, { target: { value: "123456" } });
 
     const verifyButton = screen.getByRole("button", { name: "Verify and log in" });
@@ -174,7 +174,7 @@ describe("LoginPage", () => {
 
     act(() => verifyTwoFactorCallbacks.onSuccess?.({ id: 1, username: "alex" }));
     expect(toastSuccess).toHaveBeenCalledWith("Logged in successfully.");
-    expect(loginPush).toHaveBeenCalledWith("/playlists");
+    expect(loginPush).toHaveBeenCalledWith("/play");
   });
 
   it("submits one-time backup code and redirects on success", async () => {
@@ -182,7 +182,7 @@ describe("LoginPage", () => {
     render(<LoginPage />);
     act(() => loginMutationCallbacks.onSuccess?.({ twoFactorRequired: true, pendingToken: "pending-jwt-token" }));
 
-    const codeInput = screen.getByLabelText("Authentication or backup code");
+    const codeInput = screen.getByLabelText("Code");
     fireEvent.change(codeInput, { target: { value: "ABCDEFGH23" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Verify and log in" }));
@@ -202,7 +202,7 @@ describe("LoginPage", () => {
     render(<LoginPage />);
     act(() => loginMutationCallbacks.onSuccess?.({ twoFactorRequired: true, pendingToken: "pending-jwt-token" }));
 
-    const codeInput = screen.getByLabelText("Authentication or backup code");
+    const codeInput = screen.getByLabelText("Code");
     fireEvent.change(codeInput, { target: { value: "000000" } });
     fireEvent.click(screen.getByRole("button", { name: "Verify and log in" }));
 
@@ -220,10 +220,10 @@ describe("LoginPage", () => {
     window.history.replaceState(null, "", "/login#twoFactorPendingToken=fragment-pending-token");
     render(<LoginPage />);
 
-    expect(await screen.findByRole("heading", { name: "Two-factor authentication" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Two-step sign-in" })).toBeVisible();
     expect(window.location.hash).toBe("");
 
-    fireEvent.change(screen.getByLabelText("Authentication or backup code"), { target: { value: "123456" } });
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "123456" } });
     fireEvent.click(screen.getByRole("button", { name: "Verify and log in" }));
 
     expect(verifyTwoFactorMutate).toHaveBeenCalledWith({
@@ -235,12 +235,12 @@ describe("LoginPage", () => {
     window.history.replaceState(null, "", "/login#twoFactorPendingToken=fragment-pending-token");
     const renderResult = render(<LoginPage />);
 
-    expect(await screen.findByRole("heading", { name: "Two-factor authentication" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Two-step sign-in" })).toBeVisible();
 
     loginSearchParams = new URLSearchParams("returnTo=/playlists/join/code123");
     renderResult.rerender(<LoginPage />);
 
-    fireEvent.change(screen.getByLabelText("Authentication or backup code"), { target: { value: "123456" } });
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "123456" } });
     fireEvent.click(screen.getByRole("button", { name: "Verify and log in" }));
     act(() => verifyTwoFactorCallbacks.onSuccess?.({ id: 1, username: "alex" }));
 
@@ -251,7 +251,7 @@ describe("LoginPage", () => {
     render(<LoginPage />);
     act(() => loginMutationCallbacks.onSuccess?.({ twoFactorRequired: true, pendingToken: "pending-jwt-token" }));
 
-    expect(screen.getByRole("heading", { name: "Two-factor authentication" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Two-step sign-in" })).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Back to login" }));
 
@@ -270,7 +270,7 @@ describe("LoginPage", () => {
       ),
     );
     expect(toastError).toHaveBeenCalledWith(NOT_VERIFIED_MESSAGE);
-    expect(await screen.findByText(/isn't verified yet/i)).toBeVisible();
+    expect(await screen.findByText(/open the link we sent to your email/i)).toBeVisible();
   });
 
   it("surfaces a generic error toast for other bad logins", () => {
@@ -297,7 +297,7 @@ describe("LoginPage", () => {
       ),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /resend verification email/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Send the email again" }));
     expect(resendMutate).toHaveBeenCalledWith({ data: { email: "player@example.com" } });
   });
 
