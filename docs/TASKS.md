@@ -135,7 +135,7 @@ Three report-only reviews ran on 2026-12-29. Items marked `(code)` were read in 
 - [ ] Make Play on a playlist select that playlist
   - Cause: the lobby opens a picker with the playlist ticked but not saved, and Confirm is below the whole list. Close leaves `No playlist selected`. On a phone the menu button also covers Back.
   - Tests: Vitest for arriving with a playlist and for closing the picker.
-- [ ] Show missing or too few songs in the lobby before Start game
+- [x] Show missing or too few songs in the lobby before Start game
   - Tests: Vitest for no playlist, too few songs and enough songs.
 - [ ] Report a wrong game code at the code step, before the name and picture
   - Depends on: the enter code screen task.

@@ -12,7 +12,7 @@ On joining, a player sets a per-group display name and avatar. Both default to t
 
 Text chat and voice chat open as soon as the group exists. Voice is a standing room anyone can join or leave freely, not a call someone starts. Chat and voice belong to the group and remain available between games. Only the admin configures game settings (play mode, playlists or difficulty, DJ mode, and win-condition card count). Other members see updates live but cannot edit them.
 
-Only the admin can start a game session. In remote mode, selecting Start game in the lobby opens an audio check first, and the game starts from there. In room mode, Start game begins the session directly (see Semi-remote play mode). Once a session starts, the group locks to new members. A group can play multiple sessions over its lifetime; the admin can start another after one finishes.
+Only the admin can start a game session. In remote mode, selecting Start game in the lobby opens an audio check first, and the game starts from there. In room mode, Start game begins the session directly (see Semi-remote play mode). Before the start, the lobby tells the admin when there are too few songs. Once a session starts, the group locks to new members. A group can play multiple sessions over its lifetime; the admin can start another after one finishes.
 
 The admin can remove another member while the group is open. Removal blocks that account from rejoining the same group and closes its sockets after commit. Admin transfer is separate from removal.
 
