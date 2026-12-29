@@ -95,6 +95,14 @@ class StompSubscriptionAuthorizationInterceptorTest {
     }
 
     @Test
+    void theTvMaySubscribeToTheTopicsOfItsSession() {
+        when(memberRepository.existsTvOfSession(SESSION_ID, USER_ID)).thenReturn(true);
+        Message<byte[]> message = subscribeFrame(SessionDestinations.roundTopic(SESSION_ID));
+
+        assertThat(interceptor.preSend(message, channel)).isSameAs(message);
+    }
+
+    @Test
     void aNonPlayerIsRefusedASessionTopic() {
         when(playerRepository.existsBySessionIdAndUserId(SESSION_ID, USER_ID)).thenReturn(false);
 

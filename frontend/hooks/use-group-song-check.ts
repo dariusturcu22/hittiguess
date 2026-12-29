@@ -20,7 +20,7 @@ function songCheckInputs(group: GroupDetailDTO | undefined) {
     difficultyTier: group?.difficultyTier ?? null,
     playlists: (group?.playlists ?? []).map((playlist) => [playlist.id, playlist.songCount]),
     winConditionCardCount: group?.winConditionCardCount,
-    connectedMemberCount: (group?.members ?? []).filter((member) => member.isConnected).length,
+    connectedPlayerCount: (group?.members ?? []).filter((member) => member.isConnected && member.id !== group?.tvMemberId).length,
   };
 }
 
@@ -47,9 +47,9 @@ export function useSongChoiceCheck(groupId: number, group: GroupDetailDTO | unde
   const settledChoice = useDebouncedValue(choice, CHOICE_DEBOUNCE_MILLISECONDS);
   const { difficultyTier } = settledChoice;
   const playlistIds = [...settledChoice.playlistIds].sort((firstId, secondId) => firstId - secondId).join(",");
-  const { winConditionCardCount, connectedMemberCount } = songCheckInputs(group);
+  const { winConditionCardCount, connectedPlayerCount } = songCheckInputs(group);
   const checkQuery = useQuery({
-    queryKey: [`/api/groups/${groupId}/song-check`, "choice", difficultyTier, playlistIds, winConditionCardCount, connectedMemberCount],
+    queryKey: [`/api/groups/${groupId}/song-check`, "choice", difficultyTier, playlistIds, winConditionCardCount, connectedPlayerCount],
     queryFn: ({ signal }) =>
       customInstance<GroupSongCheck>({
         url: `/api/groups/${groupId}/song-check`,

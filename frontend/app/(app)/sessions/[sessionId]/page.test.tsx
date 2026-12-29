@@ -12,6 +12,7 @@ let actionErrorHandler: ((error: { action?: string; message?: string }) => void)
 let mockGuessState: Record<string, unknown> | undefined;
 let mockUnreadChatCount = 0;
 const markChatRead = vi.fn();
+let mockTvMemberId: number | undefined;
 let mockGroupMembers: { id?: number; userId?: number; isAdmin?: boolean; displayName?: string }[] = [];
 const removeMemberMutate = vi.fn();
 const routerReplace = vi.fn();
@@ -156,7 +157,7 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
   getGetActiveMembershipQueryKey: () => ["/api/groups/active"],
   getGetGroupQueryKey: (groupId: number) => [`/api/groups/${groupId}`],
   useLeaveGroup: () => ({ mutate: leaveGroupMutate, isPending: false }),
-  useGetGroup: () => ({ data: { members: mockGroupMembers, playlists: [{ id: 5, name: "Midnight Radio", color: "cba6f7", songCount: 32, previewYoutubeIds: [] }] } }),
+  useGetGroup: () => ({ data: { members: mockGroupMembers, tvMemberId: mockTvMemberId, playlists: [{ id: 5, name: "Midnight Radio", color: "cba6f7", songCount: 32, previewYoutubeIds: [] }] } }),
 }));
 
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
@@ -364,6 +365,7 @@ describe("GameSessionPage", () => {
     mockVisualizerStream = null;
     mockUnreadChatCount = 0;
     mockGroupMembers = [];
+    mockTvMemberId = undefined;
     markChatRead.mockClear();
     window.sessionStorage.clear();
   });
@@ -786,6 +788,14 @@ describe("GameSessionPage", () => {
     expect(screen.getByRole("textbox", { name: "Guess the artist" })).toBeDisabled();
     expect(screen.getByRole("textbox", { name: "Guess the title" })).toBeDisabled();
     expect(screen.getByPlaceholderText("Title guessed")).toBeVisible();
+  });
+
+  it("opens the TV screen on the device chosen as the TV", async () => {
+    mockTvMemberId = 50;
+    mockGroupMembers = [{ id: 50, userId: mockCurrentUserId, displayName: "Living room" }];
+    await renderPage();
+
+    expect(routerReplace).toHaveBeenCalledWith("/sessions/1/tv");
   });
 
   it("moves to the results screen with the group id when the game ends", async () => {

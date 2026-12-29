@@ -193,7 +193,9 @@ export const UpdateGroupSettingsBody = zod.object({
   "winConditionCardCount": zod.int().optional(),
   "fixedDjMemberId": zod.int().optional(),
   "difficultyTier": zod.enum(['EASY', 'MEDIUM', 'HARD']).optional(),
-  "playMode": zod.enum(['ROOM', 'REMOTE']).optional()
+  "playMode": zod.enum(['ROOM', 'REMOTE']).optional(),
+  "tvEnabled": zod.boolean().optional(),
+  "tvMemberId": zod.int().optional()
 })
 
 export const UpdateGroupSettingsResponse = zod.unknown()

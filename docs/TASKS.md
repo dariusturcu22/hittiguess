@@ -87,7 +87,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Cause: the difficulty choice is a small box with no explanation, and the playlist choice is a second window that covers the whole lobby.
   - Do: the first pop-up has the three difficulties, each with a short explanation, and one Playlists button. That button opens a second pop-up with a search field, the chosen playlists first, all other playlists below, the number chosen and a Clear button. The list scrolls and the main button stays in view. A difficulty and playlists exclude each other. More than one playlist can be chosen. The main button names the choice. With too few songs it says how many are missing, with the number from the server.
   - Tests: Vitest for each choice, going back, search with and without results, 50 or more playlists, too few songs, no playlists, loading and errors; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
-- [ ] Simpler lobby settings. Mockup approved on 2026-12-29
+- [x] Simpler lobby settings. Mockup approved on 2026-12-29
   - Do: the DJ setting has two choices, Rotating and Fixed. An information icon to its left explains both on hover, keyboard focus and tap. Fixed shows a Choose player button to its right. After a choice, the button shows that player's picture and name. Save stays disabled until a player is chosen. Cards to win is a number field with a minus button on its left and a plus button on its right. The range shown follows the group size: 5 to 20 for up to 3 players, 5 to 15 for more. The TV switch from the TV mode task is in the same box.
   - Tests: Vitest for both DJ choices, no chosen player, a chosen player who leaves, typed numbers outside the range, both limits and the information text by keyboard and tap; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
 - [x] Show the profile picture in the side menu and in the phone bar
@@ -119,9 +119,9 @@ The owner tested with family and friends and set this order. The goal is an app 
 ### Features
 
 - [ ] TV mode. Mockup approved on 2026-12-29
-  - Facts: a display-only view exists at `/sessions/{sessionId}/tv`, but nothing in the app opens it. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.
+  - Facts: a display-only view exists at `/sessions/{sessionId}/tv`, and the device chosen as the TV opens it. Room play works with no TV by default. A settings toggle turns TV mode on, the host picks which joined player is the TV, and that screen does not play. It shows what players see, with more information.
   - Sizes: the timeline uses one, two or three rows and the largest card that fits, up to 20 cards plus the hidden card, and the same with the betting spots. The player list uses two rows from 9 to 16 players. Many correct guesses show as pictures at the reveal. The end uses the shared places of the results task.
-  - Tests: integration tests for the chosen TV in turns, betting and results; Vitest; a local game with a TV and three players.
+  - State: built, with integration tests, Vitest and pictures from mocked games at 960x540 to 3840x2160. Open: a local game with a real TV browser and three players. The box stays open until that game.
 - [ ] Estimated number of unique players in admin
   - Do: a random device ID, stored hashed with finished games only; an admin can mark test accounts, which are left out. The owner approved the privacy text.
   - Tests: unit and integration tests for repeat devices, guests and test accounts; Vitest for the admin number.

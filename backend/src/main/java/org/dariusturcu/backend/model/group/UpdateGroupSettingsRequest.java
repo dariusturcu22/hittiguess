@@ -10,15 +10,24 @@ public record UpdateGroupSettingsRequest(
         Integer winConditionCardCount,
         Long fixedDjMemberId,
         org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier,
-        PlayMode playMode) {
+        PlayMode playMode,
+        // Turns TV mode on for tvMemberId, or off.
+        Boolean tvEnabled,
+        Long tvMemberId) {
+    public UpdateGroupSettingsRequest(Set<Long> playlistIds, DjMode djMode,
+            Integer winConditionCardCount, Long fixedDjMemberId,
+            org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier, PlayMode playMode) {
+        this(playlistIds, djMode, winConditionCardCount, fixedDjMemberId, difficultyTier, playMode, null, null);
+    }
+
     public UpdateGroupSettingsRequest(Set<Long> playlistIds, DjMode djMode,
             Integer winConditionCardCount, Long fixedDjMemberId,
             org.dariusturcu.backend.difficulty.DifficultyTier difficultyTier) {
-        this(playlistIds, djMode, winConditionCardCount, fixedDjMemberId, difficultyTier, null);
+        this(playlistIds, djMode, winConditionCardCount, fixedDjMemberId, difficultyTier, null, null, null);
     }
 
     public UpdateGroupSettingsRequest(Set<Long> playlistIds, DjMode djMode,
             Integer winConditionCardCount, Long fixedDjMemberId) {
-        this(playlistIds, djMode, winConditionCardCount, fixedDjMemberId, null, null);
+        this(playlistIds, djMode, winConditionCardCount, fixedDjMemberId, null, null, null, null);
     }
 }

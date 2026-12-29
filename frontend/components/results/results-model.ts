@@ -96,7 +96,7 @@ function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
-function shortenName(name: string): string {
+export function shortenName(name: string): string {
   const characters = [...name];
   return characters.length > SHORT_NAME_LENGTH ? `${characters.slice(0, SHORT_NAME_LENGTH).join("").trimEnd()}…` : name;
 }

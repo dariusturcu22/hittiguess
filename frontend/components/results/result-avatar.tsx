@@ -7,18 +7,26 @@ import { guestPictureEmoji } from "@/lib/guest-pictures";
 import { resolvePictureUrl } from "@/lib/picture-url";
 import type { ResultRow } from "./results-model";
 
-export function ResultAvatar({ row, className = "", style }: { row: ResultRow; className?: string; style?: CSSProperties }) {
+interface ResultAvatarProps {
+  row: Pick<ResultRow, "name" | "avatarUrl" | "colorIndex">;
+  /** Replaces the player colors, for a screen that has its own. */
+  colorClassName?: string;
+  className?: string;
+  style?: CSSProperties;
+}
+
+export function ResultAvatar({ row, colorClassName, className = "", style }: ResultAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const pictureEmoji = guestPictureEmoji(row.avatarUrl);
   const pictureUrl = resolvePictureUrl(row.avatarUrl);
   const imageUrl = pictureUrl !== failedUrl ? pictureUrl : null;
-  const colorClass = avatarColorClass(row.colorIndex);
+  const colorClass = colorClassName ?? `${avatarColorClass(row.colorIndex)} ${avatarForegroundColorClass(row.colorIndex)}`;
 
   return (
     <span
       aria-hidden="true"
       data-result-avatar=""
-      className={`relative flex shrink-0 items-center justify-center rounded-full font-display leading-none ${colorClass} ${avatarForegroundColorClass(row.colorIndex)} ${className}`}
+      className={`relative flex shrink-0 items-center justify-center rounded-full font-display leading-none ${colorClass} ${className}`}
       style={style}
     >
       {pictureEmoji ?? row.name.charAt(0).toUpperCase()}

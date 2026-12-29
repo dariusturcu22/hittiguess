@@ -41,9 +41,9 @@ public class GroupMapper {
 
     public GroupInvitePreviewDTO toInvitePreviewDTO(Group group) {
         return new GroupInvitePreviewDTO(
-                group.getMembers().size(),
+                group.playingMembers().size(),
                 group.getPlayMode(),
-                group.getMembers().stream()
+                group.playingMembers().stream()
                         .map(this::toInvitePreviewMemberDTO)
                         .toList());
     }
@@ -81,7 +81,8 @@ public class GroupMapper {
                         .toList(),
                 group.getExpiresAt(),
                 group.getDifficultyTier(),
-                group.getStatus() == GroupStatus.AUDIO_CHECK ? AudioCheckRules.toDTO(group) : null
+                group.getStatus() == GroupStatus.AUDIO_CHECK ? AudioCheckRules.toDTO(group) : null,
+                group.getTvMemberId()
         );
     }
 }

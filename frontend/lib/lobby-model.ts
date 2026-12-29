@@ -84,8 +84,21 @@ function summarizePlaylists(group: GroupDetailDTO | undefined): LobbyPlaylistSum
   return { label, songCount, color, isChosen: true };
 }
 
+// Only a room game has a TV. The TV is a member of the group and not a player.
+export function tvMemberOf(group: GroupDetailDTO | undefined): MemberDTO | undefined {
+  if (group?.tvMemberId === undefined || group.tvMemberId === null) return undefined;
+  return group.members?.find((member) => member.id === group.tvMemberId);
+}
+
+export function isTvUser(group: GroupDetailDTO | undefined, userId: number | undefined): boolean {
+  return userId !== undefined && tvMemberOf(group)?.userId === userId;
+}
+
 export interface LobbyModel {
   members: MemberDTO[];
+  /** The members who play, so everyone but the TV. */
+  players: MemberDTO[];
+  tvMember: MemberDTO | undefined;
   capacity: number;
   currentMember: MemberDTO | undefined;
   isCurrentUserAdmin: boolean;
@@ -93,6 +106,7 @@ export interface LobbyModel {
   playlist: LobbyPlaylistSummary;
   playModeSummary: string;
   djModeSummary?: string;
+  tvSummary?: string;
   maximumWinCards: number;
   winCardCount: number;
 }
@@ -103,8 +117,12 @@ export function buildLobbyModel(group: GroupDetailDTO | undefined, currentUserId
   const admin = members.find((member) => member.isAdmin);
   const fixedDj = members.find((member) => member.id === group?.fixedDjMemberId);
   const isRoomMode = isRoomPlayMode(group?.playMode);
+  const tvMember = tvMemberOf(group);
+  const players = members.filter((member) => member !== tvMember);
   return {
     members,
+    players,
+    tvMember,
     capacity: maximumGroupMembers(group?.playMode),
     currentMember,
     isCurrentUserAdmin: Boolean(currentMember?.isAdmin),
@@ -112,7 +130,8 @@ export function buildLobbyModel(group: GroupDetailDTO | undefined, currentUserId
     playlist: summarizePlaylists(group),
     playModeSummary: isRoomMode ? "Where you play: Room" : "Where you play: Remote",
     djModeSummary: group?.djMode === "ROTATING" ? "DJ: Rotating" : `DJ: Fixed, ${fixedDj?.displayName || "first to join"}`,
-    maximumWinCards: maximumWinCondition(members.length),
+    tvSummary: tvMember ? `TV: ${memberName(tvMember)}` : undefined,
+    maximumWinCards: maximumWinCondition(players.length),
     winCardCount: group?.winConditionCardCount ?? MINIMUM_WIN_CONDITION,
   };
 }

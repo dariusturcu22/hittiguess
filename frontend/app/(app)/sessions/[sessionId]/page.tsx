@@ -2,6 +2,7 @@
 
 import { use, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { isTvUser } from "@/lib/lobby-model";
 import { FORBIDDEN_HTTP_STATUS, NOT_FOUND_HTTP_STATUS, queryErrorStatus } from "@/lib/query-error";
 import { ArrowDown, ArrowRight, Bell, Check, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, UserX, Volume2, VolumeX } from "lucide-react";
 
@@ -257,6 +258,10 @@ export default function GameSessionPage({ params }: PageProps) {
   const [isPlayersPanelOpen, setIsPlayersPanelOpen] = useState(false);
   const groupRealtime = useGroupRealtime(session?.groupId ?? 0, isAuthReady && Boolean(session?.groupId), isChatOpen);
   const groupQuery = useGetGroup(session?.groupId ?? 0, { query: { enabled: Boolean(session?.groupId), retry: false } });
+  const isTv = isTvUser(groupQuery.data, currentUserQuery.data?.id);
+  useEffect(() => {
+    if (isTv) router.replace(`/sessions/${sessionId}/tv`);
+  }, [isTv, router, sessionId]);
   const isRoomMode = isRoomPlayMode(session?.playMode);
   const board = buildSessionBoardModel({ session, currentUserId: currentUserQuery.data?.id });
   const {

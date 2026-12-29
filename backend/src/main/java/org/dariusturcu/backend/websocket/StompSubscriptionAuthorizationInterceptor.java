@@ -79,7 +79,9 @@ public class StompSubscriptionAuthorizationInterceptor implements ChannelInterce
             return memberRepository.existsByGroupIdAndUserId(groupId.get(), userId.get());
         }
         Optional<Long> sessionId = SessionDestinations.sessionIdFromTopic(destination);
-        return sessionId.isPresent() && playerRepository.existsBySessionIdAndUserId(sessionId.get(), userId.get());
+        return sessionId.isPresent()
+                && (playerRepository.existsBySessionIdAndUserId(sessionId.get(), userId.get())
+                || memberRepository.existsTvOfSession(sessionId.get(), userId.get()));
     }
 
     private Optional<Long> userIdOf(Principal principal) {

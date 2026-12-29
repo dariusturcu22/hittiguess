@@ -2661,3 +2661,17 @@ Why: a sum of playlist sizes counts a shared song twice and counts songs that ca
 Decision: places use competition ranking for cards, artists and songs, so the places after a tie are skipped (1, 1, 3). The podium has one step for each place and holds every player of that place. `Everybody wins` appears when all players share first place. A board with only zeros has no leader, and history shows no guess rank for a player without correct guesses. The results page, the TV and the downloads follow the same rules.
 
 Why: a game ends at the end of the round, so several players often share first place, and the podium left some of them out.
+
+## 2026-12-29 | A fixed DJ is always a named player
+
+Decision: the lobby settings no longer offer "First to join" as a fixed DJ. The admin picks a player, and `Save` waits for that choice. The server still accepts a fixed DJ mode without a player, for a chosen player who leaves before the start, and then uses the player who joined first. Cards to win is typed or stepped by one, and the box shows the range for the current number of players.
+
+Why: the drop-down lists hid what the two DJ choices mean, and an automatic DJ surprised the group at the start.
+
+## 2026-12-29 | The TV is a lobby member that does not play
+
+Decision: the host turns on the TV in the lobby settings and chooses a joined member, an account or a guest. The group stores that member, and a game creates no player for it. The TV does not count for the 2 to 16 players, the range of cards to win or the songs that a game needs, so a lobby with a TV holds up to 17 members. The host and the fixed DJ cannot be the TV, and the host role never moves to it. Remote play turns the TV off. The choice changes between games only. A TV that leaves or loses its connection never stops a game.
+
+This replaces the parts of the 2026-12-18 decisions that made the device that starts the lobby the TV, and the part of the room size decision that said the TV is not a member. It completes "TV mode is an optional setting, built later" of 2026-12-25.
+
+Why: the TV needs the lobby code and the live connection that a member already has. The host starts the game and changes the settings, and a screen without controls cannot do that.

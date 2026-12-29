@@ -15,4 +15,6 @@ export interface UpdateGroupSettingsRequest {
   fixedDjMemberId?: number;
   difficultyTier?: UpdateGroupSettingsRequestDifficultyTier;
   playMode?: UpdateGroupSettingsRequestPlayMode;
+  tvEnabled?: boolean;
+  tvMemberId?: number;
 }

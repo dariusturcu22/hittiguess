@@ -244,12 +244,12 @@ Report actions, the report dialog, the Content tab of `/admin/reports` and its a
 
 ### Party mode (story 59)
 
-Party mode is in-room play. The device that starts the lobby is the TV by default. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. The DJ never places a card, guesses or bets. Every other member joins by the 4-letter code on any device, so the controller screens exist for desktop, tablet and phone. There is no paired device and no pairing code. The TV and controller game screens are the approved game screens with only the inapplicable controls removed, and the controllers use the same full-size timeline, up to 20 cards, with no miniature cards. See `DECISIONS.md` (2026-12-18).
+Party mode is in-room play. A TV is optional: the host turns it on in the lobby settings and chooses a joined member. The DJ is a player, rotating by default or fixed, set in the host's game settings as in online play. The DJ never places a card, guesses or bets. Every other member joins by the 4-letter code on any device, so the controller screens exist for desktop, tablet and phone. There is no paired device and no pairing code. The TV and controller game screens are the approved game screens with only the inapplicable controls removed, and the controllers use the same full-size timeline, up to 20 cards, with no miniature cards. See `DECISIONS.md` (2026-12-18).
 
 | Screen | Frames |
 | --- | --- |
-| Lobby game settings (play mode, DJ mode, cards to win) | `RebuildPartySettings` D, `RebuildPartySettingsFixed` D |
-| TV | `RebuildPartyTvLobby` TV, `RebuildPartyTvTurn` TV, `RebuildPartyTvBetting` TV, `RebuildPartyTvReveal` TV, `RebuildPartyTvGameOver` TV |
+| Lobby game settings (play mode, DJ mode, cards to win) | Replaced by the picture approved on 2026-12-29. Older frames: `RebuildPartySettings` D, `RebuildPartySettingsFixed` D |
+| TV | Replaced by the pictures approved on 2026-12-29. Older frames: `RebuildPartyTvLobby` TV, `RebuildPartyTvTurn` TV, `RebuildPartyTvBetting` TV, `RebuildPartyTvReveal` TV, `RebuildPartyTvGameOver` TV |
 | Controller lobby | `RebuildPartyPlayerLobby` D P T |
 | Controller, waiting for another player's turn | `RebuildPartyPlayerWaiting` D P |
 | Controller, your turn | `RebuildPartyPlayerTurn` D P T, `RebuildPartyPlayerTurnLong` D P, `RebuildPartyPlayerDropped` D P T, `RebuildPartyPlayerTurnDjOffline` D P |
@@ -258,7 +258,9 @@ Party mode is in-room play. The device that starts the lobby is the TV by defaul
 | DJ screens | `RebuildPartyDjPlay` D P, `RebuildPartyDjWait` D P |
 | DJ skips the song | `RebuildDjSkipPlay` D P, `RebuildDjSkipConfirm` D P, `RebuildDjSkipNotice` D P, `RebuildDjSkipNone` D P |
 
-The TV is a display and not a player. The host plays from their own phone or laptop with the code. The TV shows a small tag with the DJ's name. Betting on a controller is the normal timeline. The player moves a token into a gap and then presses Lock in. The token moves freely until locked, and a locked token is final. Skip bet sits under Lock in. The DJ never bets. The DJ can skip a hidden song up to 3 times per game: Skip song sits in its own row under the Now placing panel, away from Open on YouTube, and opens a confirm sheet (phone) or dialog (desktop) with a reason (Broken link, Not suitable, Song was leaked). Other players see the toast Song skipped. New song coming up. with no title and no year. The first player to lock a token into a gap takes that gap, as in the board game. A gap another player took shows "<name> took that gap. Pick another." On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom of the page.
+The TV screens live in `frontend/components/tv`. Every size is a multiple of `--unit`, one part of a 1920 by 1080 screen, so the same layout fits any TV browser from 960x540 to 3840x2160 without scrolling. `largestCardLayout` tries one, two and three rows for the timeline and takes the largest card, with a preference for fewer rows. One extra place is always kept for the hidden card, so the layout does not jump. The song card keeps its proportions. The player list has two rows from 9 players. The hidden card glides to a new place, and reduced motion turns that off. `useWakeLock` keeps the screen on where the browser allows it.
+
+The TV is a display and not a player. The host plays from their own phone or laptop. The TV shows a small tag with the DJ's name. Betting on a controller is the normal timeline. The player moves a token into a gap and then presses Lock in. The token moves freely until locked, and a locked token is final. Skip bet sits under Lock in. The DJ never bets. The DJ can skip a hidden song up to 3 times per game: Skip song sits in its own row under the Now placing panel, away from Open on YouTube, and opens a confirm sheet (phone) or dialog (desktop) with a reason (Broken link, Not suitable, Song was leaked). Other players see the toast Song skipped. New song coming up. with no title and no year. The first player to lock a token into a gap takes that gap, as in the board game. A gap another player took shows "<name> took that gap. Pick another." On a phone, Lock in sits directly under the timeline and the artist and title fields sit at the bottom of the page.
 
 ### Design choices
 
@@ -271,7 +273,7 @@ The TV is a display and not a player. The host plays from their own phone or lap
 - The empty source state has an Explore button, and the empty confirm state has "Pick another playlist". Neither button exists in the code.
 - History shows games and players as cards in place of the tables. The history list is paged at 20 games, and the card grid scrolls.
 - Audio check players are square cards. Lobby panels open as dialogs on desktop and bottom sheets on phones. The difficulty choice is four square cards.
-- Settings in the lobby use a two-way switch for DJ mode and a stepper for cards to win.
+- Settings in the lobby follow the picture approved on 2026-12-29, not the older party settings frames. The box is `frontend/components/lobby/lobby-settings-panel.tsx`: a two-way switch for the DJ, a button and list for a fixed DJ, and a number field with minus and plus for cards to win. On a screen up to 340px wide, also at 200% zoom, the player button moves under the switch.
 - Phone betting and reveal have no scroll arrows. The timeline scrolls by swipe.
 - The sign in, invite and error pages have no centred card.
 - "Start a game" signs a visitor in first when needed, then opens a new group lobby.
