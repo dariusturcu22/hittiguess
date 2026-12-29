@@ -4834,3 +4834,11 @@ Room mode holds 16 members, the DJ included. The TV is not a member. Remote mode
 Decision: a profile picture is one of 12 original ready-made pictures or an uploaded photo that the player crops, zooms and rotates. Photos are shown as normal photos, not pixel art, and stay in the database. This replaces the user avatar part of the 2026-09 pixel art image rule. Playlist covers keep that rule.
 
 Why: the owner does not want pixelized profile pictures.
+
+## Superseded decision, 2026-12-29 (always-on replica)
+
+## 2026-10-17 | Core and AI run one always-on replica on Azure
+
+Decision: both Container Apps run with minimum and maximum replicas of 1 instead of scaling to zero. This supersedes the scale-to-zero choice in the 2026-10 hosting entry for the rest of the Azure trial; the move to a fixed-price server afterward is unchanged.
+
+Why: the measured cold start of about 35 seconds is too slow for the first player of a session, and the trial credit covers the always-on cost. Core could not scale beyond one replica anyway because game and STOMP state are process-local.

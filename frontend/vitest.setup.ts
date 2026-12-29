@@ -21,3 +21,13 @@ if (
 ) {
   Element.prototype.scrollIntoView = () => {};
 }
+
+// jsdom knows the dialog element but not the methods that open and close it.
+if (typeof HTMLDialogElement !== "undefined" && typeof HTMLDialogElement.prototype.showModal !== "function") {
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.removeAttribute("open");
+  };
+}

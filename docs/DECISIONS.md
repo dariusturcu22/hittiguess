@@ -1057,14 +1057,6 @@ Decision: never send partial Container Apps YAML updates that only specify image
 
 ---
 
-## 2026-10-17 | Core and AI run one always-on replica on Azure
-
-Decision: both Container Apps run with minimum and maximum replicas of 1 instead of scaling to zero. This supersedes the scale-to-zero choice in the 2026-10 hosting entry for the rest of the Azure trial; the move to a fixed-price server afterward is unchanged.
-
-Why: the measured cold start of about 35 seconds is too slow for the first player of a session, and the trial credit covers the always-on cost. Core could not scale beyond one replica anyway because game and STOMP state are process-local.
-
----
-
 ## 2026-10-17 | Production reuses the local Sentry, Grafana, and Cloudflare credentials
 
 Decision: production Container Apps reuse the local Sentry projects, Grafana Cloud stack, and Cloudflare TURN key. `scripts/azure/set-observability-secrets.ps1` syncs them from local `.env` files and verifies stored secrets. Metrics stay off in production until an Alloy container and internal metrics port exist.
@@ -2783,3 +2775,11 @@ Why: the owner dropped the rule of the original game that trades three tokens fo
 Decision: the deploy workflow asks core if a game is in progress and restarts it only when none is. The question goes to a public address that answers yes or no, without a count. The wait ends after five hours with a failed run and no deploy. A manual run can skip the wait.
 
 Why: a restart interrupts every running game. The older drain switch needs an admin before each merge, so it was easy to forget. The workflow still holds no admin credentials. The website goes live on Vercel before core when a deploy waits, so a website change that needs a new core must not depend on it at once.
+
+## 2026-12-29 | A waiting screen with a small game covers a sleeping server
+
+Decision: the website shows a full-screen waiting screen when no request gets an answer for 2 seconds. It says that the server starts, shows the step, the progress and the usual time of 35 seconds, and offers a Before or after game that runs in the browser. After 45 seconds it says that the start is slower than usual. After 2 minutes it promises no time. The screen closes by itself when the server answers, and the page then loads what failed. The steps and the time are estimates from a measured start, because the server cannot report while it is down.
+
+The screen appears only when the public health address of core is silent too and the website itself still answers. One slow request or a lost internet connection does not show it. A running game keeps its board and its own reconnect banner. Pages that need no server are never covered at load.
+
+Why: core sleeps after a few minutes without visits, so the next visitor saw only a spinner for about 35 seconds. An always-on replica costs too much.

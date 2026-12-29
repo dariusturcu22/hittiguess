@@ -16,10 +16,11 @@ interface LogoLinkProps {
   isNameShown?: boolean;
   // The global error page replaces the root layout, so it needs a full page load.
   isFullPageLoad?: boolean;
+  onClick?: () => void;
 }
 
 // The one logo of the app. It always moves and always leads home.
-export function LogoLink({ className = "pub-brand", isNameShown = true, isFullPageLoad = false }: LogoLinkProps) {
+export function LogoLink({ className = "pub-brand", isNameShown = true, isFullPageLoad = false, onClick }: LogoLinkProps) {
   const content = <>
     <span className="pub-brand-bars flex shrink-0 items-center">
       <Waveform
@@ -31,6 +32,6 @@ export function LogoLink({ className = "pub-brand", isNameShown = true, isFullPa
     {isNameShown ? <span>hittiguess</span> : null}
   </>;
   // eslint-disable-next-line @next/next/no-html-link-for-pages
-  if (isFullPageLoad) return <a href={HOME_ROUTE} aria-label={LOGO_LINK_LABEL} className={className}>{content}</a>;
-  return <Link href={HOME_ROUTE} aria-label={LOGO_LINK_LABEL} className={className}>{content}</Link>;
+  if (isFullPageLoad) return <a href={HOME_ROUTE} aria-label={LOGO_LINK_LABEL} onClick={onClick} className={className}>{content}</a>;
+  return <Link href={HOME_ROUTE} aria-label={LOGO_LINK_LABEL} onClick={onClick} className={className}>{content}</Link>;
 }

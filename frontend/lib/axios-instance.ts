@@ -2,6 +2,7 @@ import axios, { AxiosRequestConfig, AxiosResponse, isAxiosError } from "axios";
 import { clearGuestRestoreToken, hasPlayedAsGuest, isGuestSeatGone, readGuestRestoreToken, restoreGuestSessionOnce } from "@/lib/guest-restore";
 import { markLoginRenewed } from "@/lib/login-freshness";
 import { hasGuestSessionResultsForPath } from "@/lib/guest-results";
+import { watchServer } from "@/lib/server-wake";
 
 declare module "axios" {
   interface AxiosRequestConfig {
@@ -25,6 +26,9 @@ export const AXIOS_INSTANCE = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080",
   withCredentials: true,
 });
+
+// First in line, so it sees every answer before a renewed login or a retry replaces it.
+watchServer(AXIOS_INSTANCE);
 
 AXIOS_INSTANCE.interceptors.request.use((config) => {
   const csrfToken = document.cookie
