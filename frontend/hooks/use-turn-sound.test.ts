@@ -5,14 +5,15 @@ import { useTurnSound } from "./use-turn-sound";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("useTurnSound", () => {
-  it("plays after user interaction enables audio and closes the context on unmount", () => {
+  it.each(["AudioContext", "webkitAudioContext"])("plays through %s after user interaction and closes it on unmount", (contextName) => {
     const start = vi.fn();
     const close = vi.fn(async () => {});
     const oscillator = { frequency: { value: 0 }, connect: vi.fn(), disconnect: vi.fn(), start, stop: vi.fn(), onended: null };
     const gain = { gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn(), disconnect: vi.fn() };
     const context = { state: "running", currentTime: 0, destination: {}, resume: vi.fn(async () => {}), close, createOscillator: () => oscillator, createGain: () => gain };
     const constructor = vi.fn(function createContext() { return context; });
-    vi.stubGlobal("AudioContext", constructor);
+    vi.stubGlobal("AudioContext", undefined);
+    vi.stubGlobal(contextName, constructor);
     const view = renderHook(() => useTurnSound());
     act(() => view.result.current());
     expect(start).not.toHaveBeenCalled();

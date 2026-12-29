@@ -34,6 +34,16 @@ describe("RoundIntro", () => {
     expect(onFinished).toHaveBeenCalledOnce();
   });
 
+  it("finishes after its own countdown when the server sent no deadline", () => {
+    const onFinished = vi.fn();
+    render(<RoundIntro winConditionCardCount={8} roundNumber={1} countdownSeconds={INTRO_SECONDS} onFinished={onFinished} />);
+
+    act(() => vi.advanceTimersByTime(INTRO_SECONDS * MILLISECONDS_PER_SECOND - 1));
+    expect(onFinished).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(onFinished).toHaveBeenCalledOnce();
+  });
+
   it("finishes on the first render when the deadline has passed", () => {
     const onFinished = vi.fn();
     const endsAt = new Date(CLIENT_NOW - MILLISECONDS_PER_SECOND).toISOString();

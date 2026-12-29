@@ -8,12 +8,17 @@ const SOUND_VOLUME = 0.12;
 const SILENT_VOLUME = 0.001;
 const RUNNING_AUDIO_CONTEXT_STATE = "running";
 
+interface AudioContextWindow extends Window {
+  webkitAudioContext?: typeof AudioContext;
+}
+
 export function useTurnSound() {
   const contextReference = useRef<AudioContext | null>(null);
   useEffect(() => {
     function enableSound() {
-      if (!window.AudioContext) return;
-      contextReference.current ??= new AudioContext();
+      const Context = window.AudioContext ?? (window as AudioContextWindow).webkitAudioContext;
+      if (!Context) return;
+      contextReference.current ??= new Context();
       void contextReference.current.resume().catch(() => {});
     }
     window.addEventListener("pointerdown", enableSound);
