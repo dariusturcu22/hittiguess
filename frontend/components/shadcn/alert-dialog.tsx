@@ -3,6 +3,7 @@
 import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 
+import { BackClosesPopUp } from "@/components/back-closes-pop-up";
 import { cn } from "@/lib/utils";
 import { useReturnFocus } from "@/hooks/use-return-focus";
 import { Button } from "@/components/shadcn/button";
@@ -48,6 +49,7 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   size = "default",
+  children,
   onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
@@ -67,7 +69,10 @@ function AlertDialogContent({
         )}
         {...props}
         {...returnFocus}
-      />
+      >
+        <BackClosesPopUp />
+        {children}
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   );
 }

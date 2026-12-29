@@ -6,6 +6,7 @@ import { Camera, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { toast } from "sonner";
 
+import { BackClosesPopUp } from "@/components/back-closes-pop-up";
 import { PictureOption, PicturePicker } from "@/components/picture-picker";
 import { ProfilePictureInput } from "@/components/profile-picture-input";
 import { PictureWithFallback, type AccountPicture } from "@/components/user-avatar";
@@ -47,6 +48,7 @@ export function PictureDialog({ user, children }: { user: AccountPicture | undef
       <Dialog.Portal>
         <Dialog.Overlay className="picture-dialog-overlay" />
         <Dialog.Content aria-describedby={undefined} className="picture-dialog">
+          <BackClosesPopUp />
           <div className="picture-dialog-head">
             <Dialog.Title className="picture-dialog-title">Your picture</Dialog.Title>
             <Dialog.Close aria-label="Close" className="picture-dialog-close"><X aria-hidden="true" /></Dialog.Close>

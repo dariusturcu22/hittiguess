@@ -4,6 +4,7 @@ import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { X } from "lucide-react";
 
+import { BackClosesPopUp } from "@/components/back-closes-pop-up";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useElementFocusedBeforeOpening, useReturnFocus } from "@/hooks/use-return-focus";
 import { useSlideDownToClose } from "@/hooks/use-slide-down-to-close";
@@ -44,6 +45,7 @@ export function ModalSurface({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="lib-scrim" />
         <DialogPrimitive.Content ref={slideReference} className={contentClassName} style={contentStyle} {...returnFocus}>
+          <BackClosesPopUp />
           {isMobile && showHandleOnPhone ? (
             <span aria-hidden="true" className="h-[5px] w-11 shrink-0 self-center rounded-full bg-muted-foreground/40" />
           ) : null}
