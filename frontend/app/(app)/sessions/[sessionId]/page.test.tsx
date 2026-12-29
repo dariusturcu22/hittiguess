@@ -261,10 +261,10 @@ vi.mock("@/components/gameplay/game-pieces", async (importOriginal) => {
   type MysteryCardProps = Parameters<typeof actual.MysteryCard>[0];
   return {
     ...actual,
-    MysteryCard: ({ levels, levelsSource, ...rest }: MysteryCardProps) => createElement(
+    MysteryCard: ({ levelsSource, ...rest }: MysteryCardProps) => createElement(
       "div",
-      { "data-audio-levels": (levels ?? levelsSource?.getLevels())?.join(",") ?? "" },
-      createElement(actual.MysteryCard, { ...rest, levels, levelsSource }),
+      { "data-audio-levels": levelsSource?.getLevels().join(",") ?? "" },
+      createElement(actual.MysteryCard, { ...rest, levelsSource }),
     ),
   };
 });

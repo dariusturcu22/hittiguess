@@ -64,26 +64,28 @@ export function RoundIntro({ winConditionCardCount, roundNumber, countdownSecond
       };
 
   return (
-    <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-8 overflow-hidden bg-background bg-dotted px-6 text-center lg:gap-14">
+    <div className="absolute inset-0 z-40 overflow-y-auto overflow-x-hidden bg-background bg-dotted">
+      <div className="flex min-h-full flex-col items-center justify-center gap-[min(2rem,4.5dvh)] px-6 py-3 text-center lg:gap-[min(3.5rem,5dvh)] max-[340px]:px-3 max-[340px]:pt-14">
       <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 lg:gap-4">
         <p className="text-[12px] font-bold uppercase tracking-[3px] text-muted-foreground sm:text-[13px] sm:tracking-[4px]">Target: {pluralize(winConditionCardCount, "card")}. Everyone finishes the round.</p>
-        <h2 className="font-display text-[48px] leading-none text-foreground [text-shadow:5px_5px_0_var(--text-shadow-on-page)] sm:text-[72px] lg:text-[80px]">Round {roundNumber}</h2>
+        <h2 className="font-display text-[min(48px,12.8vw)] leading-none text-foreground [text-shadow:5px_5px_0_var(--text-shadow-on-page)] sm:text-[min(72px,14dvh)] lg:text-[min(80px,14dvh)]">Round {roundNumber}</h2>
       </div>
-      <div className="relative size-[140px] shrink-0 lg:size-[180px]">
+      <div className="relative size-[min(140px,21dvh)] shrink-0 lg:size-[min(180px,22dvh)]">
         <svg viewBox={`0 0 ${RING_VIEWBOX_SIZE} ${RING_VIEWBOX_SIZE}`} className="size-full -rotate-90" aria-hidden="true">
           <circle cx={RING_CENTER} cy={RING_CENTER} r={RING_RADIUS} fill="none" strokeWidth="10" className="stroke-card" />
           <circle cx={RING_CENTER} cy={RING_CENTER} r={RING_RADIUS} fill="none" strokeWidth="10" strokeLinecap="round" strokeDasharray={RING_CIRCUMFERENCE} className="stroke-primary" style={ringStyle} />
         </svg>
-        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-display text-[40px] tabular-nums text-foreground lg:text-[48px]">{Math.max(secondsLeft, MINIMUM_VISIBLE_SECONDS)}</span>
+        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-display text-[min(40px,6.5dvh)] tabular-nums text-foreground lg:text-[min(48px,6.5dvh)]">{Math.max(secondsLeft, MINIMUM_VISIBLE_SECONDS)}</span>
       </div>
-      <div className="flex items-center gap-8 sm:gap-14">
+      <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 sm:gap-x-14">
         {showDj ? (
           <>
             <RoleAnnouncement label="First DJ" labelClassName="text-accent" ringClassName="shadow-[0_0_0_4px_var(--background),0_0_0_9px_var(--accent)]" player={dj} />
-            <span className="h-[90px] w-[2px] bg-border lg:h-[140px]" />
+            <span className="h-[90px] w-[2px] bg-border max-[340px]:hidden lg:h-[140px]" />
           </>
         ) : null}
         <RoleAnnouncement label="First turn" labelClassName="text-primary" ringClassName="shadow-[0_0_0_4px_var(--background),0_0_0_9px_var(--primary)]" player={activePlayer} animationDelay="-1.5s" />
+      </div>
       </div>
     </div>
   );
@@ -103,12 +105,12 @@ function RoleAnnouncement({
   animationDelay?: string;
 }) {
   return (
-    <div className="gameplay-role-float flex flex-col items-center gap-4 lg:gap-5" style={animationDelay ? { animationDelay } : undefined}>
+    <div className="gameplay-role-float flex min-w-0 max-w-full flex-col items-center gap-[min(1rem,2.2dvh)] lg:gap-5" style={animationDelay ? { animationDelay } : undefined}>
       <span className={`text-[12px] font-bold uppercase tracking-[3px] ${labelClassName}`}>{label}</span>
       <div className={`rounded-full ${ringClassName}`}>
-        <PlayerAvatar name={player?.name} avatarUrl={player?.avatarUrl} colorIndex={player?.colorIndex ?? 0} className="size-[88px] text-[28px] lg:size-[140px] lg:text-[50px]" />
+        <PlayerAvatar name={player?.name} avatarUrl={player?.avatarUrl} colorIndex={player?.colorIndex ?? 0} className="size-[min(88px,14dvh)] text-[28px] lg:size-[min(140px,17dvh)] lg:text-[min(50px,7dvh)]" />
       </div>
-      <span className="font-display text-[18px] text-foreground lg:text-[20px]">{player?.name ?? "Player"}</span>
+      <span className="max-w-full font-display text-[18px] text-foreground [overflow-wrap:anywhere] lg:text-[20px]">{player?.name ?? "Player"}</span>
     </div>
   );
 }

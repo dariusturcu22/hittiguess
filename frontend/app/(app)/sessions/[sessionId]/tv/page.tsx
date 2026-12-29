@@ -80,7 +80,7 @@ export default function SessionTvPage({ params }: { params: Promise<{ sessionId:
       </div> : <span className="w-24" />}
     </header>
     <span role="status" aria-live="polite" className="sr-only">{isNoticeVisible ? SONG_SKIPPED_NOTICE_TEXT : phaseAnnouncement}</span>
-    {isNoticeVisible ? <SongSkippedNotice className="top-28" /> : null}
+    <SongSkippedNotice isVisible={isNoticeVisible} className="top-28" />
 
     <section className="flex min-h-0 flex-1 flex-col items-center justify-center gap-8 overflow-y-auto" aria-label="Table">
       {!isRevealed && currentRound ? <div style={{ [HIDDEN_CARD_SIZE_VARIABLE]: TV_HIDDEN_CARD_SIZE } as CSSProperties}>

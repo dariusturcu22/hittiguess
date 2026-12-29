@@ -1,23 +1,36 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject, type WheelEvent } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type WheelEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import { cardTiltAwayFromGap, timelineEntries } from "@/lib/gameplay-round";
-import { computeGameplayCardSize, computeTimelineFade, computeTimelineGap, timelineStartScrollLeft } from "@/lib/gameplay-layout";
+import { computeGameplayCardSize, computeTimelineFade, computeTimelineGap, DESKTOP_MINIMUM_WIDTH_PIXELS, timelineStartScrollLeft } from "@/lib/gameplay-layout";
+import type { GameLayoutKind } from "@/lib/game-screen-layout";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { SongCard } from "./song-card";
 
-const SCROLL_EDGE_TOLERANCE_PIXELS = 2;
-const LOCKED_SCROLL_EDGE_TOLERANCE_PIXELS = 24;
 const ARROW_STEP_VIEWPORT_RATIO = 0.8;
 const FALLBACK_VIEWPORT_WIDTH_PIXELS = 1280;
-const SWAY_DURATION_MILLISECONDS = [600, 700];
-const GAP_CLICK_TARGET_HALF_WIDTH_PIXELS = 12;
-// A locked row keeps room beside its end cards for a bet target, whose center sits outside the card.
-const OUTER_BET_TARGET_ROOM_PIXELS = 38;
+// Room beside the first and the last card, so a card or a token can go there without touching the edge.
+const END_ROOM_PIXELS = 44;
+// An arrow shows only when a part of a card is hidden, not for the empty room at the end.
+const HIDDEN_CARD_TOLERANCE_PIXELS = END_ROOM_PIXELS;
 const OUTER_BET_TARGET_SHIFT_PIXELS = 16;
+const WIDE_CARD_GAP_PIXELS = 24;
+const COMPACT_FADE_PIXELS = 20;
+const FADE_START_VARIABLE = "--timeline-fade-start";
+const FADE_END_VARIABLE = "--timeline-fade-end";
+const EDGE_FADE = `linear-gradient(90deg, transparent, #000 var(${FADE_START_VARIABLE}, 0px), #000 calc(100% - var(${FADE_END_VARIABLE}, 0px)), transparent)`;
+const ARROW_CLASSES = "game-press absolute top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[3px_3px_0_var(--shadow-color)] transition-opacity disabled:pointer-events-none disabled:opacity-0";
+// The row keeps this margin on both sides, so the arrows stand beside the cards.
+const ARROW_MARGIN_CLASSES: Record<GameLayoutKind, string> = { phone: "", wide: "mx-[68px]", compact: "min-[560px]:mx-14" };
+const ARROW_VISIBILITY_CLASSES: Record<GameLayoutKind, string> = { phone: "", wide: "", compact: "max-[559px]:hidden" };
+// A narrow compact screen has no margin for arrows. A bettor must reach far spots, so they stand below the row then.
+const NARROW_ARROW_BELOW_CLASSES = "max-[559px]:static max-[559px]:translate-y-0";
+const ROW_PADDING_CLASSES: Record<GameLayoutKind, string> = { phone: "py-6", wide: "py-6", compact: "py-2.5" };
+
+const TimelineSongCard = memo(SongCard);
 
 function setTrackScrollLeft(track: HTMLDivElement, scrollLeft: number) {
   track.scrollLeft = scrollLeft;
@@ -42,21 +55,20 @@ interface GameplayTimelineProps {
   cardSizePixels?: number;
   isLockedStage?: boolean;
   isRevealStage?: boolean;
+  layoutKind?: GameLayoutKind;
 }
 
-export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, tiltGapIndex = null, focusKey = null, isDimmed = false, trackReference, cardSizePixels, isLockedStage = false, isRevealStage = false }: GameplayTimelineProps) {
+export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, tiltGapIndex = null, focusKey = null, isDimmed = false, trackReference, cardSizePixels, isLockedStage = false, isRevealStage = false, layoutKind = "phone" }: GameplayTimelineProps) {
   const [scrollState, setScrollState] = useState({ canScrollBack: false, canScrollForward: false });
   const [viewportWidth, setViewportWidth] = useState(() => (typeof window === "undefined" ? FALLBACK_VIEWPORT_WIDTH_PIXELS : window.innerWidth));
   const hasCenteredReference = useRef(false);
+  const focusKeyReference = useRef(focusKey);
   const prefersReducedMotion = usePrefersReducedMotion();
-  const gapPixels = computeTimelineGap(viewportWidth);
-  const fadePixels = computeTimelineFade(viewportWidth);
+  const gapPixels = layoutKind === "wide" && viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS ? WIDE_CARD_GAP_PIXELS : computeTimelineGap(viewportWidth);
+  const fadePixels = layoutKind === "compact" ? COMPACT_FADE_PIXELS : computeTimelineFade(viewportWidth);
   const resolvedCardSizePixels = cardSizePixels ?? computeGameplayCardSize(viewportWidth);
-  const edgePaddingPixels = (isLockedStage ? OUTER_BET_TARGET_ROOM_PIXELS : GAP_CLICK_TARGET_HALF_WIDTH_PIXELS) + gapPixels / 2;
-  // Once the card is locked, a side with nothing beyond it stays clear so its bet target is not faded.
-  const startFadePixels = isLockedStage && !scrollState.canScrollBack ? 0 : fadePixels;
-  const endFadePixels = isLockedStage && !scrollState.canScrollForward ? 0 : fadePixels;
-  const edgeFade = `linear-gradient(90deg, transparent, #000 ${startFadePixels}px, #000 calc(100% - ${endFadePixels}px), transparent)`;
+  // A revealed card on a phone rises above the row, so the row grows by the same amount on both sides.
+  const hasRaisedCard = isRevealStage && layoutKind === "phone";
 
   useEffect(() => {
     function measureViewport() {
@@ -66,28 +78,46 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
     return () => window.removeEventListener("resize", measureViewport);
   }, []);
 
+  // The fade grows with the hidden part of the row, so it never lies on the first or the last card.
   const updateScrollState = useCallback(() => {
     const track = trackReference.current;
     if (!track) return;
-    const edgeTolerancePixels = isLockedStage ? LOCKED_SCROLL_EDGE_TOLERANCE_PIXELS : SCROLL_EDGE_TOLERANCE_PIXELS;
-    setScrollState({
-      canScrollBack: track.scrollLeft > edgeTolerancePixels,
-      canScrollForward: track.scrollLeft + track.clientWidth < track.scrollWidth - edgeTolerancePixels,
-    });
-  }, [trackReference, isLockedStage]);
+    const hiddenBefore = track.scrollLeft;
+    const hiddenAfter = track.scrollWidth - track.clientWidth - track.scrollLeft;
+    track.style.setProperty(FADE_START_VARIABLE, `${Math.max(0, Math.min(fadePixels, hiddenBefore - END_ROOM_PIXELS))}px`);
+    track.style.setProperty(FADE_END_VARIABLE, `${Math.max(0, Math.min(fadePixels, hiddenAfter - END_ROOM_PIXELS))}px`);
+    const canScrollBack = hiddenBefore > HIDDEN_CARD_TOLERANCE_PIXELS;
+    const canScrollForward = hiddenAfter > HIDDEN_CARD_TOLERANCE_PIXELS;
+    setScrollState((previous) => (previous.canScrollBack === canScrollBack && previous.canScrollForward === canScrollForward ? previous : { canScrollBack, canScrollForward }));
+  }, [fadePixels, trackReference]);
+
+  const centerFocusedCard = useCallback((behavior: ScrollBehavior) => {
+    const track = trackReference.current;
+    const focusedElement = track?.querySelector(TIMELINE_FOCUS_SELECTOR);
+    if (!track || !focusedElement || typeof track.scrollBy !== "function") return;
+    const trackBounds = track.getBoundingClientRect();
+    const focusedBounds = focusedElement.getBoundingClientRect();
+    track.scrollBy({ left: focusedBounds.left + focusedBounds.width / 2 - trackBounds.left - trackBounds.width / 2, behavior });
+  }, [trackReference]);
 
   useEffect(() => {
     const track = trackReference.current;
     if (!track) return;
     updateScrollState();
-    const resizeObserver = new ResizeObserver(updateScrollState);
+    const resizeObserver = new ResizeObserver(() => {
+      updateScrollState();
+      if (focusKeyReference.current) centerFocusedCard("instant");
+    });
     resizeObserver.observe(track);
-    if (track.firstElementChild) resizeObserver.observe(track.firstElementChild);
     return () => resizeObserver.disconnect();
-  }, [trackReference, updateScrollState, viewportWidth]);
+  }, [centerFocusedCard, trackReference, updateScrollState]);
+
+  useEffect(() => {
+    updateScrollState();
+  });
 
   // The first view of a row that does not fit opens in its middle.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const track = trackReference.current;
     if (!track || hasCenteredReference.current) return;
     if (track.scrollWidth <= track.clientWidth) return;
@@ -97,9 +127,11 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
   }, [trackReference, cards.length, updateScrollState]);
 
   useEffect(() => {
-    if (!focusKey) return;
-    trackReference.current?.querySelector(TIMELINE_FOCUS_SELECTOR)?.scrollIntoView?.({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "nearest", inline: "center" });
-  }, [focusKey, prefersReducedMotion, trackReference]);
+    focusKeyReference.current = focusKey;
+    if (focusKey) centerFocusedCard(prefersReducedMotion ? "instant" : "smooth");
+  }, [centerFocusedCard, focusKey, prefersReducedMotion]);
+
+  const arrowPlaceClasses = layoutKind === "compact" && isLockedStage ? NARROW_ARROW_BELOW_CLASSES : ARROW_VISIBILITY_CLASSES[layoutKind];
 
   function scrollByCards(direction: number) {
     const track = trackReference.current;
@@ -116,8 +148,9 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
   }
 
   return <div className="relative w-full">
-    <div ref={trackReference} data-timeline-track="" onScroll={updateScrollState} onWheel={scrollWithWheel} className={`w-full overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isRevealStage ? "-my-8" : ""}`} style={{ maskImage: edgeFade, WebkitMaskImage: edgeFade }}>
-      <div className={`mx-auto flex w-max items-center ${isRevealStage ? "py-14" : "py-6"} transition-[filter,opacity] duration-300 ${isDimmed ? "saturate-[0.55]" : ""}`} style={{ gap: `${gapPixels}px`, paddingLeft: `${edgePaddingPixels}px`, paddingRight: `${edgePaddingPixels}px` }}>
+    <div className={ARROW_MARGIN_CLASSES[layoutKind]}>
+    <div ref={trackReference} data-timeline-track="" onScroll={updateScrollState} onWheel={scrollWithWheel} className={`w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${hasRaisedCard ? "-my-8" : ""}`} style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}>
+      <div className={`mx-auto flex w-max items-center ${hasRaisedCard ? "py-14" : ROW_PADDING_CLASSES[layoutKind]} ${isDimmed ? "saturate-[0.55]" : ""}`} style={{ "--timeline-gap": `${gapPixels}px`, gap: `${gapPixels}px`, paddingLeft: `${END_ROOM_PIXELS}px`, paddingRight: `${END_ROOM_PIXELS}px` } as CSSProperties}>
         {timelineEntries(cards).map((entry) => {
           if (entry.kind === "gap") {
             const slot = slots.get(entry.gapIndex);
@@ -134,22 +167,16 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
             return <div key={gapKey} className="flex shrink-0 items-center justify-center">{slot}</div>;
           }
           const tilt = tiltGapIndex === null ? null : cardTiltAwayFromGap(entry.cardIndex, tiltGapIndex, resolvedCardSizePixels, gapPixels);
-          const shouldSway = tilt !== null && !prefersReducedMotion;
-          const swayStyle = shouldSway ? {
-            animationDuration: `${SWAY_DURATION_MILLISECONDS[entry.cardIndex % SWAY_DURATION_MILLISECONDS.length]}ms`,
-            animationDirection: entry.cardIndex % 2 === 0 ? "normal" as const : "reverse" as const,
-          } : undefined;
-          return <div key={`card-${entry.card.songId ?? `index-${entry.cardIndex}`}`} data-timeline-card="" className={`shrink-0 ${prefersReducedMotion ? "" : "transition-transform duration-300 ease-out"}`} style={tilt ? { transform: `translateX(${tilt.shiftPixels}px) rotate(${tilt.rotateDegrees}deg)` } : undefined}>
-            <div className={shouldSway ? "gameplay-sway" : undefined} style={swayStyle}>
-              <SongCard artist={entry.card.artist} title={entry.card.title} year={entry.card.releaseYear} color={entry.card.color} />
-            </div>
+          return <div key={`card-${entry.card.songId ?? `index-${entry.cardIndex}`}`} data-timeline-card="" className={`shrink-0 ${prefersReducedMotion ? "" : "transition-transform duration-[260ms] ease-(--ease-out)"}`} style={tilt ? { transform: `translateX(${tilt.shiftPixels}px) rotate(${tilt.rotateDegrees}deg)` } : undefined}>
+            <TimelineSongCard artist={entry.card.artist} title={entry.card.title} year={entry.card.releaseYear} color={entry.card.color} />
           </div>;
         })}
       </div>
     </div>
-    {scrollState.canScrollBack || scrollState.canScrollForward ? <>
-      <button type="button" aria-label="View earlier timeline cards" disabled={!scrollState.canScrollBack} onClick={() => scrollByCards(-1)} className={`${isLockedStage && !scrollState.canScrollBack ? "invisible " : ""}absolute left-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[3px_3px_0_var(--shadow-color)] transition-opacity disabled:opacity-40`}><ChevronLeft className="size-[18px]" strokeWidth={2.5} /></button>
-      <button type="button" aria-label="View later timeline cards" disabled={!scrollState.canScrollForward} onClick={() => scrollByCards(1)} className={`${isLockedStage && !scrollState.canScrollForward ? "invisible " : ""}absolute right-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[3px_3px_0_var(--shadow-color)] transition-opacity disabled:opacity-40`}><ChevronRight className="size-[18px]" strokeWidth={2.5} /></button>
-    </> : null}
+    </div>
+    {scrollState.canScrollBack || scrollState.canScrollForward ? <div className={isLockedStage && layoutKind === "compact" ? "max-[559px]:flex max-[559px]:justify-center max-[559px]:gap-6 max-[559px]:pt-1" : "contents"}>
+      <button type="button" aria-label="View earlier timeline cards" disabled={!scrollState.canScrollBack} onClick={() => scrollByCards(-1)} className={`${ARROW_CLASSES} ${arrowPlaceClasses} left-2`}><ChevronLeft className="size-[18px]" strokeWidth={2.5} /></button>
+      <button type="button" aria-label="View later timeline cards" disabled={!scrollState.canScrollForward} onClick={() => scrollByCards(1)} className={`${ARROW_CLASSES} ${arrowPlaceClasses} right-2`}><ChevronRight className="size-[18px]" strokeWidth={2.5} /></button>
+    </div> : null}
   </div>;
 }
