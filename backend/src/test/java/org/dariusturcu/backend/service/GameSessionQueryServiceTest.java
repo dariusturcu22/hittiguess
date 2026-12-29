@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.service;
 
+import java.lang.reflect.RecordComponent;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.model.mapper.SessionMapper;
 import org.dariusturcu.backend.model.session.GameSession;
@@ -113,15 +114,13 @@ class GameSessionQueryServiceTest {
         when(gameSessionStore.getSession(SESSION_ID)).thenReturn(session);
         when(gameSessionStore.findPlayerByUserId(session, OTHER_USER_ID)).thenReturn(djPlayer);
         when(gameSessionStore.requireCurrentRound(session)).thenReturn(round);
-        when(sessionMapper.artistNames(round.getSong())).thenReturn("Artist One");
 
         RoundLinkOutDTO linkOut = service.getCurrentRoundLinkOut(SESSION_ID, OTHER_USER_ID);
 
         assertThat(linkOut.youtubeId()).isEqualTo(YOUTUBE_ID);
         assertThat(linkOut.watchUrl()).isEqualTo("https://www.youtube.com/watch?v=" + YOUTUBE_ID);
-        assertThat(linkOut.artist()).isEqualTo("Artist One");
-        assertThat(linkOut.title()).isEqualTo(TITLE);
-        assertThat(linkOut.releaseYear()).isEqualTo(RELEASE_YEAR);
+        assertThat(RoundLinkOutDTO.class.getRecordComponents()).extracting(RecordComponent::getName)
+                .containsExactly("roundId", "roundNumber", "youtubeId", "watchUrl");
     }
 
     @Test

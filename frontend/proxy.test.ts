@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import proxy from "./proxy";
+import proxy, { config } from "./proxy";
 
 const PUBLIC_ROUTES_WITHOUT_A_SESSION = [
   "/",
@@ -80,4 +80,12 @@ describe("proxy middleware", () => {
       expect(location ?? "").not.toContain("closed-beta");
     },
   );
+
+  it("leaves the ready-made pictures open to guests without a session", () => {
+    const [matcher] = config.matcher;
+    const isHandled = (pathname: string) => new RegExp(`^${matcher}$`).test(pathname);
+
+    expect(isHandled("/pictures/fox.svg")).toBe(false);
+    expect(isHandled("/playlists")).toBe(true);
+  });
 });

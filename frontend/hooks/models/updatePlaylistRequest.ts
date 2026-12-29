@@ -11,7 +11,7 @@ export interface UpdatePlaylistRequest {
      * @maxLength 255
      */
   name?: string;
-  /** @pattern (?i)^(cba6f7|fab387|a6e3a1|89b4fa|f5c2e7|f9e2af|94e2d5|e78284)$ */
+  /** @pattern ^([cC][bB][aA]6[fF]7|[fF][aA][bB]387|[aA]6[eE]3[aA]1|89[bB]4[fF][aA]|[fF]5[cC]2[eE]7|[fF]9[eE]2[aA][fF]|94[eE]2[dD]5|[eE]78284)$ */
   color?: string;
   /**
      * @minLength 0

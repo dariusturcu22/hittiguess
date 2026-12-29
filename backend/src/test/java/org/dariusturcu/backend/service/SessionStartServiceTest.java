@@ -19,6 +19,7 @@ import org.dariusturcu.backend.model.session.PlayerCard;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.model.song.Song;
+import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.PlaylistRepository;
@@ -184,6 +185,43 @@ class SessionStartServiceTest {
     }
 
     @Test
+    void unconfirmedSongsPlayUnlessTheGroupChoseConfirmedYearsOnly() {
+        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L, 105L, 106L));
+        songsById.get(105L).setVerificationStatus(VerificationStatus.UNVERIFIED);
+        songsById.get(106L).setVerificationStatus(VerificationStatus.NEEDS_REVIEW);
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+
+        assertThat(playedSongCount(service.startSession(GROUP_ID))).isEqualTo(6);
+
+        group.setConfirmedYearsOnly(true);
+        GameSession confirmedSession = service.startSession(GROUP_ID);
+
+        assertThat(playedSongCount(confirmedSession)).isEqualTo(4);
+        assertThat(confirmedSession.getSongQueue()).doesNotContain(105L, 106L);
+    }
+
+    @Test
+    void theSongCheckGivesBothCountsForEitherAnswer() {
+        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L, 105L));
+        songsById.get(103L).setVerificationStatus(VerificationStatus.UNVERIFIED);
+        songsById.get(104L).setVerificationStatus(VerificationStatus.UNVERIFIED);
+        songsById.get(105L).setReleaseYear(Song.NO_RELEASE_YEAR);
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+
+        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(4, 4, 2, true, 4, 2));
+
+        group.setConfirmedYearsOnly(true);
+
+        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(2, 4, 2, false, 4, 2));
+        assertThatThrownBy(() -> service.startSession(GROUP_ID)).isInstanceOf(ConflictException.class);
+    }
+
+    private static int playedSongCount(GameSession session) {
+        return session.getSongQueue().size() + session.getPlayers().stream().mapToInt(player -> player.getTimeline().size()).sum();
+    }
+
+    @Test
     void songsWithNoYearDoNotCountTowardsTheNeededSongs() {
         Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L));
         songsById.get(104L).setReleaseYear(Song.NO_RELEASE_YEAR);
@@ -227,9 +265,9 @@ class SessionStartServiceTest {
         when(playlistRepository.findById(UNSAVED_PLAYLIST_ID)).thenReturn(Optional.of(playlistOf(101L, 102L, 103L)));
         when(playlistRepository.findById(OTHER_UNSAVED_PLAYLIST_ID)).thenReturn(Optional.of(playlistOf(104L)));
 
-        assertThat(service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID)))
+        assertThat(service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID), false))
                 .isEqualTo(new SongCheckDTO(3, 4, 2, false));
-        assertThat(service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID, OTHER_UNSAVED_PLAYLIST_ID)))
+        assertThat(service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID, OTHER_UNSAVED_PLAYLIST_ID), false))
                 .isEqualTo(new SongCheckDTO(4, 4, 2, true));
     }
 
@@ -240,7 +278,7 @@ class SessionStartServiceTest {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(difficultySelector.countPreparedInternational(DifficultyTier.HARD, 12)).thenReturn(7);
 
-        assertThat(service.checkSongs(GROUP_ID, DifficultyTier.HARD, null))
+        assertThat(service.checkSongs(GROUP_ID, DifficultyTier.HARD, null, false))
                 .isEqualTo(new SongCheckDTO(7, 12, 2, false));
     }
 
@@ -251,14 +289,14 @@ class SessionStartServiceTest {
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(playlistRepository.findById(UNSAVED_PLAYLIST_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID)))
+        assertThatThrownBy(() -> service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID), false))
                 .isInstanceOf(ResourceNotFoundException.class);
 
         Playlist privatePlaylist = playlistOf(101L);
         when(playlistRepository.findById(UNSAVED_PLAYLIST_ID)).thenReturn(Optional.of(privatePlaylist));
         doThrow(new AccessDeniedException("private")).when(playlistAccessService).requireRead(eq(privatePlaylist), any());
 
-        assertThatThrownBy(() -> service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID)))
+        assertThatThrownBy(() -> service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID), false))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
@@ -419,6 +457,7 @@ class SessionStartServiceTest {
             song.setId(songId);
             song.setTitle("Song " + songId);
             song.setReleaseYear(1990);
+            song.setVerificationStatus(VerificationStatus.VERIFIED);
             songsById.put(songId, song);
             return song;
         }).toList();

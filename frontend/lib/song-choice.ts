@@ -8,6 +8,8 @@ export type DifficultyTier = UpdateGroupSettingsRequestDifficultyTier;
 export interface SongChoice {
   difficultyTier: DifficultyTier | null;
   playlistIds: number[];
+  /** Leaves out playlist songs whose year nobody confirmed. */
+  confirmedYearsOnly: boolean;
 }
 
 export interface PlaylistOption {
@@ -30,13 +32,15 @@ export function isEmptyChoice(choice: SongChoice): boolean {
 }
 
 export function savedSongChoice(group: GroupDetailDTO | undefined): SongChoice {
-  if (group?.difficultyTier) return { difficultyTier: group.difficultyTier, playlistIds: [] };
-  return { difficultyTier: null, playlistIds: (group?.playlists ?? []).map((playlist) => playlist.id) };
+  const confirmedYearsOnly = group?.confirmedYearsOnly ?? false;
+  if (group?.difficultyTier) return { difficultyTier: group.difficultyTier, playlistIds: [], confirmedYearsOnly };
+  return { difficultyTier: null, playlistIds: (group?.playlists ?? []).map((playlist) => playlist.id), confirmedYearsOnly };
 }
 
 export function togglePlaylist(choice: SongChoice, playlistId: number): SongChoice {
   const isChosen = choice.playlistIds.includes(playlistId);
   return {
+    ...choice,
     difficultyTier: null,
     playlistIds: isChosen
       ? choice.playlistIds.filter((chosenId) => chosenId !== playlistId)

@@ -17,4 +17,5 @@ export interface UpdateGroupSettingsRequest {
   playMode?: UpdateGroupSettingsRequestPlayMode;
   tvEnabled?: boolean;
   tvMemberId?: number;
+  confirmedYearsOnly?: boolean;
 }

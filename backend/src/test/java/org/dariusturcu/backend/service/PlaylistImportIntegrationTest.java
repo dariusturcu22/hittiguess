@@ -8,6 +8,9 @@ import org.dariusturcu.backend.model.playlist.ImportFromPlaylistResultDTO;
 import org.dariusturcu.backend.model.playlist.JoinPlaylistRequest;
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.song.Song;
+import org.dariusturcu.backend.model.playlist.PlaylistMembership;
+import org.dariusturcu.backend.model.song.SongDTO;
+import org.dariusturcu.backend.model.song.CreateSongRequest;
 import org.dariusturcu.backend.model.user.AuthProvider;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
@@ -42,6 +45,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
@@ -403,5 +407,97 @@ class PlaylistImportIntegrationTest {
         }
 
         assertThat(playlistRepository.countSongs(target.getId())).isEqualTo(RACING_SONG_COUNT);
+    }
+
+    @Test
+    void aSeededSongShowsWhoAddedItToThePlaylist() {
+        User owner = persistUser("owner");
+        Playlist playlist = persistPlaylist(owner, "TGTADD01");
+        Song seededSong = persistSong(null, "Seeded");
+        actAs(owner);
+
+        SongDTO createdSong = playlistService.createSong(playlist.getId(), requestFor(seededSong));
+
+        assertThat(createdSong.id()).isEqualTo(seededSong.getId());
+        assertThat(createdSong.addedBy().username()).isEqualTo(owner.getUsername());
+        assertThat(shownAdder(playlist, seededSong)).isEqualTo(owner.getUsername());
+    }
+
+    @Test
+    void eachPlaylistNamesItsOwnAdder() {
+        User firstOwner = persistUser("first");
+        User secondOwner = persistUser("second");
+        Playlist firstPlaylist = persistPlaylist(firstOwner, "TGTADD02");
+        Playlist secondPlaylist = persistPlaylist(secondOwner, "TGTADD03");
+        firstPlaylist.setPublic(true);
+        Song song = persistSong(firstOwner, "Shared");
+        actAs(firstOwner);
+        playlistImportService.addResolvedSongIds(firstPlaylist.getId(), List.of(song.getId()));
+        actAs(secondOwner);
+        playlistImportService.importFromPlaylist(secondPlaylist.getId(), firstPlaylist.getId());
+
+        assertThat(shownAdder(secondPlaylist, song)).isEqualTo(secondOwner.getUsername());
+        actAs(firstOwner);
+        assertThat(shownAdder(firstPlaylist, song)).isEqualTo(firstOwner.getUsername());
+    }
+
+    @Test
+    void laterChangesKeepTheFirstAdderOfEverySong() {
+        User owner = persistUser("owner");
+        User member = persistUser("member");
+        Playlist playlist = persistPlaylist(owner, "TGTADD04");
+        playlist.addMembership(writingMember(member));
+        playlistRepository.save(playlist);
+        Song firstSong = persistSong(null, "First");
+        Song secondSong = persistSong(null, "Second");
+        secondSong.setYoutubeId("abcdefghijk");
+        actAs(owner);
+        playlistImportService.addResolvedSongIds(playlist.getId(), List.of(firstSong.getId()));
+        actAs(member);
+
+        playlistService.createSong(playlist.getId(), requestFor(firstSong));
+        playlistService.createSong(playlist.getId(), requestFor(secondSong));
+
+        assertThat(shownAdder(playlist, firstSong)).isEqualTo(owner.getUsername());
+        assertThat(shownAdder(playlist, secondSong)).isEqualTo(member.getUsername());
+    }
+
+    @Test
+    void aSongOfADeletedAccountStaysWithoutAName() {
+        User owner = persistUser("owner");
+        Playlist playlist = persistPlaylist(owner, "TGTADD05");
+        User formerMember = persistUser("former");
+        Song song = persistSong(null, "Kept");
+        playlistRepository.linkSongs(playlist.getId(), List.of(song.getId()), formerMember.getId());
+        userRepository.delete(formerMember);
+        entityManager.flush();
+        actAs(owner);
+
+        assertThat(playlistService.getSong(playlist.getId(), song.getId()).addedBy()).isNull();
+    }
+
+    private String shownAdder(Playlist playlist, Song song) {
+        entityManager.flush();
+        entityManager.clear();
+        String shownOnSongPage = playlistService.getSong(playlist.getId(), song.getId()).addedBy().username();
+        assertThat(playlistService.getSongs(playlist.getId(), 0, RACING_SONG_COUNT, "").items())
+                .filteredOn(listedSong -> listedSong.id().equals(song.getId()))
+                .extracting(listedSong -> listedSong.addedBy().username())
+                .containsExactly(shownOnSongPage);
+        return shownOnSongPage;
+    }
+
+    private static PlaylistMembership writingMember(User user) {
+        PlaylistMembership membership = new PlaylistMembership();
+        membership.setUser(user);
+        membership.setDisplayName(user.getUsername());
+        membership.setCanRead(true);
+        membership.setCanWrite(true);
+        membership.setJoinedAt(Instant.now());
+        return membership;
+    }
+
+    private static CreateSongRequest requestFor(Song song) {
+        return new CreateSongRequest("Artist", song.getTitle(), song.getReleaseYear(), song.getYoutubeId(), "abcdef", null, null);
     }
 }

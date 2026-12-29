@@ -101,9 +101,10 @@ public class TakedownService {
                 }
                 String label = account.getUsername();
                 closeOpenReports(ContentReportTargetType.USER, targetId);
-                memberRepository.clearAvatarUrlsOfUser(targetId);
-                playlistMembershipRepository.clearAvatarUrlsOfUser(targetId);
-                playerRepository.clearAvatarUrlsOfUser(targetId);
+                String readyMadePictureUrl = account.getReadyMadePictureUrl();
+                memberRepository.replaceAvatarUrlsOfUser(targetId, readyMadePictureUrl);
+                playlistMembershipRepository.replaceAvatarUrlsOfUser(targetId, readyMadePictureUrl);
+                playerRepository.replaceAvatarUrlsOfUser(targetId, readyMadePictureUrl);
                 userRepository.removePictures(targetId);
                 record(AdminAuditAction.PICTURES_TAKEDOWN, ContentReportTargetType.USER.name(),
                         targetId, label, reason);

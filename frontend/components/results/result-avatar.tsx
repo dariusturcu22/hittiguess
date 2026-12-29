@@ -3,7 +3,6 @@
 import { useState, type CSSProperties } from "react";
 
 import { avatarColorClass, avatarForegroundColorClass } from "@/components/gameplay/game-pieces";
-import { guestPictureEmoji } from "@/lib/guest-pictures";
 import { resolvePictureUrl } from "@/lib/picture-url";
 import type { ResultRow } from "./results-model";
 
@@ -17,7 +16,6 @@ interface ResultAvatarProps {
 
 export function ResultAvatar({ row, colorClassName, className = "", style }: ResultAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const pictureEmoji = guestPictureEmoji(row.avatarUrl);
   const pictureUrl = resolvePictureUrl(row.avatarUrl);
   const imageUrl = pictureUrl !== failedUrl ? pictureUrl : null;
   const colorClass = colorClassName ?? `${avatarColorClass(row.colorIndex)} ${avatarForegroundColorClass(row.colorIndex)}`;
@@ -29,7 +27,7 @@ export function ResultAvatar({ row, colorClassName, className = "", style }: Res
       className={`relative flex shrink-0 items-center justify-center rounded-full font-display leading-none ${colorClass} ${className}`}
       style={style}
     >
-      {pictureEmoji ?? row.name.charAt(0).toUpperCase()}
+      {row.name.charAt(0).toUpperCase()}
       {imageUrl ? (
         <span className={`absolute inset-0 rounded-full p-[3px] ${colorClass}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

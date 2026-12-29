@@ -17,6 +17,19 @@ export const LeaveSessionParams = zod.object({
 export const LeaveSessionResponse = zod.unknown()
 
 /**
+ * @summary Send the random ID of the calling player's browser, kept only as a hash and only for a finished game
+ */
+export const RecordDeviceParams = zod.object({
+  "sessionId": zod.int()
+})
+
+export const RecordDeviceBody = zod.object({
+  "deviceId": zod.uuid()
+})
+
+export const RecordDeviceResponse = zod.unknown()
+
+/**
  * @summary Report the calling player's own audio share while the game runs, a required DJ without a working share pauses the game
  */
 export const ReportAudioStatusParams = zod.object({
@@ -36,7 +49,7 @@ export const ReportAudioStatusBody = zod.object({
 export const ReportAudioStatusResponse = zod.unknown()
 
 /**
- * @summary Get the current state of a game session, must be a player in it
+ * @summary Get the current state of a game session, must be a player or the TV in it
  */
 export const GetSessionParams = zod.object({
   "sessionId": zod.int()
@@ -63,7 +76,7 @@ export const GetGuessStateParams = zod.object({
 export const GetGuessStateResponse = zod.unknown()
 
 /**
- * @summary Get the most recently completed session's results export for a group, must have played in it
+ * @summary Get the most recently completed session's results export for a group, must have played in it or be the TV
  */
 export const GetResultsParams = zod.object({
   "groupId": zod.int()
@@ -72,7 +85,7 @@ export const GetResultsParams = zod.object({
 export const GetResultsResponse = zod.unknown()
 
 /**
- * @summary Get a group's active game session, must be a player in it
+ * @summary Get a group's active game session, must be a player or the TV in it
  */
 export const GetActiveSessionForGroupParams = zod.object({
   "groupId": zod.int()

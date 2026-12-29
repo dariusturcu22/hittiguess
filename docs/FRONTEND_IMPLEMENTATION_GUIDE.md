@@ -117,7 +117,7 @@ Open before the build:
 
 ## App redesign mockups, batch 1
 
-These dark theme mockups cover the app frame, the playlist screens, Explore and profile settings. The owner approved them on 2026-12-18 (`DECISIONS.md`). They replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail`, `ExplorePlaylists` and `AccountSettings` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`. The 12 ready-made profile pictures are in `docs/design/avatars`.
+These dark theme mockups cover the app frame, the playlist screens, Explore and profile settings. The owner approved them on 2026-12-18 (`DECISIONS.md`). They replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail`, `ExplorePlaylists` and `AccountSettings` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`. The 20 ready-made profile pictures are in `frontend/public/pictures`. The owner chose their close-up style on 2026-12-29.
 
 | Screen | Phone (390x844) | Desktop (1440x900) |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ These dark theme mockups cover the app frame, the playlist screens, Explore and 
 | `/explore` | `RebuildExploreMobileDark`, `RebuildExploreEmptyMobileDark` | `RebuildExploreDesktopDark`, `RebuildExploreEmptyDesktopDark` |
 | `/settings` | Design of 2026-12-29, see below | Design of 2026-12-29, see below |
 | Two-step sign-in and account deletion | `RebuildSettingsTwoFactorMobileDark`, `RebuildSettingsBackupCodesMobileDark`, `RebuildSettingsDisableMobileDark`, `RebuildSettingsDeleteMobileDark` | `RebuildSettingsTwoFactorDesktopDark`, `RebuildSettingsBackupCodesDesktopDark`, `RebuildSettingsConfirmsDesktopDark` |
-| Profile picture | `RebuildAvatarPickerMobileDark`, `RebuildAvatarCropMobileDark` | `RebuildAvatarPickerDesktopDark`, `RebuildAvatarCropDesktopDark`, `RebuildAvatarSetDesktopDark` |
+| Profile picture (older; the box `frontend/components/picture-dialog.tsx` with the 20 characters replaces them) | `RebuildAvatarPickerMobileDark`, `RebuildAvatarCropMobileDark` | `RebuildAvatarPickerDesktopDark`, `RebuildAvatarCropDesktopDark`, `RebuildAvatarSetDesktopDark` |
 
 Tablet (768x1024) differs in the column count, the stacked playlist page and the settings layout: `RebuildLibraryTabletDark`, `RebuildPlaylistTabletDark` and `RebuildSettingsTabletDark`.
 
@@ -294,7 +294,7 @@ The TV is a display and not a player. The host plays from their own phone or lap
 - Light theme mockups. None are drawn. The light theme maps color for color from the dark theme and needs no approval step.
 - Hover and focus states.
 - Tablet versions of the batch 4, 5 and 6 pages, and of most lobby panels, dialogs and error states.
-- The moving waveform on public pages and the ready-made pictures. Both are deferred with no date and block nothing.
+- The moving waveform on public pages. It is deferred with no date and blocks nothing.
 - Privacy, terms, copyright and contact pages.
 - Lobby and game screens for a guest after the host starts.
 - Generated set review. The build has no such screen, and `GAME_DESIGN.md` keeps the song pool hidden.
@@ -305,7 +305,7 @@ The TV is a display and not a player. The host plays from their own phone or lap
 
 - Guest play does not exist yet. The approach is decided (`DECISIONS.md`, 2026-12-18) and the draft task breakdown is in `TASKS.md` under story 59. Guests join by the 4-letter code only. The logged-out group invite page (`RebuildInviteGroupLoggedOut`) shows Log in to join and Not now, with no guest button.
 - The invite preview returns only a member count. The full, started and removed states show before the join attempt in the mockups, and the app learns of them only after it.
-- Member avatar URLs accept Google profile images only. Ready-made pictures and uploads on an invite need backend support.
+- Member avatar URLs accept Google profile images only. An account that joins by an invite shows the picture it chose in its profile.
 - Two-step sign-in has six digit boxes and a separate backup code view. The page has one field for both.
 - `MANUAL_ENTRY` songs go to the edit form, which has no confirmation, report or Remove. The mockups and `FRONTEND_CONTENT.md` follow this.
 - A queue add that fails in part shows a toast on the playlist page. A started import with a finished job that cannot be read by id has no error state.

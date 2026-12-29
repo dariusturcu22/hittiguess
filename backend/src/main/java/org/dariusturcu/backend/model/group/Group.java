@@ -60,6 +60,10 @@ public class Group {
     @Column(nullable = false)
     private int winConditionCardCount;
 
+    // Leaves songs with an unconfirmed year out of a playlist game. A difficulty game ignores it.
+    @Column(nullable = false)
+    private boolean confirmedYearsOnly;
+
     @ManyToMany
     @JoinTable(
             name = "group_playlists",

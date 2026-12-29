@@ -24,6 +24,7 @@ describe("Cookie and browser storage audit", () => {
     "hittiguess-active-playlist-import",
     "hittiguess-muted-chat-players",
     "hittiguess-guest-restore-token",
+    "hittiguess-player-id",
   ];
 
   const AUDITED_SESSION_STORAGE_PREFIXES = [

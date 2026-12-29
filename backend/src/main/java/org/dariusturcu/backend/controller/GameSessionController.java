@@ -1,6 +1,8 @@
 package org.dariusturcu.backend.controller;
 
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
+import org.dariusturcu.backend.history.PlayerCountService;
+import org.dariusturcu.backend.history.PlayerDeviceRequest;
 import org.dariusturcu.backend.model.group.AudioCheckStatusRequest;
 import org.dariusturcu.backend.model.mapper.SessionMapper;
 import org.dariusturcu.backend.model.session.GameSession;
@@ -37,6 +39,7 @@ public class GameSessionController {
     private final SessionMapper sessionMapper;
     private final SessionResultsStore resultsStore;
     private final GroupService groupService;
+    private final PlayerCountService playerCountService;
 
     @Operation(summary = "Get the current state of a game session, must be a player or the TV in it")
     @GetMapping("/{sessionId}")
@@ -85,6 +88,13 @@ public class GameSessionController {
     public ResponseEntity<Void> reportAudioStatus(@PathVariable Long sessionId,
                                                   @Valid @RequestBody AudioCheckStatusRequest request) {
         gameSessionService.reportPlayerAudioStatus(sessionId, SecurityUtils.getCurrentUserId(), request.status(), request.normalizedCaptureId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Send the random ID of the calling player's browser, kept only as a hash and only for a finished game")
+    @PostMapping("/{sessionId}/device")
+    public ResponseEntity<Void> recordDevice(@PathVariable Long sessionId, @Valid @RequestBody PlayerDeviceRequest request) {
+        playerCountService.recordDevice(sessionId, SecurityUtils.getCurrentUserId(), request.deviceId());
         return ResponseEntity.noContent().build();
     }
 

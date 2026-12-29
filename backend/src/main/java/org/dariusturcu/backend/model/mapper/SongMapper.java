@@ -12,6 +12,13 @@ import org.dariusturcu.backend.service.SongDurationRefreshService;
 @Component
 public class SongMapper {
     public SongDTO toDTO(Song song) {
+        return toDTO(song, song.getAddedBy() != null
+                ? new UserSummaryDTO(song.getAddedBy().getId(), song.getAddedBy().getUsername())
+                : null);
+    }
+
+    /** Maps a song as part of a playlist, where addedBy is the account that put it there. */
+    public SongDTO toDTO(Song song, UserSummaryDTO addedBy) {
         return new SongDTO(
                 song.getId(),
                 song.getArtists().stream().map(artist -> new SongArtistDTO(artist.getName(), artist.getRole())).toList(),
@@ -25,9 +32,7 @@ public class SongMapper {
                 song.getConfidence(),
                 needsUserAttention(song),
                 song.getVerificationStatus() != VerificationStatus.VERIFIED,
-                song.getAddedBy() != null
-                        ? new UserSummaryDTO(song.getAddedBy().getId(), song.getAddedBy().getUsername())
-                        : null,
+                addedBy,
                 song.getDurationFetchedAt() != null && song.getDurationFetchedAt().isAfter(Instant.now().minus(SongDurationRefreshService.RETENTION))
                         ? song.getDurationSeconds() : null
         );

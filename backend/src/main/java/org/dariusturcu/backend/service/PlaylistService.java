@@ -291,7 +291,7 @@ public class PlaylistService {
 
         Page<Song> songs = playlistRepository.findSongPage(playlistId, containsPattern(search), PageRequest.of(page, size));
         return new PlaylistSongPageDTO(
-                songs.getContent().stream().map(songMapper::toDTO).toList(),
+                playlistMapper.toSongDTOs(playlistId, songs.getContent()),
                 page,
                 size,
                 songs.getTotalElements(),
@@ -350,7 +350,7 @@ public class PlaylistService {
 
         checkSongBelongsToPlaylist(song, playlistId);
 
-        return songMapper.toDTO(song);
+        return playlistMapper.toSongDTO(playlistId, song);
     }
 
     public SongDTO createSong(
@@ -367,11 +367,8 @@ public class PlaylistService {
             if (!existingSong.hasReleaseYear()) {
                 existingSong.setReleaseYear(request.releaseYear());
             }
-            if (!songRepository.existsByIdAndPlaylistsId(existingSong.getId(), playlistId)) {
-                playlist.addSong(existingSong);
-                playlistRepository.save(playlist);
-            }
-            return songMapper.toDTO(existingSong);
+            playlistRepository.linkSongs(playlistId, List.of(existingSong.getId()), user.getId());
+            return playlistMapper.toSongDTO(playlistId, existingSong);
         }
 
         songCatalogService.requireNotBlocked(request.youtubeId());
@@ -382,14 +379,13 @@ public class PlaylistService {
 
         Optional<Song> resolvedSong = songCatalogService.findKnownSong(request.youtubeId());
         Song savedSong = resolvedSong.orElseGet(() -> songRepository.save(newSong));
-        playlist.addSong(savedSong);
-        playlistRepository.save(playlist);
+        playlistRepository.linkSongs(playlistId, List.of(savedSong.getId()), user.getId());
         if (savedSong.getVerificationStatus() != VerificationStatus.VERIFIED
                 && importQuotaService.tryReserveSongLookup(user.getId())) {
             catalogSeedingService.enqueuePatientRecheck(request.youtubeId(), PendingImportOrigin.USER_ADD_RECHECK, savedSong.getReleaseYear());
         }
 
-        return songMapper.toDTO(savedSong);
+        return playlistMapper.toSongDTO(playlistId, savedSong);
     }
 
     private void applyConfirmedMetadata(Song song, CreateSongRequest request) {
@@ -450,7 +446,7 @@ public class PlaylistService {
 
         playlistRepository.save(playlist);
 
-        return songMapper.toDTO(song);
+        return playlistMapper.toSongDTO(playlistId, song);
     }
 
     public void deleteSong(

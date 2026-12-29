@@ -99,6 +99,8 @@ vi.mock("@/hooks/generated/authentication-management/authentication-management",
 }));
 
 vi.mock("@/hooks/generated/pixel-art-images/pixel-art-images", () => ({
+  useChooseOwnPicture: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteOwnAvatar: () => ({ mutate: vi.fn(), isPending: false }),
   useUploadOwnAvatar: () => ({
     mutate: uploadOwnAvatarMutate,
     isPending: false,
@@ -338,6 +340,7 @@ describe("AccountSettingsPage", () => {
 
     renderWithClient(<AccountSettingsPage />);
 
+    fireEvent.click(screen.getByRole("button", { name: "Change picture" }));
     const fileInput = document.querySelector('input[type="file"]');
     expect(fileInput).not.toBeNull();
 

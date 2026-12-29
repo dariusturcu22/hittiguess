@@ -34,7 +34,7 @@ public class PlaylistImportService {
         playlistAccessService.requireRead(findPlaylist(sourcePlaylistId), currentUser);
         playlistAccessService.requireWrite(findPlaylist(targetPlaylistId), currentUser);
 
-        int importedCount = playlistRepository.linkSongsOfPlaylist(sourcePlaylistId, targetPlaylistId);
+        int importedCount = playlistRepository.linkSongsOfPlaylist(sourcePlaylistId, targetPlaylistId, currentUser.getId());
         int skippedCount = Math.toIntExact(playlistRepository.countSongs(sourcePlaylistId)) - importedCount;
 
         return new ImportFromPlaylistResultDTO(importedCount, skippedCount);
@@ -47,9 +47,10 @@ public class PlaylistImportService {
 
     /** Links catalog songs into a playlist; songs already in it stay as they are. */
     public void addResolvedSongIds(Long targetPlaylistId, List<Long> resolvedSongIds) {
-        playlistAccessService.requireWrite(findPlaylist(targetPlaylistId), SecurityUtils.getCurrentUser());
+        User currentUser = SecurityUtils.getCurrentUser();
+        playlistAccessService.requireWrite(findPlaylist(targetPlaylistId), currentUser);
         if (!resolvedSongIds.isEmpty()) {
-            playlistRepository.linkSongs(targetPlaylistId, resolvedSongIds);
+            playlistRepository.linkSongs(targetPlaylistId, resolvedSongIds, currentUser.getId());
         }
     }
 }

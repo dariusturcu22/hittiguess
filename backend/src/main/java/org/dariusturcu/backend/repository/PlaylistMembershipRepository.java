@@ -17,10 +17,6 @@ public interface PlaylistMembershipRepository extends JpaRepository<PlaylistMemb
 
     boolean existsByPlaylistIdAndUserId(Long playlistId, Long userId);
 
-    @Modifying
-    @Query("update PlaylistMembership entry set entry.avatarUrl = null where entry.user.id = :userId")
-    void clearAvatarUrlsOfUser(@Param("userId") Long userId);
-
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update PlaylistMembership entry set entry.avatarUrl = :avatarUrl where entry.user.id = :userId")
     void replaceAvatarUrlsOfUser(@Param("userId") Long userId, @Param("avatarUrl") String avatarUrl);

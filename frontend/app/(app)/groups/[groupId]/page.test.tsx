@@ -338,7 +338,7 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use 1 playlist" }));
 
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { playlistIds: [21] } },
+      { groupId: 1, data: { playlistIds: [21], confirmedYearsOnly: false } },
       expect.anything(),
     );
     expect(startSessionMutate).not.toHaveBeenCalled();
@@ -903,6 +903,17 @@ describe("GroupLobbyPage host and guest controls", () => {
 
     expect(screen.getByRole("button", { name: "Copied" })).toBeVisible();
     expect(screen.getByText("Invite link copied")).toBeInTheDocument();
+  });
+
+  it("says so when the invite link could not be copied", async () => {
+    Object.assign(navigator, { clipboard: { writeText: vi.fn(() => Promise.reject(new Error("denied"))) } });
+    document.execCommand = vi.fn(() => false);
+    await renderPage();
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy link" })); });
+
+    expect(toastMocks.error).toHaveBeenCalledWith("Couldn't copy the link. Try again.");
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
   });
 
   it("counts unread chat messages on the Chat button", async () => {

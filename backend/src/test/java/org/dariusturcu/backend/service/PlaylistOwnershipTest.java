@@ -8,6 +8,7 @@ import org.dariusturcu.backend.model.playlist.PlaylistMembership;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistSummaryDTO;
 import org.dariusturcu.backend.model.playlist.SavedPlaylist;
 import org.dariusturcu.backend.model.user.Role;
+import org.dariusturcu.backend.model.user.PictureSource;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.PlaylistBanRepository;
 import org.dariusturcu.backend.repository.PlaylistMembershipRepository;
@@ -68,6 +69,7 @@ class PlaylistOwnershipTest {
         currentUser.setId(USER_ID);
         currentUser.setUsername("account-username");
         currentUser.setImageUrl("https://example.com/account-avatar.png");
+        currentUser.setPictureSource(PictureSource.PROVIDER);
         currentUser.setRole(Role.USER);
 
         playlist = new Playlist();

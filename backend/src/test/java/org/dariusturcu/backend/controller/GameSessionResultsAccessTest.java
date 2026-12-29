@@ -1,5 +1,10 @@
 package org.dariusturcu.backend.controller;
 
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
+import org.dariusturcu.backend.model.session.StoredSessionResults;
+import java.util.Optional;
+import org.mockito.ArgumentCaptor;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.model.mapper.SessionMapper;
 import org.dariusturcu.backend.model.session.PlayerResultDTO;
@@ -54,7 +59,11 @@ class GameSessionResultsAccessTest {
         SessionResultsStore resultsStore = new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build());
         results = new SessionResultsDTO(GROUP_ID, List.of(new PlayerResultDTO(1L, "Winner", 5, 1, null, 0)), List.of(), List.of());
         resultsStore.store(GROUP_ID, results, Set.of(PLAYER_USER_ID));
-        controller = new GameSessionController(gameSessionService, sessionMapper, resultsStore, groupService);
+        ArgumentCaptor<StoredSessionResults> savedResults = ArgumentCaptor.forClass(StoredSessionResults.class);
+        verify(storedSessionResultsRepository).save(savedResults.capture());
+        lenient().when(storedSessionResultsRepository.findById(GROUP_ID)).thenReturn(Optional.of(savedResults.getValue()));
+        controller = new GameSessionController(gameSessionService, sessionMapper, resultsStore, groupService,
+                org.mockito.Mockito.mock(org.dariusturcu.backend.history.PlayerCountService.class));
     }
 
     @AfterEach

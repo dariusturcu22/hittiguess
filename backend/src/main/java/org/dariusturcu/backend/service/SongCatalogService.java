@@ -104,7 +104,7 @@ public class SongCatalogService {
         song.setTitle(metadata.title());
         if (isVideoYear(metadata) && song.hasReleaseYear()) {
             proposeYear(song, metadata.releaseYear());
-        } else if (metadata.releaseYear() != null) {
+        } else if (metadata.releaseYear() != null && metadata.releaseYear() > Song.NO_RELEASE_YEAR) {
             song.setReleaseYear(metadata.releaseYear());
         }
         song.setColor(metadata.color());

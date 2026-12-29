@@ -14,7 +14,6 @@ import { Button } from "@/components/shadcn/button";
 import { PublicFooter } from "@/components/public-footer";
 import { HowToPlayButton } from "@/components/how-to-play";
 import { LandingHeader } from "./landing-header";
-import { LandingAuthRedirect } from "./landing-auth-redirect";
 import { LandingFaq } from "./landing-faq";
 import { LandingReveal } from "./landing-reveal";
 import { LandingSteps } from "./landing-steps";
@@ -52,7 +51,6 @@ function StartAction() {
 export default function LandingPage() {
   return (
     <div className="landing-page min-h-dvh">
-      <LandingAuthRedirect />
       <LandingReveal />
       <section className="landing-hero landing-dots">
         <div className="hero-circle" aria-hidden="true" />
