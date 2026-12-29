@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ModalSurface } from "@/components/modal-surface";
@@ -12,7 +12,9 @@ import {
   useGetCurrentUser,
 } from "@/hooks/generated/user-management/user-management";
 import { extractErrorMessage } from "@/lib/extract-error-message";
+import { AccountRowText } from "./account-row";
 
+const DETAIL_ID = "delete-account-detail";
 const DELETE_FALLBACK_ERROR = "Couldn't delete your account.";
 
 export function DeleteAccountSection() {
@@ -49,7 +51,7 @@ export function DeleteAccountSection() {
   }
 
   return (
-    <section aria-label="Delete account">
+    <>
       <button
         type="button"
         onClick={() => {
@@ -57,10 +59,12 @@ export function DeleteAccountSection() {
           setDeleteConfirmationInput("");
           setIsDeleteDialogOpen(true);
         }}
-        className="lib-btn lib-btn-quiet set-delete-trigger"
+        aria-label="Delete account"
+        aria-describedby={DETAIL_ID}
+        className="set-row is-danger"
       >
-        <Trash2 className="size-[18px]" aria-hidden="true" />
-        Delete account
+        <AccountRowText icon={Trash2} title="Delete account" detail="This cannot be undone" detailId={DETAIL_ID} />
+        <ChevronRight className="set-row-chevron" aria-hidden="true" />
       </button>
 
       <ModalSurface
@@ -116,6 +120,6 @@ export function DeleteAccountSection() {
           </button>
         </div>
       </ModalSurface>
-    </section>
+    </>
   );
 }

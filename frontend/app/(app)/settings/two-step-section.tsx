@@ -19,6 +19,7 @@ import {
 import type { TwoFactorSetupResponse } from "@/hooks/models/twoFactorSetupResponse";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { extractErrorMessage } from "@/lib/extract-error-message";
+import { AccountRow } from "./account-row";
 
 const QR_CODE_WIDTH = 192;
 const QR_CODE_MARGIN = 1;
@@ -178,37 +179,32 @@ export function TwoStepSection() {
   const disableTitle = isMobile ? "Turn it off?" : "Turn off two-step sign-in?";
 
   return (
-    <section className="set-seat set-two-step" aria-label="Two-step sign-in">
-      <span className="set-disc set-disc-two-step">
-        <Shield className="set-disc-icon" aria-hidden="true" />
-        <span className={`set-badge ${isTwoFactorEnabled ? "is-on" : ""}`}>
-          {isTwoFactorEnabled ? "On" : "Off"}
-        </span>
-      </span>
-      <span className="set-seat-label">Two-step sign-in</span>
-      {isTwoFactorEnabled ? (
-        <button
-          type="button"
-          onClick={() => {
-            setDisableErrorMessage(null);
-            setDisablePasswordInput("");
-            setDisableCodeInput("");
-            setIsDisableDialogOpen(true);
-          }}
-          className="lib-btn lib-btn-secondary set-seat-btn"
-        >
-          Turn off
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={handleStart2faSetup}
-          disabled={setup2faMutation.isPending}
-          className="lib-btn lib-btn-secondary set-seat-btn"
-        >
-          {setup2faMutation.isPending ? "Starting..." : "Set up"}
-        </button>
-      )}
+    <>
+      <AccountRow icon={Shield} title="Two-step sign-in" detail={isTwoFactorEnabled ? "On" : "Off"}>
+        {isTwoFactorEnabled ? (
+          <button
+            type="button"
+            onClick={() => {
+              setDisableErrorMessage(null);
+              setDisablePasswordInput("");
+              setDisableCodeInput("");
+              setIsDisableDialogOpen(true);
+            }}
+            className="lib-btn set-row-button"
+          >
+            Turn off
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleStart2faSetup}
+            disabled={setup2faMutation.isPending}
+            className="lib-btn set-row-button"
+          >
+            {setup2faMutation.isPending ? "Starting..." : "Turn on"}
+          </button>
+        )}
+      </AccountRow>
 
       <ModalSurface
         open={isSettingUp2fa}
@@ -411,6 +407,6 @@ export function TwoStepSection() {
           </div>
         </form>
       </ModalSurface>
-    </section>
+    </>
   );
 }

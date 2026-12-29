@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NavUser } from "./nav-user";
 
 const uploadAvatarMutate = vi.fn();
 const account = vi.hoisted(() => ({ current: { id: 11, username: "alex" } as Record<string, unknown> }));
+const theme = vi.hoisted(() => ({ current: "dark", set: vi.fn() }));
 const statistics = vi.hoisted(() => vi.fn());
 
 vi.mock("@/hooks/game-history", async (importOriginal) => ({
@@ -18,7 +19,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next-themes", () => ({
-  useTheme: () => ({ resolvedTheme: "dark", setTheme: vi.fn() }),
+  useTheme: () => ({ resolvedTheme: theme.current, setTheme: theme.set }),
 }));
 
 vi.mock("@tanstack/react-query", async (importOriginal) => {
@@ -62,7 +63,9 @@ const GOOGLE_PICTURE = "https://lh3.googleusercontent.com/a/profile";
 const UPLOADED_PICTURE = "/api/users/11/avatar?version=1";
 
 beforeEach(() => {
-  account.current = { id: 11, username: "alex" };
+  account.current = { id: 11, username: "alex", email: "alex@example.test" };
+  theme.current = "dark";
+  theme.set.mockReset();
 });
 
 describe("NavUser avatar upload", () => {
@@ -77,9 +80,7 @@ describe("NavUser avatar upload", () => {
   });
 
   function openMenu() {
-    const trigger = screen.getByRole("button", { name: "A" });
-    trigger.focus();
-    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
   }
 
   it("uploads the prepared file as the profile picture", async () => {
@@ -101,7 +102,7 @@ describe("NavUser avatar upload", () => {
   it("shows the account initial while no avatar image loads", () => {
     render(<NavUser />);
 
-    expect(screen.getByRole("button", { name: "A" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Account" })).toHaveTextContent("A");
   });
 
   it("shows the Google picture in the side menu", () => {
@@ -109,7 +110,7 @@ describe("NavUser avatar upload", () => {
     account.current = { id: 11, username: "alex", imageUrl: GOOGLE_PICTURE };
     render(<NavUser />);
 
-    expect(screen.getByRole("button", { name: "A" }).querySelector("img")).toHaveAttribute("src", GOOGLE_PICTURE);
+    expect(screen.getByRole("button", { name: "Account" }).querySelector("img")).toHaveAttribute("src", GOOGLE_PICTURE);
   });
 
   it("shows the account's actual games and wins", async () => {
@@ -120,19 +121,60 @@ describe("NavUser avatar upload", () => {
     expect(screen.getByText("5")).toBeVisible();
   });
 
-  it("does not show zero statistics when their request fails", async () => {
+  it("shows a dash while the statistics load or when they fail", () => {
     statistics.mockReturnValue({ isError: true });
     render(<NavUser />);
     openMenu();
-    expect(await screen.findAllByText("Unavailable")).toHaveLength(3);
+    expect(screen.getAllByText("Not available")).toHaveLength(3);
   });
 
-  it("renders a link to the account settings route", () => {
+  it("shows zero for a player without games", () => {
+    statistics.mockReturnValue({ data: { gamesPlayed: 0, wins: 0 } });
     render(<NavUser />);
     openMenu();
-    const settingsLink = screen.getByRole("link", { name: "Profile settings" });
-    expect(settingsLink).toBeVisible();
-    expect(settingsLink).toHaveAttribute("href", "/settings");
+    expect(screen.getAllByText("0")).toHaveLength(2);
+    expect(screen.getByText("0%")).toBeVisible();
+  });
+
+  it("names the pop-up after the player and links to settings and legal", () => {
+    render(<NavUser />);
+    openMenu();
+    const popup = screen.getByRole("dialog", { name: "alex" });
+    expect(popup).toHaveFocus();
+    expect(screen.getByText("alex@example.test")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+    expect(screen.getByRole("link", { name: "Legal" })).toHaveAttribute("href", "/legal");
+    expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
+  it("closes after a link and with Escape", async () => {
+    render(<NavUser />);
+    openMenu();
+    fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    openMenu();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("shows the Admin row between Legal and Log out for an admin", () => {
+    account.current = { ...account.current, role: "ADMIN" };
+    render(<NavUser />);
+    openMenu();
+    const popup = screen.getByRole("dialog");
+    expect(within(popup).getAllByRole("link").map((link) => link.textContent)).toEqual(["Settings", "Legal", "Admin"]);
+  });
+
+  it("falls back to the letter in the pop-up when the picture fails", () => {
+    account.current = { ...account.current, imageUrl: GOOGLE_PICTURE };
+    vi.unstubAllGlobals();
+    render(<NavUser />);
+    openMenu();
+    const popup = screen.getByRole("dialog");
+    fireEvent.error(popup.querySelector("img")!);
+    expect(popup.querySelector("img")).toBeNull();
+    expect(within(popup).getByText("A")).toBeVisible();
   });
 
   it("stops screen audio capture on logout", () => {
@@ -168,17 +210,44 @@ describe("NavUser phone account sheet", () => {
     window.matchMedia = originalMatchMedia;
   });
 
-  it("opens the account sheet with stats, profile settings, help, theme and log out", () => {
+  it("opens the account sheet with stats and every action", () => {
     render(<NavUser />);
 
     fireEvent.click(screen.getByRole("button", { name: "Account" }));
 
     expect(screen.getByRole("dialog", { name: "alex" })).toBeVisible();
     expect(screen.getByText("12")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Profile settings" })).toHaveAttribute("href", "/settings");
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
     expect(screen.getByRole("button", { name: /How to play/ })).toBeVisible();
-    expect(screen.getByRole("button", { name: /Light theme/ })).toBeVisible();
+    expect(screen.getByRole("switch", { name: "Dark theme" })).toBeChecked();
+    expect(screen.getByRole("link", { name: "Legal" })).toHaveAttribute("href", "/legal");
     expect(screen.getByRole("button", { name: /Log out/ })).toBeVisible();
+  });
+
+  it.each([
+    { theme: "dark", isChecked: true, nextTheme: "light" },
+    { theme: "light", isChecked: false, nextTheme: "dark" },
+  ])("switches the $theme theme to $nextTheme and stays open", ({ theme: currentTheme, isChecked, nextTheme }) => {
+    theme.current = currentTheme;
+    render(<NavUser />);
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+
+    const themeSwitch = screen.getByRole("switch", { name: "Dark theme" });
+    expect(themeSwitch).toHaveAttribute("aria-checked", String(isChecked));
+    fireEvent.click(themeSwitch);
+
+    expect(theme.set).toHaveBeenCalledWith(nextTheme);
+    expect(screen.getByRole("dialog", { name: "alex" })).toBeVisible();
+  });
+
+  it("closes with its Close button and shows Admin for an admin", async () => {
+    account.current = { ...account.current, role: "ADMIN" };
+    render(<NavUser />);
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("shows the picture in the phone bar and keeps the name of the button", () => {

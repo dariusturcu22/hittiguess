@@ -157,7 +157,7 @@ test.describe("Two-factor authentication flows", () => {
     await expect(page.getByText("Off", { exact: true })).toBeVisible();
 
     // Start setup
-    await page.getByRole("button", { name: "Set up", exact: true }).click();
+    await page.getByRole("button", { name: "Turn on", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Set up two-step sign-in" })).toBeVisible();
     await expect(page.getByAltText("Two-factor authentication QR code")).toBeVisible();
     await expect(page.getByText("JBSW Y3DP EHPK 3PXP")).toBeVisible();

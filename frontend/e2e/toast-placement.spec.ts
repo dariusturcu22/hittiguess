@@ -63,7 +63,7 @@ test("a toast in the app shell stays between the side rails", async ({ page, con
     }),
   );
   await page.goto("/settings");
-  const username = page.getByLabel("Username", { exact: true });
+  const username = page.getByLabel("Name", { exact: true });
   await expect(username).toHaveValue(MOCK_PLAYER.username);
   await username.fill("ab");
   await page.getByRole("button", { name: /save/i }).click();
