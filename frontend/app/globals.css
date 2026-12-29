@@ -545,12 +545,20 @@ html.theme-transition .theme-toggle-thumb {
   initial-value: 0%;
 }
 
+/* A typed offset can be animated, so the seats glide to their new places when somebody joins or leaves. */
+@property --lobby-seat-offset {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
 @keyframes lobby-orbit {
   to { --lobby-orbit-turn: 100%; }
 }
 
 .lobby-seat {
   offset-distance: calc(var(--lobby-orbit-turn) + var(--lobby-seat-offset));
+  transition: --lobby-seat-offset 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lobby-orbit-turning {
@@ -564,6 +572,7 @@ html.theme-transition .theme-toggle-thumb {
 
 @media (prefers-reduced-motion: reduce) {
   .lobby-orbit-turning { animation: none; }
+  .lobby-seat { transition: none; }
 }
 
 /* On phones the menu is a bar under the page. It takes its own height, so nothing hides behind it. */

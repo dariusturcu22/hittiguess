@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { Crown } from "lucide-react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/shadcn/dropdown-menu";
 import { PictureWithFallback } from "@/components/user-avatar";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import type { LobbyArrangement } from "@/hooks/use-lobby-orbit";
+import { useMovingItems } from "@/hooks/use-moving-items";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { memberColorClass, memberInitial, memberName, memberNumber } from "@/lib/lobby-model";
 import { COMPACT_SEAT, seatFraction } from "@/lib/lobby-orbit";
@@ -54,6 +55,9 @@ export function LobbyPlayers({ capacity, members, currentUserId, arrangement, on
   const prefersReducedMotion = usePrefersReducedMotion();
   const [openMenuMemberNumber, setOpenMenuMemberNumber] = useState<number | null>(null);
   const isOrbit = arrangement.kind === "orbit";
+  const listReference = useRef<HTMLUListElement>(null);
+  // The seats of the ellipse move by their own offset, so only the grid needs this.
+  useMovingItems(listReference, !isOrbit && !prefersReducedMotion);
   const avatarSize = isOrbit ? arrangement.orbit.seat.avatar : null;
   const isCompact = avatarSize === COMPACT_SEAT.avatar;
   const freeSeatCount = isOrbit ? 0 : Math.max(0, capacity - members.length);
@@ -71,6 +75,7 @@ export function LobbyPlayers({ capacity, members, currentUserId, arrangement, on
 
   return (
     <ul
+      ref={listReference}
       aria-label={`Players, ${members.length} of ${capacity}`}
       data-arrangement={arrangement.kind}
       data-paused={openMenuMemberNumber !== null || undefined}
@@ -98,6 +103,7 @@ export function LobbyPlayers({ capacity, members, currentUserId, arrangement, on
         return (
           <li
             key={member.id ?? number}
+            data-moving-key={member.id ?? number}
             style={seatStyle}
             className={`flex min-w-0 flex-col items-center ${isOrbit ? `lobby-seat absolute left-0 top-0 ${isCompact ? "gap-2" : "gap-3 max-md:gap-2"}` : "gap-1 px-1"}`}
           >
@@ -139,7 +145,8 @@ export function LobbyPlayers({ capacity, members, currentUserId, arrangement, on
         );
       })}
       {Array.from({ length: freeSeatCount }, (_, seatIndex) => (
-        <li key={`free-${seatIndex}`} aria-hidden="true" className="flex justify-center">
+        // The key is the seat itself, so a new player takes one seat and the other seats stay.
+        <li key={`seat-${members.length + seatIndex}`} aria-hidden="true" className="flex justify-center">
           <span className={`${GRID_SEAT_SIZE_CLASSES} rounded-full border-2 border-dashed border-border`} />
         </li>
       ))}

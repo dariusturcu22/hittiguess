@@ -73,7 +73,7 @@ interface BetTokenProps {
 
 // A token on a gap, marked with the player who bet it. A staged token still moves until betting opens.
 export function BetToken({ bettorName, bettorAvatarUrl, colorIndex, isStaged = false, isRoomy = false }: BetTokenProps) {
-  return <div role="img" aria-label={`${bettorName ?? "A player"}'s bet`} data-staged={isStaged || undefined} className={columnClasses(isRoomy)}>
+  return <div role="img" aria-label={`${bettorName ?? "A player"}'s bet`} data-staged={isStaged || undefined} className={`z-10 ${columnClasses(isRoomy)}`}>
     <GapLine />
     <span className={`gameplay-settle relative ${isRoomy ? "" : "max-lg:scale-[0.8]"}`}>
       <Coin size="large" />

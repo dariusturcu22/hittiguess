@@ -7,6 +7,7 @@ import type { PlayerCardDTO } from "@/hooks/models/playerCardDTO";
 import { cardTiltAwayFromGap, timelineEntries } from "@/lib/gameplay-round";
 import { computeGameplayCardSize, computeTimelineFade, computeTimelineGap, DESKTOP_MINIMUM_WIDTH_PIXELS, timelineStartScrollLeft } from "@/lib/gameplay-layout";
 import type { GameLayoutKind } from "@/lib/game-screen-layout";
+import { useMovingItems } from "@/hooks/use-moving-items";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { SongCard } from "./song-card";
 
@@ -16,7 +17,8 @@ const FALLBACK_VIEWPORT_WIDTH_PIXELS = 1280;
 const END_ROOM_PIXELS = 44;
 // An arrow shows only when a part of a card is hidden, not for the empty room at the end.
 const HIDDEN_CARD_TOLERANCE_PIXELS = END_ROOM_PIXELS;
-const OUTER_BET_TARGET_SHIFT_PIXELS = 16;
+// Far enough to clear the card, near enough to stay whole on a 360 px screen.
+const OUTER_BET_TARGET_SHIFT_PIXELS = 11;
 const WIDE_CARD_GAP_PIXELS = 24;
 const COMPACT_FADE_PIXELS = 20;
 const FADE_START_VARIABLE = "--timeline-fade-start";
@@ -28,7 +30,9 @@ const ARROW_MARGIN_CLASSES: Record<GameLayoutKind, string> = { phone: "", wide: 
 const ARROW_VISIBILITY_CLASSES: Record<GameLayoutKind, string> = { phone: "", wide: "", compact: "max-[559px]:hidden" };
 // A narrow compact screen has no margin for arrows. A bettor must reach far spots, so they stand below the row then.
 const NARROW_ARROW_BELOW_CLASSES = "max-[559px]:static max-[559px]:translate-y-0";
-const ROW_PADDING_CLASSES: Record<GameLayoutKind, string> = { phone: "py-6", wide: "py-6", compact: "py-2.5" };
+// A short phone needs this height above the row, so the held card stays clear of the clock.
+const PHONE_ROW_PADDING_CLASSES = "py-6 [@media(max-height:680px)]:pt-5 [@media(max-height:680px)]:pb-3";
+const ROW_PADDING_CLASSES: Record<GameLayoutKind, string> = { phone: PHONE_ROW_PADDING_CLASSES, wide: "py-6", compact: "py-2.5" };
 
 const TimelineSongCard = memo(SongCard);
 
@@ -64,6 +68,8 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
   const hasCenteredReference = useRef(false);
   const focusKeyReference = useRef(focusKey);
   const prefersReducedMotion = usePrefersReducedMotion();
+  // The cards make room for a new card instead of jumping aside.
+  useMovingItems(trackReference, !prefersReducedMotion);
   const gapPixels = layoutKind === "wide" && viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS ? WIDE_CARD_GAP_PIXELS : computeTimelineGap(viewportWidth);
   const fadePixels = layoutKind === "compact" ? COMPACT_FADE_PIXELS : computeTimelineFade(viewportWidth);
   const resolvedCardSizePixels = cardSizePixels ?? computeGameplayCardSize(viewportWidth);
@@ -175,7 +181,7 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
             return <div key={gapKey} className="flex shrink-0 items-center justify-center">{slot}</div>;
           }
           const tilt = tiltGapIndex === null ? null : cardTiltAwayFromGap(entry.cardIndex, tiltGapIndex, resolvedCardSizePixels, gapPixels);
-          return <div key={`card-${entry.card.songId ?? `index-${entry.cardIndex}`}`} data-timeline-card="" className={`shrink-0 ${prefersReducedMotion ? "" : "transition-transform duration-[260ms] ease-(--ease-out)"}`} style={tilt ? { transform: `translateX(${tilt.shiftPixels}px) rotate(${tilt.rotateDegrees}deg)` } : undefined}>
+          return <div key={`card-${entry.card.songId ?? `index-${entry.cardIndex}`}`} data-timeline-card="" data-moving-key={entry.card.songId ?? `index-${entry.cardIndex}`} className={`shrink-0 ${prefersReducedMotion ? "" : "transition-transform duration-[260ms] ease-(--ease-out)"}`} style={tilt ? { transform: `translateX(${tilt.shiftPixels}px) rotate(${tilt.rotateDegrees}deg)` } : undefined}>
             <TimelineSongCard artist={entry.card.artist} title={entry.card.title} year={entry.card.releaseYear} color={entry.card.color} />
           </div>;
         })}

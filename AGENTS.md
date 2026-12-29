@@ -103,6 +103,8 @@ To finish a task:
 3. Append any new decision to `docs/DECISIONS.md`.
 4. Run `python scripts/archive_completed_tasks.py` before opening the pull request.
 
+A frontend change is not finished before it passes a full multiplayer game in Chrome, Firefox and the engine of Safari, on computer and phone sizes. Follow "The rule for every frontend change" in the local skill `verify-hittiguess`, and look at the pictures. Report each step that did not run as not checked.
+
 Release work (`Release 1` to `Release 6` in `docs/TASKS.md`) follows the same rules. Legal texts in `docs/legal` state facts about what the app does and never invent legal terms; the owner approves wording.
 
 ## Documentation

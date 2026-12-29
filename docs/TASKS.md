@@ -184,7 +184,24 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Tests: `RefreshTokenPerDeviceIntegrationTest` (lost answer, used new token, logout, repeated lost answers), `AuthServiceTest`, and a local browser run with a lost answer.
 - [x] Show a new username in the lobby at once
   - Cause: the lobby, the game and the playlists keep a copy of the name, and a username change saved only the account. A Google login also put the Google name back over a chosen username.
-  - Tests: `ProfilePictureIntegrationTest` (lobby and game, a typed name, an unchanged name), `CustomOAuth2UserServiceTest`, Vitest for the account page, and a local run with two players.
+  - Tests: `ProfilePictureIntegrationTest` (lobby and game, a name typed for one lobby, an unchanged name), `CustomOAuth2UserServiceTest`, Vitest for the account page, and a local run with two players.
+- [x] Overlaps and jumps in the game, found in one game on seven browsers
+  - Turn bar and guess messages covered the held card, the clock, the song button and the timeline on phones. The turn title already names the player, so the bar is gone. Messages use the row between the two top buttons, one at a time. Two guesses of one player join into one message.
+  - Cards, chat button, rows of a small phone and lobby seats jumped to a new place. They glide now. A card that also tilts ends its glide at its own place.
+  - The held card covered the clock on a short phone. The row above the timeline gives it room.
+  - The picture of a bettor was cut by the next card. It lies on top now.
+  - On a 360 px screen the result message hid the timeline label and the first bet token was cut at the edge. A long name now shortens and the token stands nearer to its card.
+  - Tests: Vitest for the glide and the messages, and a full game in Chrome, Firefox and the engine of Safari.
+- [x] Pop-ups on phones close with a slide
+  - Do: sliding the small bar or the top of a pop-up down closes it. A small slide goes back. Fields and scrolled content keep their own touch.
+  - Tests: Vitest for a long, short, fast and sideways slide, a field and scrolled content; Safari in the iPhone simulator and Chrome in the Android emulator.
+- [x] A name typed before the page is ready counts
+  - Cause: letters typed before the page finished loading showed in the field, but Join game stayed off.
+  - Tests: Vitest with a page from the server.
+- [ ] Menu button of the game at the bottom center on phones. Mockup waits for the owner
+  - Facts: the button is at the top left and opens a bar at the bottom.
+  - Do: put the button in the middle of the bottom row, also on the results page. The bar opens under it and the button becomes the X. The row shows two player pictures and a number. The text "Sitting out" goes away.
+  - Tests: Vitest for open, close and Escape; `browsers-game.mjs` on all phone sizes.
 - [ ] Waiting screen while the server starts. Mockup first
   - Cause: the server sleeps after a few minutes without visits. The next visitor sees only a spinner for about 35 seconds.
   - Do: after 2 seconds without an answer, show what happens, the usual time, the progress and a small Before or after game that needs no server. Say when a start is slower than usual. Open the page as soon as the server answers.

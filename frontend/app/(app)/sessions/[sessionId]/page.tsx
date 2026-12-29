@@ -4,7 +4,7 @@ import { use, useCallback, useEffect, useRef, useState, type CSSProperties, type
 import { useRouter } from "next/navigation";
 import { isTvUser } from "@/lib/lobby-model";
 import { FORBIDDEN_HTTP_STATUS, NOT_FOUND_HTTP_STATUS, queryErrorStatus } from "@/lib/query-error";
-import { ArrowDown, ArrowRight, Bell, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, UserX, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowRight, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, UserX, Volume2, VolumeX } from "lucide-react";
 
 import Link from "next/link";
 import { toast } from "sonner";
@@ -29,7 +29,6 @@ import { useGroupRealtime } from "@/hooks/use-group-realtime";
 import { useSongMesh } from "@/hooks/use-song-mesh";
 import { useTimelineDrag, type DragPoint } from "@/hooks/use-timeline-drag";
 import { useGameMessages } from "@/hooks/use-game-messages";
-import { useLeavingValue } from "@/hooks/use-leaving-value";
 import { useTextScale } from "@/hooks/use-text-scale";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useSessionAudioShare } from "@/hooks/use-session-audio-share";
@@ -75,7 +74,7 @@ import { CompactStage, PhoneStage, WideStage, type GameStageParts } from "@/comp
 import { GameMessages } from "@/components/gameplay/game-messages";
 import { TurnClock, TurnStatus, TurnTimeWarning } from "@/components/gameplay/turn-status";
 import { RoundIntro } from "@/components/gameplay/round-intro";
-import { SkipSongDialog, SkipSongRow, SongSkippedNotice } from "@/components/gameplay/skip-song";
+import { SkipSongDialog, SkipSongRow } from "@/components/gameplay/skip-song";
 import { useSendPlayerId } from "@/hooks/use-send-player-id";
 import { useWakeLock } from "@/hooks/use-wake-lock";
 import { useSongSkippedNotice } from "@/hooks/use-song-skipped-notice";
@@ -1237,7 +1236,6 @@ export default function GameSessionPage({ params }: PageProps) {
       <TokenPile countedSize={isPhoneLayout ? undefined : isCompactLayout ? "small" : "medium"} tokenCount={Math.max(0, tokenCount - (betDrag.isDragging ? 1 : 0))} label={isSittingOut ? "Sitting out" : "Your tokens"} isDimmed={isSittingOut} earnedTokenRoundId={earnedTokenRoundId === currentRound?.id ? earnedTokenRoundId : undefined} />
     </div>,
   };
-  const phoneNoticeTopClassName = isAwaitingPlacement ? "top-[166px]" : "top-[142px]";
   const pageStyle = { [CARD_SIZE_VARIABLE]: `${timelineCardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${handSizePixels}px` } as CSSProperties;
 
   return <main data-game-layout={layoutKind} style={pageStyle} className="relative h-full min-h-0 overflow-hidden">
@@ -1251,12 +1249,8 @@ export default function GameSessionPage({ params }: PageProps) {
       {isWideLayout ? <WideStage parts={parts} /> : null}
       {isCompactLayout ? <CompactStage parts={parts} isStacked={layout.isStacked} isStatusOnOwnRow={layout.isStatusOnOwnRow} /> : null}
 
-      {isPhoneLayout ? <>
-        <TurnBanner text={turnNoticePlayer && !showsIntro ? turnNoticeText : null} roundNumber={roundNumber} className={phoneNoticeTopClassName} />
-        <SongSkippedNotice isVisible={showsSongSkippedNotice} className={phoneNoticeTopClassName} />
-        {revealOutcome && !isPaused ? <RevealToast text={revealOutcome.text} isGoodNews={revealOutcome.isGoodNews} /> : null}
-      </> : null}
-      <GameMessages messages={isPhoneLayout && isRevealed ? [] : otherPlayersMessages} noticeText={!isPhoneLayout && showsSongSkippedNotice ? SONG_SKIPPED_NOTICE_TEXT : null} players={players} layoutKind={layoutKind} />
+      {isPhoneLayout && revealOutcome && !isPaused ? <RevealToast text={revealOutcome.text} name={cardWinner?.displayName} isGoodNews={revealOutcome.isGoodNews} /> : null}
+      <GameMessages messages={isPhoneLayout && isRevealed ? [] : otherPlayersMessages} noticeText={showsSongSkippedNotice ? SONG_SKIPPED_NOTICE_TEXT : null} players={players} layoutKind={layoutKind} hasFreeHeaderRow={layout.isStatusOnOwnRow} />
 
       <RemoveMemberDialog member={memberPendingRemoval} description={IN_GAME_REMOVAL_DESCRIPTION} onConfirm={removePlayer} onClose={() => setMemberPendingRemoval(null)} />
 
@@ -1302,17 +1296,6 @@ const GUESS_SEND_CLASSES: Record<GameLayoutKind, string> = {
 function feedbackToneClassName(isCorrect: boolean | null): string {
   if (isCorrect === null) return "text-muted-foreground";
   return isCorrect ? "font-semibold text-green" : "incorrect-guess-feedback text-destructive";
-}
-
-function TurnBanner({ text, roundNumber, className }: { text: string | null; roundNumber: number | undefined; className: string }) {
-  const { shownValue, isLeaving } = useLeavingValue(text);
-  if (shownValue === null) return null;
-  return <div className={`absolute inset-x-4 z-30 ${className}`}>
-    <div data-turn-notice="" data-leaving={isLeaving || undefined} className="gameplay-message mx-auto flex max-w-[520px] items-center justify-between gap-4 rounded-full border-[3px] border-primary bg-card px-5 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] [--message-shift-y:-8px]">
-      <span className="flex min-w-0 items-center gap-3"><Bell className="size-5 shrink-0 text-primary" aria-hidden="true" /><span className="truncate text-sm font-bold text-primary">{shownValue}</span></span>
-      <span className="shrink-0 text-xs text-muted-foreground">Round {roundNumber}</span>
-    </div>
-  </div>;
 }
 
 interface GuessPillProps {

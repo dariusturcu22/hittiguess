@@ -16,6 +16,7 @@ import { useGetCurrentUser } from "@/hooks/generated/user-management/user-manage
 import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
 import { readGuestRestoreToken, saveGuestRestoreToken, useGuestCodeCheck, useGuestJoin } from "@/hooks/use-guest-join";
 import { RejoinDialog } from "@/components/rejoin-dialog";
+import { useEarlyInput } from "@/hooks/use-early-input";
 import { useHeldSeat } from "@/hooks/use-held-seat";
 import "./join.css";
 
@@ -49,6 +50,7 @@ function JoinByCode({ mayBeSignedIn }: { mayBeSignedIn: boolean }) {
   const [step, setStep] = useState<Step>(isCompleteJoinCode(linkedCode) ? "identity" : "code");
   const [code, setCode] = useState(linkedCode);
   const [name, setName] = useState("");
+  const keepEarlyName = useEarlyInput(setName);
   const [pictureId, setPictureId] = useState(DEFAULT_PICTURE.id);
   const [error, setError] = useState("");
 
@@ -146,6 +148,7 @@ function JoinByCode({ mayBeSignedIn }: { mayBeSignedIn: boolean }) {
             <img src={readyMadeArtworkPath(pictureId)} alt="" className="join-picture-preview" />
             <input
               aria-label="Your name"
+              ref={keepEarlyName}
               autoFocus
               autoComplete="nickname"
               maxLength={MAX_NAME_LENGTH}

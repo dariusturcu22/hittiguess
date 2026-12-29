@@ -1,4 +1,12 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useRef, type ReactNode } from "react";
+
+import { useMovingItems } from "@/hooks/use-moving-items";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+
+// The rows of a stage. The cards inside a row use their own attribute.
+const STAGE_PART_ATTRIBUTE = "data-stage-part";
 
 export interface GameStageParts {
   // The round number with the connection and sound warnings.
@@ -26,6 +34,14 @@ export interface GameStageParts {
   tokens: ReactNode;
 }
 
+// The chat button moves over when the tokens come or go, so it glides there.
+function FooterControls({ parts, className }: { parts: GameStageParts; className: string }) {
+  const controlsReference = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  useMovingItems(controlsReference, !prefersReducedMotion, STAGE_PART_ATTRIBUTE);
+  return <div ref={controlsReference} className={className}><div data-stage-part="chat">{parts.chatControl}</div>{parts.tokens}</div>;
+}
+
 // Every part is a row in the page flow, so no text size can push one part over another.
 // The two outer rows are equal, which keeps the timeline at the exact center.
 export function WideStage({ parts }: { parts: GameStageParts }) {
@@ -47,7 +63,7 @@ export function WideStage({ parts }: { parts: GameStageParts }) {
       <footer className="mt-auto grid w-full grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-end gap-5">
         <div className="justify-self-start">{parts.playersControl}</div>
         <div className="max-w-full">{parts.ownStrip}</div>
-        <div className="flex items-center gap-4 justify-self-end">{parts.chatControl}{parts.tokens}</div>
+        <FooterControls parts={parts} className="flex items-center gap-4 justify-self-end" />
       </footer>
     </div>
   </section>;
@@ -61,8 +77,11 @@ interface CompactStageProps {
 
 // Little room for the text: one header row, the timeline with the card, the fields and one bottom row.
 export function CompactStage({ parts, isStacked, isStatusOnOwnRow }: CompactStageProps) {
+  const stageReference = useRef<HTMLElement>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  useMovingItems(stageReference, !prefersReducedMotion, STAGE_PART_ATTRIBUTE);
   const dragColumns = isStacked ? "grid-cols-1" : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]";
-  return <section aria-label="Game stage" className="absolute inset-0 grid grid-cols-1 grid-rows-[auto_minmax(min-content,1fr)_auto_auto] gap-1.5 overflow-y-auto overflow-x-hidden p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
+  return <section ref={stageReference} aria-label="Game stage" className="absolute inset-0 grid grid-cols-1 grid-rows-[auto_minmax(min-content,1fr)_auto_auto] gap-1.5 overflow-y-auto overflow-x-hidden p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
     <div>
     <header className={`flex min-h-10 items-center gap-x-1.5 ${isStatusOnOwnRow ? "flex-wrap justify-between" : ""}`}>
       <span className="size-10 shrink-0 xl:hidden" />
@@ -75,21 +94,21 @@ export function CompactStage({ parts, isStacked, isStatusOnOwnRow }: CompactStag
       {parts.djStage ? <div className="flex w-full justify-center px-2">{parts.djStage}</div> : <>
         {parts.hand}
         {parts.djPlayControls ? <div className="px-2">{parts.djPlayControls}</div> : null}
-        <div className="relative w-full min-w-0">{parts.timeline}</div>
-        {parts.ownStrip ? <div className="flex w-full justify-center px-3">{parts.ownStrip}</div> : null}
+        <div data-stage-part="timeline" className="relative w-full min-w-0">{parts.timeline}</div>
+        {parts.ownStrip ? <div data-stage-part="own-strip" className="flex w-full justify-center px-3">{parts.ownStrip}</div> : null}
       </>}
     </div>
     <div className="flex min-w-0 flex-col items-center gap-1.5">
       {parts.soundButton}
       {parts.note}
-      {parts.guessFields || parts.lockInButton ? <div className={`grid w-full gap-1.5 ${dragColumns}`}>{parts.guessFields}{parts.lockInButton}</div> : null}
+      {parts.guessFields || parts.lockInButton ? <div data-stage-part="fields" className={`grid w-full gap-1.5 ${dragColumns}`}>{parts.guessFields}{parts.lockInButton}</div> : null}
       {parts.skipBetButton}
       {parts.djSkipControl}
       {parts.feedback}
     </div>
     <footer className="flex min-h-10 items-center justify-between gap-1.5">
       {parts.playersControl}
-      <div className="flex items-center gap-1.5 min-[21.25rem]:gap-2.5">{parts.chatControl}{parts.tokens}</div>
+      <FooterControls parts={parts} className="flex items-center gap-1.5 min-[21.25rem]:gap-2.5" />
     </footer>
   </section>;
 }
@@ -137,7 +156,7 @@ export function PhoneStage({ parts, isAwaitingPlacement }: PhoneStageProps) {
     </section>}
     <footer className="absolute inset-x-4 bottom-6 z-20 flex h-12 items-center justify-between gap-3.5">
       {parts.playersControl}
-      <div className="flex items-center gap-4">{parts.chatControl}{parts.tokens}</div>
+      <FooterControls parts={parts} className="flex items-center gap-4" />
     </footer>
   </>;
 }
