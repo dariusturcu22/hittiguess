@@ -482,6 +482,69 @@ describe("PlaylistContent detail states", () => {
     expect(leaveMutate).toHaveBeenCalledWith({ playlistId: 7 }, expect.anything());
   });
 
+  it("says so when leaving fails", async () => {
+    leaveMutate.mockImplementation((_input, options) => options.onError(new Error("refused")));
+    await renderContent();
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave playlist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't leave the playlist. Try again.");
+    expect(routerPush).not.toHaveBeenCalled();
+  });
+
+  it("says so when removing a song fails", async () => {
+    deleteMutate.mockImplementation((_input, options) => options.onError(new Error("refused")));
+    playlistSongs = [numberedSong(4, "Teardrop")];
+    await renderContent();
+    await screen.findByText("Teardrop");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove from playlist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't remove the song. Try again.");
+  });
+
+  it("shows a visitor only what a visitor may do", async () => {
+    playlistMembers = [{ userId: 12, displayName: "Sam", username: "sam", owner: true }];
+    playlistSongs = [numberedSong(4, "Teardrop")];
+    await renderContent();
+    await screen.findByText("Teardrop");
+
+    expect(screen.queryByRole("link", { name: "Edit playlist" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Leave playlist" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add a song" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Import" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove from playlist" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Play" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Export cards" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "View song details" })).toBeVisible();
+  });
+
+  it("offers a visitor no way to fill an empty playlist", async () => {
+    playlistMembers = [{ userId: 12, displayName: "Sam", username: "sam", owner: true }];
+    await renderContent();
+
+    expect(screen.getByText("No songs yet")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Add a song" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Import a playlist" })).toBeNull();
+  });
+
+  it("gives a member the song actions the owner allowed", async () => {
+    playlistMembers = [
+      { userId: 12, displayName: "Sam", username: "sam", owner: true },
+      { userId: 11, displayName: "Alex", username: "alex", owner: false, canRead: true, canWrite: true, canDelete: false },
+    ];
+    playlistSongs = [numberedSong(4, "Teardrop")];
+    await renderContent();
+    await screen.findByText("Teardrop");
+
+    expect(screen.getByRole("link", { name: "Add a song" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Leave playlist" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Edit playlist" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove from playlist" })).toBeNull();
+  });
+
   it("warns the only member that leaving deletes the playlist", async () => {
     const everyMember = playlistMembers;
     playlistMembers = everyMember.slice(0, 1);
