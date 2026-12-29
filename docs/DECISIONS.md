@@ -2753,3 +2753,9 @@ Why: every other place on a phone holds a card, the clock, a field or a button. 
 Decision: a change to a screen, an animation or the game flow needs a full game in Chrome, Firefox and the engine of Safari on computer and phone sizes, with the pictures looked at, before it is called done. The local skill `verify-hittiguess` holds the script and the steps. Changes for phones also need the iPhone simulator and the Android emulator.
 
 Why: unit tests passed while controls covered each other and cards jumped on real screens.
+
+## 2026-12-29 | One song card design for the whole app
+
+Decision: the card of the game is the only card design. Its measures live in `frontend/lib/song-card-design.ts`. The public pages, the login pages, the error pages, the song pages, the TV and the share pictures use it, and mockups copy its measures. A lint rule and `one-card-design.test.ts` stop new copies. `ExampleTimeline` shows the example cards of the public pages.
+
+Why: each page had drawn its own copy. The same card had five looks, with different borders, shadows, text sizes and colors, and new pages kept adding more.

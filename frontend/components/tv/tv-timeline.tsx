@@ -1,5 +1,6 @@
 "use client";
 
+import { HIDDEN_CARD_MARK } from "@/lib/song-card-design";
 import { useRef, type CSSProperties } from "react";
 
 import { SongCard } from "@/components/gameplay/song-card";
@@ -32,7 +33,7 @@ function HiddenCard({ isPlacing, isLocked }: { isPlacing: boolean; isLocked: boo
   return (
     <div role="img" aria-label="Hidden card" data-hidden-card="" data-placing={isPlacing} className={styles.hiddenCard}>
       {isLocked
-        ? <span aria-hidden="true" className={styles.question}>?</span>
+        ? <span aria-hidden="true" className={styles.question}>{HIDDEN_CARD_MARK}</span>
         : SOUND_BAR_HEIGHTS.map((height) => <span key={height} aria-hidden="true" className={styles.bar} style={{ height }} />)}
     </div>
   );

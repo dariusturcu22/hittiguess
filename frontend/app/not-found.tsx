@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { EXAMPLE_CARD_COLORS } from "@/components/example-timeline";
+import { QuestionCard } from "@/components/gameplay/song-card";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
 
@@ -25,21 +27,9 @@ export default function NotFound() {
       <main className="pub-main-center">
         <span className="sr-only">404</span>
         <div className="pub-status-cards" aria-hidden="true">
-          <div
-            className="pub-card pub-status-card -rotate-[8deg]"
-            style={{ background: "var(--pub-green)" }}
-          >
-            <div className="pub-status-glyph">4</div>
-          </div>
-          <div className="pub-card pub-card-hidden pub-status-card rotate-[5deg] mt-5">
-            <div className="pub-status-glyph">0</div>
-          </div>
-          <div
-            className="pub-card pub-status-card -rotate-[4deg]"
-            style={{ background: "var(--pub-yellow)" }}
-          >
-            <div className="pub-status-glyph">4</div>
-          </div>
+          <QuestionCard mark="4" color={EXAMPLE_CARD_COLORS.green} className="-rotate-[8deg]" />
+          <QuestionCard mark="0" className="rotate-[5deg] mt-5" />
+          <QuestionCard mark="4" color={EXAMPLE_CARD_COLORS.yellow} className="-rotate-[4deg]" />
         </div>
         <h1 className="pub-h1 md:text-[52px]">Page Not Found</h1>
         <p className="pub-prose text-base text-muted-foreground">

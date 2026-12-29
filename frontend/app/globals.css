@@ -4381,65 +4381,10 @@ section[aria-label="Your timeline"] ol {
 }
 
 .song-card-slot {
+  --card-size: 100cqw;
+  container-type: inline-size;
   width: min(280px, 100%);
   margin: 0 auto;
-}
-
-.song-card-preview {
-  container-type: size;
-  aspect-ratio: 1;
-  width: 100%;
-  border-radius: 22px;
-  border: 5px solid var(--background);
-  box-shadow: 8px 8px 0 var(--shadow-color);
-  position: relative;
-  text-align: center;
-  box-sizing: border-box;
-}
-
-.song-card-preview.is-blank {
-  border: 4px dashed var(--border);
-  background: var(--card);
-  color: var(--muted-foreground);
-}
-
-.song-card-preview span,
-.song-card-preview strong,
-.song-card-preview em {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.15;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-
-.song-card-preview span {
-  top: 7%;
-  height: 29%;
-  font-weight: 700;
-  text-transform: uppercase;
-  font-size: 7.8cqw;
-}
-
-.song-card-preview strong {
-  top: 37.5%;
-  height: 25%;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 25cqw;
-  line-height: 1;
-}
-
-.song-card-preview em {
-  top: 64%;
-  height: 29%;
-  font-style: normal;
-  font-weight: 700;
-  font-size: 7.8cqw;
 }
 
 .song-side {
@@ -5592,43 +5537,6 @@ section[aria-label="Your timeline"] ol {
   text-align: left;
 }
 
-.pub-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border: 5px solid var(--pub-card-border);
-  border-radius: 22px;
-  color: var(--pub-card-ink);
-  box-shadow: 7px 7px 0 var(--shadow-color);
-  text-align: center;
-  flex-shrink: 0;
-  line-height: 1.15;
-}
-
-.pub-card-hidden {
-  background: var(--card);
-  border-color: var(--border);
-  color: var(--primary);
-}
-
-.pub-card-artist {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.pub-card-year {
-  font-family: var(--font-display);
-  font-size: 40px;
-  line-height: 1.05;
-}
-
-.pub-card-title {
-  font-size: 12px;
-  font-weight: 600;
-}
-
 .pub-step-card {
   border: 5px solid var(--pub-card-ink);
   border-radius: 22px;
@@ -5731,21 +5639,11 @@ section[aria-label="Your timeline"] ol {
 }
 
 .pub-status-cards {
+  --card-size: 104px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-}
-
-.pub-status-card {
-  width: 104px;
-  height: 104px;
-}
-
-.pub-status-glyph {
-  font-family: var(--font-display);
-  font-size: 54px;
-  line-height: 1;
 }
 
 .pub-screen > footer {
@@ -5762,14 +5660,10 @@ section[aria-label="Your timeline"] ol {
     display: inline-flex;
   }
 
-  .pub-status-card {
-    width: 168px;
-    height: 168px;
+  .pub-status-cards {
+    --card-size: 168px;
   }
 
-  .pub-status-glyph {
-    font-size: 86px;
-  }
 }
 
 @media (min-width: 768px) {

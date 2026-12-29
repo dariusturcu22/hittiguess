@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   },
 };
 import { Button } from "@/components/shadcn/button";
+import { EXAMPLE_CARD_COLORS, ExampleTimeline } from "@/components/example-timeline";
+import { QuestionCard, SongCard } from "@/components/gameplay/song-card";
 import { PublicFooter } from "@/components/public-footer";
 import { HowToPlayButton } from "@/components/how-to-play";
 import { LandingHeader } from "./landing-header";
@@ -64,11 +66,7 @@ export default function LandingPage() {
           </div>
           <p className="hero-signin">or <Link href="/login">sign in</Link> · <HowToPlayButton className="hero-how-to-play">how to play</HowToPlayButton></p>
         </div>
-        <div className="hero-timeline rise-children" aria-label="A music timeline with a missing year">
-          <div className="timeline-card timeline-first"><div className="artist">RADIOHEAD</div><div className="year">1994</div><div className="title">Creep</div></div>
-          <div className="timeline-card timeline-unknown"><div className="year">?</div></div>
-          <div className="timeline-card timeline-last"><div className="artist">SNOW PATROL</div><div className="year">2006</div><div className="title">Chasing Cars</div></div>
-        </div>
+        <ExampleTimeline className="hero-timeline rise-children" label="A music timeline with a missing year" />
       </section>
 
       <section id="how-it-works" className="landing-round landing-dots">
@@ -118,15 +116,9 @@ export default function LandingPage() {
             <p className="text-pretty">Name the artist and title for a token. Save it to bet someone<span className="desktop-only"> else</span> got their placement wrong, and <span>steal the card</span> if you&apos;re right.</p>
           </div>
           <div className="highlight-visual bet-showcase" aria-hidden="true">
-            <div className="bet-card bet-card-revealed">
-              <div className="artist">NIRVANA</div>
-              <div className="year">1991</div>
-              <div className="title">Lithium</div>
-            </div>
+            <SongCard artist="Nirvana" title="Lithium" year={1991} color={EXAMPLE_CARD_COLORS.blue} className="-rotate-6" />
             <div className="bet-token-badge">1</div>
-            <div className="bet-card bet-card-hidden">
-              <div className="year">?</div>
-            </div>
+            <QuestionCard label="Hidden card" className="rotate-6" />
           </div>
         </div>
       </section>

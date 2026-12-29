@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, Loader2, Search } from "lucide-react";
 
+import { QuestionCard } from "@/components/gameplay/song-card";
 const YOUTUBE_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
 const FETCH_STAGE_ROTATE_MILLISECONDS = 4000;
 
@@ -104,11 +105,7 @@ export function NewSongLinkStep({
 
       <div className="song-stage">
         <div className="song-card-slot">
-          <div className="song-card-preview is-blank" aria-hidden="true">
-            <span>Artist</span>
-            <strong>?</strong>
-            <em>Title</em>
-          </div>
+          <QuestionCard label="Song not chosen yet" />
         </div>
 
         <div className="song-side">

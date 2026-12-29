@@ -3,7 +3,7 @@ import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import { PictureWithFallback } from "@/components/user-avatar";
 import type { AudioLevelsSource } from "@/hooks/use-audio-levels";
 import { Waveform } from "@/components/waveform";
-import { CARD_SIZE_CLASSES } from "./song-card";
+import { CARD_SHAPE_CLASSES, CARD_SIZE_CLASSES } from "./song-card";
 
 // The share of the card side that the sound bars fill, equal at every card size.
 const WAVEFORM_CARD_CLASSES = "h-[52%] w-auto text-green";
@@ -38,9 +38,9 @@ interface MysteryCardProps {
 }
 
 export function MysteryCard({ levelsSource, size = "timeline", label, isInteractive = false, className = "", style, onPointerDown, onKeyDown }: MysteryCardProps) {
-  const sizeClasses = size === "hidden" ? `${HIDDEN_CARD_SIZE_CLASSES} rounded-[22px]` : size === "small" ? `${SMALL_CARD_SIZE_CLASSES} rounded-[20px]` : `${CARD_SIZE_CLASSES} rounded-[22px]`;
+  const sizeClasses = size === "hidden" ? HIDDEN_CARD_SIZE_CLASSES : size === "small" ? SMALL_CARD_SIZE_CLASSES : CARD_SIZE_CLASSES;
   const content = <Waveform levelsSource={levelsSource} className={WAVEFORM_CARD_CLASSES} />;
-  const classes = `flex shrink-0 items-center justify-center border-[5px] border-border bg-card shadow-[5px_5px_0_var(--shadow-color)] ${sizeClasses} ${className}`;
+  const classes = `flex items-center justify-center border-border bg-card ${CARD_SHAPE_CLASSES} ${sizeClasses} ${className}`;
   if (!isInteractive) return <div className={classes} style={style} aria-hidden="true">{content}</div>;
   return <button type="button" aria-label={label} onPointerDown={onPointerDown} onKeyDown={onKeyDown} className={`${classes} cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring`}>{content}</button>;
 }

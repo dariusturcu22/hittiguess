@@ -69,6 +69,15 @@ These rules apply to all natural language in the repo: markdown files, chat repl
 - Write as few comments as possible. Add a short comment only when the code cannot show the reasoning by itself. Remove comments that restate code.
 - State the general rule or invariant in comments and docstrings. Do not name a specific song, ticket, or test case inside a comment; put those in the commit message or PR description.
 
+### One card design
+
+The song card of the game is the only card design. It looks the same in the game, on the landing page and every other public page, in the song pages, in the share pictures, in small games and in every mockup.
+
+- Render `SongCard`, `QuestionCard` or `MysteryCard` from `frontend/components/gameplay`. Set only the size, with `--card-size`. For the example cards on public pages use `ExampleTimeline`.
+- Code that cannot render a component, such as a share picture or an HTML mockup, reads its measures from `frontend/lib/song-card-design.ts`.
+- Never draw a card by hand and never restyle one for a single page. A lint rule and `frontend/components/one-card-design.test.ts` fail when a file does. Do not weaken them.
+- To change the card, change it in the shared files, so it changes everywhere. The owner approves that change first.
+
 ## Git workflow
 
 - Keep `main` as the single trunk and production branch. Work on short-lived `feature/*`, `fix/*`, `chore/*`, or `docs/*` branches off `main`, and land changes through pull requests into `main`. Leave `legacy` frozen.

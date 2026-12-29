@@ -44,7 +44,7 @@ describe("LandingPage", () => {
     expect(screen.getByText("Road trip")).toBeInTheDocument();
     expect(screen.getByText("90s night")).toBeInTheDocument();
     expect(screen.getByText("Wedding")).toBeInTheDocument();
-    expect(screen.getByText("NIRVANA")).toBeInTheDocument();
+    expect(screen.getByText("Nirvana")).toBeInTheDocument();
     expect(screen.getByText("Chat live")).toBeInTheDocument();
   });
 

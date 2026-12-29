@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
 import { ChevronLeft, ExternalLink, HelpCircle } from "lucide-react";
 
+import { SongCard } from "@/components/gameplay/song-card";
 import { CreateSongRequestCountry, SongDTO, SongDTOVerificationStatus } from "@/hooks/models";
 import {
   getGetPlaylistQueryKey,
@@ -20,27 +21,7 @@ const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const MIN_RELEASE_YEAR = 1000;
 const CONFLICT_STATUS = 409;
 const DEFAULT_PREVIEW_COLOR = "#8B5CF6";
-const LUMINANCE_THRESHOLD_FOR_DARK_TEXT = 150;
-const DARK_TEXT_COLOR = "#1e1e2e";
-const LIGHT_TEXT_COLOR = "#ffffff";
 const SAVE_FAILED_MESSAGE = "Couldn't save changes. Try again.";
-const HEX_RADIX = 16;
-const HEX_LENGTH = 6;
-const RED_WEIGHT = 0.299;
-const GREEN_WEIGHT = 0.587;
-const BLUE_WEIGHT = 0.114;
-
-function readableTextColorFor(hexColor: string): string {
-  const hex = hexColor.replace("#", "");
-  if (hex.length !== HEX_LENGTH) {
-    return LIGHT_TEXT_COLOR;
-  }
-  const red = parseInt(hex.slice(0, 2), HEX_RADIX);
-  const green = parseInt(hex.slice(2, 4), HEX_RADIX);
-  const blue = parseInt(hex.slice(4, 6), HEX_RADIX);
-  const luminance = RED_WEIGHT * red + GREEN_WEIGHT * green + BLUE_WEIGHT * blue;
-  return luminance > LUMINANCE_THRESHOLD_FOR_DARK_TEXT ? DARK_TEXT_COLOR : LIGHT_TEXT_COLOR;
-}
 
 interface SongFormProps {
   song: SongDTO;
@@ -159,7 +140,6 @@ export function SongForm({
   const fillColor = HEX_COLOR_PATTERN.test(formData.color)
     ? formData.color
     : DEFAULT_PREVIEW_COLOR;
-  const cardTextColor = readableTextColorFor(fillColor);
   const backLabel = playlistName || "Back to playlist";
 
   return (
@@ -172,16 +152,8 @@ export function SongForm({
       </Link>
 
       <div className="song-stage">
-        <div className="song-card-slot">
-          <div
-            className="song-card-preview"
-            style={{ backgroundColor: fillColor, color: cardTextColor }}
-            aria-label="Song card preview"
-          >
-            <span>{formData.artist || "Artist"}</span>
-            <strong>{formData.releaseYear || "?"}</strong>
-            <em>{formData.title || "Title"}</em>
-          </div>
+        <div className="song-card-slot" role="group" aria-label="Song card preview">
+          <SongCard artist={formData.artist || "Artist"} title={formData.title || "Title"} year={formData.releaseYear || undefined} color={fillColor} />
         </div>
 
         <div className="song-side">

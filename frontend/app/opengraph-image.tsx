@@ -2,6 +2,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
+import {
+  HIDDEN_CARD_MARK, SONG_CARD_BORDER_PIXELS, SONG_CARD_DEFAULT_SIDE_PIXELS, SONG_CARD_MARK_RATIO, SONG_CARD_RADIUS_PIXELS,
+  SONG_CARD_SHADOW_PIXELS, SONG_CARD_TEXT_COLOR, SONG_CARD_TEXT_RATIO, SONG_CARD_YEAR_RATIO,
+} from "@/lib/song-card-design";
+
 export const runtime = "nodejs";
 
 export const size = {
@@ -43,9 +48,13 @@ const BLOBS = [
 
 const CARD_SIZE = 204;
 const CARD_TOP = 282;
-const CARD_RADIUS = 38;
-const CARD_BORDER = 9;
-const CARD_SHADOW = `10px 11px 0 ${COLORS.ink}`;
+const CARD_SCALE = CARD_SIZE / SONG_CARD_DEFAULT_SIDE_PIXELS;
+const CARD_RADIUS = SONG_CARD_RADIUS_PIXELS * CARD_SCALE;
+const CARD_BORDER = SONG_CARD_BORDER_PIXELS * CARD_SCALE;
+const CARD_SHADOW_OFFSET = SONG_CARD_SHADOW_PIXELS * CARD_SCALE;
+const CARD_SHADOW = `${CARD_SHADOW_OFFSET}px ${CARD_SHADOW_OFFSET}px 0 ${COLORS.ink}`;
+const CARD_TEXT_SIZE = CARD_SIZE * SONG_CARD_TEXT_RATIO;
+const CARD_YEAR_SIZE = CARD_SIZE * SONG_CARD_YEAR_RATIO;
 const HIDDEN_CARD = { left: 512, top: 232, rotation: -7 };
 const GAP_LEFT = 498;
 
@@ -159,16 +168,16 @@ export default async function OpenGraphImage() {
               left: card.left,
               top: CARD_TOP,
               justifyContent: "space-between",
-              padding: "30px 8px",
-              border: `${CARD_BORDER}px solid ${COLORS.ink}`,
+              padding: "32px 8px",
+              border: `${CARD_BORDER}px solid ${COLORS.background}`,
               boxShadow: CARD_SHADOW,
               backgroundColor: card.color,
-              color: COLORS.ink,
+              color: SONG_CARD_TEXT_COLOR,
             }}
           >
-            <div style={{ fontSize: 18, lineHeight: "22px" }}>{card.artist}</div>
-            <div style={{ fontFamily: FONTS.display, fontSize: 44, lineHeight: "44px" }}>{card.year}</div>
-            <div style={{ fontSize: 18, lineHeight: "22px" }}>{card.title}</div>
+            <div style={{ fontSize: CARD_TEXT_SIZE, lineHeight: 1.15 }}>{card.artist}</div>
+            <div style={{ fontFamily: FONTS.display, fontSize: CARD_YEAR_SIZE, lineHeight: 1 }}>{card.year}</div>
+            <div style={{ fontSize: CARD_TEXT_SIZE, lineHeight: 1.15 }}>{card.title}</div>
           </div>
         ))}
 
@@ -184,11 +193,11 @@ export default async function OpenGraphImage() {
             backgroundColor: COLORS.hiddenCard,
             color: COLORS.peach,
             fontFamily: FONTS.display,
-            fontSize: 108,
+            fontSize: CARD_SIZE * SONG_CARD_MARK_RATIO,
             transform: `rotate(${HIDDEN_CARD.rotation}deg)`,
           }}
         >
-          ?
+          {HIDDEN_CARD_MARK}
         </div>
 
         <div
