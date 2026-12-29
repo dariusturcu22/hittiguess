@@ -78,7 +78,7 @@ describe("JoinGroupPage", () => {
 
     const loginLink = screen.getByRole("link", { name: "Log in to join" });
     expect(loginLink).toHaveAttribute("href", "/login?returnTo=%2Fgroups%2Fjoin%2FWXYZ");
-    expect(screen.queryByRole("button", { name: "Join group" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Join game" })).toBeNull();
   });
 
   it("joins directly for logged-in users", async () => {
@@ -90,7 +90,7 @@ describe("JoinGroupPage", () => {
     joinMutate.mockImplementation((_args, options) => options?.onSuccess?.({}));
     await renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Join group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join game" }));
 
     await waitFor(() => expect(joinMutate).toHaveBeenCalled());
   });
@@ -101,7 +101,7 @@ describe("JoinGroupPage", () => {
     joinMutate.mockImplementation((_args, options) => options?.onError?.({ response: { status: 400, data: { avatarUrl: avatarUrlMessage } } }));
     await renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Join group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join game" }));
 
     expect(await screen.findByText(avatarUrlMessage)).toBeVisible();
   });
@@ -117,11 +117,11 @@ describe("JoinGroupPage", () => {
     await renderPage();
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Star" } });
-    fireEvent.click(screen.getByRole("button", { name: "Join group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join game" }));
 
     expect(await screen.findByText(conflictMessage)).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Leave your current group and join this one" }));
+    fireEvent.click(screen.getByRole("button", { name: "Leave your lobby and join this one" }));
 
     expect(joinMutate).toHaveBeenCalledTimes(2);
     const [retryPayload] = joinMutate.mock.lastCall ?? [];
@@ -136,10 +136,10 @@ describe("JoinGroupPage", () => {
     );
     await renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Join group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join game" }));
 
     expect(await screen.findByText("That invite link isn’t valid.")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Leave your current group and join this one" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Leave your lobby and join this one" })).toBeNull();
   });
 
   it("follows the success path when reopening an invite for a group you already belong to", async () => {
@@ -148,10 +148,10 @@ describe("JoinGroupPage", () => {
     joinMutate.mockImplementation((_args, options) => options?.onSuccess?.({ id: 7 }));
     await renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Join group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join game" }));
 
     await waitFor(() => expect(routerPush).toHaveBeenCalledWith("/groups/7"));
-    expect(screen.queryByRole("button", { name: "Leave your current group and join this one" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Leave your lobby and join this one" })).toBeNull();
   });
 
   it("stores the joined group as the active membership and clears stale group and session state", async () => {
@@ -160,7 +160,7 @@ describe("JoinGroupPage", () => {
     joinMutate.mockImplementation((_args, options) => options?.onSuccess?.(joinedGroup));
     const queryClient = await renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Join group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join game" }));
 
     await waitFor(() => expect(routerPush).toHaveBeenCalledWith("/groups/7"));
     expect(queryClient.getQueryData(["active-membership"])).toEqual(joinedGroup);
@@ -173,7 +173,7 @@ describe("JoinGroupPage", () => {
     await renderPage();
 
     expect(screen.getByText("This invite link is no longer valid")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Join group" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Join game" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Log in to join" })).toBeNull();
 
     const backLink = screen.getByRole("link", { name: "Back to home" });
@@ -184,7 +184,7 @@ describe("JoinGroupPage", () => {
     await renderPage();
 
     expect(screen.getByText("3 members")).toBeVisible();
-    expect(screen.getByText("Join this group to play together")).toBeVisible();
+    expect(screen.getByText("Join the game")).toBeVisible();
   });
 
   it("uses a singular member for a one-member preview", async () => {
@@ -192,7 +192,7 @@ describe("JoinGroupPage", () => {
     await renderPage();
 
     expect(screen.getByText("1 member")).toBeVisible();
-    expect(screen.getByText("Join this group to play together")).toBeVisible();
+    expect(screen.getByText("Join the game")).toBeVisible();
   });
 
   it.each([["ROOM", 16], ["REMOTE", 8]])("shows the member slots of a %s invite", async (playMode, slotCount) => {
