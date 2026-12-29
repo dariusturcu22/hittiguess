@@ -21,7 +21,7 @@ You must be at least 16 to use hittiguess. Sign-up asks you to confirm that you 
 - For Google sign-in, your Google account identifier and the address of your Google profile picture.
 - A profile picture that you upload.
 - If you turn on two-step sign-in: an encrypted secret and hashed backup codes.
-- The date the account was created, sign-in protection counters, whether the first-run guide was closed, whether an administrator removed a provider profile picture, and whether an administrator has suspended the account or muted its chat.
+- The date the account was created, sign-in protection counters, whether the first-run guide was closed, whether an administrator removed a provider profile picture, and whether an administrator has suspended the account, muted its chat or marked it as a test account.
 - Which version of the Terms of Service and Privacy Policy you accepted, and when.
 - Hashes of the tokens that keep you signed in, verify your email address and reset your password.
 
@@ -40,6 +40,7 @@ You must be at least 16 to use hittiguess. Sign-up asks you to confirm that you 
 - Text chat messages in a group.
 - The state of a running game, and the latest results of the group.
 - Game history: the display name, result and counts of each player, with the date and settings of the game.
+- To count how many people play, hittiguess saves a random ID on your device. The server keeps a scrambled copy of it with the game history. The ID is not made from your name or your device details.
 - Song statistics: whether a turn placed a card correctly and how many title and artist guesses were right. The record holds a random player identifier in place of your account. A separate table links that identifier to your account.
 
 ### Guests
@@ -136,7 +137,7 @@ When you delete your account:
 - Your account, chat messages, saved playlists, tokens and two-step data are deleted.
 - Playlists where you are the only member are deleted. A shared playlist that you own passes to another member.
 - Songs you added stay in the catalog without your name.
-- Game history shows "Deleted player" in place of your name. A game with no remaining account is deleted.
+- Game history shows "Deleted player" in place of your name, and the copy of your random ID there is deleted. A game with no remaining account is deleted.
 - The link between your account and your song statistics is deleted. Internal events that name your account are deleted, including a game event that also names other players.
 - Your song reports stay without your account.
 - Content reports stay, including reports about your account, until the periods above remove them.
@@ -145,7 +146,7 @@ When you delete your account:
 
 ## Cookies and browser storage
 
-All cookies and storage keys below are strictly necessary to run the service or to keep a choice that you made. No advertising or analytics cookies are set.
+All cookies and storage keys below are strictly necessary to run the service or to keep a choice that you made, except `hittiguess-player-id`, which counts how many people play. No advertising or analytics cookies are set.
 
 ### Cookies
 
@@ -166,6 +167,7 @@ All cookies and storage keys below are strictly necessary to run the service or 
 - `hittiguess-noise-gate-sensitivity`, `hittiguess-rnnoise-enabled`: noise settings.
 - `hittiguess-muted-chat-players`: the player identifiers whose chat messages this browser hides. An administrator can also mute an account's chat, which is stored with the account.
 - `hittiguess-guest-restore-token`: lets a guest rejoin after a page reload.
+- `hittiguess-player-id`: a random ID that counts how many people play. It is created when you play a game.
 - `hittiguess-active-playlist-import`: the playlist import in progress.
 
 ### Session storage (lasts while the tab is open)

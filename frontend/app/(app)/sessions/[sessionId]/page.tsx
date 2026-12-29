@@ -76,6 +76,7 @@ import { GameMessages } from "@/components/gameplay/game-messages";
 import { TurnClock, TurnStatus, TurnTimeWarning } from "@/components/gameplay/turn-status";
 import { RoundIntro } from "@/components/gameplay/round-intro";
 import { SkipSongDialog, SkipSongRow, SongSkippedNotice } from "@/components/gameplay/skip-song";
+import { useSendPlayerId } from "@/hooks/use-send-player-id";
 import { useSongSkippedNotice } from "@/hooks/use-song-skipped-notice";
 import { SONG_SKIPPED_NOTICE_TEXT, type SongSkipReason } from "@/lib/song-skip";
 import { computeDjTimelineCardSize, TABLET_MINIMUM_WIDTH_PIXELS } from "@/lib/gameplay-layout";
@@ -310,6 +311,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const playerUserIds = players.flatMap((player) => (player.userId === undefined ? [] : [player.userId]));
   // Keep membership undefined while loading so remounts do not stop the DJ capture.
   const isPlayerInSession = sessionQuery.isLoading || currentUserQuery.isLoading ? undefined : currentPlayer !== undefined;
+  useSendPlayerId(sessionId, isPlayerInSession === true);
   // An empty `/api/groups/active` answer (HTTP 204) resolves to "", which counts as no membership.
   const hasGroupMembership = activeMembershipQuery.isLoading ? undefined : Boolean(activeMembershipQuery.data);
   const isPaused = !isRoomMode && Boolean(session?.pausedAt);
