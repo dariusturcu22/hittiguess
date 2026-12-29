@@ -43,4 +43,11 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Member entry set entry.avatarUrl = :avatarUrl where entry.user.id = :userId")
     void replaceAvatarUrlsOfUser(@Param("userId") Long userId, @Param("avatarUrl") String avatarUrl);
+
+    // A name that the user typed for this place differs from the username and stays.
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Member entry set entry.displayName = :newUsername "
+            + "where entry.user.id = :userId and entry.displayName = :oldUsername")
+    int replaceUsernameAsDisplayName(@Param("userId") Long userId, @Param("oldUsername") String oldUsername,
+                                     @Param("newUsername") String newUsername);
 }

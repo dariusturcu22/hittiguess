@@ -1,3 +1,4 @@
+import { getGetActiveMembershipQueryKey } from "@/hooks/generated/group-management/group-management";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -237,7 +238,11 @@ describe("AccountSettingsPage", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Saved");
     expect(toastMocks.success).toHaveBeenCalledWith("Saved");
-    expect(queryClientInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["/api/users/me"] });
+    expect(queryClientInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["/api/users/me"], refetchType: "all" });
+    expect(queryClientInvalidateQueries).toHaveBeenCalledWith({
+      queryKey: getGetActiveMembershipQueryKey(),
+      refetchType: "all",
+    });
   });
 
   it("requires the current password to change email and confirms with a saved message", () => {

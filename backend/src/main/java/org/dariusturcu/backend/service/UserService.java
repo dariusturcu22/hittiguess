@@ -14,13 +14,16 @@ import org.dariusturcu.backend.repository.ChatMessageRepository;
 import org.dariusturcu.backend.repository.EmailVerificationTokenRepository;
 import org.dariusturcu.backend.repository.PasswordResetTokenRepository;
 import org.dariusturcu.backend.repository.PlayerRepository;
+import org.dariusturcu.backend.repository.PlaylistMembershipRepository;
 import org.dariusturcu.backend.repository.RefreshTokenRepository;
 import org.dariusturcu.backend.repository.SavedPlaylistRepository;
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.repository.TwoFactorBackupCodeRepository;
 import org.dariusturcu.backend.repository.UserRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
+import org.dariusturcu.backend.websocket.SessionEventType;
 import org.dariusturcu.backend.websocket.UserAccessRevokedEvent;
+import org.dariusturcu.backend.websocket.UsernameChangedEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -39,6 +42,8 @@ public class UserService {
     private final PlaylistService playlistService;
     private final GroupService groupService;
     private final PlayerRepository playerRepository;
+    private final PlaylistMembershipRepository playlistMembershipRepository;
+    private final GameSessionStore gameSessionStore;
     private final SongRepository songRepository;
     private final SavedPlaylistRepository savedPlaylistRepository;
     private final ChatMessageRepository chatMessageRepository;
@@ -75,11 +80,29 @@ public class UserService {
             throw new ConflictException("Username or email already in use");
         }
 
+        String oldUsername = user.getUsername();
         if (request.username() != null) {
             user.setUsername(request.username());
         }
 
-        return toDetailDTO(userRepository.save(user));
+        UserDetailDTO updatedUser = toDetailDTO(userRepository.save(user));
+        if (request.username() != null && !request.username().equals(oldUsername)) {
+            showNewUsername(user.getId(), oldUsername, request.username());
+        }
+        return updatedUser;
+    }
+
+    /** Copies the new username to the playlists, the lobby and the running games of the user, and tells the people there. */
+    private void showNewUsername(Long userId, String oldUsername, String newUsername) {
+        playlistMembershipRepository.replaceUsernameAsDisplayName(userId, oldUsername, newUsername);
+        // A game action locks the session before the group, so the name change keeps that order.
+        List<Long> sessionIds = playerRepository.findSessionIdsByUserId(userId);
+        sessionIds.forEach(gameSessionStore::lockAndGetSession);
+        playerRepository.replaceUsernameAsDisplayName(userId, oldUsername, newUsername);
+        sessionIds.forEach(sessionId -> gameSessionStore.publishSessionEvent(
+                SessionEventType.PLAYER_NAME_CHANGED, gameSessionStore.getSession(sessionId)));
+        groupService.changeMemberUsername(userId, oldUsername, newUsername);
+        eventPublisher.publishEvent(new UsernameChangedEvent(userId));
     }
 
     public void markHowToPlaySeen() {

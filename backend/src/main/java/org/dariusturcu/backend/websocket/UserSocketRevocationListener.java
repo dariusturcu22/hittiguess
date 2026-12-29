@@ -25,4 +25,10 @@ public class UserSocketRevocationListener {
     public void onAccessRevoked(UserAccessRevokedEvent event) {
         userSocketCloser.closeSocketsOfUser(event.userId());
     }
+
+    @TransactionalEventListener(fallbackExecution = true)
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void onUsernameChanged(UsernameChangedEvent event) {
+        userSocketCloser.closeSocketsOfUser(event.userId());
+    }
 }

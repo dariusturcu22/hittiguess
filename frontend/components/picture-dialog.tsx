@@ -13,7 +13,7 @@ import { useChooseOwnPicture, useDeleteOwnAvatar } from "@/hooks/generated/pixel
 import { useProfilePictureUpload } from "@/hooks/use-profile-picture-upload";
 import { ChoosePictureRequestSource, type ChoosePictureRequest } from "@/hooks/models";
 import { extractErrorMessage } from "@/lib/extract-error-message";
-import { refreshOwnPicture } from "@/lib/refresh-own-picture";
+import { refreshOwnProfile } from "@/lib/refresh-own-profile";
 
 const SAVE_ERROR = "Couldn't save. Try again.";
 
@@ -33,7 +33,7 @@ export function PictureDialog({ user, children }: { user: AccountPicture | undef
   const { READY_MADE, UPLOADED, PROVIDER } = ChoosePictureRequestSource;
 
   const saveCallbacks = {
-    onSuccess: () => refreshOwnPicture(queryClient),
+    onSuccess: () => refreshOwnProfile(queryClient),
     onError: (error: unknown) => void toast.error(extractErrorMessage(error, SAVE_ERROR)),
   };
 

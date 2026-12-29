@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.controller;
 
+import org.dariusturcu.backend.model.group.MemberDTO;
+import org.dariusturcu.backend.websocket.UsernameChangedEvent;
 import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupStatus;
@@ -66,6 +68,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -73,7 +76,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Covers one picture of an account from the upload to the people who play with that account. */
+/** Covers the picture and the name of an account, from the change to the people who play with that account. */
 @Testcontainers
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -84,6 +87,8 @@ class ProfilePictureIntegrationTest {
     private static final String FIRST_READY_MADE_PICTURE = "fox";
     private static final String FIRST_READY_MADE_AVATAR = "guest-picture:fox";
     private static final String OTHER_READY_MADE_AVATAR = "guest-picture:shark";
+    private static final String NEW_USERNAME = "brand-new-name";
+    private static final String TYPED_NAME = "Party Nickname";
     private static final int PHOTO_SIZE_PIXELS = 512;
     private static final int WIN_CONDITION_CARD_COUNT = 5;
     private static final byte[] OLD_PNG_PICTURE = {(byte) 0x89, 'P', 'N', 'G'};
@@ -245,6 +250,56 @@ class ProfilePictureIntegrationTest {
     }
 
     @Test
+    void aNewUsernameReachesTheLobbyAndTheGameAtOnce() throws Exception {
+        User renamedPlayer = persistUser();
+        User otherPlayer = persistUser();
+        Group group = persistGroup(renamedPlayer, otherPlayer);
+        GameSession session = persistSession(group, renamedPlayer, otherPlayer);
+
+        rename(renamedPlayer, NEW_USERNAME);
+
+        assertThat(applicationEvents.stream(GroupBroadcastEvent.class)
+                .filter(event -> event.type() == GroupEventType.MEMBER_NAME_CHANGED)
+                .flatMap(event -> event.group().members().stream())
+                .map(MemberDTO::displayName))
+                .containsExactlyInAnyOrder(NEW_USERNAME, otherPlayer.getUsername());
+        assertThat(applicationEvents.stream(SessionBroadcastEvent.class)
+                .filter(event -> event.type() == SessionEventType.PLAYER_NAME_CHANGED)).hasSize(1);
+        assertThat(applicationEvents.stream(UsernameChangedEvent.class))
+                .containsExactly(new UsernameChangedEvent(renamedPlayer.getId()));
+        mockMvc.perform(get("/api/sessions/" + session.getId()).with(authentication(authFor(otherPlayer))))
+                .andExpect(jsonPath("$.players[0].displayName").value(NEW_USERNAME))
+                .andExpect(jsonPath("$.players[1].displayName").value(otherPlayer.getUsername()));
+    }
+
+    @Test
+    void aNameTypedForOneLobbyStaysWhenTheUsernameChanges() throws Exception {
+        User user = persistUser();
+        mockMvc.perform(post("/api/groups").with(csrf()).with(authentication(authFor(user)))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"displayName\":\"" + TYPED_NAME + "\"}"));
+
+        rename(user, "other-new-name");
+
+        assertThat(applicationEvents.stream(GroupBroadcastEvent.class)
+                .filter(event -> event.type() == GroupEventType.MEMBER_NAME_CHANGED)
+                .flatMap(event -> event.group().members().stream())
+                .map(MemberDTO::displayName)).containsExactly(TYPED_NAME);
+    }
+
+    @Test
+    void savingTheSameUsernameTellsNobody() throws Exception {
+        User user = persistUser();
+        user.setUsername("unchanged-name");
+        user = userRepository.save(user);
+        persistGroup(user);
+
+        rename(user, user.getUsername());
+
+        assertThat(applicationEvents.stream(UsernameChangedEvent.class)).isEmpty();
+        assertThat(applicationEvents.stream(GroupBroadcastEvent.class)).isEmpty();
+    }
+
+    @Test
     void aNewAccountShowsAReadyMadePictureEvenWithAGooglePicture() throws Exception {
         User user = new User();
         String username = "new-" + UUID.randomUUID();
@@ -375,6 +430,13 @@ class ProfilePictureIntegrationTest {
 
     private void upload(User user, Color color) throws Exception {
         performUpload(user, color).andExpect(status().isOk());
+    }
+
+    private void rename(User user, String username) throws Exception {
+        mockMvc.perform(patch("/api/users/me").with(csrf()).with(authentication(authFor(user)))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"" + username + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value(username));
     }
 
     private ResultActions performUpload(User user, Color color) throws Exception {
