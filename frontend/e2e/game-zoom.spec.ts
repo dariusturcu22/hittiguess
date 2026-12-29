@@ -21,6 +21,7 @@ const BOTTOM_ROW_PARTS = ["players", "chat", "tokens"];
 const CORRECT_GUESS_COUNT = 3;
 const LARGEST_ROOMY_TEXT_LEVEL = 1.3;
 const DRAG_STEPS = 12;
+const END_PLACE_INSET_PIXELS = 22;
 const TIMELINE_CARD_SELECTOR = "[data-timeline-card]";
 
 function zoomed(size: { width: number; height: number }, zoom: number) {
@@ -107,5 +108,34 @@ for (const viewport of [zoomed(PHONE, 2), PHONE]) {
 
     expect((await track.boundingBox())?.y).toBeCloseTo(topBefore ?? 0, 0);
     await page.mouse.up();
+  });
+}
+
+for (const width of [PHONE.width, SMALL_PHONE.width]) for (const cardCount of [10, 20]) for (const end of ["first", "last"] as const) {
+  test(`a touch drag reaches the ${end} place of ${cardCount} cards at ${width}px`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width, height: SMALL_PHONE.height }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await openGameState(page, "turn", { frontendOrigin: new URL(baseURL ?? "").origin, apiOrigin: API_ORIGIN, timelineCardCount: cardCount });
+    const track = page.locator("[data-timeline-track]");
+    await expect(track).toBeVisible();
+    await track.evaluate((element, isFirst) => element.scrollTo({ left: isFirst ? 0 : element.scrollWidth, behavior: "instant" }), end === "first");
+    await waitForStableLayout(page);
+    const cardBounds = await page.getByRole("button", { name: /^Your card\. Choose/ }).boundingBox();
+    const trackBounds = await track.boundingBox();
+    if (!cardBounds || !trackBounds) throw new Error("The card and the timeline must be on screen");
+
+    const touch = await context.newCDPSession(page);
+    const start = { x: cardBounds.x + cardBounds.width / 2, y: cardBounds.y + cardBounds.height / 2 };
+    const target = { x: end === "first" ? END_PLACE_INSET_PIXELS : width - END_PLACE_INSET_PIXELS, y: trackBounds.y + trackBounds.height / 2 };
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+    for (let step = 1; step <= DRAG_STEPS; step += 1) {
+      const progress = step / DRAG_STEPS;
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: start.x + (target.x - start.x) * progress, y: start.y + (target.y - start.y) * progress }] });
+    }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+    await expect(page.getByRole("button", { name: /^Your card, placed/ })).toBeVisible();
+    await expect(page.getByRole("status").first()).toContainText(end === "first" ? "Placed before" : "Placed after");
+    await context.close();
   });
 }
