@@ -10,7 +10,7 @@ export interface GameScreenLayout {
   // The compact controls sit in one column on a narrow screen and in one row on a wide one.
   isStacked: boolean;
   hasRoomForOwnStrip: boolean;
-  // The title of a narrow compact header needs its own row when it holds a name or stands beside the voice button.
+  // The title of a narrow compact header needs its own row, except the short title of a player who places a card.
   isStatusOnOwnRow: boolean;
 }
 
@@ -59,7 +59,7 @@ function wideLayout(width: number, height: number, textScale: number): GameScree
 
 function compactLayout({ width, height, textScale, hasVoiceButton, isPlacing, isCardLocked }: Required<GameScreenLayoutInput>): GameScreenLayout {
   const isStacked = width / textScale < STACKED_MAXIMUM_WIDTH_PIXELS;
-  const isStatusOnOwnRow = isStacked && (hasVoiceButton || !isPlacing);
+  const isStatusOnOwnRow = isStacked && (hasVoiceButton || !isPlacing || isCardLocked);
   const handReserve = isPlacing && !isCardLocked ? MINIMUM_HAND_SIZE_PIXELS : 0;
   const statusHeight = COMPACT_HEADER_TEXT_HEIGHT_PIXELS * textScale;
   const headerHeight = isStatusOnOwnRow ? COMPACT_HEADER_MINIMUM_HEIGHT_PIXELS + statusHeight : Math.max(COMPACT_HEADER_MINIMUM_HEIGHT_PIXELS, statusHeight);

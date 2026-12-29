@@ -942,7 +942,8 @@ export default function GameSessionPage({ params }: PageProps) {
     tagBorderClassName = "border-destructive";
     const isBettor = role === "spectator" && (Boolean(myBet) || isBetPending || (tokenCount > 0 && !hasSkippedBetting));
     turnTitle = isActivePlayer ? "Betting on you" : `${isBettor ? "Bet against" : "Betting on"} ${activeName}`;
-    turnTitleClassName = "text-destructive";
+    // The Skip bet button and the token need the second line of the title on a very low screen.
+    turnTitleClassName = isBettor ? "text-destructive [@media(max-height:360px)]:line-clamp-1" : "text-destructive";
     if (isActivePlayer) turnInstruction = "The other players bet against you.";
     else if (isDj) turnInstruction = "The other players bet now.";
     else if (myBet || isBetPending) turnInstruction = "Your token is in.";
@@ -1149,7 +1150,7 @@ export default function GameSessionPage({ params }: PageProps) {
     ? <button type="button" onClick={skipBetting} disabled={isSkipBettingPending || hasSkippedBetting} className={`game-press inline-flex shrink-0 items-center justify-center rounded-full border-2 border-border bg-card font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-60 ${SKIP_BET_SIZE_CLASSES[layoutKind]}`}>{skipBetText}</button>
     : null;
   const feedback = feedbackMessage ? <p key={`${guessFeedbackSequence}-${feedbackMessage}`} data-feedback-toast="" aria-hidden="true" className={`rounded-[20px] border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] ${isCompactLayout ? "compact-feedback pointer-events-none fixed inset-x-2 bottom-2 z-30 mx-auto w-fit text-center text-[13px]" : ""} ${feedbackToneClassName(isGuessResultCorrect)}`}>{feedbackMessage}</p> : null;
-  const compactNote = isCompactLayout && !isAwaitingPlacement ? <p className="text-center text-[13px] font-medium leading-snug text-muted-foreground">{turnInstruction}</p> : null;
+  const compactNote = isCompactLayout && !isAwaitingPlacement ? <p className="text-center text-[13px] font-medium leading-snug text-muted-foreground [@media(max-height:360px)]:hidden">{turnInstruction}</p> : null;
   const canShowOwnStrip = ownStripCards && (isPhoneLayout || layout.hasRoomForOwnStrip);
   const parts: GameStageParts = {
     roundHeading,

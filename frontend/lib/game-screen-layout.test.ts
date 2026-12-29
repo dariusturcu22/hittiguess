@@ -44,6 +44,7 @@ describe("computeGameScreenLayout", () => {
     expect(computeGameScreenLayout({ ...narrowPhone, isPlacing: true }).isStatusOnOwnRow).toBe(false);
     expect(computeGameScreenLayout({ ...narrowPhone, isPlacing: false }).isStatusOnOwnRow).toBe(true);
     expect(computeGameScreenLayout({ ...narrowPhone, isPlacing: true, hasVoiceButton: true }).isStatusOnOwnRow).toBe(true);
+    expect(computeGameScreenLayout({ ...narrowPhone, isPlacing: true, isCardLocked: true }).isStatusOnOwnRow).toBe(true);
   });
 
   it("puts the guess fields in one row on a wide compact screen", () => {
