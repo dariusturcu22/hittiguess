@@ -211,6 +211,26 @@ describe("AppVoiceSidebar", () => {
     await waitFor(() => expect(joinVoice).toHaveBeenCalledWith({ groupId: 4 }, expect.anything()));
   });
 
+  it("says so and frees the microphone when the server refuses the join", async () => {
+    groupMembers = [{ id: 1, userId: 11, displayName: "Alex", isInVoice: false }];
+    joinVoice.mockImplementationOnce((_request: unknown, options: { onError: () => void; onSettled: () => void }) => {
+      options.onError();
+      options.onSettled();
+    });
+    render(<AppVoiceSidebar />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Join call" }));
+
+    expect(await screen.findByText("Couldn't join the call. Try again.")).toBeVisible();
+    expect(stopVoice).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Join call" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Join call" }));
+
+    await waitFor(() => expect(joinVoice).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText("Couldn't join the call. Try again.")).toBeNull();
+  });
+
   it("keeps the same 76px width as the left sidebar in and out of a call", () => {
     groupMembers = [{ id: 1, userId: 11, displayName: "Alex", isInVoice: false }];
     const { unmount } = render(<AppVoiceSidebar />);

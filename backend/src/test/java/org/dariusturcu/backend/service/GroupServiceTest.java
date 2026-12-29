@@ -640,6 +640,19 @@ class GroupServiceTest {
     }
 
     @Test
+    void choosingADifficultyClearsTheChosenPlaylists() {
+        Group group = groupWithAdmin();
+        group.setPlaylists(new java.util.HashSet<>(List.of(new org.dariusturcu.backend.model.playlist.Playlist())));
+        when(groupRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(group));
+
+        groupService.updateGroupSettings(10L, new UpdateGroupSettingsRequest(
+                null, null, null, null, org.dariusturcu.backend.difficulty.DifficultyTier.EASY));
+
+        assertThat(group.getDifficultyTier()).isEqualTo(org.dariusturcu.backend.difficulty.DifficultyTier.EASY);
+        assertThat(group.getPlaylists()).isEmpty();
+    }
+
+    @Test
     void updateGroupSettingsRejectsANonAdmin() {
         Group group = groupWithAdmin();
         memberOf(group, otherUser, false, Instant.now());

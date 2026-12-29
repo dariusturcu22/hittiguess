@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.model.session.StoredSessionResults;
 import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.PlayMode;
 import org.dariusturcu.backend.model.group.Group;
@@ -156,6 +157,11 @@ class GameSessionServiceTest {
     void setUp() {
         sessionMapper = new SessionMapper(betRepository);
         placementPreviewGate = new PlacementPreviewGate();
+        lenient().when(storedSessionResultsRepository.save(any())).thenAnswer(invocation -> {
+            StoredSessionResults savedResults = invocation.getArgument(0);
+            lenient().when(storedSessionResultsRepository.findById(savedResults.getGroupId())).thenReturn(Optional.of(savedResults));
+            return savedResults;
+        });
         resultsStore = new SessionResultsStore(storedSessionResultsRepository, JsonMapper.builder().build());
         GameSessionStore gameSessionStore = new GameSessionStore(
                 gameSessionRepository, playerRepository, roundRepository, eventPublisher, sessionMapper,

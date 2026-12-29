@@ -135,7 +135,7 @@ vi.mock("@tanstack/react-query", () => ({
 
 vi.mock("@/hooks/generated/game-session/game-session", () => ({
   useGetCurrentRoundLinkOut: (_sessionId: number, options: { query: { enabled: boolean } }) => ({
-    data: options.query.enabled ? { roundId: mockLinkOutRoundId, watchUrl: WATCH_URL, artist: "Dua Lipa", title: "Levitating", releaseYear: 2020, color: "74c7ec" } : undefined,
+    data: options.query.enabled ? { roundId: mockLinkOutRoundId, watchUrl: WATCH_URL } : undefined,
     isLoading: false,
   }),
   useGetSession: () => ({

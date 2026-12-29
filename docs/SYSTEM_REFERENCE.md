@@ -10,7 +10,7 @@ Core persistence records `durationFetchedAt`. `SongDurationRefreshService` check
 
 YouTube `videos.list` costs 1 quota unit per batch. Refreshing `N` distinct videos every 29 days averages about `N / (50 × 29)` units per day when expiry dates spread evenly, plus partial batches and retries. One million videos cost about 690 units per day, while a large import creates a matching expiry spike. Refresh shares quota with other video lookups. The sweep stops on upstream failures including quota exhaustion, and it does not reserve a daily allowance for new song imports. A refresh budget or higher quota is needed if catalog growth approaches the shared limit.
 
-Every rate-limited request rejected by the core service returns 429 with `ErrorResponse` (`status`, `message`, `timestamp`), never Spring's default `ProblemDetail`. `RateLimitingFilter` keys on the authenticated user when present and on the client address otherwise (using the `/64` prefix for IPv6). It matches decoded, normalized paths with 1-minute buckets: login 10, registration 5, resend-verification 3, password-reset request 3, password-reset confirm 10, verify-email 10, `/auth/2fa/verify` 10, `/auth/suspended/sign-in` 10, `/auth/suspended/2fa`, `/auth/suspended/export` and `/auth/suspended/delete` 10 each, `/auth/2fa/confirm` and `/auth/2fa/disable` 5 in one shared bucket per user, song additions and imports 10, song reports, song confirmations and content reports 5, avatar upload 5, playlist PDF exports 10 in one shared bucket per user, and all other requests 60. Full rate limits including STOMP (game actions and topic subscriptions among them) appear in [ARCHITECTURE.md](ARCHITECTURE.md) under Security and limits.
+Every rate-limited request rejected by the core service returns 429 with `ErrorResponse` (`status`, `message`, `timestamp`), never Spring's default `ProblemDetail`. `RateLimitingFilter` keys on the authenticated user when present and on the client address otherwise (using the `/64` prefix for IPv6). It matches decoded, normalized paths with 1-minute buckets: login 10, registration 5, resend-verification 3, password-reset request 3, password-reset confirm 10, verify-email 10, `/auth/2fa/verify` 10, `/auth/suspended/sign-in` 10, `/auth/suspended/2fa`, `/auth/suspended/export` and `/auth/suspended/delete` 10 each, `/auth/2fa/confirm` and `/auth/2fa/disable` 5 in one shared bucket per user, song additions and imports 10, song reports, song confirmations and content reports 5, avatar upload 5, playlist PDF exports 10 in one shared bucket per user, guest code checks, joins and restores 160 in one shared bucket per address, and all other requests 60. Full rate limits including STOMP (game actions and topic subscriptions among them) appear in [ARCHITECTURE.md](ARCHITECTURE.md) under Security and limits.
 
 Request limits: `RequestBodySizeLimitFilter` runs before security and rejects any body over 1 MB (or undeclared length exceeding 1 MB) with 413 and an `ErrorResponse`. Multipart uploads cap under `spring.servlet.multipart` at 512 KB per file and 1 MB per request, also returning 413. Constrained request records use `@Valid`, returning 400 with a field-to-message map on failure. Text field limits: emails 255, passwords 128, tokens 512, codes 32, links 2000, song title and artist 255, playlist name 255, report message and sources 2000. All ID and link lists have maximum sizes. STOMP payloads bypass `@Valid`, so `ChatService` and `GameSessionService` enforce chat length and the 255-character guess limit. Core (`YoutubeLinkParser`) and AI (`app/metadata/sources/util.py`) accept video and playlist links only over `http` or `https` on `youtube.com`, `www.youtube.com`, `m.youtube.com`, `music.youtube.com`, or `youtu.be`, and reject internal or private addresses.
 
@@ -23,7 +23,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/auth/refresh` | `AuthController`, rotates only the refresh token it receives; the old token works for a short grace window and then returns 401; a foreign `Origin` header returns 403 |
 | POST | `/api/guest/check-code` | `GuestController`, public, no account; body `{code, restoreToken?}`. Answers 204 when a guest can join, 404 for an unknown code and 409 when the game is remote, started or full, unless the token holds a seat there. Changes nothing and shares the miss limit of the join |
 | POST | `/api/guest/join` | `GuestController`, public, no account; body `{code, name, pictureId, restoreToken?}`. A `restoreToken` of a seat in the same group returns that seat and creates none, in any group status. Shares the missed-code limit of `POST /api/groups/join` (10 per address and 300 overall in 10 minutes, 429), accepts a code only while the lobby is `OPEN` and not full (16 members), filters the name and the ready-made picture id, creates a guest user (`AuthProvider.GUEST`) in a member slot (the username gets a unique suffix when the name is taken, and the member keeps the chosen name) whose `avatarUrl` is `guest-picture:<pictureId>` (players and chat messages, as `senderAvatarUrl`, carry the same value), publishes `MEMBER_JOINED` to the group, sets the access cookie, and returns `{restoreToken, groupId}` |
-| POST | `/api/guest/restore` | `GuestController`, public; body `{restoreToken}`. Returns a fresh access cookie and `{restoreToken, groupId}` while the guest record still exists, so a refresh keeps the guest in the lobby or game, also after a game ends; a missing record (404) means the guest left, was removed, or the lobby closed |
+| POST | `/api/guest/restore` | `GuestController`, public; body `{restoreToken}`. Returns a fresh access cookie and `{restoreToken, groupId}` while the guest holds a seat in the group, so a refresh keeps the guest in the lobby or game, also after a game ends; a missing record (404) means the guest left, was removed, or the lobby closed |
 | POST | `/auth/logout` | `AuthController`, deletes only the refresh token of this device, raises the token version, and closes the user's open sockets; other devices renew their access token |
 | POST | `/auth/verify-email` | `AuthController`; the emailed link carries the token as `#token=` |
 | POST | `/auth/resend-verification` | `AuthController`, rate-limited |
@@ -45,7 +45,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | PATCH | `/api/playlists/{playlistId}` | `PlaylistController`, owner only, body matches `UpdatePlaylistRequest` with optional `name` (at most 255 characters), `description`, and `color` (one of the eight approved preset hex values: `cba6f7`, `fab387`, `a6e3a1`, `89b4fa`, `f5c2e7`, `f9e2af`, `94e2d5`, `e78284`) |
 | DELETE | `/api/playlists/{playlistId}` | `PlaylistController`, owner only, deletes the playlist |
 | POST | `/api/playlists/{playlistId}/imports` | `PlaylistController`, body `{sourcePlaylistId}`, copies another playlist's songs and skips duplicates; returns `{importedCount, skippedCount}`, song-and-import rate limit |
-| GET | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires `canRead` |
+| GET | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires `canRead`. In every playlist response, `addedBy` of a song is the account that put it into this playlist, or null when nobody is known |
 | POST | `/api/playlists/{playlistId}/songs` | `PlaylistController`, requires write access to the destination playlist |
 | PATCH | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires write access to every playlist containing the shared song |
 | DELETE | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires `canDelete` |
@@ -106,7 +106,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | GET | `/api/groups/{groupId}/chat/messages` | Group member only; bounded recent chat history |
 | GET | `/api/playlists/{playlistId}/export/duplex` | Requires read access; alternating info and QR pages for duplex printing |
 | GET | `/api/sessions/{sessionId}` | `GameSessionController`, players and the TV of the group |
-| GET | `/api/sessions/{sessionId}/link-out` | `GameSessionController`, current round YouTube watch URL for the round's DJ only, refused after reveal |
+| GET | `/api/sessions/{sessionId}/link-out` | `GameSessionController`, `roundId`, `roundNumber`, `youtubeId` and `watchUrl` of the current round, for the round's DJ only, refused after reveal |
 | POST | `/api/sessions/{sessionId}/device` | `GameSessionController`, body `PlayerDeviceRequest` (`deviceId`, a UUID). Stores a hash of the browser's random ID for a player of the running game. Someone outside the game changes nothing. The hash moves to the game history only when the game finishes |
 | POST | `/api/sessions/{sessionId}/leave` | `GameSessionController`, removes calling player from the active session and their group membership in one transaction; leaving DJ hands role to next eligible player, leaving active player forfeits an unlocked placement or leaves a locked placement to resolve normally, fewer than 2 remaining players ends the session; publishes `PLAYER_LEFT` on round topic |
 | POST | `/api/sessions/{sessionId}/audio-status` | `GameSessionController`, player only while `IN_PROGRESS`; body `AudioCheckStatusRequest` (`status` and optional `captureId` up to 128 chars), ignores `NOT_SHARED` when another capture owns the share, pauses session if a required sharer is not `OK` and resumes when clear, publishing `SESSION_PAUSED`, `SESSION_RESUMED`, or `AUDIO_STATUS_CHANGED`; returns 204 |
@@ -297,7 +297,10 @@ Playlist
   ├── isPublic (default false; owner only can publish/unpublish; public playlists satisfy
   │     requireRead for any authenticated user without membership)
   ├── owner: User  (@ManyToOne, creator; only the owner can rename, recolor, delete, or manage members)
-  ├── songs: List<Song>  (@ManyToMany, owning side via song_playlists; unlinking never deletes a Song)
+  ├── songs: List<Song>  (@ManyToMany, owning side via song_playlists; unlinking never deletes a Song.
+  │     song_playlists.added_by names the account that put the song into the playlist and is null after
+  │     that account is deleted. Songs are linked with PlaylistRepository.linkSongs, because a change of
+  │     this collection rewrites every row of the playlist and loses the names)
   └── memberships: List<PlaylistMembership>  (@OneToMany, cascade ALL, orphanRemoval)
 
 PlaylistMembership
@@ -337,7 +340,8 @@ Song
   ├── metadataRaw (nullable compatibility field; not populated)
   ├── playlists: Set<Playlist>  (@ManyToMany, mappedBy "songs"; songs exist independently of
   │     playlists and can belong to zero or many playlists, see DECISIONS.md)
-  ├── addedBy: User  (@ManyToOne, nullable; set null on account deletion)
+  ├── addedBy: User  (@ManyToOne, nullable; the account that first brought the song into the catalog, null for
+  │     a seeded song; set null on account deletion)
   └── createdAt (nullable timestamptz, set on persist; legacy songs take oldest pending_imports row
         or stay null)
 

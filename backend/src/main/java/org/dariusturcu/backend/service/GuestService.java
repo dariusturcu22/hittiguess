@@ -141,12 +141,12 @@ public class GuestService {
         return new ResourceNotFoundException("Join code {" + joinCode + "} not found");
     }
 
-    // A refreshed page sends back the durable restore token to get a fresh access token. The
-    // guest record lives only while its seat does, so a missing record means the guest left,
-    // was removed, or the lobby closed.
+    // A refreshed page sends back the durable restore token to get a fresh access token. A
+    // guest that left during a game keeps its record until the game ends, so the seat decides.
     @Transactional(readOnly = true)
     public GuestSession restore(String restoreToken) {
         Guest guest = findRestorableGuest(restoreToken)
+                .filter(candidate -> findSeat(candidate.getGroup(), candidate).isPresent())
                 .orElseThrow(() -> new ResourceNotFoundException("This guest session is no longer available"));
         String accessToken = jwtUtil.generateToken(guest.getUser());
         return new GuestSession(accessToken, restoreToken, guest.getGroup().getId());
