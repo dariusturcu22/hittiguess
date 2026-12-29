@@ -21,7 +21,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Done: the guest, its member slot and its token stay until the guest leaves, the host removes the guest or the lobby closes. Guests see Play again and return to the same lobby. See `DECISIONS.md`, 2026-12-29.
   - Tests: `GuestStaysAfterGameIntegrationTest` (three games in a row, early end, reload, leaving, removal, host leaving, lobby expiry and history), `GuestServiceTest`, `GroupSessionStateServiceTest`, and Vitest for the results button and the kept token.
 - [x] Owner: approve new guest wording in `docs/legal` for guests who stay in the lobby after a game. Approved 2026-12-29: `privacy-policy.md` and `terms-of-service.md` say that a guest can play the games of one lobby, and that the record is deleted when the guest leaves, is removed or the lobby closes, which happens 30 minutes after the last game when no new game starts
-- [ ] Let a guest say no to the Rejoin dialog
+- [x] Let a guest say no to the Rejoin dialog
   - Cause: `frontend/app/(join)/join/page.tsx` passes `onDismiss` for accounts only, so a guest sees Rejoin and no `Not now`. The dialog already waits for the server to confirm the seat (`useHeldSeat`).
   - Do: pass `dismissSeat` for guests too, so they can enter another code.
   - Tests: Vitest for both dialog answers as a guest; a real local game to the end with one guest, then Play again.
@@ -154,22 +154,23 @@ Three report-only reviews ran on 2026-12-29. Items marked `(code)` were read in 
   - Cause: the placing instruction exists only for screen readers and the tap areas beside the cards are invisible. The betting screen does not say that a tap on the circle spends one token and can win the card.
   - Do: one short line for placing until the first card is placed, and one for betting. Show the card target on the player's own turn. The owner approves the wording.
   - Tests: Vitest for when each line shows and hides.
-- [ ] Make Play on a playlist select that playlist
+- [x] Make Play on a playlist select that playlist
   - Cause: the lobby opens a picker with the playlist ticked but not saved, and Confirm is below the whole list. Close leaves `No playlist selected`. On a phone the menu button also covers Back.
   - Tests: Vitest for arriving with a playlist and for closing the picker.
 - [x] Show missing or too few songs in the lobby before Start game
   - Tests: Vitest for no playlist, too few songs and enough songs.
-- [ ] Report a wrong game code at the code step, before the name and picture
+- [x] Report a wrong game code at the code step, before the name and picture
   - Depends on: the enter code screen task.
   - Tests: integration test for the check and its rate limit; Vitest for the message.
-- [ ] Clear messages on login and register
+- [x] Clear messages on login and register
   - Cause: register shows raw text such as `Too small: expected string to have >=3 characters`. Failed logins and the `Check your email` step are toasts that close after about four seconds (code for the email step). Opening the Terms and going back clears the form.
+  - Cause: a badly formed email did nothing at all, because the browser stopped the submit before the form could show its message.
   - Do: plain messages inside the form, and a fixed notice for the email step with a resend link.
   - Tests: Vitest for each message and for the kept form values.
-- [ ] Warn before the last member leaves a playlist (code)
+- [x] Warn before the last member leaves a playlist (code)
   - Cause: the server deletes a playlist when its only member leaves, while the dialog says that the player can come back.
   - Tests: Vitest for one member and for several members.
-- [ ] Hide playlist actions a visitor may not use (code)
+- [x] Hide playlist actions a visitor may not use (code)
   - Cause: a public playlist shows Edit, Leave, Add a song, Import and Remove to visitors. The server refuses them, and Leave and Remove then say nothing.
   - Tests: Vitest for a visitor, and for a failed Leave and Remove.
 - [ ] Small phone fixes on the game screen, with its look unchanged

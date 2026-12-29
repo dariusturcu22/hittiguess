@@ -2683,3 +2683,9 @@ Why: the TV needs the lobby code and the live connection that a member already h
 Decision: the game screen has a phone, a wide and a compact layout. The window size divided by the browser's text size picks one. The phone layout keeps its look and `song-card.tsx` is unchanged. Guess results use their own stack in the game and not the app's toasts. Cards opt out of the browser's text enlargement, because they already grow with it. One component draws the waveform everywhere. This replaces "the game screen uses the layout it had before the 2026-12-26 game screen change" for screens other than the normal phone.
 
 Why: guests with large text could hardly place a card. Page zoom and large text both leave less room for the same content, so one rule covers both. A toast takes the touch that starts under it and hides older results behind newer ones, and that blocks a drag. Text that the browser enlarges on a card runs out of the card.
+
+## 2026-12-29 | The guest code is checked before the name and picture
+
+Decision: `POST /api/guest/check-code` tells a guest at the code step whether the code opens a game. It changes nothing and shares the miss limit of the guest join, so it gives a guesser no extra tries. The join checks the code again.
+
+Why: guests typed a name and picked a picture before they learned that the code was wrong.
