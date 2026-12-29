@@ -233,6 +233,64 @@ class GuestServiceTest {
         verify(userRepository, never()).delete(org.mockito.ArgumentMatchers.any());
     }
 
+    @Test
+    void theGameEndKeepsAGuestThatStillHoldsASeat() {
+        Guest guest = guestInGroup(7L);
+        Group group = guest.getGroup();
+        giveSeat(guest);
+        when(guestRepository.findByGroupId(7L)).thenReturn(List.of(guest));
+
+        guestService.removeDepartedGuestsOfGroup(group);
+
+        assertThat(group.getMembers()).hasSize(1);
+        verify(guestRepository, never()).deleteAll(any());
+        verify(userRepository, never()).delete(any());
+    }
+
+    @Test
+    void theGameEndDeletesAGuestThatLeftDuringTheGame() {
+        Guest guest = guestInGroup(7L);
+        when(guestRepository.findByGroupId(7L)).thenReturn(List.of(guest));
+
+        guestService.removeDepartedGuestsOfGroup(guest.getGroup());
+
+        verify(guestRepository).deleteAll(List.of(guest));
+        verify(userRepository).delete(guest.getUser());
+    }
+
+    @Test
+    void theGameEndDeletesAGuestThatWasRemovedDuringTheGame() {
+        Guest guest = guestInGroup(7L);
+        giveSeat(guest);
+        guest.setRemovedAt(Instant.now());
+        when(guestRepository.findByGroupId(7L)).thenReturn(List.of(guest));
+
+        guestService.removeDepartedGuestsOfGroup(guest.getGroup());
+
+        assertThat(guest.getGroup().getMembers()).isEmpty();
+        verify(guestRepository).deleteAll(List.of(guest));
+        verify(userRepository).delete(guest.getUser());
+    }
+
+    @Test
+    void closingTheLobbyDeletesAGuestThatHoldsASeat() {
+        Guest guest = guestInGroup(7L);
+        giveSeat(guest);
+        when(guestRepository.findByGroupId(7L)).thenReturn(List.of(guest));
+
+        guestService.removeGuestsOfGroup(guest.getGroup());
+
+        assertThat(guest.getGroup().getMembers()).isEmpty();
+        verify(guestRepository).deleteAll(List.of(guest));
+        verify(userRepository).delete(guest.getUser());
+    }
+
+    private void giveSeat(Guest guest) {
+        Member member = new Member();
+        member.setUser(guest.getUser());
+        guest.getGroup().addMember(member);
+    }
+
     private Guest guestInGroup(Long groupId) {
         Group group = new Group();
         group.setId(groupId);

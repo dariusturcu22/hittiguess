@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -122,7 +123,8 @@ public class GuestService {
     }
 
     // A refreshed page sends back the durable restore token to get a fresh access token. The
-    // guest record lives only while its lobby does, so a missing record means the game ended.
+    // guest record lives only while its seat does, so a missing record means the guest left,
+    // was removed, or the lobby closed.
     @Transactional(readOnly = true)
     public GuestSession restore(String restoreToken) {
         Guest guest = findRestorableGuest(restoreToken)
@@ -137,8 +139,7 @@ public class GuestService {
         }
         return findRestorableGuest(restoreToken)
                 .filter(guest -> guest.getGroup().getId().equals(group.getId()))
-                .filter(guest -> group.getMembers().stream()
-                        .anyMatch(member -> member.getUser().getId().equals(guest.getUser().getId())));
+                .filter(guest -> findSeat(group, guest).isPresent());
     }
 
     private Optional<Guest> findRestorableGuest(String restoreToken) {
@@ -146,25 +147,36 @@ public class GuestService {
                 .filter(candidate -> candidate.getRemovedAt() == null && !candidate.getUser().isSuspended());
     }
 
-    // Removes every guest of a group, with its guest user and member slot, once the game ends
-    // or the group is deleted. The member row is removed first so the user delete does not
-    // break the member foreign key.
+    // Removes every guest of a group, with its guest user and member slot, before the group is
+    // deleted.
     public void removeGuestsOfGroup(Group group) {
-        var guests = guestRepository.findByGroupId(group.getId());
+        removeGuests(group, guestRepository.findByGroupId(group.getId()));
+    }
+
+    // Removes the guests that left or were removed while a game ran. Their rows stay until the
+    // session rows are gone. A guest that still holds a seat stays for the next game.
+    public void removeDepartedGuestsOfGroup(Group group) {
+        removeGuests(group, guestRepository.findByGroupId(group.getId()).stream()
+                .filter(guest -> guest.getRemovedAt() != null || findSeat(group, guest).isEmpty())
+                .toList());
+    }
+
+    // The member row is removed first so the user delete does not break the member foreign key.
+    private void removeGuests(Group group, List<Guest> guests) {
         if (guests.isEmpty()) {
             return;
         }
-        for (Guest guest : guests) {
-            User guestUser = guest.getUser();
-            group.getMembers().stream()
-                    .filter(member -> member.getUser().getId().equals(guestUser.getId()))
-                    .findFirst()
-                    .ifPresent(group::removeMember);
-        }
+        guests.forEach(guest -> findSeat(group, guest).ifPresent(group::removeMember));
         groupRepository.save(group);
-        guestRepository.deleteByGroupId(group.getId());
+        guestRepository.deleteAll(guests);
         guestRepository.flush();
         guests.forEach(guest -> userRepository.delete(guest.getUser()));
+    }
+
+    private Optional<Member> findSeat(Group group, Guest guest) {
+        return group.getMembers().stream()
+                .filter(member -> member.getUser().getId().equals(guest.getUser().getId()))
+                .findFirst();
     }
 
     // Called when the host removes a guest. During an active game the record is kept so the

@@ -7,11 +7,11 @@ import org.dariusturcu.backend.model.user.User;
 
 import java.time.Instant;
 
-// A guest plays one in-room game without a real account. A lightweight guest User row (auth
+// A guest plays the in-room games of one lobby without a real account. A lightweight guest User row (auth
 // provider GUEST) carries the guest through the normal member and player slots, so the 8
 // player limit and host removal work unchanged. This record holds the guest's ready-made
-// picture, the lobby it is bound to, and the hashed token; it is removed shortly after the
-// game ends, together with its guest User.
+// picture, the lobby it is bound to, and the hashed token; it is removed when
+// the guest leaves or the lobby closes, together with its guest User.
 @Entity
 @Getter
 @Setter

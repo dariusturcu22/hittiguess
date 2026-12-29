@@ -11,11 +11,14 @@ import org.dariusturcu.backend.repository.BetRepository;
 import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.GuessRepository;
+import org.dariusturcu.backend.repository.GuestRepository;
 import org.dariusturcu.backend.repository.MemberRepository;
 import org.dariusturcu.backend.repository.PlayerRepository;
 import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.repository.RoundRepository;
 import org.dariusturcu.backend.repository.SongRepository;
+import org.dariusturcu.backend.repository.UserRepository;
+import org.dariusturcu.backend.security.util.JwtUtil;
 import org.dariusturcu.backend.service.AdmissionGuards;
 import org.dariusturcu.backend.service.GameSongList;
 import org.dariusturcu.backend.service.GameSessionQueryService;
@@ -24,6 +27,7 @@ import org.dariusturcu.backend.service.GameSessionService;
 import org.dariusturcu.backend.service.GameSessionStore;
 import org.dariusturcu.backend.service.GroupService;
 import org.dariusturcu.backend.service.GroupSessionStateService;
+import org.dariusturcu.backend.service.GuestService;
 import org.dariusturcu.backend.service.InviteCodeGenerator;
 import org.dariusturcu.backend.service.PlacementPreviewGate;
 import org.dariusturcu.backend.service.PlacementPreviewService;
@@ -37,6 +41,7 @@ import org.dariusturcu.backend.service.SessionLifecycleService;
 import org.dariusturcu.backend.service.SessionPresenceService;
 import org.dariusturcu.backend.service.SessionResultsStore;
 import org.dariusturcu.backend.service.SessionStartService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -59,15 +64,29 @@ public class SessionFlowTestConfig {
         return new GameSongList();
     }
 
+    // Full application tests scan this class too, so their real token service must win over the mock.
+    @Bean
+    public GuestService guestService(
+            GroupRepository groupRepository,
+            UserRepository userRepository,
+            GuestRepository guestRepository,
+            ObjectProvider<JwtUtil> jwtUtil,
+            GroupMapper groupMapper,
+            ApplicationEventPublisher eventPublisher) {
+        return new GuestService(groupRepository, userRepository, guestRepository,
+                jwtUtil.getIfAvailable(() -> org.mockito.Mockito.mock(JwtUtil.class)), groupMapper, eventPublisher);
+    }
+
     @Bean
     public GroupSessionStateService groupSessionStateService(
             GroupRepository groupRepository,
             GroupMapper groupMapper,
             ApplicationEventPublisher eventPublisher,
-            GameSessionRepository gameSessionRepository) {
+            GameSessionRepository gameSessionRepository,
+            GuestService guestService) {
         return new GroupSessionStateService(groupRepository, groupMapper, eventPublisher,
                 AdmissionGuards.unlimited(gameSessionRepository),
-                org.mockito.Mockito.mock(org.dariusturcu.backend.service.GuestService.class));
+                guestService);
     }
 
     @Bean
