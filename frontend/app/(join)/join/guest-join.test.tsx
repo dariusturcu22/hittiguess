@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import GuestJoinPage from "./page";
+import { GuestJoin } from "./guest-join";
 
+const getCurrentUser = vi.hoisted(() => vi.fn());
 const routerPush = vi.hoisted(() => vi.fn());
 const guestJoinMutate = vi.hoisted(() => vi.fn());
 const codeCheckMutate = vi.hoisted(() => vi.fn());
@@ -22,7 +23,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(linkedQuery.value),
 }));
 vi.mock("@/hooks/generated/user-management/user-management", () => ({
-  useGetCurrentUser: () => ({ data: currentAccount.value }),
+  useGetCurrentUser: (options: unknown) => {
+    getCurrentUser(options);
+    return { data: currentAccount.value };
+  },
 }));
 vi.mock("@/hooks/generated/group-management/group-management", () => ({
   useJoinGroup: () => ({ mutate: accountJoinMutate, isPending: false }),
@@ -48,7 +52,7 @@ function enterCodeAndContinue(code: string) {
   fireEvent.click(screen.getByRole("button", { name: "Join game" }));
 }
 
-describe("GuestJoinPage", () => {
+describe("GuestJoin", () => {
   beforeEach(() => {
     routerPush.mockReset();
     guestJoinMutate.mockReset();
@@ -63,10 +67,16 @@ describe("GuestJoinPage", () => {
     membershipState.value = undefined;
   });
 
+  it.each([true, false])("checks the login only when there may be one: %s", (mayBeSignedIn) => {
+    render(<GuestJoin mayBeSignedIn={mayBeSignedIn} />);
+
+    expect(getCurrentUser).toHaveBeenLastCalledWith(expect.objectContaining({ query: expect.objectContaining({ enabled: mayBeSignedIn }) }));
+  });
+
   it("asks a guest who came back to rejoin their own seat", () => {
     currentAccount.value = { username: "Sam", provider: "GUEST" };
     membershipState.value = { id: 4, status: "LOCKED", joinCode: "KQXJ" };
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     expect(screen.getByText("You left the game. Rejoin?")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Rejoin" }));
@@ -78,7 +88,7 @@ describe("GuestJoinPage", () => {
   it("lets a guest decline the old seat and enter another code", () => {
     currentAccount.value = { username: "Sam", provider: "GUEST" };
     membershipState.value = { id: 4, status: "LOCKED", joinCode: "KQXJ" };
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(screen.queryByText("You left the game. Rejoin?")).toBeNull();
@@ -90,7 +100,7 @@ describe("GuestJoinPage", () => {
 
   it("reports a wrong code before it asks for a name", async () => {
     codeCheckMutate.mockImplementation((_input, options) => options.onError({ response: { status: 404 } }));
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     enterCodeAndContinue("KQXJ");
 
@@ -102,7 +112,7 @@ describe("GuestJoinPage", () => {
 
   it("reports a full or started game before it asks for a name", async () => {
     codeCheckMutate.mockImplementation((_input, options) => options.onError({ response: { status: 409, data: { message: "This game is full" } } }));
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     enterCodeAndContinue("KQXJ");
 
@@ -112,7 +122,7 @@ describe("GuestJoinPage", () => {
 
   it("does not send the code twice while it is being checked", () => {
     codeCheckPending = true;
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     fireEvent.change(screen.getByLabelText("Game code"), { target: { value: "KQXJ" } });
 
@@ -121,7 +131,7 @@ describe("GuestJoinPage", () => {
 
   it("skips the guest check for an account", () => {
     currentAccount.value = { username: "Sam", provider: "LOCAL" };
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     enterCodeAndContinue("KQXJ");
 
@@ -132,7 +142,7 @@ describe("GuestJoinPage", () => {
   it("asks an account about its lobby and lets it decline", () => {
     currentAccount.value = { username: "sam", provider: "LOCAL" };
     membershipState.value = { id: 4, status: "OPEN", joinCode: "KQXJ" };
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     expect(screen.getByText("You left the lobby. Rejoin?")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
@@ -144,14 +154,14 @@ describe("GuestJoinPage", () => {
     linkedQuery.value = "code=ABCD";
     currentAccount.value = { username: "sam", provider: "LOCAL" };
     membershipState.value = { id: 4, status: "OPEN", joinCode: "KQXJ" };
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     expect(screen.queryByRole("button", { name: "Rejoin" })).toBeNull();
   });
 
   it("opens an invite link on the name and picture step", () => {
     linkedQuery.value = "code=kqxj";
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     expect(screen.getByRole("heading", { name: "Your name" })).toBeVisible();
   });
@@ -159,7 +169,7 @@ describe("GuestJoinPage", () => {
   it("lets a signed-in account join an invite link as itself", () => {
     linkedQuery.value = "code=KQXJ";
     currentAccount.value = { username: "Sam", provider: "LOCAL" };
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     fireEvent.click(screen.getByRole("button", { name: "Join as Sam" }));
 
@@ -167,7 +177,7 @@ describe("GuestJoinPage", () => {
   });
 
   it("moves to the identity step only after a full code", () => {
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     fireEvent.change(screen.getByLabelText("Game code"), { target: { value: "KQ" } });
     fireEvent.click(screen.getByRole("button", { name: "Join game" }));
@@ -179,7 +189,7 @@ describe("GuestJoinPage", () => {
 
   it("joins with the code, name and picture and opens the lobby", async () => {
     guestJoinMutate.mockImplementation((_input, options) => options.onSuccess({ restoreToken: "r1", groupId: 7 }));
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     enterCodeAndContinue("KQXJ");
     fireEvent.change(screen.getByRole("textbox", { name: "Your name" }), { target: { value: "Sam" } });
@@ -196,7 +206,7 @@ describe("GuestJoinPage", () => {
 
   it("goes back to the code when the lobby closed in the meantime", async () => {
     guestJoinMutate.mockImplementation((_input, options) => options.onError({ response: { status: 404 } }));
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     enterCodeAndContinue("KQXJ");
     fireEvent.change(screen.getByRole("textbox", { name: "Your name" }), { target: { value: "Sam" } });
@@ -209,7 +219,7 @@ describe("GuestJoinPage", () => {
 
   it("keeps the name and picture step when the game is full", async () => {
     guestJoinMutate.mockImplementation((_input, options) => options.onError({ response: { status: 409, data: { message: "Group is full" } } }));
-    render(<GuestJoinPage />);
+    render(<GuestJoin mayBeSignedIn />);
 
     enterCodeAndContinue("KQXJ");
     fireEvent.change(screen.getByRole("textbox", { name: "Your name" }), { target: { value: "Sam" } });

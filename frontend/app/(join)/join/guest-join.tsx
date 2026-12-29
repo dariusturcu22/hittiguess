@@ -28,23 +28,23 @@ const PHONE_WAVEFORM_PLAYED_BAR_COUNT = 18;
 
 type Step = "code" | "identity";
 
-export default function GuestJoinPage() {
+export function GuestJoin({ mayBeSignedIn }: { mayBeSignedIn: boolean }) {
   return (
     <Suspense fallback={null}>
-      <JoinByCode />
+      <JoinByCode mayBeSignedIn={mayBeSignedIn} />
     </Suspense>
   );
 }
 
 // An invite link carries the code, so it opens straight on the second step.
-function JoinByCode() {
+function JoinByCode({ mayBeSignedIn }: { mayBeSignedIn: boolean }) {
   const router = useRouter();
   const linkedCode = normalizeJoinCode(useSearchParams().get("code") ?? "");
   const guestJoin = useGuestJoin();
   const codeCheck = useGuestCodeCheck();
   const accountJoin = useJoinGroup();
   const { openGroup } = useCreateGroupAndOpen();
-  const { data: currentUser } = useGetCurrentUser({ query: { retry: false }, request: { skipAuthRedirect: true } });
+  const { data: currentUser } = useGetCurrentUser({ query: { enabled: mayBeSignedIn, retry: false }, request: { skipAuthRedirect: true } });
   const account = currentUser && currentUser.provider !== GUEST_AUTH_PROVIDER ? currentUser : null;
   const [step, setStep] = useState<Step>(isCompleteJoinCode(linkedCode) ? "identity" : "code");
   const [code, setCode] = useState(linkedCode);
