@@ -2777,3 +2777,9 @@ Why: the fixed 80 dB scale hid the beat. On the same test beat the bars now swin
 Decision: a player can collect any number of tokens, and a bet is their only use. Every screen shows one coin with the number. A bet on the timeline shows the picture of the player with a small token at its bottom center.
 
 Why: the owner dropped the rule of the original game that trades three tokens for a card. It was never built. The coin pile on phones stopped at four coins and hid larger counts.
+
+## 2026-12-29 | Deploys wait until nobody plays
+
+Decision: the deploy workflow asks core if a game is in progress and restarts it only when none is. The question goes to a public address that answers yes or no, without a count. The wait ends after five hours with a failed run and no deploy. A manual run can skip the wait.
+
+Why: a restart interrupts every running game. The older drain switch needs an admin before each merge, so it was easy to forget. The workflow still holds no admin credentials. The website goes live on Vercel before core when a deploy waits, so a website change that needs a new core must not depend on it at once.
