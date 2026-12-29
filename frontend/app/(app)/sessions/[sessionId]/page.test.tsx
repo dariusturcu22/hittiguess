@@ -559,6 +559,18 @@ describe("GameSessionPage", () => {
     expect(placeCard).not.toHaveBeenCalled();
   });
 
+  it("ends a placement drag when the time to place runs out", async () => {
+    const { rerender } = await renderPage();
+    fireEvent.pointerDown(screen.getByRole("button", { name: IDLE_CARD_NAME }), POINTER_START);
+    fireEvent.pointerMove(window, POINTER_MOVED);
+    expect(document.querySelector("[data-dragged-placement-card]")).not.toBeNull();
+
+    mockSessionData = withRound({ status: "COUNTDOWN", placedPosition: 1, countdownEndsAt: new Date(Date.now() + 3_000).toISOString() });
+    await act(async () => rerender(<GameSessionPage params={SESSION_PARAMS} />));
+
+    expect(document.querySelector("[data-dragged-placement-card]")).toBeNull();
+  });
+
   it("places the card by clicking a gap and moves focus to the placed card", async () => {
     await renderPage();
 
@@ -666,6 +678,24 @@ describe("GameSessionPage", () => {
 
       expect(placeBet).not.toHaveBeenCalled();
       await waitFor(() => expect(previewPlacement).not.toHaveBeenLastCalledWith(expect.objectContaining({ phase: "DROPPED" })));
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it("ends a bet drag when the betting time runs out", async () => {
+    mockSessionData = withRound({ status: "BETTING", placedPosition: 1, bettingWindowEndsAt: new Date(Date.now() + BETTING_WINDOW_REMAINING_MILLISECONDS).toISOString() });
+    mockCurrentUserId = SPECTATOR_USER_ID;
+    const rectSpy = mockTimelineTrackBounds();
+    try {
+      const { rerender } = await renderPage();
+      fireEvent.pointerDown(screen.getByTitle("Drag a token onto the timeline to bet"), { clientX: 300, clientY: 300 });
+      expect(document.querySelector("[data-dragged-token]")).not.toBeNull();
+
+      mockSessionData = withRound({ status: "REVEALED", placedPosition: 1 });
+      await act(async () => rerender(<GameSessionPage params={SESSION_PARAMS} />));
+
+      expect(document.querySelector("[data-dragged-token]")).toBeNull();
     } finally {
       rectSpy.mockRestore();
     }
