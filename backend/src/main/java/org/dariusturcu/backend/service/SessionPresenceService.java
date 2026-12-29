@@ -135,6 +135,10 @@ public class SessionPresenceService {
         if (currentRound != null) {
             gameSessionStore.publishRoundEvent(SessionEventType.PLAYER_LEFT, session, currentRound);
         }
+        // A resume restarts the betting window, so a paused game keeps betting open.
+        if (isUnscoredRound && !sessionAudioPauseService.isPaused(session)) {
+            gameSessionRoundEngine.closeBettingIfEveryoneDecided(currentRound);
+        }
     }
 
     private void handOverDjRole(GameSession session, Round round, Player leavingDj) {

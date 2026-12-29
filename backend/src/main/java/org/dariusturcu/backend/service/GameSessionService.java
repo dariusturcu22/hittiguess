@@ -83,8 +83,8 @@ public class GameSessionService {
         gameSessionRoundEngine.startBettingWindowEffect(roundId);
     }
 
-    public boolean placeBet(Long sessionId, Long userId, int position) {
-        return gameSessionRoundEngine.placeBet(sessionId, userId, position);
+    public void placeBet(Long sessionId, Long userId, int position) {
+        gameSessionRoundEngine.placeBet(sessionId, userId, position);
     }
 
     public void skipBetting(Long sessionId, Long userId) {

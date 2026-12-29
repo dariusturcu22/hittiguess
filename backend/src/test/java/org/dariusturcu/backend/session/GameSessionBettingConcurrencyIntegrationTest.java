@@ -87,10 +87,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Races concurrent placeBet calls against Postgres unique constraints; omits class-level
@@ -108,6 +110,7 @@ class GameSessionBettingConcurrencyIntegrationTest {
     private static final int BETTING_WINDOW_SECONDS = 30;
     private static final int ACTIVE_PLAYER_PLACED_POSITION = 1;
     private static final int BET_POSITION = 0;
+    private static final int LOCK_WAIT_MILLISECONDS = 500;
 
     @Configuration
     @Import(SessionFlowTestConfig.class)
@@ -510,6 +513,81 @@ class GameSessionBettingConcurrencyIntegrationTest {
     }
 
     @Test
+    void aBetOnATakenSpotIsRefusedWithAReasonAndKeepsTheToken() {
+        GameSession session = startFourPlayerSession("taken-spot");
+        List<Player> bettors = openBettingForTheLastTwoPlayers(session);
+        Player lateBettor = bettors.getLast();
+        gameSessionService.placeBet(session.getId(), bettors.getFirst().getUser().getId(), BET_POSITION);
+
+        assertThatThrownBy(() -> gameSessionService.placeBet(session.getId(), lateBettor.getUser().getId(), BET_POSITION))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Another player already bet on this spot");
+
+        assertThat(playerRepository.findById(lateBettor.getId()).orElseThrow().getTokenCount()).isEqualTo(1);
+    }
+
+    @Test
+    void bettingClosesWhenTheLastUndecidedPlayerLeaves() {
+        GameSession session = startFourPlayerSession("undecided-leaves");
+        List<Player> bettors = openBettingForTheLastTwoPlayers(session);
+        Long roundId = roundRepository.findTopBySessionOrderByRoundNumberDesc(session).orElseThrow().getId();
+        gameSessionService.skipBetting(session.getId(), bettors.getFirst().getUser().getId());
+        assertThat(roundRepository.findById(roundId).orElseThrow().getStatus()).isEqualTo(RoundStatus.BETTING);
+
+        authenticateAs(bettors.getLast().getUser());
+        gameSessionService.leaveGame(session.getId(), bettors.getLast().getUser().getId());
+
+        assertThat(roundRepository.findById(roundId).orElseThrow().getStatus()).isEqualTo(RoundStatus.SCORED);
+    }
+
+    @Test
+    void aPromotionWaitsForAChangeOfTheTvAndThenRefusesTheTv() throws Exception {
+        User admin = persistUser("promotion-race-admin-" + System.nanoTime());
+        User otherUser = persistUser("promotion-race-other-" + System.nanoTime());
+        authenticateAs(admin);
+        GroupDetailDTO createdGroup = groupService.createGroup(new CreateGroupRequest(null, null));
+        authenticateAs(otherUser);
+        groupService.joinGroup(new JoinGroupRequest(createdGroup.inviteCode(), null, null, null));
+        SecurityContextHolder.clearContext();
+        Long otherMemberId = memberRepository.findByUser(otherUser).orElseThrow().getId();
+
+        ExecutorService executorService = Executors.newSingleThreadExecutor();
+        try {
+            Future<?> promotion = new TransactionTemplate(transactionManager).execute(status -> {
+                Group lockedGroup = groupRepository.findByIdForUpdate(createdGroup.id()).orElseThrow();
+                Future<?> startedPromotion = executorService.submit(() -> {
+                    authenticateAs(admin);
+                    groupService.promoteMember(createdGroup.id(), otherMemberId);
+                });
+                assertThatThrownBy(() -> startedPromotion.get(LOCK_WAIT_MILLISECONDS, TimeUnit.MILLISECONDS))
+                        .isInstanceOf(TimeoutException.class);
+                lockedGroup.setTvMemberId(otherMemberId);
+                return startedPromotion;
+            });
+
+            assertThatThrownBy(() -> promotion.get(CONCURRENCY_TEST_TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                    .hasCauseInstanceOf(ConflictException.class);
+        } finally {
+            executorService.shutdownNow();
+        }
+    }
+
+    private List<Player> openBettingForTheLastTwoPlayers(GameSession session) {
+        Round round = roundRepository.findTopBySessionOrderByRoundNumberDesc(session).orElseThrow();
+        List<Player> playersByTurnOrder = playerRepository.findBySessionOrderByTurnOrderAsc(session);
+        List<Player> bettors = playersByTurnOrder.subList(2, playersByTurnOrder.size());
+        bettors.forEach(bettor -> bettor.setTokenCount(1));
+        playerRepository.saveAll(bettors);
+        round.setPlacedPosition(ACTIVE_PLAYER_PLACED_POSITION);
+        round.setPlacementCorrect(true);
+        round.setLockedInAt(Instant.now().truncatedTo(ChronoUnit.MICROS));
+        round.setStatus(RoundStatus.BETTING);
+        round.setBettingWindowEndsAt(Instant.now().plusSeconds(BETTING_WINDOW_SECONDS));
+        roundRepository.save(round);
+        return bettors;
+    }
+
+    @Test
     void theInvitePreviewStillReadsAGroupOutsideAnyWriteTransaction() {
         User admin = persistUser("invite-preview-admin-" + System.nanoTime());
         authenticateAs(admin);
@@ -541,10 +619,8 @@ class GameSessionBettingConcurrencyIntegrationTest {
                                 AtomicInteger acceptedCount) {
         try {
             startLatch.await();
-            boolean accepted = gameSessionService.placeBet(sessionId, userId, BET_POSITION);
-            if (accepted) {
-                acceptedCount.incrementAndGet();
-            }
+            gameSessionService.placeBet(sessionId, userId, BET_POSITION);
+            acceptedCount.incrementAndGet();
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         } finally {

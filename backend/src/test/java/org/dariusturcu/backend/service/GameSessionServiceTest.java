@@ -58,7 +58,6 @@ import org.mockito.Mock;
 import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -488,9 +487,8 @@ class GameSessionServiceTest {
         round.setStatus(RoundStatus.BETTING);
         round.setPlacedPosition(1);
 
-        boolean accepted = gameSessionService.placeBet(session.getId(), bettor.getUser().getId(), 0);
+        gameSessionService.placeBet(session.getId(), bettor.getUser().getId(), 0);
 
-        assertThat(accepted).isTrue();
         verify(betRepository).insertBet(eq(round.getId()), eq(bettor.getId()), eq(0), any());
         verify(playerRepository).deductToken(bettor.getId());
     }
@@ -511,11 +509,9 @@ class GameSessionServiceTest {
         round.setStatus(RoundStatus.BETTING);
         round.setPlacedPosition(1);
 
-        boolean bettorOneAccepted = gameSessionService.placeBet(session.getId(), bettorOne.getUser().getId(), 0);
-        boolean bettorTwoAccepted = gameSessionService.placeBet(session.getId(), bettorTwo.getUser().getId(), 2);
+        gameSessionService.placeBet(session.getId(), bettorOne.getUser().getId(), 0);
+        gameSessionService.placeBet(session.getId(), bettorTwo.getUser().getId(), 2);
 
-        assertThat(bettorOneAccepted).isTrue();
-        assertThat(bettorTwoAccepted).isTrue();
         verify(betRepository).insertBet(eq(round.getId()), eq(bettorOne.getId()), eq(0), any());
         verify(betRepository).insertBet(eq(round.getId()), eq(bettorTwo.getId()), eq(2), any());
         verify(playerRepository).deductToken(bettorOne.getId());
@@ -536,15 +532,12 @@ class GameSessionServiceTest {
         Round round = round(session, 10L, 1, active, dj, roundSong);
         round.setStatus(RoundStatus.BETTING);
         round.setPlacedPosition(1);
-        // Simulates unique constraint conflict on (round_id, position).
-        lenient().doThrow(new DataIntegrityViolationException("duplicate key value violates unique constraint"))
-                .when(betRepository).insertBet(eq(round.getId()), eq(bettorTwo.getId()), eq(0), any());
+        when(betRepository.existsByRoundIdAndPosition(round.getId(), 0)).thenReturn(false, true);
 
-        boolean bettorOneAccepted = gameSessionService.placeBet(session.getId(), bettorOne.getUser().getId(), 0);
-        boolean bettorTwoAccepted = gameSessionService.placeBet(session.getId(), bettorTwo.getUser().getId(), 0);
+        gameSessionService.placeBet(session.getId(), bettorOne.getUser().getId(), 0);
+        assertThatThrownBy(() -> gameSessionService.placeBet(session.getId(), bettorTwo.getUser().getId(), 0))
+                .isInstanceOf(ConflictException.class);
 
-        assertThat(bettorOneAccepted).isTrue();
-        assertThat(bettorTwoAccepted).isFalse();
         verify(playerRepository).deductToken(bettorOne.getId());
         verify(playerRepository, never()).deductToken(bettorTwo.getId());
     }
