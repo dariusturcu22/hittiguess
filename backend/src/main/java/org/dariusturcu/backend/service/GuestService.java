@@ -68,21 +68,13 @@ public class GuestService {
             throw new ConflictException("Pick one of the ready-made pictures");
         }
         Group group = groupRepository.findByJoinCodeForUpdate(normalizeCode(joinCode))
-                .orElseThrow(() -> new ResourceNotFoundException("Join code {" + joinCode + "} not found"));
+                .orElseThrow(() -> unknownCode(joinCode));
         // A browser that already holds a seat in this group gets that seat back, also after the start.
         Optional<Guest> heldSeat = findHeldSeat(restoreToken, group);
         if (heldSeat.isPresent()) {
             return new GuestSession(jwtUtil.generateToken(heldSeat.get().getUser()), restoreToken, group.getId());
         }
-        if (group.getPlayMode() != PlayMode.ROOM) {
-            throw new ConflictException("Guests can join room-mode games only");
-        }
-        if (group.getStatus() != GroupStatus.OPEN) {
-            throw new ConflictException("This game has already started");
-        }
-        if (group.isFull()) {
-            throw new ConflictException("This game is full");
-        }
+        requireRoomForAGuest(group);
 
         Instant now = Instant.now();
         String cleanName = GuestNameFilter.clean(name);
@@ -120,6 +112,32 @@ public class GuestService {
 
         String accessToken = jwtUtil.generateToken(savedGuestUser);
         return new GuestSession(accessToken, rawRestoreToken, group.getId());
+    }
+
+    // Tells a guest before the name step whether the code opens a game. The join checks again.
+    @Transactional(readOnly = true)
+    public void checkCode(String joinCode, String restoreToken) {
+        Group group = groupRepository.findByJoinCode(normalizeCode(joinCode))
+                .orElseThrow(() -> unknownCode(joinCode));
+        if (findHeldSeat(restoreToken, group).isEmpty()) {
+            requireRoomForAGuest(group);
+        }
+    }
+
+    private void requireRoomForAGuest(Group group) {
+        if (group.getPlayMode() != PlayMode.ROOM) {
+            throw new ConflictException("Guests can join room-mode games only");
+        }
+        if (group.getStatus() != GroupStatus.OPEN) {
+            throw new ConflictException("This game has already started");
+        }
+        if (group.isFull()) {
+            throw new ConflictException("This game is full");
+        }
+    }
+
+    private ResourceNotFoundException unknownCode(String joinCode) {
+        return new ResourceNotFoundException("Join code {" + joinCode + "} not found");
     }
 
     // A refreshed page sends back the durable restore token to get a fresh access token. The

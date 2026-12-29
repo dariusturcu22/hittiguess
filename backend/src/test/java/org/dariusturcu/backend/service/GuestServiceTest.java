@@ -285,6 +285,38 @@ class GuestServiceTest {
         verify(userRepository).delete(guest.getUser());
     }
 
+    @Test
+    void theCodeCheckRefusesAnUnknownCode() {
+        when(groupRepository.findByJoinCode("ABCD")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> guestService.checkCode("abcd", null)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void theCodeCheckRefusesAGameThatAlreadyStarted() {
+        Group group = guestInGroup(9L).getGroup();
+        group.setPlayMode(PlayMode.ROOM);
+        group.setStatus(GroupStatus.LOCKED);
+        when(groupRepository.findByJoinCode("ABCD")).thenReturn(Optional.of(group));
+
+        assertThatThrownBy(() -> guestService.checkCode("abcd", null)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void theCodeCheckLetsAGuestBackToItsOwnSeatAfterTheStart() {
+        Guest guest = guestInGroup(9L);
+        giveSeat(guest);
+        guest.getGroup().setPlayMode(PlayMode.ROOM);
+        guest.getGroup().setStatus(GroupStatus.LOCKED);
+        when(groupRepository.findByJoinCode("ABCD")).thenReturn(Optional.of(guest.getGroup()));
+        when(guestRepository.findByTokenHash(any())).thenReturn(Optional.of(guest));
+
+        guestService.checkCode("abcd", "held-token");
+
+        verify(guestRepository, never()).save(any());
+        verify(groupRepository, never()).save(any());
+    }
+
     private void giveSeat(Guest guest) {
         Member member = new Member();
         member.setUser(guest.getUser());
