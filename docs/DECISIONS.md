@@ -2601,3 +2601,11 @@ Why: the owner judged the changed screens worse. A further layout change needs a
 Decision: the playtest list at the top of `TASKS.md` comes before other work. The comparison of every built screen with its mockup is dropped, except for the enter code screen, which follows its mockup. After sign in, players land on a full Play page. Every account has one of 16 ready-made artworks by default, and the Google picture and an uploaded photo are optional. Removing a picture returns to the artwork.
 
 Why: playtests with family and friends showed that new players get lost before the game starts. The phone game screen works well and stays as it is.
+
+## 2026-12-29 | Guests stay in the lobby after a game
+
+Decision: a guest keeps its record, member slot, name, picture and restore token when a game ends, and can play the next game in the same lobby. The guest is deleted at once when it leaves an open lobby or the host removes it, and with the lobby when that closes. A lobby expires 30 minutes after its last game ends when no new game starts. A guest who leaves or is removed during a game is still deleted when that game ends. The results page shows Play again to guests, and the browser keeps the restore token. This replaces the deletion of every guest at game end in the 2026-12-18 and 2026-12-19 guest decisions, and the `Join another game` link. Game history stores a guest's name with no account link, so a game is still deleted with its last account.
+
+The privacy policy and the terms still describe deletion at game end and one game per guest. The owner approves the new wording before this change goes to production.
+
+Why: at a party the same people play several games in a row, and guests had to join again after each one.
