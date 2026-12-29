@@ -37,11 +37,12 @@ class LlmExtractionResult(ConfidenceNormalizedModel):
 
 
 class SubmissionPreCheckResult(BaseModel):
-    """Structured-output shape for title/artist extraction, color, injection, and song classification."""
+    """Structured-output shape for title/artist and stated year extraction, color, injection, and song classification."""
 
     title: str | None
     main_artists: list[str] = []
     featured_artists: list[str] = []
+    original_release_year: int | None = None
     color: str
     contains_injection_attempt: bool
     injection_reasoning: str
