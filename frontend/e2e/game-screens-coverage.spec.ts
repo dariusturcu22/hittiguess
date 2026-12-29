@@ -244,7 +244,7 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
         await applyZoom(page, zoom);
 
-        await expect(page.getByRole("heading", { name: "Group Lobby" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Lobby" })).toBeVisible();
         await expect(page.getByText("Admin Alex (you)")).toBeVisible();
         await expect(page.getByText("Member Quinn")).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath(`lobby-8-members-${configurationLabel}.png`) });
@@ -253,7 +253,7 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         await page.getByRole("button", { name: "Settings", exact: true }).click();
         await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath(`lobby-settings-popup-${configurationLabel}.png`) });
-        await page.getByRole("region", { name: "Group settings" }).getByRole("button", { name: "Close" }).first().click();
+        await page.getByRole("region", { name: "Game settings" }).getByRole("button", { name: "Close" }).first().click();
 
         // Lobby popup 2: difficulty tier popup
         await page.getByRole("button", { name: /Choose your playlist/ }).click();

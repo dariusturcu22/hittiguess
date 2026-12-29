@@ -42,7 +42,7 @@ test("core flows: register, playlist CRUD, song add and edit, export", async ({ 
       await page.getByLabel("Name").fill(username);
       await page.getByLabel("Email").fill(email);
       await page.getByLabel("Password", { exact: true }).fill("E2ePassword123");
-      await page.getByLabel("Confirm password").fill("E2ePassword123");
+      await page.getByLabel("Repeat it", { exact: true }).fill("E2ePassword123");
       await page.getByRole("button", { name: "Create account" }).click();
       await expect(page.getByText("Account created. Check your email to verify, then log in.")).toBeVisible();
       await page.waitForURL(/\/login/);
