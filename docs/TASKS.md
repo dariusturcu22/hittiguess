@@ -172,7 +172,18 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Typing on an iPhone: the keyboard makes the window shorter, and the game screen changed its layout and replaced the text field. The layout now stays the same while a player types on a touch screen.
   - Own picture: a change on the account page also loads the lobby again, so the player never returns to the old picture.
   - Old game: the return banner shows only while the lobby is in a game, also on a phone that missed the end of the game.
-  - Tests: Vitest for the window size, the banner and the picture refresh.
+  - Autocorrect: an iPhone changed the names of songs while a player typed. The artist and title fields now turn it off.
+  - Second lobby: a guest who still held a seat in an old lobby joined a new one and saw "Lobby unavailable" until a reload, because the page kept the previous guest in its cache. A join now clears that cache.
+  - Guest picture: the account menu offered a guest a picture change that the server refuses. The button now shows only for accounts.
+  - Lost cookies: a guest whose phone closed the browser and lost its cookies was sent to the login page. Lobby and game pages now open without a login cookie, and the page restores the seat from browser storage. A visitor without a seat still goes to the login page.
+  - Tests: Vitest for the window size, the banner, the picture refresh, the two fields, the guest menu, the second lobby and the proxy routes. Checked in Safari in the iPhone simulator and in Chrome in the Android emulator.
+- [ ] Android Back button and pop-ups
+  - Facts: with a pop-up or the account menu open in the lobby, the Back button of Android leaves the lobby and the pop-up stays open. After a game it shows the old results behind the pop-up.
+  - Do: Back closes the open pop-up or menu first. A second Back leaves the page.
+  - Tests: Vitest for one and two Back steps, and a check in Chrome in the Android emulator.
+- [ ] Account menu for guests
+  - Facts: a guest sees Settings, which sends the guest back to the lobby, and empty statistics.
+  - Do: hide both for guests. Tests: Vitest for a guest and an account.
 
 ### Features
 
