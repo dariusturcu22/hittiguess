@@ -22,21 +22,28 @@ import {
 
 import {
   useLogin,
-  useResendVerification,
   useVerifyTwoFactor,
 } from "@/hooks/generated/authentication-management/authentication-management";
 import { useSignInSuspended } from "@/hooks/generated/suspended-account-data/suspended-account-data";
 import { SuspendedAccountPanel, type SuspendedAccess } from "./suspended-account-panel";
+import { FormAlert } from "../form-alert";
 import { GoogleSignIn } from "../google-sign-in";
-import { LoginBody } from "@/hooks/zod/authentication-management/authentication-management";
-import { isAccountSuspendedError, isEmailNotVerifiedError, loginErrorMessage, resendVerificationErrorMessage } from "@/lib/login-error";
+import { ResendVerification } from "../resend-verification";
+import { LoginBody, loginBodyPasswordMin } from "@/hooks/zod/authentication-management/authentication-management";
+import { isAccountSuspendedError, isEmailNotVerifiedError, loginErrorMessage } from "@/lib/login-error";
 import { REGISTRATION_PAUSED_MESSAGE } from "@/lib/register-error";
 import { PLAY_ROUTE } from "@/lib/app-routes";
 import { safeReturnToPath } from "@/lib/return-to";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearGuestRestoreToken } from "@/hooks/use-guest-join";
 
-const LoginFormSchema = LoginBody;
+const EMAIL_INVALID_MESSAGE = "Enter a valid email.";
+const PASSWORD_MISSING_MESSAGE = "Enter your password.";
+
+const LoginFormSchema = LoginBody.extend({
+  email: z.email(EMAIL_INVALID_MESSAGE),
+  password: z.string().min(loginBodyPasswordMin, PASSWORD_MISSING_MESSAGE),
+});
 
 type LoginFormValues = z.infer<typeof LoginFormSchema>;
 
@@ -53,23 +60,21 @@ const REGISTRATION_PAUSED_ERROR_CODE = "registration_paused";
 const ACCOUNT_SUSPENDED_ERROR_CODE = "account_suspended";
 const ACCOUNT_SUSPENDED_MESSAGE = "This account is suspended.";
 const GOOGLE_SIGN_IN_FAILED_MESSAGE = "Google sign-in failed. Try again or use email and password.";
-const OAUTH_ERROR_TOAST_ID = "oauth-sign-in-error";
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   [ACCOUNT_EXISTS_ERROR_CODE]: ACCOUNT_EXISTS_MESSAGE,
   [REGISTRATION_PAUSED_ERROR_CODE]: REGISTRATION_PAUSED_MESSAGE,
   [ACCOUNT_SUSPENDED_ERROR_CODE]: ACCOUNT_SUSPENDED_MESSAGE,
 };
 
-function OAuthErrorToast() {
+function OAuthErrorCapture({ onCapture }: { onCapture: (message: string) => void }) {
   const searchParams = useSearchParams();
 
   useEffect(() => {
     const error = searchParams.get("error");
     if (error) {
-      const message = OAUTH_ERROR_MESSAGES[error] ?? GOOGLE_SIGN_IN_FAILED_MESSAGE;
-      toast.error(message, { id: OAUTH_ERROR_TOAST_ID });
+      onCapture(OAUTH_ERROR_MESSAGES[error] ?? GOOGLE_SIGN_IN_FAILED_MESSAGE);
     }
-  }, [searchParams]);
+  }, [searchParams, onCapture]);
 
   return null;
 }
@@ -131,6 +136,7 @@ function extractTwoFactorErrorMessage(error: unknown): string {
 export default function LoginPage() {
   const router = useRouter();
   const [returnTo, setReturnTo] = useState<string | null>(null);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   const [twoFactorPendingToken, setTwoFactorPendingToken] = useState<string | null>(null);
@@ -149,7 +155,7 @@ export default function LoginPage() {
         }
         setSuspendedCredentials(null);
       },
-      onError: (error) => toast.error(loginErrorMessage(error)),
+      onError: (error) => setLoginError(loginErrorMessage(error)),
     },
   });
 
@@ -167,13 +173,16 @@ export default function LoginPage() {
         router.push(returnTo ?? PLAY_ROUTE);
       },
       onError: (error, variables) => {
-        setUnverifiedEmail(isEmailNotVerifiedError(error) ? variables.data.email : null);
+        const isUnverified = isEmailNotVerifiedError(error);
+        const isSuspended = isAccountSuspendedError(error);
+        setUnverifiedEmail(isUnverified ? variables.data.email : null);
         setSuspendedCredentials(
-          isAccountSuspendedError(error)
+          isSuspended
             ? { email: variables.data.email, password: variables.data.password }
             : null,
         );
-        toast.error(loginErrorMessage(error));
+        // These two have their own notice with the next step.
+        setLoginError(isUnverified || isSuspended ? null : loginErrorMessage(error));
       },
     },
   });
@@ -186,20 +195,7 @@ export default function LoginPage() {
         router.push(returnTo ?? PLAY_ROUTE);
       },
       onError: (error) => {
-        const message = extractTwoFactorErrorMessage(error);
-        setTwoFactorErrorMessage(message);
-        toast.error(message);
-      },
-    },
-  });
-
-  const { mutate: resendVerification, isPending: isResending } = useResendVerification({
-    mutation: {
-      onSuccess: () => {
-        toast.success("If that account still needs verifying, a new link is on its way.");
-      },
-      onError: (error) => {
-        toast.error(resendVerificationErrorMessage(error));
+        setTwoFactorErrorMessage(extractTwoFactorErrorMessage(error));
       },
     },
   });
@@ -214,6 +210,7 @@ export default function LoginPage() {
   });
 
   function onSubmit(values: LoginFormValues) {
+    setLoginError(null);
     setUnverifiedEmail(null);
     setSuspendedCredentials(null);
     mutate({
@@ -251,7 +248,7 @@ export default function LoginPage() {
       <TwoFactorHandoffCapture onCapture={setTwoFactorPendingToken} />
       <SuspendedHandoffCapture onCapture={setSuspendedAccess} />
       <Suspense fallback={null}>
-        <OAuthErrorToast />
+        <OAuthErrorCapture onCapture={setLoginError} />
         <ReturnToCapture onCapture={setReturnTo} />
       </Suspense>
 
@@ -269,11 +266,7 @@ export default function LoginPage() {
           </div>
 
           <form method="post" onSubmit={handleVerifyTwoFactorSubmit} className="w-full space-y-[18px]">
-            {twoFactorErrorMessage && (
-              <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">
-                {twoFactorErrorMessage}
-              </div>
-            )}
+            <FormAlert message={twoFactorErrorMessage} />
 
             <div>
               <label htmlFor="two-factor-code-input" className="auth-label mb-1.5 block">
@@ -318,7 +311,7 @@ export default function LoginPage() {
           <GoogleSignIn returnTo={returnTo} />
 
           <Form {...form}>
-        <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="auth-form">
+        <form method="post" noValidate onSubmit={form.handleSubmit(onSubmit)} className="auth-form">
             <FormField
               control={form.control}
               name="email"
@@ -387,6 +380,8 @@ export default function LoginPage() {
               </Link>
             </div>
 
+            <FormAlert message={loginError} />
+
             <Button type="submit" className="pub-btn pub-btn-primary pub-btn-wide auth-submit" disabled={isPending}>
               {isPending ? "Signing in..." : "Log in"}
             </Button>
@@ -407,17 +402,9 @@ export default function LoginPage() {
             ) : null}
 
             {unverifiedEmail ? (
-              <div className="text-center text-[13px] text-muted-foreground" role="status">
-                <p>Open the link we sent to your email first.</p>
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-auto p-0 text-[13px]"
-                  disabled={isResending}
-                  onClick={() => resendVerification({ data: { email: unverifiedEmail } })}
-                >
-                  {isResending ? "Sending..." : "Send the email again"}
-                </Button>
+              <div>
+                <p role="status" className="text-center text-[13px] text-muted-foreground">Open the link we sent to your email first.</p>
+                <ResendVerification email={unverifiedEmail} />
               </div>
             ) : null}
         </form>

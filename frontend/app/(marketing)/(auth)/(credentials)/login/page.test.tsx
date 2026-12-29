@@ -102,8 +102,28 @@ describe("LoginPage", () => {
   it("does not submit invalid credentials", async () => {
     render(<LoginPage />);
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
-    expect((await screen.findAllByText(/too small/i)).length).toBeGreaterThan(0);
+    expect(await screen.findByText("Enter a valid email.")).toBeVisible();
+    expect(screen.getByText("Enter your password.")).toBeVisible();
     expect(loginMutate).not.toHaveBeenCalled();
+  });
+
+  it.each(["not-an-email", "'; DROP TABLE users; --", "player@"])("refuses the email %s with a message", async (typedEmail) => {
+    render(<LoginPage />);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: typedEmail } });
+    fireEvent.change(document.querySelector('input[type="password"]')!, { target: { value: "CorrectHorseBatteryStaple1!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+
+    expect(await screen.findByText("Enter a valid email.")).toBeVisible();
+    expect(loginMutate).not.toHaveBeenCalled();
+    // The browser must not stop the submit first, because it can do that without a word.
+    expect(document.querySelector("form")).toHaveAttribute("novalidate");
+  });
+
+  it("does not blame the password when the server cannot be reached", () => {
+    render(<LoginPage />);
+    act(() => loginMutationCallbacks.onError?.(new Error("network failure"), LOGIN_VARIABLES));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
   });
 
   it("submits valid credentials", async () => {
@@ -126,10 +146,7 @@ describe("LoginPage", () => {
   it("says sign-ups are paused when Google sign-in is refused by the waitlist", async () => {
     loginSearchParams = new URLSearchParams("error=registration_paused");
     render(<LoginPage />);
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith(
-      "New accounts are paused. Try again later.",
-      { id: "oauth-sign-in-error" },
-    ));
+    expect(await screen.findByRole("alert")).toHaveTextContent("New accounts are paused. Try again later.");
   });
 
   it("redirects to the Play page after successful password login without 2FA", async () => {
@@ -213,7 +230,7 @@ describe("LoginPage", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid verification code");
-    expect(toastError).toHaveBeenCalledWith("Invalid verification code");
+    expect(toastError).not.toHaveBeenCalled();
   });
 
   it("opens the code step when a Google sign-in hands over a two-factor token", async () => {
@@ -269,11 +286,12 @@ describe("LoginPage", () => {
         LOGIN_VARIABLES,
       ),
     );
-    expect(toastError).toHaveBeenCalledWith(NOT_VERIFIED_MESSAGE);
+    expect(toastError).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(await screen.findByText(/open the link we sent to your email/i)).toBeVisible();
   });
 
-  it("surfaces a generic error toast for other bad logins", () => {
+  it("keeps a failed login message in the form until the next try", async () => {
     render(<LoginPage />);
     act(() =>
       loginMutationCallbacks.onError?.(
@@ -283,7 +301,13 @@ describe("LoginPage", () => {
         LOGIN_VARIABLES,
       ),
     );
-    expect(toastError).toHaveBeenCalledWith("Invalid email or password.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Invalid email or password.");
+    expect(toastError).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "player@example.com" } });
+    fireEvent.change(document.querySelector('input[type="password"]')!, { target: { value: "CorrectHorseBatteryStaple1!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
   it("resends verification email on click", async () => {
@@ -301,15 +325,18 @@ describe("LoginPage", () => {
     expect(resendMutate).toHaveBeenCalledWith({ data: { email: "player@example.com" } });
   });
 
-  it("toasts confirmation after resending verification", () => {
+  it.each([
+    ["confirms the resent email", () => resendMutationCallbacks.onSuccess?.(), "We sent a new link."],
+    ["says when the email could not be sent", () => resendMutationCallbacks.onError?.(new Error("network failure")), "Couldn't send the email. Try again in a moment."],
+  ])("%s beside the button", (_case, settle, message) => {
     render(<LoginPage />);
-    act(() => resendMutationCallbacks.onSuccess?.());
-    expect(toastSuccess).toHaveBeenCalled();
-  });
-
-  it("toasts an error when resending verification fails", () => {
-    render(<LoginPage />);
-    act(() => resendMutationCallbacks.onError?.(new Error("network failure")));
-    expect(toastError).toHaveBeenCalledWith("Couldn't send the email. Try again in a moment.");
+    act(() =>
+      loginMutationCallbacks.onError?.(
+        { response: { status: FORBIDDEN_STATUS, data: { message: NOT_VERIFIED_MESSAGE } } },
+        LOGIN_VARIABLES,
+      ),
+    );
+    act(() => settle());
+    expect(screen.getByText(message)).toBeVisible();
   });
 });

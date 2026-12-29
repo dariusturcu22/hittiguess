@@ -57,8 +57,8 @@ describe("RoundIntro", () => {
     expect(status.querySelector("svg")).toBeNull();
   });
 
-  it("starts the ring from the elapsed time when the intro appears late", () => {
-    const endsAt = new Date(CLIENT_NOW + INTRO_SECONDS * MILLISECONDS_PER_SECOND).toISOString();
+  it("starts the ring from the elapsed time when the intro appears late, and never moves the start again", () => {
+    const endsAt = new Date(CLIENT_NOW + (INTRO_SECONDS - 1) * MILLISECONDS_PER_SECOND).toISOString();
 
     render(<RoundIntro winConditionCardCount={8} roundNumber={1} countdownSeconds={INTRO_SECONDS} endsAt={endsAt} onFinished={vi.fn()} />);
     act(() => vi.advanceTimersByTime(MILLISECONDS_PER_SECOND));
@@ -77,5 +77,36 @@ describe("RoundIntro", () => {
     expect(screen.getByText(String(INTRO_SECONDS))).toBeVisible();
     act(() => vi.advanceTimersByTime(MILLISECONDS_PER_SECOND));
     expect(screen.getByText(String(INTRO_SECONDS - 1))).toBeVisible();
+  });
+
+  it("drains the ring in steps when reduced motion is on", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const endsAt = new Date(CLIENT_NOW + INTRO_SECONDS * MILLISECONDS_PER_SECOND).toISOString();
+
+    render(<RoundIntro winConditionCardCount={8} roundNumber={1} countdownSeconds={INTRO_SECONDS} endsAt={endsAt} onFinished={vi.fn()} />);
+    const ringOffset = () => Number.parseFloat(document.querySelector<SVGCircleElement>('circle[class*="stroke-primary"]')?.style.strokeDashoffset ?? "");
+
+    expect(ringOffset()).toBe(0);
+    act(() => vi.advanceTimersByTime(MILLISECONDS_PER_SECOND));
+    expect(ringOffset()).toBeGreaterThan(0);
+    vi.unstubAllGlobals();
+  });
+
+  it("goes straight to the game when almost no time is left", () => {
+    const onFinished = vi.fn();
+    const endsAt = new Date(CLIENT_NOW + MILLISECONDS_PER_SECOND / 2).toISOString();
+
+    render(<RoundIntro winConditionCardCount={8} roundNumber={1} countdownSeconds={INTRO_SECONDS} endsAt={endsAt} onFinished={onFinished} />);
+
+    expect(onFinished).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Round 1")).not.toBeInTheDocument();
+  });
+
+  it("never shows more seconds than the countdown has when the server clock estimate is late", () => {
+    const endsAt = new Date(CLIENT_NOW + INTRO_SECONDS * MILLISECONDS_PER_SECOND + 200).toISOString();
+
+    render(<RoundIntro winConditionCardCount={8} roundNumber={1} countdownSeconds={INTRO_SECONDS} endsAt={endsAt} onFinished={vi.fn()} />);
+
+    expect(screen.getByText(String(INTRO_SECONDS))).toBeVisible();
   });
 });

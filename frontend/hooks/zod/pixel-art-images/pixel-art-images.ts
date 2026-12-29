@@ -8,6 +8,21 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Choose which picture the current user shows: a ready-made one, the upload, or the Google picture
+ */
+export const chooseOwnPictureBodyReadyMadePictureMin = 0;
+export const chooseOwnPictureBodyReadyMadePictureMax = 32;
+
+
+
+export const ChooseOwnPictureBody = zod.object({
+  "source": zod.enum(['READY_MADE', 'UPLOADED', 'PROVIDER']),
+  "readyMadePicture": zod.string().min(chooseOwnPictureBodyReadyMadePictureMin).max(chooseOwnPictureBodyReadyMadePictureMax).optional()
+})
+
+export const ChooseOwnPictureResponse = zod.unknown()
+
+/**
  * @summary Upload the current user's profile picture, stored as a square JPEG
  */
 export const UploadOwnAvatarBody = zod.object({
@@ -15,6 +30,11 @@ export const UploadOwnAvatarBody = zod.object({
 })
 
 export const UploadOwnAvatarResponse = zod.unknown()
+
+/**
+ * @summary Delete the current user's uploaded profile picture
+ */
+export const DeleteOwnAvatarResponse = zod.unknown()
 
 /**
  * @summary Read a playlist's custom cover, if it has one, must be able to read the playlist

@@ -95,7 +95,7 @@ function SongPickerContent({ groupId, group, preselectedPlaylistId, onSaved }: O
   const [hasVisitedPlaylists, setHasVisitedPlaylists] = useState(false);
   const [choice, setChoice] = useState<SongChoice>(() => preselectedPlaylistId === null
     ? savedSongChoice(group)
-    : { difficultyTier: null, playlistIds: [preselectedPlaylistId] });
+    : { ...savedSongChoice(group), difficultyTier: null, playlistIds: [preselectedPlaylistId] });
   // Rows keep their place while they are ticked. Chosen ones move to the top when the list opens again.
   const [idsOnTop, setIdsOnTop] = useState(choice.playlistIds);
   const [saveError, setSaveError] = useState("");
@@ -156,7 +156,7 @@ function SongPickerContent({ groupId, group, preselectedPlaylistId, onSaved }: O
   function save() {
     setSaveError("");
     updateSettings.mutate(
-      { groupId, data: choice.difficultyTier ? { difficultyTier: choice.difficultyTier } : { playlistIds: choice.playlistIds } },
+      { groupId, data: choice.difficultyTier ? { difficultyTier: choice.difficultyTier } : { playlistIds: choice.playlistIds, confirmedYearsOnly: choice.confirmedYearsOnly } },
       {
         onSuccess: onSaved,
         onError: (error) => {
@@ -178,7 +178,8 @@ function SongPickerContent({ groupId, group, preselectedPlaylistId, onSaved }: O
       error={isPlaylistGone ? PLAYLIST_GONE_MESSAGE : saveError}
       onSave={save}
       isPlaylistView={view === "playlists"}
-      onClear={() => changeChoice({ difficultyTier: null, playlistIds: [] })}
+      onClear={() => changeChoice({ ...choice, difficultyTier: null, playlistIds: [] })}
+      onChooseConfirmedYearsOnly={(confirmedYearsOnly) => changeChoice({ ...choice, confirmedYearsOnly })}
     />
   );
 
@@ -203,7 +204,7 @@ function SongPickerContent({ groupId, group, preselectedPlaylistId, onSaved }: O
       choice={choice}
       chosenPlaylists={playlists.filter((playlist) => choice.playlistIds.includes(playlist.id))}
       isBackFromPlaylists={hasVisitedPlaylists}
-      onChooseDifficulty={(difficultyTier) => changeChoice({ difficultyTier, playlistIds: [] })}
+      onChooseDifficulty={(difficultyTier) => changeChoice({ ...choice, difficultyTier, playlistIds: [] })}
       onOpenPlaylists={openPlaylists}
     >
       {footer}
@@ -235,17 +236,58 @@ interface PickerFooterProps {
   isPlaylistView: boolean;
   onSave: () => void;
   onClear: () => void;
+  onChooseConfirmedYearsOnly: (confirmedYearsOnly: boolean) => void;
 }
 
-function PickerFooter({ choice, songCheck, isSaving, error, isPlaylistView, onSave, onClear }: PickerFooterProps) {
+interface UnconfirmedYearsQuestionProps {
+  songCheck: GroupSongCheck;
+  confirmedYearsOnly: boolean;
+  onChoose: (confirmedYearsOnly: boolean) => void;
+}
+
+/** Shows only for playlists that hold a song whose year nobody confirmed. */
+function UnconfirmedYearsQuestion({ songCheck, confirmedYearsOnly, onChoose }: UnconfirmedYearsQuestionProps) {
+  const { allSongCount, confirmedSongCount } = songCheck;
+  const unconfirmedSongCount = allSongCount - confirmedSongCount;
+  const answers = [
+    { isConfirmedOnly: false, name: "Play all songs", songCount: allSongCount },
+    { isConfirmedOnly: true, name: "Leave them out", songCount: confirmedSongCount },
+  ];
+  return (
+    <fieldset className="song-picker-years">
+      <legend>{unconfirmedSongCount === 1 ? "1 song has a year that may be wrong" : `${unconfirmedSongCount} songs have a year that may be wrong`}</legend>
+      <div>
+        {answers.map(({ isConfirmedOnly, name, songCount }) => (
+          <label key={name} className="song-picker-year">
+            <input
+              type="radio"
+              name="unconfirmed-years"
+              className="song-picker-input"
+              checked={confirmedYearsOnly === isConfirmedOnly}
+              onChange={() => onChoose(isConfirmedOnly)}
+            />
+            <strong>{name}</strong>
+            <small>{pluralize(songCount, "song")}</small>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function PickerFooter({ choice, songCheck, isSaving, error, isPlaylistView, onSave, onClear, onChooseConfirmedYearsOnly }: PickerFooterProps) {
   const shownChoice = isPlaylistView ? { ...choice, difficultyTier: null } : choice;
   const isShort = !isEmptyChoice(shownChoice) && songCheck?.enoughSongs === false;
   const missingSongCount = songCheck ? songCheck.requiredSongCount - songCheck.availableSongCount : 0;
-  const shortageMessage = choice.difficultyTier
-    ? "Not enough songs for this yet. Use your playlists."
-    : `Not enough songs yet. Add ${missingSongCount} more.`;
+  const hasUnconfirmedYears = shownChoice.difficultyTier === null && shownChoice.playlistIds.length > 0
+    && songCheck !== undefined && songCheck.confirmedSongCount < songCheck.allSongCount;
+  const isShortOnlyWithoutThem = choice.confirmedYearsOnly && songCheck !== undefined && songCheck.allSongCount >= songCheck.requiredSongCount;
+  let shortageMessage = `Not enough songs yet. Add ${missingSongCount} more.`;
+  if (choice.difficultyTier) shortageMessage = "Not enough songs for this yet. Use your playlists.";
+  else if (isShortOnlyWithoutThem) shortageMessage = `Too few songs are left. Play all songs, or add ${missingSongCount} more.`;
   return (
     <footer className="song-picker-footer">
+      {hasUnconfirmedYears ? <UnconfirmedYearsQuestion songCheck={songCheck} confirmedYearsOnly={choice.confirmedYearsOnly} onChoose={onChooseConfirmedYearsOnly} /> : null}
       {error ? <p role="alert" className="song-picker-message is-error">{error}</p> : null}
       <div role="status">
         {isShort && !error ? <p className="song-picker-message">{shortageMessage}</p> : null}

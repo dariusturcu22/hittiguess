@@ -16,6 +16,7 @@ import org.dariusturcu.backend.model.moderation.ContentReportTargetType;
 import org.dariusturcu.backend.model.moderation.SubmitContentReportRequest;
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.playlist.PlaylistMembership;
+import org.dariusturcu.backend.model.user.ReadyMadePictures;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.repository.ChatMessageRepository;
 import org.dariusturcu.backend.repository.ContentReportRepository;
@@ -307,7 +308,7 @@ public class ContentReportService {
                         playlistMembershipRepository.findByUserId(user.getId()).stream()
                                 .map(PlaylistMembership::getAvatarUrl))
                 .flatMap(stream -> stream)
-                .filter(url -> url != null && !url.isBlank())
+                .filter(url -> url != null && !url.isBlank() && !ReadyMadePictures.isReadyMadeAvatar(url))
                 .distinct()
                 .toList();
     }

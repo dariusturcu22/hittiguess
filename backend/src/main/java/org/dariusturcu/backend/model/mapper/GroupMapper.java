@@ -82,7 +82,8 @@ public class GroupMapper {
                 group.getExpiresAt(),
                 group.getDifficultyTier(),
                 group.getStatus() == GroupStatus.AUDIO_CHECK ? AudioCheckRules.toDTO(group) : null,
-                group.getTvMemberId()
+                group.getTvMemberId(),
+                group.isConfirmedYearsOnly()
         );
     }
 }

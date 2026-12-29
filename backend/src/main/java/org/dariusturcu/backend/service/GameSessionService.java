@@ -46,8 +46,9 @@ public class GameSessionService {
         return sessionStartService.checkSongs(groupId);
     }
 
-    public SongCheckDTO checkSongs(Long groupId, DifficultyTier difficultyTier, Set<Long> playlistIds) {
-        return sessionStartService.checkSongs(groupId, difficultyTier, playlistIds);
+    public SongCheckDTO checkSongs(Long groupId, DifficultyTier difficultyTier, Set<Long> playlistIds,
+            boolean confirmedYearsOnly) {
+        return sessionStartService.checkSongs(groupId, difficultyTier, playlistIds, confirmedYearsOnly);
     }
 
     public SessionResultsDTO completeSession(Long sessionId) {
@@ -82,8 +83,8 @@ public class GameSessionService {
         gameSessionRoundEngine.startBettingWindowEffect(roundId);
     }
 
-    public boolean placeBet(Long sessionId, Long userId, int position) {
-        return gameSessionRoundEngine.placeBet(sessionId, userId, position);
+    public void placeBet(Long sessionId, Long userId, int position) {
+        gameSessionRoundEngine.placeBet(sessionId, userId, position);
     }
 
     public void skipBetting(Long sessionId, Long userId) {

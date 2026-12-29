@@ -76,6 +76,7 @@ import { GameMessages } from "@/components/gameplay/game-messages";
 import { TurnClock, TurnStatus, TurnTimeWarning } from "@/components/gameplay/turn-status";
 import { RoundIntro } from "@/components/gameplay/round-intro";
 import { SkipSongDialog, SkipSongRow, SongSkippedNotice } from "@/components/gameplay/skip-song";
+import { useSendPlayerId } from "@/hooks/use-send-player-id";
 import { useSongSkippedNotice } from "@/hooks/use-song-skipped-notice";
 import { SONG_SKIPPED_NOTICE_TEXT, type SongSkipReason } from "@/lib/song-skip";
 import { computeDjTimelineCardSize, TABLET_MINIMUM_WIDTH_PIXELS } from "@/lib/gameplay-layout";
@@ -310,6 +311,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const playerUserIds = players.flatMap((player) => (player.userId === undefined ? [] : [player.userId]));
   // Keep membership undefined while loading so remounts do not stop the DJ capture.
   const isPlayerInSession = sessionQuery.isLoading || currentUserQuery.isLoading ? undefined : currentPlayer !== undefined;
+  useSendPlayerId(sessionId, isPlayerInSession === true);
   // An empty `/api/groups/active` answer (HTTP 204) resolves to "", which counts as no membership.
   const hasGroupMembership = activeMembershipQuery.isLoading ? undefined : Boolean(activeMembershipQuery.data);
   const isPaused = !isRoomMode && Boolean(session?.pausedAt);
@@ -374,6 +376,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const previewThrottleReference = useRef<PlacementPreviewThrottle | null>(null);
   const currentRoundIdReference = useRef<number | undefined>(currentRound?.id);
   const submittedStagedBetRoundReference = useRef<number | undefined>(undefined);
+  const reconnectedAtReference = useRef<number | null>(null);
   const pendingArtistGuessReference = useRef<{ roundId: number | undefined; value: string } | null>(null);
   const pendingTitleGuessReference = useRef<{ roundId: number | undefined; value: string } | null>(null);
   const lastArtistGuessReference = useRef(false);
@@ -432,6 +435,9 @@ export default function GameSessionPage({ params }: PageProps) {
   const [trackedRoundStatus, setTrackedRoundStatus] = useState(roundStatus);
   if (trackedRoundStatus !== roundStatus) {
     setTrackedRoundStatus(roundStatus);
+    // The clock can run out while a card or a coin is still under the finger.
+    if (!isAwaitingPlacement) placementDrag.cancel();
+    if (isRevealed) betDrag.cancel();
     if (roundStatus === COUNTDOWN_STATUS || isRevealed) {
       setFeedbackMessage("");
       setIsGuessResultCorrect(null);
@@ -514,6 +520,8 @@ export default function GameSessionPage({ params }: PageProps) {
     setPendingPlacementRoundId(null);
     setPendingSkipBettingRoundId(null);
     setPendingSkipSongRoundId(null);
+    setPendingBetRoundId(null);
+    reconnectedAtReference.current = Date.now();
   }, []);
   const handleActionError = useCallback((actionError: SessionActionError) => {
     const message = actionError.message?.trim() || DEFAULT_GAME_ACTION_ERROR_MESSAGE;
@@ -616,12 +624,17 @@ export default function GameSessionPage({ params }: PageProps) {
   }, [currentRound?.id, droppedGap, isDroppedPlacement]);
 
   useEffect(() => {
+    // A bet sent into a dead connection is missing from the first data after the reconnect, and then it goes out again.
+    if (reconnectedAtReference.current !== null && sessionQuery.dataUpdatedAt >= reconnectedAtReference.current) {
+      reconnectedAtReference.current = null;
+      submittedStagedBetRoundReference.current = undefined;
+    }
     if (roundStatus !== BETTING_STATUS || stagedBetGap === null || myBet || currentRound?.id === undefined) return;
     if (connectionState !== "connected") return;
     if (submittedStagedBetRoundReference.current === currentRound.id) return;
     if (!placeBet(stagedBetGap)) return;
     submittedStagedBetRoundReference.current = currentRound.id;
-  }, [connectionState, currentRound?.id, myBet, placeBet, roundStatus, stagedBetGap]);
+  }, [connectionState, currentRound?.id, myBet, placeBet, roundStatus, sessionQuery.dataUpdatedAt, stagedBetGap]);
 
   function stakeBet(gapIndex: number) {
     if (roundStatus === BETTING_STATUS && connectionState === "connected" && placeBet(gapIndex)) {
@@ -653,6 +666,8 @@ export default function GameSessionPage({ params }: PageProps) {
   const dismissIntro = useCallback(() => {
     markIntroSeen(sessionId);
     setIsIntroDismissed(true);
+    // The round screen has already named the first player.
+    setIsTurnNoticeVisible(false);
   }, [sessionId]);
 
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
@@ -1179,7 +1194,7 @@ export default function GameSessionPage({ params }: PageProps) {
             {stackPlayers.map((player, playerIndex) => <PlayerAvatar key={player.id ?? playerIndex} name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className={`${isCompactLayout ? "size-9 text-sm" : "size-11 text-base"} border-[3px] border-background ${playerIndex > 0 ? "-ml-2.5" : ""} ${player.id === activePlayer?.id ? "relative z-[1] shadow-[0_0_0_3px_var(--peach)]" : ""}`} />)}
             {overflowingPlayers > 0 ? <span className={`flex items-center justify-center rounded-full border-[3px] border-background bg-border text-xs font-display text-foreground -ml-2.5 ${isCompactLayout ? "size-9" : "size-11"}`}>+{overflowingPlayers}</span> : null}
           </button>
-          {isPlayersPanelOpen ? <section aria-label="Players" className="absolute bottom-[calc(100%+12px)] left-0 z-30 max-h-[calc(100dvh-10rem)] w-[460px] max-w-[calc(100vw-2rem)] overflow-y-auto max-[21.25rem]:max-w-[calc(100vw-1rem)] [@media(max-height:480px)]:max-h-[calc(100dvh-5rem)] rounded-[18px] border-[3px] border-sidebar bg-card shadow-[6px_6px_0_rgba(0,0,0,0.4)]">
+          {isPlayersPanelOpen ? <section aria-label="Players" className="absolute bottom-[calc(100%+12px)] left-0 z-30 max-h-[calc(100dvh-10rem)] w-[460px] max-w-[calc(100vw-2rem)] overflow-y-auto max-[21.25rem]:max-w-[calc(100vw-1rem)] [@media(max-height:480px)]:max-h-[calc(100dvh-7rem)] rounded-[18px] border-[3px] border-sidebar bg-card shadow-[6px_6px_0_rgba(0,0,0,0.4)]">
             <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] max-[21.25rem]:grid-cols-4 max-[21.25rem]:text-[10px] items-end border-b-2 border-background px-3 pb-2 pl-4 pt-3 text-center text-xs text-muted-foreground">
               <span className="text-left font-display text-card-foreground max-[21.25rem]:col-span-4 max-[21.25rem]:text-xs">Players ({competitors.length})</span>
               <span className="flex flex-col items-center gap-1"><Square className="size-4" aria-hidden="true" />Cards</span>
@@ -1188,9 +1203,9 @@ export default function GameSessionPage({ params }: PageProps) {
               <span className="flex flex-col items-center gap-1"><Coins className="size-4" aria-hidden="true" />Tokens</span>
             </div>
             {players.map((player) => <div key={player.id} className="grid h-14 grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] max-[21.25rem]:h-auto max-[21.25rem]:grid-cols-4 max-[21.25rem]:gap-y-1 max-[21.25rem]:py-2 items-center border-b border-background px-3 pl-4 text-center last:border-b-0">
-              <span className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold text-card-foreground max-[21.25rem]:col-span-4">
+              <span className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold text-card-foreground max-[21.25rem]:col-span-4 max-[21.25rem]:flex-wrap">
                 <PlayerAvatar name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className="size-[30px] text-xs" />
-                <span className="truncate">{player.displayName}</span>
+                <span className="truncate max-[21.25rem]:flex-1 max-[21.25rem]:basis-[calc(100%-38px)] max-[21.25rem]:whitespace-normal max-[21.25rem]:[overflow-wrap:anywhere]">{player.displayName}</span>
                 {isGroupAdmin(player) ? <span title="Group admin" aria-label="Group admin" role="img" className="flex shrink-0 text-peach-ink"><Crown className="size-3.5" aria-hidden="true" /></span> : null}
                 {player.id === activePlayer?.id ? <span className="shrink-0 rounded-full bg-peach px-[7px] py-px text-xs font-bold text-peach-foreground">Turn</span> : null}
                 {player.status === LEFT_PLAYER_STATUS ? <span className="shrink-0 rounded-full border border-border px-[7px] py-px text-xs text-muted-foreground">Left</span> : null}
@@ -1217,7 +1232,7 @@ export default function GameSessionPage({ params }: PageProps) {
           </div>
     </>,
     tokens: showDjRoomStage ? null : <div onPointerDown={startBetDrag} className={canStakeBet ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""} title={canStakeBet ? "Drag a token onto the timeline to bet" : undefined}>
-      <TokenPile countedSize={isPhoneLayout ? undefined : isCompactLayout ? "small" : "medium"} tokenCount={Math.max(0, tokenCount - (betDrag.isDragging ? 1 : 0))} label={isSittingOut ? "Sitting out" : "Your tokens"} isDimmed={isSittingOut} earnedTokenRoundId={earnedTokenRoundId} />
+      <TokenPile countedSize={isPhoneLayout ? undefined : isCompactLayout ? "small" : "medium"} tokenCount={Math.max(0, tokenCount - (betDrag.isDragging ? 1 : 0))} label={isSittingOut ? "Sitting out" : "Your tokens"} isDimmed={isSittingOut} earnedTokenRoundId={earnedTokenRoundId === currentRound?.id ? earnedTokenRoundId : undefined} />
     </div>,
   };
   const phoneNoticeTopClassName = isAwaitingPlacement ? "top-[166px]" : "top-[142px]";

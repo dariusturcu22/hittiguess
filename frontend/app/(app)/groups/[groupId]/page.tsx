@@ -49,6 +49,7 @@ import { PLAY_MODE_ROOM, isRoomPlayMode } from "@/lib/play-mode";
 import { useGuestSessionRestore } from "@/hooks/use-guest-join";
 
 const COPY_FEEDBACK_MILLISECONDS = 2_000;
+const COPY_ERROR_MESSAGE = "Couldn't copy the link. Try again.";
 const UNREAD_BADGE_MAXIMUM = 99;
 
 type LobbyPanel = "songs" | "settings" | "chat" | "minimumPlayers";
@@ -134,6 +135,8 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   const [panel, setPanel] = useState<LobbyPanel | null>(null);
   const [startSessionError, setStartSessionError] = useState("");
   const [preselectedPlaylistId, setPreselectedPlaylistId] = useState<number | null>(null);
+  const [requestedPlaylistId, setRequestedPlaylistId] = useState<number | null>(null);
+  const savedPlaylistRequestReference = useRef<number | null>(null);
   const [settingsError, setSettingsError] = useState("");
   const isChatOpen = panel === "chat";
   const groupRealtime = useGroupRealtime(groupId, groupQuery.data !== undefined, isChatOpen);
@@ -198,7 +201,11 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     const invitePath = joinCode && isRoomPlayMode(groupQuery.data?.playMode)
       ? `/join?code=${joinCode}`
       : `/groups/join/${inviteCode}`;
-    await copyText(`${window.location.origin}${invitePath}`);
+    const copied = await copyText(`${window.location.origin}${invitePath}`);
+    if (!copied) {
+      toast.error(COPY_ERROR_MESSAGE);
+      return;
+    }
     setIsLinkCopied(true);
   }
 
@@ -230,13 +237,34 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     if (playlistId === null) {
       return;
     }
-    setPreselectedPlaylistId(playlistId);
-    setPanel("songs");
+    setRequestedPlaylistId(playlistId);
     const params = new URLSearchParams(window.location.search);
     params.delete("playlist");
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }, [pathname, router]);
+
+  // Play on a playlist saves it in the lobby. The pop-up opens only when that fails.
+  const canSaveRequestedPlaylist = isCurrentUserAdmin && groupQuery.data?.status === "OPEN";
+  const saveRequestedPlaylistReference = useRef<(playlistId: number) => void>(() => {});
+  useEffect(() => {
+    saveRequestedPlaylistReference.current = (playlistId) => updateSettings.mutate(
+      { groupId, data: { playlistIds: [playlistId] } },
+      {
+        onSuccess: applyGroupResponse,
+        onError: () => {
+          setPreselectedPlaylistId(playlistId);
+          setPanel("songs");
+        },
+      },
+    );
+  });
+  useEffect(() => {
+    if (requestedPlaylistId === null || !canSaveRequestedPlaylist) return;
+    if (savedPlaylistRequestReference.current === requestedPlaylistId) return;
+    savedPlaylistRequestReference.current = requestedPlaylistId;
+    saveRequestedPlaylistReference.current(requestedPlaylistId);
+  }, [canSaveRequestedPlaylist, requestedPlaylistId]);
 
   function handleLeaveLobby() {
     leaveGroup.mutate(

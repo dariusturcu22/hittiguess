@@ -349,6 +349,7 @@
 /* A chosen option has the primary color, so focus uses another one. */
 .song-picker-level:has(:focus-visible),
 .song-picker-row:has(:focus-visible),
+.song-picker-year:has(:focus-visible),
 .song-picker .song-picker-playlists:focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: -6px;
@@ -392,6 +393,46 @@
   padding: 14px var(--picker-side) 20px;
   border-top: 1.5px solid var(--picker-line);
 }
+
+.song-picker-years {
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.song-picker-years > legend {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.song-picker-years > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.song-picker-year {
+  position: relative;
+  flex: 1 1 8.5rem;
+  min-width: 0;
+  min-height: 48px;
+  padding: 7px 10px;
+  border: 1.5px solid var(--picker-line);
+  border-radius: 14px;
+  text-align: center;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.song-picker-year strong { display: block; font-size: 0.875rem; }
+.song-picker-year small { font-size: 0.8125rem; color: var(--muted-foreground); }
+.song-picker-year:has(:checked) { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 
 .song-picker-message {
   margin: 0 0 10px;
@@ -504,6 +545,16 @@
   .song-picker-level small { margin: 0; }
 }
 
+/* Too low for a list between the search and the question, so the whole pop-up scrolls. */
+@media (max-height: 520px) {
+  .song-picker > .song-picker-view:has(.song-picker-years) {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .song-picker-view:has(.song-picker-years) > .song-picker-body { overflow: visible; }
+}
+
 @media (max-width: 300px) {
   .song-picker,
   .song-picker:has(> .is-list) { --picker-side: 14px; }
@@ -521,12 +572,12 @@
   .song-picker-footer { padding-block: 8px calc(10px + env(safe-area-inset-bottom)); }
 }
 
-.song-picker :is(button, a, .song-picker-level, .song-picker-row, .song-picker-check) {
+.song-picker :is(button, a, .song-picker-level, .song-picker-row, .song-picker-year, .song-picker-check) {
   transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
 }
 
 @media (hover: hover) {
-  .song-picker :is(.song-picker-level, .song-picker-row, .song-picker-playlists):not(:has(:checked), [data-chosen]):hover { border-color: var(--muted-foreground); }
+  .song-picker :is(.song-picker-level, .song-picker-row, .song-picker-year, .song-picker-playlists):not(:has(:checked), [data-chosen]):hover { border-color: var(--muted-foreground); }
   .song-picker-icon-button:hover { background: var(--secondary); color: var(--foreground); }
 }
 

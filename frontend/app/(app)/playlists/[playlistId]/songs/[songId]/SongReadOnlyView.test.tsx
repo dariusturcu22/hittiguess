@@ -187,3 +187,15 @@ describe("validateReportFields", () => {
     expect(validateReportFields("The release year looks wrong", "1985")).toBeNull();
   });
 });
+
+describe("SongReadOnlyView adder", () => {
+  it("names the account that added the song", () => {
+    renderWithProviders({ ...buildSong(), addedBy: { id: 7, username: "mara" } });
+    expect(screen.getByText("Added by mara")).toBeVisible();
+  });
+
+  it("shows no line when nobody is known to have added the song", () => {
+    renderWithProviders(buildSong());
+    expect(screen.queryByText(/Added by/)).not.toBeInTheDocument();
+  });
+});

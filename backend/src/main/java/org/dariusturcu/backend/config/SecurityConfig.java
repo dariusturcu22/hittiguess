@@ -64,6 +64,7 @@ public class SecurityConfig {
             "/api/playlists/invites/*/preview",
             "/api/groups/invites/*/preview",
             "/api/guest/join",
+            "/api/guest/check-code",
             "/api/guest/restore",
             "/api/users/*/avatar",
             "/api/ground-truth/**",
@@ -73,13 +74,14 @@ public class SecurityConfig {
     );
 
     // A guest plays in-room games in one lobby and nothing else. These routes stay closed to a guest:
-    // playlists and saved playlists, song uploads and imports, the avatar upload, metadata
+    // playlists and saved playlists, song uploads and imports, the picture of an account, metadata
     // lookups, content reports, and the account's playlists, saved playlists, history, statistics, and export.
     // A guest still reads its own identity through GET /api/users/me so the game can show the player.
     public static final List<String> GUEST_DENIED_ENDPOINTS = List.of(
             "/api/users/me/playlists/**",
             "/api/users/me/saved-playlists/**",
             "/api/users/me/avatar",
+            "/api/users/me/picture",
             "/api/users/me/how-to-play-seen",
             "/api/users/me/accept-terms",
             "/api/users/me/export",
@@ -106,6 +108,7 @@ public class SecurityConfig {
             "/auth/refresh",
             "/auth/suspended/**",
             "/api/guest/join",
+            "/api/guest/check-code",
             "/api/guest/restore",
             "/error",
             "/oauth2/**",
@@ -223,8 +226,9 @@ public class SecurityConfig {
                                 .access(nonGuestAuthenticated)
                             .requestMatchers("/api/admin/**").hasRole("ADMIN")
                             .requestMatchers(request -> managementServerPort > 0 && request.getLocalPort() == managementServerPort).permitAll()
-                            // Anyone may read a picture, and the public pattern also matches the upload path.
+                            // Anyone may read a picture, and the public pattern also matches the paths that change it.
                             .requestMatchers(HttpMethod.PUT, "/api/users/me/avatar").access(nonGuestAuthenticated)
+                            .requestMatchers(HttpMethod.DELETE, "/api/users/me/avatar").access(nonGuestAuthenticated)
                             .requestMatchers(PUBLIC_ALLOW_LIST.toArray(String[]::new)).permitAll()
                             .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
                             .requestMatchers(HttpMethod.PATCH, "/api/users/me").access(nonGuestAuthenticated)

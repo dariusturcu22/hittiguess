@@ -9,6 +9,7 @@ import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerStatus;
 import org.dariusturcu.backend.model.session.SessionStatus;
 import org.dariusturcu.backend.model.user.AuthProvider;
+import org.dariusturcu.backend.model.user.PictureSource;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 import org.dariusturcu.backend.ratelimit.RateLimitTestSupport;
@@ -55,6 +56,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,7 +65,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -77,6 +81,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ProfilePictureIntegrationTest {
 
     private static final String GOOGLE_PICTURE = "https://lh3.googleusercontent.com/a/profile";
+    private static final String FIRST_READY_MADE_PICTURE = "fox";
+    private static final String FIRST_READY_MADE_AVATAR = "guest-picture:fox";
+    private static final String OTHER_READY_MADE_AVATAR = "guest-picture:shark";
     private static final int PHOTO_SIZE_PIXELS = 512;
     private static final int WIN_CONDITION_CARD_COUNT = 5;
     private static final byte[] OLD_PNG_PICTURE = {(byte) 0x89, 'P', 'N', 'G'};
@@ -237,6 +244,109 @@ class ProfilePictureIntegrationTest {
                 .andExpect(jsonPath("$.players[1].avatarUrl").value(GOOGLE_PICTURE));
     }
 
+    @Test
+    void aNewAccountShowsAReadyMadePictureEvenWithAGooglePicture() throws Exception {
+        User user = new User();
+        String username = "new-" + UUID.randomUUID();
+        user.setUsername(username);
+        user.setEmail(username + "@example.test");
+        user.setImageUrl(GOOGLE_PICTURE);
+        user.setAuthProvider(AuthProvider.GOOGLE);
+        user.setRole(Role.USER);
+        user = userRepository.save(user);
+
+        currentUser(user).andExpect(jsonPath("$.pictureSource").value("READY_MADE"))
+                .andExpect(jsonPath("$.pictureUrl").value("guest-picture:" + user.getReadyMadePicture()));
+    }
+
+    @Test
+    void anAccountSwitchesBetweenItsPicturesAndKeepsTheUpload() throws Exception {
+        User user = persistUser();
+        upload(user, Color.RED);
+        String uploadedUrl = uploadedPictureUrl(user);
+        expectPicture(user, uploadedUrl);
+
+        choosePicture(user, "{\"source\":\"READY_MADE\",\"readyMadePicture\":\"shark\"}").andExpect(status().isNoContent());
+        expectPicture(user, OTHER_READY_MADE_AVATAR);
+        choosePicture(user, "{\"source\":\"PROVIDER\"}").andExpect(status().isNoContent());
+        expectPicture(user, GOOGLE_PICTURE);
+        choosePicture(user, "{\"source\":\"UPLOADED\"}").andExpect(status().isNoContent());
+        expectPicture(user, uploadedUrl);
+    }
+
+    @Test
+    void aSwitchReachesTheLobbyOfTheAccount() throws Exception {
+        User user = persistUser();
+        Group group = persistGroup(user);
+
+        choosePicture(user, "{\"source\":\"READY_MADE\",\"readyMadePicture\":\"shark\"}").andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/groups/" + group.getId()).with(authentication(authFor(user))))
+                .andExpect(jsonPath("$.members[0].avatarUrl").value(OTHER_READY_MADE_AVATAR));
+    }
+
+    @Test
+    void aPictureThatTheAccountDoesNotHaveIsRefused() throws Exception {
+        User user = persistUser();
+        user.setImageUrl(null);
+        user = userRepository.save(user);
+
+        for (String request : List.of(
+                "{\"source\":\"UPLOADED\"}",
+                "{\"source\":\"PROVIDER\"}",
+                "{\"source\":\"READY_MADE\"}",
+                "{\"source\":\"READY_MADE\",\"readyMadePicture\":\"dragon\"}",
+                "{}")) {
+            choosePicture(user, request).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void deletingTheShownUploadReturnsToTheReadyMadePicture() throws Exception {
+        User user = persistUser();
+        upload(user, Color.RED);
+        String uploadedUrl = uploadedPictureUrl(user);
+
+        deletePicture(user).andExpect(status().isNoContent());
+
+        expectPicture(user, FIRST_READY_MADE_AVATAR);
+        mockMvc.perform(get(uploadedUrl)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletingAnUploadThatIsNotShownKeepsTheShownPicture() throws Exception {
+        User user = persistUser();
+        upload(user, Color.RED);
+        choosePicture(user, "{\"source\":\"PROVIDER\"}").andExpect(status().isNoContent());
+
+        deletePicture(user).andExpect(status().isNoContent());
+
+        expectPicture(user, GOOGLE_PICTURE);
+    }
+
+    @Test
+    void aGuestCannotChangeAnAccountPicture() throws Exception {
+        User guest = persistUser();
+        guest.setAuthProvider(AuthProvider.GUEST);
+        guest = userRepository.save(guest);
+
+        choosePicture(guest, "{\"source\":\"READY_MADE\",\"readyMadePicture\":\"shark\"}").andExpect(status().isForbidden());
+        deletePicture(guest).andExpect(status().isForbidden());
+    }
+
+    private ResultActions choosePicture(User user, String request) throws Exception {
+        return mockMvc.perform(put("/api/users/me/picture").with(csrf()).with(authentication(authFor(user)))
+                .contentType(MediaType.APPLICATION_JSON).content(request));
+    }
+
+    private ResultActions deletePicture(User user) throws Exception {
+        return mockMvc.perform(delete("/api/users/me/avatar").with(csrf()).with(authentication(authFor(user))));
+    }
+
+    private void expectPicture(User user, String pictureUrl) throws Exception {
+        currentUser(user).andExpect(jsonPath("$.pictureUrl").value(pictureUrl));
+    }
+
     private void upload(User user, Color color) throws Exception {
         performUpload(user, color).andExpect(status().isOk());
     }
@@ -284,6 +394,8 @@ class ProfilePictureIntegrationTest {
         user.setUsername(username);
         user.setEmail(username + "@example.test");
         user.setImageUrl(GOOGLE_PICTURE);
+        user.setPictureSource(PictureSource.PROVIDER);
+        user.setReadyMadePicture(FIRST_READY_MADE_PICTURE);
         user.setAuthProvider(AuthProvider.GOOGLE);
         user.setRole(Role.USER);
         user.setEmailVerified(true);

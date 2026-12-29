@@ -177,7 +177,8 @@ class TvModeIntegrationTest {
         joinCode = group.joinCode();
         groupService.updateGroupSettings(groupId, new UpdateGroupSettingsRequest(
                 Set.of(playlistId), DjMode.ROTATING, CARDS_TO_WIN, null, null, PlayMode.ROOM));
-        controller = new GameSessionController(gameSessionService, sessionMapper, resultsStore, groupService);
+        controller = new GameSessionController(gameSessionService, sessionMapper, resultsStore, groupService,
+                org.mockito.Mockito.mock(org.dariusturcu.backend.history.PlayerCountService.class));
         tv = joinAsGuest(TV_NAME, TV_PICTURE);
         guest = joinAsGuest(GUEST_NAME, GUEST_PICTURE);
         otherGuest = joinAsGuest(OTHER_GUEST_NAME, OTHER_GUEST_PICTURE);

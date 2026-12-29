@@ -1,6 +1,7 @@
 package org.dariusturcu.backend.repository;
 
 import org.dariusturcu.backend.model.user.AuthProvider;
+import org.dariusturcu.backend.model.user.PictureSource;
 import org.dariusturcu.backend.model.user.Role;
 import org.dariusturcu.backend.model.user.User;
 
@@ -57,12 +58,21 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("update User user set user.acceptedTermsVersion = :version, user.acceptedTermsAt = :acceptedAt where user.id = :userId")
     void recordTermsAcceptance(@Param("userId") Long userId, @Param("version") String version, @Param("acceptedAt") Instant acceptedAt);
 
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update User user set user.pictureSource = :source where user.id = :userId")
+    void changePictureSource(@Param("userId") Long userId, @Param("source") PictureSource source);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update User user set user.pictureSource = org.dariusturcu.backend.model.user.PictureSource.READY_MADE, "
+            + "user.readyMadePicture = :readyMadePicture where user.id = :userId")
+    void chooseReadyMadePicture(@Param("userId") Long userId, @Param("readyMadePicture") String readyMadePicture);
+
     List<User> findByUsernameIgnoreCase(String username);
 
     // Also clears the persistence context, so no loaded entity can write an old picture back.
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query(value = "update users set image_url = null, avatar_image = null, provider_picture_removed = true "
-            + "where id = :userId", nativeQuery = true)
+    @Query(value = "update users set image_url = null, avatar_image = null, provider_picture_removed = true, "
+            + "picture_source = 'READY_MADE' where id = :userId", nativeQuery = true)
     void removePictures(@Param("userId") Long userId);
 
     List<User> findByChatMutedTrueOrderByUsernameAscIdAsc();

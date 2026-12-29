@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.NonNull;
 import org.dariusturcu.backend.config.EnvironmentGuard;
 import org.dariusturcu.backend.exception.ErrorResponse;
+import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.security.UserPrincipal;
 import org.dariusturcu.backend.util.RequestPaths;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +42,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private static final int AVATAR_UPLOAD_MAX_REQUESTS_PER_WINDOW = 5;
     private static final int TWO_FACTOR_MANAGEMENT_MAX_REQUESTS_PER_WINDOW = 5;
     private static final int PLAYLIST_EXPORT_MAX_REQUESTS_PER_WINDOW = 10;
+    // Guests at one party share an address, so the allowance is for a full room.
+    private static final int GUEST_ENTRY_MAX_REQUESTS_PER_MEMBER = 10;
+    private static final int GUEST_ENTRY_MAX_REQUESTS_PER_WINDOW =
+            Group.MAX_ROOM_MEMBERS * GUEST_ENTRY_MAX_REQUESTS_PER_MEMBER;
 
     private static final Map<String, Integer> AUTH_PATH_LIMITS = Map.ofEntries(
             Map.entry("/auth/login", LOGIN_MAX_REQUESTS_PER_WINDOW),
@@ -81,6 +86,13 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private static final String PLAYLIST_EXPORT_PATH_PATTERN = "/api/playlists/*/export/*";
 
+    // Wrong codes have their own limit in JoinCodeGuard, and a restore token is too long to guess.
+    private static final List<String> GUEST_ENTRY_PATHS = List.of(
+            "/api/guest/check-code",
+            "/api/guest/join",
+            "/api/guest/restore"
+    );
+
     private static final String AVATAR_UPLOAD_PATH = "/api/users/me/avatar";
     private static final String DEVELOPMENT_ENVIRONMENT = "dev";
     private static final String RATE_LIMIT_EXCEEDED_MESSAGE = "Too many requests, try again later";
@@ -103,6 +115,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             new RateLimiterRegistry(TWO_FACTOR_MANAGEMENT_MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW);
     private final RateLimiterRegistry playlistExportLimiter =
             new RateLimiterRegistry(PLAYLIST_EXPORT_MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW);
+
+    private final RateLimiterRegistry guestEntryLimiter =
+            new RateLimiterRegistry(GUEST_ENTRY_MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW);
 
     @Autowired
     public RateLimitingFilter(ObjectMapper objectMapper, @Value("${app.env:dev}") String applicationEnvironment) {
@@ -153,6 +168,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         } else if ("PUT".equalsIgnoreCase(method) && AVATAR_UPLOAD_PATH.equals(requestUri)) {
             limiter = avatarUploadLimiter;
             rateLimitKey = "avatar:" + clientIdentityKey(request);
+        } else if ("POST".equalsIgnoreCase(method) && GUEST_ENTRY_PATHS.contains(requestUri)) {
+            limiter = guestEntryLimiter;
+            rateLimitKey = "guest-entry:" + clientIpAddress(request);
         } else {
             limiter = generalLimiter;
             rateLimitKey = "general:" + clientIdentityKey(request);

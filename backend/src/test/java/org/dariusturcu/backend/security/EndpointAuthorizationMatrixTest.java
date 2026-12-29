@@ -80,6 +80,7 @@ class EndpointAuthorizationMatrixTest {
             "/api/playlists/invites/*/preview",
             "/api/groups/invites/*/preview",
             "/api/guest/join",
+            "/api/guest/check-code",
             "/api/guest/restore",
             "/api/users/*/avatar",
             "/api/ground-truth/**",

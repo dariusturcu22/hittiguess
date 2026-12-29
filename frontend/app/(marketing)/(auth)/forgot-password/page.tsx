@@ -8,6 +8,7 @@ import { IconArrowLeft, IconLock } from "@tabler/icons-react";
 import Link from "next/link";
 
 import { PublicHeader } from "@/components/public-header";
+import { RequestPasswordResetBody } from "@/hooks/zod/authentication-management/authentication-management";
 import { useRequestPasswordReset } from "@/hooks/generated/authentication-management/authentication-management";
 
 export default function ForgotPasswordPage() {
@@ -19,6 +20,10 @@ export default function ForgotPasswordPage() {
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setRequestError("");
+    if (!RequestPasswordResetBody.safeParse({ email }).success) {
+      setRequestError("Enter a valid email.");
+      return;
+    }
     requestReset.mutate(
       { data: { email } },
       {
@@ -89,7 +94,7 @@ export default function ForgotPasswordPage() {
             </p>
           </div>
 
-          <form method="post" className="w-full" onSubmit={handleSubmit}>
+          <form method="post" noValidate className="w-full" onSubmit={handleSubmit}>
             <div className="space-y-5">
               <div className="space-y-1.5">
                 <Label

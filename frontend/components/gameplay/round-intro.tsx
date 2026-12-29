@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { PlayerAvatar } from "./game-pieces";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { wholeSecondsLeft } from "@/lib/gameplay-round";
 import { serverNow } from "@/lib/server-clock";
 import { pluralize } from "@/lib/pluralize";
 
@@ -14,6 +15,8 @@ const RING_CENTER = RING_VIEWBOX_SIZE / 2;
 const TICK_MILLISECONDS = 250;
 const MILLISECONDS_PER_SECOND = 1_000;
 const MINIMUM_VISIBLE_SECONDS = 1;
+// A page that loads with less time left goes straight to the game, because the screen would only flash.
+const MINIMUM_USEFUL_MILLISECONDS = 1_000;
 
 interface RoundIntroProps {
   winConditionCardCount: number;
@@ -34,11 +37,17 @@ export function RoundIntro({ winConditionCardCount, roundNumber, countdownSecond
     if (deadlineMilliseconds !== undefined) return Math.max(0, deadlineMilliseconds - serverNow());
     return totalMilliseconds;
   }, [deadlineMilliseconds, totalMilliseconds]);
-  const secondsLeftAt = (remaining: number) => Math.ceil(remaining / MILLISECONDS_PER_SECOND);
   const [remainingMillisecondsState, setRemainingMillisecondsState] = useState(remainingMilliseconds);
-  const secondsLeft = secondsLeftAt(remainingMillisecondsState);
+  const secondsLeft = wholeSecondsLeft(remainingMillisecondsState);
+  // Fixed at mount: a delay that changes while the animation runs counts the elapsed time twice.
+  const [elapsedAtMount] = useState(() => Math.round(Math.max(0, totalMilliseconds - remainingMillisecondsState)));
+  const isTooLate = totalMilliseconds - elapsedAtMount < MINIMUM_USEFUL_MILLISECONDS;
 
   useEffect(() => {
+    if (isTooLate) {
+      onFinished();
+      return;
+    }
     let hasFinished = false;
     const update = () => {
       const remaining = remainingMilliseconds();
@@ -51,16 +60,18 @@ export function RoundIntro({ winConditionCardCount, roundNumber, countdownSecond
     update();
     const interval = window.setInterval(update, TICK_MILLISECONDS);
     return () => window.clearInterval(interval);
-  }, [remainingMilliseconds, onFinished]);
+  }, [isTooLate, remainingMilliseconds, onFinished]);
+
+  if (isTooLate) return null;
 
   const elapsedMilliseconds = Math.min(totalMilliseconds, Math.max(0, totalMilliseconds - remainingMillisecondsState));
   const ringStyle = prefersReducedMotion
-    ? { strokeDashoffset: RING_CIRCUMFERENCE * (1 - elapsedMilliseconds / Math.max(totalMilliseconds, 1)) }
+    ? { strokeDashoffset: RING_CIRCUMFERENCE * (elapsedMilliseconds / Math.max(totalMilliseconds, 1)) }
     : {
         ["--ring-circumference" as string]: `${RING_CIRCUMFERENCE}`,
         strokeDashoffset: 0,
         animation: `gameplay-ring-drain ${totalMilliseconds}ms linear forwards`,
-        animationDelay: `-${elapsedMilliseconds}ms`,
+        animationDelay: `-${elapsedAtMount}ms`,
       };
 
   return (

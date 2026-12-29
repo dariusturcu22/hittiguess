@@ -13,9 +13,12 @@ const CSV_MEDIA_TYPE = "text/csv;charset=utf-8";
 const COPIED_FEEDBACK_MILLISECONDS = 2000;
 const OPTION_CLASSES = "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-border bg-background px-4 text-[13px] font-semibold text-card-foreground hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+type CopyOutcome = "copied" | "failed";
+const COPY_OUTCOME_LABELS: Record<CopyOutcome, string> = { copied: "Copied", failed: "Couldn't copy" };
+
 export function ResultsDownload({ boards, sessionId }: { boards: ResultBoards; sessionId: number }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [hasCopied, setHasCopied] = useState(false);
+  const [copyOutcome, setCopyOutcome] = useState<CopyOutcome | null>(null);
 
   function downloadCsv() {
     const header = ["Rank", "Player", "Cards"];
@@ -48,9 +51,8 @@ export function ResultsDownload({ boards, sessionId }: { boards: ResultBoards; s
   }
 
   async function copyResultsText() {
-    await copyText(resultsText());
-    setHasCopied(true);
-    window.setTimeout(() => setHasCopied(false), COPIED_FEEDBACK_MILLISECONDS);
+    setCopyOutcome((await copyText(resultsText())) ? "copied" : "failed");
+    window.setTimeout(() => setCopyOutcome(null), COPIED_FEEDBACK_MILLISECONDS);
   }
 
   function printResults() {
@@ -84,8 +86,8 @@ export function ResultsDownload({ boards, sessionId }: { boards: ResultBoards; s
       <PopoverContent align="end" aria-label="Download options" className="flex w-52 flex-col gap-2 p-3">
         <button type="button" onClick={printResults} className={OPTION_CLASSES}><Printer aria-hidden="true" className="size-4" />Download PDF</button>
         <button type="button" onClick={copyResultsText} className={OPTION_CLASSES}>
-          {hasCopied ? <Check aria-hidden="true" className="size-4 text-primary" /> : <Copy aria-hidden="true" className="size-4" />}
-          {hasCopied ? "Copied" : "Copy as text"}
+          {copyOutcome === "copied" ? <Check aria-hidden="true" className="size-4 text-primary" /> : <Copy aria-hidden="true" className="size-4" />}
+          {copyOutcome ? COPY_OUTCOME_LABELS[copyOutcome] : "Copy as text"}
         </button>
         <button type="button" onClick={downloadCsv} className={OPTION_CLASSES}><FileSpreadsheet aria-hidden="true" className="size-4" />Download CSV</button>
       </PopoverContent>

@@ -10,6 +10,10 @@ public record UserDetailDTO(
         String email,
         String imageUrl,
         String uploadedPictureUrl,
+        // The picture the account shows: an image address or a ready-made picture.
+        String pictureUrl,
+        PictureSource pictureSource,
+        String readyMadePicture,
         String provider,
         Role role,
         boolean twoFactorEnabled,

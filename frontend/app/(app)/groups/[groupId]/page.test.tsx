@@ -338,24 +338,43 @@ describe("GroupLobbyPage start options", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use 1 playlist" }));
 
     expect(updateSettingsMutate).toHaveBeenCalledWith(
-      { groupId: 1, data: { playlistIds: [21] } },
+      { groupId: 1, data: { playlistIds: [21], confirmedYearsOnly: false } },
       expect.anything(),
     );
     expect(startSessionMutate).not.toHaveBeenCalled();
   });
 
-  it("opens the playlists with the playlist preselected from the link", async () => {
+  it("saves the playlist from the link at once, without the pop-up", async () => {
     lobbySearchParams = new URLSearchParams("playlist=21");
     await renderPage();
 
-    expect(screen.getByRole("checkbox", { name: /Party mix/ })).toBeChecked();
-
-    fireEvent.click(screen.getByRole("button", { name: "Use 1 playlist" }));
-
+    expect(updateSettingsMutate).toHaveBeenCalledTimes(1);
     expect(updateSettingsMutate).toHaveBeenCalledWith(
       { groupId: 1, data: { playlistIds: [21] } },
       expect.anything(),
     );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(routerMock.replace).toHaveBeenCalledWith("/groups/1", { scroll: false });
+  });
+
+  it("opens the pop-up with the playlist ticked when saving it fails", async () => {
+    updateSettingsMutate.mockImplementationOnce((_input, options) => options.onError(new Error("network failure")));
+    lobbySearchParams = new URLSearchParams("playlist=21");
+    await renderPage();
+
+    expect(screen.getByRole("checkbox", { name: /Party mix/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not change the songs for a player who is not the host", async () => {
+    lobbySearchParams = new URLSearchParams("playlist=21");
+    const hostMembers = lobbyMembers;
+    lobbyMembers = hostMembers.map((member) => ({ ...member, isAdmin: member.userId !== 11 }));
+    await renderPage();
+    lobbyMembers = hostMembers;
+
+    expect(updateSettingsMutate).not.toHaveBeenCalled();
   });
 
   it("shows the stored DJ mode in the lobby", async () => {
@@ -884,6 +903,17 @@ describe("GroupLobbyPage host and guest controls", () => {
 
     expect(screen.getByRole("button", { name: "Copied" })).toBeVisible();
     expect(screen.getByText("Invite link copied")).toBeInTheDocument();
+  });
+
+  it("says so when the invite link could not be copied", async () => {
+    Object.assign(navigator, { clipboard: { writeText: vi.fn(() => Promise.reject(new Error("denied"))) } });
+    document.execCommand = vi.fn(() => false);
+    await renderPage();
+
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy link" })); });
+
+    expect(toastMocks.error).toHaveBeenCalledWith("Couldn't copy the link. Try again.");
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
   });
 
   it("counts unread chat messages on the Chat button", async () => {

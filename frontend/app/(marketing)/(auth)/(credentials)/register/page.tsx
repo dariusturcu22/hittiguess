@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { toast } from "sonner";
 
 import { Button } from "@/components/shadcn/button";
+import { FormAlert } from "../form-alert";
 import { GoogleSignIn } from "../google-sign-in";
+import { ResendVerification } from "../resend-verification";
 import { Input } from "@/components/shadcn/input";
 import { PasswordInput } from "@/components/password-input";
 import { BrowserSupportNotice } from "@/components/browser-support-notice";
@@ -25,13 +26,19 @@ import {
 import { useRegister } from "@/hooks/generated/authentication-management/authentication-management";
 import {
   RegisterBody,
+  registerBodyEmailMax,
+  registerBodyPasswordMax,
+  registerBodyPasswordMin,
   registerBodyUsernameMax,
   registerBodyUsernameMin,
 } from "@/hooks/zod/authentication-management/authentication-management";
 import { safeReturnToPath } from "@/lib/return-to";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 const USERNAME_LENGTH_MESSAGE = `Use ${registerBodyUsernameMin} to ${registerBodyUsernameMax} characters.`;
+
+const EMAIL_INVALID_MESSAGE = "Enter a valid email.";
+const PASSWORD_LENGTH_MESSAGE = `Use ${registerBodyPasswordMin} to ${registerBodyPasswordMax} characters.`;
 
 const RegisterFormSchema = RegisterBody
   .extend({
@@ -39,6 +46,11 @@ const RegisterFormSchema = RegisterBody
       .string()
       .min(registerBodyUsernameMin, USERNAME_LENGTH_MESSAGE)
       .max(registerBodyUsernameMax, USERNAME_LENGTH_MESSAGE),
+    email: z.email(EMAIL_INVALID_MESSAGE).max(registerBodyEmailMax, EMAIL_INVALID_MESSAGE),
+    password: z
+      .string()
+      .min(registerBodyPasswordMin, PASSWORD_LENGTH_MESSAGE)
+      .max(registerBodyPasswordMax, PASSWORD_LENGTH_MESSAGE),
     confirmPassword: z.string(),
     acceptedTerms: z.boolean().refine((accepted) => accepted, {
       message: "Confirm that you are at least 16 and accept the Terms and Privacy Policy",
@@ -64,17 +76,14 @@ function ReturnToCapture({ onCapture }: { onCapture: (returnTo: string | null) =
 }
 
 export default function RegisterPage() {
-  const router = useRouter();
   const [returnTo, setReturnTo] = useState<string | null>(null);
+  const [registerError, setRegisterError] = useState<string | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
   const { mutate, isPending } = useRegister({
     mutation: {
-      onSuccess: () => {
-        toast.success("Open the link we sent to your email, then log in.");
-        // Registration issues no session, so route to login instead of an auth-guarded page.
-        router.push(returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login");
-      },
+      onSuccess: (_response, variables) => setRegisteredEmail(variables.data.email),
       onError: (error: unknown) => {
-        toast.error(registerErrorMessage(error));
+        setRegisterError(registerErrorMessage(error));
       },
     },
   });
@@ -91,6 +100,7 @@ export default function RegisterPage() {
   });
 
   function onSubmit(values: RegisterFormValues) {
+    setRegisterError(null);
     mutate({
       data: {
         username: values.username,
@@ -99,6 +109,27 @@ export default function RegisterPage() {
         acceptedTerms: values.acceptedTerms,
       },
     });
+  }
+
+  // Registration issues no session, so the player opens the link in the email and then logs in.
+  if (registeredEmail) {
+    return (
+      <div className="auth-step">
+        <div role="status" className="w-full text-center">
+          <h1 className="auth-title">Check your email</h1>
+          <p className="pub-prose text-muted-foreground text-sm mt-2 mx-auto break-words">
+            Open the link we sent to {registeredEmail}. Then log in.
+          </p>
+        </div>
+        <Link
+          href={returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login"}
+          className="pub-btn pub-btn-primary pub-btn-wide auth-submit"
+        >
+          Log in
+        </Link>
+        <ResendVerification email={registeredEmail} />
+      </div>
+    );
   }
 
   return (
@@ -113,7 +144,7 @@ export default function RegisterPage() {
       <BrowserSupportNotice />
 
       <Form {...form}>
-        <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="auth-form">
+        <form method="post" noValidate onSubmit={form.handleSubmit(onSubmit)} className="auth-form">
             <FormField
               control={form.control}
               name="username"
@@ -217,11 +248,11 @@ export default function RegisterPage() {
                       className="block text-[13px] font-medium leading-snug text-muted-foreground"
                     >
                       I am at least 16 and accept the{" "}
-                      <Link href="/terms" className="auth-link">
+                      <Link href="/terms" target="_blank" className="auth-link">
                         Terms of Service
                       </Link>{" "}
                       and{" "}
-                      <Link href="/privacy" className="auth-link">
+                      <Link href="/privacy" target="_blank" className="auth-link">
                         Privacy Policy
                       </Link>
                       .
@@ -231,6 +262,8 @@ export default function RegisterPage() {
                 </FormItem>
               )}
             />
+
+            <FormAlert message={registerError} />
 
             <Button className="pub-btn pub-btn-primary pub-btn-wide auth-submit" type="submit" disabled={isPending}>
               {isPending ? "Creating account..." : "Create account"}

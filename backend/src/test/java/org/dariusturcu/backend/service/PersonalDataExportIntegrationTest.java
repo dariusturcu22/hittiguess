@@ -229,6 +229,11 @@ class PersonalDataExportIntegrationTest {
 
         PlaylistDetailDTO ownedPlaylist = playlistService.createPlaylist();
         SongDTO submittedSong = playlistService.createSong(ownedPlaylist.id(), anySongRequest("Exported Title"));
+        String seededVideoId = "seededvideo";
+        core.update("INSERT INTO songs (title, release_year, youtube_id) VALUES ('Seeded', 1999, ?)", seededVideoId);
+        Long seededSongId = core.queryForObject("SELECT id FROM songs WHERE youtube_id = ?", Long.class, seededVideoId);
+        core.update("INSERT INTO song_playlists (song_id, playlist_id, added_by) VALUES (?, ?, ?)",
+                seededSongId, ownedPlaylist.id(), exportingUser.getId());
 
         Group group = new Group();
         group.setInviteCode(UUID.randomUUID().toString().substring(0, 8));
@@ -283,7 +288,7 @@ class PersonalDataExportIntegrationTest {
         assertThat(export.playlists().getFirst().playlistId()).isEqualTo(ownedPlaylist.id());
         assertThat(export.playlists().getFirst().owner()).isTrue();
 
-        assertThat(export.submittedSongs()).extracting(SongDTO::id).containsExactly(submittedSong.id());
+        assertThat(export.submittedSongs()).extracting(SongDTO::id).containsExactly(submittedSong.id(), seededSongId);
 
         GroupMembershipExportDTO activeGroup = export.activeGroup();
         assertThat(activeGroup).isNotNull();

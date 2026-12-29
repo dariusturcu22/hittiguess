@@ -32,6 +32,8 @@ function mobileMemberStatus(member: MemberDTO, currentUserId: number | undefined
   return "Listening";
 }
 
+const JOIN_ERROR_MESSAGE = "Couldn't join the call. Try again.";
+
 export function AppVoiceSidebar() {
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
@@ -41,6 +43,7 @@ export function AppVoiceSidebar() {
   const leaveVoice = useLeaveVoice();
   const { mutate: reportAudioCapability } = useReportAudioCapability();
   const [microphoneError, setMicrophoneError] = useState(false);
+  const [hasJoinFailed, setHasJoinFailed] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
   const [isMobileSettingsOpen, setIsMobileSettingsOpen] = useState(false);
@@ -79,7 +82,8 @@ export function AppVoiceSidebar() {
     speakerVolume,
     onPresenceChange: refreshVoicePresence,
   });
-  const microphoneMessage = voiceMesh.microphoneErrorMessage
+  const microphoneMessage = (hasJoinFailed ? JOIN_ERROR_MESSAGE : null)
+    ?? voiceMesh.microphoneErrorMessage
     ?? ((microphoneError || voiceMesh.microphoneError) ? "Microphone permission is needed." : null);
 
   // Stop microphone capture if the player leaves or is removed from the group.
@@ -109,16 +113,21 @@ export function AppVoiceSidebar() {
     isJoinRequestSentReference.current = true;
     announceJoin({ groupId }, {
       onSuccess: refreshVoicePresence,
-      onError: () => setIsJoiningCall(false),
+      onError: () => {
+        setIsJoiningCall(false);
+        setHasJoinFailed(true);
+        stopVoice();
+      },
       onSettled: () => {
         isJoinRequestSentReference.current = false;
       },
     });
-  }, [announceJoin, groupId, isJoiningCall, isSignalConnected, refreshVoicePresence]);
+  }, [announceJoin, groupId, isJoiningCall, isSignalConnected, refreshVoicePresence, stopVoice]);
   if (isInVoice && isJoiningCall) setIsJoiningCall(false);
 
   async function joinCall() {
     if (!groupId) return;
+    setHasJoinFailed(false);
     try {
       await voiceMesh.startMicrophone();
       setMicrophoneError(false);

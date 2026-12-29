@@ -163,16 +163,17 @@ public class SessionStartService {
     public SongCheckDTO checkSongs(Long groupId) {
         Group group = findGroup(groupId);
         requireGroupAdmin(group);
-        return checkSongs(group, group.getDifficultyTier(), group.getPlaylists());
+        return checkSongs(group, group.getDifficultyTier(), group.getPlaylists(), group.isConfirmedYearsOnly());
     }
 
     /** The same answer for a difficulty or playlists that the admin has not saved yet. */
     @Transactional(readOnly = true)
-    public SongCheckDTO checkSongs(Long groupId, DifficultyTier difficultyTier, Set<Long> playlistIds) {
+    public SongCheckDTO checkSongs(Long groupId, DifficultyTier difficultyTier, Set<Long> playlistIds,
+            boolean confirmedYearsOnly) {
         Group group = findGroup(groupId);
         requireGroupAdmin(group);
         List<Playlist> playlists = difficultyTier == null ? readablePlaylists(playlistIds) : List.of();
-        return checkSongs(group, difficultyTier, playlists);
+        return checkSongs(group, difficultyTier, playlists, confirmedYearsOnly);
     }
 
     private List<Playlist> readablePlaylists(Set<Long> playlistIds) {
@@ -187,7 +188,8 @@ public class SessionStartService {
         return playlists;
     }
 
-    private SongCheckDTO checkSongs(Group group, DifficultyTier difficultyTier, Collection<Playlist> playlists) {
+    private SongCheckDTO checkSongs(Group group, DifficultyTier difficultyTier, Collection<Playlist> playlists,
+            boolean confirmedYearsOnly) {
         int playerCount = Math.max(MINIMUM_PLAYERS, connectedMembers(group).size());
         if (difficultyTier != null) {
             int poolSize = difficultyPoolSize(group, playerCount);
@@ -196,9 +198,15 @@ public class SessionStartService {
                 return new SongCheckDTO(availableSongCount, poolSize, playerCount, false);
             }
         }
-        List<Song> playableSongs = gameSongList.playable(
-                selectCandidatePool(group, difficultyTier, playlists, playerCount));
-        return checkSongs(group, playableSongs.size(), playerCount);
+        if (difficultyTier != null) {
+            List<Song> catalogSongs = selectCandidatePool(group, difficultyTier, playlists, playerCount);
+            return checkSongs(group, gameSongList.playable(catalogSongs).size(), playerCount);
+        }
+        int allSongCount = gameSongList.playable(playlistSongPool(playlists, false)).size();
+        int confirmedSongCount = gameSongList.playable(playlistSongPool(playlists, true)).size();
+        SongCheckDTO songCheck = checkSongs(group, confirmedYearsOnly ? confirmedSongCount : allSongCount, playerCount);
+        return new SongCheckDTO(songCheck.availableSongCount(), songCheck.requiredSongCount(), playerCount,
+                songCheck.enoughSongs(), allSongCount, confirmedSongCount);
     }
 
     private List<Song> selectCandidatePool(Group group, int playerCount) {
@@ -207,7 +215,7 @@ public class SessionStartService {
 
     private List<Song> selectCandidatePool(Group group, DifficultyTier difficultyTier,
             Collection<Playlist> playlists, int playerCount) {
-        return difficultyTier == null ? playlistSongPool(playlists)
+        return difficultyTier == null ? playlistSongPool(playlists, group.isConfirmedYearsOnly())
                 : difficultySelector.selectPreparedInternational(difficultyTier, difficultyPoolSize(group, playerCount));
     }
 
@@ -245,9 +253,10 @@ public class SessionStartService {
                 .toList();
     }
 
-    private List<Song> playlistSongPool(Collection<Playlist> playlists) {
+    private List<Song> playlistSongPool(Collection<Playlist> playlists, boolean confirmedYearsOnly) {
         return playlists.stream()
                 .flatMap(playlist -> playlist.getSongs().stream())
+                .filter(song -> !confirmedYearsOnly || song.hasConfirmedYear())
                 .distinct()
                 .collect(Collectors.toCollection(ArrayList::new));
     }

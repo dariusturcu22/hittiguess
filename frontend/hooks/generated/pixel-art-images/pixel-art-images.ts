@@ -24,6 +24,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ChoosePictureRequest,
   ReadUserAvatarParams,
   UploadOwnAvatarBody,
   UploadPlaylistCoverBody
@@ -52,6 +53,71 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
+ * @summary Choose which picture the current user shows: a ready-made one, the upload, or the Google picture
+ */
+export const chooseOwnPicture = (
+    choosePictureRequest: ChoosePictureRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/users/me/picture`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: choosePictureRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getChooseOwnPictureMutationKey = () => ['chooseOwnPicture'] as const;
+
+export const getChooseOwnPictureMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chooseOwnPicture>>, TError,ChooseOwnPictureMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof chooseOwnPicture>>, TError,ChooseOwnPictureMutationVariables, TContext> => {
+
+const mutationKey = getChooseOwnPictureMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof chooseOwnPicture>>, ChooseOwnPictureMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  chooseOwnPicture(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChooseOwnPictureMutationResult = NonNullable<Awaited<ReturnType<typeof chooseOwnPicture>>>
+    export type ChooseOwnPictureMutationBody = ChoosePictureRequest
+    export type ChooseOwnPictureMutationError = unknown
+    export type ChooseOwnPictureMutationVariables = {data: ChoosePictureRequest}
+
+    /** @summary Choose which picture the current user shows: a ready-made one, the upload, or the Google picture */
+export const useChooseOwnPicture = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chooseOwnPicture>>, TError,ChooseOwnPictureMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof chooseOwnPicture>>,
+        TError,
+        ChooseOwnPictureMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChooseOwnPictureMutationOptions(options), queryClient);
+    }
+    /**
  * @summary Upload the current user's profile picture, stored as a square JPEG
  */
 export const uploadOwnAvatar = (
@@ -122,6 +188,69 @@ export const useUploadOwnAvatar = <TError = unknown,
         TContext
       > => {
       return useMutation(getUploadOwnAvatarMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Delete the current user's uploaded profile picture
+ */
+export const deleteOwnAvatar = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/users/me/avatar`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDeleteOwnAvatarMutationKey = () => ['deleteOwnAvatar'] as const;
+
+export const getDeleteOwnAvatarMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOwnAvatar>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteOwnAvatar>>, TError,void, TContext> => {
+
+const mutationKey = getDeleteOwnAvatarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteOwnAvatar>>, void> = () => {
+
+
+          return  deleteOwnAvatar(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteOwnAvatarMutationResult = NonNullable<Awaited<ReturnType<typeof deleteOwnAvatar>>>
+
+    export type DeleteOwnAvatarMutationError = unknown
+
+
+    /** @summary Delete the current user's uploaded profile picture */
+export const useDeleteOwnAvatar = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOwnAvatar>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteOwnAvatar>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteOwnAvatarMutationOptions(options), queryClient);
     }
     /**
  * @summary Read a playlist's custom cover, if it has one, must be able to read the playlist

@@ -10,10 +10,12 @@ import org.dariusturcu.backend.model.playlist.PlaylistSongCount;
 import org.dariusturcu.backend.model.playlist.PlaylistSummaryDTO;
 import org.dariusturcu.backend.model.playlist.PublicPlaylistSummaryDTO;
 import org.dariusturcu.backend.model.playlist.UpdatePlaylistRequest;
+import org.dariusturcu.backend.model.song.Song;
 import org.dariusturcu.backend.model.song.SongDTO;
 import org.dariusturcu.backend.model.user.UserSummaryDTO;
 
 import org.dariusturcu.backend.repository.PlaylistRepository;
+import org.dariusturcu.backend.repository.PlaylistSongAdder;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
 
@@ -91,9 +93,7 @@ public class PlaylistMapper {
             return new SongFacts(facts.songCount(playlist), null, facts.previews(playlist),
                     Math.toIntExact(review.needsReviewCount()), review.firstSongId());
         }
-        List<SongDTO> songs = playlist.getSongs().stream()
-                .map(songMapper::toDTO)
-                .toList();
+        List<SongDTO> songs = toSongDTOs(playlist.getId(), playlist.getSongs());
         List<String> previewYoutubeIds = songs.stream()
                 .map(SongDTO::youtubeId)
                 .limit(COVER_PREVIEW_SONG_COUNT)
@@ -104,6 +104,23 @@ public class PlaylistMapper {
                 .toList();
         return new SongFacts(playlist.getSongCount(), songs, previewYoutubeIds, needsReviewSongIds.size(),
                 needsReviewSongIds.stream().findFirst().orElse(null));
+    }
+
+    public List<SongDTO> toSongDTOs(Long playlistId, List<Song> songs) {
+        if (songs.isEmpty()) {
+            return List.of();
+        }
+        List<Long> songIds = songs.stream().map(Song::getId).toList();
+        Map<Long, UserSummaryDTO> addersBySongId = playlistRepository.findSongAdders(playlistId, songIds).stream()
+                .collect(Collectors.toMap(PlaylistSongAdder::getSongId,
+                        adder -> new UserSummaryDTO(adder.getUserId(), adder.getUsername())));
+        return songs.stream()
+                .map(song -> songMapper.toDTO(song, addersBySongId.get(song.getId())))
+                .toList();
+    }
+
+    public SongDTO toSongDTO(Long playlistId, Song song) {
+        return toSongDTOs(playlistId, List.of(song)).getFirst();
     }
 
     public PlaylistDetailDTO toDetailDTO(Playlist playlist) {
