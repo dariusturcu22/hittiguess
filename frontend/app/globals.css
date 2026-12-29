@@ -54,14 +54,16 @@ html {
   --playlist-title-e78284: #e78284;
 }
 
-/* Fixed overlays read the rail width to stay clear of both app rails. */
+/* Fixed overlays read this width to stay clear of the right rail, which only some pages have. */
 :root {
   --app-rail-width: 0px;
   --app-bottom-bar-height: 64px;
 }
 
-:root:has([data-app-shell]) {
-  --app-rail-width: 76px;
+@media (min-width: 768px) {
+  :root:has([data-app-shell] [data-lobby-rail="end"]) {
+    --app-rail-width: 76px;
+  }
 }
 
 /* Toasts. The extra class outranks the styles that Sonner injects at runtime. */
@@ -291,6 +293,7 @@ html.theme-transition .theme-toggle-thumb {
   --profile-danger-muted: #8c3a4d;
   --profile-shadow: rgba(76, 79, 105, 0.35);
 
+  /* The shared curve for entrances, presses and state changes. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   --radius: 1.125rem;
@@ -370,21 +373,6 @@ html.theme-transition .theme-toggle-thumb {
   --profile-danger: #f38ba8;
   --profile-danger-muted: #c08497;
   --profile-shadow: rgba(11, 11, 20, 0.69);
-}
-
-/* The shared curve for entrances, presses and state changes. */
-@theme static {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-/* The shared curve for entrances, presses and state changes. */
-@theme static {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-/* The shared curve for entrances, presses and state changes. */
-@theme static {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @theme inline {
@@ -752,6 +740,20 @@ html.theme-transition .theme-toggle-thumb {
     font-size: min(22px, 5.4vw);
     white-space: nowrap;
   }
+
+  [data-app-shell]:has([data-game-layout="compact"]) [data-voice-toggle] {
+    top: 8px;
+    right: 8px;
+    width: 40px;
+    height: 40px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  [data-app-shell]:has([data-voice-toggle]) [data-game-layout="compact"] [data-game-header-actions] {
+    margin-right: 46px;
+    gap: 6px;
+  }
 }
 
 /* A narrow phone has no room for the title beside the header buttons, so the round number wraps below it. */
@@ -809,19 +811,22 @@ html.theme-transition .theme-toggle-thumb {
   .results-winner-glow,
   .results-rise { animation: none; }
 }
-@keyframes waveform-bar {
-  0%, 100% { transform: scaleY(0.45); }
-  50% { transform: scaleY(1); }
+/* A known sound level moves the bars itself, so the calm motion stops while it does. */
+@keyframes waveform-calm {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.72); }
 }
 
-.animate-waveform-bar {
-  animation: waveform-bar 1500ms ease-in-out infinite;
+.waveform-calm-bar {
+  animation: waveform-calm 1600ms ease-in-out infinite alternate;
 }
+
+[data-waveform][data-live] .waveform-calm-bar { animation: none; }
 
 /* Entry, exit and looping motion stops; state changes apply at once. Loading spinners keep turning. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .animate-in, .animate-out, .animate-pulse, .animate-waveform-bar { animation: none !important; }
+  .animate-in, .animate-out, .animate-pulse, .waveform-calm-bar { animation: none !important; }
 }
 
 /* Shared motion. Only opacity and position offsets move, so nothing on the page shifts. */
@@ -896,30 +901,22 @@ html.theme-transition .theme-toggle-thumb {
   .lib-sheet[data-state="closed"] { animation: sheet-leave 200ms var(--ease-out) forwards; }
 }
 
-@keyframes gameplay-wobble {
-  0%, 100% { transform: rotate(-2deg); }
-  50% { transform: rotate(2deg); }
-}
-
 @keyframes gameplay-gap-pulse {
-  0%, 100% { opacity: 0.55; }
+  0%, 100% { opacity: 0.6; }
   50% { opacity: 1; }
 }
 
 @keyframes gameplay-card-float {
   0%, 100% { transform: rotate(-3deg) translateY(0); }
-  50% { transform: rotate(-3deg) translateY(-8px); }
+  50% { transform: rotate(-3deg) translateY(-6px); }
 }
 
-@keyframes gameplay-reveal-flip {
-  0% { transform: scaleX(0.1) rotate(0); }
-  60% { transform: scaleX(1.08) rotate(-2deg); }
-  100% { transform: scaleX(1) rotate(0); }
+@keyframes gameplay-reveal-turn {
+  from { opacity: 0; transform: perspective(600px) rotateY(-70deg); }
 }
 
 @keyframes gameplay-sparkle {
-  0%, 100% { opacity: 0.4; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.1); }
+  from { opacity: 0; transform: scale(0.6); }
 }
 
 @keyframes gameplay-ring-drain {
@@ -934,60 +931,89 @@ html.theme-transition .theme-toggle-thumb {
 
 @keyframes gameplay-role-float {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+  50% { transform: translateY(-4px); }
 }
 
-@keyframes gameplay-placed-wobble {
-  0%, 100% { transform: translateY(0) rotate(-2deg); }
-  50% { transform: translateY(-6px) rotate(2deg); }
+@keyframes gameplay-settle {
+  from { transform: translateY(-8px) scale(1.04); }
 }
 
 @keyframes gameplay-drag-grow {
-  from { transform: scale(0.43); opacity: 0.85; }
-  to { transform: scale(1); opacity: 1; }
+  from { transform: scale(0.6); opacity: 0.85; }
 }
 
-@keyframes gameplay-sway {
-  0%, 100% { transform: rotate(-0.6deg); }
-  50% { transform: rotate(0.6deg); }
+@keyframes gameplay-appear {
+  from { opacity: 0; transform: scale(0.95); }
 }
 
-@keyframes gameplay-locked-pop {
-  0% { transform: scale(1.08); }
-  100% { transform: scale(1); }
+@keyframes gameplay-message-in {
+  from { opacity: 0; transform: translate(var(--message-shift-x, 0), var(--message-shift-y, 0)); }
 }
 
-.gameplay-wobble { animation: gameplay-wobble 1.2s ease-in-out infinite; }
+@keyframes gameplay-message-out {
+  to { opacity: 0; transform: translate(var(--message-shift-x, 0), var(--message-shift-y, 0)); }
+}
+
 .gameplay-placed-tilt { transform: translateY(-14px) rotate(-3deg); }
 .gameplay-placed-card { border-color: var(--peach); box-shadow: 10px 18px 0 var(--shadow-color); }
-.gameplay-placed-wobble { animation: gameplay-placed-wobble 1.4s ease-in-out infinite; }
+.gameplay-settle { animation: gameplay-settle 220ms var(--ease-out); }
 .gameplay-dragged-card { border-color: var(--peach); }
-.gameplay-drag-grow { animation: gameplay-drag-grow 160ms ease-out; }
-.gameplay-locked-card { animation: gameplay-locked-pop 180ms ease-out; }
-.gameplay-sway { animation: gameplay-sway 650ms ease-in-out infinite; }
-.gameplay-gap-pulse { animation: gameplay-gap-pulse 1.4s ease-in-out infinite; }
-.gameplay-card-float { animation: gameplay-card-float 4.5s ease-in-out infinite; }
-.gameplay-reveal-flip { animation: gameplay-reveal-flip 280ms ease-out both; }
+.gameplay-drag-grow { animation: gameplay-drag-grow 180ms var(--ease-out); }
+.gameplay-appear { animation: gameplay-appear 220ms var(--ease-out); }
+.gameplay-gap-pulse { animation: gameplay-gap-pulse 2.4s ease-in-out infinite; }
+.gameplay-card-float { animation: gameplay-card-float 5s ease-in-out infinite; }
+.gameplay-reveal-turn { animation: gameplay-reveal-turn 280ms var(--ease-out); }
 .gameplay-revealed-lift { transform: translateY(-28px); }
 .gameplay-revealed-correct { box-shadow: 0 0 0 5px var(--green), 10px 14px 0 var(--shadow-color); }
 .gameplay-revealed-wrong { box-shadow: 0 0 0 5px var(--destructive), 10px 14px 0 var(--shadow-color); }
-.gameplay-sparkle { animation: gameplay-sparkle 1.6s ease-in-out infinite; }
-.gameplay-role-float { animation: gameplay-role-float 3s ease-in-out infinite; }
+.gameplay-sparkle { animation: gameplay-sparkle 280ms var(--ease-out) backwards; }
+.gameplay-role-float { animation: gameplay-role-float 4s ease-in-out infinite; }
+.gameplay-message { animation: gameplay-message-in 260ms var(--ease-out); }
+.gameplay-message[data-leaving] { animation: gameplay-message-out 220ms var(--ease-out) forwards; }
+
+/* A small screen has no free row for the answer to a guess, so it lies over the bottom row and leaves again. */
+.compact-feedback { --message-shift-y: 8px; animation: gameplay-message-in 260ms var(--ease-out), gameplay-message-out 220ms var(--ease-out) 4s forwards; }
+
+.game-press { transition: transform 140ms var(--ease-out), background-color 140ms, border-color 140ms, opacity 140ms; }
+.game-press:active:not(:disabled) { scale: 0.97; }
+
+/* Rows with no room above them keep the placed and the revealed card in line with the others. */
+[data-game-layout="wide"] .gameplay-placed-tilt { transform: rotate(-2deg); }
+[data-game-layout="compact"] .gameplay-placed-tilt { transform: none; }
+:is([data-game-layout="wide"], [data-game-layout="compact"]) .gameplay-placed-card { box-shadow: 5px 5px 0 var(--shadow-color); }
+:is([data-game-layout="wide"], [data-game-layout="compact"]) .gameplay-revealed-lift { transform: none; }
+
+/* The menu button floats over the page, so the compact header gives it a smaller place. */
+:root:has([data-game-layout="compact"]) button[aria-expanded][aria-label$=" navigation"] {
+  top: 8px;
+  left: 8px;
+  width: 40px;
+  height: 40px;
+}
+
+/* A card has already grown with the text size of the browser, so the browser does not enlarge the text on it again. */
+[data-timeline-track],
+section[aria-label="Your timeline"] ol {
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .gameplay-wobble, .gameplay-placed-wobble, .gameplay-drag-grow, .gameplay-locked-card, .gameplay-sway, .gameplay-gap-pulse, .gameplay-card-float, .gameplay-reveal-flip, .gameplay-sparkle, .gameplay-role-float { animation: none; }
+  .gameplay-settle, .gameplay-drag-grow, .gameplay-appear, .gameplay-gap-pulse, .gameplay-card-float, .gameplay-reveal-turn, .gameplay-sparkle, .gameplay-role-float { animation: none; }
+  .gameplay-message { --message-shift-x: 0px !important; --message-shift-y: 0px !important; }
+  .game-press:active:not(:disabled) { scale: none; }
 }
 
 @keyframes token-earned-drop {
-  from { transform: translateY(-70px) rotate(-18deg); opacity: 0; }
-  35% { opacity: 1; }
-  to { transform: translateY(0) rotate(0); opacity: 0; }
+  from { transform: translateY(-40px); opacity: 0; }
+  40% { opacity: 1; }
+  to { transform: translateY(0); opacity: 0; }
 }
 @keyframes incorrect-guess-shake {
   25% { transform: translateX(-4px); }
   75% { transform: translateX(4px); }
 }
-.token-earned-drop { animation: token-earned-drop 700ms ease-out both; }
+.token-earned-drop { animation: token-earned-drop 700ms var(--ease-out) both; }
 .incorrect-guess-feedback { animation: incorrect-guess-shake 180ms ease-in-out; }
 .voice-member { transition: height 220ms ease, opacity 220ms ease, transform 220ms ease; }
 .voice-member-leaving { height: 0; overflow: hidden; opacity: 0; transform: scale(0.8); }

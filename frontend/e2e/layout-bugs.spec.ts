@@ -130,12 +130,8 @@ for (const viewport of DJ_VIEWPORTS) {
       [`/api/sessions/${SESSION_ID}/link-out`]: { roundId: session.currentRound.id, watchUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", artist: "Hidden artist", title: "Hidden track", releaseYear: 2014, color: "a6e3a1" },
     });
 
-    const notice = page.getByText(/turn: get ready$/).filter({ visible: true }).first();
-    await expect(notice).toBeVisible();
     const parts = {
       turnTag: page.locator("[data-turn-tag]"),
-      notice: notice.locator("xpath=ancestor::div[1]"),
-      songCard: page.getByRole("article").filter({ hasText: "Hidden track" }),
       youtube: page.getByRole("link", { name: "Open on YouTube to play" }),
       youtubeMusic: page.getByRole("link", { name: "Open in YouTube Music" }),
       skip: page.getByRole("button", { name: "Skip song" }),
@@ -143,7 +139,8 @@ for (const viewport of DJ_VIEWPORTS) {
       timelineSecond: page.getByRole("article").filter({ hasText: "Second track" }),
       players: page.getByRole("button", { name: /^Players/ }),
     };
-    await expect(parts.songCard).toBeVisible();
+    await expect(parts.youtube).toBeVisible();
+    await expect(page.getByText("Hidden track")).toHaveCount(0);
     await waitForStableLayout(page);
     await capture(page, `dj-${viewport.width}x${viewport.height}`);
 

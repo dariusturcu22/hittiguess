@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Profiler } from "react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import GameSessionPage from "./page";
 
@@ -262,10 +262,10 @@ vi.mock("@/components/gameplay/game-pieces", async (importOriginal) => {
   type MysteryCardProps = Parameters<typeof actual.MysteryCard>[0];
   return {
     ...actual,
-    MysteryCard: ({ levels, levelsSource, ...rest }: MysteryCardProps) => createElement(
+    MysteryCard: ({ levelsSource, ...rest }: MysteryCardProps) => createElement(
       "div",
-      { "data-audio-levels": (levels ?? levelsSource?.getLevels())?.join(",") ?? "" },
-      createElement(actual.MysteryCard, { ...rest, levels, levelsSource }),
+      { "data-audio-levels": levelsSource?.getLevels().join(",") ?? "" },
+      createElement(actual.MysteryCard, { ...rest, levelsSource }),
     ),
   };
 });
@@ -275,6 +275,7 @@ const TIMELINE_TRACK_BOUNDS = { left: 100, top: 200, width: 1000, height: 200, r
 // jsdom reports no layout, so the card size sits at its minimum and the dragged card floats 0.7 card sizes above the pointer.
 // The test window is 1024px wide, so cards have their tablet size.
 const TEST_WINDOW_CARD_SIZE_PIXELS = 168;
+const PHONE_CARD_SIZE_PIXELS = 132;
 const DRAGGED_CARD_LIFT_PIXELS = TEST_WINDOW_CARD_SIZE_PIXELS * 0.7;
 const POINTER_START = { clientX: 600, clientY: 350 };
 const POINTER_MOVED = { clientX: 700, clientY: 400 };
@@ -308,6 +309,17 @@ function mockTimelineGeometry() {
     return EMPTY_BOUNDS as DOMRect;
   });
 }
+
+const DEFAULT_WINDOW_SIZE = { width: window.innerWidth, height: window.innerHeight };
+const PHONE_WINDOW_SIZE = { width: 390, height: 844 };
+const COMPACT_WINDOW_SIZE = { width: 195, height: 422 };
+
+function setWindowSize({ width, height }: { width: number; height: number }) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
+}
+
+afterEach(() => setWindowSize(DEFAULT_WINDOW_SIZE));
 
 async function renderPage() {
   let view: ReturnType<typeof render> | undefined;
@@ -491,7 +503,7 @@ describe("GameSessionPage", () => {
       fireEvent.pointerDown(screen.getByRole("button", { name: PLACED_CARD_NAME }), { clientX: 400, clientY: 350 });
       fireEvent.pointerMove(window, { clientX: -50, clientY: -100 });
       fireEvent.pointerUp(window, { clientX: -50, clientY: -100 });
-      expect(screen.getByRole("button", { name: PLACED_CARD_NAME })).toBeVisible();
+      expect(await screen.findByRole("button", { name: PLACED_CARD_NAME })).toBeVisible();
       expect(screen.getByText("Your turn")).toBeVisible();
 
       fireEvent.click(screen.getByRole("button", { name: "Lock in answer" }));
@@ -579,7 +591,7 @@ describe("GameSessionPage", () => {
     expect(renderCount.current).toBe(0);
   });
 
-  it("stops drag growth, neighbor sway and placed wobble when the user prefers reduced motion", async () => {
+  it("stops neighbor sway and placed wobble when the user prefers reduced motion", async () => {
     const originalMatchMedia = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: query.includes("prefers-reduced-motion"),
@@ -597,7 +609,6 @@ describe("GameSessionPage", () => {
 
       fireEvent.pointerDown(screen.getByRole("button", { name: IDLE_CARD_NAME }), { clientX: 400, clientY: 350 });
       fireEvent.pointerMove(window, { clientX: 400, clientY: 350 });
-      expect(document.querySelector("[data-dragged-placement-card] .gameplay-drag-grow")).toBeNull();
       expect(document.querySelector(".gameplay-sway")).toBeNull();
 
       fireEvent.pointerUp(window, { clientX: 400, clientY: 350 });
@@ -921,7 +932,7 @@ describe("GameSessionPage", () => {
     await renderPage();
 
     expect(screen.getByText("This game has ended.")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Back to playlists" })).toHaveAttribute("href", "/playlists");
+    expect(screen.getByRole("link", { name: "Back to Play" })).toHaveAttribute("href", "/play");
     expect(routerReplace).not.toHaveBeenCalled();
   });
 
@@ -1167,7 +1178,7 @@ describe("GameSessionPage", () => {
     expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["/api/groups/active"] });
     expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["/api/sessions/1"] });
     expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["/api/groups/2"] });
-    expect(routerPush).toHaveBeenCalledWith("/playlists");
+    expect(routerPush).toHaveBeenCalledWith("/play");
   });
 
   it("does not send an abandoned session to its results when the session becomes missing", async () => {
@@ -1217,9 +1228,7 @@ describe("GameSessionPage", () => {
 
     const idleCard = document.querySelector<HTMLElement>("[data-spectator-card-preview]");
     expect(idleCard).toHaveAttribute("data-phase", "IDLE");
-    expect(idleCard).toHaveStyle({ left: "40%", top: "-50%" });
-    expect(idleCard?.querySelector(".gameplay-card-float")).not.toBeNull();
-    expect(idleCard?.querySelector(".gameplay-drag-grow")).toBeNull();
+    expect(idleCard?.closest("[data-timeline-track]")).toBeNull();
     expect(idleCard?.querySelector("[data-audio-levels]")).toHaveAttribute("data-audio-levels", "0.1,0.2,0.3,0.4,0.5");
     expect(screen.queryByRole("button", { name: "Your card. Choose a timeline position." })).toBeNull();
 
@@ -1246,10 +1255,10 @@ describe("GameSessionPage", () => {
     mockSessionData = withRound({ status: "COUNTDOWN", placedPosition: 1 });
     await renderPage();
 
-    expect(screen.getByText("locked in")).toBeVisible();
+    expect(screen.getByText("You locked in")).toBeVisible();
     expect(screen.queryByRole("textbox", { name: "Guess the artist" })).toBeNull();
     expect(screen.getByLabelText("You placed the card here")).toBeVisible();
-    expect(screen.getByText("Sitting out")).toBeVisible();
+    expect(screen.getByRole("img", { name: /^Sitting out/ })).toBeVisible();
   });
 
   it("shows the server reason when a guess is rejected and restores the typed value", async () => {
@@ -1351,8 +1360,9 @@ describe("GameSessionPage", () => {
     mockCurrentUserId = SPECTATOR_USER_ID;
     await renderPage();
 
-    expect(screen.getByRole("timer", { name: /Betting closes in/ })).toHaveTextContent("0:09");
-    expect(screen.getByText("Bet against")).toBeVisible();
+    expect(screen.getByRole("timer")).toHaveTextContent("0:09");
+    expect(screen.getByText("Bet against Alex")).toBeVisible();
+    expect(screen.getByText("Bet 1 token on the right spot to steal the card.")).toBeVisible();
     expect(screen.getByLabelText("Alex placed the card here")).toBeVisible();
     expect(betTargetLabels()).toEqual(["Bet before 1998", "Bet after 2003"]);
     fireEvent.click(screen.getByRole("button", { name: "Skip bet" }));
@@ -1428,7 +1438,7 @@ describe("GameSessionPage", () => {
     const view = await renderPage();
     expect(screen.queryByRole("button", { name: "Skip bet" })).toBeNull();
     expect(betTargetLabels()).toEqual([]);
-    expect(screen.getByText("Betting on")).toBeVisible();
+    expect(screen.getByText("Betting on you")).toBeVisible();
 
     mockCurrentUserId = DJ_USER_ID;
     await act(async () => {
@@ -1446,7 +1456,8 @@ describe("GameSessionPage", () => {
 
     expect(betTargetLabels()).toEqual([]);
     expect(screen.queryByRole("button", { name: "Skip bet" })).toBeNull();
-    expect(screen.getByText("Betting on")).toBeVisible();
+    expect(screen.getByText("Betting on Alex")).toBeVisible();
+    expect(screen.getByText("You have no token to bet.")).toBeVisible();
   });
 
   it("shows placed bets as marked tokens on the timeline", async () => {
@@ -1478,8 +1489,7 @@ describe("GameSessionPage", () => {
     expect(card?.className).toContain("gameplay-revealed-correct");
     expect(document.querySelectorAll("[data-reveal-sparkle]")).toHaveLength(3);
     expect(screen.getByText("Correct! It's yours.")).toBeVisible();
-    expect(screen.getByText("Next")).toBeVisible();
-    expect(screen.getByText("DJ")).toBeVisible();
+    expect(screen.getByText(/^Next turn: .+\. DJ: .+\.$/)).toBeVisible();
     expect(screen.getByRole("status")).toHaveTextContent("The card is revealed. Correct! It's yours.");
   });
 
@@ -1505,6 +1515,7 @@ describe("GameSessionPage", () => {
   });
 
   it("drains the countdown bar from the elapsed time, and steps it for reduced motion", async () => {
+    setWindowSize(PHONE_WINDOW_SIZE);
     mockSessionData = withRound({ status: "COUNTDOWN", placedPosition: 1, countdownEndsAt: new Date(Date.now() + 3_000).toISOString() });
     const view = await renderPage();
     const animatedBar = document.querySelector("[data-phase-bar]");
@@ -1638,7 +1649,7 @@ describe("GameSessionPage", () => {
 
     act(() => roundEventHandler?.({ type: "SONG_SKIPPED", payload: { id: 31 } }));
 
-    const notice = container.querySelector("[data-song-skipped-notice]");
+    const notice = container.querySelector("[data-game-message]");
     expect(notice).toHaveTextContent("Song skipped. New song coming up.");
     expect(notice?.textContent).not.toMatch(/\d{4}|Levitating/);
     expect(screen.getByRole("status")).toHaveTextContent("Song skipped. New song coming up.");
@@ -1708,40 +1719,46 @@ describe("GameSessionPage viewport layout", () => {
     await screen.findByText("Your turn");
 
     const stage = screen.getByRole("region", { name: "Game stage" });
-    expect(stage.className).toContain("grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)]");
-    expect(stage.className).toContain("overflow-hidden");
+    expect(stage.className).toContain("grid-rows-[minmax(min-content,1fr)_auto_minmax(min-content,1fr)]");
     expect(stage.querySelector('[class*="calc(50%"]:not(label)')).toBeNull();
     expect(stage).toContainElement(screen.getByRole("textbox", { name: "Guess the artist" }));
   });
 
-  it("anchors the header and footer to the corners of the screen", async () => {
+  it("anchors the header and footer to the corners of a phone", async () => {
+    setWindowSize(PHONE_WINDOW_SIZE);
     await renderPage();
 
     const root = screen.getByRole("main");
-    expect(root.className).toContain("env(safe-area-inset-left)");
-    expect(root.className).toContain("env(safe-area-inset-top)");
-    expect(root.className).toContain("env(safe-area-inset-right)");
-    expect(root.className).toContain("env(safe-area-inset-bottom)");
+    expect(root).toHaveAttribute("data-game-layout", "phone");
     expect(root.querySelector("header")?.className).toContain("justify-between");
     expect(root.querySelector("footer")?.className).toContain("justify-between");
   });
 
-  it("sizes the cards from the shared card size and keeps the guess pills and token pile at their design sizes", async () => {
+  it("uses one header row without an instruction when page zoom leaves little room", async () => {
+    setWindowSize(COMPACT_WINDOW_SIZE);
+    await renderPage();
+
+    expect(screen.getByRole("main")).toHaveAttribute("data-game-layout", "compact");
+    expect(screen.getByText("Your turn")).toBeVisible();
+    expect(screen.getByRole("button", { name: IDLE_CARD_NAME })).toBeVisible();
+    expect(screen.queryByText("Drag the card to its place.")).toBeNull();
+  });
+
+  it("sizes the cards from the shared card size and keeps the guess pills and token pile at their phone sizes", async () => {
+    setWindowSize(PHONE_WINDOW_SIZE);
     await renderPage();
 
     const card = screen.getByText("Torn").closest("article");
     expect(card?.className).toContain("size-[var(--card-size,168px)]");
     expect(card?.className).not.toContain("short:");
-    expect(screen.getByRole("main").style.getPropertyValue("--card-size")).toBe(`${TEST_WINDOW_CARD_SIZE_PIXELS}px`);
+    expect(screen.getByRole("main").style.getPropertyValue("--card-size")).toBe(`${PHONE_CARD_SIZE_PIXELS}px`);
 
     const guessPill = screen.getByRole("textbox", { name: "Guess the artist" }).closest("label");
     expect(guessPill?.className).toContain("h-12");
-    expect(guessPill?.className).toContain("xl:h-11");
     expect(guessPill?.className).not.toContain("short:");
 
     const sendButton = screen.getByRole("button", { name: "Send artist guess" });
     expect(sendButton.className).toContain("size-11");
-    expect(sendButton.className).toContain("xl:size-10");
 
     const tokenPile = screen.getByLabelText("Your tokens: 0");
     expect(tokenPile.className).toContain("gap-2.5");
@@ -1754,11 +1771,11 @@ describe("GameSessionPage viewport layout", () => {
     await screen.findByText("First DJ");
 
     const intro = view.container.querySelector('[class*="absolute inset-0 z-40"]');
-    expect(intro?.className).toContain("overflow-hidden");
+    expect(intro?.className).toContain("overflow-y-auto");
     expect(intro?.className).not.toContain("short:");
 
-    const ring = view.container.querySelector('[class*="size-[140px]"]');
-    expect(ring?.className).toContain("size-[140px]");
+    const ring = view.container.querySelector('[class*="size-[min(140px,21dvh)]"]');
+    expect(ring).not.toBeNull();
     expect(ring?.className).not.toContain("short:");
   });
 
@@ -1867,7 +1884,7 @@ describe("GameSessionPage viewport layout", () => {
       roundEventHandler?.({ type: "GUESS_CORRECT", payload: { roundId: 30, playerId: 9, displayName: "Jo", artistGuessed: true, titleGuessed: false } });
     });
 
-    expect(document.querySelector("[data-correct-guess-toast]")).toHaveTextContent("Jo guessed the artist");
+    expect(document.querySelector("[data-game-message]")).toHaveTextContent("Jo guessed the artist");
   });
 
   it("closes the sound control on Escape and outside clicks", async () => {
@@ -1917,7 +1934,7 @@ describe("GameSessionPage viewport layout", () => {
       expect(screen.getByRole("dialog", { name: "Game paused" })).toBeVisible();
       expect(screen.queryByText("0:09")).toBeNull();
       expect(screen.queryByRole("button", { name: "Skip bet" })).toBeNull();
-      const background = screen.getByRole("heading", { name: "Round 3" }).closest("header")?.parentElement;
+      const background = screen.getByRole("heading", { name: "Round 3" }).closest("[inert]");
       expect(background).toHaveAttribute("inert");
       expect(background).not.toContainElement(screen.getByRole("dialog", { name: "Game paused" }));
     } finally {

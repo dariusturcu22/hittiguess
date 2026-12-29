@@ -2675,3 +2675,11 @@ Decision: the host turns on the TV in the lobby settings and chooses a joined me
 This replaces the parts of the 2026-12-18 decisions that made the device that starts the lobby the TV, and the part of the room size decision that said the TV is not a member. It completes "TV mode is an optional setting, built later" of 2026-12-25.
 
 Why: the TV needs the lobby code and the live connection that a member already has. The host starts the game and changes the settings, and a screen without controls cannot do that.
+
+---
+
+## 2026-12-29 | Three game screen layouts, picked by window and text size
+
+Decision: the game screen has a phone, a wide and a compact layout. The window size divided by the browser's text size picks one. The phone layout keeps its look and `song-card.tsx` is unchanged. Guess results use their own stack in the game and not the app's toasts. Cards opt out of the browser's text enlargement, because they already grow with it. One component draws the waveform everywhere. This replaces "the game screen uses the layout it had before the 2026-12-26 game screen change" for screens other than the normal phone.
+
+Why: guests with large text could hardly place a card. Page zoom and large text both leave less room for the same content, so one rule covers both. A toast takes the touch that starts under it and hides older results behind newer ones, and that blocks a drag. Text that the browser enlarges on a card runs out of the card.

@@ -26,7 +26,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: pass `dismissSeat` for guests too, so they can enter another code.
   - Tests: Vitest for both dialog answers as a guest; a real local game to the end with one guest, then Play again.
 - [ ] Make Play a full page and the first page after sign in
-  - Built: the page, every sign-in route, the logo link and the fallback links outside the game screen. Left: the game screen (`frontend/app/(app)/sessions/[sessionId]/page.tsx`) still leads to `/playlists` after Leave game and from its closed game messages. A first sign in with the real backend is not checked.
+  - Built: the page, every sign-in route, the logo link, and every fallback link, with the game screen included. Left: a first sign in with the real backend is not checked.
   - Cause: sign in lands on `/playlists`, Play is a small popup in the sidebar, and the empty playlists page shows its own `Join` button, which takes a playlist invite. New players type the game code there.
   - Do: one page with two obvious choices, join with a code and start a lobby. Joining is the most visible. Every sign-in route, the logo link and the fallback links that now go to `/playlists` go there. Rename the playlist `Join` button so it names playlists.
   - Tests: Vitest for both choices, wrong codes and the redirects; a first sign in at 390x844 and 1440x900.
@@ -37,14 +37,14 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Measured: at 1280x720 the register page is 947px high and Google sits at 847px, below the screen. Login is 724px high. On a 390x844 phone register is 927px high.
   - Done when: no scroll at 1280x720 and 1440x900, and at most a little on a phone. Two people hit `account_exists` with Google in the four days before 2026-12-29, so keep that message clear.
   - Tests: Vitest for the order; page height check at 375x667, 390x844, 1280x720 and 1440x900.
-- [ ] Make both ends of the timeline easy to hit
+- [x] Make both ends of the timeline easy to hit
   - Cause: the row has about 16px of room outside its end cards, while the edge fade covers 48px on a phone and the 44px arrow buttons sit on top of the same place. The end slot is therefore hidden.
   - Do: add real room before the first and after the last card while a card is held, and keep the fade and arrows off that room at the ends. The size and look of the timeline stay the same.
   - Tests: Vitest for the layout; a touch drag to the first and last slot with 10 and 20 cards at 375 and 390 wide.
-- [ ] Bring the desktop game screen to the phone's information and style. `Mockup first`
+- [x] Bring the desktop game screen to the phone's information and style. `Mockup first`
   - Do: the player's own timeline strip, the owner label and the same turn text. The first attempt was rolled back in pull request 579 because it looked worse. The phone screen stays as it is.
   - Tests: Vitest; overlap measurement for three players at 1280x720 and 1440x900 from turn start to reveal.
-- [ ] Stack guess results and align toasts to the right edge
+- [x] Stack guess results and align toasts to the right edge
   - Cause: `--app-rail-width` reserves 76px on every signed-in page, also where no right rail exists and on phones. Guess results are separate boxes outside Sonner, and a second one replaces the first.
   - Do: reserve the space only when the right rail is on screen. Send guess results through the toast stack, with no overlap with the game.
   - Tests: Vitest for the offset with and without the rail; screenshots with three guesses at once on phone and desktop.
@@ -64,7 +64,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: short instructions, no questions as headings, no technical words, and one name for each thing. The place to wait is a lobby and the thing to play is a game. The owner approves the list first. Legal pages stay as they are.
   - Tests: update the component tests that read the old text.
 - [ ] Make every screen work with large text and page zoom. `Mockup first`
-  - Built: Play, join, login, sign up, playlists, explore, history and the lobby. Left: the game screens and settings.
+  - State: the game screens, results, Play, join, login, sign up, playlists, explore, history, lobby and settings are built for large text and zoom. Left: a check of the players panel, chat, dialogs and pause screen at 200% zoom.
   - Cause: guests who use large text could hardly place a card. Measured in a local game with three players. At 200% zoom the title and the clock cover the timeline card and the card to drag is off screen, on phone and computer. At 150% on a phone the clock covers the timeline label. With text at 160% the DJ buttons run off the right edge and years on cards are cut. In the lobby the button row is cut at 150%.
   - Do: give the title, timeline, guess fields and bottom row their own space, so nothing is placed on top of the timeline. Cards grow with their text and a year never breaks. When space is short, use one compact header row and centre the timeline on the placed card. Other pages scroll.
   - Tests: Playwright checks for overlapping text and controls off screen at 100%, 130%, 150% and 200% zoom and with text at 130% and 160%, on the lobby, turn, placed, watching, DJ, betting and reveal screens, phone and computer; a card dragged and locked in at 200%.
@@ -72,7 +72,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: smaller headings and buttons, thinner borders, lighter shadows and straight code boxes. Bungee stays for headings, years and main buttons. The song cards in a game stay exactly as they are in `song-card.tsx`: size, frame and text sizes. The Play page keeps larger text than the other pages.
   - Tests: screenshots at 375x667, 390x844, 1280x720 and 1440x900; tap areas of at least 44px.
 - [ ] Smooth and subtle animations in the whole app. `Mockup first`
-  - Built: the curve, landing questions, pages, dialogs, menus, buttons and lobby players. Left: the game screen and a check in Safari.
+  - State: the game screens, landing questions, pages, dialogs, menus, buttons and lobby players are done. Left: a check in Safari.
   - Cause: the questions on the landing page open with no motion. The placed card and a held token wobble without stopping. Game messages slide in and then vanish at once. The revealed card is squeezed flat and overshoots. Most controls use the weak built-in `ease`.
   - Do: one shared strong ease-out curve and durations below 300ms. Questions open and close smoothly, with a method that also works in Safari. A placed card settles once and stays still. Messages leave as smoothly as they arrive. Pages and new lobby players appear with a short rise. Buttons react to a press. Reduced motion removes the movement.
   - Tests: Vitest for the questions with a keyboard and for messages that leave; a check with reduced motion; a recording of the landing page and one game turn.
@@ -98,7 +98,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Cause: the socket waits a fixed 3 seconds before each new try, and a return to the page only reloads data. On a phone the socket dies while YouTube is open, so the wait starts after the return.
   - Do: on return to the page, or when the network is back, connect at once if the socket is down and check it if it still looks open. Try again quickly at first and more slowly later. Show `Reconnecting` only after a short delay.
   - Tests: Vitest with fake timers for a closed socket, a socket that looks open but is dead, a healthy socket and two events at once; a measured return in a local game with a fixed DJ.
-- [ ] One waveform for every place
+- [x] One waveform for every place
   - Cause: the bars are fixed near 60px while the card goes from 100px to 280px, so they fill half of the small card and a quarter of the large one, and they look different while dragged. In room mode there is no audio stream, so the bars never move. The sidebar logo is drawn with `animated={false}` and five equal bars.
   - Do: scale the bars with the card, use one drawing for idle, held and placed cards and for the logo, and give room mode a gentle idle motion. Respect reduced motion.
   - Tests: Vitest for the size ratio and reduced motion; screenshots of the three card states at 100%, 150% and 200% zoom.
@@ -150,6 +150,7 @@ The pipeline keeps its design. In the import of 2026-12-27, MusicBrainz refused 
 Three report-only reviews ran on 2026-12-29. Items marked `(code)` were read in the code and not seen happening.
 
 - [ ] Say on screen how to place a card and how to bet
+  - State: computers and the large text screens show the line. The normal phone screen does not.
   - Cause: the placing instruction exists only for screen readers and the tap areas beside the cards are invisible. The betting screen does not say that a tap on the circle spends one token and can win the card.
   - Do: one short line for placing until the first card is placed, and one for betting. Show the card target on the player's own turn. The owner approves the wording.
   - Tests: Vitest for when each line shows and hides.
@@ -172,6 +173,7 @@ Three report-only reviews ran on 2026-12-29. Items marked `(code)` were read in 
   - Cause: a public playlist shows Edit, Leave, Add a song, Import and Remove to visitors. The server refuses them, and Leave and Remove then say nothing.
   - Tests: Vitest for a visitor, and for a failed Leave and Remove.
 - [ ] Small phone fixes on the game screen, with its look unchanged
+  - State: the held card stays off the clock at 375x667. The bar and the longer names are open.
   - Do: keep the held card off the turn clock at 375x667, drop the `Your turn: get ready` bar for the active player, and show longer names in the betting and reveal pills. Pull request 579 removed these fixes with the rest of the new layout.
   - Tests: overlap measurement at 375x667 and 390x844 from turn start to reveal.
 - [ ] Open phone results on the ranking, show guests the short rules once in the lobby, and use one word for a game everywhere
