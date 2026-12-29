@@ -21,7 +21,10 @@ interface ApiState {
   nextSessionId: number | undefined;
 }
 
+type SessionPoll = (query: { state: { status: string } }) => number | false;
+
 let apiState: ApiState;
+let sessionPoll: SessionPoll | undefined;
 const replace = vi.fn();
 const push = vi.fn();
 const leaveGroup = vi.fn();
@@ -42,12 +45,15 @@ vi.mock("@/hooks/generated/group-management/group-management", () => ({
   useLeaveGroup: () => ({ mutate: leaveGroup, isPending: false }),
 }));
 vi.mock("@/hooks/generated/game-session/game-session", () => ({
-  useGetSession: () => ({
-    data: apiState.session,
-    isError: apiState.sessionErrorStatus !== undefined,
-    error: apiState.sessionErrorStatus === undefined ? null : { isAxiosError: true, response: { status: apiState.sessionErrorStatus } },
-    refetch: vi.fn(),
-  }),
+  useGetSession: (_sessionId: number, options: { query: { refetchInterval: SessionPoll } }) => {
+    sessionPoll = options.query.refetchInterval;
+    return {
+      data: apiState.session,
+      isError: apiState.sessionErrorStatus !== undefined,
+      error: apiState.sessionErrorStatus === undefined ? null : { isAxiosError: true, response: { status: apiState.sessionErrorStatus } },
+      refetch: vi.fn(),
+    };
+  },
   useGetResults: (_groupId: number, options: { query: { enabled: boolean } }) => (options.query.enabled
     ? { data: apiState.results, isError: apiState.results === undefined }
     : { data: undefined, isError: false }),
@@ -139,6 +145,13 @@ describe("SessionTvPage", () => {
     await renderTv();
 
     expect(screen.getByText("Loading game...")).toBeVisible();
+  });
+
+  it("asks for the session again to show who dropped or returned, and stops after an error", async () => {
+    await renderTv();
+
+    expect(sessionPoll?.({ state: { status: "success" } })).toBe(5_000);
+    expect(sessionPoll?.({ state: { status: "error" } })).toBe(false);
   });
 
   it("shows an error with a retry when the game cannot be loaded", async () => {
@@ -266,7 +279,7 @@ describe("SessionTvPage", () => {
     const { update } = await renderTv();
     await update({ hasMembership: false });
 
-    expect(replace).toHaveBeenCalledWith("/playlists");
+    expect(replace).toHaveBeenCalledWith("/play");
   });
 
   it("asks before it leaves the lobby", async () => {

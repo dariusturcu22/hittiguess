@@ -67,7 +67,6 @@ import { OwnTimelineStrip } from "@/components/gameplay/own-timeline-strip";
 import { BetColumnSpace, BetTarget, BetToken, PhaseTimer } from "@/components/gameplay/betting";
 import { RevealedCard, RevealToast, revealMessage } from "@/components/gameplay/reveal";
 import { TaggedName } from "@/components/gameplay/turn-tag";
-import { SessionConnectionLabel } from "@/components/gameplay/session-connection-label";
 import { Coin, HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar, TokenPile, avatarColorClass, avatarForegroundColorClass } from "@/components/gameplay/game-pieces";
 import { CARD_SIZE_VARIABLE, QuestionCard } from "@/components/gameplay/song-card";
 import { GameplayTimeline, TIMELINE_CARD_SELECTOR, TIMELINE_FOCUS_SELECTOR } from "@/components/gameplay/gameplay-timeline";
@@ -1084,7 +1083,6 @@ export default function GameSessionPage({ params }: PageProps) {
 
   const roundHeading = <div className="min-w-0">
           <h1 className="font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] [@media(max-height:480px)]:text-xl">Round {roundNumber}</h1>
-          <SessionConnectionLabel connectionState={realtime.connectionState} />
           {currentPlayer && !isRoomMode ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
   </div>;
   const headerActions = <>

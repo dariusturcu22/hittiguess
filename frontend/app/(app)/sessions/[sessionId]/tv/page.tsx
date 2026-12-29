@@ -34,7 +34,9 @@ const GROUP_IN_GAME_STATUS = "LOCKED";
 const RESULTS_VISIBLE_MILLISECONDS = 120_000;
 // The lobby locks a moment before the next game answers, so the TV asks again until it does.
 const NEXT_GAME_POLL_MILLISECONDS = 3_000;
-const LEAVING_PATH = "/playlists";
+// No event reports a player who drops or returns, so the TV asks for the session again.
+const PRESENCE_POLL_MILLISECONDS = 5_000;
+const LEAVING_PATH = "/play";
 
 function recordSessionClockOffset(session: GameSessionDTO): GameSessionDTO {
   recordServerTime(session.currentRound?.serverTime);
@@ -59,7 +61,14 @@ function SessionTvScreen({ sessionId }: { sessionId: number }) {
   const [wasTv, setWasTv] = useState(false);
   const { isNoticeVisible, showNotice } = useSongSkippedNotice();
 
-  const sessionQuery = useGetSession(sessionId, { query: { enabled: isAuthReady, retry: false, select: recordSessionClockOffset } });
+  const sessionQuery = useGetSession(sessionId, {
+    query: {
+      enabled: isAuthReady,
+      retry: false,
+      select: recordSessionClockOffset,
+      refetchInterval: (query) => (query.state.status === "error" ? false : PRESENCE_POLL_MILLISECONDS),
+    },
+  });
   const membershipQuery = useGetActiveMembership({ query: { enabled: isAuthReady, retry: false } });
   const currentUserQuery = useGetCurrentUser({ query: { enabled: isAuthReady } });
   const session = sessionQuery.data;
