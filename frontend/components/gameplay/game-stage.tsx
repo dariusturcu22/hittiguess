@@ -72,7 +72,7 @@ export function CompactStage({ parts, isStacked, isStatusOnOwnRow }: CompactStag
     <div className="flex justify-center [&_h1]:sr-only">{parts.roundHeading}</div>
     </div>
     <div className="-mx-2 flex min-w-0 flex-col items-center justify-center gap-0.5">
-      {parts.djStage ? <div className="w-full px-2">{parts.djStage}</div> : <>
+      {parts.djStage ? <div className="flex w-full justify-center px-2">{parts.djStage}</div> : <>
         {parts.hand}
         {parts.djPlayControls ? <div className="px-2">{parts.djPlayControls}</div> : null}
         <div className="relative w-full min-w-0">{parts.timeline}</div>
@@ -89,7 +89,7 @@ export function CompactStage({ parts, isStacked, isStatusOnOwnRow }: CompactStag
     </div>
     <footer className="flex min-h-10 items-center justify-between gap-1.5">
       {parts.playersControl}
-      <div className="flex items-center gap-1.5 min-[340px]:gap-2.5">{parts.chatControl}{parts.tokens}</div>
+      <div className="flex items-center gap-1.5 min-[21.25rem]:gap-2.5">{parts.chatControl}{parts.tokens}</div>
     </footer>
   </section>;
 }

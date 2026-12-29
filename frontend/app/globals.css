@@ -811,10 +811,11 @@ html.theme-transition .theme-toggle-thumb {
   height: 40px;
 }
 
-/* A browser that enlarges only text would push a year out of its card. The card has already grown
-   with the text, so the year gives back the part that the browser adds. */
-[data-text-enlarged] [data-timeline-track] article > strong {
-  font-size: calc(var(--card-size) * 0.25 / var(--game-text-scale)) !important;
+/* A card has already grown with the text size of the browser, so the browser does not enlarge the text on it again. */
+[data-timeline-track],
+section[aria-label="Your timeline"] ol {
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

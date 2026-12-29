@@ -65,7 +65,7 @@ export function RoundIntro({ winConditionCardCount, roundNumber, countdownSecond
 
   return (
     <div className="absolute inset-0 z-40 overflow-y-auto overflow-x-hidden bg-background bg-dotted">
-      <div className="flex min-h-full flex-col items-center justify-center gap-[min(2rem,4.5dvh)] px-6 py-3 text-center lg:gap-[min(3.5rem,5dvh)] max-[340px]:px-3 max-[340px]:pt-14">
+      <div className="flex min-h-full flex-col items-center justify-center gap-[min(2rem,4.5dvh)] px-6 py-3 text-center lg:gap-[min(3.5rem,5dvh)] max-[21.25rem]:px-3 max-[21.25rem]:pt-14">
       <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 lg:gap-4">
         <p className="text-[12px] font-bold uppercase tracking-[3px] text-muted-foreground sm:text-[13px] sm:tracking-[4px]">Target: {pluralize(winConditionCardCount, "card")}. Everyone finishes the round.</p>
         <h2 className="font-display text-[min(48px,12.8vw)] leading-none text-foreground [text-shadow:5px_5px_0_var(--text-shadow-on-page)] sm:text-[min(72px,14dvh)] lg:text-[min(80px,14dvh)]">Round {roundNumber}</h2>
@@ -81,7 +81,7 @@ export function RoundIntro({ winConditionCardCount, roundNumber, countdownSecond
         {showDj ? (
           <>
             <RoleAnnouncement label="First DJ" labelClassName="text-accent" ringClassName="shadow-[0_0_0_4px_var(--background),0_0_0_9px_var(--accent)]" player={dj} />
-            <span className="h-[90px] w-[2px] bg-border max-[340px]:hidden lg:h-[140px]" />
+            <span className="h-[90px] w-[2px] bg-border max-[21.25rem]:hidden lg:h-[140px]" />
           </>
         ) : null}
         <RoleAnnouncement label="First turn" labelClassName="text-primary" ringClassName="shadow-[0_0_0_4px_var(--background),0_0_0_9px_var(--primary)]" player={activePlayer} animationDelay="-1.5s" />

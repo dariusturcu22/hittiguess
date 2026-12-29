@@ -69,6 +69,7 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
   const resolvedCardSizePixels = cardSizePixels ?? computeGameplayCardSize(viewportWidth);
   // A revealed card on a phone rises above the row, so the row grows by the same amount on both sides.
   const hasRaisedCard = isRevealStage && layoutKind === "phone";
+  const rowPaddingClasses = isRevealStage && layoutKind === "compact" ? "py-5" : ROW_PADDING_CLASSES[layoutKind];
 
   useEffect(() => {
     function measureViewport() {
@@ -109,6 +110,8 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
       if (focusKeyReference.current) centerFocusedCard("instant");
     });
     resizeObserver.observe(track);
+    // The row grows after the track when larger cards or bet columns arrive.
+    if (track.firstElementChild) resizeObserver.observe(track.firstElementChild);
     return () => resizeObserver.disconnect();
   }, [centerFocusedCard, trackReference, updateScrollState]);
 
@@ -131,6 +134,11 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
     if (focusKey) centerFocusedCard(prefersReducedMotion ? "instant" : "smooth");
   }, [centerFocusedCard, focusKey, prefersReducedMotion]);
 
+  // New card sizes and bet columns move the row, so the card in focus goes back to the middle.
+  useEffect(() => {
+    if (focusKeyReference.current) centerFocusedCard("instant");
+  }, [centerFocusedCard, gapPixels, resolvedCardSizePixels]);
+
   const arrowPlaceClasses = layoutKind === "compact" && isLockedStage ? NARROW_ARROW_BELOW_CLASSES : ARROW_VISIBILITY_CLASSES[layoutKind];
 
   function scrollByCards(direction: number) {
@@ -150,7 +158,7 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
   return <div className="relative w-full">
     <div className={ARROW_MARGIN_CLASSES[layoutKind]}>
     <div ref={trackReference} data-timeline-track="" onScroll={updateScrollState} onWheel={scrollWithWheel} className={`w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${hasRaisedCard ? "-my-8" : ""}`} style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}>
-      <div className={`mx-auto flex w-max items-center ${hasRaisedCard ? "py-14" : ROW_PADDING_CLASSES[layoutKind]} ${isDimmed ? "saturate-[0.55]" : ""}`} style={{ "--timeline-gap": `${gapPixels}px`, gap: `${gapPixels}px`, paddingLeft: `${END_ROOM_PIXELS}px`, paddingRight: `${END_ROOM_PIXELS}px` } as CSSProperties}>
+      <div className={`mx-auto flex w-max items-center ${hasRaisedCard ? "py-14" : rowPaddingClasses} ${isDimmed ? "saturate-[0.55]" : ""}`} style={{ "--timeline-gap": `${gapPixels}px`, gap: `${gapPixels}px`, paddingLeft: `${END_ROOM_PIXELS}px`, paddingRight: `${END_ROOM_PIXELS}px` } as CSSProperties}>
         {timelineEntries(cards).map((entry) => {
           if (entry.kind === "gap") {
             const slot = slots.get(entry.gapIndex);

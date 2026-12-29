@@ -21,6 +21,10 @@ const MINIMUM_CARD_SIZE_PIXELS = 88;
 const MINIMUM_HAND_SIZE_PIXELS = 60;
 const HAND_TO_CARD_RATIO = 0.5;
 
+// On a short phone the held card shrinks, so it does not cover the clock above it.
+const PHONE_CLOCK_BOTTOM_PIXELS = 156;
+const PHONE_TIMELINE_LABEL_HEIGHT_PIXELS = 32;
+
 const WIDE_TOP_PADDING_RATIO = 0.024;
 const WIDE_STATUS_HEIGHT_PIXELS = 88;
 const WIDE_OWNER_LABEL_HEIGHT_PIXELS = 36;
@@ -33,7 +37,7 @@ const COMPACT_HEADER_MINIMUM_HEIGHT_PIXELS = 40;
 const COMPACT_STACKED_FIELDS_HEIGHT_PIXELS = 94;
 const COMPACT_FIELDS_HEIGHT_PIXELS = 44;
 // The arrows, the instruction and the Skip bet button of a narrow screen, with their gaps.
-const COMPACT_STACKED_BET_HEIGHT_PIXELS = 140;
+const COMPACT_STACKED_BET_HEIGHT_PIXELS = 158;
 const COMPACT_FOOTER_HEIGHT_PIXELS = 40;
 const COMPACT_SPACING_PIXELS = 34;
 const COMPACT_TRACK_PADDING_PIXELS = 20;
@@ -91,5 +95,8 @@ export function computeGameScreenLayout({ width, height, textScale = 1, hasVoice
   const roomHeight = height / textScale;
   if (roomWidth < COMPACT_MAXIMUM_WIDTH_PIXELS || roomHeight < COMPACT_MAXIMUM_HEIGHT_PIXELS) return compactLayout({ width, height, textScale, hasVoiceButton, isPlacing, isCardLocked });
   if (width >= TABLET_MINIMUM_WIDTH_PIXELS) return wideLayout(width, height, textScale);
-  return { kind: "phone", cardSizePixels: Math.round(PHONE_CARD_SIZE_PIXELS * textScale), handSizePixels: PHONE_HIDDEN_CARD_SIZE_PIXELS, isStacked: true, hasRoomForOwnStrip: true, isStatusOnOwnRow: false };
+  const cardSizePixels = Math.round(PHONE_CARD_SIZE_PIXELS * textScale);
+  const roomBelowClock = height / 2 - cardSizePixels / 2 - PHONE_TIMELINE_LABEL_HEIGHT_PIXELS - PHONE_CLOCK_BOTTOM_PIXELS * textScale;
+  const handSizePixels = Math.round(clamp(PHONE_HIDDEN_CARD_SIZE_PIXELS, MINIMUM_HAND_SIZE_PIXELS, roomBelowClock));
+  return { kind: "phone", cardSizePixels, handSizePixels, isStacked: true, hasRoomForOwnStrip: true, isStatusOnOwnRow: false };
 }

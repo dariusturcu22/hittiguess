@@ -34,7 +34,7 @@ interface TurnStatusProps {
 // The title, the clock and one short instruction, in this order on every state of a turn.
 export function TurnStatus({ title, titleClassName, clockClassName = "text-foreground", deadline, instruction, isCompact = false, isInRow = false }: TurnStatusProps) {
   if (isCompact) return <div data-turn-status="" className={`flex min-w-0 text-center leading-tight ${isInRow ? "flex-wrap items-baseline justify-center gap-x-2 pt-1" : "flex-col items-center"}`}>
-    <p data-turn-tag="" className={`line-clamp-2 max-w-full font-display text-[14px] leading-[1.15] [overflow-wrap:anywhere] ${titleClassName}`}>{title}</p>
+    <p data-turn-tag="" className={`line-clamp-2 max-w-full font-display text-[14px] max-[194px]:text-[12px] leading-[1.15] [overflow-wrap:anywhere] ${titleClassName}`}>{title}</p>
     <TurnClock deadline={deadline} className={`text-[16px] font-semibold ${clockClassName}`} />
   </div>;
   return <div data-turn-status="" className="flex min-w-0 flex-col items-center text-center">

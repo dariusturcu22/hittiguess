@@ -99,7 +99,6 @@ const DROP_ZONE_VERTICAL_REACH_RATIO = 0.83;
 // The dragged card floats above the pointer so the gap opening under it stays visible.
 const DRAGGED_CARD_LIFT_RATIO = 0.7;
 const DEFAULT_PREVIEW_HORIZONTAL_FRACTION = 0.5;
-const DEFAULT_IDLE_PREVIEW_VERTICAL_FRACTION = -0.4;
 const DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION = 0;
 const MINIMUM_SONG_VOLUME_PERCENT = 0;
 const ROUND_STARTED_EVENT = "ROUND_STARTED";
@@ -674,8 +673,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const isGhostHiddenForDj = isDj && spectatorPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE;
   const spectatorCardPreview = isAwaitingPlacement && !isActivePlayer && spectatorPreview !== null && spectatorPreview.phase !== PLACEMENT_PREVIEW_DROPPED_PHASE && !isGhostHiddenForDj ? spectatorPreview : null;
   const spectatorCardX = spectatorCardPreview?.x ?? DEFAULT_PREVIEW_HORIZONTAL_FRACTION;
-  const spectatorCardY = spectatorCardPreview?.y
-    ?? (spectatorCardPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE ? DEFAULT_IDLE_PREVIEW_VERTICAL_FRACTION : DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION);
+  const spectatorCardY = spectatorCardPreview?.y ?? DEFAULT_DRAGGING_PREVIEW_VERTICAL_FRACTION;
   const showsIntro = !isIntroDismissed && turnNumber === FIRST_TURN_NUMBER && isAwaitingPlacement;
   const introEndsAt = currentRound?.placementEndsAt
     ? new Date(Date.parse(currentRound.placementEndsAt) - PLACEMENT_WINDOW_MILLISECONDS + ROUND_INTRO_MILLISECONDS).toISOString()
@@ -971,8 +969,8 @@ export default function GameSessionPage({ params }: PageProps) {
     ? <SkipSongRow skipsRemaining={skipsRemaining} isPending={isSkipSongPending} onOpen={() => setSkipDialogRoundId(currentRound?.id ?? null)} />
     : null;
 
-  // The other small screens show the place under the moving card, and the card itself has no room there.
-  const showsMovingPreview = isPhoneLayout || (isWideLayout && spectatorCardPreview?.phase === PLACEMENT_PREVIEW_DRAGGING_PHASE);
+  // A compact screen shows only the place under the moving card, because the card itself has no room there.
+  const showsMovingPreview = !isCompactLayout && spectatorCardPreview?.phase === PLACEMENT_PREVIEW_DRAGGING_PHASE;
   const userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent;
   const phaseDeadline = roundStatus === BETTING_STATUS ? currentRound?.bettingWindowEndsAt : currentRound?.countdownEndsAt;
   const isCardLifted = placementDrag.isDragging && droppedGap === null;
@@ -982,8 +980,8 @@ export default function GameSessionPage({ params }: PageProps) {
   } else if (isAwaitingPlacement && isCardLifted && !isPhoneLayout) {
     // The place of the lifted card stays empty, so the timeline does not move under the finger.
     hand = <div aria-hidden="true" className="size-[var(--hidden-card-size)]" />;
-  } else if (isWideLayout && spectatorCardPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE) {
-    hand = <div data-spectator-card-preview="" data-phase={PLACEMENT_PREVIEW_IDLE_PHASE} className="opacity-60 saturate-[0.7]"><MysteryCard size="hidden" levelsSource={audioLevelsSource} /></div>;
+  } else if (!isCompactLayout && spectatorCardPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE) {
+    hand = <div data-spectator-card-preview="" data-phase={PLACEMENT_PREVIEW_IDLE_PHASE} className={`opacity-60 saturate-[0.7] ${isPhoneLayout ? "mb-4 [@media(max-height:780px)]:mb-0" : ""}`}><MysteryCard size="hidden" levelsSource={audioLevelsSource} /></div>;
   } else if (isPhoneLayout && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
     const isBettingOpen = roundStatus === BETTING_STATUS;
     hand = <div className="mb-[clamp(0px,calc((100dvh-720px)/4),3rem)]">
@@ -1134,7 +1132,7 @@ export default function GameSessionPage({ params }: PageProps) {
 
   const timeline = currentRound ? <>
     <GameplayTimeline key={activePlayer?.id} layoutKind={layoutKind} cardSizePixels={timelineCardSizePixels} cards={cards} slots={slots} slotKeys={slotKeys} floatingGapIndices={floatingGapIndices} tiltGapIndex={tiltGapIndex} focusKey={focusKey} isDimmed={isTimelineDimmed} trackReference={trackReference} isLockedStage={isLocked} isRevealStage={isRevealed} />
-    {spectatorCardPreview && showsMovingPreview ? <div className={`pointer-events-none absolute inset-y-0 ${isWideLayout ? "inset-x-[68px]" : "inset-x-0"}`}><SpectatorCardPreview preview={spectatorCardPreview} levelsSource={audioLevelsSource} horizontalFraction={spectatorCardX} verticalFraction={spectatorCardY} isReducedMotion={prefersReducedMotion} /></div> : null}
+    {spectatorCardPreview && showsMovingPreview ? <div className={`pointer-events-none absolute inset-y-0 ${isWideLayout ? "inset-x-[68px]" : "inset-x-0"}`}><SpectatorCardPreview levelsSource={audioLevelsSource} horizontalFraction={spectatorCardX} verticalFraction={spectatorCardY} isReducedMotion={prefersReducedMotion} /></div> : null}
   </> : <p className="py-12 text-center text-sm text-muted-foreground">Your timeline will appear when the round starts.</p>;
 
   let lockInButton: ReactNode = null;
@@ -1176,16 +1174,16 @@ export default function GameSessionPage({ params }: PageProps) {
             {stackPlayers.map((player, playerIndex) => <PlayerAvatar key={player.id ?? playerIndex} name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className={`${isCompactLayout ? "size-9 text-sm" : "size-11 text-base"} border-[3px] border-background ${playerIndex > 0 ? "-ml-2.5" : ""} ${player.id === activePlayer?.id ? "relative z-[1] shadow-[0_0_0_3px_var(--peach)]" : ""}`} />)}
             {overflowingPlayers > 0 ? <span className={`flex items-center justify-center rounded-full border-[3px] border-background bg-border text-xs font-display text-foreground -ml-2.5 ${isCompactLayout ? "size-9" : "size-11"}`}>+{overflowingPlayers}</span> : null}
           </button>
-          {isPlayersPanelOpen ? <section aria-label="Players" className="absolute bottom-[calc(100%+12px)] left-0 z-30 max-h-[calc(100dvh-10rem)] w-[460px] max-w-[calc(100vw-2rem)] overflow-y-auto max-[340px]:max-w-[calc(100vw-1rem)] [@media(max-height:480px)]:max-h-[calc(100dvh-5rem)] rounded-[18px] border-[3px] border-sidebar bg-card shadow-[6px_6px_0_rgba(0,0,0,0.4)]">
-            <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] max-[340px]:grid-cols-4 max-[340px]:text-[10px] items-end border-b-2 border-background px-3 pb-2 pl-4 pt-3 text-center text-xs text-muted-foreground">
-              <span className="text-left font-display text-card-foreground max-[340px]:col-span-4 max-[340px]:text-xs">Players ({competitors.length})</span>
+          {isPlayersPanelOpen ? <section aria-label="Players" className="absolute bottom-[calc(100%+12px)] left-0 z-30 max-h-[calc(100dvh-10rem)] w-[460px] max-w-[calc(100vw-2rem)] overflow-y-auto max-[21.25rem]:max-w-[calc(100vw-1rem)] [@media(max-height:480px)]:max-h-[calc(100dvh-5rem)] rounded-[18px] border-[3px] border-sidebar bg-card shadow-[6px_6px_0_rgba(0,0,0,0.4)]">
+            <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] max-[21.25rem]:grid-cols-4 max-[21.25rem]:text-[10px] items-end border-b-2 border-background px-3 pb-2 pl-4 pt-3 text-center text-xs text-muted-foreground">
+              <span className="text-left font-display text-card-foreground max-[21.25rem]:col-span-4 max-[21.25rem]:text-xs">Players ({competitors.length})</span>
               <span className="flex flex-col items-center gap-1"><Square className="size-4" aria-hidden="true" />Cards</span>
               <span className="flex flex-col items-center gap-1"><UserRound className="size-4" aria-hidden="true" />Artists</span>
               <span className="flex flex-col items-center gap-1"><Music2 className="size-4" aria-hidden="true" />Songs</span>
               <span className="flex flex-col items-center gap-1"><Coins className="size-4" aria-hidden="true" />Tokens</span>
             </div>
-            {players.map((player) => <div key={player.id} className="grid h-14 grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] max-[340px]:h-auto max-[340px]:grid-cols-4 max-[340px]:gap-y-1 max-[340px]:py-2 items-center border-b border-background px-3 pl-4 text-center last:border-b-0">
-              <span className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold text-card-foreground max-[340px]:col-span-4">
+            {players.map((player) => <div key={player.id} className="grid h-14 grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] max-[21.25rem]:h-auto max-[21.25rem]:grid-cols-4 max-[21.25rem]:gap-y-1 max-[21.25rem]:py-2 items-center border-b border-background px-3 pl-4 text-center last:border-b-0">
+              <span className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold text-card-foreground max-[21.25rem]:col-span-4">
                 <PlayerAvatar name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className="size-[30px] text-xs" />
                 <span className="truncate">{player.displayName}</span>
                 {isGroupAdmin(player) ? <span title="Group admin" aria-label="Group admin" role="img" className="flex shrink-0 text-peach-ink"><Crown className="size-3.5" aria-hidden="true" /></span> : null}
@@ -1218,9 +1216,9 @@ export default function GameSessionPage({ params }: PageProps) {
     </div>,
   };
   const phoneNoticeTopClassName = isAwaitingPlacement ? "top-[166px]" : "top-[142px]";
-  const pageStyle = { [CARD_SIZE_VARIABLE]: `${timelineCardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${handSizePixels}px`, "--game-text-scale": textScale } as CSSProperties;
+  const pageStyle = { [CARD_SIZE_VARIABLE]: `${timelineCardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${handSizePixels}px` } as CSSProperties;
 
-  return <main data-game-layout={layoutKind} data-text-enlarged={textScale > 1 ? "" : undefined} style={pageStyle} className="relative h-full min-h-0 overflow-hidden">
+  return <main data-game-layout={layoutKind} style={pageStyle} className="relative h-full min-h-0 overflow-hidden">
     <span ref={textProbeReference} data-text-probe="" aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 block text-[100px] leading-none">x</span>
     <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
     {isActivePlayer ? <TurnTimeWarning deadline={turnDeadline} /> : null}

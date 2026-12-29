@@ -4,7 +4,7 @@ import type { KeyboardEventHandler, PointerEventHandler, ReactNode, RefObject } 
 import { ExternalLink, TriangleAlert, Volume2 } from "lucide-react";
 
 import type { RoundLinkOutDTO } from "@/hooks/models/roundLinkOutDTO";
-import { PLACEMENT_PREVIEW_DRAGGING_PHASE, type PlacementPreviewMessage } from "@/lib/placement-preview";
+import { PLACEMENT_PREVIEW_DRAGGING_PHASE } from "@/lib/placement-preview";
 import { YOUTUBE_LINK_OUT_REL, YOUTUBE_LINK_OUT_TARGET, youtubeLinkOutHref, youtubeMusicHref } from "@/lib/youtube-link-out";
 import type { AudioLevelsSource } from "@/hooks/use-audio-levels";
 import { Waveform } from "@/components/waveform";
@@ -51,29 +51,27 @@ export function DraggedPlacementCard({ ghostReference, levelsSource, liftPixels,
 }
 
 interface SpectatorCardPreviewProps {
-  preview: PlacementPreviewMessage;
   levelsSource: Parameters<typeof MysteryCard>[0]["levelsSource"];
   horizontalFraction: number;
   verticalFraction: number;
   isReducedMotion?: boolean;
 }
 
-export function SpectatorCardPreview({ preview, levelsSource, horizontalFraction, verticalFraction, isReducedMotion = false }: SpectatorCardPreviewProps) {
+// The card that another player holds, drawn over the timeline where that player holds it.
+export function SpectatorCardPreview({ levelsSource, horizontalFraction, verticalFraction, isReducedMotion = false }: SpectatorCardPreviewProps) {
   return <div
     data-spectator-card-preview=""
-    data-phase={preview.phase}
+    data-phase={PLACEMENT_PREVIEW_DRAGGING_PHASE}
     aria-hidden="true"
     className={`pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 opacity-[0.72] saturate-[0.7] ${isReducedMotion ? "" : "transition-[left,top] duration-[60ms] ease-linear"}`}
     style={{ left: `${horizontalFraction * 100}%`, top: `${verticalFraction * 100}%` }}
   >
-    {preview.phase === PLACEMENT_PREVIEW_DRAGGING_PHASE
-      ? <div style={{ transform: "rotate(-4deg)" }}><div className="gameplay-drag-grow"><MysteryCard levelsSource={levelsSource} className="gameplay-dragged-card shadow-[14px_22px_0_var(--shadow-color)]" /></div></div>
-      : <div className="gameplay-card-float"><MysteryCard size="hidden" levelsSource={levelsSource} /></div>}
+    <div style={{ transform: "rotate(-4deg)" }}><div className="gameplay-drag-grow"><MysteryCard levelsSource={levelsSource} className="gameplay-dragged-card shadow-[14px_22px_0_var(--shadow-color)]" /></div></div>
   </div>;
 }
 
-const DJ_BUTTON_CLASSES = "game-press inline-flex max-w-full items-center justify-center gap-2.5 text-balance rounded-full text-center max-[340px]:gap-1.5 font-display leading-tight";
-const DJ_OPEN_BUTTON_CLASSES = `${DJ_BUTTON_CLASSES} min-h-[52px] bg-accent px-6 py-2 text-[15px] text-accent-foreground max-[340px]:px-3 max-[340px]:text-[13px]`;
+const DJ_BUTTON_CLASSES = "game-press inline-flex max-w-full items-center justify-center gap-2.5 text-balance rounded-full text-center max-[21.25rem]:gap-1.5 font-display leading-tight";
+const DJ_OPEN_BUTTON_CLASSES = `${DJ_BUTTON_CLASSES} min-h-[52px] bg-accent px-6 py-2 text-[15px] text-accent-foreground max-[21.25rem]:px-3 max-[21.25rem]:text-[13px]`;
 
 // The links are the only way to the song: the DJ plays it on the real YouTube page or app.
 export function DjLinkButtons({ linkOut, userAgent }: { linkOut: RoundLinkOutDTO | undefined; userAgent: string }) {
@@ -84,7 +82,7 @@ export function DjLinkButtons({ linkOut, userAgent }: { linkOut: RoundLinkOutDTO
       ? <a href={youtubeLinkOutHref(watchUrl, userAgent)} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className={`${DJ_OPEN_BUTTON_CLASSES} shadow-[4px_4px_0_var(--shadow-color)]`}>Open on YouTube to play<ExternalLink className="size-[18px] shrink-0" aria-hidden="true" /></a>
       : <span className={`${DJ_OPEN_BUTTON_CLASSES} opacity-55`}>Open on YouTube to play<ExternalLink className="size-[18px] shrink-0" aria-hidden="true" /></span>}
     {musicUrl
-      ? <a href={musicUrl} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className={`${DJ_BUTTON_CLASSES} min-h-[44px] border-2 border-border bg-card px-5 py-2 text-[13px] text-card-foreground max-[340px]:px-4 max-[340px]:text-[12px]`}>Open in YouTube Music<ExternalLink className="size-4 shrink-0" aria-hidden="true" /></a>
+      ? <a href={musicUrl} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className={`${DJ_BUTTON_CLASSES} min-h-[44px] border-2 border-border bg-card px-5 py-2 text-[13px] text-card-foreground max-[21.25rem]:px-4 max-[21.25rem]:text-[12px]`}>Open in YouTube Music<ExternalLink className="size-4 shrink-0" aria-hidden="true" /></a>
       : null}
   </>;
 }
@@ -127,7 +125,7 @@ interface DjRoomStageProps {
 
 // The room DJ never places or bets. The left panel opens the song, the right panel shows
 // which player is placing and the time left, matching the room DJ mockup.
-const ROOM_PANEL_CLASSES = "flex min-w-0 flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-border bg-card p-5 text-center max-[340px]:gap-2 max-[340px]:p-3 sm:gap-4 sm:p-8 [@media(max-height:600px)]:gap-2 [@media(max-height:600px)]:p-4";
+const ROOM_PANEL_CLASSES = "flex min-w-0 flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-border bg-card p-5 text-center max-[21.25rem]:gap-2 max-[21.25rem]:p-3 sm:gap-4 sm:p-8 [@media(max-height:600px)]:gap-2 [@media(max-height:600px)]:p-4";
 
 export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayerColorIndex, activePlayerAvatarUrl, timeLeft, levelsSource, skipControl }: DjRoomStageProps) {
   const watchUrl = linkOut?.watchUrl;
@@ -138,10 +136,10 @@ export function DjRoomStage({ linkOut, userAgent, activePlayerName, activePlayer
     <section className={ROOM_PANEL_CLASSES}>
       <span className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">Song</span>
       {watchUrl
-        ? <a href={youtubeLinkOutHref(watchUrl, userAgent)} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className={`${DJ_BUTTON_CLASSES} bg-primary p-[13px_24px] text-[13px] text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)] max-[340px]:px-3 max-[340px]:text-[12px]`}>Open on YouTube to play<ExternalLink className="size-4 shrink-0" aria-hidden="true" /></a>
-        : <span className={`${DJ_BUTTON_CLASSES} bg-primary p-[13px_24px] text-[13px] text-primary-foreground opacity-55 max-[340px]:px-3 max-[340px]:text-[12px]`}>Open on YouTube to play<ExternalLink className="size-4 shrink-0" aria-hidden="true" /></span>}
+        ? <a href={youtubeLinkOutHref(watchUrl, userAgent)} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className={`${DJ_BUTTON_CLASSES} bg-primary p-[13px_24px] text-[13px] text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)] max-[21.25rem]:px-3 max-[21.25rem]:text-[12px]`}>Open on YouTube to play<ExternalLink className="size-4 shrink-0" aria-hidden="true" /></a>
+        : <span className={`${DJ_BUTTON_CLASSES} bg-primary p-[13px_24px] text-[13px] text-primary-foreground opacity-55 max-[21.25rem]:px-3 max-[21.25rem]:text-[12px]`}>Open on YouTube to play<ExternalLink className="size-4 shrink-0" aria-hidden="true" /></span>}
       {musicUrl
-        ? <a href={musicUrl} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className={`${DJ_BUTTON_CLASSES} border-2 border-border bg-background p-[11px_22px] text-[13px] text-card-foreground max-[340px]:px-3 max-[340px]:text-[12px]`}>Open in YouTube Music<ExternalLink className="size-4 shrink-0" aria-hidden="true" /></a>
+        ? <a href={musicUrl} target={YOUTUBE_LINK_OUT_TARGET} rel={YOUTUBE_LINK_OUT_REL} className={`${DJ_BUTTON_CLASSES} border-2 border-border bg-background p-[11px_22px] text-[13px] text-card-foreground max-[21.25rem]:px-3 max-[21.25rem]:text-[12px]`}>Open in YouTube Music<ExternalLink className="size-4 shrink-0" aria-hidden="true" /></a>
         : null}
       <p className="text-xs text-muted-foreground">Play it out loud for the room.</p>
     </section>
