@@ -286,7 +286,7 @@ export default function GameSessionPage({ params }: PageProps) {
     isRevealed,
     skipsRemaining,
   } = board;
-  const layout = computeGameScreenLayout({ ...viewportSize, textScale, hasVoiceButton: !isRoomMode && viewportSize.width < TABLET_MINIMUM_WIDTH_PIXELS, isPlacing: isActivePlayer, isCardLocked: isLocked });
+  const layout = computeGameScreenLayout({ width: viewportSize.width, height: viewportSize.height, textScale, hasVoiceButton: !isRoomMode && viewportSize.width < TABLET_MINIMUM_WIDTH_PIXELS, isPlacing: isActivePlayer, isCardLocked: isLocked });
   const { cardSizePixels, handSizePixels, kind: layoutKind } = layout;
   const isPhoneLayout = layoutKind === "phone";
   const isWideLayout = layoutKind === "wide";
@@ -1246,7 +1246,8 @@ export default function GameSessionPage({ params }: PageProps) {
     {isActivePlayer ? <TurnTimeWarning deadline={turnDeadline} /> : null}
     <div className="contents" inert={isPaused}>
       {showsIntro ? <RoundIntro winConditionCardCount={winConditionCardCount} roundNumber={roundNumber} countdownSeconds={ROUND_INTRO_SECONDS} endsAt={introEndsAt} dj={{ name: djPlayer?.displayName, avatarUrl: djPlayer?.avatarUrl, colorIndex: colorIndexOf(djPlayer) }} showDj={!isRoomMode} activePlayer={{ name: activePlayer?.displayName, avatarUrl: activePlayer?.avatarUrl, colorIndex: colorIndexOf(activePlayer) }} onFinished={dismissIntro} /> : null}
-      {isPhoneLayout ? <PhoneStage parts={parts} isAwaitingPlacement={isAwaitingPlacement} /> : null}
+      {/* A browser that shortens the page for the keyboard shows the lower part of the stage, with the text fields. */}
+      {isPhoneLayout ? <div data-phone-stage="" className="absolute inset-x-0 bottom-0 h-full" style={viewportSize.isKeyboardOpen ? { minHeight: viewportSize.height } : undefined}><PhoneStage parts={parts} isAwaitingPlacement={isAwaitingPlacement} /></div> : null}
       {isWideLayout ? <WideStage parts={parts} /> : null}
       {isCompactLayout ? <CompactStage parts={parts} isStacked={layout.isStacked} isStatusOnOwnRow={layout.isStatusOnOwnRow} /> : null}
 
