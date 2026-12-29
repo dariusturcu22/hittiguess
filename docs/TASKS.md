@@ -130,12 +130,13 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Cause: `frontend/lib/pixelate.ts` shrinks each upload to 32x32, `PixelArtImageService` allows 64x64 at most, and `.set-picture-image` draws it with `image-rendering: pixelated`.
   - Do: crop to a square and keep a normal size that is sharp on a phone screen, and remove the pixel effect in every place. Pictures that are already saved were shrunk, so their owners upload them again. This does not wait for the artworks.
   - Tests: unit and integration tests for the new size and type limits; Vitest for the upload; a real photo checked in settings and in the sidebar.
-- [ ] Rebuild profile pictures. Replaces the older profile picture task in Story 58
+- [x] Rebuild profile pictures. Replaces the older profile picture task in Story 58
   - Cause: uploads shrink to 32x32 pixels on purpose. The lobby shows only the Google picture, the sidebar and settings show only the upload, and the game screen shows neither, only a letter or an emoji.
-  - Do: one picture per account used everywhere. Choices are the Google picture, an uploaded photo at normal quality, or one of 16 ready-made artworks. An account can switch between them at any time. Every new account gets one of the 16, and deleting a picture returns to it. A letter appears only when Google itself supplies one. Guests choose from the same 16.
-  - Depends on: the 16 artworks.
+  - Do: one picture per account used everywhere. Choices are the Google picture, an uploaded photo at normal quality, or one of 20 ready-made artworks. An account can switch between them at any time. Every new account gets one of the 20, and deleting a picture returns to it. An account that exists already keeps the picture it shows. A letter appears only when Google itself supplies one. Guests choose from the same 20.
+  - Steps: the server stores the ready-made picture and the chosen source of an account; the website shows the artworks in every place, on the join page and in a picture dialog of the profile; the older sample drawings leave the repository.
+  - The owner chose the close-up style on 2026-12-29 and asked for 20 characters with one drawing style and different moods. The names of the characters wait for the owner.
   - Tests: unit tests for upload limits; integration tests for switching, deleting and the default; Vitest for each place that shows a picture and for a picture that fails to load.
-- [ ] Owner: pick one of the six sample styles in `docs/design/profile-pictures`, then approve the full set of 16 profile artworks. The earlier vector set in `docs/design/avatars` is rejected. Until then the 8 emoji stay
+- [ ] Owner: pick a name for each of the 20 characters. The picture dialog and the join page show the kind of animal until then
 
 ### Features
 

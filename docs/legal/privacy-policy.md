@@ -19,7 +19,7 @@ You must be at least 16 to use hittiguess. Sign-up asks you to confirm that you 
 - Username and email address.
 - Password, stored only as a hash. A Google account has no password here.
 - For Google sign-in, your Google account identifier and the address of your Google profile picture.
-- A profile picture that you upload.
+- A profile picture that you upload, your ready-made character, and which picture you chose to show.
 - If you turn on two-step sign-in: an encrypted secret and hashed backup codes.
 - The date the account was created, sign-in protection counters, whether the first-run guide was closed, whether an administrator removed a provider profile picture, and whether an administrator has suspended the account, muted its chat or marked it as a test account.
 - Which version of the Terms of Service and Privacy Policy you accepted, and when.

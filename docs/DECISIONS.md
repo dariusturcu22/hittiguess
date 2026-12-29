@@ -2148,14 +2148,6 @@ Why: the interface is inconsistent across screens and much of its text reads as 
 
 ---
 
-## 2026-12-17 | Profile pictures are normal photos or ready-made pictures
-
-Decision: a profile picture is one of 12 original ready-made pictures or an uploaded photo that the player crops, zooms and rotates. Photos are shown as normal photos, not pixel art, and stay in the database. This replaces the user avatar part of the 2026-09 pixel art image rule. Playlist covers keep that rule.
-
-Why: the owner does not want pixelized profile pictures.
-
----
-
 ## 2026-12-17 | Playlist actions are visible and members open from a picture stack
 
 Decision: the playlist page shows every playlist action without a menu, and song rows show their actions as buttons. Members are a stack of overlapping profile pictures in the header, and clicking it opens the full member list. In that list the owner has icon buttons for Kick and Ban, and the song permissions sit under a three-dots menu on each member row. The invite code is always visible next to the playlist title, and clicking it copies the invite link. The page has no member column.
@@ -2707,3 +2699,9 @@ Why: guest records are deleted after a game, so names cannot be counted. Joining
 Decision: a clock that shows whole seconds treats a rest of up to 250 ms as zero, on every screen. The round screen starts its ring once and does not change its delay while it runs. It does not appear when less than one second is left.
 
 Why: the page and the server differ by a fraction of a second, so a clock of 5 seconds started at 6 and the ring jumped at each tick.
+
+## 2026-12-29 | Every account has one of 20 ready-made characters
+
+Decision: the ready-made pictures are 20 animals with music accessories in one close-up style. Guests and accounts choose from the same set. A new account starts with a random one, also after a Google sign-up. The account chooses between its character, its upload and its Google picture at any time, and every place shows that choice. Deleting the upload, or a takedown, returns to the character. An account from before this change keeps the picture it showed. This replaces the fixed order of upload, Google picture and first letter.
+
+Why: an account without a photo showed only a letter, and an account could not go back from an upload to another picture. The stored value stays `guest-picture:<id>`, so games, results and chat messages from before the change still work.

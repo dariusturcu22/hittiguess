@@ -182,7 +182,7 @@ New in the create dialog: New playlist, Name, Color, Cancel, Create.
 
 A Google account cannot change its email. The field is read only.
 
-New with profile pictures: Change picture, Your picture, Upload a photo, Save, Crop your photo, Drag to move, Rotate left, Rotate right, Use photo. The ready-made pictures are named Cat, Frog, Robot, Ghost, Bear, Fox, Owl, Octopus, Bunny, Cassette, Record and Alien.
+New with profile pictures: Change picture, Your picture, Upload a photo, Delete photo, Your photo, Google picture, Or pick a character. The ready-made pictures carry the kind of animal as their name: Fox, Frog, Panda, Owl, Cat, Dog, Koala, Rabbit, Tiger, Monkey, Pig, Lion, Penguin, Duck, Bear, Sloth, Raccoon, Unicorn, Hedgehog and Shark.
 
 ## Batch 2: edit playlist and add songs
 

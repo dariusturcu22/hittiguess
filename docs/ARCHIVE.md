@@ -4826,3 +4826,11 @@ Room mode holds 16 members, the DJ included. The TV is not a member. Remote mode
 
 - [x] Frontend: the share image shows the logo, song cards and a timeline in the app's colours. Invite links use the same image.
 - [x] Test that the image renders at 1200x630 with the bundled fonts.
+
+## Superseded decision, 2026-12-29
+
+## 2026-12-17 | Profile pictures are normal photos or ready-made pictures
+
+Decision: a profile picture is one of 12 original ready-made pictures or an uploaded photo that the player crops, zooms and rotates. Photos are shown as normal photos, not pixel art, and stay in the database. This replaces the user avatar part of the 2026-09 pixel art image rule. Playlist covers keep that rule.
+
+Why: the owner does not want pixelized profile pictures.
