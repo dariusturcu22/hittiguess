@@ -8,7 +8,7 @@ import * as zod from 'zod';
 
 
 /**
- * @summary Upload the current user's pixelized profile picture
+ * @summary Upload the current user's profile picture, stored as a square JPEG
  */
 export const UploadOwnAvatarBody = zod.object({
   "avatar": zod.instanceof(Blob)
@@ -43,6 +43,10 @@ export const UploadPlaylistCoverResponse = zod.unknown()
  */
 export const ReadUserAvatarParams = zod.object({
   "userId": zod.int()
+})
+
+export const ReadUserAvatarQueryParams = zod.object({
+  "version": zod.string().optional()
 })
 
 export const ReadUserAvatarResponse = zod.unknown()
