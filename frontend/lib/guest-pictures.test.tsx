@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { ResultAvatar } from "@/app/(app)/sessions/[sessionId]/results/result-avatar";
+import { ResultAvatar } from "@/components/results/result-avatar";
 import { PlayerAvatar } from "@/components/gameplay/game-pieces";
 import { GUEST_PICTURES, guestPictureEmoji } from "./guest-pictures";
 

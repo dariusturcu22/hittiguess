@@ -91,15 +91,15 @@ Sizes by width:
 
 Results:
 
-- The header matches the game screen: "Game over" in Bungee in the top left, a tag with the winner in the center and a round download button in the top right.
-- A podium by cards, then three leaderboards: most artists guessed, most cards, and most songs guessed.
-- Play again is the filled accent button. Back to lobby is a small outline button.
-- Phone: a compact podium and one leaderboard with a tab for songs, artists and cards. Play again and Lobby sit at the bottom.
+- The approved picture of 2026-12-29 replaces the older results mockups. The parts live in `frontend/components/results`, and the TV uses the same podium and award panels.
+- The title names the winners: `X wins`, `X and Y win`, `N winners`, or `Everybody wins` when all players share first place. `ResultsTitle` measures the text. Two names that do not fit become `2 winners`, and one long name is shortened. A round download button sits in the top right.
+- The podium has one step for each place from 1 to 3, with every player of that place on it. A place that a tie skips has no step. `SharedPlacesPodium` shrinks all faces together when they do not fit the width.
+- `Most artists` and `Most songs` are panels at the left and right with every leader. The places after the leaders are in a list below. A board where nobody scored says `Nobody guessed`.
+- From 1024px wide and 480px high there are three columns. A list that does not fit scrolls inside its column, so the winners stay visible and nothing goes under the buttons. All sizes follow the CSS variable `--unit`, which comes from the width and height of the screen area.
+- Smaller screens show the podium, then three buttons with the leaders of cards, artists and songs. A button selects the list below it. A second or third place with more than three players shows three pictures and a count. All winners stay on the podium.
+- Play again is the filled accent button. Lobby is an outline button beside it.
 - Reduced motion shows the podium at full height and hides the confetti.
-- Below 1024px the leaderboards use the tabs. From 768px to 1023px the winner tag takes its own row under the header.
-- The podium shrinks with the window height. A leaderboard that does not fit scrolls inside its column.
-- A phone has no voice rail on this screen. While a call runs, a headphones button beside the bottom buttons opens it.
-- A tie for first puts the gold place and crown on each winner. The tag names two tied winners and counts three or more.
+- A phone has no voice rail on this screen. A headphones button beside the bottom buttons opens it.
 
 Open before the build:
 

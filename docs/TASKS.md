@@ -79,7 +79,7 @@ The owner tested with family and friends and set this order. The goal is an app 
 - [x] Redesign the profile pop-up and the settings page. Mockup approved on 2026-12-29
   - Do: a prettier pop-up on computer and phone, and a settings page with calmer proportions. The mockup shows both, on both sizes. Every current action stays: change picture, name, email, two-step sign-in, download data, theme, how to play, admin, legal, log out and delete account.
   - Tests: Vitest for each action and for a picture that fails to load; screenshots at 375x667, 390x844, 1280x720 and 1440x900, and at 200% zoom.
-- [ ] Show shared places correctly on the results, on phone, computer and TV. Mockup approved on 2026-12-29
+- [x] Show shared places correctly on the results, on phone, computer and TV. Mockup approved on 2026-12-29
   - Cause: the server ranks correctly, so two players in first place are followed by third place. The podium draws only the first three players, so with four or more winners some are missing. A shared second or third place can also lose a player.
   - Do: one podium step for each place, with every player of that place on it. The title names one or two winners, then counts them, and reads `Everybody wins` when all share first place. Most artists and most songs each show all their leaders in a large panel. A board where nobody guessed says so. On a phone a large second or third group shows three pictures and a count.
   - Tests: Vitest for one, two, five and sixteen winners, shared second place, shared guess leaders and no guesses; a unit test that the place after a tie is skipped for cards, artists and songs; screenshots at 375x667, 390x844, 1280x720, 1440x900 and 1920x1080, and at 200% zoom.

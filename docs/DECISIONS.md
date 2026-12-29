@@ -2655,3 +2655,9 @@ Why: a failed lookup stored 0 as the year, and an old song on a new upload got t
 Decision: the song choice pop-ups ask `song-check` for the count of the unsaved choice, 250 ms after the last tap. The answer uses the same rule as the start. The playlist rows keep their order while the pop-up is open, and the chosen ones move to the top at the next opening.
 
 Why: a sum of playlist sizes counts a shared song twice and counts songs that cannot be played. The short wait turns a row of quick taps into one request. A row that moves on a tap makes the next tap land on the wrong playlist.
+
+## 2026-12-29 | Shared places on the results
+
+Decision: places use competition ranking for cards, artists and songs, so the places after a tie are skipped (1, 1, 3). The podium has one step for each place and holds every player of that place. `Everybody wins` appears when all players share first place. A board with only zeros has no leader, and history shows no guess rank for a player without correct guesses. The results page, the TV and the downloads follow the same rules.
+
+Why: a game ends at the end of the round, so several players often share first place, and the podium left some of them out.

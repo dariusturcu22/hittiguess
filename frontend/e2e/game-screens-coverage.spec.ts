@@ -386,9 +386,8 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
         await applyZoom(page, zoom);
 
-        await expect(page.getByRole("heading", { name: "Game over" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: /win(s|ners)?$/i })).toBeVisible();
         await expect(page.getByText("Admin Alex wins with 8 cards")).toBeAttached();
-        await expect(page.locator("[data-winner-tag]")).toHaveText("Admin Alex wins");
         await expect(page.getByRole("button", { name: "Download results" })).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath(`game-over-${configurationLabel}.png`) });
       });

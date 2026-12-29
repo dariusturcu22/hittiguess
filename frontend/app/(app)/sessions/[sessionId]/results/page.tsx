@@ -2,8 +2,13 @@
 
 import { use } from "react";
 import Link from "next/link";
-import { Loader2, RotateCcw, Trophy, Users } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
+import { ResultsColumns } from "@/components/results/results-columns";
+import { ResultsCompact } from "@/components/results/results-compact";
+import { buildBoards, resultsHeadline, winnerSentence } from "@/components/results/results-model";
+import { ResultsTitle } from "@/components/results/results-title";
+import styles from "@/components/results/results.module.css";
 import { useGetResults, useGetSession } from "@/hooks/generated/game-session/game-session";
 import { useGetActiveMembership } from "@/hooks/generated/group-management/group-management";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
@@ -12,34 +17,10 @@ import { RESULTS_GROUP_SEARCH_PARAM } from "@/lib/gameplay-round";
 import { readGuestSessionResults } from "@/lib/guest-results";
 import { ResultsConfetti } from "./results-confetti";
 import { ResultsDownload } from "./results-download";
-import { CROWDED_PLAYER_COUNT, ResultsBoardColumns, ResultsBoardTabs } from "./results-leaderboards";
-import { buildBoards, winnerSentence, winnerTagText } from "./results-model";
-import { ResultsPodium } from "./results-podium";
 import { useMediaQuery } from "./use-media-query";
 
-const PHONE_MEDIA_QUERY = "(max-width: 767px)";
-const COLUMNS_MEDIA_QUERY = "(min-width: 1024px)";
-
-interface PodiumFit {
-  chromeHeight: number;
-  rowHeight: number;
-  crowdedRowHeight: number;
-  scaledHeight: number;
-  minimumUnit: number;
-  maximumUnit: number;
-}
-
-// The podium takes the height that the rest of the screen leaves. Heights are in pixels.
-const COLUMN_FIT: PodiumFit = { chromeHeight: 326, rowHeight: 52, crowdedRowHeight: 44, scaledHeight: 332, minimumUnit: 0.56, maximumUnit: 1 };
-const TABLET_FIT: PodiumFit = { ...COLUMN_FIT, chromeHeight: 402 };
-const PHONE_FIT: PodiumFit = { chromeHeight: 282, rowHeight: 56, crowdedRowHeight: 48, scaledHeight: 238, minimumUnit: 0.6, maximumUnit: 1 };
-const VISIBLE_PHONE_ROWS = 4;
-
-function podiumUnit(fit: PodiumFit, playerCount: number, maximumRows: number): string {
-  const rowHeight = playerCount >= CROWDED_PLAYER_COUNT ? fit.crowdedRowHeight : fit.rowHeight;
-  const reservedHeight = fit.chromeHeight + Math.min(playerCount, maximumRows) * rowHeight;
-  return `clamp(${fit.minimumUnit}px, calc((100dvh - ${reservedHeight}px) / ${fit.scaledHeight}), ${fit.maximumUnit}px)`;
-}
+// A short window, such as one at 200% zoom, has no room for three columns.
+const COLUMNS_MEDIA_QUERY = "(min-width: 1024px) and (min-height: 480px)";
 
 interface PageProps {
   params: Promise<{ sessionId: string }>;
@@ -58,7 +39,6 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
   const activeMembershipQuery = useGetActiveMembership({ query: { enabled: !isGuestResultsView, retry: false } });
   const groupId = hasGroupFromUrl ? groupFromUrl : sessionQuery.data?.groupId ?? 0;
   const resultsQuery = useGetResults(groupId, { query: { enabled: !isGuestResultsView && groupId > 0, retry: false } });
-  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
   const hasColumns = useMediaQuery(COLUMNS_MEDIA_QUERY);
   const prefersReducedMotion = usePrefersReducedMotion();
 
@@ -75,39 +55,26 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
 
   const boards = buildBoards(results.cardCountRanking ?? [], results.mostArtistsGuessed ?? [], results.mostTitlesGuessed ?? []);
   const lobbyHref = `/groups/${results.groupId}`;
-  const unit = isPhone
-    ? podiumUnit(PHONE_FIT, boards.cards.length, VISIBLE_PHONE_ROWS)
-    : podiumUnit(hasColumns ? COLUMN_FIT : TABLET_FIT, boards.cards.length, boards.cards.length);
-  const winnerTag = (
-    <span data-winner-tag="" aria-hidden="true" className="inline-flex h-12 min-w-0 max-w-full items-center gap-3 rounded-full border-2 border-warning bg-card px-6 font-display text-[17px] text-warning-ink">
-      <Trophy className="size-5 shrink-0" />
-      <span className="truncate">{winnerTagText(boards.cards)}</span>
-    </span>
-  );
+  const isAnimated = !prefersReducedMotion;
 
   return (
-    <main data-results-screen="" className="relative flex h-full min-h-0 flex-col items-center gap-4 overflow-y-auto overflow-x-hidden px-4 pb-6 pt-6 xl:px-6 max-md:gap-3 max-md:pb-3.5 max-md:pt-3.5">
-      {prefersReducedMotion ? null : <ResultsConfetti />}
-      <header className="relative flex w-full shrink-0 flex-col gap-3">
-        <div className="relative flex h-12 items-center justify-between gap-3">
-          <h1 className="shrink-0 whitespace-nowrap font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] max-xl:ml-[60px] max-md:absolute max-md:inset-x-14 max-md:ml-0 max-md:text-center max-md:text-[clamp(20px,6vw,24px)]">Game over</h1>
-          <p role="status" className="sr-only">{winnerSentence(boards.cards)}</p>
-          <div className="relative z-10 ml-auto"><ResultsDownload boards={boards} sessionId={sessionId} /></div>
-          {hasColumns ? <div className="pointer-events-none absolute inset-x-[290px] top-0 flex justify-center xl:inset-x-[260px]">{winnerTag}</div> : null}
+    <main data-results-screen="" className="relative h-full min-h-0 overflow-hidden [container-type:size]">
+      {isAnimated ? <ResultsConfetti /> : null}
+      <div className={`relative flex h-full flex-col ${hasColumns ? styles.scene : styles.compactScene}`}>
+        <div className={hasColumns ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-[calc(var(--unit)*22)] px-[calc(var(--unit)*70)] pt-[calc(var(--unit)*44)]" : "flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-3.5 pb-3 pt-4 scrollbar-hidden"}>
+          <header className={hasColumns ? "px-16" : "grid min-h-11 shrink-0 grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-1.5"}>
+            <div className={hasColumns ? "" : "col-start-2 max-[300px]:col-span-3 max-[300px]:col-start-1 max-[300px]:row-start-2"}><ResultsTitle headline={resultsHeadline(boards.cards)} /></div>
+            <p role="status" className="sr-only">{winnerSentence(boards.cards)}</p>
+            <div className={hasColumns ? "absolute right-[calc(var(--unit)*70)] top-[calc(var(--unit)*44)]" : "col-start-3 justify-self-end"}><ResultsDownload boards={boards} sessionId={sessionId} /></div>
+          </header>
+          {hasColumns ? <ResultsColumns boards={boards} isAnimated={isAnimated} /> : <ResultsCompact boards={boards} isAnimated={isAnimated} />}
         </div>
-        {!hasColumns && !isPhone ? <div className="flex min-w-0 justify-center">{winnerTag}</div> : null}
-      </header>
-      <div className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-between gap-4 max-md:justify-start max-md:gap-3">
-        <ResultsPodium rows={boards.cards} isPhone={isPhone} unit={unit} isAnimated={!prefersReducedMotion} />
-        <div className="flex min-h-[9.5rem] w-full shrink justify-center">
-          {hasColumns ? <ResultsBoardColumns boards={boards} /> : <ResultsBoardTabs boards={boards} />}
-        </div>
-        <footer data-results-footer="" className="flex shrink-0 flex-col items-center gap-3 max-md:mt-auto max-md:w-full max-md:flex-row-reverse max-md:gap-2.5">
-          <Link href={lobbyHref} className="inline-flex h-12 w-[200px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary font-display text-base text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.3)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring max-md:h-14 max-md:w-auto max-md:flex-1">
-            <RotateCcw aria-hidden="true" className="size-[18px]" />Play again
+        <footer data-results-footer="" className={`flex shrink-0 items-center justify-center gap-3.5 ${hasColumns ? "pb-[calc(var(--unit)*44)] pt-[calc(var(--unit)*22)]" : "mx-auto w-full max-w-[620px] px-3.5 pb-4 pt-3 max-[300px]:flex-col max-[300px]:gap-2"}`}>
+          <Link href={lobbyHref} className={`inline-flex min-w-0 items-center justify-center whitespace-nowrap rounded-full bg-primary px-2 font-display text-base text-primary-foreground shadow-[3px_3px_0_var(--shadow-color)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring ${hasColumns ? "h-12 w-[200px]" : "h-[54px] flex-[2] max-[300px]:h-11 max-[300px]:w-full max-[300px]:flex-none max-[300px]:text-xs"}`}>
+            Play again
           </Link>
-          <Link href={lobbyHref} aria-label="Back to lobby" className="inline-flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3.5 text-[13px] font-medium text-foreground hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-xl:h-11 max-md:h-14 max-md:px-5 max-md:text-sm">
-            <Users aria-hidden="true" className="size-3.5 max-md:size-4" />{isPhone ? "Lobby" : "Back to lobby"}
+          <Link href={lobbyHref} aria-label="Back to lobby" className={`inline-flex min-w-0 items-center justify-center whitespace-nowrap rounded-full border-2 border-border bg-card px-2 text-base font-semibold text-foreground hover:border-primary/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring ${hasColumns ? "h-12 w-[200px]" : "h-[54px] flex-1 max-[300px]:h-11 max-[300px]:w-full max-[300px]:flex-none max-[300px]:text-sm"}`}>
+            Lobby
           </Link>
         </footer>
       </div>

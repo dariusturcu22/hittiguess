@@ -72,7 +72,7 @@ Other players (except the DJ) can guess under the same rules for the leaderboard
 
 ## Winning
 
-Reaching the win-condition card count does not end the game mid-round. The current round finishes so every player due a turn gets one, and the game ends when the round completes. An exhausted song queue also ends the game with current standings, even if nobody reached the target. Every player tied on the most cards wins and shares first place. Results rank players by cards, artists guessed, and titles guessed, with equal values sharing a place.
+Reaching the win-condition card count does not end the game mid-round. The current round finishes so every player due a turn gets one, and the game ends when the round completes. An exhausted song queue also ends the game with current standings, even if nobody reached the target. Every player tied on the most cards wins and shares first place. Results rank players by cards, artists guessed, and titles guessed, with equal values sharing a place. The places after a tie are skipped, so two players in first place are followed by third place. A board where nobody guessed has no leader.
 
 ## Reconnecting, recovery, and retained history
 

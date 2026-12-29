@@ -43,6 +43,15 @@ describe("Game history detail", () => {
     expect(placementsValue).toHaveClass("tabular-nums", "text-end");
   });
 
+  it("shows no guess rank for a player without correct guesses", async () => {
+    const [participant] = summary.participants;
+    mocks.detail.mockReturnValue({ data: { ...summary, participants: [{ ...participant, titleRank: 1, correctTitles: 0, artistRank: 2 }] } });
+    await show();
+    expect(screen.getByText("0 / 7")).toBeVisible();
+    expect(screen.queryByText("Rank 1")).toBeNull();
+    expect(screen.getByText("Rank 2")).toBeVisible();
+  });
+
   it("handles malformed history links", async () => {
     mocks.detail.mockReturnValue({});
     await show("invalid");

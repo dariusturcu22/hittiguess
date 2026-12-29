@@ -700,7 +700,20 @@ html.theme-transition .theme-toggle-thumb {
   }
 
   [data-app-shell]:has([data-voice-toggle]) [data-results-footer] {
-    padding-left: 66px;
+    padding-left: 80px;
+  }
+
+  /* The results header has its own button on the right, so the voice button sits in the footer row. */
+  [data-app-shell]:has([data-results-screen]) [data-voice-toggle] {
+    top: auto;
+    right: auto;
+    bottom: 14px;
+    left: 14px;
+    width: 56px;
+    height: 56px;
+    justify-content: center;
+    gap: 4px;
+    padding: 0;
   }
 
   /* The fixed voice button sits in the game header row, beside the header actions. */

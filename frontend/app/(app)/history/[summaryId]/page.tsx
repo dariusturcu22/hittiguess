@@ -153,18 +153,22 @@ export default function GameHistoryDetailPage({
                     <div className="hist-standing-row">
                       <dt>Titles</dt>
                       <dd className="text-end tabular-nums">
-                        <span className="hist-standing-subrank">
-                          Rank {participant.titleRank}
-                        </span>
+                        {participant.correctTitles > 0 ? (
+                          <span className="hist-standing-subrank">
+                            Rank {participant.titleRank}
+                          </span>
+                        ) : null}
                         {participant.correctTitles} / {participant.titleAttempts}
                       </dd>
                     </div>
                     <div className="hist-standing-row">
                       <dt>Artists</dt>
                       <dd className="text-end tabular-nums">
-                        <span className="hist-standing-subrank">
-                          Rank {participant.artistRank}
-                        </span>
+                        {participant.correctArtists > 0 ? (
+                          <span className="hist-standing-subrank">
+                            Rank {participant.artistRank}
+                          </span>
+                        ) : null}
                         {participant.correctArtists} /{" "}
                         {participant.artistAttempts}
                       </dd>
