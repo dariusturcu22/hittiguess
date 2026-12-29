@@ -26,8 +26,8 @@ function createLevelsSource(initialLevels: number[]) {
   };
 }
 
-function barTops(container: HTMLElement): (string | null)[] {
-  return Array.from(container.querySelectorAll("line")).map((bar) => bar.getAttribute("y1"));
+function barTops(container: HTMLElement): string[] {
+  return Array.from(container.querySelectorAll<HTMLElement>("[data-waveform] > span")).map((bar) => bar.style.top);
 }
 
 describe("Waveform", () => {
@@ -42,10 +42,10 @@ describe("Waveform", () => {
 
   it("draws five round bars that move gently while no level is known", () => {
     const { container } = render(<Waveform />);
-    const bars = container.querySelectorAll("line.waveform-calm-bar");
+    const bars = container.querySelectorAll(".waveform-calm-bar");
 
     expect(bars).toHaveLength(BAR_COUNT);
-    bars.forEach((bar) => expect(bar).toHaveAttribute("stroke-linecap", "round"));
+    bars.forEach((bar) => expect(bar).toHaveClass("rounded-full"));
   });
 
   it("follows a live level without a render and rests again in silence", () => {
