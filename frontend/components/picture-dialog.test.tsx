@@ -55,6 +55,16 @@ describe("PictureDialog", () => {
     expect(screen.getByRole("button", { name: "Shark" })).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("offers no change to a guest", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ProfilePictureEditor user={{ ...ACCOUNT, provider: "GUEST" }} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.queryByRole("button", { name: "Change picture" })).not.toBeInTheDocument();
+  });
+
   it("offers only the pictures the account has", () => {
     openDialog(ACCOUNT);
 
