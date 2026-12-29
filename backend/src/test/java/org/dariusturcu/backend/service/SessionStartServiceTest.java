@@ -10,6 +10,7 @@ import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.GroupStatus;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
+import org.dariusturcu.backend.model.group.SongCheckDTO;
 import org.dariusturcu.backend.model.playlist.Playlist;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.Player;
@@ -181,6 +182,39 @@ class SessionStartServiceTest {
         assertThatThrownBy(() -> service.beginAudioCheck(GROUP_ID))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("3 available");
+    }
+
+    @Test
+    void theSongCheckCountsOnlyPlayableSongsAgainstWhatAStartNeeds() {
+        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L));
+        songsById.get(104L).setReleaseYear(Song.NO_RELEASE_YEAR);
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+
+        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(3, 4, 2, false));
+
+        songsById.get(104L).setReleaseYear(1990);
+
+        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(4, 4, 2, true));
+    }
+
+    @Test
+    void theSongCheckOfAnAdminWaitingAloneCountsTheFewestPlayersAGameAllows() {
+        Group group = group(DjMode.ROTATING, List.of());
+        group.getMembers().getLast().setConnected(false);
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+
+        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(0, 4, 2, false));
+    }
+
+    @Test
+    void onlyTheAdminMayCheckTheSongs() {
+        Group group = group(DjMode.ROTATING, List.of(101L));
+        authenticateAs(group.getMembers().getLast().getUser());
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+
+        assertThatThrownBy(() -> service.checkSongs(GROUP_ID)).isInstanceOf(AccessDeniedException.class);
     }
 
     @Test

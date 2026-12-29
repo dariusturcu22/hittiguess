@@ -3,6 +3,7 @@ package org.dariusturcu.backend.service;
 import lombok.RequiredArgsConstructor;
 import org.dariusturcu.backend.model.group.AudioCheckStatus;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
+import org.dariusturcu.backend.model.group.SongCheckDTO;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.GuessStateDTO;
 import org.dariusturcu.backend.model.session.PlaceCardRequest;
@@ -37,6 +38,10 @@ public class GameSessionService {
 
     public GroupDetailDTO beginAudioCheck(Long groupId) {
         return sessionStartService.beginAudioCheck(groupId);
+    }
+
+    public SongCheckDTO checkSongs(Long groupId) {
+        return sessionStartService.checkSongs(groupId);
     }
 
     public SessionResultsDTO completeSession(Long sessionId) {

@@ -312,6 +312,17 @@ class EndpointAuthorizationMatrixTest {
                         .content("{\"winConditionCardCount\":5}"))
                 .andExpect(status().isForbidden());
 
+        mockMvc.perform(get("/api/groups/{groupId}/song-check", groupId)
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/groups/{groupId}/song-check", groupId)
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(ownerAuth)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableSongCount").value(0))
+                .andExpect(jsonPath("$.requiredSongCount").isNumber())
+                .andExpect(jsonPath("$.enoughSongs").value(false));
+
         mockMvc.perform(post("/api/groups/{groupId}/start-session", groupId)
                         .with(csrf())
                         .with(SecurityMockMvcRequestPostProcessors.authentication(intruderAuth)))

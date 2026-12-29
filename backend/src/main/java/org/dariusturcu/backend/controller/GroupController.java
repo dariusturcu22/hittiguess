@@ -7,6 +7,7 @@ import org.dariusturcu.backend.model.group.CreateGroupRequest;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.GroupInvitePreviewDTO;
 import org.dariusturcu.backend.model.group.JoinGroupRequest;
+import org.dariusturcu.backend.model.group.SongCheckDTO;
 import org.dariusturcu.backend.model.group.SwitchToFixedDjRequest;
 import org.dariusturcu.backend.model.group.UpdateGroupSettingsRequest;
 import jakarta.servlet.http.HttpServletRequest;
@@ -85,6 +86,12 @@ public class GroupController {
             @Valid @RequestBody UpdateGroupSettingsRequest request) {
         GroupDetailDTO group = groupService.updateGroupSettings(groupId, request);
         return ResponseEntity.ok(group);
+    }
+
+    @Operation(summary = "Count the songs the saved choice can play against the songs a start needs, admin only")
+    @GetMapping("/{groupId}/song-check")
+    public ResponseEntity<SongCheckDTO> checkSongs(@PathVariable Long groupId) {
+        return ResponseEntity.ok(gameSessionService.checkSongs(groupId));
     }
 
     @Operation(summary = "Start the game from the group's settings, admin only; remote mode opens the pre-game audio check first and room mode starts directly")

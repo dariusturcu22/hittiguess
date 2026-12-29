@@ -11,6 +11,7 @@ import org.dariusturcu.backend.model.group.CreateGroupRequest;
 import org.dariusturcu.backend.model.group.DjMode;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.JoinGroupRequest;
+import org.dariusturcu.backend.model.group.SongCheckDTO;
 import org.dariusturcu.backend.model.group.UpdateGroupSettingsRequest;
 import org.dariusturcu.backend.model.mapper.GroupMapper;
 import org.dariusturcu.backend.model.mapper.PlaylistMapper;
@@ -93,7 +94,8 @@ class GameSongListStartIntegrationTest {
 
     private static final int TWO_PLAYER_WIN_CONDITION_CARD_COUNT = 5;
     private static final int TARGET_POOL_SIZE = 30;
-    private static final int NEEDED_PLAYLIST_SONGS = 2 * TWO_PLAYER_WIN_CONDITION_CARD_COUNT;
+    private static final int PLAYER_COUNT = 2;
+    private static final int NEEDED_PLAYLIST_SONGS = PLAYER_COUNT * TWO_PLAYER_WIN_CONDITION_CARD_COUNT;
     private static final int SHORT_EASY_BAND_SIZE = 2;
     private static final int MEDIUM_FILL_SIZE = TARGET_POOL_SIZE - SHORT_EASY_BAND_SIZE;
     private static final int TOO_SMALL_CATALOG_SIZE = 4;
@@ -184,6 +186,8 @@ class GameSongListStartIntegrationTest {
 
     @Autowired
     private GroupService groupService;
+    @Autowired
+    private GameSessionService gameSessionService;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -337,6 +341,8 @@ class GameSongListStartIntegrationTest {
                 new UpdateGroupSettingsRequest(null, null, null, null, DifficultyTier.EASY));
         songRepository.flush();
 
+        assertThat(gameSessionService.checkSongs(group.id()))
+                .isEqualTo(new SongCheckDTO(TOO_SMALL_CATALOG_SIZE, TARGET_POOL_SIZE, PLAYER_COUNT, false));
         assertThatThrownBy(() -> groupService.startGameSession(group.id()))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining(TOO_SMALL_CATALOG_SIZE + " available, " + TARGET_POOL_SIZE + " needed");
@@ -370,6 +376,9 @@ class GameSongListStartIntegrationTest {
         groupService.updateGroupSettings(group.id(),
                 new UpdateGroupSettingsRequest(Set.of(playlist.getId()), null, null, null, null));
         songRepository.flush();
+
+        assertThat(gameSessionService.checkSongs(group.id()))
+                .isEqualTo(new SongCheckDTO(NEEDED_PLAYLIST_SONGS, NEEDED_PLAYLIST_SONGS, PLAYER_COUNT, true));
 
         groupService.startGameSession(group.id());
 

@@ -11,6 +11,7 @@ import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.GroupDetailDTO;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.group.PlayMode;
+import org.dariusturcu.backend.model.group.SongCheckDTO;
 import org.dariusturcu.backend.model.session.GameSession;
 import org.dariusturcu.backend.model.session.Player;
 import org.dariusturcu.backend.model.session.PlayerCard;
@@ -59,9 +60,9 @@ public class SessionStartService {
             throw new ConflictException("Not enough connected members to start a session");
         }
 
-        List<Song> selectedPool = selectCandidatePool(group, connectedMembers);
+        List<Song> selectedPool = selectCandidatePool(group, connectedMembers.size());
         List<Song> songPool = gameSongList.build(selectedPool);
-        requireEnoughSongs(songPool.size(), connectedMembers.size(), cardTarget(group, connectedMembers.size()));
+        requireEnoughSongs(checkSongs(group, songPool.size(), connectedMembers.size()));
         return createSession(group, connectedMembers, songPool);
     }
 
@@ -139,9 +140,8 @@ public class SessionStartService {
         if (connectedMembers.size() < MINIMUM_PLAYERS) {
             throw new ConflictException("Not enough connected members to start a session");
         }
-        List<Song> candidatePool = selectCandidatePool(group, connectedMembers);
-        requireEnoughSongs(gameSongList.playable(candidatePool).size(), connectedMembers.size(),
-                cardTarget(group, connectedMembers.size()));
+        List<Song> candidatePool = selectCandidatePool(group, connectedMembers.size());
+        requireEnoughSongs(checkSongs(group, gameSongList.playable(candidatePool).size(), connectedMembers.size()));
         if (group.getPlayMode() == PlayMode.ROOM) {
             List<Song> songPool = gameSongList.build(candidatePool);
             GroupDetailDTO startedGroup = groupSessionStateService.startRoomSession(groupId);
@@ -151,10 +151,31 @@ public class SessionStartService {
         return groupSessionStateService.beginAudioCheck(groupId);
     }
 
-    private List<Song> selectCandidatePool(Group group, List<Member> connectedMembers) {
+    // Answers with the counts a start would use, for the players connected now or the fewest a game allows.
+    @Transactional(readOnly = true)
+    public SongCheckDTO checkSongs(Long groupId) {
+        Group group = findGroup(groupId);
+        requireGroupAdmin(group);
+        int playerCount = Math.max(MINIMUM_PLAYERS, connectedMembers(group).size());
+        if (group.getDifficultyTier() != null) {
+            int poolSize = difficultyPoolSize(group, playerCount);
+            int availableSongCount = difficultySelector.countPreparedInternational(group.getDifficultyTier(), poolSize);
+            if (availableSongCount < poolSize) {
+                return new SongCheckDTO(availableSongCount, poolSize, playerCount, false);
+            }
+        }
+        List<Song> playableSongs = gameSongList.playable(selectCandidatePool(group, playerCount));
+        return checkSongs(group, playableSongs.size(), playerCount);
+    }
+
+    private List<Song> selectCandidatePool(Group group, int playerCount) {
         return group.getDifficultyTier() == null ? defaultSongPool(group)
                 : difficultySelector.selectPreparedInternational(group.getDifficultyTier(),
-                connectedMembers.size() * cardTarget(group, connectedMembers.size()) * DIFFICULTY_POOL_HEADROOM);
+                difficultyPoolSize(group, playerCount));
+    }
+
+    private int difficultyPoolSize(Group group, int playerCount) {
+        return playerCount * cardTarget(group, playerCount) * DIFFICULTY_POOL_HEADROOM;
     }
 
     // Members can join after the target is saved, so the limit applies again to the players who start.
@@ -162,11 +183,16 @@ public class SessionStartService {
         return Math.min(group.getWinConditionCardCount(), WinConditionLimits.maximumCardCount(playerCount));
     }
 
-    private void requireEnoughSongs(int songCount, int playerCount, int winConditionCardCount) {
-        int requiredSongCount = playerCount * winConditionCardCount;
-        if (songCount < requiredSongCount) {
-            throw new ConflictException("Not enough songs to start: " + songCount + " available, this group needs at least "
-                    + requiredSongCount + ", one starting card per player plus enough rounds to reach the win condition");
+    private SongCheckDTO checkSongs(Group group, int availableSongCount, int playerCount) {
+        int requiredSongCount = playerCount * cardTarget(group, playerCount);
+        return new SongCheckDTO(availableSongCount, requiredSongCount, playerCount, availableSongCount >= requiredSongCount);
+    }
+
+    private void requireEnoughSongs(SongCheckDTO songCheck) {
+        if (!songCheck.enoughSongs()) {
+            throw new ConflictException("Not enough songs to start: " + songCheck.availableSongCount()
+                    + " available, this group needs at least " + songCheck.requiredSongCount()
+                    + ", one starting card per player plus enough rounds to reach the win condition");
         }
     }
 
