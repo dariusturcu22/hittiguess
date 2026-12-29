@@ -23,7 +23,7 @@ describe("LandingPage", () => {
   it("leads the calls to action to the real register and login routes", () => {
     render(<LandingPage />);
 
-    const registerLinks = screen.getAllByRole("link", { name: "Start a session" });
+    const registerLinks = screen.getAllByRole("link", { name: "Start a game" });
     expect(registerLinks.length).toBeGreaterThan(0);
     registerLinks.forEach((link) => expect(link.getAttribute("href")).toBe("/register"));
     screen.getAllByRole("link", { name: /sign in/i }).forEach((link) => expect(link.getAttribute("href")).toBe("/login"));

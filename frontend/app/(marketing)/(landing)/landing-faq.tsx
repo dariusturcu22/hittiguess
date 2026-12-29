@@ -1,5 +1,10 @@
+"use client";
+
+import { useState } from "react";
+import { Plus } from "lucide-react";
+
 // Each answer states what the app does today and matches docs/FRONTEND_CONTENT.md.
-const FAQ_ENTRIES = [
+export const FAQ_ENTRIES = [
   {
     question: "Is it free?",
     answer: "Yes. There are no paid plans and nothing to buy.",
@@ -22,17 +27,43 @@ const FAQ_ENTRIES = [
   },
 ];
 
+type FaqEntry = (typeof FAQ_ENTRIES)[number];
+
+// The answer stays in the page while it is closed, so search engines and visitors without scripts get it.
+function FaqItem({ entry, index }: { entry: FaqEntry; index: number }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const questionId = `landing-question-${index}`;
+  const answerId = `landing-answer-${index}`;
+  return (
+    <div className="faq-item" data-open={isOpen}>
+      <h3>
+        <button
+          type="button"
+          id={questionId}
+          aria-expanded={isOpen}
+          aria-controls={answerId}
+          onClick={() => setIsOpen((wasOpen) => !wasOpen)}
+          className="faq-question"
+        >
+          {entry.question}
+          <Plus className="faq-sign" aria-hidden="true" />
+        </button>
+      </h3>
+      <div id={answerId} role="region" aria-labelledby={questionId} className="faq-answer">
+        <div className="faq-answer-clip">
+          <p>{entry.answer}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function LandingFaq() {
   return (
     <section className="landing-faq landing-dots" aria-labelledby="landing-faq-title">
       <h2 id="landing-faq-title" className="section-title">Questions</h2>
       <div className="faq-list">
-        {FAQ_ENTRIES.map((entry) => (
-          <details key={entry.question} className="faq-item">
-            <summary>{entry.question}</summary>
-            <p>{entry.answer}</p>
-          </details>
-        ))}
+        {FAQ_ENTRIES.map((entry, index) => <FaqItem key={entry.question} entry={entry} index={index} />)}
       </div>
     </section>
   );
