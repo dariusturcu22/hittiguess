@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { customInstance } from "@/lib/axios-instance";
 import {
@@ -24,7 +24,9 @@ export interface GuestJoinInput {
   restoreToken?: string;
 }
 
+// A join signs the browser in as a new guest. The stored answers belong to the previous one, who has no seat in this lobby.
 export function useGuestJoin() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: GuestJoinInput) =>
       customInstance<GuestSessionResponse>({
@@ -32,6 +34,7 @@ export function useGuestJoin() {
         method: "POST",
         data: input,
       }),
+    onSuccess: () => queryClient.removeQueries(),
   });
 }
 
