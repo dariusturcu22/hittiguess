@@ -53,6 +53,11 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: ask whether to play only verified songs or all of them, with both counts. A song with no year never enters a game. Say so when too few songs remain.
   - Tests: unit and integration tests for both answers and year 0; Vitest for the question.
 
+- [ ] Keep the round screen inside the window, and check every animation and countdown
+  - Cause: a player saw the `Round 1` text run off the screen on a computer. Some animations look broken or have the wrong timing.
+  - Do: measure the round screen at every layout and size, compare every countdown on screen with the server deadline, and check that each animation starts once, ends and has a reduced motion form.
+  - Tests: Vitest for each corrected timer and animation; screenshots of the round screen from 1024x600 to 1920x1080 and on phones.
+
 ### Design fixes
 
 - [x] One bottom menu on phones, on every page. `Mockup first`

@@ -653,6 +653,8 @@ export default function GameSessionPage({ params }: PageProps) {
   const dismissIntro = useCallback(() => {
     markIntroSeen(sessionId);
     setIsIntroDismissed(true);
+    // The round screen has already named the first player.
+    setIsTurnNoticeVisible(false);
   }, [sessionId]);
 
   if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
@@ -1217,7 +1219,7 @@ export default function GameSessionPage({ params }: PageProps) {
           </div>
     </>,
     tokens: showDjRoomStage ? null : <div onPointerDown={startBetDrag} className={canStakeBet ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""} title={canStakeBet ? "Drag a token onto the timeline to bet" : undefined}>
-      <TokenPile countedSize={isPhoneLayout ? undefined : isCompactLayout ? "small" : "medium"} tokenCount={Math.max(0, tokenCount - (betDrag.isDragging ? 1 : 0))} label={isSittingOut ? "Sitting out" : "Your tokens"} isDimmed={isSittingOut} earnedTokenRoundId={earnedTokenRoundId} />
+      <TokenPile countedSize={isPhoneLayout ? undefined : isCompactLayout ? "small" : "medium"} tokenCount={Math.max(0, tokenCount - (betDrag.isDragging ? 1 : 0))} label={isSittingOut ? "Sitting out" : "Your tokens"} isDimmed={isSittingOut} earnedTokenRoundId={earnedTokenRoundId === currentRound?.id ? earnedTokenRoundId : undefined} />
     </div>,
   };
   const phoneNoticeTopClassName = isAwaitingPlacement ? "top-[166px]" : "top-[142px]";

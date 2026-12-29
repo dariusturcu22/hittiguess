@@ -128,9 +128,17 @@ export function predictNextTurn(
   return { nextActive, nextDj };
 }
 
+// The estimated server clock can run a little late, which would show one second more than the phase has.
+const CLOCK_TOLERANCE_MILLISECONDS = 250;
+const MILLISECONDS_PER_SECOND = 1_000;
+
+export function wholeSecondsLeft(remainingMilliseconds: number): number {
+  return Math.max(0, Math.ceil((remainingMilliseconds - CLOCK_TOLERANCE_MILLISECONDS) / MILLISECONDS_PER_SECOND));
+}
+
 export function secondsUntil(deadline: string | undefined, now: number): number {
   if (!deadline) return 0;
-  return Math.max(0, Math.ceil((Date.parse(deadline) - now) / 1000));
+  return wholeSecondsLeft(Date.parse(deadline) - now);
 }
 
 export function fractionRemaining(deadline: string | undefined, totalMilliseconds: number, now: number): number {
