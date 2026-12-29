@@ -36,7 +36,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/auth/suspended/2fa` | body `pendingToken` and `code`; returns `accountDataToken` |
 | POST | `/auth/suspended/export` and `/auth/suspended/delete` | body `accountDataToken`. Export returns the same data as `GET /api/users/me/export`. Delete does the same as `DELETE /api/users/me` and answers 409 while the account is in a game |
 | GET | `/api/enums/countries` | `EnumController` |
-| GET | `/api/playlists/{playlistId}/export/info` | `ExportController`, rate-limited, at most `export.max-concurrent-renders` renders at once and 429 when all are busy, `paperSize` query param (`A4`, `LETTER`, `LEGAL`, `A3`, `A5`, `TABLOID`; default `A4`). A playlist with no songs or more than 500 returns 400 from a count, before any song loads |
+| GET | `/api/playlists/{playlistId}/export/info` | `ExportController`, rate-limited, at most `export.max-concurrent-renders` renders at once and 429 when all are busy, `paperSize` query param (`A4`, `LETTER`, `LEGAL`, `A3`, `A5`, `TABLOID`; default `A4`). A playlist with no songs or more than 500 returns 400 from a count, before any song loads. Songs with no year are left out, and a playlist with only such songs returns 400 |
 | GET | `/api/playlists/{playlistId}/export/qr` | `ExportController`, same `paperSize` query param |
 | GET | `/api/playlists/invites/{inviteCode}/preview` | `PlaylistController`, public, previews a playlist by invite code |
 | GET | `/api/playlists/{playlistId}` | `PlaylistController`, requires `canRead`. Returns `PlaylistDetailDTO`, which carries `songCount`, `previewYoutubeIds` (first 4 songs), `needsReviewCount`, and `firstNeedsReviewSongId`. `includeSongs` (default `true`) set to `false` leaves `songs` null |
@@ -59,7 +59,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | POST | `/api/playlists/{playlistId}/save` | `PlaylistController`, authenticated, bookmarks a public playlist without creating membership; rejects non-public, own, or already-saved playlists |
 | DELETE | `/api/playlists/{playlistId}/save` | `PlaylistController`, authenticated, removes a saved playlist bookmark |
 | POST | `/api/metadata/song` | `SongMetadataController`, body `{youtubeUrl}` (required, at most 2000 characters), CSRF token required, one in-flight request per user, song-and-import rate limit (10 per minute), and a daily lookup limit per user (`import-quota.daily-song-lookup-limit`, default 100, UTC day, shared count with imports); over the limit returns 429 |
-| GET | `/api/songs/search` | `SongController`, authenticated, required `query` (max 200 chars), searches by artist/title keyword (min 2 chars, literal `%` and `_`) or YouTube link/ID; returns at most 50 songs |
+| GET | `/api/songs/search` | `SongController`, authenticated, required `query` (max 200 chars), searches by artist/title keyword (min 2 chars, literal `%` and `_`) or YouTube link/ID; returns at most 50 songs and leaves out songs with no year |
 | GET | `/api/songs/recommended` | `SongController`, authenticated, newest verified catalog songs, paged by `page` (default 0) and `size` (default 20, max 50) |
 | GET | `/api/users/me` | `UserController`; `UserDetailDTO` carries `remotePlayModeAllowed`, the result of `RemotePlayModeAllowlist` for the account, `chatMuted`, the admin mute of the account's chat, `howToPlayPromptPending`, true for a non-guest account that has not closed the first-run How to play panel, and `termsAcceptanceRequired`, true for a non-guest account whose `accepted_terms_version` does not match `TermsVersion.CURRENT` |
 | POST | `/api/users/me/how-to-play-seen` | `UserController`, records that the panel was closed; answers 204 and is closed to guests |
@@ -170,12 +170,12 @@ All six stage endpoints require `X-Internal-Api-Key`. Stage request and response
 
 | POST path | Request | Successful response |
 |---|---|---|
-| `/stages/youtube-metadata` | `{youtubeId}` (video ID or link) | `{outcome, video, title, artists, featuredArtists, color, rejectionReason, rejectionDetail, result}`. `video` holds `videoTitle`, `channelTitle`, `durationSeconds`, `categoryId`, and `uploadYear` (nullable). `outcome` is `IDENTIFIED`, `REJECTED`, or `DUPLICATE`. Identified outcomes set identity fields and leave `result` null; rejected and duplicate outcomes populate `result`. Duplicate checks exclude any song already owning `youtubeId` as primary or alternate ID |
+| `/stages/youtube-metadata` | `{youtubeId}` (video ID or link) | `{outcome, video, title, artists, featuredArtists, color, rejectionReason, rejectionDetail, result}`. `video` holds `videoTitle`, `channelTitle`, `durationSeconds`, `categoryId`, `uploadYear` (nullable), and `descriptionYear` (nullable, the original release year that the description itself states, never after the upload year). `outcome` is `IDENTIFIED`, `REJECTED`, or `DUPLICATE`. Identified outcomes set identity fields and leave `result` null; rejected and duplicate outcomes populate `result`. Duplicate checks exclude any song already owning `youtubeId` as primary or alternate ID |
 | `/stages/musicbrainz` | `{title, artists, youtubeId?}` | `{candidates, earliestYear}` |
 | `/stages/discogs` | `{title, artists, youtubeId?}` | `{candidates, earliestYear}` |
 | `/stages/wikidata` | `{title, artists, youtubeId?}` | `{candidates, earliestYear, sitelinksCount}` |
 | `/stages/wikipedia` | `{title, artists, youtubeId?}` | `{candidates, earliestYear}`. Candidates contain lead-section extracts; `earliestYear` is null because structured LLM extraction runs during reconciliation |
-| `/stages/llm-reconcile` | `{title, artists, featuredArtists?, color, video, musicbrainzCandidates?, discogsCandidates?, wikidataCandidates?, wikipediaCandidates?, sitelinksCount?, youtubeId?}` | Final `MetadataResolveResponse`, including the submitted video's duration. Exact agreement among MusicBrainz, Discogs, and Wikidata returns the locked result without Wikipedia or LLM calls. When no source has a year, proposes `video.uploadYear` as low-confidence `NEEDS_REVIEW` |
+| `/stages/llm-reconcile` | `{title, artists, featuredArtists?, color, video, musicbrainzCandidates?, discogsCandidates?, wikidataCandidates?, wikipediaCandidates?, sitelinksCount?, youtubeId?}` | Final `MetadataResolveResponse`, including the submitted video's duration. Exact agreement among MusicBrainz, Discogs, and Wikidata returns the locked result without Wikipedia or LLM calls. When no source has a year, proposes `video.descriptionYear`, or else `video.uploadYear`, as low-confidence `NEEDS_REVIEW` |
 
 Source candidates use the same curated fields as `/metadata/resolve`. `earliestYear` is always present and null when no structured year exists. Wikidata `sitelinksCount` stays null if its auxiliary lookup fails. Source requests strip featured-artist suffixes from titles and join main artists with ` & `. Reconciliation preserves Wikipedia-assisted lock and manual-entry paths. Missing candidate lists default to empty; missing sitelinks default to null.
 
@@ -307,7 +307,8 @@ SavedPlaylist
         read/write/delete access or per-playlist identity; only public non-owned playlists can be saved)
 
 Song
-  ├── id, title, releaseYear, youtubeId, color  (single color replacing gradient pair)
+  ├── id, title, releaseYear, youtubeId, color  (single color replacing gradient pair; releaseYear 0
+  │     means no known year, responses send it as null, and such a song never enters a game)
   ├── wikidataSitelinksCount (nullable int, popularity signal for difficulty generation)
   ├── artists: List<SongArtist>  (@OneToMany, ordered by displayOrder; pipeline stores MAIN
   │     artists before FEATURED; manual text maps to one MAIN row)
@@ -315,7 +316,8 @@ Song
   ├── country
   ├── verificationStatus (UNVERIFIED default, VERIFIED, NEEDS_REVIEW, MANUAL_ENTRY)
   ├── confidence (nullable, set by metadata pipeline)
-  ├── proposedReleaseYear, proposedAt (nullable, different year from pipeline rerun on verified song;
+  ├── proposedReleaseYear, proposedAt (nullable, different year from pipeline rerun on verified song,
+  │     or a year read from the video when the song already has one;
   │     releaseYear stays locked until an admin accepts or dismisses)
   ├── normalizedKey (nullable, indexed, non-unique; normalized first main artist and title used by
   │     completion guard to detect duplicates)
@@ -408,7 +410,7 @@ stateDiagram-v2
 
 `VERIFIED` locks the year against all automatic and ordinary manual edits. Only an admin resolving open reports via `POST /api/admin/song-reports/{songId}/resolve` can override a `VERIFIED` song's year and status (see [DECISIONS.md](DECISIONS.md)). Upholding a report without changing fields leaves a locked year untouched. `MANUAL_ENTRY` is the lowest-confidence tier, separate from `NEEDS_REVIEW`.
 
-Exact agreement across MusicBrainz, Discogs, and Wikidata skips Wikipedia and reconciliation after the precheck. The Wikipedia-assisted lock picks the earliest year reported by at least two sources among MusicBrainz, Discogs, Wikidata track date, and Wikipedia extraction; Wikidata album date votes only when it equals MusicBrainz's year, because it reflects the album's original edition. Remaining evidence goes to reconciliation as `NEEDS_REVIEW`. When no source has a year, `video.uploadYear` from `youtube-metadata` becomes a low-confidence `NEEDS_REVIEW` year; without an upload year, status is `MANUAL_ENTRY`. `ai/benchmark` records source answers for songs with known years, and `tests/metadata/test_year_benchmark.py` replays the lock over them. Catalog persistence protects existing verified years and artist lists while allowing official duration refreshes from the primary upload.
+Exact agreement across MusicBrainz, Discogs, and Wikidata skips Wikipedia and reconciliation after the precheck. The Wikipedia-assisted lock picks the earliest year reported by at least two sources among MusicBrainz, Discogs, Wikidata track date, and Wikipedia extraction; Wikidata album date votes only when it equals MusicBrainz's year, because it reflects the album's original edition. Remaining evidence goes to reconciliation as `NEEDS_REVIEW`. When no source has a year, `video.descriptionYear` from `youtube-metadata`, or else `video.uploadYear`, becomes a low-confidence `NEEDS_REVIEW` year (`source` `youtube-description-year` or `youtube-upload-year`). `/metadata/resolve` follows the same rule. Without either, status is `MANUAL_ENTRY`. Core keeps such a year only as `proposedReleaseYear` when the song already has a year. `ai/benchmark` records source answers for songs with known years, and `tests/metadata/test_year_benchmark.py` replays the lock over them. Catalog persistence protects existing verified years and artist lists while allowing official duration refreshes from the primary upload.
 
 ### Group and game session lifecycle
 

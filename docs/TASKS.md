@@ -43,7 +43,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Do: reserve the space only when the right rail is on screen. Send guess results through the toast stack, with no overlap with the game.
   - Tests: Vitest for the offset with and without the rail; screenshots with three guesses at once on phone and desktop.
 - [ ] Ask what to do with unconfirmed songs when a chosen playlist has them
-  - Cause: `SessionStartService.defaultSongPool` puts every song of the playlist in the game, also songs with year 0.
+  - Cause: `SessionStartService.defaultSongPool` puts every song that has a year in the game, also songs whose year nobody confirmed. Songs with no year are already left out.
   - Do: ask whether to play only verified songs or all of them, with both counts. A song with no year never enters a game. Say so when too few songs remain.
   - Tests: unit and integration tests for both answers and year 0; Vitest for the question.
 
@@ -111,14 +111,14 @@ The owner tested with family and friends and set this order. The goal is an app 
 
 The pipeline keeps its design. In the import of 2026-12-27, MusicBrainz refused 667 of 932 requests and 35 of 127 quick year lookups failed.
 
-- [ ] Show songs with no year as `No year`, never as 0
+- [x] Show songs with no year as `No year`, never as 0
   - Cause: a failed quick lookup goes through `_run_verification_pipeline`, which does not pass the upload year to `run_reconciliation_stage`. The missing year is then stored as 0.
   - Do: use the YouTube upload year there too, always marked for review.
   - Tests: `pytest` for the fallback; backend test for a missing year; Vitest for the label.
-- [ ] Mark every unconfirmed year in the playlist
+- [x] Mark every unconfirmed year in the playlist
   - Cause: quick lookups are saved as `UNVERIFIED` and reviewed songs with medium or high confidence get no mark, so a wrong year looks certain.
   - Tests: mapper unit test for each status; Vitest for the mark.
-- [ ] Do not trust an upload year for an old song on a new upload
+- [x] Do not trust an upload year for an old song on a new upload
   - Cause: a re-release uploaded this year gets this year. This is one possible source of the 2026 years; the exact songs are not confirmed.
   - Do: use the original release year in the video's own description when it has one, and otherwise keep the upload year as a proposal only.
   - Tests: `pytest` with an old recording on a new upload and with a song that first appeared on YouTube.

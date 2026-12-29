@@ -65,8 +65,9 @@ All three agree exactly?
     yes → lock the year, skip Wikipedia and reconciliation, VERIFIED
     no  → fetch and extract Wikipedia; the earliest year two sources report locks VERIFIED
           otherwise reconcile available evidence, verificationStatus NEEDS_REVIEW
-    none of the four has any data at all → the video's upload year as a low-confidence
-          NEEDS_REVIEW proposal; MANUAL_ENTRY only when there is no upload year either
+    none of the four has any data at all → the original year stated in the video's
+          description, or else the upload year, as a low-confidence NEEDS_REVIEW proposal that
+          never replaces a stored year; MANUAL_ENTRY only when there is neither
     ↓
 Confidence and status surfaced in the UI
     ↓

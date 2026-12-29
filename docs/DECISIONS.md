@@ -2601,3 +2601,9 @@ Why: the owner judged the changed screens worse. A further layout change needs a
 Decision: the playtest list at the top of `TASKS.md` comes before other work. The comparison of every built screen with its mockup is dropped, except for the enter code screen, which follows its mockup. After sign in, players land on a full Play page. Every account has one of 16 ready-made artworks by default, and the Google picture and an uploaded photo are optional. Removing a picture returns to the artwork.
 
 Why: playtests with family and friends showed that new players get lost before the game starts. The phone game screen works well and stays as it is.
+
+## 2026-12-29 | A year read from the video is only a proposal
+
+Decision: when no music source has a year, the song gets the original release year that the video's description states. When the description states none, it gets the upload year. Both are low confidence and `NEEDS_REVIEW`. The precheck reads the stated year, and code accepts it only when the description contains it and it is not after the upload. A year from the video never replaces a year the song already has: it is stored as the proposed year. A stored year of 0 means no known year. The app shows `No year` for it, and the song never enters a game, a catalog search or a printed card. No migration changes stored rows.
+
+Why: a failed lookup stored 0 as the year, and an old song on a new upload got the upload year. Stored rows do not record where their year came from, so a wrong upload year cannot be told apart from a right one.
