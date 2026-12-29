@@ -56,6 +56,10 @@ The owner tested with family and friends and set this order. The goal is an app 
 - [ ] Centre every empty state in the screen
   - Measured: the empty playlists page has its middle at 240px of a 900px screen. `.lib-page` uses `flex: 1` in a parent that is not a flex container, so the page never fills the height. The empty playlist and history panels need their own change.
   - Tests: position check at 390x844 and 1440x900 for each empty state.
+- [ ] Show uploaded profile pictures at normal resolution, with no pixel effect
+  - Cause: `frontend/lib/pixelate.ts` shrinks each upload to 32x32, `PixelArtImageService` allows 64x64 at most, and `.set-picture-image` draws it with `image-rendering: pixelated`.
+  - Do: crop to a square and keep a normal size that is sharp on a phone screen, and remove the pixel effect in every place. Pictures that are already saved were shrunk, so their owners upload them again. This does not wait for the artworks.
+  - Tests: unit and integration tests for the new size and type limits; Vitest for the upload; a real photo checked in settings and in the sidebar.
 - [ ] Rebuild profile pictures. Replaces the older profile picture task in Story 58
   - Cause: uploads shrink to 32x32 pixels on purpose. The lobby shows only the Google picture, the sidebar and settings show only the upload, and the game screen shows neither, only a letter or an emoji.
   - Do: one picture per account used everywhere. Choices are the Google picture, an uploaded photo at normal quality, or one of 16 ready-made artworks. An account can switch between them at any time. Every new account gets one of the 16, and deleting a picture returns to it. A letter appears only when Google itself supplies one. Guests choose from the same 16.
