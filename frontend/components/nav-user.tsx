@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { IconLogout, IconSettings } from "@tabler/icons-react";
-import { ChevronRight, CircleHelp, LogOut, Moon, Shield, Sun, UserRound } from "lucide-react";
+import { ChevronRight, CircleHelp, LogOut, Moon, Shield, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -16,9 +16,9 @@ import {
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/shadcn/sheet";
 import { HowToPlaySheet } from "@/components/how-to-play";
 import { useLogout } from "@/hooks/generated/authentication-management/authentication-management";
-import { getGetCurrentUserQueryKey, useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
-import { useUploadOwnAvatar } from "@/hooks/generated/pixel-art-images/pixel-art-images";
-import { PixelImageInput } from "@/components/pixel-image-input";
+import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
+import { ProfilePictureInput } from "@/components/profile-picture-input";
+import { UserAvatar } from "@/components/user-avatar";
 import { useHistoryStatistics, PERCENT_SCALE } from "@/hooks/game-history";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { UserDetailDTORole } from "@/hooks/models";
@@ -70,52 +70,17 @@ export function NavUser() {
     logout();
   }
 
-  const avatarInitial = user?.username?.trim().charAt(0).toUpperCase() ?? "";
-  const [avatarFailed, setAvatarFailed] = React.useState(false);
-  const [avatarVersion, setAvatarVersion] = React.useState(0);
-  const uploadAvatar = useUploadOwnAvatar();
-  const showAvatarImage = Boolean(user?.id) && !avatarFailed;
-  const avatarImageUrl = user?.id
-    ? `${process.env.NEXT_PUBLIC_API_URL}/api/users/${user.id}/avatar?version=${avatarVersion}`
-    : undefined;
   const isAdmin = user?.role === UserDetailDTORole.ADMIN;
-
-  function uploadAvatarImage(pixelBlob: Blob) {
-    uploadAvatar.mutate(
-      { data: { avatar: pixelBlob } },
-      {
-        onSuccess: () => {
-          setAvatarFailed(false);
-          setAvatarVersion((currentVersion) => currentVersion + 1);
-          void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
-        },
-      },
-    );
-  }
 
   const avatar = (
     <div className="group relative h-11 w-11 shrink-0">
-      <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-primary font-display text-base text-primary-foreground">
-        {showAvatarImage ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={avatarImageUrl}
-            alt=""
-            onError={() => setAvatarFailed(true)}
-            className="size-full object-cover [image-rendering:pixelated]"
-          />
-        ) : (
-          avatarInitial
-        )}
-      </div>
-      <PixelImageInput
+      <UserAvatar user={user} className="size-11 text-base" />
+      <ProfilePictureInput
         label="Change profile picture"
-        disabled={uploadAvatar.isPending}
         buttonClassName="absolute inset-0 flex items-center justify-center rounded-full bg-background/55 text-card-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0"
-        onPixelized={(pixelBlob) => uploadAvatarImage(pixelBlob)}
       >
         <span className="text-[9px] font-bold uppercase">Edit</span>
-      </PixelImageInput>
+      </ProfilePictureInput>
     </div>
   );
 
@@ -146,7 +111,9 @@ export function NavUser() {
           aria-expanded={isAccountSheetOpen}
           className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-semibold ${isAccountActive ? "bg-accent text-accent-foreground" : "text-sidebar-foreground"}`}
         >
-          <UserRound className="size-5" aria-hidden="true" />
+          <span aria-hidden="true">
+            <UserAvatar user={user} className="size-6 text-[11px]" />
+          </span>
           Account
         </button>
         <Sheet open={isAccountSheetOpen} onOpenChange={setIsAccountSheetOpen}>
@@ -231,9 +198,9 @@ export function NavUser() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="avatar-initial flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-sidebar-border bg-primary font-display text-base text-primary-foreground"
+            className="avatar-initial flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-sidebar-border"
           >
-            {avatarInitial}
+            <UserAvatar user={user} className="size-full text-base" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent

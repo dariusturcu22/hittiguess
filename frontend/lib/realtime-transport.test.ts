@@ -43,6 +43,7 @@ vi.mock("@stomp/stompjs", async (importOriginal) => ({
     constructor(readonly options: FakeClientOptions) { mocks.clients.push(this); }
     activate() { this.activateCount += 1; }
     deactivate() { this.deactivateCount += 1; return Promise.resolve(); }
+    forceDisconnect() {}
     subscribe(destination: string, handler: (message: { body: string }) => void) {
       this.subscriptions.set(destination, handler);
       return { unsubscribe: () => { this.unsubscribed.push(destination); this.subscriptions.delete(destination); } };

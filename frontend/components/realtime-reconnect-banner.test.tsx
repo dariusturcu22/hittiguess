@@ -15,6 +15,7 @@ vi.mock("@stomp/stompjs", async (importOriginal) => ({
     constructor(readonly options: { onConnect?: () => void; onWebSocketClose?: () => void }) { mocks.clients.push(this); }
     activate() {}
     deactivate() { return Promise.resolve(); }
+    forceDisconnect() {}
     connect() { this.options.onConnect?.(); }
     drop() { this.options.onWebSocketClose?.(); }
   },

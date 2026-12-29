@@ -18,7 +18,7 @@ import {
 } from "@/hooks/generated/user-management/user-management";
 import type { TwoFactorSetupResponse } from "@/hooks/models/twoFactorSetupResponse";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { extractErrorMessage } from "./settings-errors";
+import { extractErrorMessage } from "@/lib/extract-error-message";
 
 const QR_CODE_WIDTH = 192;
 const QR_CODE_MARGIN = 1;

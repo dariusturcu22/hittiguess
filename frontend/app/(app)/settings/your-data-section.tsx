@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { exportPersonalData } from "@/hooks/generated/user-management/user-management";
 import { downloadPersonalData } from "@/lib/download-personal-data";
-import { extractErrorMessage } from "./settings-errors";
+import { extractErrorMessage } from "@/lib/extract-error-message";
 
 const EXPORT_FALLBACK_ERROR = "Couldn't download your data.";
 

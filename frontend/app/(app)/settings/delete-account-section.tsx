@@ -11,7 +11,7 @@ import {
   useDeleteUser,
   useGetCurrentUser,
 } from "@/hooks/generated/user-management/user-management";
-import { extractErrorMessage } from "./settings-errors";
+import { extractErrorMessage } from "@/lib/extract-error-message";
 
 const DELETE_FALLBACK_ERROR = "Couldn't delete your account.";
 

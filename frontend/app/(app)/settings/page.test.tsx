@@ -99,8 +99,8 @@ vi.mock("@/hooks/generated/pixel-art-images/pixel-art-images", () => ({
   }),
 }));
 
-vi.mock("@/lib/pixelate", () => ({
-  pixelizeImage: vi.fn(async () => new Blob(["pixels"], { type: "image/png" })),
+vi.mock("@/lib/profile-picture", () => ({
+  prepareProfilePicture: vi.fn(async () => new Blob(["pixels"], { type: "image/png" })),
 }));
 
 function renderWithClient(component: ReactNode) {
@@ -305,7 +305,7 @@ describe("AccountSettingsPage", () => {
     expect(toastMocks.error).toHaveBeenCalledWith("Couldn't save. Try again.");
   });
 
-  it("uploads a pixelized profile picture from Change picture", async () => {
+  it("uploads a profile picture from Change picture", async () => {
     uploadOwnAvatarMutate.mockImplementation((variables, callbacks) => {
       callbacks?.onSuccess?.();
     });
