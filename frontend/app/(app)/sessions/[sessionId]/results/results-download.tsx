@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Check, Copy, Download, FileSpreadsheet, Printer } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/shadcn/popover";
+import { summarizeResults, type ResultBoards } from "@/components/results/results-model";
 import { copyText } from "@/lib/clipboard";
 import { csvCell, escapeHtml } from "./results-export";
-import { summarizeResults, type ResultBoards } from "./results-model";
 
 const RESULTS_FILE_PREFIX = "hittiguess-results";
 const CSV_MEDIA_TYPE = "text/csv;charset=utf-8";
@@ -61,11 +61,11 @@ export function ResultsDownload({ boards, sessionId }: { boards: ResultBoards; s
       return;
     }
     printWindow.document.write(
-      `<html><head><title>hittiguess results</title></head><body style="font-family:sans-serif">`
+      `<html><head><title>hittiguess results</title><style>ul{list-style:none;padding:0}</style></head><body style="font-family:sans-serif">`
         + `<h1>hittiguess results</h1><p>${escapeHtml(summary.winnerLine)}</p>`
-        + `<h2>Ranking</h2><ol>${listItems(summary.rankingLines)}</ol>`
-        + `<h2>Most artists guessed</h2><ol>${listItems(summary.artistsLines)}</ol>`
-        + `<h2>Most titles guessed</h2><ol>${listItems(summary.titlesLines)}</ol>`
+        + `<h2>Ranking</h2><ul>${listItems(summary.rankingLines)}</ul>`
+        + `<h2>Most artists guessed</h2><ul>${listItems(summary.artistsLines)}</ul>`
+        + `<h2>Most titles guessed</h2><ul>${listItems(summary.titlesLines)}</ul>`
         + `</body></html>`,
     );
     printWindow.document.close();

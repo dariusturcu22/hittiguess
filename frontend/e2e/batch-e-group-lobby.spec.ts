@@ -313,7 +313,7 @@ test("results screen exports the final ranking", async ({ browser }) => {
     // The development badge sits over the top right corner, where the download button is.
     await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
 
-    await expect(page.getByRole("heading", { name: "Game over" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /win(s|ners)?$/i })).toBeVisible();
     await page.getByRole("button", { name: "Download results" }).click();
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download CSV" }).click();
