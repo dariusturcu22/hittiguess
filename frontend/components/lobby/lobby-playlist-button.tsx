@@ -11,14 +11,14 @@ const DIFFICULTY_TIERS: UpdateGroupSettingsRequestDifficultyTier[] = ["EASY", "M
 const PICKER_LABEL = "Choose your playlist";
 const NOTHING_CHOSEN_LABEL = "No music yet";
 
-const PILL_CLASSES = "inline-flex h-[46px] max-w-[min(320px,calc(100vw-3rem))] items-center gap-2.5 rounded-full border border-border px-5 text-base font-medium text-muted-foreground md:max-xl:h-12";
+const PILL_CLASSES = "inline-flex h-[46px] max-w-[min(320px,calc(100vw-3rem))] items-center gap-2.5 rounded-full border border-border px-5 text-base font-medium text-muted-foreground max-md:h-auto max-md:min-h-12 max-md:max-w-full max-md:border-2 max-[300px]:px-3.5 max-md:bg-card max-md:font-bold max-md:text-foreground md:max-xl:h-12";
 
 function PlaylistSummaryContent({ playlist }: { playlist: LobbyPlaylistSummary }) {
   return (
     <>
       <span aria-hidden="true" className="size-[18px] shrink-0 rounded-[5px]" style={{ backgroundColor: playlist.color ? playlistColorHex(playlist.color) : "var(--primary)" }} />
       <span className="truncate">{playlist.label}</span>
-      {playlist.songCount === null ? null : <span className="shrink-0 tabular-nums">{playlist.songCount}</span>}
+      {playlist.songCount === null ? null : <span className="shrink-0 tabular-nums max-[300px]:hidden">{playlist.songCount}</span>}
     </>
   );
 }
@@ -53,12 +53,12 @@ export function AdminPlaylistButton({ playlist, onOpen }: { playlist: LobbyPlayl
       >
         <PlaylistSummaryContent playlist={playlist} />
       </button>
-      {playlist.isChosen ? (
+      {playlist.isChosen ? null : (
         <small data-orbit-obstacle="" aria-hidden="true" className="flex items-center gap-1.5 text-[13px] leading-4 text-muted-foreground">
           <ArrowUp className="size-3.5" />
           {PICKER_LABEL}
         </small>
-      ) : null}
+      )}
     </>
   );
 }

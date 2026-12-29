@@ -23,7 +23,7 @@ describe("buildLobbyModel", () => {
     { name: "no playlist", group: { playlists: [] }, label: "Choose the music", songCount: null },
     { name: "one playlist", group: { playlists: [MIX] }, label: "Party mix", songCount: 9 },
     { name: "several playlists", group: { playlists: [MIX, CLASSICS] }, label: "2 playlists", songCount: 13 },
-    { name: "a difficulty tier", group: { playlists: [MIX], difficultyTier: "HARD" as const }, label: "Hard difficulty", songCount: null },
+    { name: "a difficulty tier", group: { playlists: [MIX], difficultyTier: "HARD" as const }, label: "Hard", songCount: null },
   ])("summarizes $name", ({ group, label, songCount }) => {
     const { playlist } = buildLobbyModel(group, 11);
 

@@ -76,7 +76,7 @@ function summarizePlaylists(group: GroupDetailDTO | undefined): LobbyPlaylistSum
   const color = featuredPlaylist?.color ?? null;
   const savedTier = group?.difficultyTier;
   if (savedTier) {
-    return { label: `${savedTier.charAt(0)}${savedTier.slice(1).toLowerCase()} difficulty`, songCount: null, color, isChosen: true };
+    return { label: `${savedTier.charAt(0)}${savedTier.slice(1).toLowerCase()}`, songCount: null, color, isChosen: true };
   }
   if (!featuredPlaylist) return { label: "Choose the music", songCount: null, color: null, isChosen: false };
   const songCount = playlists.reduce((total, playlist) => total + (playlist.songCount ?? 0), 0);

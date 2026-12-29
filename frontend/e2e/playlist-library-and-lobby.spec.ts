@@ -100,7 +100,7 @@ for (const theme of THEMES) {
       }
       await page.screenshot({ path: testInfo.outputPath("lobby-tiers.png"), animations: "disabled" });
       await page.getByRole("button", { name: "Confirm", exact: true }).click();
-      await expect(page.getByText("Medium difficulty", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Medium. Choose your playlist", exact: true })).toBeVisible();
       await page.getByRole("button", { name: /Choose your playlist/ }).click();
       await page.getByRole("button", { name: "Custom", exact: true }).click();
       await expect(page.getByRole("region", { name: "Custom playlist selection" })).toBeVisible();
