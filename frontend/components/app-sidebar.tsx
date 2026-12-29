@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleHelp, History, Menu, Moon, Shield, Sun, X } from "lucide-react";
 
+import { BackClosesPopUp } from "@/components/back-closes-pop-up";
 import { LogoLink } from "@/components/logo";
 import { NavUser } from "@/components/nav-user";
 import { HowToPlaySheet } from "@/components/how-to-play";
@@ -18,6 +19,7 @@ import { UserDetailDTORole } from "@/hooks/models";
 import { ADMIN_ROOT_HREF, isAdminRoute } from "@/lib/admin-navigation";
 import { PLAY_ROUTE } from "@/lib/app-routes";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useSlideDownToClose } from "@/hooks/use-slide-down-to-close";
 import {
   clearActiveImportJob,
   countImportItems,
@@ -171,11 +173,15 @@ export function AppSidebar() {
     if (!isNavigationOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       // A sheet that opened from the menu handles its own Escape first.
-      if (event.key === "Escape" && !event.defaultPrevented) setNavigationOpenPathname(null);
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      setNavigationOpenPathname(null);
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [isNavigationOpen]);
+
+  const slideReference = useSlideDownToClose(isNavigationOpen, () => setNavigationOpenPathname(null));
 
   const lobbyHref = activeGroup?.id ? `/groups/${activeGroup.id}` : null;
   const isGroupPage = pathname?.startsWith("/groups/") ?? false;
@@ -222,6 +228,7 @@ export function AppSidebar() {
       >
         {isNavigationOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
       </button>
+      {isNavigationOpen ? <BackClosesPopUp /> : null}
       {isNavigationOpen ? (
         <button type="button" aria-label="Close navigation overlay" onClick={() => setNavigationOpenPathname(null)} className="fixed inset-0 z-40 cursor-default bg-black/60 animate-in fade-in-0 duration-200 xl:hidden" />
       ) : null}
@@ -233,6 +240,7 @@ export function AppSidebar() {
       <>
         {menuToggle}
         <nav
+          ref={slideReference}
           aria-label="Primary"
           className="app-bottom-bar"
           data-overlay={isSessionPage || undefined}

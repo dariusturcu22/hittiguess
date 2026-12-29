@@ -4,9 +4,11 @@ import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode }
 import { ArrowLeft, Check, ChevronRight, Info, Minus, Plus, X } from "lucide-react";
 import { Dialog, Popover } from "radix-ui";
 
+import { BackClosesPopUp } from "@/components/back-closes-pop-up";
 import { MemberPicture } from "@/components/lobby/member-picture";
 import type { GroupDetailDTOPlayMode } from "@/hooks/models/groupDetailDTOPlayMode";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
+import { useSlideDownToClose } from "@/hooks/use-slide-down-to-close";
 import { MAXIMUM_REMOTE_MEMBERS, MINIMUM_WIN_CONDITION, maximumWinCondition, memberName, parseWinConditionDraft } from "@/lib/lobby-model";
 import { PLAY_MODE_REMOTE, PLAY_MODE_ROOM } from "@/lib/play-mode";
 import styles from "./lobby-settings.module.css";
@@ -39,11 +41,13 @@ interface SettingsFrameProps {
 }
 
 function SettingsFrame({ title, onClose, onBack, footer, children }: SettingsFrameProps) {
+  const slideReference = useSlideDownToClose(true, onClose);
   return (
     <Dialog.Root open onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.scrim} />
         <Dialog.Content
+          ref={slideReference}
           aria-describedby={undefined}
           className={styles.box}
           onOpenAutoFocus={(event) => {
@@ -56,6 +60,7 @@ function SettingsFrame({ title, onClose, onBack, footer, children }: SettingsFra
             onBack();
           }}
         >
+          <BackClosesPopUp />
           <header className={`${styles.header} ${onBack ? styles.listHeader : ""}`}>
             {onBack ? (
               <button type="button" autoFocus aria-label="Back to settings" onClick={onBack} className={styles.iconButton}>

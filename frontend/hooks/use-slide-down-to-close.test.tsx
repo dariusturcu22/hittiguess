@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useSlideDownToClose } from "@/hooks/use-slide-down-to-close";
 import { Sheet, SheetContent, SheetTitle } from "@/components/shadcn/sheet";
 
 const SHEET_HEIGHT_PIXELS = 400;
@@ -40,9 +41,14 @@ function renderSheet(side: "bottom" | "right" = "bottom") {
   return { onOpenChange, sheet: screen.getByRole("dialog"), title: screen.getByText("Account") };
 }
 
+function mockLowerEdge(bottom: number) {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ bottom } as DOMRect);
+}
+
 describe("useSlideDownToClose", () => {
   beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(SHEET_HEIGHT_PIXELS);
+    mockLowerEdge(window.innerHeight);
   });
 
   it("closes after a long slide down", () => {
@@ -83,5 +89,23 @@ describe("useSlideDownToClose", () => {
     const { onOpenChange, title } = renderSheet("right");
     slide(title, 200, FAST_STEP_MILLISECONDS);
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("ignores a slide on a box in the middle of the window", () => {
+    const { onOpenChange, title } = renderSheet();
+    mockLowerEdge(window.innerHeight / 2);
+    slide(title, 150, SLOW_STEP_MILLISECONDS);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("hands a bar that stays in the page back to its own styles", () => {
+    const onClose = vi.fn();
+    function Bar() { return <nav ref={useSlideDownToClose(true, onClose)}>Menu</nav>; }
+    render(<Bar />);
+    const bar = screen.getByRole("navigation");
+    slide(bar, 150, SLOW_STEP_MILLISECONDS);
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(bar.style.transform).toBe("");
+    expect(bar.style.transition).toBe("");
   });
 });

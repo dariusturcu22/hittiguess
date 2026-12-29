@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Check, ChevronRight, ListMusic, Search, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 
+import { BackClosesPopUp } from "@/components/back-closes-pop-up";
 import { PlaylistCoverMosaic } from "@/components/playlist-cover-mosaic";
 import { useUpdateGroupSettings } from "@/hooks/generated/group-management/group-management";
 import { useGetPlaylist } from "@/hooks/generated/playlist-management/playlist-management";
@@ -12,6 +13,7 @@ import { useGetUserPlaylists } from "@/hooks/generated/user-management/user-mana
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import { useSongChoiceCheck, type GroupSongCheck } from "@/hooks/use-group-song-check";
 import { useElementFocusedBeforeOpening, useReturnFocus } from "@/hooks/use-return-focus";
+import { useSlideDownToClose } from "@/hooks/use-slide-down-to-close";
 import { pluralize } from "@/lib/pluralize";
 import { isForbiddenOrNotFoundError } from "@/lib/query-error";
 import {
@@ -49,6 +51,7 @@ interface LobbySongPickerProps {
 export function LobbySongPicker({ isOpen, onClose, onSaved, ...contentProps }: LobbySongPickerProps) {
   const openerElement = useElementFocusedBeforeOpening(isOpen);
   const isSavedReference = useRef(false);
+  const slideReference = useSlideDownToClose(isOpen, onClose);
   const returnFocus = useReturnFocus({
     openerElement,
     onCloseAutoFocus: (event) => {
@@ -73,7 +76,8 @@ export function LobbySongPicker({ isOpen, onClose, onSaved, ...contentProps }: L
     <Dialog.Root open={isOpen} onOpenChange={(isNextOpen) => { if (!isNextOpen) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="song-picker-scrim" />
-        <Dialog.Content className="song-picker" aria-describedby={undefined} {...returnFocus}>
+        <Dialog.Content ref={slideReference} className="song-picker" aria-describedby={undefined} {...returnFocus}>
+          <BackClosesPopUp />
           <SongPickerContent {...contentProps} onSaved={handleSaved} />
         </Dialog.Content>
       </Dialog.Portal>
