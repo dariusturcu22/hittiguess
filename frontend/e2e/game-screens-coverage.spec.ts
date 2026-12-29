@@ -255,16 +255,16 @@ test.describe("Game screens layout coverage across viewports and zooms", () => {
         await page.screenshot({ path: testInfo.outputPath(`lobby-settings-popup-${configurationLabel}.png`) });
         await page.getByRole("region", { name: "Group settings" }).getByRole("button", { name: "Close" }).first().click();
 
-        // Lobby popup 2: difficulty tier popup
+        // Lobby popup 2: song choice
         await page.getByRole("button", { name: /Choose your playlist/ }).click();
-        await expect(page.getByRole("region", { name: "Start options" })).toBeVisible();
-        await page.screenshot({ path: testInfo.outputPath(`lobby-tier-popup-${configurationLabel}.png`) });
+        await expect(page.getByRole("dialog", { name: "Choose songs" })).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath(`lobby-choose-songs-popup-${configurationLabel}.png`) });
 
-        // Lobby popup 3: custom picker popup
-        await page.getByRole("button", { name: "Custom" }).click();
-        await expect(page.getByRole("region", { name: "Custom playlist selection" })).toBeVisible();
-        await page.screenshot({ path: testInfo.outputPath(`lobby-custom-picker-popup-${configurationLabel}.png`) });
-        await page.getByRole("region", { name: "Custom playlist selection" }).getByRole("button", { name: "Close" }).first().click();
+        // Lobby popup 3: playlists
+        await page.getByRole("dialog", { name: "Choose songs" }).getByRole("button", { name: /^Playlists/ }).click();
+        await expect(page.getByRole("dialog", { name: "Playlists" })).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath(`lobby-playlists-popup-${configurationLabel}.png`) });
+        await page.getByRole("dialog", { name: "Playlists" }).getByRole("button", { name: "Close" }).click();
 
         // Lobby popup 4: chat popup
         await page.getByRole("button", { name: "Chat", exact: true }).click();

@@ -15,9 +15,8 @@ import {
   useStartGameSession,
   useUpdateGroupSettings,
 } from "@/hooks/generated/group-management/group-management";
-import { useGetCurrentUser, useGetUserPlaylists } from "@/hooks/generated/user-management/user-management";
+import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
 import { useGetActiveSessionForGroup } from "@/hooks/generated/game-session/game-session";
-import type { UpdateGroupSettingsRequestDifficultyTier } from "@/hooks/models/updateGroupSettingsRequestDifficultyTier";
 import type { GroupDetailDTO } from "@/hooks/models/groupDetailDTO";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,8 +33,8 @@ import { AudioCheckRoute } from "@/components/audio-check/audio-check-route";
 import { AUDIO_CHECK_GROUP_STATUS } from "@/lib/audio-check";
 import { stopSongCapture } from "@/lib/song-capture";
 import { LobbyPlayers } from "@/components/lobby/lobby-players";
-import { AdminPlaylistButton, GuestPlaylist, PlaylistTierPanel } from "@/components/lobby/lobby-playlist-button";
-import { LobbyCustomPicker } from "@/components/lobby/lobby-custom-picker";
+import { AdminPlaylistButton, GuestPlaylist } from "@/components/lobby/lobby-playlist-button";
+import { LobbySongPicker } from "@/components/lobby/lobby-song-picker";
 import { LobbySettingsPanel, LobbySettingsSummary, type LobbySettings } from "@/components/lobby/lobby-settings-panel";
 import { LeaveLobbyButton, MinimumPlayersDialog, PromoteMemberDialog, RemoveMemberDialog } from "@/components/lobby/lobby-dialogs";
 import { LobbySongWarning } from "@/components/lobby/lobby-song-warning";
@@ -50,7 +49,7 @@ import { useGuestSessionRestore } from "@/hooks/use-guest-join";
 const COPY_FEEDBACK_MILLISECONDS = 2_000;
 const UNREAD_BADGE_MAXIMUM = 99;
 
-type LobbyPanel = "tiers" | "customPlaylists" | "settings" | "chat" | "minimumPlayers";
+type LobbyPanel = "songs" | "settings" | "chat" | "minimumPlayers";
 
 const OUTLINE_BUTTON_CLASSES = "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border px-4 text-[13px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:max-xl:text-sm xl:h-[34px] xl:px-3";
 const START_SLOT_CLASSES = "flex h-14 w-full items-center justify-center gap-2 rounded-full font-display text-base max-md:h-12 max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:px-4 md:mt-10 md:w-[220px] md:very-short:mt-5 xl:h-12 xl:w-[200px]";
@@ -131,17 +130,13 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   const browserCanShareAudio = useBrowserCanShareAudio();
   const [isLinkCopied, setIsLinkCopied] = useState(false);
   const [panel, setPanel] = useState<LobbyPanel | null>(null);
-  const [selectedTier, setSelectedTier] = useState<UpdateGroupSettingsRequestDifficultyTier>("MEDIUM");
-  const [playlistSource, setPlaylistSource] = useState<"tier" | "custom">("tier");
-  const [startError, setStartError] = useState("");
   const [startSessionError, setStartSessionError] = useState("");
-  const [selectedPlaylistIds, setSelectedPlaylistIds] = useState<number[]>([]);
+  const [preselectedPlaylistId, setPreselectedPlaylistId] = useState<number | null>(null);
   const [settingsError, setSettingsError] = useState("");
   const isChatOpen = panel === "chat";
   const groupRealtime = useGroupRealtime(groupId, groupQuery.data !== undefined, isChatOpen);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const { data: currentUser } = useGetCurrentUser();
-  const playlistsQuery = useGetUserPlaylists({ query: { retry: false } });
   const startSession = useStartGameSession();
   const leaveGroup = useLeaveGroup();
   const removeMember = useRemoveMember();
@@ -223,74 +218,22 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     );
   }
 
-  function openTierPanel() {
-    if (groupQuery.data?.difficultyTier) {
-      setSelectedTier(groupQuery.data.difficultyTier);
-    }
-    setStartError("");
-    setPanel("tiers");
-  }
-
-  function openCustomPicker() {
-    setSelectedPlaylistIds(
-      (groupQuery.data?.playlists ?? [])
-        .map((playlist) => playlist.id)
-        .filter((id): id is number => id !== undefined),
-    );
-    setStartError("");
-    setPanel("customPlaylists");
-  }
-
-  function closePlaylistPanel() {
-    closePanel();
-    setStartError("");
+  function openSongPicker() {
+    setPreselectedPlaylistId(null);
+    setPanel("songs");
   }
 
   const applyPlaylistPreselect = useCallback((playlistId: number | null) => {
     if (playlistId === null) {
       return;
     }
-    setSelectedPlaylistIds([playlistId]);
-    setStartError("");
-    setPanel("customPlaylists");
+    setPreselectedPlaylistId(playlistId);
+    setPanel("songs");
     const params = new URLSearchParams(window.location.search);
     params.delete("playlist");
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }, [pathname, router]);
-
-  function handleConfirmTier() {
-    setStartError("");
-    updateSettings.mutate(
-      { groupId, data: { difficultyTier: selectedTier } },
-      {
-        onSuccess: (group) => {
-          applyGroupResponse(group);
-          setPlaylistSource("tier");
-          closePanel();
-        },
-        onError: (error) => setStartError(mutationErrorMessage(error)),
-      },
-    );
-  }
-
-  function handleConfirmCustomSelection() {
-    if (selectedPlaylistIds.length === 0) {
-      return;
-    }
-    setStartError("");
-    updateSettings.mutate(
-      { groupId, data: { playlistIds: selectedPlaylistIds } },
-      {
-        onSuccess: (group) => {
-          applyGroupResponse(group);
-          setPlaylistSource("custom");
-          closePanel();
-        },
-        onError: (error) => setStartError(mutationErrorMessage(error)),
-      },
-    );
-  }
 
   function handleLeaveLobby() {
     leaveGroup.mutate(
@@ -381,17 +324,6 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
     );
   }
 
-  function togglePlaylistSelected(playlistId: number | undefined) {
-    if (playlistId === undefined) {
-      return;
-    }
-    setSelectedPlaylistIds((currentIds) =>
-      currentIds.includes(playlistId)
-        ? currentIds.filter((id) => id !== playlistId)
-        : [...currentIds, playlistId],
-    );
-  }
-
   if (!Number.isInteger(groupId) || groupId <= 0) {
     return <main className="p-10 text-destructive">This group link is invalid.</main>;
   }
@@ -438,7 +370,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
         <LobbySongWarning
           songCheck={songCheckQuery.data}
           hasChosenSongs={Boolean(groupQuery.data.difficultyTier) || Boolean(groupQuery.data.playlists?.length)}
-          onChooseSongs={openCustomPicker}
+          onChooseSongs={openSongPicker}
         />
       ) : null}
       {isRoomMode ? null : <PhoneRemoteNotice className="shrink-0" />}
@@ -468,25 +400,11 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
         <div className="relative shrink-0 md:absolute md:right-6 md:top-6 md:z-30">
           <div className="flex flex-col items-center gap-1.5 xl:gap-2">
             {isCurrentUserAdmin ? (
-              <AdminPlaylistButton playlist={lobby.playlist} onOpen={openTierPanel} />
+              <AdminPlaylistButton playlist={lobby.playlist} onOpen={openSongPicker} />
             ) : (
               <GuestPlaylist playlist={lobby.playlist} adminName={lobby.adminName} />
             )}
           </div>
-          {panel === "tiers" ? (
-            <div className="max-md:flex max-md:justify-center">
-              <PlaylistTierPanel
-                selectedTier={selectedTier}
-                isTierSource={playlistSource === "tier"}
-                isSaving={updateSettings.isPending}
-                error={startError}
-                onSelectTier={(tier) => { setSelectedTier(tier); setPlaylistSource("tier"); setStartError(""); }}
-                onOpenCustom={openCustomPicker}
-                onConfirm={handleConfirmTier}
-                onClose={closePlaylistPanel}
-              />
-            </div>
-          ) : null}
         </div>
 
         <section aria-label="Join code" className="flex shrink-0 flex-col items-center max-md:pt-2.5">
@@ -550,18 +468,14 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
 
       {isPhone ? null : notices}
 
-      {panel === "customPlaylists" ? (
-        <LobbyCustomPicker
-          playlists={playlistsQuery.data ?? []}
-          isLoading={playlistsQuery.isLoading}
-          isLoadFailed={playlistsQuery.isError}
-          selectedPlaylistIds={selectedPlaylistIds}
-          isSaving={updateSettings.isPending}
-          error={startError}
-          onToggle={togglePlaylistSelected}
-          onConfirm={handleConfirmCustomSelection}
-          onBack={() => setPanel("tiers")}
-          onClose={closePlaylistPanel}
+      {isCurrentUserAdmin ? (
+        <LobbySongPicker
+          isOpen={panel === "songs"}
+          groupId={groupId}
+          group={groupQuery.data}
+          preselectedPlaylistId={preselectedPlaylistId}
+          onSaved={(group) => { applyGroupResponse(group); closePanel(); }}
+          onClose={closePanel}
         />
       ) : null}
       {panel === "settings" ? (
