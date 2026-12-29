@@ -7,7 +7,7 @@ const API_PATH_PREFIX = "/";
 export function resolvePictureUrl(pictureUrl: string | null | undefined): string | null {
   if (!pictureUrl) return null;
   if (pictureUrl.startsWith(API_PATH_PREFIX)) {
-    return `${process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL}${pictureUrl}`;
+    return safeAvatarPreviewUrl(`${process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL}${pictureUrl}`);
   }
   return safeAvatarPreviewUrl(pictureUrl);
 }
