@@ -55,7 +55,7 @@ export function PlayerCountCard() {
         <div className="flex flex-wrap items-start gap-x-10 gap-y-4">
           <div className="min-w-0">
             <p className="font-display text-[34px] leading-tight text-green tabular-nums" data-testid="estimated-players">{formatCount(playerCount.estimatedPlayers)}</p>
-            <p className="text-[13px] text-card-foreground">people, about</p>
+            <p className="text-[13px] text-card-foreground">people, estimated</p>
             <p className="mt-1 text-[12px] text-muted-foreground tabular-nums">
               {pluralize(playerCount.accounts, "account")}, {pluralize(playerCount.guestDevices, "guest device")}. Finished games only.
             </p>
