@@ -34,8 +34,23 @@ export const joinBodyPictureIdMin = 1;
 export const JoinBody = zod.object({
   "code": zod.string().min(joinBodyCodeMin),
   "name": zod.string().min(joinBodyNameMin),
-  "pictureId": zod.string().min(joinBodyPictureIdMin)
+  "pictureId": zod.string().min(joinBodyPictureIdMin),
+  "restoreToken": zod.string().optional()
 })
 
 export const JoinResponse = zod.unknown()
+
+/**
+ * @summary Check that a guest can join with a 4-letter code, before the name and picture
+ */
+export const checkCodeBodyCodeMin = 1;
+
+
+
+export const CheckCodeBody = zod.object({
+  "code": zod.string().min(checkCodeBodyCodeMin),
+  "restoreToken": zod.string().optional()
+})
+
+export const CheckCodeResponse = zod.unknown()
 
