@@ -175,6 +175,7 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Autocorrect: an iPhone changed the names of songs while a player typed. The artist and title fields now turn it off.
   - Second lobby: a guest who still held a seat in an old lobby joined a new one and saw "Lobby unavailable" until a reload, because the page kept the previous guest in its cache. A join now clears that cache.
   - Guest picture: the account menu offered a guest a picture change that the server refuses. The button now shows only for accounts.
+  - Guest name: a guest whose name was taken saw a long code after the name in the account menu. The menu now shows only the name.
   - Lost cookies: a guest whose phone closed the browser and lost its cookies was sent to the login page. Lobby and game pages now open without a login cookie, and the page restores the seat from browser storage. A visitor without a seat still goes to the login page.
   - Tests: Vitest for the window size, the banner, the picture refresh, the two fields, the guest menu, the second lobby and the proxy routes. Checked in Safari in the iPhone simulator and in Chrome in the Android emulator.
 - [ ] Android Back button and pop-ups
