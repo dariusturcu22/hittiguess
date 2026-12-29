@@ -168,6 +168,12 @@ The owner tested with family and friends and set this order. The goal is an app 
   - Game: the round screen ends after its own countdown when no deadline arrives, and the turn sound also plays in older Safari versions.
   - Tests: integration tests for the takedown, the player count and the two joins, unit tests for presence, and Vitest for the picture pop-up, the invite page, the round screen and the turn sound.
 
+- [x] Fix the three bugs of the playtest on 2026-12-29
+  - Typing on an iPhone: the keyboard makes the window shorter, and the game screen changed its layout and replaced the text field. The layout now stays the same while a player types on a touch screen.
+  - Own picture: a change on the account page also loads the lobby again, so the player never returns to the old picture.
+  - Old game: the return banner shows only while the lobby is in a game, also on a phone that missed the end of the game.
+  - Tests: Vitest for the window size, the banner and the picture refresh.
+
 ### Features
 
 - [ ] TV mode. Mockup approved on 2026-12-29
