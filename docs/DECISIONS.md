@@ -2705,3 +2705,9 @@ Why: the page and the server differ by a fraction of a second, so a clock of 5 s
 Decision: the ready-made pictures are 20 animals with music accessories in one close-up style. Guests and accounts choose from the same set. A new account starts with a random one, also after a Google sign-up. The account chooses between its character, its upload and its Google picture at any time, and every place shows that choice. Deleting the upload, or a takedown, returns to the character. The characters have no names, and a screen reader announces the kind of animal. An account from before this change keeps the picture it showed. This replaces the fixed order of upload, Google picture and first letter.
 
 Why: an account without a photo showed only a letter, and an account could not go back from an upload to another picture. The stored value stays `guest-picture:<id>`, so games, results and chat messages from before the change still work.
+
+## 2026-12-29 | A playlist remembers who added each song
+
+Decision: `song_playlists.added_by` names the account that put a song into a playlist, and playlist pages show that account. `songs.added_by` stays the account that first brought the song into the catalog, and only the admin catalog shows it, with `Admin seed` for seeded songs. A copy from another playlist or an import names the account that ran it. The app does not show who edited a song. An unknown account hides the line.
+
+Why: one catalog song can be in many playlists, so one account per song cannot answer who added it to this playlist. Seeded songs had no account and read as added by a deleted account.

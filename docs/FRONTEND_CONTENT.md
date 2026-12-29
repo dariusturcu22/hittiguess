@@ -50,7 +50,7 @@ Authenticated and playlist-access-gated. Shows the cover, the name in its title 
 
 ### Song detail (`/playlists/[playlistId]/songs/[songId]`)
 
-Authenticated and playlist-access-gated. Shows metadata, verification status, and attribution. A song with no year says `No year`, and its edit form starts with an empty year. A reviewed song with medium or high confidence says `Year not confirmed`. Reports are available for every status except `MANUAL_ENTRY`. `NEEDS_REVIEW` also offers confirmation. A `MANUAL_ENTRY` song opens the edit form, which has no confirmation, report or Remove. `UNVERIFIED` and `MANUAL_ENTRY` allow metadata editing only when the caller has write access to every playlist containing the shared song; `VERIFIED` and `NEEDS_REVIEW` remain read-only. Removing a song from a playlist is separate from editing its shared metadata.
+Authenticated and playlist-access-gated. Shows metadata, verification status, and `Added by <name>`, the account that added the song to this playlist. The line is hidden when nobody is known. A song with no year says `No year`, and its edit form starts with an empty year. A reviewed song with medium or high confidence says `Year not confirmed`. Reports are available for every status except `MANUAL_ENTRY`. `NEEDS_REVIEW` also offers confirmation. A `MANUAL_ENTRY` song opens the edit form, which has no confirmation, report or Remove. `UNVERIFIED` and `MANUAL_ENTRY` allow metadata editing only when the caller has write access to every playlist containing the shared song; `VERIFIED` and `NEEDS_REVIEW` remain read-only. Removing a song from a playlist is separate from editing its shared metadata.
 
 ### Add song (`/playlists/[playlistId]/songs/add`)
 

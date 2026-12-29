@@ -137,6 +137,11 @@ The owner tested with family and friends and set this order. The goal is an app 
   - The owner chose the close-up style on 2026-12-29 and asked for 20 characters with one drawing style and different moods. The characters have no names of their own.
   - Tests: unit tests for upload limits; integration tests for switching, deleting and the default; Vitest for each place that shows a picture and for a picture that fails to load.
 
+- [x] Show who added a song to the playlist
+  - Cause: `songs.added_by` holds one account per song for the whole catalog. A seeded song has none, and the page called an empty value a deleted account. A song that another account brought in first showed that account.
+  - Do: `song_playlists.added_by` stores the account for each playlist. Existing rows get the account from the import job, then the member who brought the song into the catalog, then the owner when nobody else could add songs. The page hides the line when nobody is known.
+  - Tests: integration tests for a seeded song, two playlists with one song, later additions and a deleted account; a migration test for each rule; Vitest for a known and an unknown account.
+
 ### Features
 
 - [ ] TV mode. Mockup approved on 2026-12-29

@@ -45,7 +45,7 @@ Request limits: `RequestBodySizeLimitFilter` runs before security and rejects an
 | PATCH | `/api/playlists/{playlistId}` | `PlaylistController`, owner only, body matches `UpdatePlaylistRequest` with optional `name` (at most 255 characters), `description`, and `color` (one of the eight approved preset hex values: `cba6f7`, `fab387`, `a6e3a1`, `89b4fa`, `f5c2e7`, `f9e2af`, `94e2d5`, `e78284`) |
 | DELETE | `/api/playlists/{playlistId}` | `PlaylistController`, owner only, deletes the playlist |
 | POST | `/api/playlists/{playlistId}/imports` | `PlaylistController`, body `{sourcePlaylistId}`, copies another playlist's songs and skips duplicates; returns `{importedCount, skippedCount}`, song-and-import rate limit |
-| GET | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires `canRead` |
+| GET | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires `canRead`. In every playlist response, `addedBy` of a song is the account that put it into this playlist, or null when nobody is known |
 | POST | `/api/playlists/{playlistId}/songs` | `PlaylistController`, requires write access to the destination playlist |
 | PATCH | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires write access to every playlist containing the shared song |
 | DELETE | `/api/playlists/{playlistId}/songs/{songId}` | `PlaylistController`, requires `canDelete` |
@@ -297,7 +297,10 @@ Playlist
   ├── isPublic (default false; owner only can publish/unpublish; public playlists satisfy
   │     requireRead for any authenticated user without membership)
   ├── owner: User  (@ManyToOne, creator; only the owner can rename, recolor, delete, or manage members)
-  ├── songs: List<Song>  (@ManyToMany, owning side via song_playlists; unlinking never deletes a Song)
+  ├── songs: List<Song>  (@ManyToMany, owning side via song_playlists; unlinking never deletes a Song.
+  │     song_playlists.added_by names the account that put the song into the playlist and is null after
+  │     that account is deleted. Songs are linked with PlaylistRepository.linkSongs, because a change of
+  │     this collection rewrites every row of the playlist and loses the names)
   └── memberships: List<PlaylistMembership>  (@OneToMany, cascade ALL, orphanRemoval)
 
 PlaylistMembership
@@ -337,7 +340,8 @@ Song
   ├── metadataRaw (nullable compatibility field; not populated)
   ├── playlists: Set<Playlist>  (@ManyToMany, mappedBy "songs"; songs exist independently of
   │     playlists and can belong to zero or many playlists, see DECISIONS.md)
-  ├── addedBy: User  (@ManyToOne, nullable; set null on account deletion)
+  ├── addedBy: User  (@ManyToOne, nullable; the account that first brought the song into the catalog, null for
+  │     a seeded song; set null on account deletion)
   └── createdAt (nullable timestamptz, set on persist; legacy songs take oldest pending_imports row
         or stay null)
 
