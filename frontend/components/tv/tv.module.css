@@ -1,0 +1,118 @@
+/* Every size follows --unit, one part of a 1920 by 1080 screen, so one layout fits every TV. */
+.stage {
+  --unit: calc(min(100cqw, 177.78cqh) / 1920);
+  --tv-surface: color-mix(in srgb, var(--card) 50%, var(--background));
+  --tv-line: color-mix(in srgb, var(--border) 86%, var(--foreground));
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  overflow: hidden;
+  background-color: var(--background);
+  color: var(--foreground);
+  cursor: none;
+  container-type: size;
+}
+.stage[data-pointer="active"] { cursor: auto; }
+.scene { position: absolute; inset: 0; }
+
+.game {
+  display: grid;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: calc(var(--unit) * 24);
+  padding: calc(var(--unit) * 46) calc(var(--unit) * 76) calc(var(--unit) * 50);
+}
+
+.header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr); align-items: start; gap: calc(var(--unit) * 30); min-height: calc(var(--unit) * 174); }
+.round { font-family: var(--font-display); font-size: calc(var(--unit) * 34); line-height: 1.2; color: color-mix(in srgb, var(--foreground) 60%, var(--muted-foreground)); }
+.dj { display: flex; align-items: center; gap: calc(var(--unit) * 14); margin-top: calc(var(--unit) * 14); color: var(--muted-foreground); font-size: calc(var(--unit) * 28); font-weight: 600; line-height: 1.2; }
+.picture { width: calc(var(--unit) * var(--picture)); height: calc(var(--unit) * var(--picture)); font-size: calc(var(--unit) * var(--picture) * 0.55); }
+.oneLine { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heading { min-width: 0; text-align: center; }
+.title { font-family: var(--font-display); font-size: calc(var(--unit) * var(--title-size)); line-height: 1.1; color: var(--peach-ink); white-space: nowrap; }
+.clock { font-size: calc(var(--unit) * 92); font-weight: 600; line-height: 1.08; font-variant-numeric: tabular-nums; }
+.betting .title, .betting .clock { color: var(--destructive); }
+
+.guesses { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); justify-items: end; gap: calc(var(--unit) * 12); list-style: none; }
+.guess > span:last-child { flex: none; }
+.guess { display: flex; max-width: 100%; align-items: center; gap: calc(var(--unit) * 14); border-radius: 99px; background: var(--tv-surface); padding: calc(var(--unit) * 9) calc(var(--unit) * 24) calc(var(--unit) * 9) calc(var(--unit) * 10); font-size: calc(var(--unit) * 28); font-weight: 500; line-height: 1.2; }
+
+.table { position: relative; min-width: 0; min-height: 0; }
+.cards { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.track { display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; }
+.item { display: flex; flex: none; align-items: center; }
+.card > * { border-width: calc(var(--card-size) * 0.02); border-radius: calc(var(--card-size) * 0.085); box-shadow: calc(var(--unit) * 5) calc(var(--unit) * 5) 0 var(--shadow-color); }
+.hiddenCard { display: flex; width: var(--card-size); height: var(--card-size); align-items: center; justify-content: center; gap: 7%; border: calc(var(--unit) * 5) solid var(--tv-line); background: var(--card); transition: border-color 160ms var(--ease-out); }
+.card > .hiddenCard { border-width: calc(var(--unit) * 5); border-radius: 15%; }
+.hiddenCard[data-placing="true"] { border-color: var(--peach-ink); }
+.bar { width: 7%; border-radius: 99px; background: var(--green); }
+.question { font-family: var(--font-display); font-size: calc(var(--card-size) * 0.42); line-height: 1; color: var(--peach-ink); }
+
+.gap { position: relative; display: flex; width: var(--gap-size); height: var(--card-size); flex: none; align-items: center; justify-content: center; }
+.gap[data-kind="blank"] { width: var(--blank-gap-size); }
+.gap[data-kind="free"]::before, .gap[data-kind="bet"]::before { content: ""; position: absolute; top: 0; bottom: 0; width: calc(var(--unit) * 5); border-radius: calc(var(--unit) * 5); background: var(--tv-line); }
+.gap[data-kind="bet"]::before { background: var(--peach-ink); }
+.bettor { box-shadow: 0 0 0 calc(var(--unit) * 5) var(--background); }
+
+.reveal { display: flex; height: 100%; align-items: center; justify-content: center; gap: calc(var(--unit) * 90); }
+.reveal .card { --card-size: calc(var(--unit) * 470); }
+.answer { min-width: 0; max-width: calc(var(--unit) * 900); }
+.outcome { font-family: var(--font-display); font-size: calc(var(--unit) * 92); line-height: 1.1; color: var(--green); }
+.outcome[data-correct="false"] { color: var(--destructive); }
+.winner { margin-top: calc(var(--unit) * 18); font-size: calc(var(--unit) * 42); font-weight: 600; line-height: 1.35; display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.credits { margin-top: calc(var(--unit) * 18); color: var(--muted-foreground); font-size: calc(var(--unit) * 32); font-weight: 500; line-height: 1.35; list-style: none; }
+.creditRows { display: grid; gap: calc(var(--unit) * 18); margin-top: calc(var(--unit) * 30); }
+.creditRow { display: flex; align-items: center; gap: calc(var(--unit) * 16); font-size: calc(var(--unit) * 30); font-weight: 600; line-height: 1.2; color: color-mix(in srgb, var(--foreground) 60%, var(--muted-foreground)); }
+.creditRow > span { width: calc(var(--unit) * 110); flex: none; }
+.creditPictures { display: flex; max-width: calc(var(--unit) * 560); flex-wrap: wrap; gap: calc(var(--unit) * 7); }
+
+.players { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: calc(var(--unit) * 14) calc(var(--unit) * 18); list-style: none; }
+.player { display: flex; min-width: 0; align-items: center; gap: calc(var(--unit) * 16); border: calc(var(--unit) * 4) solid transparent; border-radius: calc(var(--unit) * 24); background: var(--tv-surface); padding: calc(var(--unit) * 15) calc(var(--unit) * 18); }
+.player[data-active="true"] { border-color: var(--peach-ink); }
+.player[data-away="true"] { opacity: 0.5; }
+.playerText { min-width: 0; flex: 1; }
+.playerName { display: block; font-size: calc(var(--unit) * 28); font-weight: 600; line-height: 1.2; }
+.playerScore { display: flex; align-items: center; margin-top: calc(var(--unit) * 3); font-family: var(--font-display); font-size: calc(var(--unit) * 28); line-height: 1.2; }
+.playerScore small { margin-left: calc(var(--unit) * 6); color: var(--muted-foreground); font-family: var(--font-sans); font-size: calc(var(--unit) * 23); font-weight: 500; line-height: 1; }
+.gained { color: var(--green); }
+.tokens { display: inline-flex; flex: none; width: calc(var(--unit) * 42); height: calc(var(--unit) * 42); align-items: center; justify-content: center; margin-left: auto; border-radius: 50%; background: var(--warning); color: var(--warning-foreground); font-size: calc(var(--unit) * 22); line-height: 1; }
+.crowded .player { gap: calc(var(--unit) * 10); padding: calc(var(--unit) * 8) calc(var(--unit) * 12); }
+.crowded .playerName, .crowded .playerScore { font-size: calc(var(--unit) * 24); }
+.crowded .tokens { width: calc(var(--unit) * 34); height: calc(var(--unit) * 34); font-size: calc(var(--unit) * 18); }
+
+.lobby { display: grid; height: 100%; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: calc(var(--unit) * 90); padding: calc(var(--unit) * 60) calc(var(--unit) * 90); }
+.join { color: color-mix(in srgb, var(--foreground) 60%, var(--muted-foreground)); font-size: calc(var(--unit) * 42); font-weight: 500; line-height: 1.3; text-align: center; }
+.join b { color: var(--green); font-weight: 700; }
+.code { display: flex; justify-content: center; gap: calc(var(--unit) * 22); margin: calc(var(--unit) * 44) 0; }
+.code span { display: flex; width: calc(var(--unit) * 196); height: calc(var(--unit) * 226); align-items: center; justify-content: center; border: calc(var(--unit) * 4) solid var(--border); border-radius: calc(var(--unit) * 36); background: var(--card); color: var(--foreground); font-family: var(--font-display); font-size: calc(var(--unit) * 132); line-height: 1; }
+.lobbyCount { margin-bottom: calc(var(--unit) * 46); font-family: var(--font-display); font-size: calc(var(--unit) * 44); line-height: 1.1; text-align: center; }
+.lobbyPlayers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--unit) * 38) calc(var(--unit) * 24); list-style: none; font-size: calc(var(--unit) * 28); font-weight: 600; line-height: 1.2; text-align: center; }
+.lobbyPlayers li { display: grid; min-width: 0; justify-items: center; gap: calc(var(--unit) * 12); }
+.lobbyPlayers li[data-away="true"] { opacity: 0.5; }
+.lobbyPlayers li > span:last-child { max-width: 100%; }
+.lobbyPlayers[data-crowded="true"] { gap: calc(var(--unit) * 26) calc(var(--unit) * 18); font-size: calc(var(--unit) * 24); }
+
+.results { display: grid; height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--unit) * 22); padding: calc(var(--unit) * 44) calc(var(--unit) * 70); }
+
+.notice { position: absolute; top: calc(var(--unit) * 236); left: 50%; z-index: 2; border-radius: 99px; background: var(--card); padding: calc(var(--unit) * 16) calc(var(--unit) * 40); font-size: calc(var(--unit) * 34); font-weight: 600; line-height: 1.2; white-space: nowrap; box-shadow: 0 calc(var(--unit) * 8) calc(var(--unit) * 30) var(--shadow-color); transform: translateX(-50%); }
+.message { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--unit) * 40); padding: calc(var(--unit) * 76); color: var(--muted-foreground); font-size: calc(var(--unit) * 42); font-weight: 600; text-align: center; }
+
+.controls { position: absolute; right: max(12px, calc(var(--unit) * 76)); bottom: max(12px, calc(var(--unit) * 50)); z-index: 3; display: flex; align-items: center; gap: 12px; opacity: 0; pointer-events: none; transition: opacity 160ms var(--ease-out); }
+.stage[data-pointer="active"] .controls, .controls:focus-within { opacity: 1; pointer-events: auto; }
+.button { min-height: max(44px, calc(var(--unit) * 68)); border: max(1.5px, calc(var(--unit) * 3)) solid var(--tv-line); border-radius: 99px; background: var(--card); color: var(--foreground); padding: 0 max(18px, calc(var(--unit) * 36)); font-size: max(15px, calc(var(--unit) * 28)); font-weight: 600; box-shadow: 0 6px 20px var(--shadow-color); cursor: pointer; }
+.dangerButton { border-color: var(--destructive-ink); color: var(--destructive-ink); }
+.button:focus-visible { outline: max(3px, calc(var(--unit) * 5)) solid var(--ring); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene { animation: tv-appear 320ms var(--ease-out); }
+  .guess, .bettor, .notice { animation: tv-appear 200ms var(--ease-out); }
+  .bar { animation: tv-sound 1.6s ease-in-out infinite alternate; }
+  .bar:nth-child(2n) { animation-duration: 1.2s; }
+  .bar:nth-child(3n) { animation-duration: 1.9s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hiddenCard, .controls { transition: none; }
+}
+@keyframes tv-appear { from { opacity: 0; } }
+@keyframes tv-sound { to { transform: scaleY(0.6); } }
