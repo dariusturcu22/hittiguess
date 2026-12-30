@@ -189,6 +189,22 @@ describe("GroupChatOverlay", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it("closes with the Back button of Android", () => {
+    const onClose = vi.fn();
+    const watchers: { onclose: (() => void) | null }[] = [];
+    vi.stubGlobal("CloseWatcher", class {
+      onclose: (() => void) | null = null;
+      constructor() { watchers.push(this); }
+      destroy() {}
+    });
+    render(<GroupChatOverlay groupId={GROUP_IDENTIFIER} connectionState="connected" onClose={onClose} sendChat={vi.fn(() => true)} />);
+
+    watchers.at(-1)?.onclose?.();
+    vi.unstubAllGlobals();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("closes when clicking outside the panel", () => {
     const onClose = vi.fn();
     render(

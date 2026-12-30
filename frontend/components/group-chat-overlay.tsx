@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Flag, Send, VolumeX, X } from "lucide-react";
 
 import { useGetHistory } from "@/hooks/generated/group-chat/group-chat";
+import { BackClosesPopUp } from "@/components/back-closes-pop-up";
 import { GUEST_AUTH_PROVIDER, ReportDialog, type ReportTarget } from "@/components/report-dialog";
 import { Button } from "@/components/shadcn/button";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
@@ -101,6 +102,7 @@ export function GroupChatOverlay({
       <aside
         className={`absolute z-30 flex ${CHAT_PANEL_MAX_HEIGHT_CLASSES} w-[380px] max-w-[calc(100vw-3rem)] flex-col rounded-[18px] border-[3px] border-border bg-card/95 backdrop-blur-sm shadow-[6px_6px_0_var(--shadow-color)] ${floating ? `bottom-full mb-[12px] ${floatingAlign === "right" ? PHONE_RIGHT_ALIGNED_CLASSES : "left-0"}` : "bottom-0 left-0 sm:left-5"}`}
       >
+        <BackClosesPopUp />
         <header className="flex items-center justify-between border-b-2 border-border/70 px-5 py-4">
           <div>
             <h2 className="font-bold text-sm text-card-foreground">Chat</h2>

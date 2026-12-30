@@ -1969,6 +1969,26 @@ describe("GameSessionPage viewport layout", () => {
     expect(document.querySelector("[data-game-message]")).toHaveTextContent("Jo guessed the artist");
   });
 
+  it.each([
+    { button: "Players (3)", panel: { role: "region", name: "Players" } },
+    { button: "Song volume", panel: { role: "slider", name: "Song volume" } },
+  ])("closes $button with the Back button of Android", async ({ button, panel }) => {
+    const watchers: { onclose: (() => void) | null }[] = [];
+    vi.stubGlobal("CloseWatcher", class {
+      onclose: (() => void) | null = null;
+      constructor() { watchers.push(this); }
+      destroy() {}
+    });
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: button }));
+    expect(screen.getByRole(panel.role, { name: panel.name })).toBeVisible();
+
+    act(() => watchers.at(-1)?.onclose?.());
+    vi.unstubAllGlobals();
+
+    expect(screen.queryByRole(panel.role, { name: panel.name })).toBeNull();
+  });
+
   it("closes the sound control on Escape and outside clicks", async () => {
     await renderPage();
 
