@@ -6,8 +6,8 @@ The game is finished and live at hittiguess.com. The project is in maintenance m
 
 | ID | Built | Left | Status |
 | --- | --- | --- | --- |
-| 7 | Hosting on Azure and Vercel, budget alert, deploys that wait for running games, a website that goes live after the server | Cost alerts and checks in production | Owner steps |
-| 8 | Production databases on Neon | Notices and a restore test | Owner steps |
+| 7 | Hosting on Azure and Vercel, budget alert, deploys that wait for running games, a website that goes live after the server | Error alerts | Owner steps |
+| 8 | Production databases on Neon | A restore test | Agent, with the owner |
 | 55 | Song checks, recheck page, duplicate merge | The production run, then unique indexes | Owner steps |
 | 56 | Legal pages, security work, runbook, launch texts | Error alerts, then the launch post after New Year | Owner steps |
 | 57 | All game fixes | One online game on two computers | Owner check |

@@ -6261,3 +6261,12 @@ Usage analytics after definition (story 34), a per-source gather timeout (story 
 
 - [x] One evening with real phones: the YouTube app opens, many phones share one network, a player who disconnects is skipped after 90 seconds, and the DJ role moves on when the DJ leaves
 - [x] A password reset email arrives from production
+
+## Owner: accounts (finished items)
+
+- [x] Before the pull request with the new deploy order is merged: create the Vercel deploy hook for `main` and save it in GitHub as `VERCEL_DEPLOY_HOOK_URL` (`docs/DEV_SETUP.md`). The website is not published without it
+- [x] Connect Sentry to Vercel at vercel.com/integrations/sentry and link `hittiguess-frontend`. It sets the four `SENTRY` values. The Sentry project exists and a test error from the website arrived there. Errors on the phones of players are not recorded before that
+
+## Owner: songs in production (finished items)
+
+- [x] Queue the songs again that failed at the reconcile stage

@@ -10,18 +10,12 @@ Nothing is open.
 
 ## Owner: accounts
 
-- [ ] Before the pull request with the new deploy order is merged: create the Vercel deploy hook for `main` and save it in GitHub as `VERCEL_DEPLOY_HOOK_URL` (`docs/DEV_SETUP.md`). The website is not published without it
-- [ ] Connect Sentry to Vercel at vercel.com/integrations/sentry and link `hittiguess-frontend`. It sets the four `SENTRY` values. The Sentry project exists and a test error from the website arrived there. Errors on the phones of players are not recorded before that
 - [ ] Set `TOTP_ENCRYPTION_KEY` in production. Keep `JWT_SECRET` unchanged until the next start has moved the stored secrets (`docs/DEV_SETUP.md`)
 - [ ] Do the manual steps of S-H2 from the local report
 - [ ] GitHub settings: turn on Dependabot security updates
-- [ ] Neon and Azure: check the plan and the bill (A-B1, A-H1), turn on storage and compute notices, and add the cost anomaly alert
 
 ## Owner: songs in production
 
-In this order:
-
-- [ ] Queue the songs again that failed at the reconcile stage
 - [ ] When there is time: recheck the whole catalog at `/admin/songs/recheck`, accept the correct years and fix the wrong ones. Note two or three songs that showed 2026
 - [ ] When there is time: merge the 12 known duplicate pairs in the admin catalog
 
@@ -32,12 +26,10 @@ In this order:
 ## After the owner steps
 
 - [ ] Alerts and error tracking: one test error for each service, the alert rules and uptime checks from `docs/ARCHITECTURE.md`, and one alert that arrives
-  - Depends on: the Sentry connection in Vercel.
 - [ ] Unique indexes on `songs(youtube_id)` and on open rows of `pending_imports(youtube_id)` in a new migration. A double insert gives a handled conflict
   - Depends on: the merge of the 12 pairs.
   - Tests: an integration test for two inserts at the same time.
 - [ ] Rehearse the rollback and the restore of both databases with `docs/RUNBOOK.md`, and take a database dump
-  - Depends on: the Neon step.
 
 ## After New Year
 
