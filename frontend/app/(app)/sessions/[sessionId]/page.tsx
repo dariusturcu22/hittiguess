@@ -1001,7 +1001,8 @@ export default function GameSessionPage({ params }: PageProps) {
     // The place of the lifted card stays empty, so the timeline does not move under the finger.
     hand = <div aria-hidden="true" className="size-[var(--hidden-card-size)]" />;
   } else if (!isCompactLayout && spectatorCardPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE) {
-    hand = <div data-spectator-card-preview="" data-phase={PLACEMENT_PREVIEW_IDLE_PHASE} className={`opacity-60 saturate-[0.7] ${isPhoneLayout ? "mb-4 [@media(max-height:780px)]:mb-0" : ""}`}><MysteryCard size="hidden" levelsSource={audioLevelsSource} /></div>;
+    // Safari cuts a filtered element at its own box, so the padding makes room for the shadow and the margins give the space back.
+    hand = <div data-spectator-card-preview="" data-phase={PLACEMENT_PREVIEW_IDLE_PHASE} className={`-mx-4 -mt-4 p-4 opacity-60 saturate-[0.7] ${isPhoneLayout ? "[@media(max-height:780px)]:-mb-4" : "-mb-4"}`}><MysteryCard size="hidden" levelsSource={audioLevelsSource} /></div>;
   } else if (isPhoneLayout && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
     const isBettingOpen = roundStatus === BETTING_STATUS;
     hand = <div className="mb-[clamp(0px,calc((100dvh-720px)/4),3rem)]">
