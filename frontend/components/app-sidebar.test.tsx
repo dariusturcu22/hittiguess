@@ -467,12 +467,12 @@ describe("AppSidebar help entry", () => {
     activeImportResponse = { isError: false, data: undefined };
   });
 
-  it("opens the How to play panel from the rail", () => {
+  it("opens the How to play panel from the rail", async () => {
     renderSidebar();
 
     fireEvent.click(screen.getByTitle("How to play"));
 
     expect(screen.getByRole("dialog", { name: "How to play" })).toBeVisible();
-    expect(screen.getByText("The DJ plays a song on YouTube.")).toBeVisible();
+    expect(await screen.findByText("The DJ plays a song on YouTube.")).toBeVisible();
   });
 });

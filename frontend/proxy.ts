@@ -92,5 +92,5 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|pictures/|.*\\.png$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|pictures/|tutorial/|.*\\.png$).*)"],
 };

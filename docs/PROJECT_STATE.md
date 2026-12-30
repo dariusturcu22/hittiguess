@@ -12,7 +12,7 @@ The game is finished and live at hittiguess.com. The project is in maintenance m
 | 55 | Song checks, recheck page, duplicate merge | The production run, then unique indexes | Owner steps |
 | 56 | Legal pages, security work, runbook, launch texts | Error alerts, then the launch post after New Year | Owner steps |
 | 57 | All game fixes | One online game on two computers | Owner check |
-| 58 | The new design of every page, admin pages included | Video for How to play, landing page text | Needs a yes |
+| 58 | The new design of every page, admin pages included | Landing page text | Needs a direction from the owner |
 
 ## Dropped
 

@@ -6217,3 +6217,7 @@ Usage analytics after definition (story 34), a per-source gather timeout (story 
 
 - [x] Findings from a game on 2026-12-30: a copied link is hard to see, a drag on a computer selects text, and a held card on a phone moves only along the timeline
   - Tests: Vitest for the copied state; `phone-game-controls.spec.ts` for the drag, the selection and the menu button.
+- [x] How to play with a video and pictures
+  - Do: a tutorial video of a real game with text on every scene and quiet music in the public domain. It loads after a tap. Each step has a picture made of live game parts. The menu, the first visit, the lobby and the landing page show the same pop-up.
+  - The owner approved the mockup and the video on 2026-12-30.
+  - Tests: Vitest for the order, the captions, the keyboard and a failed load; `landing-guest.spec.ts` for the files; `accessibility.spec.ts` and `dialog-zoom.spec.ts` for the pop-up.

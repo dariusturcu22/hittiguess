@@ -4,7 +4,7 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { HowToPlaySheet } from "@/components/how-to-play";
+import { HowToPlayPopUp } from "@/components/how-to-play";
 import {
   getGetCurrentUserQueryKey,
   useGetCurrentUser,
@@ -32,5 +32,5 @@ export function FirstRunHowToPlay() {
     markSeen();
   }
 
-  return <HowToPlaySheet open onOpenChange={(open) => { if (!open) dismiss(); }} />;
+  return <HowToPlayPopUp open onOpenChange={(open) => { if (!open) dismiss(); }} />;
 }

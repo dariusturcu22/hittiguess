@@ -10,7 +10,8 @@ import { CircleHelp, History, Menu, Moon, Shield, Sun, X } from "lucide-react";
 import { BackClosesPopUp } from "@/components/back-closes-pop-up";
 import { LogoLink } from "@/components/logo";
 import { NavUser } from "@/components/nav-user";
-import { HowToPlaySheet } from "@/components/how-to-play";
+import { ROUND_BUTTON_CLASSES } from "@/components/gameplay/turn-controls";
+import { HowToPlayPopUp } from "@/components/how-to-play";
 import { useGetActiveMembership } from "@/hooks/generated/group-management/group-management";
 import { getGetPlaylistQueryKey } from "@/hooks/generated/playlist-management/playlist-management";
 import { useActiveImport } from "@/hooks/generated/playlist-import-jobs/playlist-import-jobs";
@@ -226,7 +227,7 @@ export function AppSidebar() {
         aria-label={isNavigationOpen ? "Close navigation" : "Open navigation"}
         aria-expanded={isNavigationOpen}
         data-menu-button={isTvPage ? undefined : ""}
-        className={`fixed left-4 top-6 z-[60] flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] xl:hidden ${isResultsPage ? "max-md:top-3.5" : ""}`}
+        className={`fixed left-4 top-6 z-[60] size-12 shrink-0 ${ROUND_BUTTON_CLASSES} border-border text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] xl:hidden ${isResultsPage ? "max-md:top-3.5" : ""}`}
       >
         {isNavigationOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
       </button>
@@ -366,7 +367,7 @@ export function AppSidebar() {
       </div>
 
       <NavUser />
-      <HowToPlaySheet open={isHelpOpen} onOpenChange={setIsHelpOpen} />
+      <HowToPlayPopUp open={isHelpOpen} onOpenChange={setIsHelpOpen} />
     </aside>
     </>
   );

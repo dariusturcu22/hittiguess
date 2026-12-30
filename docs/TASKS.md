@@ -10,10 +10,6 @@ Nothing is open.
 
 ## Waits for a yes or an answer from the owner
 
-- [ ] How to play with a video and pictures
-  - Do: a short video of a full round comes first, with captions, no sound needed and no copyrighted music. It loads after a tap. Below it, each step has a picture or a small animation. The song cards are the shared card. The menu, the first visit, the lobby and the landing page show the same content. The video also explains how to place a card and how to bet.
-  - Waits for: a yes to the detailed mockups and to the video. Nothing is built before that.
-  - Tests: Vitest for the order, captions, keyboard and reduced motion; pictures on a computer and a phone in both themes.
 - [ ] New text for the landing page
   - Waits for: the direction from the owner.
 - [ ] The website waits for the server in a deploy

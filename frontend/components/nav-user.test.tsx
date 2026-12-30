@@ -271,14 +271,14 @@ describe("NavUser phone account sheet", () => {
     expect(screen.getByRole("button", { name: "Account" }).querySelector("img")?.getAttribute("src")).toContain(UPLOADED_PICTURE);
   });
 
-  it("opens How to play from the account sheet", () => {
+  it("opens How to play from the account sheet", async () => {
     render(<NavUser />);
 
     fireEvent.click(screen.getByRole("button", { name: "Account" }));
     fireEvent.click(screen.getByRole("button", { name: /How to play/ }));
 
     expect(screen.getByRole("dialog", { name: "How to play" })).toBeVisible();
-    expect(screen.getByText("The DJ plays a song on YouTube.")).toBeVisible();
+    expect(await screen.findByText("The DJ plays a song on YouTube.")).toBeVisible();
   });
 
   it("logs out from the account sheet", () => {

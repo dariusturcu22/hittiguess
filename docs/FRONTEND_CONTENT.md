@@ -230,9 +230,15 @@ Public and reachable without signing in. `/privacy` and `/terms` render `docs/le
 
 ## How to play and first run
 
-A panel titled `How to play`: a bottom sheet on a phone and a side sheet from 768px. It opens from the landing page (`how to play`, beside `sign in`), the lobby (the help button beside `Lobby`), the desktop rail and the phone account menu. It opens by itself once for a new account on the first app screen that is not a game screen. Closing it records that on the account (`POST /api/users/me/how-to-play-seen`), so it does not open again on any device. Guests never get it.
+A pop-up titled `How to play`: a bottom sheet on a phone and a centered box of up to 1000px from 768px. It opens from the landing page (`how to play`, beside `sign in`), the lobby (the help button beside `Lobby`), the desktop rail and the phone account menu. It opens by itself once for a new account on the first app screen that is not a game screen. Closing it records that on the account (`POST /api/users/me/how-to-play-seen`), so it does not open again on any device. Guests never get it.
 
-The panel copy is five numbered steps, followed by the topics below:
+It shows a tutorial video, five numbered steps with a picture each, and `All rules`, which is closed at first. On a phone the video comes first and the steps follow in one column. On a computer steps 1 and 2 stand on the left of the video, and steps 3, 4 and 5 below.
+
+The video lasts 2 minutes (`frontend/public/tutorial/how-to-play.mp4`). It is a recording of a real game with text on every scene and quiet music. It loads only after a press on `Watch tutorial`. Captions are in `how-to-play.vtt`, in the same folder. When the video does not load, the button reads `Video failed. Try again`. The music is "A cup of tea" by TAD, in the public domain (CC0 1.0), from [OpenGameArt](https://opengameart.org/content/lofi-compilation).
+
+The pictures are live parts of the game screen, scaled down. They change with the game and with the theme. The keyboard and a screen reader skip them.
+
+The steps:
 
 1. Listen: The DJ plays a song on YouTube.
 2. Place: Put it on your timeline by release year, then lock it in.
@@ -240,6 +246,7 @@ The panel copy is five numbered steps, followed by the topics below:
 4. Bet: Spend a token on another spot. If you are right and they are wrong, you take the card.
 5. Win: Reach the target. After that round, most cards wins.
 
+`All rules` holds:
 
 | Heading | Text |
 | --- | --- |

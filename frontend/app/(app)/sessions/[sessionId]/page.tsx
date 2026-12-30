@@ -4,7 +4,7 @@ import { use, useCallback, useEffect, useRef, useState, type CSSProperties, type
 import { useRouter } from "next/navigation";
 import { isTvUser } from "@/lib/lobby-model";
 import { FORBIDDEN_HTTP_STATUS, NOT_FOUND_HTTP_STATUS, queryErrorStatus } from "@/lib/query-error";
-import { ArrowDown, ArrowRight, Coins, Crown, Loader2, Lock, LogOut, MessageCircle, Music2, Square, UserRound, UserX, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, Coins, Crown, Loader2, LogOut, MessageCircle, Music2, Square, UserRound, UserX, Volume2, VolumeX } from "lucide-react";
 
 import Link from "next/link";
 import { toast } from "sonner";
@@ -69,9 +69,10 @@ import { BetTarget, BetToken, PhaseTimer } from "@/components/gameplay/betting";
 import { RevealedCard, RevealToast, revealMessage } from "@/components/gameplay/reveal";
 import { ReconnectNote } from "@/components/realtime-reconnect-banner";
 import { TaggedName } from "@/components/gameplay/turn-tag";
-import { Coin, HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar, TokenPile, avatarColorClass, avatarForegroundColorClass } from "@/components/gameplay/game-pieces";
+import { Coin, HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar, PlayerStack, TokenPile, avatarColorClass, avatarForegroundColorClass } from "@/components/gameplay/game-pieces";
 import { CARD_SIZE_VARIABLE, QuestionCard } from "@/components/gameplay/song-card";
 import { GameplayTimeline, TIMELINE_CARD_SELECTOR, TIMELINE_FOCUS_SELECTOR } from "@/components/gameplay/gameplay-timeline";
+import { GuessFeedback, GuessPill, LOCK_IN_SIZE_CLASSES, LockInButton, ROUND_BUTTON_CLASSES } from "@/components/gameplay/turn-controls";
 import { ActivePlacementHand, DjLinkButtons, DjPlayInstructions, DjRoomStage, DjShareNote, DraggedPlacementCard, PLACED_CARD_LABEL, SpectatorCardPreview } from "@/components/gameplay/role-stages";
 import { CompactStage, PhoneStage, WideStage, type GameStageParts } from "@/components/gameplay/game-stage";
 import { GameMessages } from "@/components/gameplay/game-messages";
@@ -1162,9 +1163,7 @@ export default function GameSessionPage({ params }: PageProps) {
 
   let lockInButton: ReactNode = null;
   if (shouldShowGuessFields && isActivePlayer) {
-    const lockButton = isLockInVisible ? <button ref={lockInButtonReference} type="button" onClick={lockIn} disabled={isPlacementPending} aria-label={isPlacementPending ? undefined : "Lock in answer"} className={`gameplay-appear game-press inline-flex items-center justify-center gap-2 rounded-full bg-primary font-display text-[17px] text-primary-foreground shadow-[4px_4px_0_rgba(0,0,0,0.4)] disabled:cursor-not-allowed disabled:opacity-60 ${LOCK_IN_SIZE_CLASSES[layoutKind]}`}>
-      <Lock className="size-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />{isPlacementPending ? "Locking in…" : "Lock in"}
-    </button> : null;
+    const lockButton = isLockInVisible ? <LockInButton ref={lockInButtonReference} layoutKind={layoutKind} isPending={isPlacementPending} onClick={lockIn} /> : null;
     // The room of the button stays while a placed card is lifted again, so the timeline does not move under the finger.
     const isPlacedCardLifted = placementDrag.isDragging && droppedGap !== null;
     if (isCompactLayout) lockInButton = lockButton ?? (isPlacedCardLifted ? <span aria-hidden="true" className={LOCK_IN_SIZE_CLASSES[layoutKind]} /> : null);
@@ -1173,7 +1172,7 @@ export default function GameSessionPage({ params }: PageProps) {
   const skipBetButton = isSkipBetVisible
     ? <button type="button" onClick={skipBetting} disabled={isSkipBettingPending || hasSkippedBetting} className={`game-press inline-flex shrink-0 items-center justify-center rounded-full border-2 border-border bg-card font-semibold text-card-foreground shadow-[4px_4px_0_var(--shadow-color)] enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-60 ${SKIP_BET_SIZE_CLASSES[layoutKind]}`}>{skipBetText}</button>
     : null;
-  const feedback = feedbackMessage ? <p key={`${guessFeedbackSequence}-${feedbackMessage}`} data-feedback-toast="" aria-hidden="true" className={`rounded-[20px] border-2 border-border bg-card px-4 py-1.5 text-xs shadow-[3px_3px_0_var(--shadow-color)] ${isCompactLayout ? "compact-feedback pointer-events-none fixed inset-x-2 bottom-2 z-30 mx-auto w-fit text-center text-[13px]" : ""} ${feedbackToneClassName(isGuessResultCorrect)}`}>{feedbackMessage}</p> : null;
+  const feedback = feedbackMessage ? <GuessFeedback key={`${guessFeedbackSequence}-${feedbackMessage}`} text={feedbackMessage} isCorrect={isGuessResultCorrect} className={isCompactLayout ? "compact-feedback pointer-events-none fixed inset-x-2 bottom-2 z-30 mx-auto w-fit text-center text-[13px]" : ""} /> : null;
   const compactNote = isCompactLayout && !isAwaitingPlacement ? <p className="text-center text-[13px] font-medium leading-snug text-muted-foreground [@media(max-height:360px)]:hidden">{turnInstruction}</p> : null;
   const canShowOwnStrip = ownStripCards && (isPhoneLayout || layout.hasRoomForOwnStrip);
   const parts: GameStageParts = {
@@ -1196,8 +1195,7 @@ export default function GameSessionPage({ params }: PageProps) {
     playersControl: <>
         <div ref={playersPanelReference} className="relative flex items-center">
           <button type="button" onClick={() => setIsPlayersPanelOpen((isOpen) => !isOpen)} aria-label={`Players (${competitors.length})`} aria-expanded={isPlayersPanelOpen} className={`game-press inline-flex min-h-10 items-center rounded-full p-0 ${isPlayersPanelOpen ? "bg-card" : ""}`}>
-            {stackPlayers.map((player, playerIndex) => <PlayerAvatar key={player.id ?? playerIndex} name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className={`${isCompactLayout ? "size-9 text-sm" : "size-11 text-base"} border-[3px] border-background ${playerIndex > 0 ? "-ml-2.5" : ""} ${player.id === activePlayer?.id ? "relative z-[1] shadow-[0_0_0_3px_var(--peach)]" : ""}`} />)}
-            {overflowingPlayers > 0 ? <span className={`flex items-center justify-center rounded-full border-[3px] border-background bg-border text-xs font-display text-foreground -ml-2.5 ${isCompactLayout ? "size-9" : "size-11"}`}>+{overflowingPlayers}</span> : null}
+            <PlayerStack players={stackPlayers.map((player) => ({ id: player.id, name: player.displayName, avatarUrl: player.avatarUrl, colorIndex: colorIndexOf(player), isActive: player.id === activePlayer?.id }))} hiddenPlayerCount={overflowingPlayers} isCompact={isCompactLayout} />
           </button>
           {isPlayersPanelOpen ? <section aria-label="Players" className="absolute bottom-[calc(100%+12px)] left-0 z-30 max-h-[calc(100dvh-10rem)] w-[460px] max-w-[calc(100vw-2rem)] overflow-y-auto max-[21.25rem]:max-w-[calc(100vw-1rem)] [@media(max-height:480px)]:max-h-[calc(100dvh-7rem)] rounded-[18px] border-[3px] border-sidebar bg-card shadow-[6px_6px_0_rgba(0,0,0,0.4)]">
             <BackClosesPopUp />
@@ -1231,7 +1229,7 @@ export default function GameSessionPage({ params }: PageProps) {
     chatControl: <>
           <div className="relative">
             {isChatOpen ? <GroupChatOverlay floating floatingAlign="right" groupId={session.groupId ?? 0} connectionState={groupRealtime.connectionState} sendChat={groupRealtime.sendChat} onClose={() => setIsChatOpen(false)} /> : null}
-            <button type="button" onClick={toggleChat} aria-label={chatButtonLabel} className={`game-press relative flex items-center justify-center rounded-full border-2 bg-card ${isCompactLayout ? "size-10" : "size-12"} ${isChatOpen ? "border-primary text-primary" : "border-border text-card-foreground hover:border-primary"}`}>
+            <button type="button" onClick={toggleChat} aria-label={chatButtonLabel} className={`game-press relative ${ROUND_BUTTON_CLASSES} ${isCompactLayout ? "size-10" : "size-12"} ${isChatOpen ? "border-primary text-primary" : "border-border text-card-foreground hover:border-primary"}`}>
               <MessageCircle className="size-5" aria-hidden="true" />
               {unreadChatCount > 0 ? <span className="absolute -right-[6px] -top-[6px] min-w-5 rounded-full bg-destructive px-1 text-center text-xs font-bold leading-5 text-[#11111b] tabular-nums">{unreadBadgeText}</span> : null}
             </button>
@@ -1274,52 +1272,9 @@ export default function GameSessionPage({ params }: PageProps) {
   </main>;
 }
 
-const LOCK_IN_SIZE_CLASSES: Record<GameLayoutKind, string> = {
-  phone: "min-h-[52px] min-w-[180px] px-5",
-  wide: "min-h-12 min-w-[180px] px-5",
-  compact: "min-h-11 w-full min-w-[140px] px-4",
-};
-
 const SKIP_BET_SIZE_CLASSES: Record<GameLayoutKind, string> = {
   phone: "min-h-[52px] min-w-[180px] px-5 text-base",
   wide: "min-h-12 min-w-[180px] px-5 text-base",
   compact: "min-h-11 min-w-[140px] px-4 text-[15px]",
 };
 
-const GUESS_FIELD_CLASSES: Record<GameLayoutKind, string> = {
-  phone: "h-12 w-full text-[14px]",
-  wide: "h-12 w-[300px] shrink text-[15px]",
-  compact: "h-11 w-full text-[15px]",
-};
-
-const GUESS_SEND_CLASSES: Record<GameLayoutKind, string> = {
-  phone: "size-11 bg-primary text-primary-foreground",
-  wide: "mr-[3px] size-[38px] bg-peach text-peach-foreground",
-  compact: "mr-px size-[38px] bg-peach text-peach-foreground",
-};
-
-function feedbackToneClassName(isCorrect: boolean | null): string {
-  if (isCorrect === null) return "text-muted-foreground";
-  return isCorrect ? "font-semibold text-green" : "incorrect-guess-feedback text-destructive";
-}
-
-interface GuessPillProps {
-  layoutKind: GameLayoutKind;
-  icon: ReactNode;
-  placeholder: string;
-  label: string;
-  sendLabel: string;
-  value: string;
-  onChange: (value: string) => void;
-  onSubmit: () => void;
-  isClosed: boolean;
-}
-
-function GuessPill({ layoutKind, icon, placeholder, label, sendLabel, value, onChange, onSubmit, isClosed }: GuessPillProps) {
-  return <label data-above-keyboard="guess" className={`flex min-w-0 scroll-mb-3 items-center gap-2 rounded-full border-2 border-border bg-card pl-3.5 pr-px text-muted-foreground shadow-[3px_3px_0_rgba(0,0,0,0.3)] ${GUESS_FIELD_CLASSES[layoutKind]} ${isClosed ? "opacity-60" : ""}`}>
-    {icon}
-    {/* Autocorrect changes the names of artists and songs. */}
-    <input aria-label={label} autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="send" value={isClosed ? "" : value} disabled={isClosed} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onSubmit(); }} placeholder={placeholder} className="h-full min-w-0 flex-1 bg-transparent text-card-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" />
-    <button type="button" onClick={onSubmit} disabled={isClosed || !value.trim()} aria-label={sendLabel} className={`game-press flex shrink-0 items-center justify-center rounded-full disabled:opacity-45 ${GUESS_SEND_CLASSES[layoutKind]}`}>{isClosed ? <Lock className="size-[18px]" strokeWidth={2.5} aria-hidden="true" /> : <ArrowRight className="size-[18px]" strokeWidth={2.5} aria-hidden="true" />}</button>
-  </label>;
-}

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { HowToPlaySheet } from "@/components/how-to-play";
+import { HowToPlayPopUp } from "@/components/how-to-play";
 import { ProfileMenu } from "@/components/profile-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/shadcn/popover";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/shadcn/sheet";
@@ -111,7 +111,7 @@ export function NavUser() {
             />
           </SheetContent>
         </Sheet>
-        <HowToPlaySheet open={isHelpOpen} onOpenChange={setIsHelpOpen} />
+        <HowToPlayPopUp open={isHelpOpen} onOpenChange={setIsHelpOpen} />
       </>
     );
   }
