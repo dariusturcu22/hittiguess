@@ -119,7 +119,7 @@ const QUEUE_OVERVIEW = { stages: PIPELINE_STAGES, stagesEnabled: true, youtubeUn
 
 const TOKEN_USAGE = { calls: 1240, inputTokens: 482_000, outputTokens: 96_000, estimatedCostUsd: 0.42 };
 
-const PLAYER_COUNT = { estimatedPlayers: 42, accounts: 30, guestDevices: 12, testAccounts: [{ id: 3, username: "hittiguess-test-agent-1" }] };
+const PLAYER_COUNT = { estimatedPlayers: 42, accounts: 30, guestDevices: 12, testAccounts: [{ userId: 3, username: "hittiguess-test-agent-1" }] };
 const USAGE_DAYS = Array.from({ length: 30 }, (unusedDay, dayIndex) => ({
   date: new Date(Date.UTC(2026, 11, 2 + dayIndex)).toISOString().slice(0, "2026-12-02".length),
   gamesStarted: dayIndex % 7, gamesFinished: dayIndex % 5, signIns: 4 + (dayIndex % 9), failedSignIns: dayIndex % 3, playlistsCreated: dayIndex % 2,
