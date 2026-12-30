@@ -6,16 +6,15 @@ The game is finished and live at hittiguess.com. The project is in maintenance m
 
 | ID | Built | Left | Status |
 | --- | --- | --- | --- |
-| 7 | Hosting on Azure and Vercel, budget alert, deploys that wait for running games | Cost alerts and checks in production | Owner steps |
+| 7 | Hosting on Azure and Vercel, budget alert, deploys that wait for running games, a website that goes live after the server | Cost alerts and checks in production | Owner steps |
 | 8 | Production databases on Neon | Notices and a restore test | Owner steps |
-| 34 | The statistics database, used for song difficulty | Usage events. The recorder exists, but nothing calls it | Owner decides |
 | 55 | Song checks, recheck page, duplicate merge | The production run, then unique indexes | Owner steps |
 | 56 | Legal pages, security work, runbook, launch texts | Error alerts, then the launch post after New Year | Owner steps |
 | 57 | All game fixes | One online game on two computers | Owner check |
 
 ## Dropped
 
-Native apps and the Flutter app, personalized difficulty, tuning of the source match, the move to a Hetzner server, genres, automatic Topic uploads, calmer proportions, shorter text on the game screens, and help lines on the game screens. [DECISIONS.md](DECISIONS.md) holds the reasons.
+Native apps and the Flutter app, personalized difficulty, tuning of the source match, the move to a Hetzner server, genres, automatic Topic uploads, saved source answers after 30 days, a script that stops Azure at a cost limit, calmer proportions, shorter text on the game screens, and help lines on the game screens. [DECISIONS.md](DECISIONS.md) holds the reasons.
 
 ## Launch
 

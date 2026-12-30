@@ -6232,3 +6232,18 @@ Usage analytics after definition (story 34), a per-source gather timeout (story 
 
 - [x] A playlist game needs players × cards to win × 3 songs, and the lobby warning says that the songs could run out
   - Tests: unit tests of the song check and the start, the start integration test, the lobby page test, and the browser tests that start a real game
+
+## Ready now (finished items, last batch)
+
+### Last batch: everything that an agent can build
+
+- [x] A removed row fades and the rows under it move up
+  - Do: the songs of a playlist and the songs in the To add list. Reduced motion removes the row at once.
+  - Tests: Vitest for both lists and the motion helper, one browser test with a real removal.
+- [x] Usage statistics in the admin pages (story 34)
+  - Do: write the internal events that the privacy policy names, and show counts for each day in the admin pages. No name or account is shown.
+  - Tests: unit tests for each event, integration tests for the counts and the admin check, Vitest for the page.
+- [x] The website is published after the server
+  - Do: the deploy workflow starts the Vercel deploy when the server is updated. Without the secret the run fails with a message.
+  - Tests: `scripts/test_publish_website.py` with and without the secret, and the workflow tests.
+- [x] Dependency updates: pull requests 621 (Maven wrapper), 622 (npm) and 478 (Python 3.15)

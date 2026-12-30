@@ -31,6 +31,8 @@ APP=...              # the core or the AI Container App
 
 The deploy workflow waits until no game is running. If a fix cannot wait, run "Deploy backend" by hand on GitHub and tick `deploy_during_games`. If the wait ends after five hours, run the workflow again later.
 
+The website goes live at the end of the server deploy. If only the website is old, run "Deploy website" by hand on GitHub.
+
 A manual restart does not wait and interrupts running games. Turn on the drain switch first and wait. The switch also helps when new games keep a deploy waiting. See [DEV_SETUP.md](DEV_SETUP.md), "Drain switch before a deploy".
 
 ## Restart a service
