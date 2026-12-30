@@ -85,6 +85,14 @@ describe("proxy middleware", () => {
     },
   );
 
+  it("leaves the tutorial open to visitors without a session", () => {
+    const [matcher] = config.matcher;
+    const isHandled = (pathname: string) => new RegExp(`^${matcher}$`).test(pathname);
+
+    expect(isHandled("/tutorial/how-to-play.mp4")).toBe(false);
+    expect(isHandled("/tutorial/how-to-play.vtt")).toBe(false);
+  });
+
   it("leaves the ready-made pictures open to guests without a session", () => {
     const [matcher] = config.matcher;
     const isHandled = (pathname: string) => new RegExp(`^${matcher}$`).test(pathname);

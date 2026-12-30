@@ -36,3 +36,23 @@ test("logged-out playlist invite links into login with a return target", async (
   await expect(loginLink).toBeVisible();
   await expect(loginLink).toHaveAttribute("href", "/login?returnTo=%2Fplaylists%2Fjoin%2Fabc123");
 });
+
+test("the tutorial and its captions load for a visitor without an account", async ({ page, request }) => {
+  const requestedUrls: string[] = [];
+  page.on("request", (pageRequest) => requestedUrls.push(new URL(pageRequest.url()).pathname));
+  await page.goto("/");
+  await page.getByRole("button", { name: "How to play", exact: true }).click();
+  const watchButton = page.getByRole("button", { name: "Watch tutorial" });
+  await expect(watchButton).toBeVisible();
+  expect(requestedUrls.filter((path) => path.startsWith("/tutorial/"))).toEqual([]);
+
+  const videoRequest = page.waitForRequest((pageRequest) => pageRequest.url().endsWith("/tutorial/how-to-play.mp4"));
+  await watchButton.click();
+  await videoRequest;
+
+  const firstBytes = await request.get("/tutorial/how-to-play.mp4", { headers: { Range: "bytes=0-99" }, maxRedirects: 0 });
+  expect(firstBytes.status()).toBe(206);
+  expect(firstBytes.headers()["content-type"]).toBe("video/mp4");
+  const captions = await request.get("/tutorial/how-to-play.vtt", { maxRedirects: 0 });
+  expect(await captions.text()).toMatch(/^WEBVTT/);
+});
