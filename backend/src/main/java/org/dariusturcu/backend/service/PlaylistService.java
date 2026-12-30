@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.analytics.AnalyticsEventType;
+import org.dariusturcu.backend.analytics.UsageEvent;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
 import org.dariusturcu.backend.exception.ResourceType;
@@ -36,6 +38,7 @@ import org.dariusturcu.backend.repository.SavedPlaylistRepository;
 
 import org.dariusturcu.backend.repository.SongRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -73,6 +76,7 @@ public class PlaylistService {
     private final SongCatalogService songCatalogService;
     private final ImportQuotaService importQuotaService;
     private final InviteCodeGenerator inviteCodeGenerator;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PlaylistService(
             PlaylistRepository playlistRepository,
@@ -88,7 +92,8 @@ public class PlaylistService {
             SongMetadataService songMetadataService,
             SongCatalogService songCatalogService,
             ImportQuotaService importQuotaService,
-            InviteCodeGenerator inviteCodeGenerator) {
+            InviteCodeGenerator inviteCodeGenerator,
+            ApplicationEventPublisher eventPublisher) {
         this.playlistRepository = playlistRepository;
         this.songRepository = songRepository;
         this.playlistMapper = playlistMapper;
@@ -103,6 +108,7 @@ public class PlaylistService {
         this.songCatalogService = songCatalogService;
         this.importQuotaService = importQuotaService;
         this.inviteCodeGenerator = inviteCodeGenerator;
+        this.eventPublisher = eventPublisher;
     }
 
     // Only unverified or manual songs can be edited directly; higher trust tiers require a report.
@@ -177,6 +183,7 @@ public class PlaylistService {
         playlist.addMembership(ownerMembership);
 
         Playlist savedPlaylist = playlistRepository.save(playlist);
+        eventPublisher.publishEvent(UsageEvent.of(AnalyticsEventType.PLAYLIST_CREATED));
 
         return playlistMapper.toDetailDTO(savedPlaylist);
     }
