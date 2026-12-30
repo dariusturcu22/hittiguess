@@ -33,27 +33,56 @@ describe("LandingPage", () => {
     expect(desktopOnlyElements.length).toBeGreaterThan(0);
 
     expect(screen.getByText("How a round works")).toBeVisible();
-    expect(screen.getByText(/YOUR MUSIC/)).toBeVisible();
-    expect(screen.getByText(/BET IT/)).toBeVisible();
-    expect(screen.getByText(/PLAY TOGETHER/)).toBeVisible();
+    expect(screen.getByText("Got a playlist?")).toBeVisible();
+    expect(screen.getByText(/Don’t trust/)).toBeVisible();
+    expect(screen.getByText(/Bring/)).toBeVisible();
   });
 
-  it("renders the playlist, betting, and chat showcase cards", () => {
+  it("renders the playlist and betting showcase cards", () => {
     render(<LandingPage />);
 
     expect(screen.getByText("Road trip")).toBeInTheDocument();
     expect(screen.getByText("90s night")).toBeInTheDocument();
     expect(screen.getByText("Wedding")).toBeInTheDocument();
     expect(screen.getByText("Nirvana")).toBeInTheDocument();
-    expect(screen.getByText("Chat live")).toBeInTheDocument();
   });
 
   it("shows the three steps with a screenshot per theme", () => {
     render(<LandingPage />);
 
-    expect(screen.getByRole("heading", { name: "Play in three steps" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Start in a minute" })).toBeInTheDocument();
     expect(screen.getAllByRole("img", { name: "A lobby with three players and the code to join" })).toHaveLength(2);
-    expect(screen.getByRole("heading", { name: "3. See the year" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "2. Share the code" })).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: "The page where a friend enters the four letters of the code" })).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "3. Press start" })).toBeInTheDocument();
+  });
+
+  it("opens and closes with the same dare", () => {
+    render(<LandingPage />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Think you\s*know music\?\s*Prove it\./);
+    expect(screen.getByRole("heading", { name: "Ready to prove it?" })).toBeInTheDocument();
+  });
+
+  it("shows four different covers on every playlist", () => {
+    const { container } = render(<LandingPage />);
+
+    const covers = [...container.querySelectorAll(".album-cover")].map((cover) => cover.innerHTML);
+    expect(covers).toHaveLength(12);
+    expect(new Set(covers).size).toBe(covers.length);
+  });
+
+  it("bets with the coin of the game", () => {
+    const { container } = render(<LandingPage />);
+
+    expect(container.querySelector(".bet-token-badge")).toHaveTextContent("$");
+  });
+
+  it("shows as many different players as a room holds", () => {
+    const { container } = render(<LandingPage />);
+
+    const pictures = [...container.querySelectorAll(".crowd-player img")].map((picture) => picture.getAttribute("src"));
+    expect(new Set(pictures).size).toBe(16);
   });
 
   it("answers the launch questions", () => {
