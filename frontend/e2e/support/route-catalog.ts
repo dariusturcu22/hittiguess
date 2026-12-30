@@ -39,7 +39,7 @@ async function expectHeading(page: Page, name: string | RegExp) {
 }
 
 export const ROUTE_CASES = [
-  { name: "landing", pageFile: "(marketing)/(landing)/page.tsx", path: "/", sessionState: "signedOut", expectRendered: (page) => expectHeading(page, /PLACE IT/) },
+  { name: "landing", pageFile: "(marketing)/(landing)/page.tsx", path: "/", sessionState: "signedOut", expectRendered: (page) => expectHeading(page, /Prove it/) },
   { name: "about", pageFile: "(marketing)/about/page.tsx", path: "/about", sessionState: "signedOut", expectRendered: (page) => expectHeading(page, "About hittiguess") },
   { name: "credits", pageFile: "(marketing)/credits/page.tsx", path: "/credits", sessionState: "signedOut", expectRendered: (page) => expectHeading(page, "Credits & Licences") },
   { name: "contact", pageFile: "(marketing)/contact/page.tsx", path: "/contact", sessionState: "signedOut", expectRendered: (page) => expectHeading(page, /^Contact$/i) },
