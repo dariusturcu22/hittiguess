@@ -15,14 +15,9 @@ Feature work requires a Ready story and tasks checked against current code. Secu
 An agent can do these today, in this order. Each needs no answer from the owner.
 
 - [ ] Update the browser tests that expect older screens
-  - State: they run on every port now. Ten of the 20 tests in `gameplay-voice-and-away-feedback`, `playlist-library-and-lobby`, `session-exit-rejoin-fixes` and `viewport-sweep` fail. Examples: a player who leaves a game now lands on `/play`, and the difficulty is no longer in the game header.
-  - Do: compare each failed step with `FRONTEND_CONTENT.md`, then change the test, or fix the app when the test is right. `viewport-sweep` is right about `Join a playlist`, which passes the screen edge on phones narrower than 384px.
-  - Tests: the four files pass.
-- [ ] Small phone fixes on the game screen, with its look unchanged
-  - State: the held card stays off the clock at 375x667. The bar and the longer names are open.
-  - Do: keep the held card off the turn clock at 375x667, drop the `Your turn: get ready` bar for the active player, and show longer names in the betting and reveal pills. Pull request 579 removed these fixes with the rest of the new layout.
-  - Also: the message `Connection lost. Reconnecting.` covers the round title on a phone. Found in the Android game of 2026-12-30.
-  - Tests: overlap measurement at 375x667 and 390x844 from turn start to reveal.
+  - State: they run on every port now. Tests in `gameplay-voice-and-away-feedback`, `playlist-library-and-lobby`, `session-exit-rejoin-fixes`, `viewport-sweep`, `game-timeline` and `reconnect-recovery` fail. Examples: a player who leaves a game now lands on `/play`, and the difficulty is no longer in the game header.
+  - Do: compare each failed step with `FRONTEND_CONTENT.md`, then change the test, or fix the app when the test is right.
+  - Tests: the six files pass.
 - [ ] Open phone results on the ranking, show guests the short rules once in the lobby, and use one word for a game everywhere
   - Tests: Vitest for the default tab and the one-time rules.
 - [ ] Make Play a full page and the first page after sign in

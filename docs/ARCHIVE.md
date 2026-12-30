@@ -5881,3 +5881,11 @@ Why: resolves the open status of the deprioritized Flutter app and applies playb
   - Do: call the owner of a lobby `host` in every text a player reads, and call a session a `game`. `Admin` stays for site administrators and playlist owners. A press on `Saved` in Explore removes the playlist again. The name field of the sign-up form no longer asks the browser for the full name.
   - Do: the browser tests with fixtures take the address from `PLAYWRIGHT_BASE_URL`.
   - Tests: Vitest for the Saved button and the host label; the fixture specs on another port; a full game with `browsers-game.mjs`.
+
+## Ready now (finished items)
+
+- [x] Approved visual fixes from the final audit of 2026-12-30
+  - Do: longer names in the betting and reveal pills on phones, `Connection lost. Reconnecting.` under the round title in a game, larger years in the small own timeline, darker betting spots on the light theme, and both buttons of the playlists page inside the screen below 384px.
+  - Do: bet lines stand on the card edges, and the cards do not move apart for betting.
+  - Do: the tick of `Remember me` on the login page stands out from its box when it is on.
+  - Tests: Vitest for the message in and outside a game; `bet-lines.spec.ts` on a phone, a tablet and two computers; `login-checkbox.spec.ts` in both themes; `browsers-game.mjs`.
