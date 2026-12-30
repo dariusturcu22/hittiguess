@@ -1,4 +1,4 @@
-import type { APIResponse, Page } from "@playwright/test";
+import type { APIResponse, Locator, Page } from "@playwright/test";
 
 const TOO_MANY_REQUESTS_STATUS = 429;
 const FORBIDDEN_STATUS = 403;
@@ -23,4 +23,9 @@ export async function sendUntilAccepted(page: Page, send: () => Promise<APIRespo
     response = await send();
   }
   return response;
+}
+
+/** The pop-up of an account that is still a member of a lobby or game. */
+export function rejoinQuestion(page: Page): Locator {
+  return page.getByRole("alertdialog", { name: /Rejoin\?$/ });
 }

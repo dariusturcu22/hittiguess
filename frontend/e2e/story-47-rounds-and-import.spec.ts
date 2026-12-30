@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { sendUntilAccepted, SIGNED_IN_HEADING } from "./support/real-accounts";
+import { rejoinQuestion, sendUntilAccepted, SIGNED_IN_HEADING } from "./support/real-accounts";
 
 const ADMIN_ACCOUNT = {
   email: "test-agent-2@hittiguess.local",
@@ -278,6 +278,9 @@ test("two players complete a full round to the reveal", async ({ browser }) => {
 
 test("the side bar links to the import progress while a job runs", async ({ browser }) => {
   const page = await login(browser, ADMIN_ACCOUNT);
+  await page.addLocatorHandler(rejoinQuestion(page), () =>
+    rejoinQuestion(page).getByRole("button", { name: "Not now" }).click(),
+  );
 
   try {
     const playlistResponse = await page.request.post(apiUrl(PLAYLISTS_API_PATH), {
