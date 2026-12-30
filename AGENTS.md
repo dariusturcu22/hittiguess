@@ -84,17 +84,15 @@ The song card of the game is the only card design. It looks the same in the game
 - The owner reviews PRs on GitHub and merges them manually. Merge only when explicitly asked for a named PR, using a regular merge (never squash) so individual commits survive. Delete the local branch after GitHub deletes the remote branch on merge.
 - Never include a `Co-Authored-By` trailer or any AI-attribution footer on commits or pull requests.
 - Commit granularly so each commit holds one coherent change.
-- For multiple tasks or stories (see the order in `docs/ROADMAP.md`), open one PR per finished batch. Several PRs may be open for review at once. Cut each batch's branch from current `main` and merge `main` into it before opening the PR so each diff stays scoped. When earlier PRs are still unmerged, cut the branch from the latest unmerged branch instead.
+- For multiple tasks or stories, open one PR per finished batch. Several PRs may be open for review at once. Cut each batch's branch from current `main` and merge `main` into it before opening the PR so each diff stays scoped. When earlier PRs are still unmerged, cut the branch from the latest unmerged branch instead.
 
 ## Task gate
 
-`TASKS.md` is the day-to-day work list. `PROJECT_STATE.md` gives story context, not tasks to pick up.
+`TASKS.md` is the day-to-day work list. `PROJECT_STATE.md` shows what is built, not tasks to pick up. The project is in maintenance mode, so a new feature starts only when the owner asks for it.
 
-Before starting `feature` work on a story, confirm it is `Ready` in [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) and has tasks defined in [docs/TASKS.md](docs/TASKS.md). Draft tasks on a `Needs Definition` story do not unlock work until checked against the real codebase.
+Before starting `feature` work, confirm that [docs/TASKS.md](docs/TASKS.md) has tasks for it and check them against the real code. If there are none, propose a task breakdown first. Do not write feature code until the owner agrees.
 
-If asked to work on a `Needs Definition` story, stop and confirm existing draft tasks against the real code, or propose a task breakdown if none exists. Do not write feature code until that is done.
-
-This gate applies to `feature` work only. `fix`, `chore`, and `docs` branches, including bug fixes in `TASKS.md`, do not need a story or `Ready` status.
+This gate applies to `feature` work only. `fix`, `chore`, and `docs` branches, including bug fixes in `TASKS.md`, do not need this.
 
 Write any multi-step or batched work into `TASKS.md` before starting the first step, never backfilled afterward from an external doc, report, audit, or conversation.
 
@@ -107,25 +105,24 @@ When asked for the next task, or given no specific task, take the first item und
 To finish a task:
 
 1. Tick its box in `docs/TASKS.md` in the same pull request as the code and its listed tests.
-2. Update every doc the change touches in that same pull request: `docs/GAME_DESIGN.md` for rules, `docs/ARCHITECTURE.md` and `docs/SYSTEM_REFERENCE.md` for structure and API contracts, `docs/FRONTEND_CONTENT.md` and `docs/FRONTEND_IMPLEMENTATION_GUIDE.md` for screens, `docs/DEV_SETUP.md` for commands, `docs/PROJECT_STATE.md` for story status, and `docs/ROADMAP.md` when the order or release milestone moves. A doc that describes something the code no longer does is a bug.
+2. Update every doc the change touches in that same pull request: `docs/GAME_DESIGN.md` for rules, `docs/ARCHITECTURE.md` and `docs/SYSTEM_REFERENCE.md` for structure and API contracts, `docs/FRONTEND_CONTENT.md` and `docs/FRONTEND_IMPLEMENTATION_GUIDE.md` for screens, `docs/DEV_SETUP.md` for commands, and `docs/PROJECT_STATE.md` for story status. A doc that describes something the code no longer does is a bug.
 3. Append any new decision to `docs/DECISIONS.md`.
 4. Run `python scripts/archive_completed_tasks.py` before opening the pull request.
 
 A frontend change is not finished before it passes a full multiplayer game in Chrome, Firefox and the engine of Safari, on computer and phone sizes. Follow "The rule for every frontend change" in the local skill `verify-hittiguess`, and look at the pictures. Report each step that did not run as not checked.
 
-Release work (the tasks marked `Release 1` to `Release 6` in `docs/TASKS.md`) follows the same rules. Legal texts in `docs/legal` state facts about what the app does and never invent legal terms; the owner approves wording.
+Legal texts in `docs/legal` state facts about what the app does and never invent legal terms; the owner approves wording.
 
 ## Documentation
 
 - Product vision and goals: [docs/VISION.md](docs/VISION.md)
 - Game rules and mechanics: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
 - Technical blueprint: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Stories and their status: [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md)
+- What is built and what is left: [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md)
 - What to actually work on: [docs/TASKS.md](docs/TASKS.md)
-- Privacy policy and terms of service drafts, published as pages by the release tasks: [docs/legal](docs/legal)
+- Privacy policy and terms of service, published as pages: [docs/legal](docs/legal)
 - Decision history and reasoning: [docs/DECISIONS.md](docs/DECISIONS.md) holds the decisions still in force. Add new entries there. In-force entries may be shortened for clarity when each original wording moves unchanged to [docs/ARCHIVE.md](docs/ARCHIVE.md). Superseded or obsolete decisions move unchanged to [docs/ARCHIVE.md](docs/ARCHIVE.md).
 - Completed stories: [docs/ARCHIVE.md](docs/ARCHIVE.md)
-- Sequential implementation order for remaining stories: [docs/ROADMAP.md](docs/ROADMAP.md)
 - API contracts, entity model, and state diagrams: [docs/SYSTEM_REFERENCE.md](docs/SYSTEM_REFERENCE.md)
 - Frontend content requirements, independent of visual design: [docs/FRONTEND_CONTENT.md](docs/FRONTEND_CONTENT.md)
 - How to build any frontend page against its design mockup, and which mockup file covers which page: [docs/FRONTEND_IMPLEMENTATION_GUIDE.md](docs/FRONTEND_IMPLEMENTATION_GUIDE.md), authoritative over any existing frontend code it conflicts with

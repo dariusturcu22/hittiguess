@@ -2786,3 +2786,24 @@ Decision: the timeline keeps its normal space between cards during the countdown
 Decision: in a game, `Connection lost. Reconnecting.` is a small line under the round title. Other pages keep the message at the top. On phones a name in the status pill uses the room of the pill before it is cut.
 
 Why: the columns pulled the cards apart and looked like missing cards. The message covered the round title on phones.
+
+## 2026-12-30 | The last plans of the owner
+
+Decision: the game is finished, and only the items in `TASKS.md` stay open. `ROADMAP.md` is gone, because the open list is short enough to need no order. The Flutter app is removed.
+
+Kept: How to play with a video and pictures, the menu button at the bottom center on phones, new text for the landing page, and sound bars that listen through the microphone. The LinkedIn post waits until after New Year.
+
+Dropped:
+
+- Calmer proportions. The present ones are calm enough.
+- Shorter text on the game screens. The text is fine.
+- Help lines on the game screens about placing and betting. The video explains this, and constant tips disturb the players.
+- A time limit for each song source. Each request already has one: 10 seconds, and 5 seconds for YouTube.
+
+Lock in does not send an artist or a title that a player typed and did not send. Guests see no rules by themselves, as decided on 2026-12-22.
+
+## 2026-12-30 | Help inside a pop-up is a tooltip, and reduced motion stops every pop-up
+
+Decision: the help text in the lobby settings is a tooltip. A popover inside a dialog switches off the focus trap of the dialog, and Tab then leaves it. With reduced motion, no pop-up slides or fades, whatever class starts the animation.
+
+Why: a full game played with only the keyboard left the settings box and reached the page behind it.
