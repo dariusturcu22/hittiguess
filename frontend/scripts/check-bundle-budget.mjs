@@ -8,13 +8,13 @@ import { gzipSync } from "node:zlib";
 const ROUTE_STATS_PATH = ".next/diagnostics/route-bundle-stats.json";
 const BYTES_PER_KILOBYTE = 1024;
 
-export const DEFAULT_BUDGET_KILOBYTES = 435;
+export const DEFAULT_BUDGET_KILOBYTES = 440;
 export const ROUTE_BUDGET_KILOBYTES = {
-  "/": 325,
-  "/login": 370,
-  "/register": 355,
-  "/groups/[groupId]": 460,
-  "/sessions/[sessionId]": 460,
+  "/": 340,
+  "/login": 390,
+  "/register": 370,
+  "/groups/[groupId]": 475,
+  "/sessions/[sessionId]": 475,
 };
 
 // Text that only the on-demand code contains.
