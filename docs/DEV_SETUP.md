@@ -233,7 +233,7 @@ Browsers allow the microphone, tab-audio capture, and Clipboard API only on a se
 
 ## Production secrets
 
-State on 2026-12-16. `gitleaks git --redact .` scanned all 1569 commits in the git history and found no leaked secrets. Only the example files are tracked: `backend/.env.example`, `ai/.env.example`, `frontend/.env.example`, and `scripts/hetzner/.env.hetzner.example`. They hold local defaults and placeholder text only. Local `.env` files are ignored by `.gitignore`: `backend/.env`, `ai/.env`, `frontend/.env.local`, and `scripts/hetzner/.env.hetzner`.
+State on 2026-12-16. `gitleaks git --redact .` scanned all 1569 commits in the git history and found no leaked secrets. Only the example files are tracked: `backend/.env.example`, `ai/.env.example`, and `frontend/.env.example`. They hold local defaults and placeholder text only. Local `.env` files are ignored by `.gitignore`: `backend/.env`, `ai/.env`, and `frontend/.env.local`.
 
 GitHub secret scanning and push protection are enabled on the public repository. Dependabot security updates are a separate item in `TASKS.md`.
 
@@ -268,8 +268,6 @@ Production stores backend secrets as Azure Container Apps secrets in resource gr
 | `otel-exporter-otlp-headers` | Grafana Cloud OTLP authorization header for AI logs and traces | `hittiguess-ai` Container Apps secret `otel-exporter-otlp-headers` | Owner rotates the Grafana Cloud token, updates the secret with `scripts/azure/set-observability-secrets.ps1` or `az containerapp secret set`, then restarts AI. |
 
 `TOTP_ENCRYPTION_KEY` is not set in production yet. The owner task in `TASKS.md` covers setting it. When set, it belongs in a `hittiguess-core` Container Apps secret and the matching environment variable. Set it once and keep it.
-
-The planned Hetzner deployment reads the same secret values from `scripts/hetzner/.env.hetzner` on the server. Only the owner edits that file. The file is ignored by git. Only `scripts/hetzner/.env.hetzner.example` is tracked, and it holds placeholder values.
 
 The Vercel frontend project stores public build-time settings: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SENTRY_DSN`, and `NEXT_PUBLIC_SENTRY_ENVIRONMENT`. Next.js embeds these in browser bundles, so they are not secrets. Source map upload needs `SENTRY_AUTH_TOKEN` (a secret), `SENTRY_ORG`, and `SENTRY_PROJECT` as Vercel build settings. A build without the token uploads nothing. Only the owner edits these values in the Vercel dashboard.
 

@@ -232,14 +232,6 @@ Open item: manual vs automated report resolution, and vote thresholds for commun
 
 ---
 
-## 2026-09 | Flutter kept, held to the same DJ-model rule as the web app
-
-Decision: keep the Flutter app rather than dropping or repurposing it. It obeys the same DJ-model rule: no embedded or hidden YouTube player, with playback only in the real YouTube app.
-
-Why: resolves the open status of the deprioritized Flutter app and applies playback compliance immediately.
-
----
-
 ## 2026-09 | Story 30 medium difficulty: median of individual scores
 
 Decision: medium-difficulty group scoring (story 30) uses the median of the group's individual predicted scores.
@@ -977,14 +969,6 @@ Core owns a versioned embedding queue and database triggers so every verified ca
 
 ---
 
-## 2026-10-10 | Azure runs the backend during the free trial, then Hetzner
-
-Decision: keep the backend on Azure Container Apps with scale-to-zero during the free trial (~3 weeks from 2026-10-10), then move to one fixed-price Hetzner server. Vercel and Neon stay unchanged.
-
-Why: Azure scale-to-zero cold starts average ~35 seconds (C1-only JIT saved under 1 second on 1 vCPU), and an always-on Azure replica exceeds budget once trial credits end, unlike fixed monthly Hetzner pricing.
-
----
-
 ## 2026-10-16 | Backfill and user imports run through seven persisted stage queues
 
 Decision: split metadata backfill and imports into seven persisted stage queues (YouTube metadata, MusicBrainz, Discogs, Wikidata, Wikipedia, LLM reconciliation, embedding), leased at each stage's own pace and finalized once all required stages finish. Wikipedia queues only when MusicBrainz, Discogs, and Wikidata disagree. Core owns the job tables; AI workers lease jobs. Transient upstream errors retry with backoff without failing songs; permanent errors store the stage and reason. LLM usage has no cap and tracks estimated cost from official prices. Real YouTube quota with a user-import reserve replaces the fixed daily drain cap.
@@ -1412,14 +1396,6 @@ Decision: `scripts/smoke-test-production.sh` checks production (`https://api.hit
 Why: automates post-deploy checks across DNS, TLS, CORS, proxy auth, and inter-service routing.
 
 Note, 2026-11-13: the AI reachability claim no longer holds. `PublicHealthController` (2026-11-06) checks the database only without an `aiService` component, so the script passes without contacting AI until replaced (open task in `TASKS.md`).
-
----
-
-## 2026-10-31 | Hetzner single-server deployment specification, Caddy reverse proxy, and cutover plan
-
-Decision: define the post-trial move from Azure Container Apps to one Hetzner CPX31 server (4 vCPU, 8 GiB RAM, Germany, €13.60/month). `scripts/hetzner/docker-compose.yml` packages Caddy 2.9, Core, AI, and Grafana Alloy. Caddy handles Let's Encrypt TLS on ports 80 and 443, proxies API and WebSockets to Core over `internal_network`, returns HTTP 403 on `/actuator/prometheus`, and exposes `/caddy-health`. Core and AI publish no host ports; Alloy scrapes both and remote-writes to Grafana Cloud. `scripts/hetzner/.env.hetzner.example`, `scripts/hetzner/rehearse_isolation.py`, and `scripts/test_hetzner_deployment.py` document secrets and validate config; `docs/ARCHITECTURE.md` covers 60-second TTL DNS cutover and rollback.
-
-Why: consolidates hosting onto a fixed-price server well under the $20/month ceiling with rehearsed cutover and fast DNS rollback.
 
 ---
 
@@ -1958,11 +1934,11 @@ Why: the single service held every session transition and needed a listener and 
 
 ---
 
-## 2026-12-16 | Production secrets inventory and Hetzner env ignore rule
+## 2026-12-16 | Production secrets inventory
 
-Decision: `.gitignore` ignores `scripts/hetzner/.env.hetzner` beside the other `.env` files. The production secrets inventory in `DEV_SETUP.md` records each Azure Container Apps secret, its provider source, and the owner as the only rotator. The repository tracks only `.env.example` files with local defaults and placeholders. GitHub secret scanning and push protection stay enabled.
+Decision: the production secrets inventory in `DEV_SETUP.md` records each Azure Container Apps secret, its provider source, and the owner as the only rotator. The repository tracks only `.env.example` files with local defaults and placeholders. GitHub secret scanning and push protection stay enabled.
 
-Why: the Hetzner deploy script reads a local `.env.hetzner` file that the root `.env` pattern did not match. The full-history scan found no leaked secrets, and the inventory gives each secret a single owner and rotation path.
+Why: the full-history scan found no leaked secrets, and the inventory gives each secret a single owner and rotation path.
 
 ---
 
@@ -2037,14 +2013,6 @@ Why: the history scan found no leaks, and a named secret inventory keeps rotatio
 Decision: alert rules and the uptime monitor send notifications to the email address on the existing Grafana Cloud and Sentry accounts. The rules cover 5xx rate, p95 latency, core and AI container restarts, database connection failures, a stalled pipeline stage, YouTube quota near the daily limit, LLM spend, and external uptime checks for the site, API health, and a WebSocket connect.
 
 Why: the monitoring accounts exist and email is the notification route the owner reads.
-
----
-
-## 2026-12-16 | Native apps: remove the Flutter app; choose platforms after launch
-
-Decision: the Flutter app in `mobile/` is removed. The native platforms and toolkit are chosen after the public launch.
-
-Why: the Flutter app embeds a YouTube player, and native apps run after launch.
 
 ---
 
@@ -2795,3 +2763,14 @@ Why: finished items stayed in the list until their whole section was done. The l
 Decision: a pop-up listens to the close request of the browser (`CloseWatcher`) and sends an Escape key press, which every pop-up already handles. The browser history gets no extra entries. Browsers without this feature, such as Safari, keep their behavior.
 
 Why: Back left the lobby or the game while a pop-up stayed open. Extra history entries can collide with a link inside a pop-up and with the page changes of the game.
+
+## 2026-12-30 | Native apps, personalized difficulty, source-match tuning and the Hetzner move are dropped
+
+Decision: the project goes into maintenance mode after the last fixes, with no new features. Four plans end:
+
+- Native mobile apps (story 60). The website serves phones. The Flutter app in `mobile/` is still removed, because it embeds a YouTube player.
+- Personalized difficulty (story 30). The shared difficulty levels that are live stay.
+- Tuning of the source-match confidence (story 41). The checks that are live stay.
+- The move of the backend to a Hetzner server. The backend stays on Azure Container Apps. The deployment files in `scripts/hetzner` are removed.
+
+Why: the owner is content with the game as it is, and each plan adds work and upkeep.
