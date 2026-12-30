@@ -6221,3 +6221,9 @@ Usage analytics after definition (story 34), a per-source gather timeout (story 
   - Do: a tutorial video of a real game with text on every scene and quiet music in the public domain. It loads after a tap. Each step has a picture made of live game parts. The menu, the first visit, the lobby and the landing page show the same pop-up.
   - The owner approved the mockup and the video on 2026-12-30.
   - Tests: Vitest for the order, the captions, the keyboard and a failed load; `landing-guest.spec.ts` for the files; `accessibility.spec.ts` and `dialog-zoom.spec.ts` for the pop-up.
+
+## Waits for a yes or an answer from the owner (finished items)
+
+- [x] New text for the landing page
+  - Do: one short line per section, agreed section by section with the owner on 2026-12-30. New screenshots, invented album covers made of CC0 photos, the coin of the game on the bet, and 16 player pictures instead of the chat bubbles.
+  - Tests: Vitest for the dare, the steps, the covers, the coin and the players; `landing-guest.spec.ts` and `viewport-sweep.spec.ts` for the page in a browser.

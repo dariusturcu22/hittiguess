@@ -128,24 +128,23 @@
 }
 
 .playlist-showcase { gap: 18px; }
-.mini-playlist { width: 152px; background: var(--card); border: 4px solid var(--landing-card-ink); border-radius: 20px; overflow: hidden; box-shadow: 7px 7px 0 var(--shadow-color); flex-shrink: 0; }
+.showcase-playlist { width: 168px; flex-shrink: 0; }
+.showcase-playlist .lib-card-name { height: auto; font-size: 15px; }
+.showcase-playlist .lib-card-meta { min-height: 0; }
+.showcase-covers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; background: var(--border-strong); }
+.showcase-covers img { display: block; width: 100%; height: auto; }
 .playlist-tilt-left { transform: rotate(-7deg); }
 .playlist-tilt-center { transform: rotate(3deg); }
 .playlist-tilt-right { transform: rotate(-3deg); }
-.mini-playlist-grid { display: grid; grid-template-columns: 1fr 1fr; height: 140px; }
-.mini-playlist-grid > span { display: flex; align-items: center; justify-content: center; color: rgba(17,17,27,0.5); }
-.mini-playlist-name { font-family: var(--font-bungee), sans-serif; font-size: 13px; padding: 10px 8px; text-align: center; color: var(--foreground); white-space: nowrap; }
 
 .bet-showcase { gap: 0; }
 .bet-showcase { --card-size: 184px; }
-.bet-token-badge { position: relative; z-index: 2; width: 72px; height: 72px; border-radius: 50%; background: var(--landing-yellow); border: 5px solid var(--landing-card-ink); color: var(--landing-card-ink); font-family: var(--font-bungee), sans-serif; font-size: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 4px 4px 0 var(--shadow-color); margin-inline: -16px; flex-shrink: 0; }
+.bet-token-badge { position: relative; z-index: 2; width: 72px; height: 72px; font-size: 28px; margin-inline: -16px; flex-shrink: 0; }
 
-.chat-showcase { flex-direction: column; align-items: stretch; gap: 14px; width: 100%; max-width: 420px; }
-.chat-bubble { padding: 10px 20px; border-radius: 9999px; background: var(--card); border: 2px solid var(--border); font-weight: 700; font-size: 14px; color: var(--foreground); box-shadow: 4px 4px 0 var(--shadow-color); max-width: fit-content; }
-.chat-bubble-start { align-self: flex-start; }
-.chat-bubble-end { align-self: flex-end; }
-.voice-indicator { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; color: var(--landing-green); }
-.voice-mic-circle { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--landing-green); color: var(--landing-card-ink); border: 3px solid var(--landing-card-ink); }
+.crowd-showcase { --crowd-size: 78px; flex-direction: column; gap: 0; }
+.crowd-row { display: flex; }
+.crowd-row + .crowd-row { margin-top: calc(var(--crowd-size) * -0.12); }
+.crowd-player { width: var(--crowd-size); height: var(--crowd-size); margin-inline: 2px; border: 4px solid var(--landing-card-ink); box-shadow: 4px 4px 0 var(--shadow-color); }
 
 .landing-ready { padding: 64px 64px 96px; display: flex; justify-content: center; position: relative; }
 .ready-circle { position: absolute; top: -140px; inset-inline-start: 160px; width: 340px; height: 340px; border-radius: 50%; background: var(--accent); opacity: .25; pointer-events: none; }
@@ -212,10 +211,13 @@
   .highlight-music .highlight-copy,
   .highlight-together .highlight-copy { text-align: start; }
   .playlist-showcase { gap: 8px; }
-  .mini-playlist { width: 106px; border-width: 3px; border-radius: 14px; }
-  .mini-playlist-grid { height: 96px; }
-  .mini-playlist-name { font-size: 10px; padding: 6px 4px; }
-  .bet-token-badge { width: 52px; height: 52px; border-width: 4px; font-size: 16px; margin-inline: -10px; }
+  .showcase-playlist { width: 108px; }
+  .showcase-playlist .lib-playlist-meta { padding: 8px; gap: 0; }
+  .showcase-playlist .lib-card-name { font-size: 11px; }
+  .showcase-playlist .lib-card-meta { font-size: 11px; }
+  .bet-token-badge { width: 52px; height: 52px; font-size: 20px; margin-inline: -10px; }
+  .crowd-showcase { --crowd-size: 52px; }
+  .crowd-player { border-width: 3px; box-shadow: 3px 3px 0 var(--shadow-color); }
   .highlight-music .highlight-circle { top: 27px; inset-inline-end: -70px; width: 220px; height: 220px; }
   .highlight-music .highlight-square { bottom: -30px; inset-inline-start: -30px; width: 170px; height: 170px; }
   .highlight-betting .highlight-circle { top: 27px; inset-inline-start: -70px; width: 220px; height: 220px; }

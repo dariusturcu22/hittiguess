@@ -10,8 +10,6 @@ Nothing is open.
 
 ## Waits for a yes or an answer from the owner
 
-- [ ] New text for the landing page
-  - Waits for: the direction from the owner.
 - [ ] The website waits for the server in a deploy
   - Facts: Vercel publishes a few minutes after a merge. The server can wait for hours until no game runs, so new pages can meet an old server.
   - Do: the workflow starts the Vercel deploy after the server is updated.

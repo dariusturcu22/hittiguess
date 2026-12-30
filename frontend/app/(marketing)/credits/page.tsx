@@ -4,7 +4,7 @@ import { PublicFooter } from "@/components/public-footer";
 export const metadata = {
   title: "Credits & Licences",
   description:
-    "Attribution and licences for metadata providers, fonts, and open-source software used in hittiguess.",
+    "Attribution and licences for metadata providers, fonts, photos, and open-source software used in hittiguess.",
   alternates: {
     canonical: "/credits",
   },
@@ -113,6 +113,23 @@ const CLIENT_LIBRARIES = [
   },
 ];
 
+const STOCKSNAP_PHOTO_PAGE = "https://stocksnap.io/photo/";
+
+const PHOTOGRAPHERS = [
+  { name: "Cameron Kirby", photoId: "highway-road-T90MXGQG3X" },
+  { name: "Ilya Mazurkevich", photoId: "sunset-dusk-104BTS9FZE" },
+  { name: "Travel Adventures", photoId: "mountain-road-3SPI2BD7HI" },
+  { name: "Ellie Pritts", photoId: "palm-trees-W4RBDTE17C" },
+  { name: "Victor Erixon", photoId: "skater-skateboard-01E27F6C84" },
+  { name: "Mike Wilson", photoId: "parkinggarage-entry-1VPSMIA5C7" },
+  { name: "Vladimir Kudinov", photoId: "building-architecture-ONN4Z188GF" },
+  { name: "Paweł Bukowski", photoId: "music-concert-L695JG265J" },
+  { name: "John Price", photoId: "concert-show-4LZRZTD1MC" },
+  { name: "Trinity Kubassek", photoId: "people-crowd-GS695UUQZ3" },
+  { name: "Thong Vo", photoId: "blurry-lights-5607D011AC" },
+  { name: "Matt Bango", photoId: "dj-sound-FDQ2LRMDBP" },
+];
+
 export default function CreditsPage() {
   return (
     <div className="pub-screen min-h-dvh">
@@ -132,7 +149,7 @@ export default function CreditsPage() {
           </h1>
           <p className="pub-prose text-base text-muted-foreground leading-relaxed">
             hittiguess is free, open source, and runs with no ads from us and no third-party tracking. It uses public music
-            databases, open fonts, and open-source libraries, all credited below.
+            databases, open fonts, free photos, and open-source libraries, all credited below.
           </p>
         </section>
 
@@ -198,6 +215,25 @@ export default function CreditsPage() {
             All four fonts use the SIL Open Font License 1.1, which allows free use, modification,
             and redistribution.
           </p>
+        </section>
+
+        <section className="flex flex-col gap-5">
+          <h2 className="pub-h2">Photos</h2>
+          <div className="pub-panel flex flex-col gap-3">
+            <p className="pub-prose text-sm text-muted-foreground leading-relaxed">
+              The playlist covers on the landing page are made of photos from StockSnap, licensed under CC0 1.0. The covers
+              and their titles are invented.
+            </p>
+            <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+              {PHOTOGRAPHERS.map((photographer) => (
+                <li key={photographer.photoId}>
+                  <a href={`${STOCKSNAP_PHOTO_PAGE}${photographer.photoId}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+                    <bdi>{photographer.name}</bdi>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <section className="flex flex-col gap-5">

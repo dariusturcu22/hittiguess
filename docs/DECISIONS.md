@@ -2832,3 +2832,9 @@ Why: the owner approved the pictures, and a game showed that the card felt tied 
 Decision: How to play is a pop-up with a 2-minute tutorial video, five steps with a picture each, and all rules behind one button. The video is a recording of a real game and is part of the website, not a YouTube video. It loads after a press. The pictures are the real components of the game, scaled down, and not image files. The music is in the public domain (CC0 1.0).
 
 Why: the owner approved the mockup and the video. Live parts cannot fall behind the game design. A file on the own site needs no other service and sends no data to one.
+
+## 2026-12-30 | The landing page starts with a dare
+
+Decision: the landing page opens with "Think you know music? Prove it." and closes with "Ready to prove it?". Every section has one short line. Play in three steps becomes Start in a minute, which shows how to start instead of explaining the round again. The playlists look like the playlist card of the app, with invented covers made of twelve CC0 photos from StockSnap. The credits page names the photographers. The bet shows the coin of the game, and 16 player pictures replace the chat bubbles.
+
+Why: the old text was long and explained the round twice. Real album covers belong to the artists and labels, so they cannot stand on a public page. The owner rejected drawn covers as childish.

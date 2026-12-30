@@ -7,6 +7,7 @@ const RETURN_LIMIT_MILLISECONDS = 1_000;
 const DEAD_SOCKET_LIMIT_MILLISECONDS = 3_500;
 const HEALTHY_OBSERVATION_MILLISECONDS = 3_000;
 const POLL_MILLISECONDS = 20;
+const CHAT_TOPIC = /^\/topic\/groups\/\d+\/chat$/;
 
 async function openGame(page: Page): Promise<ReconnectFixtureBroker> {
   const broker = new ReconnectFixtureBroker();
@@ -18,6 +19,10 @@ async function openGame(page: Page): Promise<ReconnectFixtureBroker> {
 
 function sessionConnections(broker: ReconnectFixtureBroker) {
   return [...broker.connections].filter((connection) => connection.subscriptions.has(SESSION_TOPIC));
+}
+
+function hasChatConnection(broker: ReconnectFixtureBroker) {
+  return [...broker.connections].some((connection) => [...connection.subscriptions.keys()].some((topic) => CHAT_TOPIC.test(topic)));
 }
 
 async function returnToPage(page: Page) {
@@ -64,6 +69,7 @@ test.describe("Return to the page", () => {
 
   test("keeps healthy sockets", async ({ page }) => {
     const broker = await openGame(page);
+    await expect.poll(() => hasChatConnection(broker)).toBe(true);
     const connectionsBefore = [...broker.connections];
     await returnToPage(page);
     await page.waitForTimeout(HEALTHY_OBSERVATION_MILLISECONDS);

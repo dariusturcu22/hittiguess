@@ -115,7 +115,7 @@ for (const viewport of VIEWPORTS) {
     await fixture(page);
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /PLACE IT/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Prove it/ })).toBeVisible();
     await expectNoOverflowAndControlsInside(page, `${viewport.name} landing`);
 
     await page.goto("/verify-email");

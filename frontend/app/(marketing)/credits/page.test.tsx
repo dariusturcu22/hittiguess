@@ -46,6 +46,14 @@ describe("CreditsPage", () => {
     expect(screen.getByText("@sapphi-red/web-noise-suppressor")).toBeInTheDocument();
   });
 
+  it("links each photographer to the photo on StockSnap", () => {
+    render(<CreditsPage />);
+
+    expect(screen.getByText(/photos from StockSnap, licensed under CC0 1.0/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Paweł Bukowski" })).toHaveAttribute("href", "https://stocksnap.io/photo/music-concert-L695JG265J");
+    expect(screen.getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("https://stocksnap.io/photo/"))).toHaveLength(12);
+  });
+
   it("renders the shared public footer with links to public routes", () => {
     render(<CreditsPage />);
 
