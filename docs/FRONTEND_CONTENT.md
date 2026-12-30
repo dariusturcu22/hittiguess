@@ -1,6 +1,6 @@
 # FRONTEND_CONTENT.md: Frontend Content Specifications
 
-This specification defines the data, states, and actions each frontend view needs, independent of visual styling. Design mockups govern appearance, while implemented views follow the API contracts in [SYSTEM_REFERENCE.md](SYSTEM_REFERENCE.md) and the rules in [GAME_DESIGN.md](GAME_DESIGN.md). App screens have desktop scope; only the landing page has mobile design scope.
+This specification defines the data, states, and actions each frontend view needs, independent of visual styling. Design mockups govern appearance, while implemented views follow the API contracts in [SYSTEM_REFERENCE.md](SYSTEM_REFERENCE.md) and the rules in [GAME_DESIGN.md](GAME_DESIGN.md). Every player screen works on a phone, a tablet and a computer.
 
 ## Existing pages
 
@@ -230,7 +230,14 @@ Public and reachable without signing in. `/privacy` and `/terms` render `docs/le
 
 A panel titled `How to play`: a bottom sheet on a phone and a side sheet from 768px. It opens from the landing page (`how to play`, beside `sign in`), the lobby (the help button beside `Lobby`), the desktop rail and the phone account menu. It opens by itself once for a new account on the first app screen that is not a game screen. Closing it records that on the account (`POST /api/users/me/how-to-play-seen`), so it does not open again on any device. Guests never get it.
 
-The panel copy is the five numbered steps in `docs/design/UI_STRINGS.md`, followed by these topics:
+The panel copy is five numbered steps, followed by the topics below:
+
+1. Listen: The DJ plays a song on YouTube.
+2. Place: Put it on your timeline by release year, then lock it in.
+3. Guess: Name the song and artist on your turn to earn a token.
+4. Bet: Spend a token on another spot. If you are right and they are wrong, you take the card.
+5. Win: Reach the target. After that round, most cards wins.
+
 
 | Heading | Text |
 | --- | --- |

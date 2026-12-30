@@ -1,5 +1,7 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 
+import { SIGNED_IN_HEADING } from "./support/real-accounts";
+
 /**
  * The three seeded TEST-role accounts from TestAccountSeeder (see
  * docs/DEV_SETUP.md). Each maps to a role in a real multiplayer round: a DJ,
@@ -24,7 +26,7 @@ async function loginAsTestAccount(
   await page.getByLabel("Password", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Log in" }).click();
 
-  await expect(page.getByRole("heading", { name: "Your playlists" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: SIGNED_IN_HEADING })).toBeVisible();
 
   return page;
 }

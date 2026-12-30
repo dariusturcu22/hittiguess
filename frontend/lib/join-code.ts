@@ -14,6 +14,7 @@ const JOIN_FAILED_MESSAGE = "Something went wrong. Try again.";
 
 // The server refuses a join with status 409 for several reasons and tells them apart only by text.
 const CONFLICT_MESSAGES: Record<string, string> = {
+  "You were removed from this lobby": "The host removed you from this game.",
   "You were removed from this group": "The host removed you from this game.",
   "Guests can join room-mode games only": "You need an account to join this game.",
 };

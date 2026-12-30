@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { rejoinQuestion, sendUntilAccepted, SIGNED_IN_HEADING } from "./support/real-accounts";
+
 const ADMIN_ACCOUNT = {
   email: "test-agent-2@hittiguess.local",
   password: "HittiguessTestAgent2!2026",
@@ -51,7 +53,7 @@ interface SessionPlayer {
 interface SessionResponse {
   id: number;
   players: SessionPlayer[];
-  currentRound: { activePlayerId: number; status: string; roundNumber: number } | null;
+  currentRound: { activePlayerId: number; status: string; turnNumber: number } | null;
 }
 
 const REVEAL_POLL_INTERVAL_MILLISECONDS = 2_000;
@@ -75,7 +77,7 @@ async function login(browser: Browser, account: TestAccount): Promise<Page> {
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { name: "Your playlists" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: SIGNED_IN_HEADING })).toBeVisible();
 
   return page;
 }
@@ -144,11 +146,11 @@ async function seedPlayablePlaylist(page: Page): Promise<number> {
   });
   songs.push(...fillerSongs);
   for (const song of songs) {
-    const songResponse = await page.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
+    const songResponse = await sendUntilAccepted(page, async () => page.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
       data: { ...song, color: SONG_COLOR },
       headers: await csrfHeaders(page),
-    });
-    expect(songResponse.ok()).toBeTruthy();
+    }));
+    expect(songResponse.ok(), await songResponse.text()).toBeTruthy();
   }
   return playlist.id;
 }
@@ -181,18 +183,18 @@ async function readSession(page: Page, sessionId: number): Promise<SessionRespon
   return response.json() as Promise<SessionResponse>;
 }
 
-// The scored round holds on its reveal before the next one starts, so round 2 existing
-// is what proves round 1 fully resolved.
-async function waitForRoundTwo(page: Page, sessionId: number): Promise<void> {
+// The scored turn holds on its reveal before the next one starts, so a second turn
+// is what proves the first one fully resolved.
+async function waitForNextTurn(page: Page, sessionId: number): Promise<void> {
   const deadline = Date.now() + REVEAL_WAIT_TIMEOUT_MILLISECONDS;
   for (;;) {
     const session = await readSession(page, sessionId);
     const round = session.currentRound;
-    if (round !== null && round.roundNumber > 1) {
+    if (round !== null && round.turnNumber > 1) {
       return;
     }
     if (Date.now() > deadline) {
-      throw new Error(`Round 2 did not start in time, round 1 stuck on ${round?.status ?? "no round"}`);
+      throw new Error(`The second turn did not start in time, the first one is stuck on ${round?.status ?? "no round"}`);
     }
     await page.waitForTimeout(REVEAL_POLL_INTERVAL_MILLISECONDS);
   }
@@ -256,12 +258,13 @@ test("two players complete a full round to the reveal", async ({ browser }) => {
     await activePage.getByRole("button", { name: "Lock in answer" }).click();
     await expect(activePage.getByLabel("You placed the card here")).toBeVisible();
 
-    await waitForRoundTwo(adminPage, sessionId);
+    await waitForNextTurn(adminPage, sessionId);
 
-    for (const page of [adminPage, memberPage]) {
-      await page.reload();
-      await expect(page.getByRole("heading", { name: "Round 2" })).toBeVisible();
-    }
+    // The other player places now, and everyone still sees the round they are in.
+    const [previousDjPage, previousActivePage] = activePage === adminPage ? [memberPage, adminPage] : [adminPage, memberPage];
+    await Promise.all([adminPage.reload(), memberPage.reload()]);
+    await expect(previousDjPage.getByText("Your turn", { exact: true })).toBeVisible();
+    await expect(previousActivePage.getByText("You’re the DJ").or(previousActivePage.getByText("You're the DJ")).first()).toBeVisible();
   } finally {
     if (groupId !== undefined) {
       await Promise.allSettled([
@@ -273,8 +276,11 @@ test("two players complete a full round to the reveal", async ({ browser }) => {
   }
 });
 
-test("playlist detail links to the import progress while a job runs", async ({ browser }) => {
+test("the side bar links to the import progress while a job runs", async ({ browser }) => {
   const page = await login(browser, ADMIN_ACCOUNT);
+  await page.addLocatorHandler(rejoinQuestion(page), () =>
+    rejoinQuestion(page).getByRole("button", { name: "Not now" }).click(),
+  );
 
   try {
     const playlistResponse = await page.request.post(apiUrl(PLAYLISTS_API_PATH), {
@@ -302,16 +308,18 @@ test("playlist detail links to the import progress while a job runs", async ({ b
     }, playlist.id);
     await page.goto(`/playlists/${playlist.id}`);
 
-    await expect(page.getByText("Importing 2 songs in the background...")).toBeVisible();
+    // The development badge covers the lower left corner, where the marker is.
+    await page.addStyleTag({ content: "nextjs-portal { display: none; }" });
+    const progressMarker = page.getByTitle("Import in progress");
+    await progressMarker.hover();
     // The unresolved item counts as finished, only the pending one is still running.
-    const progressLink = page.getByTitle("1 of 2 songs imported so far.");
-    await expect(progressLink).toBeVisible();
-    await expect(progressLink).toHaveAttribute("href", `/playlists/${playlist.id}/import/youtube`);
-    await expect(page.getByTitle("Import in progress")).toBeVisible();
+    await expect(page.getByText("1 of 2 songs processed so far.")).toBeVisible();
+    await progressMarker.click();
+    await expect(page).toHaveURL(new RegExp(`/playlists/${playlist.id}/import/youtube$`));
 
     await page.unroute(`**/api/playlists/${playlist.id}/import-jobs/active`);
     await page.route(`**/api/playlists/${playlist.id}/import-jobs/active`, (route) => route.abort());
-    await expect(page.getByText("Importing 2 songs in the background...")).toBeHidden({
+    await expect(progressMarker).toBeHidden({
       timeout: IMPORT_GONE_WAIT_TIMEOUT_MILLISECONDS,
     });
   } finally {

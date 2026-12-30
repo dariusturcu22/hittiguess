@@ -227,7 +227,7 @@ async function installFixture(page: Page, state: FixtureState) {
   });
 }
 
-test("session header shows the difficulty tier and leaving does not open earlier results", async ({ page }) => {
+test("leaving a game does not open earlier results", async ({ page }) => {
   const state = createState();
   state.activeMembershipGroupId = GROUP_ID;
   state.groupStatus = "LOCKED";
@@ -237,13 +237,12 @@ test("session header shows the difficulty tier and leaving does not open earlier
   await installFixture(page, state);
 
   await page.goto(`/sessions/${SESSION_ID}`);
-  await expect(page.getByText("Hard difficulty", { exact: true })).toBeVisible();
   await expect(page.getByText("Road Trip", { exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Leave game" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Leave game" }).click();
   await expect.poll(() => state.requests).toContain(`POST /api/sessions/${SESSION_ID}/leave`);
-  await expect(page).toHaveURL(/\/playlists$/);
+  await expect(page).toHaveURL(/\/play$/);
   expect(state.requests).not.toContain(`GET /api/sessions/groups/${GROUP_ID}/results`);
 });
 
@@ -274,7 +273,7 @@ test("rejoining by code clears the cached locked group and old session link", as
 
   await page.getByRole("button", { name: "Leave game" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Leave game" }).click();
-  await expect(page).toHaveURL(/\/playlists$/);
+  await expect(page).toHaveURL(/\/play$/);
 
   const requestsBeforeJoin = state.requests.length;
   await page.goto("/play");

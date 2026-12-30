@@ -8,7 +8,7 @@ export interface AudioShareWarningInput {
 
 export const AUDIO_SHARE_WARNING_MESSAGES: Record<AudioShareWarningKind, string> = {
   "own-browser": "This browser can't share the song's audio, so you are skipped as DJ whenever someone else can. To DJ, use Chrome or Edge on a Windows computer or a Mac.",
-  "own-browser-is-dj": "This browser can't share the song's audio and nobody else in the group can either, so the others will not hear the song. Play it out loud for the room, or switch to Chrome or Edge on a Windows computer or a Mac.",
+  "own-browser-is-dj": "This browser can't share the song's audio and nobody else in the game can either, so the others will not hear the song. Play it out loud for the room, or switch to Chrome or Edge on a Windows computer or a Mac.",
   "dj-cannot-share": "The DJ's browser can't share the song's audio, so it will not play on your device. The DJ plays it out loud for the room.",
 };
 

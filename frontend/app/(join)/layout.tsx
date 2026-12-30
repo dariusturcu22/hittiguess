@@ -14,7 +14,7 @@ export const metadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "hittiguess game session invitation",
+        alt: "hittiguess game invitation",
       },
     ],
   },

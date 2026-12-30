@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { ArrowLeft, Check, ChevronRight, Info, Minus, Plus, X } from "lucide-react";
-import { Dialog, Popover } from "radix-ui";
+import { Dialog, Tooltip } from "radix-ui";
 
 import { BackClosesPopUp } from "@/components/back-closes-pop-up";
 import { MemberPicture } from "@/components/lobby/member-picture";
@@ -97,12 +97,12 @@ export function LobbySettingsSummary({ playModeSummary, djModeSummary, tvSummary
 }
 
 // A mouse opens the text on hover, a keyboard on focus and a finger on tap.
+// A tooltip and not a popover, because an open popover switches off the focus trap of the box around it.
 function DjModeInfo() {
   const [isOpen, setIsOpen] = useState(false);
   const buttonReference = useRef<HTMLButtonElement>(null);
   const lastPointerType = useRef(MOUSE_POINTER);
   const isPressed = useRef(false);
-  const informationId = useId();
 
   function handleHover(event: PointerEvent, isHovered: boolean) {
     if (event.pointerType === MOUSE_POINTER) setIsOpen(isHovered);
@@ -125,47 +125,45 @@ function DjModeInfo() {
     setIsOpen((wasOpen) => (lastPointerType.current === MOUSE_POINTER ? true : !wasOpen));
   }
 
-  function keepOpenForOwnButton(event: Event) {
-    if (buttonReference.current?.contains(event.target as Node)) event.preventDefault();
+  function closeForPressElsewhere(event: Event) {
+    if (!buttonReference.current?.contains(event.target as Node)) setIsOpen(false);
   }
 
   return (
-    <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
-      <Popover.Anchor asChild>
-        <button
-          ref={buttonReference}
-          type="button"
-          aria-label="What the DJ choices mean"
-          aria-describedby={isOpen ? informationId : undefined}
-          onPointerDown={handlePointerDown}
-          onPointerUp={handlePointerEnd}
-          onPointerCancel={handlePointerEnd}
-          onPointerEnter={(event) => handleHover(event, true)}
-          onPointerLeave={(event) => handleHover(event, false)}
-          onFocus={handleFocus}
-          onBlur={() => setIsOpen(false)}
-          onClick={handleClick}
-          className={styles.infoButton}
+    <Tooltip.Provider>
+      <Tooltip.Root open={isOpen}>
+        <Tooltip.Trigger asChild>
+          <button
+            ref={buttonReference}
+            type="button"
+            aria-label="What the DJ choices mean"
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+            onPointerEnter={(event) => handleHover(event, true)}
+            onPointerLeave={(event) => handleHover(event, false)}
+            onFocus={handleFocus}
+            onBlur={() => setIsOpen(false)}
+            onClick={handleClick}
+            className={styles.infoButton}
+          >
+            <Info className="size-[21px]" aria-hidden="true" />
+          </button>
+        </Tooltip.Trigger>
+        <Tooltip.Content
+          side="top"
+          align="start"
+          collisionPadding={INFO_EDGE_PADDING}
+          onEscapeKeyDown={() => setIsOpen(false)}
+          onPointerDownOutside={closeForPressElsewhere}
+          className={styles.info}
         >
-          <Info className="size-[21px]" aria-hidden="true" />
-        </button>
-      </Popover.Anchor>
-      <Popover.Content
-        id={informationId}
-        role="tooltip"
-        side="top"
-        align="start"
-        collisionPadding={INFO_EDGE_PADDING}
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        onCloseAutoFocus={(event) => event.preventDefault()}
-        onInteractOutside={keepOpenForOwnButton}
-        className={styles.info}
-      >
-        <p><b>Rotating:</b> the DJ changes every turn.</p>
-        <p><b>Fixed:</b> one player is the DJ for the whole game and does not guess.</p>
-        <Popover.Arrow className={styles.infoArrow} width={16} height={8} />
-      </Popover.Content>
-    </Popover.Root>
+          <p><b>Rotating:</b> the DJ changes every turn.</p>
+          <p><b>Fixed:</b> one player is the DJ for the whole game and does not guess.</p>
+          <Tooltip.Arrow className={styles.infoArrow} width={16} height={8} />
+        </Tooltip.Content>
+      </Tooltip.Root>
+    </Tooltip.Provider>
   );
 }
 

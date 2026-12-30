@@ -119,7 +119,7 @@ State on 2026-12-16: the production dependencies of all three services have no k
 
 ## Local stage pipeline
 
-Admin backfill and patient rechecks run through persisted stage queues. Stage concurrency settings, polling intervals, and `PIPELINE_YOUTUBE_RESERVE_UNITS` control the pipeline; `PIPELINE_STAGES_ENABLED` is ignored. The admin queue page is `/admin/backfill-queue`.
+Admin backfill and patient rechecks run through persisted stage queues. Stage concurrency settings, polling intervals, and `PIPELINE_YOUTUBE_RESERVE_UNITS` control the pipeline. The admin queue page is `/admin/backfill-queue`.
 
 ## Idle-aware jobs and readiness
 
@@ -179,14 +179,14 @@ npx playwright test accessibility keyboard-walkthrough
 
 `npm run check:bundle` runs after `npm run build` and CI runs it too. It adds up the gzipped JavaScript that each route loads first and fails when a route is over its budget, or when the noise filter or Sentry replay code is part of it. The budgets are in `frontend/scripts/check-bundle-budget.mjs`.
 
-| Route | Budget | Measured 2026-12-22 |
+| Route | Budget | Measured 2026-12-30 |
 | - | - | - |
-| `/` | 325 KB | 309 KB |
-| `/login` | 370 KB | 354 KB |
-| `/register` | 355 KB | 338 KB |
-| `/groups/[groupId]` | 460 KB | 436 KB |
-| `/sessions/[sessionId]` | 460 KB | 437 KB |
-| Every other route | 435 KB | 283 to 417 KB |
+| `/` | 340 KB | 335 KB |
+| `/login` | 390 KB | 385 KB |
+| `/register` | 370 KB | 362 KB |
+| `/groups/[groupId]` | 475 KB | 468 KB |
+| `/sessions/[sessionId]` | 475 KB | 461 KB |
+| Every other route | 440 KB | 304 to 436 KB |
 
 The noise filter is imported only when a player turns the microphone on, and its WebAssembly is fetched then. The frontend does not include Sentry replay.
 

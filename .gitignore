@@ -33,20 +33,6 @@ backend/build/
 !backend/.mvn/wrapper/maven-wrapper.jar
 *.war
 
-# --- Mobile (Flutter) ---
-mobile/.dart_tool/
-mobile/.flutter-plugins
-mobile/.flutter-plugins-dependencies
-mobile/.packages
-mobile/build/
-mobile/ios/Flutter/Generated.xcconfig
-mobile/ios/Flutter/flutter_export_environment.sh
-mobile/android/app/src/main/res/values/strings.xml
-mobile/android/local.properties
-mobile/ios/Pods/
-mobile/*.ipa
-mobile/*.apk
-
 # --- OS Specific ---
 .DS_Store
 Thumbs.db

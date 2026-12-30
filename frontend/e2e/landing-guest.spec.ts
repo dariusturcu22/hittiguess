@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 
+import { FRONTEND_ORIGIN } from "./support/frontend-url";
+
+const INVITE_PREVIEW = { name: "Road trip", color: "cba6f7", songCount: 12, members: [] };
+
 /**
  * Guest entry gates: logged-out users see the landing page and stay there,
  * and logged-out invite links lead into login with a return to the invite.
@@ -18,13 +22,14 @@ test("logged-out landing stays put with hero, toggle, and animation", async ({ p
   await expect(page.locator("html.dark")).toHaveCount(1);
 
   const animationName = await page.evaluate(() => {
-    const bar = document.querySelector(".animate-waveform-bar");
+    const bar = document.querySelector(".waveform-calm-bar");
     return bar ? getComputedStyle(bar).animationName : null;
   });
-  expect(animationName).toBe("waveform-bar");
+  expect(animationName).toBe("waveform-calm");
 });
 
 test("logged-out playlist invite links into login with a return target", async ({ page }) => {
+  await page.route("**/api/playlists/invites/**", (route) => route.fulfill({ json: INVITE_PREVIEW, headers: { "access-control-allow-origin": FRONTEND_ORIGIN, "access-control-allow-credentials": "true" } }));
   await page.goto("/playlists/join/abc123");
 
   const loginLink = page.getByRole("link", { name: "Log in to join" });

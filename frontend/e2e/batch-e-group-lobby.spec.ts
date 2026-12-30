@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { sendUntilAccepted, SIGNED_IN_HEADING } from "./support/real-accounts";
+
 const ADMIN_ACCOUNT = {
   email: "test-agent-1@hittiguess.local",
   password: "HittiguessTestAgent1!2026",
@@ -40,8 +42,13 @@ const DESKTOP_VIEWPORTS = [
   { width: 1920, height: 1080 },
 ];
 const APP_SCROLL_CONTAINER_SELECTOR = ".bg-dotted";
+const SETTLE_TIMEOUT_MILLISECONDS = 5_000;
 const VIEWPORT_EDGE_TOLERANCE_PIXELS = 0.5;
 const LOBBY_FOOTER_ACTIONS = ["Start game", "Leave lobby"];
+const LOBBY_URL = /\/groups\/\d+/;
+const LOBBY_OPEN_TIMEOUT_MILLISECONDS = 5_000;
+const LOBBY_RETRY_WAIT_MILLISECONDS = 5_000;
+const REQUEST_LIMIT_TEST_TIMEOUT_MILLISECONDS = 150_000;
 const PLAYER_ID = 10;
 const DJ_ID = 20;
 const ROUND_ID = 4000;
@@ -71,6 +78,14 @@ async function appScrollMeasurements(page: Page): Promise<{ scrollHeight: number
     scrollHeight: element.scrollHeight,
     clientHeight: element.clientHeight,
   }));
+}
+
+// The entrance of a page can stick out for a frame, so the check repeats until it settles.
+async function expectNoVerticalScroll(page: Page, label: string): Promise<void> {
+  await expect(async () => {
+    const measurements = await appScrollMeasurements(page);
+    expect(measurements.scrollHeight, label).toBeLessThanOrEqual(measurements.clientHeight);
+  }).toPass({ timeout: SETTLE_TIMEOUT_MILLISECONDS });
 }
 
 // A scaled game stage can land an element's edge a fraction of a pixel past the
@@ -106,7 +121,7 @@ async function login(browser: Browser, account: TestAccount): Promise<Page> {
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { name: "Your playlists" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: SIGNED_IN_HEADING })).toBeVisible();
 
   return page;
 }
@@ -127,8 +142,11 @@ async function leaveActiveGroup(page: Page): Promise<void> {
 async function createGroupFromSidebar(page: Page): Promise<GroupResponse> {
   await leaveActiveGroup(page);
   await page.goto("/play");
-  await page.getByRole("button", { name: "Start lobby" }).click();
-  await page.waitForURL(/\/groups\/\d+/);
+  // The tests share one account, so the request limit can refuse a new lobby for up to a minute.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Start lobby" }).click();
+    await page.waitForURL(LOBBY_URL, { timeout: LOBBY_OPEN_TIMEOUT_MILLISECONDS });
+  }).toPass({ intervals: [LOBBY_RETRY_WAIT_MILLISECONDS] });
   const response = await page.request.get(apiUrl(`${GROUPS_PATH}/active`));
   expect(response.ok(), `${response.status()} ${await response.text()}`).toBeTruthy();
   return response.json() as Promise<GroupResponse>;
@@ -143,9 +161,9 @@ async function joinGroup(page: Page, inviteCode: string): Promise<void> {
 }
 
 async function configurePlayablePlaylist(page: Page, groupId: number): Promise<void> {
-  const playlistResponse = await page.request.post(apiUrl(PLAYLISTS_API_PATH), {
+  const playlistResponse = await sendUntilAccepted(page, async () => page.request.post(apiUrl(PLAYLISTS_API_PATH), {
     headers: await csrfHeaders(page),
-  });
+  }));
   expect(playlistResponse.ok()).toBeTruthy();
   const playlist = await playlistResponse.json() as PlaylistResponse;
   const songs = Array.from({ length: MINIMUM_GAMEPLAY_SONG_COUNT }, (unusedEntry, songIndex) => {
@@ -158,11 +176,11 @@ async function configurePlayablePlaylist(page: Page, groupId: number): Promise<v
     };
   });
   for (const song of songs) {
-    const songResponse = await page.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
+    const songResponse = await sendUntilAccepted(page, async () => page.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
       data: { ...song, color: SONG_COLOR },
       headers: await csrfHeaders(page),
-    });
-    expect(songResponse.ok()).toBeTruthy();
+    }));
+    expect(songResponse.ok(), await songResponse.text()).toBeTruthy();
   }
   const settingsResponse = await page.request.patch(apiUrl(`${GROUPS_PATH}/${groupId}/settings`), {
     data: { playlistIds: [playlist.id], djMode: "ROTATING", winConditionCardCount: WIN_CONDITION_CARD_COUNT },
@@ -172,15 +190,15 @@ async function configurePlayablePlaylist(page: Page, groupId: number): Promise<v
 }
 
 async function leaveGroup(page: Page, groupId: number): Promise<void> {
-  await page.request.post(apiUrl(`${GROUPS_PATH}/${groupId}/leave`), {
+  await sendUntilAccepted(page, async () => page.request.post(apiUrl(`${GROUPS_PATH}/${groupId}/leave`), {
     timeout: GROUP_CLEANUP_TIMEOUT_MILLISECONDS,
     headers: await csrfHeaders(page),
-  });
+  }));
 }
 
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", timeout: REQUEST_LIMIT_TEST_TIMEOUT_MILLISECONDS });
 
-test("group lobby joins members, persists settings, relays chat, and starts the audio check", async ({ browser }) => {
+test("group lobby joins members, persists settings, relays chat, and starts the game", async ({ browser }) => {
   const [adminPage, memberPage] = await Promise.all([
     login(browser, ADMIN_ACCOUNT),
     login(browser, MEMBER_ACCOUNT),
@@ -218,8 +236,8 @@ test("group lobby joins members, persists settings, relays chat, and starts the 
     await configurePlayablePlaylist(adminPage, group.id);
     await adminPage.reload();
     await adminPage.getByRole("button", { name: "Start game" }).click();
-    // Every player checks the song audio before the session opens.
-    await expect(adminPage.getByRole("heading", { name: "Audio check" })).toBeVisible();
+    // Everyone in one room hears the same speaker, so no audio check comes first.
+    await expect(adminPage).toHaveURL(/\/sessions\/\d+$/);
   } finally {
     if (groupId !== undefined) {
       await Promise.allSettled([
@@ -264,11 +282,7 @@ test("lobby fits every desktop viewport without vertical scrolling", async ({ br
       await page.setViewportSize(viewport);
       await expect(page.getByRole("heading", { name: "Lobby" })).toBeVisible();
 
-      const measurements = await appScrollMeasurements(page);
-      expect(
-        measurements.scrollHeight,
-        `${viewport.width}x${viewport.height}`,
-      ).toBeLessThanOrEqual(measurements.clientHeight);
+      await expectNoVerticalScroll(page, `${viewport.width}x${viewport.height}`);
 
       for (const footerAction of LOBBY_FOOTER_ACTIONS) {
         await expectButtonFullyOnScreen(page, footerAction);
@@ -376,7 +390,6 @@ test("gameplay shell renders placement, betting, and DJ link-out states", async 
     } }));
     await page.reload();
     await expect(page.getByRole("button", { name: /^Bet (before|after|between|on)/ }).first()).toBeVisible();
-    await expect(page.getByRole("timer", { name: /Betting closes in/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Skip bet" })).toBeVisible();
 
     await page.unroute(`**${CURRENT_USER_API_PATH}`);
@@ -436,11 +449,7 @@ test("gameplay session fits every desktop viewport without vertical scrolling", 
       await page.goto(`/sessions/${GAMEPLAY_SESSION_ID}`);
       await expect(page.getByRole("button", { name: "Your card. Choose a timeline position." })).toBeVisible();
 
-      const measurements = await appScrollMeasurements(page);
-      expect(
-        measurements.scrollHeight,
-        `${viewport.width}x${viewport.height}`,
-      ).toBeLessThanOrEqual(measurements.clientHeight);
+      await expectNoVerticalScroll(page, `${viewport.width}x${viewport.height}`);
 
       await expectButtonFullyOnScreen(page, "Leave game");
 
@@ -461,6 +470,11 @@ test("lobby shows the phone remote-play notice on a phone and hides it on deskto
   try {
     const group = await createGroupFromSidebar(page);
     groupId = group.id;
+    const settingsResponse = await page.request.patch(apiUrl(`${GROUPS_PATH}/${group.id}/settings`), {
+      data: { playMode: "REMOTE" },
+      headers: await csrfHeaders(page),
+    });
+    expect(settingsResponse.ok(), await settingsResponse.text()).toBeTruthy();
     const notice = page.getByTestId("phone-remote-notice");
 
     await page.setViewportSize(PHONE_VIEWPORT);

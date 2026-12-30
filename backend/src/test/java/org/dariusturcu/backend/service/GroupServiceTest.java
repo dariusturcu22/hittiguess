@@ -230,7 +230,7 @@ class GroupServiceTest {
 
         assertThatThrownBy(() -> groupService.joinGroup(new JoinGroupRequest("invite-code", null, null, null)))
                 .isInstanceOf(ConflictException.class)
-                .hasMessage("You are already in a group. Leave it first, then join this one.");
+                .hasMessage("You are already in a lobby. Leave it first, then join this one.");
         assertThat(group.getMembers()).hasSize(1);
         verify(groupRepository, never()).save(any());
         verify(eventPublisher, never()).publishEvent(any());

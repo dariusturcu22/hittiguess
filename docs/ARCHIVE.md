@@ -5900,3 +5900,299 @@ Why: resolves the open status of the deprioritized Flutter app and applies playb
   - Do: the waiting card shows its whole shadow in Safari.
   - Do: the invite page shows no log in button to a signed-in player. The bar that leads back to a game counts "1 token" and shows the time as a clock.
   - Tests: unit tests for Back in the three panels, the keyboard, the invite page and the return bar; `register-fields.spec.ts` for the password boxes; the checks of the skills `test-on-android` and `test-on-iphone`.
+
+## Archived decisions, 2026-12-30
+
+Later entries in [DECISIONS.md](DECISIONS.md) replace these.
+
+### 2026-09 | DJ controls the round's flow, reveal is the DJ's alone
+
+Decision: only the DJ controls round flow (pause, play, close YouTube tab/app, end turn, reveal). This supersedes the 2026-07 rule allowing any player to reveal; reveal stays manual after the betting window closes. For remote sessions, WebRTC tab or system audio sharing starts only when the DJ clicks "Open YouTube Link", paired with an explicit broadcast warning. The active player's audio stream stops as soon as they lock in a guess.
+
+Why: giving one player playback and reveal control sets clear round pacing, and the warning informs the player before broadcasting browser audio.
+
+### 2026-09 | Story 20 greenlit: the validated metadata pipeline is built into production
+
+Decision: move the spike's two-tier pipeline and models (`gpt-5-nano` for reconciliation, `DeepSeek-V4-Flash` for Wikipedia extraction) from `ai/spikes/` into the production AI microservice. Story 20's remaining work is adding a DeepInfra OpenAI-compatible client adapted from `ai/spikes/openai_compatible_spike.py` (`openai_client.py` already calls `gpt-5-nano`).
+
+Why: the spike scored 99% on the patient tier and 90% on the fast tier across 70 songs. Quantized local llama.cpp scored too low, so production uses the cheapest hosted models that passed the bar.
+
+### 2026-09 | SongTag replaced by a genre field, reading the settled design mockups back into the backend
+
+Decision: drop `SongTag` (`PLAYLIST`/`SPECIAL`/`ANIME`), the `song_tags` table, and `GET /api/enums/tags` without backfill. Add a nullable `genre` string on `Song`, populated by the metadata pipeline and absent from `CreateSongRequest` and `UpdateSongRequest` like `confidence` and `metadataRaw`.
+
+Redraw `CardGenerator` to match `docs/design/source/CardOptions.dc.html`: flat single-color card, rounded corners, thick border, hard offset shadow, and artist/year/title only (no tag triangle, country flag, or playlist-color read). Card and QR export endpoints accept `PaperSize` (`A4` or `Letter`, default `A4`), sizing the grid from real dimensions at 300 DPI.
+
+Why: `SongDetailLight.dc.html` shows one pipeline-derived genre chip instead of tags, and `CardOptions.dc.html` defines the card face. Frontend genre and print-settings UI wait for story 28.
+
+### 2026-09 | Betting is positional, not a blind right-or-wrong flag
+
+Decision: a bet stakes a chosen insertion index on the bettor's timeline, validated like active-player placement. `RoundRepository.tryAcceptBet` saves `bettor_player_id`, `bet_placed_at`, and `bet_position` in one atomic `UPDATE`. A bet wins only if the active player was wrong and `isPlacementCorrect` passes on the bettor's timeline; wrong bets discard the card. Winning bets award the card only, never a bonus token.
+
+Why: `GAME_DESIGN.md` and initial story 10 omitted positional betting shown in mockups, and the "+1 token" mockup label was confirmed wrong.
+
+### 2026-09 | Story 30 session starts: preview-then-confirm generation, staged pools, admin-only
+
+Decision: Difficulty-Based starts split into preview (`POST /api/groups/{groupId}/session/generate`) and confirm (`POST .../start-with-songs`), alongside Custom mode (`POST .../start-custom` taking playlist ID or pasted link). All three are group-admin-only. Previews return identity and release facts without `youtubeId`. Confirmed or custom song IDs stage in memory by `groupId` (`PendingSessionSongPool`, like `SessionResultsStore`) and are consumed once on group lock and start broadcast, or discarded on failure. Pasted links skip uncatalogued videos and reject zero-match links as a conflict. International-scope cutoff is 5 sitelinks initially.
+
+Why: previewing lets admins review generated sets, revalidating IDs prevents stale starts, and discarding failed pools prevents leaks across attempts.
+
+### 2026-10-16 | Core stage workers use a disabled cutover flag and V41 executes embeddings
+
+Decision: Core leases metadata stage jobs and calls AI internal stage endpoints (superseding AI workers leasing Core jobs). A locked stage control row allows one in-progress job per stage initially; idle workers poll cheaply and pace deferrals reschedule without spending attempts. User patient rechecks run in the user lane and promote matching backfill runs; backfill YouTube leases stop below a configurable 1,500-unit reserve while user jobs bypass it.
+
+`PIPELINE_STAGES_ENABLED` defaults to off (preserving existing drains; enabling it disables scheduled/manual drains). Song persistence and run completion commit together, retrying save errors on the last stage. `V41` continues executing embeddings, so runs finish on song save without separate embedding jobs.
+
+### 2026-12-26 | The earlier game screen layout is back
+
+Decision: the game screen uses the layout it had before the 2026-12-26 game screen change, with floating guess toasts. The DJ screen still shows no song card. This replaces the layout part of "Game screen on phone and desktop (2026-12-26)".
+
+Why: the owner judged the changed screens worse. A further layout change needs an approved mockup first.
+
+## Task list, story states and work order before the cleanup of 2026-12-30
+
+The texts below are the full wording of the files on that day. The work that is still open is in [TASKS.md](TASKS.md), in fewer words. Finished and dropped items are in the decision of 2026-12-30 in [DECISIONS.md](DECISIONS.md).
+
+#### Ready now
+
+An agent can do these today, in this order. Each needs no answer from the owner.
+
+- [ ] Update the browser tests that expect older screens
+  - State: they run on every port now. Tests in `gameplay-voice-and-away-feedback`, `playlist-library-and-lobby`, `session-exit-rejoin-fixes`, `viewport-sweep`, `game-timeline` and `reconnect-recovery` fail. Examples: a player who leaves a game now lands on `/play`, and the difficulty is no longer in the game header.
+  - Do: compare each failed step with `FRONTEND_CONTENT.md`, then change the test, or fix the app when the test is right.
+  - Tests: the six files pass.
+- [ ] Open phone results on the ranking, show guests the short rules once in the lobby, and use one word for a game everywhere
+  - Tests: Vitest for the default tab and the one-time rules.
+- [ ] Make Play a full page and the first page after sign in
+  - Built: the page, every sign-in route, the logo link, and every fallback link, with the game screen included. Left: a first sign in with the real backend is not checked.
+  - Cause: sign in lands on `/playlists`, Play is a small popup in the sidebar, and the empty playlists page shows its own `Join` button, which takes a playlist invite. New players type the game code there.
+  - Do: one page with two obvious choices, join with a code and start a lobby. Joining is the most visible. Every sign-in route, the logo link and the fallback links that now go to `/playlists` go there. Rename the playlist `Join` button so it names playlists.
+  - Tests: Vitest for both choices, wrong codes and the redirects; a first sign in at 390x844 and 1440x900.
+- [ ] Smooth and subtle animations in the whole app. `Mockup first`
+  - State: the game screens, landing questions, pages, dialogs, menus, buttons and lobby players are done. Left: a check in Safari.
+  - Cause: the questions on the landing page open with no motion. The placed card and a held token wobble without stopping. Game messages slide in and then vanish at once. The revealed card is squeezed flat and overshoots. Most controls use the weak built-in `ease`.
+  - Do: one shared strong ease-out curve and durations below 300ms. Questions open and close smoothly, with a method that also works in Safari. A placed card settles once and stays still. Messages leave as smoothly as they arrive. Pages and new lobby players appear with a short rise. Buttons react to a press. Reduced motion removes the movement.
+  - Tests: Vitest for the questions with a keyboard and for messages that leave; a check with reduced motion; a recording of the landing page and one game turn.
+- [ ] Make every screen work with large text and page zoom. `Mockup first`
+  - State: the game screens, results, Play, join, login, sign up, playlists, explore, history, lobby and settings are built for large text and zoom. The players panel, chat, song pop-up and pause screen are checked at 200% zoom. Left: the other dialogs at 200% zoom.
+  - Cause: guests who use large text could hardly place a card. Measured in a local game with three players. At 200% zoom the title and the clock cover the timeline card and the card to drag is off screen, on phone and computer. At 150% on a phone the clock covers the timeline label. With text at 160% the DJ buttons run off the right edge and years on cards are cut. In the lobby the button row is cut at 150%.
+  - Do: give the title, timeline, guess fields and bottom row their own space, so nothing is placed on top of the timeline. Cards grow with their text and a year never breaks. When space is short, use one compact header row and centre the timeline on the placed card. Other pages scroll.
+  - Tests: Playwright checks for overlapping text and controls off screen at 100%, 130%, 150% and 200% zoom and with text at 130% and 160%, on the lobby, turn, placed, watching, DJ, betting and reveal screens, phone and computer; a card dragged and locked in at 200%.
+- [ ] Accessibility pass: run a keyboard-only walkthrough of sign-up, playlist creation, lobby, a full game, and results. Provide a keyboard alternative for card drag placement, focus trapping and return in dialogs, live regions for phase changes, countdowns, and results, AA contrast in both themes, reduced-motion support everywhere, and names and roles on icon-only buttons. Add axe checks to the Playwright specs for every route and fix findings. (Release 5)
+  - Done: axe checks for every route and the new dialogs, contrast, names, focus return, live announcements, reduced motion, keyboard card placement, and keyboard specs on fixtures.
+  - Open: a keyboard-only walkthrough of a full game against a running stack, through betting, reveal and results, and a screen reader pass.
+- [ ] Remove the Flutter app, which embeds a YouTube player (A-L4)
+  - Where: `mobile/`, `AGENTS.md` stack list, `docs`.
+  - Tests: CI passes with no reference to the folder.
+
+#### Needs a short answer from the owner
+
+The work starts as soon as the owner answers. Each needs an approved text, mockup or choice.
+
+- [ ] Say on screen how to place a card and how to bet
+  - State: computers and the large text screens show the line. The normal phone screen does not.
+  - Cause: the placing instruction exists only for screen readers and the tap areas beside the cards are invisible. The betting screen does not say that a tap on the circle spends one token and can win the card.
+  - Do: one short line for placing until the first card is placed, and one for betting. Show the card target on the player's own turn. The owner approves the wording.
+  - Tests: Vitest for when each line shows and hides.
+- [ ] Menu button of the game at the bottom center on phones. Mockup waits for the owner
+  - Facts: the button is at the top left and opens a bar at the bottom.
+  - Do: put the button in the middle of the bottom row, also on the results page. The bar opens under it and the button becomes the X. The row shows two player pictures and a number. The text "Sitting out" goes away.
+  - Tests: Vitest for open, close and Escape; `browsers-game.mjs` on all phone sizes.
+- [ ] Use simpler text in the whole app
+  - Built: every page outside the game screen, from the approved list. Left: the game screen.
+  - Do: short instructions, no questions as headings, no technical words, and one name for each thing. The place to wait is a lobby and the thing to play is a game. The owner approves the list first. Legal pages stay as they are.
+  - Tests: update the component tests that read the old text.
+- [ ] More playful How to play, with a video first. Mockup first
+  - Facts: the pop-up holds only plain text. The owner finds it too plain and boring.
+  - Do: the first item is a short tutorial video of a full round. Below it, each step has a picture or a small animation, more color and short text. The song cards in it are the shared card of the game.
+  - Video: a recording of the real app with short captions, so it also works without sound. It loads only after a tap. It plays no copyrighted music. The owner approves it before it goes live.
+  - Show the same content wherever How to play opens: the menu, the first run, the lobby and the landing page.
+  - Tests: Vitest for the order (video, then steps), captions, keyboard use and reduced motion; pictures on a computer and a phone in both themes.
+- [ ] Write new text for the landing page. Later, the owner gives the direction first
+- [ ] Use calmer proportions in the whole app. `Mockup first`
+  - Do: smaller headings and buttons, thinner borders, lighter shadows and straight code boxes. Bungee stays for headings, years and main buttons. The song cards in a game stay exactly as they are in `song-card.tsx`: size, frame and text sizes. The Play page keeps larger text than the other pages.
+  - Tests: screenshots at 375x667, 390x844, 1280x720 and 1440x900; tap areas of at least 44px.
+- [ ] Owner: choose whether the waveform listens through the microphone when the music plays in the room
+  - Facts: in this mode the song plays in YouTube on the phone of the DJ. The app gets no sound, so the bars only move gently.
+  - Choice: each player can allow the microphone for the bars. The sound stays on the phone. This needs a permission question and a line in the privacy policy.
+- [ ] Make the website wait for the server in a deploy
+  - Facts: Vercel puts the website live a few minutes after a merge. A waiting server deploy can come hours later, so new pages can call an old server.
+  - Do: start the Vercel production deploy from the workflow after core is updated. Owner: approve this change of the live setup and create the deploy hook.
+- [ ] Owner: name two or three songs that showed 2026, so the cause can be confirmed
+
+#### Owner: accounts and consoles
+
+Only the owner can do these, because they need an account, a secret or a payment.
+
+- [ ] Owner: set `TOTP_ENCRYPTION_KEY` in production and keep `JWT_SECRET` unchanged until the next start has moved the stored secrets (see `docs/DEV_SETUP.md`)
+- [ ] Owner: do the manual steps of finding S-H2, details in the local report
+  - Depends on: the S-H2 task.
+- [ ] Owner: create the Sentry project for the website and set its values in Vercel. Until then errors on players' phones are not recorded. Then an agent runs the error tracking task in Release 4
+- [ ] Owner: check the database plan and compute use in the database console, and read the hosting bill (A-B1, A-H1). The backend stays on Azure
+- [ ] Owner: email deliverability for the sending domain used by Resend (verification and password reset mail): publish SPF, DKIM and a DMARC policy at the DNS provider, then send test mail to Gmail, Outlook and iCloud accounts and confirm it lands in the inbox (Release 2)
+- [ ] Owner: after the first run of `security-checks.yml`, make its jobs and the code scanning results check required for `main` in the branch protection settings (Release 3)
+- [ ] Owner: turn on Dependabot alerts and Dependabot security updates in the repository settings, so a fix for a new advisory arrives as a pull request (Release 3)
+- [ ] Owner: configure Neon storage and compute notifications. Then document the backup export (point-in-time restore window, a scheduled logical dump) in `docs/DEV_SETUP.md` and rehearse restoring both databases into an isolated project; this is the restore test the Release 3 sign-off refers to (Story 8)
+- [ ] Owner: add Azure cost anomaly alerts and a $12 shutdown Action Group that stops both Container Apps; the Log Analytics daily cap (0.25 GB, 30-day retention) and the $20 budget with email alerts are in place. An agent can write the script in `scripts/azure` once the Owner confirms what the action group does (Story 7)
+
+#### Owner: production data
+
+These change the live song catalog.
+
+- [ ] Owner: after the deploy, queue the songs again that failed at the reconcile stage
+- [ ] Owner: run the whole-catalog recheck in production (the recheck page is at `/admin/songs/recheck`), then bulk accept the proposals that are correct and fix the remaining wrong years from the year audit by hand in the song drawer (Story 55)
+- [ ] Owner: merge the 12 known duplicate song pairs in production with `POST /api/admin/songs/{keepId}/merge/{dropId}` (the endpoint exists; the duplicate list is in the admin catalog) (Story 55)
+- [ ] Owner: run the per-tier eligible-song count query from PR 318 against the production database and confirm each tier holds enough verified songs (`sitelinks >= 5`) for the game sizes players use; if a tier is short, import more songs (Story 55)
+
+#### Owner: checks on real devices and in production
+
+- [ ] Owner: play a real two-device test on real phones. Not covered by the scripts: the real iOS or Android keyboard, a real YouTube open in the app and in YouTube Music, several devices on one network, and the 90 second skip of a disconnected player. Confirm that moving the DJ role to another player when the DJ leaves the game is wanted
+- [ ] Owner: two real Chrome windows with system audio, one DJ and one listener who never joined voice, over the course of a whole game, and report the result; an attempt from Firefox and Safari confirms they are shown the cannot-share warning (Story 57)
+- [ ] Owner: Cloudflare TURN check. Both credentials are set on core; connect two devices on different networks with forced relay and confirm voice and the song stream still arrive. Add backend integration coverage if the HTTP-boundary tests leave gaps. (Story 57)
+- [ ] Owner: confirm password-reset email arrives in production from the real sender domain (Google login, signup, verification, login, and the Resend domain and sender are working) (Story 7)
+- [ ] Owner: production two-device acceptance of login, import, a full game, reconnect, voice, DJ audio, and results; do it after the audio check merges (Story 7)
+- [ ] Owner: after the keep-awake deploy, confirm on production with core at 0 minimum replicas that a queue of about 100 songs finishes with no page open, and that core scales back to 0 afterwards (Story 7)
+
+#### Blocked by a task above
+
+Each starts after the task that it names. Alerts and error tracking wait for the Sentry project.
+
+- [ ] Error tracking verified end to end for the frontend, core, and AI: release tagging, source maps uploaded for the frontend, personal data scrubbing (no default PII, no tokens, no chat text), sampling rates, and one alert rule per service. Test by triggering one error per service in a non-production environment. (Release 4)
+  - Done: release tagging, scrubbing, sampling, and frontend source map upload in code. Core and AI errors reach a local stand-in ingest in tests, and a browser error was checked the same way by hand. Core now reports handled 500 errors.
+  - Open: set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT` on Vercel, trigger one error per service against real non-production Sentry projects, check the release and the readable stack, and create the alert rules.
+- [ ] Alert rules and an uptime monitor: define alerts for 5xx rate, p95 latency, core or AI container restarts, database connection failures, a stalled pipeline stage, YouTube quota near the daily limit, and LLM spend, plus external uptime checks for the site, the API health endpoint, and a WebSocket connect. Notifications go to the email address on the existing Grafana Cloud and Sentry accounts (`DECISIONS.md`, 2026-12-16). Configure the rules as code or document them in `docs/ARCHITECTURE.md`. (Release 4)
+  - Done: the specifications are in `docs/ARCHITECTURE.md`, "Alerts and uptime checks", and core logs a line for a YouTube quota hold and an expired stage lease.
+  - Open: create the Azure Monitor, Grafana, and Sentry rules and the uptime checks, approve the Azure alert cost, confirm that Grafana can alert on the latency query, and see one notification arrive.
+- [ ] Add the uniqueness constraints once the duplicates are merged: a unique index on `songs(youtube_id)` and a partial unique index on `pending_imports(youtube_id)` for rows still pending or processing, in a new Flyway migration after V59 (Story 55)
+  - Where: `backend/src/main/resources/db/migration`, `PendingImportStatus`, `SongCatalogService`, the import services that catch constraint violations.
+  - Done when: the migration applies on a database with no duplicates, a concurrent double insert fails with a handled conflict instead of a 500, and an integration test proves that cleanup keeps playlist and alternate-ID links and that the indexes reject concurrent duplicates.
+  - Depends on: the Owner merge task above, since the migration fails on a database that still has duplicate pairs.
+- [ ] Owner: cost-control test, running the alerts and shutdown against an isolated resource group (Story 7)
+- [ ] Catalog readiness: a launch needs enough verified songs for new groups. Set the target per tier (for example 300 songs each at Easy, Medium and Hard) with the Owner, import and verify until the counts are met, accept the proposed years, and check that the Explore page has at least a handful of good public playlists. Owner: curate the starter playlists. Depends on: the Catalog accuracy section. (Release 6)
+- [ ] Rollback plan in `docs/RUNBOOK.md`: how to return core and AI to the previous Azure Container Apps revision, how to promote the previous Vercel deployment, why Flyway migrations are forward-only and the rule that a migration shipped in the launch release must be backward compatible with the previous app version, a database backup taken immediately before launch, and who decides to roll back. Rehearse the backend and frontend rollback once in the isolated environment. (Release 6)
+  - Done: the plan is in `docs/RUNBOOK.md`. Open: rehearse the backend and frontend rollback once, and take the database dump before launch.
+- [ ] Owner: backups and restore are tracked under Story 8 (the Neon export and isolated restore rehearsal); sign off here that the restore worked and the recovery targets are acceptable before launch (Release 3)
+- [ ] Incident runbook `docs/RUNBOOK.md`: restart a service, roll back a deploy, pause the pipeline, rotate each secret, restore a database, disable registration, and where each dashboard lives. Depends on: the tasks above and the rollback task in Release 6. (Release 4)
+  - Done: `docs/RUNBOOK.md` is written. Open: check its steps during the rollback and restore rehearsals, and finish the alert task.
+- [ ] Launch-day watch: a short written plan for the first 48 hours (who watches which dashboard, alert thresholds, the registration switch, where feedback arrives) added to the runbook. Owner: staff the watch. (Release 6)
+  - Done: the 48 hour plan is in `docs/RUNBOOK.md`. Open: the owner confirms the thresholds and who watches, after the alerts exist.
+- [ ] Pre-launch checklist `docs/launch/checklist.md`: one line for every task in Releases 1 to 5 with its proof (page URL, test name, or console screenshot), the production smoke test (health, HTTPS API, WSS, login, import, full two-device game with voice and DJ audio, results), a mobile check of the landing page, and a final read-through of the legal pages. Depends on: all other tasks above. (Release 6)
+  - Done: `docs/launch/checklist.md` lists every Release 1 to 5 task with its state and proof. Open: the lines marked Open there, the production smoke test, the phone check, and the legal read-through.
+- [ ] LinkedIn post and launch copy: draft the post, a short announcement for other channels, and a one-paragraph project description in `docs/launch/announcement.md`, in the plain style of the repo. Owner: edit and publish. Depends on: the marketing assets task. (Release 6)
+  - Done: drafts are in `docs/launch/announcement.md` and the marketing assets are ready. Open: the owner edits and publishes.
+- [ ] Owner: confirm the launch date and that the production environment is the one being announced (Release 6)
+
+#### Deferred
+
+No work starts here before the named moment.
+
+- [ ] Remove the `GHSA-j78m-9g88-c867` exception: upgrade `jjwt` to a fixed release, delete the entry in `backend/osv-scanner.toml` and run the security checks. If no fixed release exists by 2027-02-01, confirm that core still has no decryption key and move the expiry date. (Release 3)
+- [ ] Owner: after launch, review the feedback channel and the issue templates in `.github/ISSUE_TEMPLATE` and decide what goes into the next roadmap round (Release 6)
+- [ ] Confirm event fields against current code. `AnalyticsEventRecorder` and the eight `AnalyticsEventType` values (session start and end, login, failed login, playlist created, song submitted, rate limit exceeded, report submitted) exist, but only abuse-visibility stubs call them; list for each type where it must be written and which fields it carries (Story 34)
+- [ ] Implement approved event writes, replace abuse-event stubs, and build internal aggregates/repeated-abuse visibility (Story 34)
+- [ ] Define and implement the reviewed notice or consent behavior (Story 34)
+- [ ] Integration tests: event records and dashboard/query aggregates (Story 34)
+- [ ] Story 24: add a gather-boundary per-source timeout and unit tests when the latency budget requires it; request-level timeouts already exist
+- [ ] Define curated metadata evidence fields, provenance, retention/refresh, access, and a Ready story with persistence/access/retention tests before populating metadataRaw
+- [ ] Optional: removed-item exit motion beyond voice departure, with reduced-motion tests
+
+### Story states
+
+| ID | Remaining scope | Status |
+| --- | --- | --- |
+| 7 | Cost alerts and shutdown with their test, production acceptance, password-reset email check, deployment reviewers | Ready |
+| 8 | Neon validation, idle wake, backups, catalog import decision | Ready |
+| 24 | Optional per-source gather timeout | Deferred until the latency budget needs it |
+| 34 | Internal usage/abuse events, query surface, notice behavior | Needs Definition |
+| 55 | Catalog accuracy: production recheck and year acceptance, duplicate merge, uniqueness constraints, per-tier song counts (the recheck page and bulk acceptance are built) | Ready |
+| 56 | Public release readiness: legal pages and compliance, site basics, security audit, operations, product polish, launch | Ready; owner decisions listed in Release 1 |
+| 57 | Gameplay acceptance: real-browser two-window test and TURN check (the gameplay fixes are built) | Ready |
+| 58 | UI rebuild: game screens first, then every user-facing screen in batches 1 to 5 and the light theme map; the admin screens (batch 6) run last | Ready |
+| 59 | Semi-remote play mode (in-room play): TV, controller screens, DJ screens, remote mode allowlist gate | Ready |
+
+The live system includes the main game (rotating and fixed DJ modes), song audio sharing on Chromium for Windows, ChromeOS, and recent macOS, the pre-game audio check, the catalog and import pipeline with its admin console and whole-catalog recheck, participant history and statistics, prepared global difficulty, voice and text chat, account settings with two-factor authentication, data export and deletion, retention sweepers, public about and credits pages with SEO metadata, and production hosting on Azure, Neon, and Vercel. The closed-beta gate ended on 2026-10-16, so anyone can register and play.
+
+Under the security audit (story 56, Release 3), the authorization matrix, CSRF, CORS, rate limiting, input validation and injection, secrets handling, dependency and code scanning, security headers, WebSocket security, content reports, account suspension, chat mute, admin hardening, and the local ZAP baseline scan are built. Only the owner branch-protection, Dependabot, and backup-restore sign-off items remain open.
+
+The redesign (story 58) and in-room play (story 59) are built and live. Remaining work covers phone checks and small fixes on the game screen, owner checks on real devices, catalog clean-up in production, alerts and backups, and the launch tasks of story 56. [TASKS.md](TASKS.md) sorts it by who can act. [ROADMAP.md](ROADMAP.md) defines the release milestone.
+
+Curated metadata evidence needs definition before storage. The Flutter app is approved for removal. Native apps, personalized difficulty, source-match confidence tuning, genre enrichment and automatic Topic-upload upgrades are dropped. Product and API behavior belong in [GAME_DESIGN.md](GAME_DESIGN.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [SYSTEM_REFERENCE.md](SYSTEM_REFERENCE.md); [DECISIONS.md](DECISIONS.md) preserves decision history.
+
+### Work order
+
+#### Where the project stands
+
+The core game, pre-game audio check, catalog pipeline with admin console, voice and text chat, game history, account settings with two-factor authentication, and production deployment (Vercel, Azure Container Apps, Neon) are live. Anyone can use the app. The release audit is complete, and its findings are tasks in [TASKS.md](TASKS.md).
+
+#### Release milestone
+
+The next milestone is the public launch, when the owner announces `hittiguess` publicly (such as a LinkedIn post and other marketing). Launch readiness is reached when every task in [TASKS.md](TASKS.md) that is not under `Deferred` is ticked or waived by the owner in [DECISIONS.md](DECISIONS.md). Owner decisions recorded 2026-12-16 set the legal basics, the semi-remote mode rules, the disconnect and leave rule, the moderation policy, and the remote mode allowlist gate. The public launch offers in-room mode; remote mode stays limited to a closed allowlist and is not promoted.
+
+#### Order
+
+1. The tasks under `Ready now` in [TASKS.md](TASKS.md), from top to bottom: checks in a real game and fixes for phones.
+2. The tasks that need a short answer from the owner, as soon as the answer is there.
+3. Catalog accuracy (story 55): production recheck and acceptance of proposed years, merging the known duplicate songs, then the uniqueness constraints.
+4. Production operations (stories 7 and 8): cost alerts and shutdown, Neon backups and restore, error tracking and alerts, and the owner's two-window and TURN checks.
+5. The admin screen rebuild (redesign batch 6). It has no tasks yet and does not block the launch.
+6. Release 6: launch tasks.
+
+The audit fixes, the redesign of every user-facing screen (story 58), in-room play (story 59) and the legal pages are built.
+
+#### After the launch
+
+Usage analytics after definition (story 34), a per-source gather timeout (story 24), and curated evidence storage. Native apps, personalized difficulty, source-match confidence tuning, genre enrichment and Topic-upload upgrades are dropped. Optional deployment reviewers and removed-item motion remain in [TASKS.md](TASKS.md).
+
+### Release checklist
+
+#### Release tasks
+
+| Release | Task | State | Proof |
+|---|---|---|---|
+| 1 | Legal basics decided | Done | `DECISIONS.md` |
+| 1 | Data retention and sweepers | Done | `AccountRetentionIntegrationTest`, `TokenRetentionIntegrationTest`, `RetentionConfigurationValidationTest` |
+| 1 | Account deletion and export complete | Done | `UserAccountDeletionIntegrationTest`, `PersonalDataExportIntegrationTest` |
+| 1 | Deletion, export and retention follow-ups | Done | `UserAccountDeletionIntegrationTest`, `PlaylistMembershipLifecycleIntegrationTest` |
+| 1 | Cookie and storage audit | Done | `docs/legal/privacy-policy.md` |
+| 1 | Copyright and takedown route | Done | `/copyright`, `ContentReportEndpointIntegrationTest` |
+| 1 | YouTube API Services review | Done | `ARCHITECTURE.md`, compliance checklist |
+| 1 | Audio relay decision | Done | `DECISIONS.md` |
+| 1 | Credits and licences | Done | `/credits`, `credits/page.test.tsx` |
+| 2 | Shared public footer | Done | `public-footer.test.tsx` |
+| 2 | Contact page | Done | `/contact`, `contact/page.test.tsx` |
+| 2 | About page | Done | `/about`, `about/page.test.tsx` |
+| 2 | 404 and error pages | Done | `not-found.test.tsx`, `error-boundaries.test.tsx` |
+| 2 | SEO metadata | Done | `seo-metadata.test.ts` |
+| 2 | Sitemap and robots | Done | `robots-and-sitemap.test.ts` |
+| 2 | Share images | Done | `share-images.test.ts` |
+| 2 | Favicon and app icons | Done | `manifest-and-icons.test.ts` |
+| 2 | Public domain and mailbox (owner) | Open | console screenshot |
+| 2 | Email content | Done | `ARCHITECTURE.md` and the email tests under `backend/src/test` |
+| 3 | CORS limited to the site | Done | `CorsIntegrationTest` |
+| 3 | Rate limiting | Done | `RateLimitingReviewIntegrationTest`, `AuthRateLimitIntegrationTest` |
+| 3 | Auth and playlist access | Done | `AuthHardeningFlowIntegrationTest` |
+| 3 | Input validation | Done | the DTO validation and body limit tests under `backend/src/test` |
+| 3 | Secrets handling | Done | `DEV_SETUP.md`, production secrets |
+| 3 | Dependency and code scans | Done | `security-checks.yml` |
+| 3 | CodeQL triage | Done | code scanning page |
+| 3 | Required security checks and Dependabot (owner) | Open | branch protection screenshot |
+| 3 | Security headers | Done | `SecurityHeadersTest`, `security-headers.test.ts`; online scanner result open |
+| 3 | WebSocket security | Done | `WebSocketSecurityIntegrationTest` |
+| 3 | Moderation, suspension, chat mute | Done | `ContentReportServiceTest`, `AccountSuspensionIntegrationTest` |
+| 3 | Admin two-factor and audit log | Done | `AdminAuditControllerTest`, `AdminAuditServiceTest` |
+| 3 | ZAP baseline scan | Done | PR #542, ARCHITECTURE.md |
+| 3 | Backup restore sign-off (owner) | Open | restore rehearsal record |
+| 4 | Alert rules and uptime monitor | Open | rule and check screenshots |
+| 4 | Error tracking end to end | Open | one issue per service in Sentry with release and readable stack |
+| 4 | Log hygiene and retention | Done | `LogRedactorTest`, `JsonLineEncoderTest` |
+| 4 | Model spend ceiling | Done | `LlmSpendGuardTest`; provider caps are an owner step |
+| 4 | Signup spike switch | Done | `RegistrationGateTest`, `AuthControllerRegistrationTest` |
+| 4 | Incident runbook | Open | `RUNBOOK.md` after the rollback rehearsal and alerts |
+| 4 | Public status page decision | Done | none wanted |
+| 5 | Mobile scope decision | Done | `DECISIONS.md` |
+| 5 | Phone notice for remote games | Done | `phone-remote-notice.test.tsx` |
+| 5 | Onboarding | Done | `how-to-play.test.tsx`, `first-run-how-to-play.test.tsx` |
+| 5 | Empty, loading and error states | Done | page tests under `frontend/app` |
+| 5 | Accessibility pass | Open | full game keyboard walkthrough and screen reader pass |
+| 5 | Performance budget | Done | `npm run check:bundle` |
+| 5 | Browser support notice | Done | `browser-support-notice.test.tsx` |

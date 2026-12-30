@@ -196,18 +196,18 @@ public class GroupService {
                 if (callerGroup.getId().equals(group.getId())) {
                     return groupMapper.toDetailDTO(group);
                 }
-                throw new ConflictException("You are already in a group. Leave it first, then join this one.");
+                throw new ConflictException("You are already in a lobby. Leave it first, then join this one.");
             }
         }
 
         if (group.getRemovedUserIds().contains(user.getId())) {
-            throw new ConflictException("You were removed from this group");
+            throw new ConflictException("You were removed from this lobby");
         }
         if (group.getStatus() == GroupStatus.LOCKED) {
             throw new ConflictException("This game has already started");
         }
         if (group.isFull()) {
-            throw new ConflictException("This group is full");
+            throw new ConflictException("This lobby is full");
         }
 
         List<GroupBroadcastEvent> leaveEvents = currentGroup != null
@@ -771,7 +771,7 @@ public class GroupService {
 
     private void requireNoActiveMembership(User user) {
         if (memberRepository.existsByUser(user)) {
-            throw new ConflictException("You are already a member of a group");
+            throw new ConflictException("You are already in a lobby");
         }
     }
 

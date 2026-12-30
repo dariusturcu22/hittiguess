@@ -17,6 +17,7 @@ const OWNER_USER_ID = 11;
 const MEMBER_USER_ID = 12;
 const MEMBER_ID = 2;
 const EDGE_TOLERANCE_PIXELS = 1;
+const SETTLE_TIMEOUT_MILLISECONDS = 5_000;
 const PLAYLISTS = [
   { id: PLAYLIST_ID, name: "Midnight Radio", color: "cba6f7", songCount: 2, ownedByCurrentUser: true, previewYoutubeIds: [] },
   { id: 8, name: "Road Trip", color: "89b4fa", songCount: 1, ownedByCurrentUser: false, previewYoutubeIds: [] },
@@ -76,14 +77,27 @@ async function fixture(page: Page) {
   });
 }
 
+// The first frame after a load still has the wide layout, so the check repeats until the page settles.
 async function expectNoOverflowAndControlsInside(page: Page, label: string) {
+  await expect(async () => expectControlsInsideNow(page, label)).toPass({ timeout: SETTLE_TIMEOUT_MILLISECONDS });
+}
+
+async function expectControlsInsideNow(page: Page, label: string) {
   const measurements = await page.evaluate((tolerance) => {
     const viewportWidth = window.innerWidth;
+    // A row that scrolls sideways, like the title colors, keeps the rest of its controls within reach.
+    const isInsideSidewaysScroller = (element: HTMLElement) => {
+      for (let ancestor = element.parentElement; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
+        if (["auto", "scroll"].includes(getComputedStyle(ancestor).overflowX) && ancestor.scrollWidth > ancestor.clientWidth) return true;
+      }
+      return false;
+    };
     const overflowingControls: string[] = [];
     for (const element of document.querySelectorAll<HTMLElement>("button, a, input, select, textarea")) {
       if (!element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
       const rectangle = element.getBoundingClientRect();
       if (rectangle.width === 0 || rectangle.height === 0) continue;
+      if (isInsideSidewaysScroller(element)) continue;
       if (rectangle.left < -tolerance || rectangle.right > viewportWidth + tolerance) {
         const name = (element.getAttribute("aria-label") || element.textContent || element.getAttribute("placeholder") || element.tagName).trim().replace(/\s+/g, " ").slice(0, 60);
         overflowingControls.push(`${element.tagName.toLowerCase()}[${name}] left=${Math.round(rectangle.left)} right=${Math.round(rectangle.right)}`);

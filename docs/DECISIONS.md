@@ -178,6 +178,8 @@ Decision: a disconnected player keeps their timeline, tokens, and turn order, ma
 
 Why: this applies the group disconnect-versus-leave rule to sessions and keeps turn pacing tight after placement.
 
+Note, 2026-12-30: partly replaced. Now several players can bet on one round, betting lasts 30 seconds, and the deadline dispatcher runs the timers.
+
 ---
 
 ## 2026-09 | Group additions: join code, per-group identity, voluntary admin transfer
@@ -213,6 +215,8 @@ Decision: the metadata pipeline uses two tiers, with Wikipedia added as a fourth
 Why: tested on 70 mainstream, adversarial, and niche songs, the patient tier scored 99% (69/70, with 53% locked without an LLM call) and the fast tier scored 90% (63/70). Wikipedia catches errors that the three structured sources share. Splitting models reflects test accuracy: `DeepSeek-V4-Flash` beat `gpt-5-nano` at Wikipedia reading comprehension, while `gpt-5-nano` reconciled candidates best.
 
 Open item: downstream handling when all four sources have no data, and building this pipeline into the production AI microservice vs keeping it in the spike (`TASKS.md`).
+
+Note, 2026-12-30: partly replaced. Now `gpt-6-luna` replaces `gpt-5-nano`.
 
 ---
 
@@ -311,14 +315,6 @@ Why: building new gameplay screens separately from existing pages would ship two
 
 ---
 
-## 2026-09 | DJ controls the round's flow, reveal is the DJ's alone
-
-Decision: only the DJ controls round flow (pause, play, close YouTube tab/app, end turn, reveal). This supersedes the 2026-07 rule allowing any player to reveal; reveal stays manual after the betting window closes. For remote sessions, WebRTC tab or system audio sharing starts only when the DJ clicks "Open YouTube Link", paired with an explicit broadcast warning. The active player's audio stream stops as soon as they lock in a guess.
-
-Why: giving one player playback and reveal control sets clear round pacing, and the warning informs the player before broadcasting browser audio.
-
----
-
 ## 2026-09 | Story 30 cut to two top-level modes: Difficulty-Based and Custom, theme generation dropped
 
 Decision: story 30 has two top-level modes: Difficulty-Based (Auto-Generated card set scored for the group's players) and Custom (accessible playlist or pasted link). Theme-request generation is dropped, and story 21 is marked `Dropped`. Owned, member, and public-playlist access stays, along with the `isPublic` flag and publish/unpublish endpoint.
@@ -348,6 +344,8 @@ Why: sitelinks count is an immediate popularity proxy that keeps Easy focused on
 Decision: once story 23's `verificationStatus` ships, direct field editing is limited to `MANUAL_ENTRY` songs. `VERIFIED` and `NEEDS_REVIEW` songs keep only reporting (`NEEDS_REVIEW` also keeps story 17's thumbs-up confirmation). Current Song Detail editing remains unchanged until story 23 lands.
 
 Why: hand-editing `VERIFIED` or `NEEDS_REVIEW` songs would bypass source locks and story 17 review, whereas `MANUAL_ENTRY` songs have zero source backing and benefit from direct fixes.
+
+Note, 2026-12-30: partly replaced. Now `UNVERIFIED` songs can be edited too.
 
 ---
 
@@ -384,14 +382,6 @@ Decision: story 41's prompt-injection flag writes an abuse-visibility event alon
 Why: prompt injection shows deliberate intent, so tracking it with other abuse signals exposes repeat patterns.
 
 Open item: whether flagged submissions are rejected outright or sent to manual review.
-
----
-
-## 2026-09 | Story 20 greenlit: the validated metadata pipeline is built into production
-
-Decision: move the spike's two-tier pipeline and models (`gpt-5-nano` for reconciliation, `DeepSeek-V4-Flash` for Wikipedia extraction) from `ai/spikes/` into the production AI microservice. Story 20's remaining work is adding a DeepInfra OpenAI-compatible client adapted from `ai/spikes/openai_compatible_spike.py` (`openai_client.py` already calls `gpt-5-nano`).
-
-Why: the spike scored 99% on the patient tier and 90% on the fast tier across 70 songs. Quantized local llama.cpp scored too low, so production uses the cheapest hosted models that passed the bar.
 
 ---
 
@@ -458,16 +448,6 @@ Why: relaying over group STOMP reuses story 11 auth and membership checks, and t
 Decision: `PlaylistService.deleteSong` only unlinks the playlist join row and never deletes the `Song` row, even when zero playlists remain. `checkSongBelongsToPlaylist` replaces filtering `song.getPlaylists()` in memory with `SongRepository.existsByIdAndPlaylistsId`.
 
 Why: a song is an independent catalog entity, and zero playlists is a valid state. Using a direct existence query avoids loading every playlist a song belongs to.
-
----
-
-## 2026-09 | SongTag replaced by a genre field, reading the settled design mockups back into the backend
-
-Decision: drop `SongTag` (`PLAYLIST`/`SPECIAL`/`ANIME`), the `song_tags` table, and `GET /api/enums/tags` without backfill. Add a nullable `genre` string on `Song`, populated by the metadata pipeline and absent from `CreateSongRequest` and `UpdateSongRequest` like `confidence` and `metadataRaw`.
-
-Redraw `CardGenerator` to match `docs/design/source/CardOptions.dc.html`: flat single-color card, rounded corners, thick border, hard offset shadow, and artist/year/title only (no tag triangle, country flag, or playlist-color read). Card and QR export endpoints accept `PaperSize` (`A4` or `Letter`, default `A4`), sizing the grid from real dimensions at 300 DPI.
-
-Why: `SongDetailLight.dc.html` shows one pipeline-derived genre chip instead of tags, and `CardOptions.dc.html` defines the card face. Frontend genre and print-settings UI wait for story 28.
 
 ---
 
@@ -560,6 +540,8 @@ Why: one servlet filter covers every endpoint consistently, IP keying prevents u
 
 Note, 2026-11-13: partly superseded by 2026-11-06 (per-endpoint auth limits) and 2026-11-01 (proxy header handling). Bucket4j, the single filter, the 60/minute general limit, the 429 shape, and AI's `/metadata/resolve` limit still stand.
 
+Note, 2026-12-30: partly replaced. Now the per-address limit on `/metadata/resolve` is gone, and Bucket4j is at 8.24.0.
+
 ---
 
 ## 2026-09 | Story 33: analytics store is a second Postgres database, not a new store technology
@@ -567,6 +549,8 @@ Note, 2026-11-13: partly superseded by 2026-11-06 (per-endpoint auth limits) and
 Decision: provision the story 42 analytics store as a second Postgres service (`analytics-db` alongside `db` in `docker-compose.yml`). It has its own `DataSource`, `Flyway`, and `JdbcTemplate` in `AnalyticsDataSourceConfig`, using `db/analytics-migration` separate from `spring.datasource` and `V1-V10`. Schema is one `analytics_events` table (event type, timestamp, JSONB payload) with typed payload records in code. A daily `@Scheduled` sweep (matching `GroupExpirySweeper`) enforces retention (default 180 days via `analytics.retention.days`). Story 34 will wire write callers.
 
 Why: reusing Postgres avoids new container and client tooling while isolating connection pools and migrations. JSONB avoids schema migrations per new event type.
+
+Note, 2026-12-30: partly replaced. Now retention is 365 days.
 
 ---
 
@@ -599,6 +583,8 @@ Why: injection attempts show intent, and false positives can resubmit. Rare burs
 Decision: upholding open reports marks them upheld and moves `UNVERIFIED` or `MANUAL_ENTRY` songs to `MANUAL_ENTRY`. Locked songs (`VERIFIED`, `NEEDS_REVIEW`) keep their year and status unchanged. Dismissing reports leaves the song unchanged. Confirmations apply only to `NEEDS_REVIEW`/`MANUAL_ENTRY`; reports apply to all tiers including `VERIFIED`.
 
 Why: without story 40's re-resolution pipeline, `MANUAL_ENTRY` is the manual fix path, while reusing `PlaylistService.EDITABLE_VERIFICATION_STATUSES` protects locked years. Abuse-event logs stay stubbed until story 34.
+
+Note, 2026-12-30: partly replaced. Now an admin can also correct a locked song.
 
 ---
 
@@ -635,14 +621,6 @@ Why: on-the-fly queries avoid refresh jobs, heuristic constants avoid fabricated
 
 ---
 
-## 2026-09 | Betting is positional, not a blind right-or-wrong flag
-
-Decision: a bet stakes a chosen insertion index on the bettor's timeline, validated like active-player placement. `RoundRepository.tryAcceptBet` saves `bettor_player_id`, `bet_placed_at`, and `bet_position` in one atomic `UPDATE`. A bet wins only if the active player was wrong and `isPlacementCorrect` passes on the bettor's timeline; wrong bets discard the card. Winning bets award the card only, never a bonus token.
-
-Why: `GAME_DESIGN.md` and initial story 10 omitted positional betting shown in mockups, and the "+1 token" mockup label was confirmed wrong.
-
----
-
 ## 2026-09 | Betting targets the active player's shared timeline, one bet per interval, not one bettor per round
 
 Decision: supersede the single-bettor-per-round model above. Players bet against the active player's timeline during the 15-second window. Multiple players may bet concurrently on distinct gaps, excluding the active player's gap, at most one bet per gap and one bet per player (excluding active player and DJ). Tokens deduct immediately on acceptance.
@@ -650,6 +628,8 @@ Decision: supersede the single-bettor-per-round model above. Players bet against
 A `Bet` entity (`round`, `player`, `position`, `placedAt`) replaces `Round`'s `bettorPlayer`/`betPosition`/`betPlacedAt` columns. Unique constraints on `(round_id, position)` and `(round_id, player_id)` in `bets` enforce concurrency via `BetRepository.insertBet` (`INSERT` catching `DataIntegrityViolationException`), replacing `RoundRepository.tryAcceptBet`'s conditional `UPDATE`. If the active player is wrong and a bettor sits on the true gap, that bettor wins the card placed automatically in their own timeline; all other bettors lose their tokens.
 
 Why: confirmed by owner review; shared-timeline betting allows multiple spectators to wager on the same round.
+
+Note, 2026-12-30: partly replaced. Now the betting window is 30 seconds.
 
 ---
 
@@ -699,6 +679,8 @@ Decision:
 
 Why: blocking login closes unverified access cleanly without per-endpoint checks, plain `totpSecret` avoids one-off encryption infrastructure, and a scoped JWT avoids a pending-login database table.
 
+Note, 2026-12-30: partly replaced. Now `totpSecret` is stored encrypted.
+
 ---
 
 ## 2026-09 | Story 28's retheme-only rule is superseded for pages whose mockup layout differs from the existing page
@@ -733,19 +715,13 @@ Why: fetching `sitelinks` separately keeps candidate searches small, and `null` 
 
 ---
 
-## 2026-09 | Story 30 session starts: preview-then-confirm generation, staged pools, admin-only
-
-Decision: Difficulty-Based starts split into preview (`POST /api/groups/{groupId}/session/generate`) and confirm (`POST .../start-with-songs`), alongside Custom mode (`POST .../start-custom` taking playlist ID or pasted link). All three are group-admin-only. Previews return identity and release facts without `youtubeId`. Confirmed or custom song IDs stage in memory by `groupId` (`PendingSessionSongPool`, like `SessionResultsStore`) and are consumed once on group lock and start broadcast, or discarded on failure. Pasted links skip uncatalogued videos and reject zero-match links as a conflict. International-scope cutoff is 5 sitelinks initially.
-
-Why: previewing lets admins review generated sets, revalidating IDs prevents stale starts, and discarding failed pools prevents leaks across attempts.
-
----
-
 ## 2026-09 | Pixel-art image rule: pixelized uploads stored as database bytes
 
 Decision: store playlist covers and user avatars as normalized PNG bytes in Postgres (`playlists.cover_image`, `users.avatar_image`, `V25`) rather than hotlinking originals. Clients shrink uploads to a 32-pixel grid with smoothing off; the server validates decodable images up to 64x64 pixels and 256 KB, then normalizes to PNG. Cover writes require playlist write access; reads are public so image elements load without credentials. Default playlists show thumbnail mosaics, and default users show initials.
 
 Why: storing tiny PNG bytes prevents broken external links and enforces size limits without adding external object storage.
+
+Note, 2026-12-30: partly replaced. Now pictures keep a normal resolution, and 20 ready-made characters replace the initials. Storage in the database stays.
 
 ---
 
@@ -893,6 +869,8 @@ Decision: voice LAN playtests run `scripts/lan-https-proxy.mjs`, a dependency-fr
 
 Why: `getUserMedia`, `getDisplayMedia`, and Clipboard APIs require a secure origin, one proxy avoids cross-origin TLS setup, a separate window keeps the picker visible, and pre-connecting sockets prevents dropped offers and 8-second retries.
 
+Note, 2026-12-30: partly replaced. Now the DJ shares audio once, in the audio check before the game.
+
 ---
 
 ## 2026-09 | Every user YouTube import runs on the fast tier, in parallel, and the patient tier rechecks it
@@ -975,6 +953,8 @@ Decision: split metadata backfill and imports into seven persisted stage queues 
 
 Why: the earlier synchronous single-call pipeline kept pacing in memory, idled fast sources behind slow ones, lost work on restarts, and failed songs permanently on transient outages.
 
+Note, 2026-12-30: partly replaced. Now core leases the stage jobs and calls the AI service.
+
 ---
 
 ## 2026-10-16 | External API usage is recorded per day and priced on read
@@ -994,14 +974,6 @@ Decision: each stage lease call reclaims expired leases lazily with no backgroun
 Decision: internal stage endpoints reuse `resolve` functions for identification, source lookups, and reconciliation. Stage calls return sanitized failure causes, providers, and upstream statuses so Core can retry outages and pause rejected keys, while `resolve` keeps best-effort fallbacks. Wikipedia returns lead text with null earliest year; extraction stays in reconciliation to preserve call order and usage accounting. Exact 3-source locks still skip Wikipedia extraction and reconciliation.
 
 Core owns `V45` `stage_pace`. AI reserves source slots via one atomic update and sleeps outside the database, persisting cooldowns across restarts. Stage calls reject pace waits over 30 seconds with HTTP 429 and `retryAfterSeconds` without reserving (`resolve` still waits). DB outages fall back to in-memory pacing with a 30-second DB retry window; response averages write asynchronously.
-
----
-
-## 2026-10-16 | Core stage workers use a disabled cutover flag and V41 executes embeddings
-
-Decision: Core leases metadata stage jobs and calls AI internal stage endpoints (superseding AI workers leasing Core jobs). A locked stage control row allows one in-progress job per stage initially; idle workers poll cheaply and pace deferrals reschedule without spending attempts. User patient rechecks run in the user lane and promote matching backfill runs; backfill YouTube leases stop below a configurable 1,500-unit reserve while user jobs bypass it.
-
-`PIPELINE_STAGES_ENABLED` defaults to off (preserving existing drains; enabling it disables scheduled/manual drains). Song persistence and run completion commit together, retrying save errors on the last stage. `V41` continues executing embeddings, so runs finish on song save without separate embedding jobs.
 
 ---
 
@@ -1499,6 +1471,8 @@ Decision: extract `SecurityConfig.CSRF_EXEMPT_ENDPOINTS` covering `/auth/registe
 
 Why: cross-subdomain frontend/backend cookies need `SameSite=None; Secure` and CSRF protection on every session-mutating route, leaving exempt only pre-auth, token-proof, or path-scoped cookie rotation routes.
 
+Note, 2026-12-30: partly replaced. Now the cookie uses `SameSite=Lax`.
+
 ---
 
 ## 2026-11-01 | CORS origins, explicit methods and headers, and foreign origin rejection
@@ -1612,7 +1586,7 @@ Why: HTTP client errors carry the full request URL in their text, and the OTLP h
 
 ## 2026-12-15 | Dependencies move to current patch releases (S-H3, A-H8, A-L5, A-L6)
 
-Decision: the core service runs Spring Boot 4.1.3. Bucket4j comes from `com.bucket4j:bucket4j_jdk17-core` 8.23.0, the maintained artifact for Java 17 and later. The package name `io.github.bucket4j` and the API stay the same. Other core libraries, the frontend packages, and `ai/uv.lock` move to the newest releases inside their current major version. `npm audit --omit=dev` reports no finding. The AI lock keeps `sentry-sdk` below 3 and `python-dateutil` below 3 until a major upgrade is planned. CI runs the AI tests on Python 3.13, the version of `ai/Dockerfile`. The lint rule `react-hooks/set-state-in-effect` reports warnings until the direct setState effects are reworked; see the 2026-12-15 entry on direct setState effects.
+Decision: the core service runs Spring Boot 4.2.1. Bucket4j comes from `com.bucket4j:bucket4j_jdk17-core` 8.24.0, the maintained artifact for Java 17 and later. The package name `io.github.bucket4j` and the API stay the same. Other core libraries, the frontend packages, and `ai/uv.lock` move to the newest releases inside their current major version. `npm audit --omit=dev` reports no finding. The AI lock keeps `sentry-sdk` below 3 and `python-dateutil` below 3 until a major upgrade is planned. CI runs the AI tests on Python 3.13, the version of `ai/Dockerfile`. The lint rule `react-hooks/set-state-in-effect` reports warnings until the direct setState effects are reworked; see the 2026-12-15 entry on direct setState effects.
 
 Why: patch releases carry dependency fixes with no code change. The old Bucket4j artifact receives no releases. A CI Python version that differs from the image can hide failures that only occur in production.
 
@@ -1827,6 +1801,8 @@ Decision: `deploy-backend.yml` calls `pr-checks.yml` as a reusable workflow in a
 
 Why: a push to `main` reached production without a test run, and a restart drops sockets and in-memory game state. An environment change on a container app creates a new revision, so it cannot drain the old one. A runtime switch can. The workflow holds no admin credentials, so the owner turns the switch on before a merge. Base images still float and stay a follow-up.
 
+Note, 2026-12-30: partly replaced. Now a deploy waits by itself until no game runs. The switch stays for new games.
+
 
 ---
 
@@ -1835,6 +1811,8 @@ Why: a push to `main` reached production without a test run, and a restart drops
 Decision: `refresh_tokens` holds one row per device or browser. Migration `V62` drops the unique constraint on `user_id`, indexes that column, and adds `created_at`. A login adds a row, a refresh rotates only the row it uses, and logout deletes only that row. A rotated token keeps working for `jwt.refresh-reuse-grace-seconds` (default 10) and then returns 401. Each user keeps at most `jwt.max-refresh-tokens-per-user` rows (default 10), oldest removed first. A password reset, a confirmed email change, and account deletion still delete every row of the user.
 
 Why: a single row per user meant a login on one device ended the session on another. Two requests from one device can carry the same token at nearly the same time, and a short window lets both succeed with no stored raw token and no lock. Inside that window the old token can issue one more session, which the cap bounds.
+
+Note, 2026-12-30: partly replaced. Now the old token ends when the new one is used.
 
 ---
 
@@ -1915,6 +1893,8 @@ Why: the owner rejected gameplay mockups that replaced the game design with a st
 Decision: one inbound STOMP message holds at most 16 KiB, a socket buffers at most 1 MiB of outbound data, and one send takes at most 15 seconds. `security-checks.yml` holds `npm audit`, OSV-Scanner, `pip-audit` and CodeQL, apart from `pr-checks.yml`. OSV-Scanner reads `backend/pom.xml`, and `scripts/check_osv_report.py` fails the job on high, critical or unrated findings. The fix for two moderate advisories raises the OpenTelemetry instrumentation BOM to 2.33.0 and sets `org.json` to 20260719.
 
 Why: the largest real inbound message is a WebRTC offer of about 1.5 KiB, and the largest session snapshot is about 274 KiB. The deploy workflow reuses `pr-checks.yml`, so an advisory published overnight would block a deploy. GitHub dependency review reads only the changes of a pull request, and Maven transitive dependencies need a submission step with write access to the repository. OSV-Scanner reads the whole tree with read access and no account. It has no severity threshold, which is why a script decides.
+
+Note, 2026-12-30: partly replaced. Now the send buffer is 2 MiB.
 
 ---
 
@@ -2208,6 +2188,8 @@ Decision: `Group` and `GameSession` store `PlayMode` (`ROOM` or `REMOTE`, defaul
 
 Why: room mode plays the song on a separate DJ device, not through a player's browser share. Existing groups and session tests keep remote mode by default.
 
+Note, 2026-12-30: partly replaced. Now room mode is the default and has a DJ, rotating or fixed.
+
 ## 2026-12-18 | Remote play mode sits behind a server-side account allowlist
 
 Decision: `RemotePlayModeAllowlist` gates remote play by account email. The `play-mode.remote-allowlist` property holds a comma list of emails, `*` opens remote mode to every account, and an empty list closes it. Production reads the list from `REMOTE_MODE_ALLOWLIST` and defaults to empty. Development defaults to `*` in `application-dev.properties`. `GroupService` and `SessionStartService` call `requireAllowed` before a remote group creation, a remote settings change, an audio check, and a session start. A null play mode resolves to `ROOM` before the gate runs, so only an explicit `REMOTE` choice needs an allowlisted account. `UserDetailDTO.remotePlayModeAllowed` carries the result to the client, and the lobby settings panel hides the Remote option and defaults to Room for an account that is not allowed.
@@ -2238,11 +2220,15 @@ Decision: the room TV is a display-only frontend route at `/sessions/{sessionId}
 
 Why: the family game needs no extra device or pairing. One screen opens a URL and shows the board; everyone plays on their own phone. Keeping the host-can-also-join behavior means nothing that already works breaks.
 
+Note, 2026-12-30: partly replaced. Now the TV is a lobby member that does not play, chosen by the host.
+
 ## 2026-12-18 | Guests join an in-room game by code as a lightweight guest user
 
 Decision: a person can play one in-room game with no account, by the group's 4-letter join code. A guest joins as a lightweight guest user (`AuthProvider.GUEST`, no email or password) that fills a normal member and player slot, so the 8 player limit and host removal work unchanged. `POST /api/guest/join` takes the code, a name and a ready-made picture id; it rate limits code guesses per caller address, accepts a code only while the lobby is `OPEN` and not full, filters the name with the member display-name rules, checks the picture id against a fixed set of eight, and returns the access token as a cookie plus a durable restore token. `POST /api/guest/restore` swaps the restore token for a fresh access token while the guest record exists, so a page refresh keeps the guest in the game. A guest carries `ROLE_GUEST`, which the security config denies the account, playlist, saved playlist, upload, import and export routes; a guest still reads its own identity and plays. The game ending removes every guest, its member slot and its guest user, and the guests foreign key cascades on group delete. Guests cannot upload a picture and the server stores only the chosen name and picture id.
 
 Why: the family game lets relatives join on their own phones with no sign-up. A lightweight guest user reuses the existing member, player, chat and session machinery instead of a parallel identity, so guests take real slots and the host can remove them like any player.
+
+Note, 2026-12-30: partly replaced. Now a room holds 16 players.
 
 ---
 
@@ -2524,6 +2510,8 @@ Decision: a room group holds 16 members, the DJ included, and the TV is not a me
 
 Why: a party has more than 8 players, and room mode has no peer voice mesh. Members can join after the admin saves a target of up to 20 cards. A snapshot of 16 full timelines is about 1.5 times the largest one for 8 players.
 
+Note, 2026-12-30: partly replaced. Now a TV is one more member, outside the limit of 16.
+
 ## 2026-12-25 | One link preview image for every link
 
 Decision: site links and invite links share one preview image. It shows the logo, a row of song cards and a timeline in the app's colours. `app/fonts` holds TTF copies of Baloo 2, Bungee and Space Grotesk for it.
@@ -2539,14 +2527,6 @@ The DJ screen never shows the song's card. Desktop shows the turn text with the 
 Decision: a title guess is correct when it matches the full title or the title without its bracketed parts. Artist guesses are unchanged.
 
 Why: players know the song by its short title.
-
-## 2026-12-26 | The earlier game screen layout is back
-
-Decision: the game screen uses the layout it had before the 2026-12-26 game screen change, with floating guess toasts. The DJ screen still shows no song card. This replaces the layout part of "Game screen on phone and desktop (2026-12-26)".
-
-Why: the owner judged the changed screens worse. A further layout change needs an approved mockup first.
-
----
 
 ## 2026-12-29 | Ease of use for new players comes first
 
@@ -2806,6 +2786,27 @@ Decision: the timeline keeps its normal space between cards during the countdown
 Decision: in a game, `Connection lost. Reconnecting.` is a small line under the round title. Other pages keep the message at the top. On phones a name in the status pill uses the room of the pill before it is cut.
 
 Why: the columns pulled the cards apart and looked like missing cards. The message covered the round title on phones.
+
+## 2026-12-30 | The last plans of the owner
+
+Decision: the game is finished, and only the items in `TASKS.md` stay open. `ROADMAP.md` is gone, because the open list is short enough to need no order. The Flutter app is removed.
+
+Kept: How to play with a video and pictures, the menu button at the bottom center on phones, new text for the landing page, and sound bars that listen through the microphone. The LinkedIn post waits until after New Year.
+
+Dropped:
+
+- Calmer proportions. The present ones are calm enough.
+- Shorter text on the game screens. The text is fine.
+- Help lines on the game screens about placing and betting. The video explains this, and constant tips disturb the players.
+- A time limit for each song source. Each request already has one: 10 seconds, and 5 seconds for YouTube.
+
+Lock in does not send an artist or a title that a player typed and did not send. Guests see no rules by themselves, as decided on 2026-12-22.
+
+## 2026-12-30 | Help inside a pop-up is a tooltip, and reduced motion stops every pop-up
+
+Decision: the help text in the lobby settings is a tooltip. A popover inside a dialog switches off the focus trap of the dialog, and Tab then leaves it. With reduced motion, no pop-up slides or fades, whatever class starts the animation.
+
+Why: a full game played with only the keyboard left the settings box and reached the page behind it.
 
 ## 2026-12-30 | Page size limits after the package updates
 

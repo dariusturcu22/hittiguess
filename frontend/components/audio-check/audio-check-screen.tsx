@@ -30,7 +30,7 @@ import {
 const OWN_CARD_SUBTITLE = "The game needs your computer's audio for the turns where you are the DJ. Share it once now, then run a quick test. Keep the share running for the whole game.";
 const ROTATING_SUBTITLE = "Everyone in a rotating game takes a turn as DJ, so everyone shares their computer's audio once and keeps it running for the whole game.";
 const READY_SUBTITLE = "Every player has a working share. The game is ready to start.";
-const NOBODY_SUBTITLE = "The DJ plays songs through their computer's audio, and none of the browsers in this group can share it, so the game cannot start yet.";
+const NOBODY_SUBTITLE = "The DJ plays songs through their computer's audio, and none of the browsers in this lobby can share it, so the game cannot start yet.";
 
 export interface AudioCheckScreenProps {
   group: GroupDetailDTO;

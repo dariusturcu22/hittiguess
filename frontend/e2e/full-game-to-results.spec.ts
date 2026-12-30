@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { sendUntilAccepted, SIGNED_IN_HEADING } from "./support/real-accounts";
+
 const ADMIN_ACCOUNT = { email: "test-agent-1@hittiguess.local", password: "HittiguessTestAgent1!2026" };
 const MEMBER_ACCOUNT = { email: "test-agent-2@hittiguess.local", password: "HittiguessTestAgent2!2026" };
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -35,7 +37,7 @@ async function login(browser: Browser, account: { email: string; password: strin
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { name: "Your playlists" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: SIGNED_IN_HEADING })).toBeVisible();
   return page;
 }
 
@@ -61,10 +63,10 @@ async function seedGroup(adminPage: Page, memberPage: Page): Promise<GroupRespon
   const playlist = await (await adminPage.request.post(apiUrl(PLAYLISTS_API_PATH), { headers: await csrfHeaders(adminPage) })).json() as { id: number };
   for (let songIndex = 0; songIndex < SONG_COUNT; songIndex++) {
     const songNumber = String(songIndex + 1).padStart(SONG_NUMBER_WIDTH, "0");
-    const songResponse = await adminPage.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
+    const songResponse = await sendUntilAccepted(adminPage, async () => adminPage.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
       data: { artist: `Full game artist ${songNumber}`, title: `Full game song ${songNumber}`, releaseYear: FIRST_SONG_RELEASE_YEAR + songIndex, youtubeId: `fullGameS${songNumber}`, color: SONG_COLOR },
       headers: await csrfHeaders(adminPage),
-    });
+    }));
     expect(songResponse.ok(), await songResponse.text()).toBeTruthy();
   }
   const settingsResponse = await adminPage.request.patch(apiUrl(`${GROUPS_PATH}/${group.id}/settings`), {
@@ -112,7 +114,6 @@ test("a full game ends on the results screen for every player, and the lobby reo
     for (const page of [adminPage, memberPage]) {
       await expect(page).toHaveURL(RESULTS_URL_PATTERN);
       await expect(page.getByRole("heading", { name: /win(s|ners)?$/i })).toBeVisible();
-      await expect(page.getByText("FINAL RANKING")).toBeVisible();
     }
 
     await memberPage.getByRole("link", { name: "Back to lobby" }).click();

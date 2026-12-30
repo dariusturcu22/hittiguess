@@ -1,11 +1,13 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { rejoinQuestion, SIGNED_IN_HEADING } from "./support/real-accounts";
+
 const LOGIN_PATH = "/login";
 const REGISTER_PATH = "/register";
 const PLAY_PATH = "/play";
 const PLAYLISTS_PATH = "/playlists";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-const KNOWN_VIDEO_ID = "dQw4w9WgXcQ";
+const VIDEO_ID_LENGTH = 11;
 const PLAYLIST_EXPORT_TIMEOUT_MILLISECONDS = 60_000;
 
 function uniqueId(prefix: string): string {
@@ -34,6 +36,9 @@ test("core flows: register, playlist CRUD, song add and edit, export", async ({ 
   test.setTimeout(PLAYLIST_EXPORT_TIMEOUT_MILLISECONDS * 2);
   const context = await browser.newContext();
   const page = await context.newPage();
+  await page.addLocatorHandler(rejoinQuestion(page), () =>
+    rejoinQuestion(page).getByRole("button", { name: "Not now" }).click(),
+  );
   const username = uniqueId("e2e");
   const email = `${uniqueId("e2e")}@example.com`;
 
@@ -44,8 +49,10 @@ test("core flows: register, playlist CRUD, song add and edit, export", async ({ 
       await page.getByLabel("Email").fill(email);
       await page.getByLabel("Password", { exact: true }).fill("E2ePassword123");
       await page.getByLabel("Repeat it", { exact: true }).fill("E2ePassword123");
+      await page.getByRole("checkbox", { name: /at least 16/ }).click();
       await page.getByRole("button", { name: "Create account" }).click();
-      await expect(page.getByText("Account created. Check your email to verify, then log in.")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+      await page.getByRole("main").getByRole("link", { name: "Log in" }).last().click();
       await page.waitForURL(/\/login/);
     });
 
@@ -54,13 +61,15 @@ test("core flows: register, playlist CRUD, song add and edit, export", async ({ 
       await page.getByLabel("Password", { exact: true }).fill("HittiguessTestAgent2!2026");
       await page.getByRole("button", { name: "Log in" }).click();
       await page.waitForURL(PLAY_PATH);
-      await expect(page.getByRole("heading", { name: "Enter code" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: SIGNED_IN_HEADING })).toBeVisible();
     });
 
     let playlistId = 0;
     await test.step("creates a playlist from the library", async () => {
       await page.goto(PLAYLISTS_PATH);
-      await page.getByRole("button", { name: "Create playlist" }).click();
+      await page.getByRole("button", { name: "New playlist" }).first().click();
+      await page.getByRole("textbox", { name: "Name" }).fill("Core flows playlist");
+      await page.getByRole("button", { name: "Create", exact: true }).click();
       await page.waitForURL(/\/playlists\/\d+/);
       playlistId = Number(new URL(page.url()).pathname.split("/")[2]);
       expect(playlistId).toBeGreaterThan(0);
@@ -72,7 +81,8 @@ test("core flows: register, playlist CRUD, song add and edit, export", async ({ 
           artist: "Core Flows artist",
           title: "Core Flows song",
           releaseYear: 2001,
-          youtubeId: KNOWN_VIDEO_ID,
+          // A verified catalog song cannot be edited, so the song uses a video that the catalog does not know.
+          youtubeId: uniqueId("e2e").padEnd(VIDEO_ID_LENGTH, "0").slice(0, VIDEO_ID_LENGTH),
           color: "a6e3a1",
         },
         headers: await csrfHeaders(page),
@@ -94,7 +104,7 @@ test("core flows: register, playlist CRUD, song add and edit, export", async ({ 
 
     await test.step("exports the playlist cards as PDF", async () => {
       await page.goto(`/playlists/${playlistId}`);
-      await page.getByTitle("Export cards").click();
+      await page.getByRole("button", { name: "Export cards" }).click();
       const downloadPromise = page.waitForEvent("download", {
         timeout: PLAYLIST_EXPORT_TIMEOUT_MILLISECONDS,
       });

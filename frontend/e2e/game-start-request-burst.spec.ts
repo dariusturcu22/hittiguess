@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { sendUntilAccepted, SIGNED_IN_HEADING } from "./support/real-accounts";
+
 const ACCOUNTS = [
   { email: "test-agent-1@hittiguess.local", password: "HittiguessTestAgent1!2026" },
   { email: "test-agent-2@hittiguess.local", password: "HittiguessTestAgent2!2026" },
@@ -73,7 +75,7 @@ async function login(browser: Browser, account: { email: string; password: strin
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { name: "Your playlists" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: SIGNED_IN_HEADING })).toBeVisible();
   return page;
 }
 
@@ -104,10 +106,10 @@ async function ensureBurstPlaylist(adminPage: Page, seed: { name: string; firstS
   expect(renameResponse.ok(), await renameResponse.text()).toBeTruthy();
   for (let songIndex = 0; songIndex < seed.songCount; songIndex++) {
     const songNumber = String(seed.firstSongNumber + songIndex).padStart(SONG_NUMBER_WIDTH, "0");
-    const songResponse = await adminPage.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
+    const songResponse = await sendUntilAccepted(adminPage, async () => adminPage.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
       data: { artist: `Burst artist ${songNumber}`, title: `Burst song ${songNumber}`, releaseYear: FIRST_SONG_RELEASE_YEAR + seed.firstSongNumber + songIndex, youtubeId: `burstSong${songNumber}`, color: SONG_COLOR },
       headers: await csrfHeaders(adminPage),
-    });
+    }));
     expect(songResponse.ok(), await songResponse.text()).toBeTruthy();
   }
   return { id: playlist.id, wasCreated: true };
@@ -129,7 +131,7 @@ async function seedGroup(adminPage: Page, firstMemberPage: Page): Promise<GroupR
   await joinGroup(firstMemberPage, group, FIRST_MEMBER_NAME);
   const playlistIds = await burstPlaylistIds(adminPage);
   const settingsResponse = await adminPage.request.patch(apiUrl(`${GROUPS_PATH}/${group.id}/settings`), {
-    data: { playlistIds, djMode: "ROTATING", winConditionCardCount: WIN_CONDITION_CARD_COUNT },
+    data: { playlistIds, playMode: "REMOTE", djMode: "ROTATING", winConditionCardCount: WIN_CONDITION_CARD_COUNT },
     headers: await csrfHeaders(adminPage),
   });
   expect(settingsResponse.ok()).toBeTruthy();

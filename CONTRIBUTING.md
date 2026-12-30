@@ -77,14 +77,9 @@ Open a pull request against `main` when a batch or story is ready for review. Th
 
 ## Picking up a story from TASKS.md
 
-`docs/TASKS.md` is the day-to-day work list. `docs/PROJECT_STATE.md` holds story background, not tasks to pick up.
+`docs/TASKS.md` is the day-to-day work list. `docs/PROJECT_STATE.md` shows what is built. The project is in maintenance mode, so open an issue before you start a new feature.
 
-Before starting `feature` work on a story, check its status in `docs/PROJECT_STATE.md`:
-
-- `Ready` means its tasks in `TASKS.md` match the codebase and feature work can start.
-- `Needs Definition` means the story is not ready for feature work yet, even if draft tasks exist. Confirm the draft tasks against the real code (or write a task breakdown) before writing feature code.
-
-This gate applies to `feature` branches only. `fix`, `chore`, and `docs` branches, including bug fixes in `TASKS.md`, do not need a story or `Ready` status.
+This gate applies to `feature` branches only. `fix`, `chore`, and `docs` branches, including bug fixes in `TASKS.md`, do not need this.
 
 Write any multi-step or batched work into `TASKS.md` before starting the first step. A plan in a PR description or issue is not a substitute.
 

@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+import { mockApi } from "./support/route-api-mock";
+
+const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+
 test.describe("Two-factor authentication flows", () => {
-  test("login second step accepts TOTP and backup codes and handles errors", async ({ page }) => {
+  test("login second step accepts TOTP and backup codes and handles errors", async ({ page, baseURL }) => {
+    await mockApi(page, "idle", new URL(baseURL!).origin, API_ORIGIN);
     await page.route("**/auth/login", async (route) => {
       await route.fulfill({
         status: 200,
@@ -40,13 +45,6 @@ test.describe("Two-factor authentication flows", () => {
       }
     });
 
-    await page.route("**/api/users/me/playlists", async (route) => {
-      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
-    });
-    await page.route("**/api/users/me/saved-playlists", async (route) => {
-      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
-    });
-
     await page.goto("/login");
 
     await page.getByLabel("Email").fill("alex@example.com");
@@ -79,6 +77,8 @@ test.describe("Two-factor authentication flows", () => {
   test("settings route covers two-factor setup, backup codes, and disable proof", async ({ page }) => {
     let twoFactorActive = false;
 
+    // Everything the page asks for besides the routes below, so no request reaches a real server.
+    await page.route("**/api/**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
     await page.route("**/api/users/me", async (route) => {
       if (route.request().method() === "GET") {
         await route.fulfill({

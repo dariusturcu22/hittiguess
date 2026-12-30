@@ -67,5 +67,3 @@ npm run dev
 ```
 
 Copy `frontend/.env.example` to `frontend/.env.local` and point `NEXT_PUBLIC_API_URL` at the backend.
-
-The `mobile/` Flutter app is standalone and does not connect to the backend.

@@ -835,7 +835,8 @@ html.theme-transition .theme-toggle-thumb {
 /* Entry, exit and looping motion stops; state changes apply at once. Loading spinners keep turning. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .animate-in, .animate-out, .animate-pulse, .waveform-calm-bar { animation: none !important; }
+  /* The substring also finds the classes that wait for a state, such as data-[state=open]:animate-in. */
+  [class*="animate-in"], [class*="animate-out"], .animate-pulse, .waveform-calm-bar { animation: none !important; }
 }
 
 /* Shared motion. Only opacity and position offsets move, so nothing on the page shifts. */
@@ -1859,6 +1860,17 @@ section[aria-label="Your timeline"] ol {
   min-height: 64px;
 }
 
+/* A phone at 200% zoom has no room for the name and the buttons in one row. */
+@media (max-width: 300px) {
+  .lib-member-entry {
+    flex-wrap: wrap;
+  }
+
+  .lib-member-entry .lib-grow {
+    flex-basis: calc(100% - 80px);
+  }
+}
+
 .lib-member-entry + .lib-member-entry {
   border-top: 2px solid var(--border);
 }
@@ -1896,6 +1908,13 @@ section[aria-label="Your timeline"] ol {
   box-shadow: 0 0 0 2px var(--border), 6px 6px 0 var(--shadow-color);
   z-index: 9;
   box-sizing: border-box;
+}
+
+@media (max-width: 300px) {
+  .lib-permission-menu {
+    position: static;
+    width: 100%;
+  }
 }
 
 .lib-sheet .lib-permission-menu {
@@ -2515,7 +2534,6 @@ section[aria-label="Your timeline"] ol {
   .lib-swatches {
     justify-content: space-between;
     gap: 4px;
-    flex-wrap: nowrap;
   }
 
   .lib-swatch {
