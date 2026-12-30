@@ -181,12 +181,12 @@ npx playwright test accessibility keyboard-walkthrough
 
 | Route | Budget | Measured 2026-12-22 |
 | - | - | - |
-| `/` | 325 KB | 309 KB |
-| `/login` | 370 KB | 354 KB |
-| `/register` | 355 KB | 338 KB |
-| `/groups/[groupId]` | 460 KB | 436 KB |
-| `/sessions/[sessionId]` | 460 KB | 437 KB |
-| Every other route | 435 KB | 283 to 417 KB |
+| `/` | 340 KB | 335 KB |
+| `/login` | 390 KB | 385 KB |
+| `/register` | 370 KB | 362 KB |
+| `/groups/[groupId]` | 475 KB | 468 KB |
+| `/sessions/[sessionId]` | 475 KB | 461 KB |
+| Every other route | 440 KB | 304 to 436 KB |
 
 The noise filter is imported only when a player turns the microphone on, and its WebAssembly is fetched then. The frontend does not include Sentry replay.
 
