@@ -58,12 +58,13 @@ interface SpectatorCardPreviewProps {
 }
 
 // The card that another player holds, drawn over the timeline where that player holds it.
+// Safari cuts a filtered element at its own box, so the padding makes room for the shadow.
 export function SpectatorCardPreview({ levelsSource, horizontalFraction, verticalFraction, isReducedMotion = false }: SpectatorCardPreviewProps) {
   return <div
     data-spectator-card-preview=""
     data-phase={PLACEMENT_PREVIEW_DRAGGING_PHASE}
     aria-hidden="true"
-    className={`pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 opacity-[0.72] saturate-[0.7] ${isReducedMotion ? "" : "transition-[left,top] duration-[60ms] ease-linear"}`}
+    className={`pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 p-12 opacity-[0.72] saturate-[0.7] ${isReducedMotion ? "" : "transition-[left,top] duration-[60ms] ease-linear"}`}
     style={{ left: `${horizontalFraction * 100}%`, top: `${verticalFraction * 100}%` }}
   >
     <div style={{ transform: "rotate(-4deg)" }}><div className="gameplay-drag-grow"><MysteryCard levelsSource={levelsSource} className="gameplay-dragged-card shadow-[14px_22px_0_var(--shadow-color)]" /></div></div>

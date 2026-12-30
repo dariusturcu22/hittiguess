@@ -1,7 +1,9 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
+import { formatClock } from "@/lib/format-clock";
 import { resetServerClock } from "@/lib/server-clock";
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => isMobile }));
 import { ActiveSessionWidget } from "./active-session-widget";
 import { phaseDeadline } from "@/lib/gameplay-round";
 
@@ -32,6 +34,7 @@ vi.mock("@/lib/song-capture", () => ({
     };
   },
 }));
+let isMobile = false;
 let pathname = "/playlists";
 let groupStatus = "LOCKED";
 let session: GameSessionDTO;
@@ -60,6 +63,7 @@ beforeEach(() => {
   captureListeners.clear();
   vi.unstubAllGlobals();
   pathname = "/playlists";
+  isMobile = false;
   groupStatus = "LOCKED";
   session = { currentRound: { id: ROUND_ID, roundNumber: 2, activePlayerId: OWN_PLAYER_ID, status: "AWAITING_PLACEMENT" }, players: [{ id: OWN_PLAYER_ID, userId: CURRENT_USER_ID, displayName: "Sam", tokenCount: 3 }] };
 });
@@ -70,10 +74,23 @@ describe("ActiveSessionWidget", () => {
     render(<ActiveSessionWidget />);
     const returnLink = screen.getByRole("link", { name: "Return to game in progress" });
     expect(returnLink).toHaveAttribute("href", `/sessions/${SESSION_ID}`);
-    expect(returnLink).toHaveTextContent("Sam is placing a card");
+    expect(returnLink).toHaveTextContent("Place your card");
     expect(returnLink).toHaveTextContent("Round 2");
     expect(returnLink).toHaveTextContent("Your tokens: 3");
-    expect(screen.queryByText(/Phase ends/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Time left/)).not.toBeInTheDocument();
+  });
+
+  it.each([[1, "1 token"], [3, "3 tokens"]])("counts %i on a phone as %s with the time as a clock", (tokenCount, label) => {
+    isMobile = true;
+    session = { ...session, currentRound: { ...session.currentRound, placementEndsAt: PHASE_END }, players: session.players?.map((player) => ({ ...player, tokenCount })) };
+    render(<ActiveSessionWidget />);
+    expect(screen.getByRole("link", { name: "Return to game in progress" })).toHaveTextContent(`Place your card · ${label} · 0:10`);
+  });
+
+  it("names the other player who places a card", () => {
+    session = { ...session, currentRound: { ...session.currentRound, activePlayerId: OWN_PLAYER_ID + 1 }, players: [...(session.players ?? []), { id: OWN_PLAYER_ID + 1, displayName: "Mara" }] };
+    render(<ActiveSessionWidget />);
+    expect(screen.getByRole("link", { name: "Return to game in progress" })).toHaveTextContent("Mara is placing a card");
   });
 
   it("offers no old game once the lobby is open again", () => {
@@ -111,9 +128,9 @@ describe("ActiveSessionWidget", () => {
     render(<ActiveSessionWidget />);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(playSound).not.toHaveBeenCalled();
-    expect(screen.getByText("Phase ends in 10s")).toBeVisible();
+    expect(screen.getByText("Time left 0:10")).toBeVisible();
     act(() => vi.advanceTimersByTime(3_000));
-    expect(screen.getByText("Phase ends in 7s")).toBeVisible();
+    expect(screen.getByText("Time left 0:07")).toBeVisible();
   });
 
   it("counts the phase against the server clock when the browser clock is behind", () => {
@@ -124,9 +141,9 @@ describe("ActiveSessionWidget", () => {
       countdownEndsAt: new Date(NOW.getTime() + SERVER_AHEAD_MILLISECONDS + PHASE_LENGTH_MILLISECONDS).toISOString(),
     };
     render(<ActiveSessionWidget />);
-    expect(screen.getByText(`Phase ends in ${PHASE_LENGTH_MILLISECONDS / 1_000}s`)).toBeVisible();
+    expect(screen.getByText(`Time left ${formatClock(PHASE_LENGTH_MILLISECONDS / 1_000)}`)).toBeVisible();
     act(() => vi.advanceTimersByTime(ELAPSED_MILLISECONDS));
-    expect(screen.getByText(`Phase ends in ${REMAINING_SECONDS_AFTER_ELAPSING}s`)).toBeVisible();
+    expect(screen.getByText(`Time left ${formatClock(REMAINING_SECONDS_AFTER_ELAPSING)}`)).toBeVisible();
   });
 
   it("does not alert spectators or show the widget on the session route", () => {

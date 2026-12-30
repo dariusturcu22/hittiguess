@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { connection } from "next/server";
 import { headers } from "next/headers";
 import "./globals.css";
+import { PhoneKeyboardFixes } from "@/components/phone-keyboard-fixes";
 import Providers from "@/components/providers";
 
 // The proxy adds a fresh script nonce to every request, and Next.js attaches it
@@ -110,6 +111,7 @@ export default async function RootLayout({
         className={`${bungee.variable} ${baloo2.variable} ${spaceGrotesk.variable} ${kanit.variable} antialiased`}
       >
         <Providers nonce={nonce}>{children}</Providers>
+        <PhoneKeyboardFixes />
       </body>
     </html>
   );

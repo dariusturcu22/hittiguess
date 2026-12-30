@@ -127,7 +127,7 @@ for (const theme of ["dark", "light"]) {
     broker.round = { ...broker.round, status: "COUNTDOWN", countdownEndsAt: new Date(Date.now() + PHASE_DURATION_MILLISECONDS).toISOString() };
     broker.send(SESSION_TOPIC, { type: "GUESS_LOCKED", sessionId: SESSION_ID, payload: broker.round });
     await expect(page.getByRole("status")).not.toBeVisible();
-    await expect(page.getByText(/Phase ends in \d+s/)).toBeVisible();
+    await expect(page.getByText(/Time left \d+:\d{2}/)).toBeVisible();
     await expect(page.getByText("Alex locked their placement")).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("away-countdown.png") });
     broker.round = { ...broker.round, status: "AWAITING_PLACEMENT" };

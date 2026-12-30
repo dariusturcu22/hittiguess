@@ -98,6 +98,11 @@ describe("GuestJoin", () => {
     expect(routerPush).not.toHaveBeenCalled();
   });
 
+  it("offers a visitor without an account to log in", () => {
+    render(<GuestJoin mayBeSignedIn={false} />);
+    expect(screen.getByRole("link", { name: "Log in" })).toBeVisible();
+  });
+
   it("reports a wrong code before it asks for a name", async () => {
     codeCheckMutate.mockImplementation((_input, options) => options.onError({ response: { status: 404 } }));
     render(<GuestJoin mayBeSignedIn />);
@@ -171,6 +176,7 @@ describe("GuestJoin", () => {
     currentAccount.value = { username: "Sam", provider: "LOCAL" };
     render(<GuestJoin mayBeSignedIn />);
 
+    expect(screen.queryByRole("link", { name: "Log in" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Join as Sam" }));
 
     expect(accountJoinMutate).toHaveBeenCalledWith({ data: { joinCode: "KQXJ" } }, expect.anything());

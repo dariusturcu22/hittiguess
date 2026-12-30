@@ -12,7 +12,9 @@ import { useGetCurrentUser } from "@/hooks/generated/user-management/user-manage
 import { useGameSessionRealtime } from "@/hooks/use-game-session-realtime";
 import { useTurnSound } from "@/hooks/use-turn-sound";
 import { NOT_SHARED_STATUS, OK_STATUS, reportSessionAudioStatusOnUnload } from "@/lib/audio-check";
+import { formatClock } from "@/lib/format-clock";
 import { AWAITING_PLACEMENT_STATUS, BETTING_STATUS, COUNTDOWN_STATUS, phaseDeadline, REVEALED_STATUS, SCORED_STATUS, secondsUntil } from "@/lib/gameplay-round";
+import { pluralize } from "@/lib/pluralize";
 import { getSongCaptureId, getSongCaptureStream, subscribeSongCapture } from "@/lib/song-capture";
 import type { RoundDTO } from "@/hooks/models/roundDTO";
 import type { GameSessionDTO } from "@/hooks/models/gameSessionDTO";
@@ -28,7 +30,8 @@ function recordSessionClockOffset(session: GameSessionDTO): GameSessionDTO {
   return session;
 }
 
-function phaseDescription(round: RoundDTO | undefined, playerName: string): string {
+function phaseDescription(round: RoundDTO | undefined, playerName: string, isOwnTurn: boolean): string {
+  if (isOwnTurn) return "Place your card";
   switch (round?.status) {
     case AWAITING_PLACEMENT_STATUS: return `${playerName} is placing a card`;
     case COUNTDOWN_STATUS: return `${playerName} locked their placement`;
@@ -111,7 +114,7 @@ export function ActiveSessionWidget() {
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary font-display text-sm text-primary-foreground"><PictureWithFallback pictureUrls={[ownPlayer?.avatarUrl]} fallback={ownPlayer?.displayName?.trim().charAt(0).toUpperCase() ?? "?"} /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[12px] font-bold text-card-foreground">{isOwnTurn ? "Your turn" : "Game in progress"}</span>
-          <span className="block truncate text-[11px] text-muted-foreground">{phaseDescription(currentRound, activePlayer?.displayName ?? "A player")} · {ownPlayer?.tokenCount ?? 0} tokens{deadline ? ` · ${secondsUntil(deadline, now)}s` : ""}</span>
+          <span className="block truncate text-[11px] text-muted-foreground">{phaseDescription(currentRound, activePlayer?.displayName ?? "A player", isOwnTurn)} · {pluralize(ownPlayer?.tokenCount ?? 0, "token")}{deadline ? ` · ${formatClock(secondsUntil(deadline, now))}` : ""}</span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 font-display text-[11px] text-primary-foreground">Return</span>
       </Link>
@@ -121,10 +124,10 @@ export function ActiveSessionWidget() {
     {isOwnTurn ? <div role="status" aria-live="polite"><Link href={sessionPath} aria-label="Your turn. Return to game" className="fixed left-1/2 top-5 z-50 flex -translate-x-1/2 items-center gap-4 rounded-full border-[3px] border-border bg-primary px-6 py-3 font-display text-primary-foreground shadow-[4px_4px_0_var(--shadow-color)]">Your turn! <span className="text-xs">Return to game</span><ArrowRight className="size-4" /></Link></div> : null}
     <Link href={sessionPath} aria-label="Return to game in progress" className="fixed bottom-4 right-4 z-40 w-[min(310px,calc(100vw-2rem))] rounded-[16px] border-[3px] border-border bg-card p-5 shadow-[6px_6px_0_rgba(0,0,0,0.3)] transition-transform hover:-translate-y-1 sm:bottom-10 sm:right-10">
       <span className="flex items-center gap-2"><Radio className="size-3 text-green" /><span className="font-bold text-[13px] text-card-foreground">Game in progress</span></span>
-      <span className="mt-3 block text-[13px] text-muted-foreground">{phaseDescription(currentRound, activePlayer?.displayName ?? "A player")}</span>
+      <span className="mt-3 block text-[13px] text-muted-foreground">{phaseDescription(currentRound, activePlayer?.displayName ?? "A player", isOwnTurn)}</span>
       <span className="mt-2 flex items-center gap-2 text-[13px] font-display text-blue"><Clock3 className="size-[18px]" />Round {currentRound?.roundNumber ?? ""}</span>
       <span className="mt-2 flex items-center gap-2 text-xs text-card-foreground"><Coins className="size-4 text-warning-ink" />Your tokens: {ownPlayer?.tokenCount ?? 0}</span>
-      {deadline ? <span className="mt-2 block text-xs tabular-nums text-muted-foreground">Phase ends in {secondsUntil(deadline, now)}s</span> : null}
+      {deadline ? <span className="mt-2 block text-xs tabular-nums text-muted-foreground">Time left {formatClock(secondsUntil(deadline, now))}</span> : null}
       <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 font-display text-xs text-primary-foreground">Return to game <ArrowRight className="size-4" /></span>
     </Link>
   </>;

@@ -5889,3 +5889,14 @@ Why: resolves the open status of the deprioritized Flutter app and applies playb
   - Do: bet lines stand on the card edges, and the cards do not move apart for betting.
   - Do: the tick of `Remember me` on the login page stands out from its box when it is on.
   - Tests: Vitest for the message in and outside a game; `bet-lines.spec.ts` on a phone, a tablet and two computers; `login-checkbox.spec.ts` in both themes; `browsers-game.mjs`.
+
+## Ready now (finished items)
+
+- [x] Test the app by hand on the virtual phones and fix what is found.
+  - Do: Chrome and Firefox on the Android emulator, Safari on the iPhone simulator. Cover accounts, joining, the lobby, full games as guesser, DJ and bettor, lost connections, the other pages, landscape, large text and both themes.
+  - Do: the Back button of Android closes the player list, the volume control and the chat in a game.
+  - Do: the two password boxes on the sign-up page stay in line when one shows an error.
+  - Do: Artist, Title and the chat stay fully above the keyboard, and the page is drawn again after the keyboard closes in Firefox on Android.
+  - Do: the waiting card shows its whole shadow in Safari.
+  - Do: the invite page shows no log in button to a signed-in player. The bar that leads back to a game counts "1 token" and shows the time as a clock.
+  - Tests: unit tests for Back in the three panels, the keyboard, the invite page and the return bar; `register-fields.spec.ts` for the password boxes; the checks of the skills `test-on-android` and `test-on-iphone`.

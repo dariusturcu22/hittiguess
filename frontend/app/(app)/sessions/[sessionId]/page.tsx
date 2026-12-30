@@ -11,6 +11,7 @@ import { toast } from "sonner";
 
 import { getGetGuessStateQueryKey, getGetResultsQueryKey, getGetSessionQueryKey, useGetCurrentRoundLinkOut, useGetGuessState, useGetSession, useLeaveSession } from "@/hooks/generated/game-session/game-session";
 import { getGetActiveMembershipQueryKey, getGetGroupQueryKey, useGetActiveMembership, useGetGroup, useRemoveMember } from "@/hooks/generated/group-management/group-management";
+import { BackClosesPopUp } from "@/components/back-closes-pop-up";
 import { RemoveMemberDialog } from "@/components/lobby/lobby-dialogs";
 import type { MemberDTO } from "@/hooks/models/memberDTO";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
@@ -1000,7 +1001,8 @@ export default function GameSessionPage({ params }: PageProps) {
     // The place of the lifted card stays empty, so the timeline does not move under the finger.
     hand = <div aria-hidden="true" className="size-[var(--hidden-card-size)]" />;
   } else if (!isCompactLayout && spectatorCardPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE) {
-    hand = <div data-spectator-card-preview="" data-phase={PLACEMENT_PREVIEW_IDLE_PHASE} className={`opacity-60 saturate-[0.7] ${isPhoneLayout ? "mb-4 [@media(max-height:780px)]:mb-0" : ""}`}><MysteryCard size="hidden" levelsSource={audioLevelsSource} /></div>;
+    // Safari cuts a filtered element at its own box, so the padding makes room for the shadow and the margins give the space back.
+    hand = <div data-spectator-card-preview="" data-phase={PLACEMENT_PREVIEW_IDLE_PHASE} className={`-mx-4 -mt-4 p-4 opacity-60 saturate-[0.7] ${isPhoneLayout ? "[@media(max-height:780px)]:-mb-4" : "-mb-4"}`}><MysteryCard size="hidden" levelsSource={audioLevelsSource} /></div>;
   } else if (isPhoneLayout && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
     const isBettingOpen = roundStatus === BETTING_STATUS;
     hand = <div className="mb-[clamp(0px,calc((100dvh-720px)/4),3rem)]">
@@ -1105,6 +1107,7 @@ export default function GameSessionPage({ params }: PageProps) {
               {songVolume > MINIMUM_SONG_VOLUME_PERCENT ? <Volume2 className="size-[22px]" aria-hidden="true" /> : <VolumeX className="size-[22px]" aria-hidden="true" />}
             </button>
             {isVolumeOpen ? <div className="absolute right-0 top-full z-30 mt-2 flex w-56 max-w-[calc(100vw-1rem)] items-center gap-2.5 rounded-full border-2 border-border bg-card px-4 py-2.5 shadow-[4px_4px_0_var(--shadow-color)]">
+              <BackClosesPopUp />
               <VolumeX className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <input type="range" aria-label="Song volume" min={MINIMUM_SONG_VOLUME_PERCENT} max={MAX_SONG_VOLUME_PERCENT} value={songVolume} onChange={(event) => setSongVolume(Number(event.target.value))} className="h-1 min-w-0 flex-1 cursor-pointer accent-primary" />
             </div> : null}
@@ -1194,6 +1197,7 @@ export default function GameSessionPage({ params }: PageProps) {
             {overflowingPlayers > 0 ? <span className={`flex items-center justify-center rounded-full border-[3px] border-background bg-border text-xs font-display text-foreground -ml-2.5 ${isCompactLayout ? "size-9" : "size-11"}`}>+{overflowingPlayers}</span> : null}
           </button>
           {isPlayersPanelOpen ? <section aria-label="Players" className="absolute bottom-[calc(100%+12px)] left-0 z-30 max-h-[calc(100dvh-10rem)] w-[460px] max-w-[calc(100vw-2rem)] overflow-y-auto max-[21.25rem]:max-w-[calc(100vw-1rem)] [@media(max-height:480px)]:max-h-[calc(100dvh-7rem)] rounded-[18px] border-[3px] border-sidebar bg-card shadow-[6px_6px_0_rgba(0,0,0,0.4)]">
+            <BackClosesPopUp />
             <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,60px)] max-md:grid-cols-[minmax(0,1fr)_repeat(4,40px)] max-[21.25rem]:grid-cols-4 max-[21.25rem]:text-[10px] items-end border-b-2 border-background px-3 pb-2 pl-4 pt-3 text-center text-xs text-muted-foreground">
               <span className="text-left font-display text-card-foreground max-[21.25rem]:col-span-4 max-[21.25rem]:text-xs">Players ({competitors.length})</span>
               <span className="flex flex-col items-center gap-1"><Square className="size-4" aria-hidden="true" />Cards</span>
@@ -1309,7 +1313,7 @@ interface GuessPillProps {
 }
 
 function GuessPill({ layoutKind, icon, placeholder, label, sendLabel, value, onChange, onSubmit, isClosed }: GuessPillProps) {
-  return <label className={`flex min-w-0 items-center gap-2 rounded-full border-2 border-border bg-card pl-3.5 pr-px text-muted-foreground shadow-[3px_3px_0_rgba(0,0,0,0.3)] ${GUESS_FIELD_CLASSES[layoutKind]} ${isClosed ? "opacity-60" : ""}`}>
+  return <label data-above-keyboard="guess" className={`flex min-w-0 scroll-mb-3 items-center gap-2 rounded-full border-2 border-border bg-card pl-3.5 pr-px text-muted-foreground shadow-[3px_3px_0_rgba(0,0,0,0.3)] ${GUESS_FIELD_CLASSES[layoutKind]} ${isClosed ? "opacity-60" : ""}`}>
     {icon}
     {/* Autocorrect changes the names of artists and songs. */}
     <input aria-label={label} autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="send" value={isClosed ? "" : value} disabled={isClosed} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onSubmit(); }} placeholder={placeholder} className="h-full min-w-0 flex-1 bg-transparent text-card-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" />

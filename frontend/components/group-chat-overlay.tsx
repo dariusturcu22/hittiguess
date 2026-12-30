@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Flag, Send, VolumeX, X } from "lucide-react";
 
 import { useGetHistory } from "@/hooks/generated/group-chat/group-chat";
+import { BackClosesPopUp } from "@/components/back-closes-pop-up";
 import { GUEST_AUTH_PROVIDER, ReportDialog, type ReportTarget } from "@/components/report-dialog";
 import { Button } from "@/components/shadcn/button";
 import { useGetCurrentUser } from "@/hooks/generated/user-management/user-management";
@@ -101,6 +102,7 @@ export function GroupChatOverlay({
       <aside
         className={`absolute z-30 flex ${CHAT_PANEL_MAX_HEIGHT_CLASSES} w-[380px] max-w-[calc(100vw-3rem)] flex-col rounded-[18px] border-[3px] border-border bg-card/95 backdrop-blur-sm shadow-[6px_6px_0_var(--shadow-color)] ${floating ? `bottom-full mb-[12px] ${floatingAlign === "right" ? PHONE_RIGHT_ALIGNED_CLASSES : "left-0"}` : "bottom-0 left-0 sm:left-5"}`}
       >
+        <BackClosesPopUp />
         <header className="flex items-center justify-between border-b-2 border-border/70 px-5 py-4">
           <div>
             <h2 className="font-bold text-sm text-card-foreground">Chat</h2>
@@ -172,7 +174,7 @@ export function GroupChatOverlay({
             ))}
           </ul>
         ) : null}
-        <form onSubmit={(event) => { event.preventDefault(); submitMessage(); }} className="border-t-2 border-border/70 px-4 py-3.5">
+        <form onSubmit={(event) => { event.preventDefault(); submitMessage(); }} data-above-keyboard="chat" className="border-t-2 border-border/70 px-4 py-3.5">
           <div className="flex items-center gap-[9px]">
             <input autoFocus disabled={isMutedByAdmin} value={message} maxLength={MAX_CHAT_MESSAGE_LENGTH} onChange={(event) => setMessage(event.target.value)} placeholder={isMutedByAdmin ? ADMIN_MUTED_NOTICE : "Type a message..."} aria-label="Chat message" className="min-w-0 flex-1 rounded-full border-2 border-border bg-background/85 px-4 py-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring" />
             <Button type="submit" size="icon-xs" disabled={isMutedByAdmin || !message.trim() || connectionState !== "connected"} aria-label="Send message" className="size-[34px] shrink-0 rounded-full bg-accent text-accent-foreground hover:bg-accent/90 disabled:opacity-50">

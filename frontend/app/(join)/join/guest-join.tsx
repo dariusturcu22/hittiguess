@@ -123,7 +123,7 @@ function JoinByCode({ mayBeSignedIn }: { mayBeSignedIn: boolean }) {
       <span aria-hidden="true" className="pub-blob join-blob-top" />
       <span aria-hidden="true" className="pub-blob join-blob-bottom" />
       <span aria-hidden="true" className="pub-blob join-square" />
-      <PublicHeader showLoginLink showThemeToggle={false} />
+      <PublicHeader showLoginLink={!account} showThemeToggle={false} />
 
       <main className="join-main">
         {step === "code" ? (
