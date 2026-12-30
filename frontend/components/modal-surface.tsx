@@ -17,6 +17,9 @@ interface ModalSurfaceProps {
   footer?: React.ReactNode;
   width?: number;
   showCloseOnPhone?: boolean;
+  showCloseOnComputer?: boolean;
+  closeLabel?: string;
+  className?: string;
   showHandleOnPhone?: boolean;
 }
 
@@ -28,13 +31,17 @@ export function ModalSurface({
   footer,
   width,
   showCloseOnPhone = false,
+  showCloseOnComputer = false,
+  closeLabel = "Close",
+  className = "",
   showHandleOnPhone = false,
 }: ModalSurfaceProps) {
   const isMobile = useIsMobile();
   const openerElement = useElementFocusedBeforeOpening(open);
   const returnFocus = useReturnFocus({ openerElement });
   const slideReference = useSlideDownToClose(isMobile, () => onOpenChange(false));
-  const contentClassName = isMobile ? "lib-sheet" : "lib-dialog";
+  const contentClassName = `${isMobile ? "lib-sheet" : "lib-dialog"} ${className}`;
+  const isCloseShown = isMobile ? showCloseOnPhone : showCloseOnComputer;
   const contentStyle =
     !isMobile && width !== undefined
       ? { width: `min(${width}px, calc(100vw - 32px))` }
@@ -49,11 +56,11 @@ export function ModalSurface({
           {isMobile && showHandleOnPhone ? (
             <span aria-hidden="true" className="h-[5px] w-11 shrink-0 self-center rounded-full bg-muted-foreground/40" />
           ) : null}
-          {isMobile && showCloseOnPhone ? (
+          {isCloseShown ? (
             <div className="lib-sheet-head">
               <DialogPrimitive.Title className="lib-dialog-title">{title}</DialogPrimitive.Title>
               <DialogPrimitive.Close asChild>
-                <button type="button" className="lib-icon-btn" aria-label="Close">
+                <button type="button" className="lib-icon-btn" aria-label={closeLabel}>
                   <X className="size-4" aria-hidden="true" />
                 </button>
               </DialogPrimitive.Close>

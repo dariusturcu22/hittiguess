@@ -29,7 +29,7 @@ const PLAYLIST_PATH = `/playlists/${PLAYLIST_ID}`;
 const LOBBY_PATH = `/groups/${GROUP_ID}`;
 
 const POP_UPS: PopUpCase[] = [
-  { name: "How to play", path: "/", sessionState: "signedOut", open: press("How to play") },
+  { name: "How to play", path: "/", sessionState: "signedOut", open: press("How to play", "All rules") },
   { name: "account menu", path: "/settings", sessionState: "idle", open: press(/^Account$/) },
   { name: "new playlist", path: "/playlists", sessionState: "idle", open: press("New playlist") },
   { name: "join a playlist", path: "/playlists", sessionState: "idle", open: press("Join a playlist") },

@@ -5807,3 +5807,9 @@ section[aria-label="Your timeline"] ol {
   .lib-invite-code { max-width: 100%; padding-inline: 12px; letter-spacing: 0; }
   .lib-dialog-actions, .lib-songs-toolbar { flex-wrap: wrap; }
 }
+
+.lib-dialog.how-to-play-pop-up { gap: 16px; border-radius: 28px; }
+.lib-sheet.how-to-play-pop-up { gap: 16px; padding-top: 20px; }
+.how-to-play-pop-up .lib-dialog-title { font-family: var(--font-display); font-size: 24px; font-weight: 400; text-transform: uppercase; }
+.how-to-play-pop-up .lib-icon-btn { width: 44px; height: 44px; border: 2px solid var(--border); border-radius: 9999px; }
+.how-to-play-pop-up .lib-icon-btn svg { width: 20px; height: 20px; }

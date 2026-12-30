@@ -111,6 +111,9 @@ for (const viewport of VIEWPORTS) {
         await opener.focus();
         await page.keyboard.press("Enter");
         await expect(page.getByRole("dialog", { name: "How to play" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Watch tutorial" })).toBeVisible();
+        await expectNoViolations(page);
+        await page.getByRole("button", { name: "All rules" }).click();
         await expectNoViolations(page);
         await page.keyboard.press("Escape");
         await expect(opener).toBeFocused();
