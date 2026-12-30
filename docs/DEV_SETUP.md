@@ -179,7 +179,7 @@ npx playwright test accessibility keyboard-walkthrough
 
 `npm run check:bundle` runs after `npm run build` and CI runs it too. It adds up the gzipped JavaScript that each route loads first and fails when a route is over its budget, or when the noise filter or Sentry replay code is part of it. The budgets are in `frontend/scripts/check-bundle-budget.mjs`.
 
-| Route | Budget | Measured 2026-12-22 |
+| Route | Budget | Measured 2026-12-30 |
 | - | - | - |
 | `/` | 340 KB | 335 KB |
 | `/login` | 390 KB | 385 KB |
