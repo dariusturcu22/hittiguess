@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { sendUntilAccepted, SIGNED_IN_HEADING } from "./support/real-accounts";
+import { SIGNED_IN_HEADING } from "./support/real-accounts";
+import { ensureTestPlaylist, songCountToStart } from "./support/test-playlist";
 
 const ACCOUNTS = [
   { email: "test-agent-1@hittiguess.local", password: "HittiguessTestAgent1!2026" },
@@ -9,18 +10,13 @@ const ACCOUNTS = [
 ];
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 const GROUPS_PATH = "/api/groups";
-const PLAYLISTS_API_PATH = "/api/users/me/playlists";
 const FIRST_MEMBER_NAME = "Burst member 1";
 const LATE_MEMBER_NAME = "Burst member 2";
-const SONG_COLOR = "89b4fa";
 const FIRST_PLAYLIST_SONG_COUNT = 10;
-const SONG_RATE_LIMIT_WINDOW_MILLISECONDS = 61_000;
 const REQUEST_BUCKET_REFILL_MILLISECONDS = 61_000;
 const PLAYER_COUNT = ACCOUNTS.length;
-const FIRST_SONG_RELEASE_YEAR = 1980;
-const SONG_NUMBER_WIDTH = 2;
 const WIN_CONDITION_CARD_COUNT = 5;
-const REQUIRED_SONG_COUNT = PLAYER_COUNT * WIN_CONDITION_CARD_COUNT;
+const REQUIRED_SONG_COUNT = songCountToStart(PLAYER_COUNT, WIN_CONDITION_CARD_COUNT);
 const TOO_MANY_REQUESTS_STATUS = 429;
 const SOCKET_SETTLE_MILLISECONDS = 2_000;
 const TRAILING_REFETCH_MILLISECONDS = 4_000;
@@ -96,32 +92,10 @@ async function joinGroup(memberPage: Page, group: GroupResponse, displayName: st
   expect(joinResponse.ok(), await joinResponse.text()).toBeTruthy();
 }
 
-async function ensureBurstPlaylist(adminPage: Page, seed: { name: string; firstSongNumber: number; songCount: number }): Promise<{ id: number; wasCreated: boolean }> {
-  const listResponse = await adminPage.request.get(apiUrl(PLAYLISTS_API_PATH));
-  const playlists = await listResponse.json() as { id: number; name: string; songCount: number }[];
-  const existing = playlists.find((playlist) => playlist.name === seed.name && playlist.songCount >= seed.songCount);
-  if (existing) return { id: existing.id, wasCreated: false };
-  const playlist = await (await adminPage.request.post(apiUrl(PLAYLISTS_API_PATH), { headers: await csrfHeaders(adminPage) })).json() as { id: number };
-  const renameResponse = await adminPage.request.patch(apiUrl(`/api/playlists/${playlist.id}`), { data: { name: seed.name }, headers: await csrfHeaders(adminPage) });
-  expect(renameResponse.ok(), await renameResponse.text()).toBeTruthy();
-  for (let songIndex = 0; songIndex < seed.songCount; songIndex++) {
-    const songNumber = String(seed.firstSongNumber + songIndex).padStart(SONG_NUMBER_WIDTH, "0");
-    const songResponse = await sendUntilAccepted(adminPage, async () => adminPage.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
-      data: { artist: `Burst artist ${songNumber}`, title: `Burst song ${songNumber}`, releaseYear: FIRST_SONG_RELEASE_YEAR + seed.firstSongNumber + songIndex, youtubeId: `burstSong${songNumber}`, color: SONG_COLOR },
-      headers: await csrfHeaders(adminPage),
-    }));
-    expect(songResponse.ok(), await songResponse.text()).toBeTruthy();
-  }
-  return { id: playlist.id, wasCreated: true };
-}
-
-// Each seeded playlist stays in the local database for later runs. Song creation allows ten requests
-// a minute for each user, so a second new playlist waits for the next window.
 async function burstPlaylistIds(adminPage: Page): Promise<number[]> {
-  const first = await ensureBurstPlaylist(adminPage, { name: "Burst start songs A", firstSongNumber: 1, songCount: FIRST_PLAYLIST_SONG_COUNT });
-  if (first.wasCreated) await adminPage.waitForTimeout(SONG_RATE_LIMIT_WINDOW_MILLISECONDS);
-  const second = await ensureBurstPlaylist(adminPage, { name: "Burst start songs B", firstSongNumber: FIRST_PLAYLIST_SONG_COUNT + 1, songCount: REQUIRED_SONG_COUNT - FIRST_PLAYLIST_SONG_COUNT });
-  return [first.id, second.id];
+  const firstPlaylistId = await ensureTestPlaylist(adminPage, csrfHeaders, { name: "Burst start A", videoIdPrefix: "burstSong", firstSongNumber: 1, songCount: FIRST_PLAYLIST_SONG_COUNT });
+  const secondPlaylistId = await ensureTestPlaylist(adminPage, csrfHeaders, { name: "Burst start B", videoIdPrefix: "burstSong", firstSongNumber: FIRST_PLAYLIST_SONG_COUNT + 1, songCount: REQUIRED_SONG_COUNT - FIRST_PLAYLIST_SONG_COUNT });
+  return [firstPlaylistId, secondPlaylistId];
 }
 
 async function seedGroup(adminPage: Page, firstMemberPage: Page): Promise<GroupResponse> {

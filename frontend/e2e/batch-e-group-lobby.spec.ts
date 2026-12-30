@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { sendUntilAccepted, SIGNED_IN_HEADING } from "./support/real-accounts";
+import { ensureTestPlaylist, songCountToStart } from "./support/test-playlist";
 
 const ADMIN_ACCOUNT = {
   email: "test-agent-1@hittiguess.local",
@@ -17,14 +18,9 @@ const LOGIN_PATH = "/login";
 const GROUPS_PATH = "/api/groups";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 const GROUP_CLEANUP_TIMEOUT_MILLISECONDS = 10_000;
-const PLAYLISTS_API_PATH = "/api/users/me/playlists";
-const SONG_COLOR = "a6e3a1";
 const LOBBY_PLAYER_COUNT = 2;
 const WIN_CONDITION_CARD_COUNT = 5;
-// A session needs a song per card every player could win with.
-const MINIMUM_GAMEPLAY_SONG_COUNT = LOBBY_PLAYER_COUNT * WIN_CONDITION_CARD_COUNT;
-const FIRST_SONG_RELEASE_YEAR = 1990;
-const SONG_NUMBER_WIDTH = 2;
+const TEST_PLAYLIST = { name: "Browser test", videoIdPrefix: "brwsrTest", firstSongNumber: 1, songCount: songCountToStart(LOBBY_PLAYER_COUNT, WIN_CONDITION_CARD_COUNT) };
 const RESULTS_SESSION_ID = 777;
 const RESULTS_GROUP_ID = 888;
 const SESSION_API_PATH = `/api/sessions/${RESULTS_SESSION_ID}`;
@@ -61,10 +57,6 @@ interface TestAccount {
 interface GroupResponse {
   id: number;
   inviteCode: string;
-}
-
-interface PlaylistResponse {
-  id: number;
 }
 
 function apiUrl(path: string): string {
@@ -161,29 +153,9 @@ async function joinGroup(page: Page, inviteCode: string): Promise<void> {
 }
 
 async function configurePlayablePlaylist(page: Page, groupId: number): Promise<void> {
-  const playlistResponse = await sendUntilAccepted(page, async () => page.request.post(apiUrl(PLAYLISTS_API_PATH), {
-    headers: await csrfHeaders(page),
-  }));
-  expect(playlistResponse.ok()).toBeTruthy();
-  const playlist = await playlistResponse.json() as PlaylistResponse;
-  const songs = Array.from({ length: MINIMUM_GAMEPLAY_SONG_COUNT }, (unusedEntry, songIndex) => {
-    const songNumber = String(songIndex + 1).padStart(SONG_NUMBER_WIDTH, "0");
-    return {
-      artist: `Batch E artist ${songNumber}`,
-      title: `Batch E song ${songNumber}`,
-      releaseYear: FIRST_SONG_RELEASE_YEAR + songIndex,
-      youtubeId: `batchEsng${songNumber}`,
-    };
-  });
-  for (const song of songs) {
-    const songResponse = await sendUntilAccepted(page, async () => page.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
-      data: { ...song, color: SONG_COLOR },
-      headers: await csrfHeaders(page),
-    }));
-    expect(songResponse.ok(), await songResponse.text()).toBeTruthy();
-  }
+  const playlistId = await ensureTestPlaylist(page, csrfHeaders, TEST_PLAYLIST);
   const settingsResponse = await page.request.patch(apiUrl(`${GROUPS_PATH}/${groupId}/settings`), {
-    data: { playlistIds: [playlist.id], djMode: "ROTATING", winConditionCardCount: WIN_CONDITION_CARD_COUNT },
+    data: { playlistIds: [playlistId], djMode: "ROTATING", winConditionCardCount: WIN_CONDITION_CARD_COUNT },
     headers: await csrfHeaders(page),
   });
   expect(settingsResponse.ok()).toBeTruthy();

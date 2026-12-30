@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { rejoinQuestion, sendUntilAccepted, SIGNED_IN_HEADING } from "./support/real-accounts";
+import { rejoinQuestion, SIGNED_IN_HEADING } from "./support/real-accounts";
+import { ensureTestPlaylist, songCountToStart } from "./support/test-playlist";
 
 const ADMIN_ACCOUNT = {
   email: "test-agent-2@hittiguess.local",
@@ -17,7 +18,6 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 const GROUP_CLEANUP_TIMEOUT_MILLISECONDS = 10_000;
 const PLAYLISTS_API_PATH = "/api/users/me/playlists";
 const CURRENT_USER_API_PATH = "/api/users/me";
-const SONG_COLOR = "a6e3a1";
 const REVEAL_WAIT_TIMEOUT_MILLISECONDS = 60_000;
 const IMPORT_DONE_POLL_INTERVAL_MILLISECONDS = 5_000;
 const IMPORT_DONE_TIMEOUT_MILLISECONDS = 240_000;
@@ -25,10 +25,7 @@ const IMPORT_GONE_WAIT_TIMEOUT_MILLISECONDS = 15_000;
 const KNOWN_VIDEO_ID = "dQw4w9WgXcQ";
 const LOBBY_PLAYER_COUNT = 2;
 const WIN_CONDITION_CARD_COUNT = 5;
-// A session needs a song per card every player could win with.
-const MINIMUM_GAMEPLAY_SONG_COUNT = LOBBY_PLAYER_COUNT * WIN_CONDITION_CARD_COUNT;
-const FILLER_SONG_FIRST_RELEASE_YEAR = 1980;
-const SONG_NUMBER_WIDTH = 2;
+const TEST_PLAYLIST = { name: "Browser test", videoIdPrefix: "brwsrTest", firstSongNumber: 1, songCount: songCountToStart(LOBBY_PLAYER_COUNT, WIN_CONDITION_CARD_COUNT) };
 
 interface TestAccount {
   email: string;
@@ -122,39 +119,6 @@ async function joinGroup(page: Page, inviteCode: string): Promise<void> {
   expect(response.ok(), `${response.status()} ${await response.text()}`).toBeTruthy();
 }
 
-async function seedPlayablePlaylist(page: Page): Promise<number> {
-  const playlistResponse = await page.request.post(apiUrl(PLAYLISTS_API_PATH), {
-    headers: await csrfHeaders(page),
-  });
-  expect(playlistResponse.ok()).toBeTruthy();
-  const playlist = await playlistResponse.json() as PlaylistResponse;
-  const songs = [
-    { artist: "Story 47 artist one", title: "Story 47 song one", releaseYear: 1998, youtubeId: "dQw4w9WgXcQ" },
-    { artist: "Story 47 artist two", title: "Story 47 song two", releaseYear: 2003, youtubeId: "3JZ_D3ELwOQ" },
-    { artist: "Story 47 artist three", title: "Story 47 song three", releaseYear: 2009, youtubeId: "L_jWHffIx5E" },
-    { artist: "Story 47 artist four", title: "Story 47 song four", releaseYear: 2005, youtubeId: "jNQXAC9IVRw" },
-    { artist: "Story 47 artist five", title: "Story 47 song five", releaseYear: 2012, youtubeId: "9bZkp7q19f0" },
-  ];
-  const fillerSongs = Array.from({ length: MINIMUM_GAMEPLAY_SONG_COUNT - songs.length }, (unusedEntry, fillerIndex) => {
-    const songNumber = String(fillerIndex + 1).padStart(SONG_NUMBER_WIDTH, "0");
-    return {
-      artist: `Story 47 filler artist ${songNumber}`,
-      title: `Story 47 filler song ${songNumber}`,
-      releaseYear: FILLER_SONG_FIRST_RELEASE_YEAR + fillerIndex,
-      youtubeId: `story47fl${songNumber}`,
-    };
-  });
-  songs.push(...fillerSongs);
-  for (const song of songs) {
-    const songResponse = await sendUntilAccepted(page, async () => page.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
-      data: { ...song, color: SONG_COLOR },
-      headers: await csrfHeaders(page),
-    }));
-    expect(songResponse.ok(), await songResponse.text()).toBeTruthy();
-  }
-  return playlist.id;
-}
-
 async function configurePlaylist(page: Page, groupId: number, playlistId: number): Promise<void> {
   const settingsResponse = await page.request.patch(apiUrl(`${GROUPS_PATH}/${groupId}/settings`), {
     data: { playlistIds: [playlistId], djMode: "ROTATING", winConditionCardCount: WIN_CONDITION_CARD_COUNT },
@@ -226,7 +190,7 @@ test("two players complete a full round to the reveal", async ({ browser }) => {
     const group = await createGroup(adminPage);
     groupId = group.id;
     await joinGroup(memberPage, group.inviteCode);
-    const playlistId = await seedPlayablePlaylist(adminPage);
+    const playlistId = await ensureTestPlaylist(adminPage, csrfHeaders, TEST_PLAYLIST);
     await configurePlaylist(adminPage, group.id, playlistId);
 
     await Promise.all([
