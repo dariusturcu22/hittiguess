@@ -133,7 +133,7 @@ class UserAccountDeletionIntegrationTest {
             return new PlaylistService(playlistRepository, songRepository, playlistMapper, songMapper,
                     playlistAccessService, playlistMembershipRepository, playlistBanRepository, savedPlaylistRepository,
                     playlistRemovalService, catalogSeedingService, null, songCatalogService,
-                    ImportQuotaServiceTestDoubles.allowingEveryLookup(), new InviteCodeGenerator());
+                    ImportQuotaServiceTestDoubles.allowingEveryLookup(), new InviteCodeGenerator(), event -> { });
         }
 
         @Bean
