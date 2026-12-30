@@ -24,6 +24,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 // Member-only group chat send and history.
 // Serializes to JSON directly because the simple STOMP broker lacks a Jackson converter.
@@ -86,7 +87,7 @@ public class ChatService {
                 chatMessageRepository.findByGroupIdOrderByCreatedAtDesc(groupId, mostRecentPage);
 
         return messages.stream()
-                .map(message -> toDTO(message, memberFor(group, message.getSender().getId())))
+                .map(message -> toHistoryDTO(message, group))
                 .toList();
     }
 
@@ -120,29 +121,36 @@ public class ChatService {
     }
 
     private Member requireMembership(Group group, Long userId) {
-        return group.getMembers().stream()
-                .filter(member -> member.getUser().getId().equals(userId))
-                .findFirst()
+        return findMember(group, userId)
                 .orElseThrow(() -> new AccessDeniedException("You are not a member of this group"));
     }
 
-    // A history message's sender is always a current group member, so this resolves the
-    // sender's per-group display name from the same member list the group already holds.
-    private Member memberFor(Group group, Long senderUserId) {
+    private Optional<Member> findMember(Group group, Long userId) {
         return group.getMembers().stream()
-                .filter(member -> member.getUser().getId().equals(senderUserId))
-                .findFirst()
-                .orElseThrow(() -> new AccessDeniedException("You are not a member of this group"));
+                .filter(member -> member.getUser().getId().equals(userId))
+                .findFirst();
+    }
+
+    // Messages outlive the membership of their sender, whose name in the group is then gone.
+    private ChatMessageDTO toHistoryDTO(ChatMessage message, Group group) {
+        User sender = message.getSender();
+        return findMember(group, sender.getId())
+                .map(member -> toDTO(message, member))
+                .orElseGet(() -> toDTO(message, sender.getUsername(), sender.getPictureUrl()));
     }
 
     private ChatMessageDTO toDTO(ChatMessage message, Member sender) {
+        return toDTO(message, sender.getDisplayName(), sender.getAvatarUrl());
+    }
+
+    private ChatMessageDTO toDTO(ChatMessage message, String senderName, String senderAvatarUrl) {
         return new ChatMessageDTO(
                 message.getId(),
                 message.getGroup().getId(),
-                sender.getUser().getId(),
-                sender.getDisplayName(),
+                message.getSender().getId(),
+                senderName,
                 message.getContent(),
                 message.getCreatedAt(),
-                sender.getAvatarUrl());
+                senderAvatarUrl);
     }
 }

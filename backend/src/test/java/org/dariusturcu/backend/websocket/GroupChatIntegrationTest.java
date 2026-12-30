@@ -301,6 +301,27 @@ class GroupChatIntegrationTest {
     }
 
     @Test
+    void theHistoryStaysReadableAfterASenderLeavesTheGroup() {
+        User admin = persistUser("chat-left-admin");
+        authenticateAs(admin);
+        GroupDetailDTO created = groupService.createGroup(new CreateGroupRequest(null, null));
+        User departed = persistUser("chat-left-sender");
+        authenticateAs(departed);
+        groupService.joinGroup(new JoinGroupRequest(created.inviteCode(), null, null, null));
+        chatService.sendMessage(created.id(), departed.getId(), "see you later");
+        chatService.sendMessage(created.id(), admin.getId(), "bye");
+        groupService.leaveGroup(created.id());
+
+        List<ChatMessageDTO> history = chatService.getHistory(created.id(), admin.getId());
+
+        assertThat(history).extracting(ChatMessageDTO::content).containsExactly("bye", "see you later");
+        assertThat(history).extracting(ChatMessageDTO::senderDisplayName)
+                .containsExactly("chat-left-admin", "chat-left-sender");
+        assertThatThrownBy(() -> chatService.getHistory(created.id(), departed.getId()))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
     void aNonMemberCannotReadHistory() {
         User admin = persistUser("chat-history-denied-admin");
         authenticateAs(admin);

@@ -2,6 +2,7 @@ package org.dariusturcu.backend.service;
 
 import org.dariusturcu.backend.exception.RateLimitExceededException;
 import org.dariusturcu.backend.model.group.ChatMessage;
+import org.dariusturcu.backend.model.group.ChatMessageDTO;
 import org.dariusturcu.backend.model.group.Group;
 import org.dariusturcu.backend.model.group.Member;
 import org.dariusturcu.backend.model.user.User;
@@ -12,11 +13,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -169,5 +173,29 @@ class ChatServiceTest {
 
         assertThatCode(() -> chatService.sendMessage(GROUP_ID, secondUser.getId(), "second sender first message"))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void theHistoryShowsASenderWhoLeftWithTheAccountNameAndPicture() {
+        User departedUser = new User();
+        departedUser.setId(NON_MEMBER_USER_ID);
+        departedUser.setUsername("departed-user");
+        departedUser.setImageUrl("https://pictures.test/departed.png");
+        ChatMessage departedMessage = new ChatMessage();
+        departedMessage.setId(501L);
+        departedMessage.setGroup(group);
+        departedMessage.setSender(departedUser);
+        departedMessage.setContent("see you later");
+        departedMessage.setCreatedAt(Instant.now());
+        when(chatMessageRepository.findByGroupIdOrderByCreatedAtDesc(eq(GROUP_ID), any(Pageable.class)))
+                .thenReturn(List.of(departedMessage));
+
+        List<ChatMessageDTO> history = chatService.getHistory(GROUP_ID, MEMBER_USER_ID);
+
+        assertThat(history).singleElement().satisfies(message -> {
+            assertThat(message.senderId()).isEqualTo(NON_MEMBER_USER_ID);
+            assertThat(message.senderDisplayName()).isEqualTo("departed-user");
+            assertThat(message.senderAvatarUrl()).isEqualTo(departedUser.getPictureUrl());
+        });
     }
 }

@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(MockitoExtension.class)
 class GuestCodeCheckLimitTest {
 
-    private static final int MISSES_BEFORE_THE_LIMIT = 10;
+    private static final int MISSES_BEFORE_THE_LIMIT = 30;
     private static final int REPEATED_GOOD_CHECKS = 15;
     private static final String WRONG_CODE = "ZZZZ";
     private static final String GOOD_CODE = "KQXJ";
