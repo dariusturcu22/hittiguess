@@ -13,7 +13,7 @@ const WIDE_DOUBLE_ROW_CARD_SIZE_PIXELS = 24;
 const WIDE_CARD_GAP_PIXELS = 6;
 const WIDE_MINIMUM_WIDTH_PIXELS = 150;
 // The year's size as a share of the card side, and the smallest size that stays readable.
-const YEAR_FONT_SIZE_RATIO = 0.22;
+const YEAR_FONT_SIZE_RATIO = 0.27;
 const MINIMUM_YEAR_FONT_SIZE_PIXELS = 5;
 
 export function stripColumnCount(cardCount: number, singleRowMaximumCards = SINGLE_ROW_MAXIMUM_CARDS): number {

@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createRealtimeTransport } from "@/lib/realtime-transport";
 import { DROP_NOTICE_DELAY_MILLISECONDS } from "@/hooks/use-lasting-drop";
-import { RECONNECT_BANNER_TEXT, RealtimeReconnectBanner } from "./realtime-reconnect-banner";
+import { RECONNECT_BANNER_TEXT, RealtimeReconnectBanner, ReconnectNote } from "./realtime-reconnect-banner";
 
-const mocks = vi.hoisted(() => ({ clients: [] as unknown[] }));
+const mocks = vi.hoisted(() => ({ clients: [] as unknown[], pathname: "/play" }));
+
+vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 
 vi.mock("@/lib/axios-instance", () => ({ refreshLoginOnce: vi.fn(async () => {}) }));
 
@@ -33,12 +35,28 @@ function latestClient() {
   return mocks.clients.at(-1) as FakeClient;
 }
 
+let droppedTransport: ReturnType<typeof createRealtimeTransport> | undefined;
+
+function dropPastTheDelay() {
+  const transport = createRealtimeTransport();
+  droppedTransport = transport;
+  act(() => transport.activate());
+  act(() => latestClient().connect());
+  act(() => latestClient().drop());
+  act(() => {
+    vi.advanceTimersByTime(DROP_NOTICE_DELAY_MILLISECONDS);
+  });
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   mocks.clients.length = 0;
+  mocks.pathname = "/play";
 });
 
 afterEach(() => {
+  void droppedTransport?.close();
+  droppedTransport = undefined;
   vi.useRealTimers();
 });
 
@@ -95,5 +113,27 @@ describe("RealtimeReconnectBanner", () => {
 
     expect(screen.queryByRole("status")).toBeNull();
     void transport.close();
+  });
+
+  it.each([
+    ["/sessions/9", 0],
+    ["/sessions/9/results", 1],
+  ])("leaves the message to the game screen on %s", (pathname, expectedMessages) => {
+    mocks.pathname = pathname;
+    render(<RealtimeReconnectBanner />);
+    dropPastTheDelay();
+
+    expect(screen.queryAllByText(RECONNECT_BANNER_TEXT)).toHaveLength(expectedMessages);
+  });
+});
+
+describe("ReconnectNote", () => {
+  it("shows the message under the game title after a lasting drop", () => {
+    render(<ReconnectNote />);
+    expect(screen.queryByRole("status")).toBeNull();
+
+    dropPastTheDelay();
+
+    expect(screen.getByRole("status")).toHaveTextContent(RECONNECT_BANNER_TEXT);
   });
 });
