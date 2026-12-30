@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+import { mockApi } from "./support/route-api-mock";
+
+const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+
 test.describe("Two-factor authentication flows", () => {
-  test("login second step accepts TOTP and backup codes and handles errors", async ({ page }) => {
+  test("login second step accepts TOTP and backup codes and handles errors", async ({ page, baseURL }) => {
+    await mockApi(page, "idle", new URL(baseURL!).origin, API_ORIGIN);
     await page.route("**/auth/login", async (route) => {
       await route.fulfill({
         status: 200,
@@ -38,13 +43,6 @@ test.describe("Two-factor authentication flows", () => {
           }),
         });
       }
-    });
-
-    await page.route("**/api/users/me/playlists", async (route) => {
-      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
-    });
-    await page.route("**/api/users/me/saved-playlists", async (route) => {
-      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
     });
 
     await page.goto("/login");

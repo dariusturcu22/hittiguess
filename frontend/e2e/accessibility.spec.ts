@@ -29,6 +29,8 @@ const SKIPS_REMAINING = 3;
 // Experimental in axe: it counts the initials in decorative avatars as a visible label.
 const EXPERIMENTAL_RULES = ["label-content-name-mismatch"];
 
+const MENU_OPEN_TIMEOUT_MS = 2_000;
+
 type Theme = (typeof THEMES)[number];
 
 interface Scenario {
@@ -95,9 +97,12 @@ for (const viewport of VIEWPORTS) {
         await prepare({ page, context, frontendOrigin: new URL(baseURL!).origin }, theme, "idle");
         await page.goto("/settings");
         const opener = page.getByRole("button", { name: "Account", exact: true });
-        await opener.focus();
-        await page.keyboard.press("Enter");
-        await expect(page.getByRole("dialog", { name: PLAYER_NAME })).toBeVisible();
+        // The phone bar replaces the server-rendered sidebar once the page is interactive, so an early key press is lost.
+        await expect(async () => {
+          await opener.focus();
+          await page.keyboard.press("Enter");
+          await expect(page.getByRole("dialog", { name: PLAYER_NAME })).toBeVisible({ timeout: MENU_OPEN_TIMEOUT_MS });
+        }).toPass();
         await expectNoViolations(page);
         await page.keyboard.press("Escape");
         await expect(opener).toBeFocused();
