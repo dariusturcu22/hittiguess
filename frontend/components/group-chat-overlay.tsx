@@ -174,7 +174,7 @@ export function GroupChatOverlay({
             ))}
           </ul>
         ) : null}
-        <form onSubmit={(event) => { event.preventDefault(); submitMessage(); }} className="border-t-2 border-border/70 px-4 py-3.5">
+        <form onSubmit={(event) => { event.preventDefault(); submitMessage(); }} data-above-keyboard="chat" className="border-t-2 border-border/70 px-4 py-3.5">
           <div className="flex items-center gap-[9px]">
             <input autoFocus disabled={isMutedByAdmin} value={message} maxLength={MAX_CHAT_MESSAGE_LENGTH} onChange={(event) => setMessage(event.target.value)} placeholder={isMutedByAdmin ? ADMIN_MUTED_NOTICE : "Type a message..."} aria-label="Chat message" className="min-w-0 flex-1 rounded-full border-2 border-border bg-background/85 px-4 py-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring" />
             <Button type="submit" size="icon-xs" disabled={isMutedByAdmin || !message.trim() || connectionState !== "connected"} aria-label="Send message" className="size-[34px] shrink-0 rounded-full bg-accent text-accent-foreground hover:bg-accent/90 disabled:opacity-50">
