@@ -119,7 +119,7 @@ State on 2026-12-16: the production dependencies of all three services have no k
 
 ## Local stage pipeline
 
-Admin backfill and patient rechecks run through persisted stage queues. Stage concurrency settings, polling intervals, and `PIPELINE_YOUTUBE_RESERVE_UNITS` control the pipeline; `PIPELINE_STAGES_ENABLED` is ignored. The admin queue page is `/admin/backfill-queue`.
+Admin backfill and patient rechecks run through persisted stage queues. Stage concurrency settings, polling intervals, and `PIPELINE_YOUTUBE_RESERVE_UNITS` control the pipeline. The admin queue page is `/admin/backfill-queue`.
 
 ## Idle-aware jobs and readiness
 

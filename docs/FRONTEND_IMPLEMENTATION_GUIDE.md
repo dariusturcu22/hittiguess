@@ -4,7 +4,7 @@
 
 Approved product requirements take precedence over older mockups. Any newly approved requirement updates the affected mockups and content specification first, which then define the layout, spacing, styling, and states to build and verify. Existing implementation alone does not establish a requirement.
 
-Approved library and lobby requirements keep library and Explore filters, playlist member popups, the separate Import action on the playlist page, and the separate lobby playlist picker; older layouts omitting these controls are superseded. Explore and the import playlist picker load public playlists in pages through `hooks/use-public-playlists.ts` and show a Load more button that the mockups do not draw. Playlist detail and `/admin/songs/recheck` page their songs through `hooks/use-playlist-songs.ts` and `hooks/use-recheck-candidates.ts` and show a Load more songs button that the mockups also do not draw. Approved gameplay requirements keep automatic reveal after betting, full-pass rounds, joint winners, and guessing that closes at placement lock-in. Voice uses a 76px rail without collapse, with join at the top outside a call. Away-turn notifications, phase deadlines, and token-award feedback follow `FRONTEND_CONTENT.md`. App screens have desktop scope; only the landing page has mobile variants.
+Approved library and lobby requirements keep library and Explore filters, playlist member popups, the separate Import action on the playlist page, and the separate lobby playlist picker; older layouts omitting these controls are superseded. Explore and the import playlist picker load public playlists in pages through `hooks/use-public-playlists.ts` and show a Load more button that the mockups do not draw. Playlist detail and `/admin/songs/recheck` page their songs through `hooks/use-playlist-songs.ts` and `hooks/use-recheck-candidates.ts` and show a Load more songs button that the mockups also do not draw. Approved gameplay requirements keep automatic reveal after betting, full-pass rounds, joint winners, and guessing that closes at placement lock-in. Voice uses a 76px rail without collapse, with join at the top outside a call. Away-turn notifications, phase deadlines, and token-award feedback follow `FRONTEND_CONTENT.md`. Every player screen works on a phone, a tablet and a computer.
 
 Library filter states use `YourPlaylistsOwned*`, `YourPlaylistsJoined*`, and `YourPlaylistsSaved*`. Admin transfer uses `GroupLobbyAdminTransfer*`. The lobby song choice follows the mockup approved on 2026-12-29, described in [FRONTEND_CONTENT.md](FRONTEND_CONTENT.md), and no longer `GroupLobbyTierPicker*` or `GroupLobbyCustomPicker*`. Each state has dark and light source files alongside its base screen.
 
@@ -48,7 +48,7 @@ Lobby:
 - Tablet: the desktop layout, with the same 300 second turn. The code is 96px, the outline buttons are 44px high, Start game is 220x56 and the ellipse is 248px by 370px in radius.
 - A player menu (make admin, remove) opens from the player's avatar.
 - `frontend/lib/lobby-orbit.ts` shrinks the ellipse, then the names, then the avatars to keep the players clear of the controls. A window too small for any ellipse shows the still grid. A phone lobby scrolls when it is taller than the screen, and its rails open from a menu button and a voice button.
-- Phone: no orbit. The playlist button sits under the page title, then the code, then the players in a still grid of four columns, or three for eight places in remote mode. A phone plays only party mode (`DECISIONS.md`, 2026-12-14), so the host button is Start party game and one line says that remote play needs a computer. The leave button is a red outline button that reads Leave and keeps the accessible name Leave lobby. A guest sees the playlist without the button action and a line that names the admin who picks it. The party mode rules are in `DECISIONS.md` (2026-12-18).
+- Phone: no orbit. The playlist button sits under the page title, then the code, then the players in a still grid of four columns, or three for eight places in remote mode. A phone plays only party mode (`DECISIONS.md`, 2026-12-14), so one line says that remote play needs a computer. The leave button is a red outline button that reads Leave and keeps the accessible name Leave lobby. A guest sees the playlist without the button action and a line that names the admin who picks it. The party mode rules are in `DECISIONS.md` (2026-12-18).
 
 Game screen, all widths:
 
@@ -78,7 +78,7 @@ Game screen, all widths:
 - The row has 44px of room outside its end cards. A fade ends where the row ends, so the first and last place are always free.
 - Guess results stack on the right, up to three. Each stays for four seconds and leaves with the same motion as it came. The compact screen shows only the newest one, over the bottom row.
 - Motion uses one curve, `--ease-out`, stays under 300ms and changes only `transform` and `opacity`. Reduced motion stops it. A drag writes a transform and renders the page only when the gap under the finger changes (`hooks/use-timeline-drag.ts`). Clocks render only themselves (`hooks/use-seconds-left.ts`).
-- `components/logo.tsx` holds the only logo, `LogoLink`. It always moves and always leads home.
+- `components/logo.tsx` holds the only logo, `LogoLink`. It always moves. It leads to `/play` for a signed-in player and to the landing page for everybody else.
 - `components/waveform.tsx` is the only drawing of the sound bars, on hidden cards and in the logo. It scales with its card. It follows the song level where one is known and moves gently where none is, as in room mode.
 - Below 768px, while a card is being placed, the turn is plain text with no border: Bungee 22px, with the timer under it in Space Grotesk bold 32px. Countdown, betting and reveal keep the bordered tag. A long player name ends in an ellipsis.
 - Below 768px a faded 12px owner label sits above the timeline. It moves up while a card is placed or revealed.
@@ -126,7 +126,7 @@ Open before the build:
 
 ## App redesign mockups, batch 1
 
-These dark theme mockups cover the app frame, the playlist screens, Explore and profile settings. The owner approved them on 2026-12-18 (`DECISIONS.md`). They replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail`, `ExplorePlaylists` and `AccountSettings` files. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). All files are in `docs/design/source` and end in `.dc.html`. The 20 ready-made profile pictures are in `frontend/public/pictures`. The owner chose their close-up style on 2026-12-29.
+These dark theme mockups cover the app frame, the playlist screens, Explore and profile settings. The owner approved them on 2026-12-18 (`DECISIONS.md`). They replace the older `AppShell`, `YourPlaylists`, `PlaylistDetail`, `ExplorePlaylists` and `AccountSettings` files. All files are in `docs/design/source` and end in `.dc.html`. The 20 ready-made profile pictures are in `frontend/public/pictures`. The owner chose their close-up style on 2026-12-29.
 
 | Screen | Phone (390x844) | Desktop (1440x900) |
 | --- | --- | --- |
@@ -180,7 +180,7 @@ The library and Explore share one grid: two columns on a phone, three on a table
 
 ## App redesign mockups, batches 2 to 6 and party mode
 
-The owner approved these dark theme mockups on 2026-12-18 (`DECISIONS.md`), set by set in the order of the batches below. They replace the older files for the same screens. The light theme maps color for color from the dark theme. All files are in `docs/design/source` and end in `Dark.dc.html`. New wording is listed in [design/UI_STRINGS.md](design/UI_STRINGS.md). Guest join and party mode also need a backend that does not exist.
+The owner approved these dark theme mockups on 2026-12-18 (`DECISIONS.md`), set by set in the order of the batches below. They replace the older files for the same screens. The light theme maps color for color from the dark theme. All files are in `docs/design/source` and end in `Dark.dc.html`.
 
 Density is the owner's call. A screen is not shrunk or made calmer without a before and after comparison that the owner approves.
 
@@ -314,7 +314,6 @@ The TV is a display and not a player. The host plays from their own phone or lap
 
 ### Open questions
 
-- Guest play does not exist yet. The approach is decided (`DECISIONS.md`, 2026-12-18) and the draft task breakdown is in `TASKS.md` under story 59. Guests join by the 4-letter code only. The logged-out group invite page (`RebuildInviteGroupLoggedOut`) shows Log in to join and Not now, with no guest button.
 - The invite preview returns only a member count. The full, started and removed states show before the join attempt in the mockups, and the app learns of them only after it.
 - Member avatar URLs accept Google profile images only. An account that joins by an invite shows the picture it chose in its profile.
 - Two-step sign-in has six digit boxes and a separate backup code view. The page has one field for both.
@@ -328,96 +327,28 @@ The TV is a display and not a player. The host plays from their own phone or lap
 
 ## Per-page workflow
 
-For each page in the mapping tables below:
+For each page in the tables above:
 
-1. Open every mockup variant listed for that page (dark and light at minimum; desktop and mobile where both exist).
+1. Open every mockup variant listed for that page (desktop, tablet and phone where they exist; the light theme follows from the dark one).
 2. Build the JSX layout to mirror the mockup's element hierarchy, spacing, sizing, and breakpoint behavior. Start from the mockup rather than adjusting existing markup. Use shadcn primitives (`components/shadcn/*`) where they fit an interactive control (`Button`, `Input`, `Dialog`), without letting them dictate page composition.
 3. Wire mockup placeholders (sample playlists, songs, usernames) to real data through the generated API hooks in `frontend/hooks/generated`.
 4. Render and screenshot every breakpoint and theme combination side by side with its mockup until all variants match. Reading code and class names alone does not catch broken CSS variables or layout regressions; only a rendered comparison verifies the result.
 5. Record the side-by-side comparison in the pull request once step 4 passes for every variant.
 6. Run the route screenshot check (`npm run e2e:routes`, see `docs/DEV_SETUP.md`). It covers every route at 390, 768 and 1440 px in both themes and fails on horizontal overflow. Remove the rebuilt screen's entries from `frontend/e2e/support/route-expected-overflows.ts`.
 
-## Mapping: mockup files to routes
-
-Grouped by route path under `frontend/app`.
-
-### Auth and landing (routes exist)
-
-| Route | Mockup files |
-| --- | --- |
-| `/` (marketing landing) | `LandingDesktopDark.dc.html`, `LandingDesktopLight.dc.html`, `LandingMobileDark.dc.html`, `LandingMobileLight.dc.html` |
-| `/login` | `LoginDark.dc.html`, `LoginLight.dc.html` |
-| `/register` | `RegisterDark.dc.html`, `RegisterLight.dc.html` |
-| `/forgot-password` | `ForgotPasswordDark.dc.html`, `ForgotPasswordLight.dc.html` |
-| `/oauth2/redirect` | `OAuth2RedirectDark.dc.html`, `OAuth2RedirectLight.dc.html` |
-
-### App shell and playlists (routes exist)
-
-| Route | Mockup files |
-| --- | --- |
-| Shared shell (`frontend/components/app-sidebar.tsx` and the `(app)` layout, used by every route below) | `AppShellDark.dc.html`, `AppShellLight.dc.html` |
-| `/playlists` (playlist list) | `YourPlaylistsDark.dc.html`, `YourPlaylistsLight.dc.html` |
-| `/playlists/[playlistId]` | `PlaylistDetailDark.dc.html`, `PlaylistDetailLight.dc.html` |
-| `/playlists/[playlistId]/songs/[songId]` | `SongDetailDark.dc.html`, `SongDetailLight.dc.html`, `SongDetailNeedsReviewDark.dc.html`, `SongDetailNeedsReviewLight.dc.html`, `EditSongDetailsDark.dc.html`, `EditSongDetailsLight.dc.html` (edit state) |
-| `/playlists/[playlistId]/songs/add` | `AddSongDark.dc.html`, `AddSongLight.dc.html`, `AddNewSongLinkDark.dc.html`, `AddNewSongLinkLight.dc.html` (paste-a-link step), `AddNewSongReviewEditableDark.dc.html`, `AddNewSongReviewEditableLight.dc.html` (confirm step, editable), `AddNewSongReviewLockedDark.dc.html`, `AddNewSongReviewLockedLight.dc.html` (confirm step, a verified song's locked fields) |
-| `/playlists/join/[inviteCode]` | `JoinInviteDark.dc.html`, `JoinInviteLight.dc.html` |
-
-### Playlist screens (routes implemented)
-
-| Route | Mockup files |
-| --- | --- |
-| `/explore` | `ExplorePlaylistsDark.dc.html`, `ExplorePlaylistsLight.dc.html` |
-| `/playlists/[playlistId]/edit` | `EditPlaylistDark.dc.html`, `EditPlaylistLight.dc.html` |
-| Import flow: `/playlists/[playlistId]/import`, `/playlists/[playlistId]/import/youtube`, `/playlists/[playlistId]/import/from-playlist`, `/playlists/[playlistId]/import/from-playlist/[sourceId]` | `ImportChooseSourceDark.dc.html`, `ImportChooseSourceLight.dc.html`, `ImportPlaylistLinkDark.dc.html`, `ImportPlaylistLinkLight.dc.html`, `ImportFromPlaylistSelectDark.dc.html`, `ImportFromPlaylistSelectLight.dc.html`, `ImportFromPlaylistConfirmDark.dc.html`, `ImportFromPlaylistConfirmLight.dc.html`, `ImportPlaylistProcessingDark.dc.html`, `ImportPlaylistProcessingLight.dc.html`, `ImportProgressDark.dc.html`, `ImportProgressLight.dc.html` |
-
-### Admin (console routes implemented, gated on the `ADMIN` role)
-
-The admin rail group (Dashboard, Backfill queue, Song catalog, Reports) appears in every admin mockup in the admin accent color below the shared rail icons. All listed admin routes have dark and light mockups.
-
-| Route | Mockup files |
-| --- | --- |
-| `/admin` | `AdminDashboardDark.dc.html`, `AdminDashboardLight.dc.html` |
-| `/admin/backfill-queue` | `AdminBackfillQueueDark.dc.html`, `AdminBackfillQueueLight.dc.html` (overview tab), `AdminBackfillQueueSongsDark.dc.html`, `AdminBackfillQueueSongsLight.dc.html` (songs tab) |
-| `/admin/backfill-queue/[stage]` | `AdminQueueStageDark.dc.html`, `AdminQueueStageLight.dc.html` (one stage's own queue, drawn for MusicBrainz) |
-| `/admin/songs` | `AdminSongCatalogDark.dc.html`, `AdminSongCatalogLight.dc.html`, `AdminSongDetailDark.dc.html`, `AdminSongDetailLight.dc.html` (detail drawer) |
-| `/admin/songs/recheck` | `AdminSongRecheckDark.dc.html`, `AdminSongRecheckLight.dc.html` |
-| `/admin/reports` | `AdminReportQueueDark.dc.html`, `AdminReportQueueLight.dc.html` |
+## Admin data
 
 The backfill queue lives at `/admin/backfill-queue`. Stage slugs are `youtube-metadata`, `musicbrainz`, `discogs`, `wikidata`, `wikipedia`, `llm-reconciliation`, and `embedding`.
 
-Admin screens match their source files at 1440x900 in both themes, keeping the 76px rail, seven-card row, 420px enqueue panel, 410px pace card, hard shadows, and 520px drawer. Live data drives counts and rows. Unknown embedding history and timing stay explicit, the pace chart collects samples during the visit because the API provides no historical series, and the reserve display has no usage split.
-
 Generated hooks supply every read and mutation. Queue pages refresh every 5 seconds and the dashboard every 10 seconds, keeping previous data visible during refreshes. Mutations invalidate admin queries and show success or failure feedback. Destructive actions use accessible confirmation dialogs. Source and review sections render real job results, while stored metadata stays in an expandable section.
 
-### Responsive behavior of admin screens
-
-The rail tightens icon sizes and gaps below 860px and 700px of viewport height. Its navigation group scrolls with a hidden scrollbar when needed while the theme switch and avatar stay reachable. Admin content scrolls vertically, and long tables scroll inside their cards beneath sticky headers. Stat tiles wrap to two columns, stage cards wrap into four and then two columns, and supporting cards stack as width narrows. Low-priority catalog columns hide before essential columns condense. Table overflow stays inside its card, and the song drawer uses the smaller of 520px and the available content width. The 1440x900 layout keeps its original proportions.
-
-### Gameplay (routes implemented)
-
-| Route | Mockup files |
-| --- | --- |
-| Group lobby | `GroupLobbyDark.dc.html`, `GroupLobbyLight.dc.html`, `GroupLobbyTwoPlayersDark.dc.html`, `GroupLobbyTwoPlayersLight.dc.html`, `GroupLobbyEightPlayersDark.dc.html`, `GroupLobbyEightPlayersLight.dc.html`, `GroupLobbyChatDark.dc.html`, `GroupLobbyChatLight.dc.html`, `GroupLobbySettingsDark.dc.html`, `GroupLobbySettingsLight.dc.html` |
-| Game session/timeline | `GameSessionRoundIntroDark.dc.html`, `GameSessionRoundIntroLight.dc.html`, `GameSessionDJDark.dc.html`, `GameSessionDJLight.dc.html`, `GameSessionPlayerDark.dc.html`, `GameSessionPlayerLight.dc.html`, `GameSessionCardDraggingDark.dc.html`, `GameSessionCardDraggingLight.dc.html`, `GameSessionCardDraggingSpectatorDark.dc.html`, `GameSessionCardDraggingSpectatorLight.dc.html`, `GameSessionCardDroppedDark.dc.html`, `GameSessionCardDroppedLight.dc.html`, `GameSessionCardLockedDark.dc.html`, `GameSessionCardLockedLight.dc.html`, `GameSessionBettingPrepDark.dc.html`, `GameSessionBettingPrepLight.dc.html`, `GameSessionBettingPrepTokenHolderDark.dc.html`, `GameSessionBettingPrepTokenHolderLight.dc.html`, `GameSessionBettingActiveDark.dc.html`, `GameSessionBettingActiveLight.dc.html`, `GameSessionBettingActiveTokenHolderDark.dc.html`, `GameSessionBettingActiveTokenHolderLight.dc.html`, `GameSessionRevealDark.dc.html`, `GameSessionRevealLight.dc.html`, `GameSessionTokenEarnedDark.dc.html`, `GameSessionTokenEarnedLight.dc.html`, `GameSessionIncorrectGuessDark.dc.html`, `GameSessionIncorrectGuessLight.dc.html` |
-| Gameplay overlays and app-wide away state (not separate routes) | `TurnNotificationDark.dc.html`, `TurnNotificationLight.dc.html`, `AwayWidgetDark.dc.html`, `AwayWidgetLight.dc.html`, `TextChatOverlayDark.dc.html`, `TextChatOverlayLight.dc.html` |
-| Results/leaderboard | `ResultsDark.dc.html`, `ResultsLight.dc.html`, `ResultsTwoPlayersDark.dc.html`, `ResultsTwoPlayersLight.dc.html`, `ResultsEightPlayersDark.dc.html`, `ResultsEightPlayersLight.dc.html` |
-
-The approved app screen mockups are drawn for desktop, and only the landing page has an approved mobile mockup. Phone and tablet versions of the lobby, gameplay and results screens are proposed above. The route screenshot check covers every route at phone, tablet and desktop widths. Live Playwright validation of group and gameplay flows requires running the backend services from the same checkout.
+## Lobby and game layout
 
 The group lobby (including its loading and error states) and every round phase of the game session fill the viewport, without scrolling on desktop and tablet, occupying the `(app)` layout's single scroll container and clipping overflow. Corner elements (round title, notices, sound-enable button) anchor to the viewport edges. `computeGameScreenLayout` (`frontend/lib/game-screen-layout.ts`) picks the layout and one card size from the window size and the text size. The timeline flows cards in non-overlapping rows and steps scroll buttons by the measured card width. Card titles and artists use `FitText` (`frontend/components/gameplay/fit-text.tsx`), which fills its parent container, wraps up to three lines, and shrinks font size only when needed so titles never truncate, with a 12 px minimum. On short laptop heights up to 700 px, the session page uses tighter vertical padding and gaps and hides the idle card labels so the guess fields stay visible without scrolling. The playlist picker modal, chat panel, voice rail member list, and timeline track keep their own internal scroll, while the results page scrolls normally.
 
+## Realtime data
+
 Realtime data flow on the lobby, audio check, and game screens: the pages read group and session data through the generated query hooks, and `useGroupRealtime` and `useGameSessionRealtime` write the full snapshots from socket events into the same query cache. A screen sends no request when an event arrives. REST loads the data once and loads it again after the socket connects or reconnects. A screen that has no group data yet (its loading state) opens no socket. The lobby and the audio check share one group socket, and the group chat reads its history from the cache that chat events update. The chat list scrolls to the newest message by the id of the last message, because the server caps the history at 50 messages and the length stops changing. Every socket comes from `createRealtimeTransport` in `frontend/lib/realtime-transport.ts`. A page never creates a STOMP client itself. The transport refreshes the login before each reconnect and refetches on connect and when the page becomes visible. The game screen also refetches when a phase deadline passes with no event, and it sends the last placement preview again when the socket connects. The app layout mounts `RealtimeReconnectBanner`, so a page shows the reconnect banner without extra code. Voice and song audio use `createPeerAudioMesh` through `useVoiceMesh` and `useSongMesh`. See `docs/SYSTEM_REFERENCE.md` for the event payloads and the transport rules.
-
-### Reference sheets, not pages
-
-These component-variant exploration boards (flat gray canvas, not themed app pages) serve as component references rather than routes.
-
-| File | Covers |
-| --- | --- |
-| `CardOptions.dc.html` | Song card visual variants |
-| `NotificationOptions.dc.html` | Toast/notification visual variants |
-| `TokenPileOptions.dc.html` | Betting token pile visual variants |
-| `PlayfulCatppuccinDark.dc.html`, `PlayfulCatppuccinLight.dc.html` | Early palette/style exploration, superseded by the tokens in `globals.css` |
 
 ## Account settings
 

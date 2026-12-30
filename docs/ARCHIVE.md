@@ -5900,3 +5900,51 @@ Why: resolves the open status of the deprioritized Flutter app and applies playb
   - Do: the waiting card shows its whole shadow in Safari.
   - Do: the invite page shows no log in button to a signed-in player. The bar that leads back to a game counts "1 token" and shows the time as a clock.
   - Tests: unit tests for Back in the three panels, the keyboard, the invite page and the return bar; `register-fields.spec.ts` for the password boxes; the checks of the skills `test-on-android` and `test-on-iphone`.
+
+## Archived decisions, 2026-12-30
+
+Later entries in [DECISIONS.md](DECISIONS.md) replace these.
+
+### 2026-09 | DJ controls the round's flow, reveal is the DJ's alone
+
+Decision: only the DJ controls round flow (pause, play, close YouTube tab/app, end turn, reveal). This supersedes the 2026-07 rule allowing any player to reveal; reveal stays manual after the betting window closes. For remote sessions, WebRTC tab or system audio sharing starts only when the DJ clicks "Open YouTube Link", paired with an explicit broadcast warning. The active player's audio stream stops as soon as they lock in a guess.
+
+Why: giving one player playback and reveal control sets clear round pacing, and the warning informs the player before broadcasting browser audio.
+
+### 2026-09 | Story 20 greenlit: the validated metadata pipeline is built into production
+
+Decision: move the spike's two-tier pipeline and models (`gpt-5-nano` for reconciliation, `DeepSeek-V4-Flash` for Wikipedia extraction) from `ai/spikes/` into the production AI microservice. Story 20's remaining work is adding a DeepInfra OpenAI-compatible client adapted from `ai/spikes/openai_compatible_spike.py` (`openai_client.py` already calls `gpt-5-nano`).
+
+Why: the spike scored 99% on the patient tier and 90% on the fast tier across 70 songs. Quantized local llama.cpp scored too low, so production uses the cheapest hosted models that passed the bar.
+
+### 2026-09 | SongTag replaced by a genre field, reading the settled design mockups back into the backend
+
+Decision: drop `SongTag` (`PLAYLIST`/`SPECIAL`/`ANIME`), the `song_tags` table, and `GET /api/enums/tags` without backfill. Add a nullable `genre` string on `Song`, populated by the metadata pipeline and absent from `CreateSongRequest` and `UpdateSongRequest` like `confidence` and `metadataRaw`.
+
+Redraw `CardGenerator` to match `docs/design/source/CardOptions.dc.html`: flat single-color card, rounded corners, thick border, hard offset shadow, and artist/year/title only (no tag triangle, country flag, or playlist-color read). Card and QR export endpoints accept `PaperSize` (`A4` or `Letter`, default `A4`), sizing the grid from real dimensions at 300 DPI.
+
+Why: `SongDetailLight.dc.html` shows one pipeline-derived genre chip instead of tags, and `CardOptions.dc.html` defines the card face. Frontend genre and print-settings UI wait for story 28.
+
+### 2026-09 | Betting is positional, not a blind right-or-wrong flag
+
+Decision: a bet stakes a chosen insertion index on the bettor's timeline, validated like active-player placement. `RoundRepository.tryAcceptBet` saves `bettor_player_id`, `bet_placed_at`, and `bet_position` in one atomic `UPDATE`. A bet wins only if the active player was wrong and `isPlacementCorrect` passes on the bettor's timeline; wrong bets discard the card. Winning bets award the card only, never a bonus token.
+
+Why: `GAME_DESIGN.md` and initial story 10 omitted positional betting shown in mockups, and the "+1 token" mockup label was confirmed wrong.
+
+### 2026-09 | Story 30 session starts: preview-then-confirm generation, staged pools, admin-only
+
+Decision: Difficulty-Based starts split into preview (`POST /api/groups/{groupId}/session/generate`) and confirm (`POST .../start-with-songs`), alongside Custom mode (`POST .../start-custom` taking playlist ID or pasted link). All three are group-admin-only. Previews return identity and release facts without `youtubeId`. Confirmed or custom song IDs stage in memory by `groupId` (`PendingSessionSongPool`, like `SessionResultsStore`) and are consumed once on group lock and start broadcast, or discarded on failure. Pasted links skip uncatalogued videos and reject zero-match links as a conflict. International-scope cutoff is 5 sitelinks initially.
+
+Why: previewing lets admins review generated sets, revalidating IDs prevents stale starts, and discarding failed pools prevents leaks across attempts.
+
+### 2026-10-16 | Core stage workers use a disabled cutover flag and V41 executes embeddings
+
+Decision: Core leases metadata stage jobs and calls AI internal stage endpoints (superseding AI workers leasing Core jobs). A locked stage control row allows one in-progress job per stage initially; idle workers poll cheaply and pace deferrals reschedule without spending attempts. User patient rechecks run in the user lane and promote matching backfill runs; backfill YouTube leases stop below a configurable 1,500-unit reserve while user jobs bypass it.
+
+`PIPELINE_STAGES_ENABLED` defaults to off (preserving existing drains; enabling it disables scheduled/manual drains). Song persistence and run completion commit together, retrying save errors on the last stage. `V41` continues executing embeddings, so runs finish on song save without separate embedding jobs.
+
+### 2026-12-26 | The earlier game screen layout is back
+
+Decision: the game screen uses the layout it had before the 2026-12-26 game screen change, with floating guess toasts. The DJ screen still shows no song card. This replaces the layout part of "Game screen on phone and desktop (2026-12-26)".
+
+Why: the owner judged the changed screens worse. A further layout change needs an approved mockup first.
