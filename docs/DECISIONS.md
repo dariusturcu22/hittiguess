@@ -2807,3 +2807,9 @@ Lock in does not send an artist or a title that a player typed and did not send.
 Decision: the help text in the lobby settings is a tooltip. A popover inside a dialog switches off the focus trap of the dialog, and Tab then leaves it. With reduced motion, no pop-up slides or fades, whatever class starts the animation.
 
 Why: a full game played with only the keyboard left the settings box and reached the page behind it.
+
+## 2026-12-30 | Page size limits after the package updates
+
+Decision: the limits for the first JavaScript of a page are 340 KB for the landing page, 390 KB for login, 370 KB for register, 475 KB for the lobby and the game, and 440 KB for every other page.
+
+Why: the package updates of this day add 10 to 21 KB to each page. The growth is spread over many packages, so no single package can be removed. The check stays on and still stops a large jump.
