@@ -48,9 +48,6 @@ async function prepare({ page, context, frontendOrigin }: Scenario, theme: Theme
   await mockApi(page, sessionState, frontendOrigin, API_ORIGIN, { responses });
 }
 
-// The card of a song without a chosen color: 3.87 to 1 for the title. Another color changes the card design.
-const KNOWN_LOW_CONTRAST_PAIR = "foreground color: #1e1e2e, background color: #8b5cf6";
-
 // Entry animations fade content in, which would be measured as low contrast.
 async function expectNoViolations(page: Page) {
   await waitForStableLayout(page);
@@ -63,9 +60,8 @@ async function expectNoViolations(page: Page) {
   const findings = violations.map((violation) => ({
     rule: violation.id,
     targets: violation.nodes
-      .map((node) => `${node.target.join(" ")} :: ${node.any.map((check) => check.message).join(" ")}`)
-      .filter((target) => !target.includes(KNOWN_LOW_CONTRAST_PAIR)),
-  })).filter((finding) => finding.targets.length > 0);
+      .map((node) => `${node.target.join(" ")} :: ${node.any.map((check) => check.message).join(" ")}`),
+  }));
   expect(findings).toEqual([]);
 }
 

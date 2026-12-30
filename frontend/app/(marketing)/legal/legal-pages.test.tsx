@@ -12,7 +12,7 @@ describe("legal pages", () => {
     render(<PrivacyPolicyPage />);
 
     expect(screen.getByRole("heading", { name: "Privacy Policy" })).toBeInTheDocument();
-    expect(screen.getByText(/Last updated: 2026-12-29/)).toBeInTheDocument();
+    expect(screen.getByText(/Last updated: 2026-12-30/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Who is responsible" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "How long data is kept" })).toBeInTheDocument();
     expect(screen.getByText(/ANSPDCP/)).toBeInTheDocument();

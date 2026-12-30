@@ -922,7 +922,9 @@ describe("GroupLobbyPage host and guest controls", () => {
 
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy link" })); });
 
-    expect(screen.getByRole("button", { name: "Copied" })).toBeVisible();
+    const copiedButton = screen.getByRole("button", { name: "Copied!" });
+    expect(copiedButton).toHaveAttribute("data-copied", "true");
+    expect(copiedButton.className).toContain("!bg-green");
     expect(screen.getByText("Invite link copied")).toBeInTheDocument();
   });
 

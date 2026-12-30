@@ -5,8 +5,8 @@ import { ChevronLeft, Flag, Lock, ShieldCheck } from "lucide-react";
 
 import { SongCard } from "@/components/gameplay/song-card";
 import { CreateSongRequest, CreateSongRequestCountry } from "@/hooks/models";
+import { UNCHOSEN_CARD_COLOR } from "@/lib/card-color";
 
-const DEFAULT_PREVIEW_COLOR = "#8B5CF6";
 
 export interface PendingSongDetails {
   title: string;
@@ -41,7 +41,7 @@ export function NewSongReviewStep({
     title: details.title,
     artist: details.artist,
     releaseYear: details.releaseYear,
-    color: details.color || DEFAULT_PREVIEW_COLOR,
+    color: details.color || UNCHOSEN_CARD_COLOR,
     country: details.country,
   });
 

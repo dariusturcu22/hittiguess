@@ -6196,3 +6196,24 @@ Usage analytics after definition (story 34), a per-source gather timeout (story 
 | 5 | Accessibility pass | Open | full game keyboard walkthrough and screen reader pass |
 | 5 | Performance budget | Done | `npm run check:bundle` |
 | 5 | Browser support notice | Done | `browser-support-notice.test.tsx` |
+
+## Ready now
+
+- [x] Menu button at the bottom center in a game on phones
+  - Facts: the bar opens at the bottom, and the button is at the top left.
+  - Do: the button stands in the middle of the bottom row, on the results page too, and becomes the X. The row shows two player pictures and a number.
+  - The owner approved the picture on 2026-12-30.
+  - Tests: Vitest for open, close and Escape; `browsers-game.mjs` on all phone sizes.
+- [x] Sound bars that move with the music in the room
+  - Facts: the song plays in YouTube on the phone of the DJ, so the app has no sound to measure.
+  - Do: a player can allow the microphone for the bars. The sound stays on the phone.
+  - The owner approved the picture, the question text and the line in the privacy policy on 2026-12-30.
+  - Tests: Vitest for allow, refuse and leave; no sound data leaves the browser.
+- [x] Color of a card without a chosen color
+  - Facts: the title on `#8B5CF6` has a contrast of 3.87 to 1. The accessibility rule asks for 4.5.
+  - Do: `#A78BFA` takes its place, also on songs that were saved with the old default.
+  - Tests: Vitest for the new and the saved default; the accessibility test has no exception left.
+  - The owner approved the picture on 2026-12-30.
+
+- [x] Findings from a game on 2026-12-30: a copied link is hard to see, a drag on a computer selects text, and a held card on a phone moves only along the timeline
+  - Tests: Vitest for the copied state; `phone-game-controls.spec.ts` for the drag, the selection and the menu button.

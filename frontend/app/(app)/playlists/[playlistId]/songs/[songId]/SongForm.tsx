@@ -15,12 +15,12 @@ import {
   useUpdateSong,
 } from "@/hooks/generated/playlist-management/playlist-management";
 import { hasReleaseYear } from "@/lib/release-year";
+import { UNCHOSEN_CARD_COLOR, withoutRetiredCardColor } from "@/lib/card-color";
 
 const YOUTUBE_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const MIN_RELEASE_YEAR = 1000;
 const CONFLICT_STATUS = 409;
-const DEFAULT_PREVIEW_COLOR = "#8B5CF6";
 const SAVE_FAILED_MESSAGE = "Couldn't save changes. Try again.";
 
 interface SongFormProps {
@@ -55,7 +55,7 @@ export function SongForm({
     title: song.title,
     artist: song.artists[0]?.name ?? "",
     releaseYear: hasReleaseYear(song.releaseYear) ? song.releaseYear : "",
-    color: song.color ? `#${song.color}` : DEFAULT_PREVIEW_COLOR,
+    color: song.color ? withoutRetiredCardColor(`#${song.color}`) : UNCHOSEN_CARD_COLOR,
     country: song.country ?? CreateSongRequestCountry.NONE,
   });
 
@@ -139,7 +139,7 @@ export function SongForm({
     song.verificationStatus === SongDTOVerificationStatus.MANUAL_ENTRY;
   const fillColor = HEX_COLOR_PATTERN.test(formData.color)
     ? formData.color
-    : DEFAULT_PREVIEW_COLOR;
+    : UNCHOSEN_CARD_COLOR;
   const backLabel = playlistName || "Back to playlist";
 
   return (

@@ -631,6 +631,7 @@ html.theme-transition .theme-toggle-thumb {
 /* The game keeps the full window, so there the bar slides over the page from a button. */
 .app-bottom-bar[data-overlay] {
   position: fixed;
+  border-radius: 22px 22px 0 0;
   inset: auto 0 0;
   visibility: hidden;
   transform: translateY(100%);
@@ -993,12 +994,41 @@ html.theme-transition .theme-toggle-thumb {
 :is([data-game-layout="wide"], [data-game-layout="compact"]) .gameplay-placed-card { box-shadow: 5px 5px 0 var(--shadow-color); }
 :is([data-game-layout="wide"], [data-game-layout="compact"]) .gameplay-revealed-lift { transform: none; }
 
-/* The menu button floats over the page, so the compact header gives it a smaller place. */
+/* The menu button floats over the page, so the compact screen gives it a smaller place. */
 :root:has([data-game-layout="compact"]) button[aria-expanded][aria-label$=" navigation"] {
+  --menu-button-rest: max(8px, env(safe-area-inset-bottom));
   top: 8px;
   left: 8px;
   width: 40px;
   height: 40px;
+}
+
+:root:has([data-results-screen]) [data-menu-button] { --menu-button-rest: 19px; }
+
+/* On a phone the thumb reaches the bottom row, so the menu button stands in its middle. It rises
+   above the open bar. A page at 200% zoom has no room there and keeps the button at the top, and
+   so do results with a voice button in the bottom row. */
+@media (min-width: 301px) and (max-width: 767px) {
+  :root:not(:has([data-voice-toggle]):has([data-results-screen])) button[data-menu-button][aria-expanded] {
+    z-index: 25;
+    top: auto;
+    bottom: var(--menu-button-rest, 24px);
+    left: 50%;
+    transform: translateX(-50%);
+    transition: transform 220ms var(--ease-out);
+  }
+
+  :root:not(:has([data-voice-toggle]):has([data-results-screen])) button[data-menu-button][aria-expanded="true"] {
+    z-index: 45;
+    transform: translate(-50%, calc(var(--menu-button-rest, 24px) - var(--app-bottom-bar-height) - 12px - env(safe-area-inset-bottom)));
+  }
+
+  :root:not(:has([data-voice-toggle])) [data-results-footer] { gap: 74px; }
+  :root:not(:has([data-voice-toggle])) [data-results-footer] > a { flex: 1 1 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root button[data-menu-button][aria-expanded] { transition: none !important; }
 }
 
 /* A card has already grown with the text size of the browser, so the browser does not enlarge the text on it again. */

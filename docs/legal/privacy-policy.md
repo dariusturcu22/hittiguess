@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 This policy says what hittiguess stores about you, why, for how long, and what you can do about it. hittiguess is a multiplayer music guessing game.
 
@@ -66,6 +66,8 @@ Some data about a guest's game stays after that. The guest's name stays in the g
 ## Voice and song audio
 
 Voice chat runs directly between the browsers of the people in a group. hittiguess does not record or store it. In the remote play mode, which only allowed accounts can use, the DJ's browser captures the song audio and sends it directly to the other players. hittiguess does not record or store it. When a direct connection fails, Cloudflare relays the audio without storing it. In a direct connection, the other participants' browsers can see your IP address. In-room games have no voice chat in the app.
+
+If you turn on the moving sound bars, your browser uses the microphone to measure how loud the room is. The sound is not recorded and does not leave your device.
 
 ## Why the data is used
 

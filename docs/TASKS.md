@@ -12,23 +12,10 @@ Nothing is open.
 
 - [ ] How to play with a video and pictures
   - Do: a short video of a full round comes first, with captions, no sound needed and no copyrighted music. It loads after a tap. Below it, each step has a picture or a small animation. The song cards are the shared card. The menu, the first visit, the lobby and the landing page show the same content. The video also explains how to place a card and how to bet.
-  - Waits for: a yes to the picture, then to the video.
+  - Waits for: a yes to the detailed mockups and to the video. Nothing is built before that.
   - Tests: Vitest for the order, captions, keyboard and reduced motion; pictures on a computer and a phone in both themes.
-- [ ] Menu button at the bottom center in a game on phones
-  - Facts: the bar opens at the bottom, and the button is at the top left.
-  - Do: the button stands in the middle of the bottom row, on the results page too, and becomes the X. The row shows two player pictures and a number.
-  - Waits for: a yes to the picture.
-  - Tests: Vitest for open, close and Escape; `browsers-game.mjs` on all phone sizes.
-- [ ] Sound bars that move with the music in the room
-  - Facts: the song plays in YouTube on the phone of the DJ, so the app has no sound to measure.
-  - Do: a player can allow the microphone for the bars. The sound stays on the phone.
-  - Waits for: a yes to the picture, the question text and the line in the privacy policy.
-  - Tests: Vitest for allow, refuse and leave; no sound data leaves the browser.
 - [ ] New text for the landing page
   - Waits for: the direction from the owner.
-- [ ] Color of a card without a chosen color
-  - Facts: the title on `#8B5CF6` has a contrast of 3.87 to 1. The accessibility rule asks for 4.5.
-  - Waits for: a yes to a lighter violet, because this changes the card.
 - [ ] The website waits for the server in a deploy
   - Facts: Vercel publishes a few minutes after a merge. The server can wait for hours until no game runs, so new pages can meet an old server.
   - Do: the workflow starts the Vercel deploy after the server is updated.

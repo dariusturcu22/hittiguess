@@ -11,6 +11,7 @@ import { csvCell, escapeHtml } from "./results-export";
 const RESULTS_FILE_PREFIX = "hittiguess-results";
 const CSV_MEDIA_TYPE = "text/csv;charset=utf-8";
 const COPIED_FEEDBACK_MILLISECONDS = 2000;
+const COPIED_OPTION_CLASSES = "!border-green !bg-green !text-green-foreground";
 const OPTION_CLASSES = "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-border bg-background px-4 text-[13px] font-semibold text-card-foreground hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 type CopyOutcome = "copied" | "failed";
@@ -85,8 +86,8 @@ export function ResultsDownload({ boards, sessionId }: { boards: ResultBoards; s
       </PopoverTrigger>
       <PopoverContent align="end" aria-label="Download options" className="flex w-52 flex-col gap-2 p-3">
         <button type="button" onClick={printResults} className={OPTION_CLASSES}><Printer aria-hidden="true" className="size-4" />Download PDF</button>
-        <button type="button" onClick={copyResultsText} className={OPTION_CLASSES}>
-          {copyOutcome === "copied" ? <Check aria-hidden="true" className="size-4 text-primary" /> : <Copy aria-hidden="true" className="size-4" />}
+        <button type="button" onClick={copyResultsText} className={`${OPTION_CLASSES} ${copyOutcome === "copied" ? COPIED_OPTION_CLASSES : ""}`}>
+          {copyOutcome === "copied" ? <Check aria-hidden="true" className="size-4 animate-in zoom-in-50 duration-200" strokeWidth={3} /> : <Copy aria-hidden="true" className="size-4" />}
           {copyOutcome ? COPY_OUTCOME_LABELS[copyOutcome] : "Copy as text"}
         </button>
         <button type="button" onClick={downloadCsv} className={OPTION_CLASSES}><FileSpreadsheet aria-hidden="true" className="size-4" />Download CSV</button>

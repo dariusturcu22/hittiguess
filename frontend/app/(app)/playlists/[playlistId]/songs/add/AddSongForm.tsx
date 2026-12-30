@@ -19,10 +19,10 @@ import { buildCreateSongRequestFromCatalog } from "./songCatalogRequest";
 import { needsUserAttention } from "@/lib/song-attention";
 import { useAddSongQueue } from "@/hooks/use-add-song-queue";
 import { pluralize } from "@/lib/pluralize";
+import { UNCHOSEN_CARD_COLOR } from "@/lib/card-color";
 
 type Mode = "search" | "new-link" | "new-review";
 
-const DEFAULT_COLOR = "#8B5CF6";
 
 // Matches the "Main & Main (feat. Featured, Featured)" convention CardGenerator
 // uses on the backend, so the editable artist text mirrors how the card renders.
@@ -130,7 +130,7 @@ export function AddSongForm({ playlistId, backPath }: AddSongFormProps) {
         title: metadata.title ?? "",
         artist: formatArtistCredit(metadata.mainArtists, metadata.featuredArtists),
         releaseYear: metadata.releaseYear ?? "",
-        color: metadata.color ? `#${metadata.color}` : DEFAULT_COLOR,
+        color: metadata.color ? `#${metadata.color}` : UNCHOSEN_CARD_COLOR,
         country: CreateSongRequestCountry.NONE,
         isHighConfidence: !requiresUserAttention,
       });
