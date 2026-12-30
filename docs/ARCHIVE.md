@@ -6247,3 +6247,17 @@ Usage analytics after definition (story 34), a per-source gather timeout (story 
   - Do: the deploy workflow starts the Vercel deploy when the server is updated. Without the secret the run fails with a message.
   - Tests: `scripts/test_publish_website.py` with and without the secret, and the workflow tests.
 - [x] Dependency updates: pull requests 621 (Maven wrapper), 622 (npm) and 478 (Python 3.15)
+
+## Owner: accounts (finished items)
+
+- [x] Add a DMARC record for `hittiguess.com`, then send a test mail to Gmail, Outlook and iCloud. SPF and DKIM are in place
+- [x] GitHub settings: turn on Dependabot alerts, and make the security checks required for `main`
+
+## Owner: songs in production (finished items)
+
+- [x] Check that Easy, Medium and Hard each hold about 300 songs, and that Explore has a few good public playlists
+
+## Owner: checks with real people (finished items)
+
+- [x] One evening with real phones: the YouTube app opens, many phones share one network, a player who disconnects is skipped after 90 seconds, and the DJ role moves on when the DJ leaves
+- [x] A password reset email arrives from production
