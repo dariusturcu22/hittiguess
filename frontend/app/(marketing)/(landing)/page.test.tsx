@@ -43,7 +43,7 @@ describe("LandingPage", () => {
 
     expect(screen.getByText("Road trip")).toBeInTheDocument();
     expect(screen.getByText("90s night")).toBeInTheDocument();
-    expect(screen.getByText("Wedding")).toBeInTheDocument();
+    expect(screen.getByText("House party")).toBeInTheDocument();
     expect(screen.getByText("Nirvana")).toBeInTheDocument();
   });
 
@@ -67,7 +67,7 @@ describe("LandingPage", () => {
   it("shows four different covers on every playlist", () => {
     const { container } = render(<LandingPage />);
 
-    const covers = [...container.querySelectorAll(".album-cover")].map((cover) => cover.innerHTML);
+    const covers = [...container.querySelectorAll(".showcase-covers img")].map((cover) => cover.getAttribute("src"));
     expect(covers).toHaveLength(12);
     expect(new Set(covers).size).toBe(covers.length);
   });

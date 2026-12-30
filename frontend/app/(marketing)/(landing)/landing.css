@@ -128,13 +128,14 @@
 }
 
 .playlist-showcase { gap: 18px; }
-.mini-playlist { width: 152px; background: var(--card); border: 4px solid var(--landing-card-ink); border-radius: 20px; overflow: hidden; box-shadow: 7px 7px 0 var(--shadow-color); flex-shrink: 0; }
+.showcase-playlist { width: 168px; flex-shrink: 0; }
+.showcase-playlist .lib-card-name { height: auto; font-size: 15px; }
+.showcase-playlist .lib-card-meta { min-height: 0; }
+.showcase-covers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; background: var(--border-strong); }
+.showcase-covers img { display: block; width: 100%; height: auto; }
 .playlist-tilt-left { transform: rotate(-7deg); }
 .playlist-tilt-center { transform: rotate(3deg); }
 .playlist-tilt-right { transform: rotate(-3deg); }
-.mini-playlist-grid { display: grid; grid-template-columns: 1fr 1fr; height: 140px; }
-.album-cover { display: block; width: 100%; height: 100%; min-height: 0; }
-.mini-playlist-name { font-family: var(--font-bungee), sans-serif; font-size: 13px; padding: 10px 8px; text-align: center; color: var(--foreground); white-space: nowrap; }
 
 .bet-showcase { gap: 0; }
 .bet-showcase { --card-size: 184px; }
@@ -210,9 +211,10 @@
   .highlight-music .highlight-copy,
   .highlight-together .highlight-copy { text-align: start; }
   .playlist-showcase { gap: 8px; }
-  .mini-playlist { width: 106px; border-width: 3px; border-radius: 14px; }
-  .mini-playlist-grid { height: 96px; }
-  .mini-playlist-name { font-size: 10px; padding: 6px 4px; }
+  .showcase-playlist { width: 108px; }
+  .showcase-playlist .lib-playlist-meta { padding: 8px; gap: 0; }
+  .showcase-playlist .lib-card-name { font-size: 11px; }
+  .showcase-playlist .lib-card-meta { font-size: 11px; }
   .bet-token-badge { width: 52px; height: 52px; font-size: 20px; margin-inline: -10px; }
   .crowd-showcase { --crowd-size: 52px; }
   .crowd-player { border-width: 3px; box-shadow: 3px 3px 0 var(--shadow-color); }

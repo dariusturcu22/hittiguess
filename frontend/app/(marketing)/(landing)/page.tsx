@@ -16,11 +16,11 @@ import { QuestionCard, SongCard } from "@/components/gameplay/song-card";
 import { PublicFooter } from "@/components/public-footer";
 import { HowToPlayButton } from "@/components/how-to-play";
 import { readyMadeAvatar } from "@/lib/ready-made-pictures";
-import { NINETIES_COVERS, ROAD_TRIP_COVERS, WEDDING_COVERS } from "./album-covers";
 import { LandingHeader } from "./landing-header";
 import { LandingFaq } from "./landing-faq";
 import { LandingReveal } from "./landing-reveal";
 import { LandingSteps } from "./landing-steps";
+import { PlaylistShowcase } from "./playlist-showcase";
 import "./landing.css";
 
 const ROUND_STEPS = [
@@ -28,12 +28,6 @@ const ROUND_STEPS = [
   { key: "place", title: "You place it", body: "Older or newer than your cards?", icon: <><path d="M12 21c-4.2-4.6-7-8.4-7-12a7 7 0 0 1 14 0c0 3.6-2.8 7.4-7 12z" /><circle cx="12" cy="9" r="2.4" /></> },
   { key: "bet", title: "Others bet", body: "If they think you're wrong.", icon: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" /></> },
   { key: "reveal", title: "Reveal", body: "Right? You keep it. Wrong? They can steal it.", icon: <><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" /><circle cx="12" cy="12" r="3" /></> },
-];
-
-const SHOWCASE_PLAYLISTS = [
-  { name: "Road trip", tiltClass: "playlist-tilt-left", covers: ROAD_TRIP_COVERS },
-  { name: "90s night", tiltClass: "playlist-tilt-center", covers: NINETIES_COVERS },
-  { name: "Wedding", tiltClass: "playlist-tilt-right", covers: WEDDING_COVERS },
 ];
 
 // Sixteen players, the most that one room holds, in rows that interlock.
@@ -84,16 +78,7 @@ export default function LandingPage() {
       <section className="landing-highlight highlight-music landing-dots">
         <div className="highlight-circle" aria-hidden="true" /><div className="highlight-square" aria-hidden="true" />
         <div data-reveal="" className="highlight-grid">
-          <div className="highlight-visual playlist-showcase" aria-hidden="true">
-            {SHOWCASE_PLAYLISTS.map((playlist) => (
-              <div key={playlist.name} className={`mini-playlist ${playlist.tiltClass}`}>
-                <div className="mini-playlist-grid">
-                  {playlist.covers}
-                </div>
-                <div className="mini-playlist-name">{playlist.name}</div>
-              </div>
-            ))}
-          </div>
+          <PlaylistShowcase />
           <div className="highlight-copy">
             <h2>Got a playlist?</h2>
             <p className="text-pretty">Now it&rsquo;s a game.</p>
