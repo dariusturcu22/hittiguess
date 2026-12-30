@@ -42,9 +42,8 @@ describe("BetToken", () => {
     const view = render(<BetToken bettorName="Jo" colorIndex={2} isStaged />);
     const token = screen.getByRole("img", { name: "Jo's bet" });
     const picture = within(token).getByText("J");
-    const coin = within(token).getByText("$");
-    expect(picture.closest(".rounded-full.border-4")).toHaveClass("size-[max(42px,calc(var(--card-size,168px)*0.34))]");
-    expect(coin.style.width).toContain("--card-size");
+    expect(picture.closest(".rounded-full.border-4")).toHaveClass("size-[max(42px,calc(var(--card-size,168px)*0.25))]");
+    expect(within(token).queryByText("$")).toBeNull();
     expect(token).toHaveAttribute("data-staged");
 
     view.rerender(<BetToken bettorName="Jo" colorIndex={2} />);

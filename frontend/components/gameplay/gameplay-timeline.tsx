@@ -16,7 +16,7 @@ const FALLBACK_VIEWPORT_WIDTH_PIXELS = 1280;
 // Room beside the first and the last card, so a card or a token can go there without touching the edge.
 const END_ROOM_PIXELS = 44;
 // Half of a bet spot on a large card, so the first and the last spot stay whole.
-const BET_END_ROOM_CARD_RATIO = 0.24;
+const BET_END_ROOM_CARD_RATIO = 0.2;
 const WIDE_CARD_GAP_PIXELS = 24;
 const COMPACT_FADE_PIXELS = 20;
 const FADE_START_VARIABLE = "--timeline-fade-start";
