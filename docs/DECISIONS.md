@@ -2801,7 +2801,7 @@ Why: the same person was called host on one screen and admin on the next.
 
 ## 2026-12-30 | Bet lines stand on the card edges
 
-Decision: the timeline keeps its normal space between cards during the countdown and betting on every screen. A bet line stands in the middle of that space. The first and last lines stand at the outer edge of the row. The round spot or the picture of a bettor lies over the card edges. This replaces the 64px column for each open gap on wide screens.
+Decision: the timeline keeps its normal space between cards during the countdown and betting on every screen. A bet line stands in the middle of that space. The first and last lines stand at the outer edge of the row. The round spot or the picture of a bettor lies over the card edges. Both grow with the card: the spot is about a third of the card, and at least 44px. This replaces the 64px column for each open gap on wide screens.
 
 Decision: in a game, `Connection lost. Reconnecting.` is a small line under the round title. Other pages keep the message at the top. On phones a name in the status pill uses the room of the pill before it is cut.
 
