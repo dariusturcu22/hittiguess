@@ -26,6 +26,7 @@ class Settings(BaseSettings):
 
     sentry_dsn: str | None = None
     sentry_traces_sample_rate: float = 0.1
+    sentry_environment: str = "dev"
 
     # OTLP export stays inactive until an endpoint is set; headers use "Key=Value" format from Settings.
     otel_exporter_otlp_endpoint: str | None = None

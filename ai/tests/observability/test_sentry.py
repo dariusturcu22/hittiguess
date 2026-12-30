@@ -4,6 +4,7 @@ import sys
 from sentry_sdk.data_collection import _resolve
 from sentry_sdk.utils import event_from_exception
 
+from app.config import Settings
 from app.observability import sentry
 
 
@@ -19,6 +20,7 @@ def test_init_sentry_is_a_no_op_when_no_dsn_is_configured(mocker):
 def test_init_sentry_initializes_the_sdk_when_a_dsn_is_configured(mocker):
     mocker.patch.object(sentry.settings, "sentry_dsn", "https://example@o0.ingest.sentry.io/0")
     mocker.patch.object(sentry.settings, "sentry_traces_sample_rate", 0.5)
+    mocker.patch.object(sentry.settings, "sentry_environment", "production")
     init_mock = mocker.patch.object(sentry.sentry_sdk, "init")
 
     sentry.init_sentry()
@@ -27,6 +29,11 @@ def test_init_sentry_initializes_the_sdk_when_a_dsn_is_configured(mocker):
     call_kwargs = init_mock.call_args.kwargs
     assert call_kwargs["dsn"] == "https://example@o0.ingest.sentry.io/0"
     assert call_kwargs["traces_sample_rate"] == 0.5
+    assert call_kwargs["environment"] == "production"
+
+
+def test_errors_of_a_local_run_are_not_labelled_as_production():
+    assert Settings.model_fields["sentry_environment"].default == "dev"
 
 
 FAKE_API_KEY = "fake-key-value-for-tests"
