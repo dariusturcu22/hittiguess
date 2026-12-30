@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { FRONTEND_ORIGIN } from "./support/frontend-url";
+
 const DESKTOP = { width: 1440, height: 900 };
 const USER_ID = 11;
 const OTHER_USER_ID = 12;
@@ -111,7 +113,7 @@ async function fulfillJson(route: Route, status: number, body?: unknown) {
     contentType: "application/json",
     body: body === undefined ? undefined : JSON.stringify(body),
     headers: {
-      "access-control-allow-origin": "http://localhost:3000",
+      "access-control-allow-origin": FRONTEND_ORIGIN,
       "access-control-allow-credentials": "true",
     },
   });
@@ -125,7 +127,7 @@ function parseRouteNumericId(path: string, prefix: string, suffix = ""): number 
 
 async function installFixture(page: Page, state: FixtureState) {
   await page.setViewportSize(DESKTOP);
-  await page.context().addCookies([{ name: "session_hint", value: "exit-rejoin-fixture", url: "http://localhost:3000" }]);
+  await page.context().addCookies([{ name: "session_hint", value: "exit-rejoin-fixture", url: FRONTEND_ORIGIN }]);
   await page.routeWebSocket("**/ws", (socket) => {
     socket.onMessage((message) => {
       const [headersBlock] = message.toString().split(BODY_SEPARATOR);

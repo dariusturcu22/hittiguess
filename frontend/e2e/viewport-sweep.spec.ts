@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { FRONTEND_ORIGIN } from "./support/frontend-url";
+
 const API_PATTERN = "**/api/**";
 const VIEWPORTS = [
   { name: "phone-320", width: 320, height: 800 },
@@ -70,7 +72,7 @@ async function fixture(page: Page) {
     else if (path === "/api/songs/search") body = SONGS;
     else if (path.endsWith("/chat/messages")) body = [];
     else if (path.includes("/active") || path.includes("/import")) { status = 204; body = undefined; }
-    await route.fulfill({ status, contentType: "application/json", body: body === undefined ? undefined : JSON.stringify(body), headers: { "access-control-allow-origin": "http://localhost:3000", "access-control-allow-credentials": "true" } });
+    await route.fulfill({ status, contentType: "application/json", body: body === undefined ? undefined : JSON.stringify(body), headers: { "access-control-allow-origin": FRONTEND_ORIGIN, "access-control-allow-credentials": "true" } });
   });
 }
 
@@ -106,7 +108,7 @@ for (const viewport of VIEWPORTS) {
     await expect(page.getByRole("heading", { name: "Link expired" })).toBeVisible();
     await expectNoOverflowAndControlsInside(page, `${viewport.name} verify-email`);
 
-    await page.context().addCookies([{ name: "session_hint", value: "viewport-sweep-fixture", url: "http://localhost:3000" }]);
+    await page.context().addCookies([{ name: "session_hint", value: "viewport-sweep-fixture", url: FRONTEND_ORIGIN }]);
     await page.goto("/missing-page-for-viewport-sweep");
     await expect(page.getByRole("heading", { name: /Page Not Found/i })).toBeVisible();
     await expectNoOverflowAndControlsInside(page, `${viewport.name} not-found`);

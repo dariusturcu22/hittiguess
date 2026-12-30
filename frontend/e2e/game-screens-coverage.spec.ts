@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { FRONTEND_ORIGIN } from "./support/frontend-url";
+
 const GROUP_ID = 88;
 const SESSION_ID = 99;
 const ADMIN_USER_ID = 101;
@@ -40,7 +42,7 @@ const SAMPLE_PLAYLISTS = [
 
 async function setupBaseMockRoutes(page: Page, currentUserId: number, members = EIGHT_MEMBERS) {
   await page.context().addCookies([
-    { name: "session_hint", value: "game-screens-coverage-fixture", url: "http://localhost:3000" },
+    { name: "session_hint", value: "game-screens-coverage-fixture", url: FRONTEND_ORIGIN },
   ]);
 
   await page.routeWebSocket("**/ws", (socket) => {

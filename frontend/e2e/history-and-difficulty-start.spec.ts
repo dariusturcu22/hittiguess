@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { FRONTEND_ORIGIN } from "./support/frontend-url";
+
 const DESKTOP = { width: 1440, height: 900 };
 const GROUP_ID = 1;
 const SUMMARY_ID = 7;
@@ -26,7 +28,7 @@ async function fixture(page: Page, theme: string, failStart = false) {
   let tier: string | null = "MEDIUM";
   let customSelected = false;
   await page.setViewportSize(DESKTOP);
-  await page.context().addCookies([{ name: "session_hint", value: "history-fixture", url: "http://localhost:3000" }]);
+  await page.context().addCookies([{ name: "session_hint", value: "history-fixture", url: FRONTEND_ORIGIN }]);
   await page.addInitScript((selectedTheme) => localStorage.setItem("theme", selectedTheme), theme);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route(API_PATTERN, async (route) => {
@@ -57,7 +59,7 @@ async function fixture(page: Page, theme: string, failStart = false) {
     if (path.endsWith("/song-check")) body = { availableSongCount: 32, requiredSongCount: 16, playerCount: 2, enoughSongs: true };
     if (path.endsWith("/start-session") && failStart) { status = HTTP_CONFLICT; body = { message: "Not enough internationally known verified songs" }; }
     await route.fulfill({ status, contentType: "application/json", body: body === undefined ? undefined : JSON.stringify(body),
-      headers: { "access-control-allow-origin": "http://localhost:3000", "access-control-allow-credentials": "true" } });
+      headers: { "access-control-allow-origin": FRONTEND_ORIGIN, "access-control-allow-credentials": "true" } });
   });
   return requests;
 }

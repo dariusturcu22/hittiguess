@@ -1,5 +1,7 @@
 import { expect, test, type Page, type WebSocketRoute } from "@playwright/test";
 
+import { FRONTEND_ORIGIN } from "./support/frontend-url";
+
 const GROUP_ID = 4;
 const SESSION_ID = 9;
 const FIRST_USER_ID = 11;
@@ -44,7 +46,7 @@ class FixtureBroker {
   }
   async fixture(page: Page, userId: number, theme: string) {
     await page.setViewportSize(DESKTOP);
-    await page.context().addCookies([{ name: "session_hint", value: "gameplay-feedback-fixture", url: "http://localhost:3000" }]);
+    await page.context().addCookies([{ name: "session_hint", value: "gameplay-feedback-fixture", url: FRONTEND_ORIGIN }]);
     await page.addInitScript(({ selectedTheme, frequency, gainValue }) => {
       localStorage.setItem("theme", selectedTheme);
       const counters = window as unknown as Window & { turnSoundCount: number; microphoneContexts: AudioContext[] };
@@ -98,7 +100,7 @@ class FixtureBroker {
       else if (path.endsWith("/guess-state")) body = this.guessState;
       else if (path.includes("playlists") || path.includes("messages")) body = [];
       else if (path.includes("/import")) { status = HTTP_NO_CONTENT_STATUS; body = undefined; }
-      await route.fulfill({ status, contentType: "application/json", body: body === undefined ? undefined : JSON.stringify(body), headers: { "access-control-allow-origin": "http://localhost:3000", "access-control-allow-credentials": "true" } });
+      await route.fulfill({ status, contentType: "application/json", body: body === undefined ? undefined : JSON.stringify(body), headers: { "access-control-allow-origin": FRONTEND_ORIGIN, "access-control-allow-credentials": "true" } });
     });
   }
 }
