@@ -91,7 +91,7 @@ Every member can open Settings. A guest reads the stored play mode, the DJ mode 
 
 ### Game session / timeline (per player)
 
-Data: the active player's timeline (ordered cards showing artist, title, and year once revealed), whose turn it is, the DJ, each player's token count, the current round phase (`playing`, `guess-lock-in`, `countdown`, `betting`, `reveal`, `scored`). The header shows the round number only, with no playlist name or difficulty tier, and says Reconnecting after the connection has been down for 2 seconds.
+Data: the active player's timeline (ordered cards showing artist, title, and year once revealed), whose turn it is, the DJ, each player's token count, the current round phase (`playing`, `guess-lock-in`, `countdown`, `betting`, `reveal`, `scored`). The header shows the round number only, with no playlist name or difficulty tier, and says `Connection lost. Reconnecting.` under the number after the connection has been down for 2 seconds.
 
 The large timeline carries a label with its owner, "Your timeline" or "<player>'s timeline". From 768px the label also has the card count against the cards to win. A screen with little room for its text shows no owner label. While the large timeline belongs to someone else, a second "Your timeline" strip under it shows the viewer's own cards with their years and a count against the cards to win. The DJ and people who are not playing get no strip.
 
@@ -129,7 +129,7 @@ It does not show on a page that needs no server, over a running game, for one sl
 
 ### Reconnect banner
 
-Content: a short banner at the top of every app page with the text "Connection lost. Reconnecting." and a wifi-off icon. It shows only after a connection has stayed down for 2 seconds, so a page change or a brief drop shows nothing. It hides when every connection is back. It has no action and does not block the page. Screen readers hear it as a status message.
+Content: a short banner at the top of every app page, and a line under the round title in a game, with the text "Connection lost. Reconnecting." and a wifi-off icon. It shows only after a connection has stayed down for 2 seconds, so a page change or a brief drop shows nothing. It hides when every connection is back. It has no action and does not block the page. Screen readers hear it as a status message.
 
 ### Turn notification
 

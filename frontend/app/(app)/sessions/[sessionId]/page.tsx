@@ -63,8 +63,9 @@ import {
 } from "@/lib/placement-preview";
 import { GroupChatOverlay } from "@/components/group-chat-overlay";
 import { OwnTimelineStrip } from "@/components/gameplay/own-timeline-strip";
-import { BetColumnSpace, BetTarget, BetToken, PhaseTimer } from "@/components/gameplay/betting";
+import { BetTarget, BetToken, PhaseTimer } from "@/components/gameplay/betting";
 import { RevealedCard, RevealToast, revealMessage } from "@/components/gameplay/reveal";
+import { ReconnectNote } from "@/components/realtime-reconnect-banner";
 import { TaggedName } from "@/components/gameplay/turn-tag";
 import { Coin, HIDDEN_CARD_SIZE_VARIABLE, MysteryCard, PlayerAvatar, TokenPile, avatarColorClass, avatarForegroundColorClass } from "@/components/gameplay/game-pieces";
 import { CARD_SIZE_VARIABLE, QuestionCard } from "@/components/gameplay/song-card";
@@ -899,25 +900,18 @@ export default function GameSessionPage({ params }: PageProps) {
   }
   const stakeGap = betDrag.isDragging ? betDrag.hoverGap : stagedBetGap;
   const showsBetTargets = canStakeBet && !hasSkippedBetting && !isSkipBettingPending && !isPaused && (roundStatus === BETTING_STATUS || betDrag.isDragging);
-  if (!isPhoneLayout && isLocked) {
-    gapIndices.forEach((gapIndex) => {
-      if (gapIndex === placedPosition) return;
-      slots.set(gapIndex, <BetColumnSpace />);
-      slotKeys.set(gapIndex, `bet-space-${gapIndex}`);
-    });
-  }
   if (showsBetTargets) {
     gapIndices.forEach((gapIndex) => {
       if (!isGapOpenForBet(gapIndex, placedPosition, takenBetPositions)) return;
-      slots.set(gapIndex, <BetTarget label={gapBetLabel(cards, gapIndex)} isRoomy={!isPhoneLayout} isHighlighted={betDrag.isDragging && betDrag.hoverGap === gapIndex} onSelect={() => stakeBet(gapIndex)} />);
+      slots.set(gapIndex, <BetTarget label={gapBetLabel(cards, gapIndex)} isHighlighted={betDrag.isDragging && betDrag.hoverGap === gapIndex} onSelect={() => stakeBet(gapIndex)} />);
       slotKeys.set(gapIndex, `bet-target-${gapIndex}`);
-      if (isPhoneLayout) floatingGapIndices.add(gapIndex);
+      floatingGapIndices.add(gapIndex);
     });
   }
   function setBetToken(gapIndex: number, bettor: PlayerDTO | undefined, isStaged: boolean) {
-    slots.set(gapIndex, <BetToken bettorName={bettor?.displayName} bettorAvatarUrl={bettor?.avatarUrl} colorIndex={colorIndexOf(bettor)} isStaged={isStaged} isRoomy={!isPhoneLayout} />);
+    slots.set(gapIndex, <BetToken bettorName={bettor?.displayName} bettorAvatarUrl={bettor?.avatarUrl} colorIndex={colorIndexOf(bettor)} isStaged={isStaged} />);
     slotKeys.set(gapIndex, `bet-${gapIndex}`);
-    if (isPhoneLayout) floatingGapIndices.add(gapIndex);
+    floatingGapIndices.add(gapIndex);
   }
   if (isLocked) {
     bets.forEach((bet) => {
@@ -1102,6 +1096,7 @@ export default function GameSessionPage({ params }: PageProps) {
 
   const roundHeading = <div className="min-w-0">
           <h1 className="font-display text-[28px] leading-none text-foreground [text-shadow:3px_3px_0_var(--text-shadow-on-page)] [@media(max-height:480px)]:text-xl">Round {roundNumber}</h1>
+          <ReconnectNote />
           {currentPlayer && !isRoomMode ? <div className="mt-1"><AudioShareWarning canShareAudio={isSharingTabAudioSupported} isDj={isDj} djCanShareAudio={djPlayer?.canDj} /></div> : null}
   </div>;
   const headerActions = <>
@@ -1136,7 +1131,7 @@ export default function GameSessionPage({ params }: PageProps) {
   let status: ReactNode;
   if (isPhoneLayout) {
     status = <div data-turn-tag="" className={`pointer-events-auto inline-flex max-w-[calc(100vw-2rem)] items-center whitespace-nowrap font-display ${tagBorderClassName} ${statusClassName} ${isAwaitingPlacement ? "flex-col gap-1.5 text-[22px] leading-tight" : "h-12 gap-3 rounded-full border-2 bg-card px-6 text-[17px]"}`}>
-      <span className={isAwaitingPlacement ? "block max-w-[calc(100vw-2rem)] truncate" : `flex items-center gap-3 ${isLocked ? "" : "max-w-[min(360px,70vw)] truncate"}`}>{statusLabel}</span>
+      <span className={isAwaitingPlacement ? "block max-w-[calc(100vw-2rem)] truncate" : `flex items-center gap-3 whitespace-nowrap ${isLocked ? "max-md:max-w-[calc(100vw-5.5rem)]" : "max-w-[min(360px,70vw)] truncate"}`}>{statusLabel}</span>
       <TurnClock deadline={turnDeadline} className={`font-bold text-foreground ${isAwaitingPlacement ? "text-[32px] leading-tight" : "text-xl"}`} />
     </div>;
   } else {

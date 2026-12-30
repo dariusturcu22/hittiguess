@@ -68,6 +68,6 @@ test.describe("Return to the page", () => {
     await returnToPage(page);
     await page.waitForTimeout(HEALTHY_OBSERVATION_MILLISECONDS);
     expect([...broker.connections]).toEqual(connectionsBefore);
-    await expect(page.getByText("Reconnecting", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/Reconnecting/)).toHaveCount(0);
   });
 });
