@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/shadcn/skeleton";
 import {
   getGetPublicPlaylistsQueryKey,
   useSavePlaylist,
+  useUnsavePlaylist,
 } from "@/hooks/generated/playlist-management/playlist-management";
 import {
   getGetSavedPlaylistsQueryKey,
@@ -36,17 +37,27 @@ const LOADING_SKELETON_CARD_COUNT = 8;
 
 function PlaylistCard({ playlist, saved }: { playlist: PublicPlaylistSummaryDTO; saved: boolean }) {
   const queryClient = useQueryClient();
+  const updateSavedPlaylists = (update: (savedPlaylists: PublicPlaylistSummaryDTO[]) => PublicPlaylistSummaryDTO[]) => {
+    queryClient.setQueryData<PublicPlaylistSummaryDTO[]>(getGetSavedPlaylistsQueryKey(), (savedPlaylists) => update(savedPlaylists ?? []));
+    void queryClient.invalidateQueries({ queryKey: getGetSavedPlaylistsQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getGetPublicPlaylistsQueryKey() });
+  };
   const saveMutation = useSavePlaylist({
     mutation: {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getGetSavedPlaylistsQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetPublicPlaylistsQueryKey() });
+        updateSavedPlaylists((savedPlaylists) => [...savedPlaylists, playlist]);
         toast.success("Saved");
       },
       onError: () => toast.error("Couldn't save that playlist. Try again."),
     },
   });
-  const isSaved = saved || saveMutation.isSuccess;
+  const unsaveMutation = useUnsavePlaylist({
+    mutation: {
+      onSuccess: () => updateSavedPlaylists((savedPlaylists) => savedPlaylists.filter((savedPlaylist) => savedPlaylist.id !== playlist.id)),
+      onError: () => toast.error("Couldn't remove that playlist. Try again."),
+    },
+  });
+  const toggleMutation = saved ? unsaveMutation : saveMutation;
 
   return (
     <div className="lib-panel lib-playlist-card">
@@ -63,12 +74,13 @@ function PlaylistCard({ playlist, saved }: { playlist: PublicPlaylistSummaryDTO;
         </Link>
         <button
           type="button"
-          onClick={() => saveMutation.mutate({ playlistId: playlist.id })}
-          disabled={saveMutation.isPending || isSaved}
-          className={`lib-save ${isSaved ? "is-saved" : ""}`}
+          onClick={() => toggleMutation.mutate({ playlistId: playlist.id })}
+          disabled={saveMutation.isPending || unsaveMutation.isPending}
+          title={saved ? "Remove from saved" : undefined}
+          className={`lib-save ${saved ? "is-saved" : ""}`}
         >
-          {isSaved ? <Check className="size-4" aria-hidden="true" /> : null}
-          {isSaved ? "Saved" : saveMutation.isPending ? "Saving..." : "Save"}
+          {saved ? <Check className="size-4" aria-hidden="true" /> : null}
+          {saved ? "Saved" : saveMutation.isPending ? "Saving..." : "Save"}
         </button>
       </div>
       <div className="lib-playlist-meta">

@@ -56,11 +56,11 @@ public class SessionAudioPauseService {
         }
         GameSession session = gameSessionStore.lockAndGetSession(sessionId);
         if (session.getStatus() != SessionStatus.IN_PROGRESS) {
-            throw new ConflictException("This session is not running");
+            throw new ConflictException("This game is not running");
         }
         Player player = gameSessionStore.findPlayerByUserId(session, userId);
         if (player.getStatus() == PlayerStatus.LEFT) {
-            throw new ConflictException("This player has left the session");
+            throw new ConflictException("This player has left the game");
         }
         String normalizedCaptureId = AudioCheckStatusRequest.normalizeCaptureId(captureId);
         String activeCaptureId = player.getAudioCaptureId();

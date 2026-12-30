@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { FRONTEND_ORIGIN } from "./support/frontend-url";
+
 const GROUP_ID = 1;
 const PLAYLIST_ID = 7;
 const OWNER_USER_ID = 11;
@@ -22,7 +24,7 @@ const MEMBERS = [
 async function fixture(page: Page, theme: string) {
   let transferred = false;
   let difficultyTier = "MEDIUM";
-  await page.context().addCookies([{ name: "session_hint", value: "playlist-lobby-fixture", url: "http://localhost:3000" }]);
+  await page.context().addCookies([{ name: "session_hint", value: "playlist-lobby-fixture", url: FRONTEND_ORIGIN }]);
   await page.addInitScript((selectedTheme) => localStorage.setItem("theme", selectedTheme), theme);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route(API_PATTERN, async (route) => {
@@ -48,7 +50,7 @@ async function fixture(page: Page, theme: string) {
     ] };
     else if (path.includes("/chat/messages")) body = [];
     else if (path.includes("/active") || path.includes("/import")) { status = 204; body = undefined; }
-    await route.fulfill({ status, contentType: "application/json", body: body === undefined ? undefined : JSON.stringify(body), headers: { "access-control-allow-origin": "http://localhost:3000", "access-control-allow-credentials": "true" } });
+    await route.fulfill({ status, contentType: "application/json", body: body === undefined ? undefined : JSON.stringify(body), headers: { "access-control-allow-origin": FRONTEND_ORIGIN, "access-control-allow-credentials": "true" } });
   });
 }
 

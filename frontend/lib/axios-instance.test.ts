@@ -55,7 +55,7 @@ describe("AXIOS_INSTANCE CSRF handling", () => {
     let attempts = 0;
     AXIOS_INSTANCE.defaults.adapter = (config) => {
       attempts += 1;
-      return respond(config, FORBIDDEN_STATUS, { message: "Only the group admin can do that" });
+      return respond(config, FORBIDDEN_STATUS, { message: "Only the host can do this" });
     };
 
     await expect(AXIOS_INSTANCE.post("/api/groups/4/settings", {})).rejects.toThrow();

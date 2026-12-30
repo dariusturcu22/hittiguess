@@ -154,7 +154,7 @@ export default function RegisterPage() {
                     Name
                   </FormLabel>
                   <FormControl>
-                    <Input autoComplete="name" placeholder={`${registerBodyUsernameMin} to ${registerBodyUsernameMax} characters`} className={AUTH_INPUT_CLASSES} {...field} />
+                    <Input autoComplete="nickname" placeholder={`${registerBodyUsernameMin} to ${registerBodyUsernameMax} characters`} className={AUTH_INPUT_CLASSES} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

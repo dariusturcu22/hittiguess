@@ -79,7 +79,7 @@ function LobbyLoadingState() {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-9 overflow-hidden">
       <div className="h-[104px] w-72 animate-pulse rounded-2xl bg-card" />
-      <Loader2 className="size-8 animate-spin text-primary" aria-label="Loading group" />
+      <Loader2 className="size-8 animate-spin text-primary" aria-label="Loading lobby" />
     </div>
   );
 }
@@ -360,7 +360,7 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
   }
 
   if (!Number.isInteger(groupId) || groupId <= 0) {
-    return <main className="p-10 text-destructive">This group link is invalid.</main>;
+    return <main className="p-10 text-destructive">This lobby link is invalid.</main>;
   }
 
   if (groupQuery.isLoading || isGroupInGame) {

@@ -48,7 +48,7 @@ function Avatar({ member }: { member: MemberDTO }) {
 }
 
 function memberFacts(member: MemberDTO): string {
-  return [member.isAdmin ? "admin" : null, member.isConnected ? null : "away"].filter(Boolean).join(", ");
+  return [member.isAdmin ? "host" : null, member.isConnected ? null : "away"].filter(Boolean).join(", ");
 }
 
 export function LobbyPlayers({ capacity, members, currentUserId, arrangement, onRemove, onPromote, onReport }: LobbyPlayersProps) {

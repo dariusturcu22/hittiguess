@@ -673,7 +673,7 @@ export default function GameSessionPage({ params }: PageProps) {
     setIsTurnNoticeVisible(false);
   }, [sessionId]);
 
-  if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
+  if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game link is invalid.</main>;
   if (guestRestore.isRestoring || sessionQuery.isLoading || (!session && sessionQuery.isError && activeMembershipQuery.isLoading)) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
   if ((hasEnded && sessionGroupId !== undefined && !hasLeftGame) || (hasLeftGame && (isSessionGone || isSessionForbidden || !session))) return <main className="flex h-full min-h-0 items-center justify-center overflow-hidden"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading game session" /></main>;
   if (isSessionGone) return <main className="flex h-full min-h-0 flex-col items-center justify-center gap-4 overflow-hidden p-10 text-center">
@@ -1123,7 +1123,7 @@ export default function GameSessionPage({ params }: PageProps) {
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Leave this game?</AlertDialogTitle>
-                <AlertDialogDescription>The game carries on without you and you leave the group. You can rejoin the group later with its invite link or code once the game is over.</AlertDialogDescription>
+                <AlertDialogDescription>The game carries on without you and you leave the lobby. You can rejoin the lobby later with its invite link or code once the game is over.</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Stay</AlertDialogCancel>
@@ -1210,7 +1210,7 @@ export default function GameSessionPage({ params }: PageProps) {
               <span className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold text-card-foreground max-[21.25rem]:col-span-4 max-[21.25rem]:flex-wrap">
                 <PlayerAvatar name={player.displayName} avatarUrl={player.avatarUrl} colorIndex={colorIndexOf(player)} className="size-[30px] text-xs" />
                 <span className="truncate max-[21.25rem]:flex-1 max-[21.25rem]:basis-[calc(100%-38px)] max-[21.25rem]:whitespace-normal max-[21.25rem]:[overflow-wrap:anywhere]">{player.displayName}</span>
-                {isGroupAdmin(player) ? <span title="Group admin" aria-label="Group admin" role="img" className="flex shrink-0 text-peach-ink"><Crown className="size-3.5" aria-hidden="true" /></span> : null}
+                {isGroupAdmin(player) ? <span title="Host" aria-label="Host" role="img" className="flex shrink-0 text-peach-ink"><Crown className="size-3.5" aria-hidden="true" /></span> : null}
                 {player.id === activePlayer?.id ? <span className="shrink-0 rounded-full bg-peach px-[7px] py-px text-xs font-bold text-peach-foreground">Turn</span> : null}
                 {player.status === LEFT_PLAYER_STATUS ? <span className="shrink-0 rounded-full border border-border px-[7px] py-px text-xs text-muted-foreground">Left</span> : null}
                 {removableMember(player) ? <button type="button" onClick={() => setMemberPendingRemoval(removableMember(player) ?? null)} aria-label={`Remove ${player.displayName ?? "player"}`} title="Remove from game" className="flex size-11 shrink-0 items-center justify-center rounded-full text-destructive transition-colors hover:bg-destructive/10"><UserX className="size-4" aria-hidden="true" /></button> : null}
