@@ -6,9 +6,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import ExplorePlaylistsPage from "./page";
 
 const saveMutate = vi.fn();
+const unsaveMutate = vi.fn();
+const setQueryData = vi.hoisted(() => vi.fn());
 const fetchPublicPlaylists = vi.hoisted(() => vi.fn());
 const toastMocks = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 let capturedSaveMutationConfig: { onSuccess?: () => void; onError?: () => void } | undefined;
+let capturedUnsaveMutationConfig: { onSuccess?: () => void; onError?: () => void } | undefined;
 
 vi.mock("sonner", () => ({
   toast: toastMocks,
@@ -66,7 +69,11 @@ vi.mock("@/hooks/generated/playlist-management/playlist-management", () => ({
   getGetPublicPlaylistsQueryKey: (params?: object) => ["public-playlists", ...(params ? [params] : [])],
   useSavePlaylist: (config: { mutation?: { onSuccess?: () => void; onError?: () => void } }) => {
     capturedSaveMutationConfig = config?.mutation;
-    return { mutate: saveMutate, isPending: false, isSuccess: false };
+    return { mutate: saveMutate, isPending: false };
+  },
+  useUnsavePlaylist: (config: { mutation?: { onSuccess?: () => void; onError?: () => void } }) => {
+    capturedUnsaveMutationConfig = config?.mutation;
+    return { mutate: unsaveMutate, isPending: false };
   },
 }));
 
@@ -79,7 +86,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
   return {
     ...actual,
-    useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+    useQueryClient: () => ({ invalidateQueries: vi.fn(), setQueryData }),
   };
 });
 
@@ -105,9 +112,12 @@ describe("ExplorePlaylistsPage filters", () => {
       return { items, page: 0, size: 24, totalElements: items.length, hasMore: false };
     });
     saveMutate.mockReset();
+    unsaveMutate.mockReset();
+    setQueryData.mockReset();
     toastMocks.success.mockReset();
     toastMocks.error.mockReset();
     capturedSaveMutationConfig = undefined;
+    capturedUnsaveMutationConfig = undefined;
   });
 
   function clickTab(name: string) {
@@ -173,12 +183,28 @@ describe("ExplorePlaylistsPage filters", () => {
     );
   });
 
-  it("shows an already saved playlist as saved and disabled", async () => {
+  it("removes a saved playlist with its Saved button", async () => {
+    fetchPublicPlaylists.mockResolvedValue({ items: savedPlaylists, page: 0, size: 24, totalElements: 1, hasMore: false });
     renderPage();
     await screen.findByText("Saved mix");
 
-    const savedButtons = screen.getAllByRole("button", { name: "Saved" });
-    expect(savedButtons.some((button) => button.hasAttribute("disabled"))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Saved" }));
+
+    expect(unsaveMutate).toHaveBeenCalledWith({ playlistId: 11 });
+    expect(saveMutate).not.toHaveBeenCalled();
+
+    capturedUnsaveMutationConfig?.onSuccess?.();
+    const [, updateSaved] = setQueryData.mock.lastCall as [unknown, (playlists: typeof publicPlaylists) => typeof publicPlaylists];
+    expect(updateSaved(publicPlaylists).map((playlist) => playlist.id)).toEqual([12]);
+  });
+
+  it("toasts an error when removing fails", async () => {
+    renderPage();
+    await screen.findByText("Saved mix");
+
+    capturedUnsaveMutationConfig?.onError?.();
+
+    expect(toastMocks.error).toHaveBeenCalledWith("Couldn't remove that playlist. Try again.");
   });
 
   it("links each card to its playlist detail", async () => {
