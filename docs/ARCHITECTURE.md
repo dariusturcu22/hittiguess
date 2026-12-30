@@ -7,7 +7,6 @@
 | Backend, core | Spring Boot (Java) | Auth, playlist/song CRUD, game session, WebSocket/STOMP. Owns the DB schema. |
 | Backend, AI microservice | Python + FastAPI | Metadata pipeline, LLM synthesis, embeddings. Calls OpenAI directly. |
 | Frontend | Next.js (TypeScript) | Dashboard, playlist/song management, game UI. Deployed on Vercel. |
-| Mobile | Flutter | Deprioritized. |
 | Database | PostgreSQL + pgvector | Development host: Supabase. Production host: Neon, see [DECISIONS.md](DECISIONS.md). |
 | Auth | OAuth2 + JWT | Refresh tokens, owned by the core service. |
 | Realtime | Spring STOMP/WebSocket | Game session sync, voice signaling, and text chat, core service. |

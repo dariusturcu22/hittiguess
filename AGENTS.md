@@ -11,7 +11,6 @@
 - Frontend: Next.js (TypeScript), deployed on Vercel.
 - Database: PostgreSQL + pgvector. Development data is on Supabase; production runs on two Neon projects. See [docs/DECISIONS.md](docs/DECISIONS.md).
 - Hosting, backend: Azure Container Apps for core and AI. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-- Mobile: Flutter, deprioritized.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full technical breakdown.
 

@@ -22,7 +22,7 @@ State what should happen instead.
 
 ## Environment
 
-- Service affected: core backend / AI microservice / frontend / mobile
+- Service affected: core backend / AI microservice / frontend
 - OS and version:
 - Browser (if frontend):
 - Relevant commit or branch:
