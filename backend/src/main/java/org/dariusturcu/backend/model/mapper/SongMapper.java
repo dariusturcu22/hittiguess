@@ -5,7 +5,6 @@ import org.dariusturcu.backend.model.song.*;
 import org.dariusturcu.backend.model.user.UserSummaryDTO;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.time.Instant;
 import org.dariusturcu.backend.service.SongDurationRefreshService;
 
@@ -90,6 +89,8 @@ public class SongMapper {
         artist.setName(artistName);
         artist.setRole(ArtistRole.MAIN);
         artist.setDisplayOrder(SOLE_ARTIST_DISPLAY_ORDER);
-        song.setArtists(List.of(artist));
+        // Hibernate tracks the loaded list for orphan removal and refuses a replacement of it.
+        song.getArtists().clear();
+        song.getArtists().add(artist);
     }
 }
