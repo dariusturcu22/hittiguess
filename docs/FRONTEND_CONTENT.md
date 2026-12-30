@@ -6,13 +6,34 @@ This specification defines the data, states, and actions each frontend view need
 
 ### Landing (`/`)
 
-Public, unauthenticated. No live data. In order, the page shows the hero with calls to action to register, join with a code, sign in and open How to play; How a round works; Play in three steps with screenshots; three highlights; the FAQ; a closing call to action; and the footer.
+Public, unauthenticated. No live data. In order, the page shows the hero with calls to action to register, join with a code, sign in and open How to play; How a round works; Start in a minute with screenshots; three highlights; the FAQ; a closing call to action; and the footer.
 
-Play in three steps shows one screenshot per step, in the light or dark theme of the page:
+The hero says `Think you know music? Prove it.` and `Hear a song. Guess the year. Beat your friends.`
 
-1. Open a lobby: Sign up, pick your music and share the 4-letter code.
-2. Place the song: The DJ plays it on YouTube. Put your card on your timeline by release year.
-3. See the year: The card turns over. Collect enough cards to win.
+How a round works has four stops:
+
+| Stop | Text |
+| --- | --- |
+| DJ hits play | Out loud, for everyone. |
+| You place it | Older or newer than your cards? |
+| Others bet | If they think you're wrong. |
+| Reveal | Right? You keep it. Wrong? They can steal it. |
+
+Start in a minute shows one screenshot per step, in the light or dark theme of the page:
+
+1. Open a lobby: Pick easy, medium, hard or your own playlist.
+2. Share the code: Friends join on their phones. No account needed.
+3. Press start: And see who really knows music.
+
+The highlights:
+
+| Heading | Text | Picture |
+| --- | --- | --- |
+| Got a playlist? | Now it's a game. | Three playlists with invented covers. Real album art is never used, because it belongs to the artists and labels. |
+| Don't trust your friends. | Bet against them and steal their card. | A song card and a hidden card with the coin of the game between them |
+| Bring everyone. | Up to 16 players. Nothing to install. | 16 of the ready-made player pictures |
+
+The closing call to action says `Ready to prove it?` and `Your friends are waiting.`
 
 The FAQ is headed `Questions`. Each question is a button and its answer opens under it. The answers stay in the HTML while closed, and all of them show when scripts are off:
 
