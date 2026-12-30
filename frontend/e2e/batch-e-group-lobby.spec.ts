@@ -45,6 +45,10 @@ const APP_SCROLL_CONTAINER_SELECTOR = ".bg-dotted";
 const SETTLE_TIMEOUT_MILLISECONDS = 5_000;
 const VIEWPORT_EDGE_TOLERANCE_PIXELS = 0.5;
 const LOBBY_FOOTER_ACTIONS = ["Start game", "Leave lobby"];
+const LOBBY_URL = /\/groups\/\d+/;
+const LOBBY_OPEN_TIMEOUT_MILLISECONDS = 5_000;
+const LOBBY_RETRY_WAIT_MILLISECONDS = 5_000;
+const REQUEST_LIMIT_TEST_TIMEOUT_MILLISECONDS = 150_000;
 const PLAYER_ID = 10;
 const DJ_ID = 20;
 const ROUND_ID = 4000;
@@ -138,8 +142,11 @@ async function leaveActiveGroup(page: Page): Promise<void> {
 async function createGroupFromSidebar(page: Page): Promise<GroupResponse> {
   await leaveActiveGroup(page);
   await page.goto("/play");
-  await page.getByRole("button", { name: "Start lobby" }).click();
-  await page.waitForURL(/\/groups\/\d+/);
+  // The tests share one account, so the request limit can refuse a new lobby for up to a minute.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Start lobby" }).click();
+    await page.waitForURL(LOBBY_URL, { timeout: LOBBY_OPEN_TIMEOUT_MILLISECONDS });
+  }).toPass({ intervals: [LOBBY_RETRY_WAIT_MILLISECONDS] });
   const response = await page.request.get(apiUrl(`${GROUPS_PATH}/active`));
   expect(response.ok(), `${response.status()} ${await response.text()}`).toBeTruthy();
   return response.json() as Promise<GroupResponse>;
@@ -154,9 +161,9 @@ async function joinGroup(page: Page, inviteCode: string): Promise<void> {
 }
 
 async function configurePlayablePlaylist(page: Page, groupId: number): Promise<void> {
-  const playlistResponse = await page.request.post(apiUrl(PLAYLISTS_API_PATH), {
+  const playlistResponse = await sendUntilAccepted(page, async () => page.request.post(apiUrl(PLAYLISTS_API_PATH), {
     headers: await csrfHeaders(page),
-  });
+  }));
   expect(playlistResponse.ok()).toBeTruthy();
   const playlist = await playlistResponse.json() as PlaylistResponse;
   const songs = Array.from({ length: MINIMUM_GAMEPLAY_SONG_COUNT }, (unusedEntry, songIndex) => {
@@ -183,13 +190,13 @@ async function configurePlayablePlaylist(page: Page, groupId: number): Promise<v
 }
 
 async function leaveGroup(page: Page, groupId: number): Promise<void> {
-  await page.request.post(apiUrl(`${GROUPS_PATH}/${groupId}/leave`), {
+  await sendUntilAccepted(page, async () => page.request.post(apiUrl(`${GROUPS_PATH}/${groupId}/leave`), {
     timeout: GROUP_CLEANUP_TIMEOUT_MILLISECONDS,
     headers: await csrfHeaders(page),
-  });
+  }));
 }
 
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", timeout: REQUEST_LIMIT_TEST_TIMEOUT_MILLISECONDS });
 
 test("group lobby joins members, persists settings, relays chat, and starts the game", async ({ browser }) => {
   const [adminPage, memberPage] = await Promise.all([
