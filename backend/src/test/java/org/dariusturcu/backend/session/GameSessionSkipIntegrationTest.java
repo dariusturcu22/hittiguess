@@ -78,7 +78,7 @@ import static org.mockito.ArgumentMatchers.eq;
 class GameSessionSkipIntegrationTest {
 
     private static final int PLAYER_COUNT = 4;
-    private static final int SONG_COUNT = 30;
+    private static final int SONG_COUNT = 60;
     private static final int FIRST_SONG_YEAR = 1960;
     private static final int WIN_CONDITION_CARD_COUNT = 5;
 

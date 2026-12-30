@@ -287,7 +287,8 @@ class GameSessionLinkOutIntegrationTest {
         playlist.setOwner(admin);
         Playlist savedPlaylist = playlistRepository.save(playlist);
         int minimumWinConditionCardCount = 5;
-        for (int songIndex = 0; songIndex < 10; songIndex++) {
+        int startableSongCount = 30;
+        for (int songIndex = 0; songIndex < startableSongCount; songIndex++) {
             persistSong(savedPlaylist, admin, 1960 + songIndex, label + " Song " + songIndex);
         }
 

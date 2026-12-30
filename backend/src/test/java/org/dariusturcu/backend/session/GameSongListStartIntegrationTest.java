@@ -95,7 +95,7 @@ class GameSongListStartIntegrationTest {
     private static final int TWO_PLAYER_WIN_CONDITION_CARD_COUNT = 5;
     private static final int TARGET_POOL_SIZE = 30;
     private static final int PLAYER_COUNT = 2;
-    private static final int NEEDED_PLAYLIST_SONGS = PLAYER_COUNT * TWO_PLAYER_WIN_CONDITION_CARD_COUNT;
+    private static final int NEEDED_PLAYLIST_SONGS = TARGET_POOL_SIZE;
     private static final int SHORT_EASY_BAND_SIZE = 2;
     private static final int MEDIUM_FILL_SIZE = TARGET_POOL_SIZE - SHORT_EASY_BAND_SIZE;
     private static final int TOO_SMALL_CATALOG_SIZE = 4;

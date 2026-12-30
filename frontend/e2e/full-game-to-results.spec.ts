@@ -1,20 +1,16 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { sendUntilAccepted, SIGNED_IN_HEADING } from "./support/real-accounts";
+import { SIGNED_IN_HEADING } from "./support/real-accounts";
+import { ensureTestPlaylist, songCountToStart } from "./support/test-playlist";
 
 const ADMIN_ACCOUNT = { email: "test-agent-1@hittiguess.local", password: "HittiguessTestAgent1!2026" };
 const MEMBER_ACCOUNT = { email: "test-agent-2@hittiguess.local", password: "HittiguessTestAgent2!2026" };
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 const GROUPS_PATH = "/api/groups";
-const PLAYLISTS_API_PATH = "/api/users/me/playlists";
 const MEMBER_DISPLAY_NAME = "Full game member";
-const SONG_COLOR = "89b4fa";
 const WIN_CONDITION_CARD_COUNT = 5;
-// Two more songs than the start minimum, so the game can end on the win condition at a
-// round's end rather than only by running out of songs.
-const SONG_COUNT = 12;
-const FIRST_SONG_RELEASE_YEAR = 1980;
-const SONG_NUMBER_WIDTH = 2;
+const LOBBY_PLAYER_COUNT = 2;
+const TEST_PLAYLIST = { name: "Browser test", videoIdPrefix: "brwsrTest", firstSongNumber: 1, songCount: songCountToStart(LOBBY_PLAYER_COUNT, WIN_CONDITION_CARD_COUNT) };
 const FULL_GAME_TIMEOUT_MILLISECONDS = 300_000;
 const TURN_POLL_MILLISECONDS = 500;
 const RESULTS_URL_PATTERN = /\/sessions\/\d+\/results\?group=\d+/;
@@ -60,17 +56,9 @@ async function seedGroup(adminPage: Page, memberPage: Page): Promise<GroupRespon
   });
   expect(joinResponse.ok(), await joinResponse.text()).toBeTruthy();
 
-  const playlist = await (await adminPage.request.post(apiUrl(PLAYLISTS_API_PATH), { headers: await csrfHeaders(adminPage) })).json() as { id: number };
-  for (let songIndex = 0; songIndex < SONG_COUNT; songIndex++) {
-    const songNumber = String(songIndex + 1).padStart(SONG_NUMBER_WIDTH, "0");
-    const songResponse = await sendUntilAccepted(adminPage, async () => adminPage.request.post(apiUrl(`/api/playlists/${playlist.id}/songs`), {
-      data: { artist: `Full game artist ${songNumber}`, title: `Full game song ${songNumber}`, releaseYear: FIRST_SONG_RELEASE_YEAR + songIndex, youtubeId: `fullGameS${songNumber}`, color: SONG_COLOR },
-      headers: await csrfHeaders(adminPage),
-    }));
-    expect(songResponse.ok(), await songResponse.text()).toBeTruthy();
-  }
+  const playlistId = await ensureTestPlaylist(adminPage, csrfHeaders, TEST_PLAYLIST);
   const settingsResponse = await adminPage.request.patch(apiUrl(`${GROUPS_PATH}/${group.id}/settings`), {
-    data: { playlistIds: [playlist.id], djMode: "ROTATING", winConditionCardCount: WIN_CONDITION_CARD_COUNT },
+    data: { playlistIds: [playlistId], djMode: "ROTATING", winConditionCardCount: WIN_CONDITION_CARD_COUNT },
     headers: await csrfHeaders(adminPage),
   });
   expect(settingsResponse.ok()).toBeTruthy();

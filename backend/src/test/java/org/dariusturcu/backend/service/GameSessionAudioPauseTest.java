@@ -74,7 +74,7 @@ class GameSessionAudioPauseTest {
     private static final long ROUND_ID = 10L;
     private static final long FIRST_SONG_ID = 900L;
     private static final int WIN_CONDITION_CARD_COUNT = 5;
-    private static final int STARTABLE_SONG_COUNT = 10;
+    private static final int STARTABLE_SONG_COUNT = 30;
     private static final String FIRST_CAPTURE_ID = "capture-tab-one";
     private static final String SECOND_CAPTURE_ID = "capture-tab-two";
 

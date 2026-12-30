@@ -2838,3 +2838,9 @@ Why: the owner approved the mockup and the video. Live parts cannot fall behind 
 Decision: the landing page opens with "Think you know music? Prove it." and closes with "Ready to prove it?". Every section has one short line. Play in three steps becomes Start in a minute, which shows how to start instead of explaining the round again. The playlists look like the playlist card of the app, with invented covers made of twelve CC0 photos from StockSnap. The credits page names the photographers. The bet shows the coin of the game, and 16 player pictures replace the chat bubbles.
 
 Why: the old text was long and explained the round twice. Real album covers belong to the artists and labels, so they cannot stand on a public page. The owner rejected drawn covers as childish.
+
+## 2026-12-30 | A playlist game needs three times the cards to win
+
+Decision: a playlist game starts only with players × cards to win × 3 songs, the same number that a difficulty prepares. The lobby warns the host with "You could run out of songs." and both numbers. A difficulty game still starts when duplicates leave its prepared pool.
+
+Why: wrong guesses use up songs too. A game with only one song for each card to win could end before a player won.

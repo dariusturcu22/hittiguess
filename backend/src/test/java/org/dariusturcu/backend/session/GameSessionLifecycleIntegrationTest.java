@@ -117,6 +117,7 @@ class GameSessionLifecycleIntegrationTest {
     private static final Duration DJ_GRACE_HORIZON = Duration.ofSeconds(11);
     private static final Duration AUTO_ABANDON_HORIZON = Duration.ofMinutes(11);
     private static final int DEFAULT_WIN_CONDITION_CARD_COUNT = 5;
+    private static final int SONG_COUNT_HEADROOM = 3;
     private static final long RETRY_INTERVAL_MILLIS = 2_000L;
     private static final long IDLE_INTERVAL_SECONDS = 1_800L;
 
@@ -289,7 +290,8 @@ class GameSessionLifecycleIntegrationTest {
         playlist.setInviteCode("lifecycle-playlist-" + System.nanoTime());
         playlist.setOwner(admin);
         Playlist savedPlaylist = playlistRepository.save(playlist);
-        for (int songIndex = 0; songIndex < 15; songIndex++) {
+        int lifecycleSongCount = 2 * DEFAULT_WIN_CONDITION_CARD_COUNT * SONG_COUNT_HEADROOM;
+        for (int songIndex = 0; songIndex < lifecycleSongCount; songIndex++) {
             persistSong(savedPlaylist, admin, 1950 + songIndex, "Song " + songIndex);
         }
 
@@ -371,7 +373,7 @@ class GameSessionLifecycleIntegrationTest {
         playlist.setInviteCode("room-playlist-" + System.nanoTime());
         playlist.setOwner(admin);
         Playlist savedPlaylist = playlistRepository.save(playlist);
-        int startableSongCount = 10;
+        int startableSongCount = 2 * DEFAULT_WIN_CONDITION_CARD_COUNT * SONG_COUNT_HEADROOM;
         for (int songIndex = 0; songIndex < startableSongCount; songIndex++) {
             persistSong(savedPlaylist, admin, 1970 + songIndex, "Room Song " + songIndex);
         }
@@ -676,7 +678,8 @@ class GameSessionLifecycleIntegrationTest {
         playlist.setInviteCode("fixed-dj-playlist-" + System.nanoTime());
         playlist.setOwner(admin);
         Playlist savedPlaylist = playlistRepository.save(playlist);
-        for (int songIndex = 0; songIndex < 40; songIndex++) {
+        int fixedDjSongCount = 4 * DEFAULT_WIN_CONDITION_CARD_COUNT * SONG_COUNT_HEADROOM;
+        for (int songIndex = 0; songIndex < fixedDjSongCount; songIndex++) {
             persistSong(savedPlaylist, admin, 1960 + songIndex, "Fixed DJ Song " + songIndex);
         }
         authenticateAs(admin);
@@ -815,7 +818,7 @@ class GameSessionLifecycleIntegrationTest {
         playlist.setInviteCode(label + "-playlist-" + System.nanoTime());
         playlist.setOwner(admin);
         Playlist savedPlaylist = playlistRepository.save(playlist);
-        int startableSongCount = playerCount * DEFAULT_WIN_CONDITION_CARD_COUNT;
+        int startableSongCount = playerCount * DEFAULT_WIN_CONDITION_CARD_COUNT * SONG_COUNT_HEADROOM;
         for (int songIndex = 0; songIndex < startableSongCount; songIndex++) {
             persistSong(savedPlaylist, admin, 1960 + songIndex, label + " Song " + songIndex);
         }

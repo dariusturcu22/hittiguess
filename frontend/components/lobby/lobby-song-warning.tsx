@@ -15,7 +15,7 @@ interface LobbySongWarningProps {
 export function LobbySongWarning({ songCheck, hasChosenSongs, onChooseSongs }: LobbySongWarningProps) {
   if (songCheck?.enoughSongs !== false) return null;
   const message = hasChosenSongs
-    ? `Not enough songs. ${pluralize(songCheck.playerCount, "player")} need ${pluralize(songCheck.requiredSongCount, "song")}, and you have ${songCheck.availableSongCount}.`
+    ? `You could run out of songs. ${pluralize(songCheck.playerCount, "player")} need ${pluralize(songCheck.requiredSongCount, "song")}, and you have ${songCheck.availableSongCount}.`
     : "Choose your songs before you start.";
   return (
     <div className="flex w-full max-w-[520px] shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl border-2 border-warning bg-warning/10 px-3.5 py-1.5 text-[13px] font-semibold leading-snug text-warning-ink">

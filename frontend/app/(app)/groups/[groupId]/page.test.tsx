@@ -233,7 +233,7 @@ describe("GroupLobbyPage start options", () => {
     songCheckState.data = { availableSongCount: 8, requiredSongCount: 10, playerCount: 2, enoughSongs: false };
     await renderPage();
 
-    expect(screen.getByText("Not enough songs. 2 players need 10 songs, and you have 8.")).toBeVisible();
+    expect(screen.getByText("You could run out of songs. 2 players need 10 songs, and you have 8.")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Choose more songs" }));
     expect(screen.getByRole("dialog", { name: "Choose songs" })).toBeVisible();
   });
@@ -243,7 +243,7 @@ describe("GroupLobbyPage start options", () => {
     songCheckState.data = { availableSongCount: 40, requiredSongCount: 10, playerCount: 2, enoughSongs: true };
     await renderPage();
 
-    expect(screen.queryByText(/Not enough songs|Choose your songs/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/run out of songs|Choose your songs/)).not.toBeInTheDocument();
   });
 
   it("does not ask or warn a guest about songs", async () => {
