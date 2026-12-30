@@ -98,7 +98,10 @@ test("core flows: register, playlist CRUD, song add and edit, export", async ({ 
       const [songId] = await playlistSongIds(page, playlistId);
       await page.goto(`/playlists/${playlistId}/songs/${songId}`);
       await page.getByLabel("Title").fill("Edited Title");
+      const savedResponse = page.waitForResponse((response) => response.request().method() === "PATCH");
       await page.getByRole("button", { name: "Save changes" }).click();
+      expect((await savedResponse).ok()).toBeTruthy();
+      await page.goto(`/playlists/${playlistId}/songs/${songId}`);
       await expect(page.getByLabel("Title")).toHaveValue("Edited Title");
     });
 
