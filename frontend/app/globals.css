@@ -835,7 +835,8 @@ html.theme-transition .theme-toggle-thumb {
 /* Entry, exit and looping motion stops; state changes apply at once. Loading spinners keep turning. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .animate-in, .animate-out, .animate-pulse, .waveform-calm-bar { animation: none !important; }
+  /* The substring also finds the classes that wait for a state, such as data-[state=open]:animate-in. */
+  [class*="animate-in"], [class*="animate-out"], .animate-pulse, .waveform-calm-bar { animation: none !important; }
 }
 
 /* Shared motion. Only opacity and position offsets move, so nothing on the page shifts. */
