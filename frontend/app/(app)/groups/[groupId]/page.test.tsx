@@ -173,12 +173,12 @@ describe("GroupLobbyPage start options", () => {
   });
 
   it("keeps the confirmation open and reports a failed transfer", async () => {
-    promoteMemberMutate.mockImplementation((_arguments, options) => options.onError({ response: { data: { message: "Only the group admin can do that" } } }));
+    promoteMemberMutate.mockImplementation((_arguments, options) => options.onError({ response: { data: { message: "Only the host can do this" } } }));
     await renderPage();
     await choosePlayerAction("Sam", "Make host");
     fireEvent.click(await screen.findByRole("button", { name: "Make host" }));
     const dialog = within(screen.getByRole("alertdialog"));
-    expect(dialog.getByRole("alert")).toHaveTextContent("Only the group admin can do that");
+    expect(dialog.getByRole("alert")).toHaveTextContent("Only the host can do this");
     expect(toastMocks.error).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Make host" })).toBeVisible();
 
@@ -299,7 +299,7 @@ describe("GroupLobbyPage start options", () => {
     await renderPage();
 
     expect(routerMock.replace).toHaveBeenCalledWith("/sessions/44");
-    expect(screen.getByLabelText("Loading group")).toBeVisible();
+    expect(screen.getByLabelText("Loading lobby")).toBeVisible();
     expect(screen.queryByRole("button", PLAYLIST_BUTTON)).toBeNull();
   });
 
@@ -787,7 +787,7 @@ describe("GroupLobbyPage viewport layout", () => {
     expect(root.className).toContain("overflow-hidden");
     expect(root.className).not.toContain("min-h-[720px]");
 
-    const loadingStage = screen.getByLabelText("Loading group").parentElement;
+    const loadingStage = screen.getByLabelText("Loading lobby").parentElement;
     expect(loadingStage?.className).toContain("min-h-0");
     expect(loadingStage?.className).not.toContain("min-h-[480px]");
   });

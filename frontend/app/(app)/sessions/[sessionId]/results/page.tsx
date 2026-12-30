@@ -42,13 +42,13 @@ export default function SessionResultsPage({ params, searchParams }: PageProps) 
   const hasColumns = useMediaQuery(COLUMNS_MEDIA_QUERY);
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game session link is invalid.</main>;
+  if (!Number.isInteger(sessionId) || sessionId <= 0) return <main className="p-10 text-destructive">This game link is invalid.</main>;
   if (!isGuestResultsView && (sessionQuery.isLoading || resultsQuery.isLoading)) return <main className="flex h-full items-center justify-center"><Loader2 className="size-8 animate-spin text-primary" aria-label="Loading results" /></main>;
   const results = guestResults ?? resultsQuery.data;
   if ((!isGuestResultsView && resultsQuery.isError) || !results) {
     const lobbyGroupId = activeMembershipQuery.data?.id;
     return <main className="flex h-full flex-col items-center justify-center gap-4 p-10 text-center">
-      <p className="text-sm text-muted-foreground">Results are unavailable for this session.</p>
+      <p className="text-sm text-muted-foreground">Results are unavailable for this game.</p>
       <Link href={lobbyGroupId ? `/groups/${lobbyGroupId}` : PLAY_ROUTE} className="rounded-full bg-primary px-5 py-2.5 font-display text-xs text-primary-foreground">{lobbyGroupId ? "Back to lobby" : "Back to Play"}</Link>
     </main>;
   }

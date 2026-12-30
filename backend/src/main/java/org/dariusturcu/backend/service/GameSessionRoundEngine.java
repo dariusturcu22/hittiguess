@@ -459,7 +459,7 @@ public class GameSessionRoundEngine {
         Integer queuePosition = session.getNextQueuePosition();
         Optional<Long> nextSongId = peekNextSongId(session);
         if (nextSongId.isEmpty()) {
-            throw new ConflictException("No songs left in the group's playlists to continue the session");
+            throw new ConflictException("No songs left in the lobby's playlists to continue the game");
         }
         if (queuePosition == null) {
             session.getSongQueue().removeFirst();

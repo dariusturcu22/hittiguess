@@ -1918,10 +1918,10 @@ describe("GameSessionPage viewport layout", () => {
     expect(Array.from(alexRow?.querySelectorAll(".tabular-nums") ?? []).map((value) => value.textContent)).toEqual(["2", "4", "5", "2"]);
     expect(Array.from(samRow?.querySelectorAll(".tabular-nums") ?? []).map((value) => value.textContent)).toEqual(["0", "1", "0", "1"]);
     expect(within(alexRow as HTMLElement).getByText("Turn")).toBeVisible();
-    expect(within(alexRow as HTMLElement).getByRole("img", { name: "Group admin" })).toBeInTheDocument();
+    expect(within(alexRow as HTMLElement).getByRole("img", { name: "Host" })).toBeInTheDocument();
     expect(within(samRow as HTMLElement).getByText("DJ")).toBeVisible();
     expect(within(joRow as HTMLElement).queryByText("Turn")).toBeNull();
-    expect(within(joRow as HTMLElement).queryByRole("img", { name: "Group admin" })).toBeNull();
+    expect(within(joRow as HTMLElement).queryByRole("img", { name: "Host" })).toBeNull();
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("region", { name: "Players" })).toBeNull();

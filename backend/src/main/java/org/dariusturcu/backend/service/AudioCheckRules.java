@@ -60,7 +60,7 @@ public final class AudioCheckRules {
     public static String blockingReason(Group group) {
         List<Member> candidates = candidates(group);
         if (candidates.size() < MINIMUM_PLAYERS) {
-            return "Not enough connected members to start a session";
+            return "Not enough connected players to start a game";
         }
         if (group.getPlayMode() == PlayMode.ROOM) {
             return null;

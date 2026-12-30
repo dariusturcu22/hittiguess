@@ -126,7 +126,7 @@ export function buildLobbyModel(group: GroupDetailDTO | undefined, currentUserId
     capacity: maximumGroupMembers(group?.playMode),
     currentMember,
     isCurrentUserAdmin: Boolean(currentMember?.isAdmin),
-    adminName: admin ? memberName(admin) : "The admin",
+    adminName: admin ? memberName(admin) : "The host",
     playlist: summarizePlaylists(group),
     playModeSummary: isRoomMode ? "Where you play: Room" : "Where you play: Remote",
     djModeSummary: group?.djMode === "ROTATING" ? "DJ: Rotating" : `DJ: Fixed, ${fixedDj?.displayName || "first to join"}`,

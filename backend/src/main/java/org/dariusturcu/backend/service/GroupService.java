@@ -204,7 +204,7 @@ public class GroupService {
             throw new ConflictException("You were removed from this group");
         }
         if (group.getStatus() == GroupStatus.LOCKED) {
-            throw new ConflictException("This group has already started a game session");
+            throw new ConflictException("This game has already started");
         }
         if (group.isFull()) {
             throw new ConflictException("This group is full");
@@ -262,7 +262,7 @@ public class GroupService {
         Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
         if (group.getStatus() != GroupStatus.OPEN) {
-            throw new ConflictException("Settings cannot change during the audio check or while a session is running");
+            throw new ConflictException("Settings cannot change during the audio check or while a game is running");
         }
         requireAdmin(group, SecurityUtils.getCurrentUser());
 
@@ -444,7 +444,7 @@ public class GroupService {
         Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.GROUP, groupId));
         if (group.getStatus() == GroupStatus.LOCKED) {
-            throw new ConflictException("A session is already running for this group");
+            throw new ConflictException("A game is already running in this lobby");
         }
         requireAdmin(group, SecurityUtils.getCurrentUser());
         remotePlayModeAllowlist.requireAllowed(group.getPlayMode(), SecurityUtils.getCurrentUser());
@@ -573,7 +573,7 @@ public class GroupService {
         Member currentMember = requireMembership(currentGroup, user);
         if (currentGroup.getStatus() == GroupStatus.LOCKED
                 || gameSessionRepository.findByGroupId(currentGroupId).isPresent()) {
-            throw new ConflictException("Cannot leave a group while a game session is running");
+            throw new ConflictException("Cannot leave a lobby while a game is running");
         }
         List<GroupBroadcastEvent> leaveEvents = leaveMembership(currentGroup, currentMember);
         groupRepository.flush();
@@ -656,7 +656,7 @@ public class GroupService {
         Member currentAdmin = requireAdmin(group, SecurityUtils.getCurrentUser());
 
         if (currentAdmin.getId().equals(memberId)) {
-            throw new IllegalArgumentException("This member is already the admin");
+            throw new IllegalArgumentException("This player is already the host");
         }
 
         Member target = group.getMembers().stream()
@@ -799,7 +799,7 @@ public class GroupService {
     private Member requireAdmin(Group group, User user) {
         Member member = requireMembership(group, user);
         if (!member.isAdmin()) {
-            throw new AccessDeniedException("Only the group admin can do this");
+            throw new AccessDeniedException("Only the host can do this");
         }
         return member;
     }

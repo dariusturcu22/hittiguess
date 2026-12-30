@@ -64,7 +64,7 @@ public class SessionStartService {
 
         List<Member> connectedMembers = connectedMembers(group);
         if (connectedMembers.size() < MINIMUM_PLAYERS) {
-            throw new ConflictException("Not enough connected members to start a session");
+            throw new ConflictException("Not enough connected players to start a game");
         }
 
         List<Song> selectedPool = selectCandidatePool(group, connectedMembers.size());
@@ -145,7 +145,7 @@ public class SessionStartService {
         remotePlayModeAllowlist.requireAllowed(group.getPlayMode(), SecurityUtils.getCurrentUser());
         List<Member> connectedMembers = connectedMembers(group);
         if (connectedMembers.size() < MINIMUM_PLAYERS) {
-            throw new ConflictException("Not enough connected members to start a session");
+            throw new ConflictException("Not enough connected players to start a game");
         }
         List<Song> candidatePool = selectCandidatePool(group, connectedMembers.size());
         requireEnoughSongs(checkSongs(group, gameSongList.playable(candidatePool).size(), connectedMembers.size()));
@@ -266,7 +266,7 @@ public class SessionStartService {
         boolean isAdmin = group.getMembers().stream()
                 .anyMatch(member -> member.getUser().getId().equals(currentUserId) && member.isAdmin());
         if (!isAdmin) {
-            throw new AccessDeniedException("Only the group admin can do this");
+            throw new AccessDeniedException("Only the host can do this");
         }
     }
 

@@ -107,7 +107,7 @@ public class GroupSessionStateService {
                 .findFirst()
                 .orElse(false);
         if (!isAdmin) {
-            throw new AccessDeniedException("Only the group admin can do this");
+            throw new AccessDeniedException("Only the host can do this");
         }
     }
 }
