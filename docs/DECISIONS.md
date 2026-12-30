@@ -2868,3 +2868,9 @@ Why: the owner does not need them. The budget emails stay.
 Decision: a song that leaves a playlist or the To add list fades, and the rows under it move up. Reduced motion removes it at once.
 
 Why: the row disappeared with a jump, so it was hard to see which song had left.
+
+## 2026-12-31 | Alerts come from Sentry, and nothing calls the server on a schedule
+
+Decision: Sentry sends an email for a new or returning live error, for more than 20 events of one error in an hour, and when the website is down. The website reports a server that stays silent for 3 minutes. The planned rules in Azure Monitor and Grafana and the checks of the API and the WebSocket every few minutes are dropped.
+
+Why: a check every minute keeps the server and the databases awake all day, and they cost money only while they are awake. One place for alerts is enough for a project of this size.

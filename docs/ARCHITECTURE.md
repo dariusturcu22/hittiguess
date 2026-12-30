@@ -323,7 +323,7 @@ Core, AI, and the frontend each report to their own Sentry project. Reporting is
 | Service | Release | Environment | Sampling |
 |---|---|---|---|
 | Core | `SENTRY_RELEASE`, the commit built into the image | `SENTRY_ENVIRONMENT`, else `APP_ENV` | every error, 10% of traces |
-| AI | `SENTRY_RELEASE`, the commit built into the image | `SENTRY_ENVIRONMENT`, else `production` | every error, 10% of traces |
+| AI | `SENTRY_RELEASE`, the commit built into the image | `SENTRY_ENVIRONMENT`, `production` in the image, else `dev` | every error, 10% of traces |
 | Frontend | the Vercel commit, set at build time | `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | every error, no traces |
 
 - Core reports unhandled exceptions and every `ERROR` log event, including the handled ones behind a 500 response (`sentry-logback`). `SentryScrubbingConfig` removes the user, cookies, headers, query string, and request body, and masks text with `LogRedactor`.
@@ -334,33 +334,18 @@ Core, AI, and the frontend each report to their own Sentry project. Reporting is
 
 ### Alerts and uptime checks
 
-These are specifications. No rule or check is created yet. Notifications go to the email address on the existing Grafana Cloud and Sentry accounts. Thresholds are starting values for the first weeks.
+Sentry sends every alert by email to the address of the project account. Only live errors count (`prod` for core, `production` for AI and the website), so a local run sends nothing.
 
-Azure sends no metrics to Grafana Cloud, so rules use Azure Monitor metrics for the containers, Grafana queries over logs and traces, and external checks. The Azure metric rules have a small monthly cost that needs owner approval. Log selectors use `{service_name="hittiguess-backend"}` for core and `{service_name="ai-service"}` for AI.
-
-| Alert | Source | Condition |
-|---|---|---|
-| 5xx rate | Azure Monitor, `Requests` split by `statusCodeCategory`, core and AI | 5xx over 5% of requests for 5 minutes, with at least 20 requests |
-| p95 latency | Grafana, TraceQL p95 of core server spans; Azure Monitor `ResponseTime` average if Grafana cannot alert on it | over 2 seconds for 10 minutes |
-| Container restarts | Azure Monitor, `RestartCount`, core and AI | more than 1 restart in 15 minutes |
-| Database connection failures | Grafana Loki, core | 3 lines in 5 minutes matching `Connection is not available\|CannotGetJdbcConnectionException\|JDBCConnectionException` |
-| Stalled pipeline stage | Grafana Loki, core | more than 3 `lease expired` lines, or 10 `Pipeline .* postponed` lines, in 30 minutes |
-| YouTube quota near the limit | Grafana Loki, core | any `YouTube backfill held` line |
-| LLM spend | Grafana Loki, core | any `an LLM cost ceiling is reached` line; the provider consoles hold the hard caps |
-
-A stage that is paused or gets no work writes no line. The admin pipeline page shows its state.
-
-| Sentry rule, one per project | Condition |
+| What happens | How it is noticed |
 |---|---|
-| Core, AI, and frontend | email on a new issue, a regressed issue, or more than 20 events of one issue in 1 hour |
+| A new error, or an error that comes back, in core, AI or the website | Sentry alert "Live errors: new or back again", one per project |
+| More than 20 events of one error in an hour | Sentry alert "Live errors: many in one hour", one per project |
+| The website is down | Sentry uptime monitor "Website is up": `https://www.hittiguess.com/` every 5 minutes, 3 failures in a row |
+| The server is down | The website reports "The server does not answer" when a visitor gets no answer for 3 minutes (`lib/server-wake.ts`). It asks both hosts again first, so a visitor without internet reports nothing. One issue for each day, so each day with an outage sends an email |
 
-| Uptime check (Grafana Synthetic Monitoring, three European probes) | Passes when | Interval |
-|---|---|---|
-| Site: the home page | HTTPS 200 | 5 minutes |
-| API: `/actuator/health` | HTTPS 200 with `"status":"UP"` | 1 minute |
-| WebSocket: upgrade request to `/ws` with the site as `Origin` and no login | 401, which shows the endpoint answers and enforces login | 5 minutes |
+Nothing calls the server on a schedule. A regular check would keep the container and the databases awake and cost money. An outage without visitors is therefore not noticed.
 
-An alert fires after 3 failed runs in a row. A signed-in STOMP connect needs a short-lived token, so it stays in `scripts/smoke-test-production.sh`.
+Azure Monitor and Grafana Cloud hold no alert rules. Their numbers are for looking into a problem.
 
 ## Data flow: adding a song
 
