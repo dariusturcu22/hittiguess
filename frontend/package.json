@@ -62,6 +62,9 @@
   "overrides": {
     "@scalar/json-magic": {
       "undici": "7.30.5"
+    },
+    "orval": {
+      "js-yaml": "4.3.3"
     }
   }
 }

@@ -7,7 +7,11 @@ import org.dariusturcu.backend.model.mapper.UserMapper;
 import org.dariusturcu.backend.model.playlist.ImportFromPlaylistResultDTO;
 import org.dariusturcu.backend.model.playlist.JoinPlaylistRequest;
 import org.dariusturcu.backend.model.playlist.Playlist;
+import org.dariusturcu.backend.model.song.ArtistRole;
 import org.dariusturcu.backend.model.song.Song;
+import org.dariusturcu.backend.model.song.SongArtist;
+import org.dariusturcu.backend.model.song.UpdateSongRequest;
+import org.dariusturcu.backend.model.song.VerificationStatus;
 import org.dariusturcu.backend.model.playlist.PlaylistMembership;
 import org.dariusturcu.backend.model.song.SongDTO;
 import org.dariusturcu.backend.model.song.CreateSongRequest;
@@ -284,6 +288,31 @@ class PlaylistImportIntegrationTest {
 
         assertThat(playlistRepository.findById(playlist.getId())).isEmpty();
         assertThat(songRepository.findById(song.getId())).isPresent();
+    }
+
+    @Test
+    void anEditedSongKeepsItsNewArtistAndTitle() {
+        User owner = persistUser("owner");
+        actAs(owner);
+        Playlist playlist = persistPlaylist(owner, "TGTEDIT1");
+        Song song = persistSong(owner, "Old title");
+        song.setVerificationStatus(VerificationStatus.MANUAL_ENTRY);
+        SongArtist oldArtist = new SongArtist();
+        oldArtist.setSong(song);
+        oldArtist.setName("Old artist");
+        oldArtist.setRole(ArtistRole.MAIN);
+        oldArtist.setDisplayOrder(0);
+        song.getArtists().add(oldArtist);
+        linkSong(playlist, song);
+        reload(playlist.getId());
+
+        playlistService.updateSong(playlist.getId(), song.getId(),
+                new UpdateSongRequest("New artist", "New title", 1999, KNOWN_YOUTUBE_ID, null, null));
+        reload(playlist.getId());
+
+        Song editedSong = songRepository.findById(song.getId()).orElseThrow();
+        assertThat(editedSong.getTitle()).isEqualTo("New title");
+        assertThat(editedSong.getArtists()).extracting(SongArtist::getName).containsExactly("New artist");
     }
 
     @Test
