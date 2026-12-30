@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, Link as LinkIcon, Loader2, MessageCircle, Play, Settings, CircleHelp } from "lucide-react";
+import { Check, Copy, Link as LinkIcon, Loader2, MessageCircle, Play, Settings, CircleHelp } from "lucide-react";
 
 import {
   getGetGroupQueryKey,
@@ -55,6 +55,7 @@ const UNREAD_BADGE_MAXIMUM = 99;
 type LobbyPanel = "songs" | "settings" | "chat" | "minimumPlayers";
 
 const OUTLINE_BUTTON_CLASSES = "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border px-4 text-[13px] font-medium text-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-auto max-md:min-h-11 max-md:border-2 max-md:bg-card max-md:px-3 max-md:text-sm max-md:font-semibold max-md:shadow-[2px_3px_0_var(--shadow-color)] max-[300px]:px-2 max-[300px]:text-[13px] md:max-xl:text-sm xl:h-[34px] xl:px-3";
+const COPIED_BUTTON_CLASSES = "!border-green !bg-green !text-green-foreground";
 const START_SLOT_CLASSES = "flex h-14 w-full items-center justify-center gap-2 rounded-full font-display text-base max-md:h-auto max-md:min-h-12 max-md:w-auto max-md:min-w-0 max-md:flex-[1.5] max-md:px-3 max-md:text-[15px] max-[300px]:text-xs md:mt-10 md:w-[220px] md:very-short:mt-5 xl:h-12 xl:w-[200px]";
 
 function mutationErrorMessage(error: unknown): string {
@@ -454,10 +455,18 @@ function GroupLobbyScreen({ groupId, groupQuery }: { groupId: number; groupQuery
           </p>
           </div>
           <div data-orbit-obstacle="" className="flex shrink-0 flex-wrap justify-center gap-2 md:mt-8 md:very-short:mt-4 xl:mt-9 xl:very-short:mt-4">
-            <button type="button" onClick={copyInviteLink} className={OUTLINE_BUTTON_CLASSES}>
-              <LinkIcon className="size-[18px] md:hidden" aria-hidden="true" />
-              <Copy className="size-3.5 max-md:hidden" aria-hidden="true" />
-              {isLinkCopied ? "Copied" : "Copy link"}
+            <button type="button" onClick={copyInviteLink} data-copied={isLinkCopied || undefined} className={`${OUTLINE_BUTTON_CLASSES} ${isLinkCopied ? COPIED_BUTTON_CLASSES : ""}`}>
+              {isLinkCopied
+                ? <Check className="size-3.5 max-md:size-[18px] animate-in zoom-in-50 duration-200" strokeWidth={3} aria-hidden="true" />
+                : <>
+                  <LinkIcon className="size-[18px] md:hidden" aria-hidden="true" />
+                  <Copy className="size-3.5 max-md:hidden" aria-hidden="true" />
+                </>}
+              {/* Both texts share one place, so the buttons beside it do not move. */}
+              <span className="grid">
+                <span aria-hidden={isLinkCopied || undefined} className={`col-start-1 row-start-1 ${isLinkCopied ? "invisible" : ""}`}>Copy link</span>
+                {isLinkCopied ? <span className="col-start-1 row-start-1">Copied!</span> : null}
+              </span>
             </button>
             <button type="button" onClick={toggleChat} aria-label={unreadChatCount > 0 ? `Chat, ${unreadChatCount} unread` : "Chat"} className={`${OUTLINE_BUTTON_CLASSES} ${isChatOpen ? "border-primary text-primary" : ""}`}>
               <MessageCircle className="size-3.5 max-md:size-[18px]" aria-hidden="true" />

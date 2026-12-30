@@ -25,6 +25,7 @@ import { BET_GAME_ACTION, DEFAULT_GAME_ACTION_ERROR_MESSAGE, GUESS_GAME_ACTION, 
 import { useQueryClient } from "@tanstack/react-query";
 import { useAudioDevices, MAX_SONG_VOLUME_PERCENT } from "@/hooks/use-audio-devices";
 import { useAudioLevels } from "@/hooks/use-audio-levels";
+import { canHearRoom, useRoomMicrophone } from "@/hooks/use-room-microphone";
 import { AudioShareWarning } from "@/components/audio-share-warning";
 import { useGroupRealtime } from "@/hooks/use-group-realtime";
 import { useSongMesh } from "@/hooks/use-song-mesh";
@@ -76,6 +77,7 @@ import { CompactStage, PhoneStage, WideStage, type GameStageParts } from "@/comp
 import { GameMessages } from "@/components/gameplay/game-messages";
 import { TurnClock, TurnStatus, TurnTimeWarning } from "@/components/gameplay/turn-status";
 import { RoundIntro } from "@/components/gameplay/round-intro";
+import { RoomSoundCard } from "@/components/gameplay/room-sound-button";
 import { SkipSongDialog, SkipSongRow } from "@/components/gameplay/skip-song";
 import { useSendPlayerId } from "@/hooks/use-send-player-id";
 import { useWakeLock } from "@/hooks/use-wake-lock";
@@ -86,7 +88,7 @@ import { computeGameScreenLayout, type GameLayoutKind } from "@/lib/game-screen-
 import { useViewportSize } from "@/hooks/use-viewport-size";
 import { buildSessionBoardModel } from "@/lib/session-board-model";
 import { recordServerTime } from "@/lib/server-clock";
-import { heldCardPointerY, PHONE_HELD_CARD_SCALE } from "@/lib/gameplay-drag";
+import { PHONE_HELD_CARD_SCALE } from "@/lib/gameplay-drag";
 import { pluralize } from "@/lib/pluralize";
 
 const COMPLETED_SESSION_STATUS = "COMPLETED";
@@ -335,7 +337,10 @@ export default function GameSessionPage({ params }: PageProps) {
     isPlayerInSession,
     hasGroupMembership,
   });
-  const audioLevelsSource = useAudioLevels(songMesh.visualizerStream);
+  const canBarsListen = isRoomMode && !isDj && currentPlayer !== undefined && !hasEnded && !prefersReducedMotion && canHearRoom();
+  const roomMicrophone = useRoomMicrophone({ isAllowed: canBarsListen, isListening: isAwaitingPlacement });
+  const shownRoomMicrophone = canBarsListen ? roomMicrophone : null;
+  const audioLevelsSource = useAudioLevels(songMesh.visualizerStream ?? roomMicrophone.stream);
   const pausedForPlayerIds = session?.pausedForPlayerIds ?? [];
   const isPausedForCurrentPlayer = currentPlayer?.id !== undefined && pausedForPlayerIds.includes(currentPlayer.id);
   const sessionAudioShare = useSessionAudioShare({
@@ -714,11 +719,7 @@ export default function GameSessionPage({ params }: PageProps) {
   function positionPlacementGhost({ clientX, clientY }: DragPoint) {
     const ghost = placementGhostReference.current;
     if (!ghost) return;
-    const trackBounds = isWideLayout ? undefined : trackReference.current?.getBoundingClientRect();
-    const drawnY = trackBounds
-      ? heldCardPointerY({ pointerY: clientY, trackTop: trackBounds.top, trackBottom: trackBounds.bottom, cardSizePixels, liftPixels: draggedCardLiftPixels, verticalReachPixels: DROP_ZONE_VERTICAL_REACH_RATIO * cardSizePixels })
-      : clientY;
-    ghost.style.transform = `translate3d(${clientX}px, ${drawnY}px, 0)`;
+    ghost.style.transform = `translate3d(${clientX}px, ${clientY}px, 0)`;
   }
 
   function startPlacementDrag(event: ReactPointerEvent<HTMLElement>) {
@@ -996,13 +997,13 @@ export default function GameSessionPage({ params }: PageProps) {
   const isCardLifted = placementDrag.isDragging && droppedGap === null;
   let hand: ReactNode = null;
   if (isIdlePlacement) {
-    hand = <ActivePlacementHand isPhone={isPhoneLayout} idleCardReference={idleCardReference} levelsSource={audioLevelsSource} onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} />;
+    hand = <RoomSoundCard microphone={shownRoomMicrophone}><ActivePlacementHand isPhone={isPhoneLayout} idleCardReference={idleCardReference} levelsSource={audioLevelsSource} onPointerDown={startPlacementDrag} onKeyDown={moveDroppedCard} /></RoomSoundCard>;
   } else if (isAwaitingPlacement && isCardLifted && !isPhoneLayout) {
     // The place of the lifted card stays empty, so the timeline does not move under the finger.
     hand = <div aria-hidden="true" className="size-[var(--hidden-card-size)]" />;
   } else if (!isCompactLayout && spectatorCardPreview?.phase === PLACEMENT_PREVIEW_IDLE_PHASE) {
     // Safari cuts a filtered element at its own box, so the padding makes room for the shadow and the margins give the space back.
-    hand = <div data-spectator-card-preview="" data-phase={PLACEMENT_PREVIEW_IDLE_PHASE} className={`-mx-4 -mt-4 p-4 opacity-60 saturate-[0.7] ${isPhoneLayout ? "[@media(max-height:780px)]:-mb-4" : "-mb-4"}`}><MysteryCard size="hidden" levelsSource={audioLevelsSource} /></div>;
+    hand = <RoomSoundCard microphone={shownRoomMicrophone}><div data-spectator-card-preview="" data-phase={PLACEMENT_PREVIEW_IDLE_PHASE} className={`-mx-4 -mt-4 p-4 opacity-60 saturate-[0.7] ${isPhoneLayout ? "[@media(max-height:780px)]:-mb-4" : "-mb-4"}`}><MysteryCard size="hidden" levelsSource={audioLevelsSource} /></div></RoomSoundCard>;
   } else if (isPhoneLayout && (roundStatus === COUNTDOWN_STATUS || roundStatus === BETTING_STATUS) && !isPaused) {
     const isBettingOpen = roundStatus === BETTING_STATUS;
     hand = <div className="mb-[clamp(0px,calc((100dvh-720px)/4),3rem)]">
@@ -1061,7 +1062,9 @@ export default function GameSessionPage({ params }: PageProps) {
   // A fixed DJ does not play: listed as DJ, never counted or scored as a player.
   const fixedDjPlayerId = session.djMode === FIXED_DJ_MODE ? djPlayer?.id : undefined;
   const competitors = players.filter((player) => player.id !== fixedDjPlayerId);
-  const stackPlayers = competitors.slice(0, isCompactLayout && layout.isStacked ? NARROW_STACK_VISIBLE_AVATARS : STACK_VISIBLE_AVATARS);
+  // The menu button stands in the middle of the bottom row on a phone, so the row holds three circles.
+  const isStackNarrow = (isCompactLayout && layout.isStacked) || (viewportSize.width < TABLET_MINIMUM_WIDTH_PIXELS && competitors.length > STACK_VISIBLE_AVATARS);
+  const stackPlayers = competitors.slice(0, isStackNarrow ? NARROW_STACK_VISIBLE_AVATARS : STACK_VISIBLE_AVATARS);
   const overflowingPlayers = Math.max(0, competitors.length - stackPlayers.length);
   const unreadBadgeText = unreadChatCount > CHAT_BADGE_MAXIMUM_COUNT ? `${CHAT_BADGE_MAXIMUM_COUNT}+` : String(unreadChatCount);
   const chatButtonLabel = unreadChatCount > 0 ? `Chat, ${unreadChatCount} unread` : isChatOpen ? "Close chat" : "Open chat";
@@ -1240,7 +1243,7 @@ export default function GameSessionPage({ params }: PageProps) {
   };
   const pageStyle = { [CARD_SIZE_VARIABLE]: `${timelineCardSizePixels}px`, [HIDDEN_CARD_SIZE_VARIABLE]: `${handSizePixels}px` } as CSSProperties;
 
-  return <main data-game-layout={layoutKind} style={pageStyle} className="relative h-full min-h-0 overflow-hidden">
+  return <main data-game-layout={layoutKind} style={pageStyle} className="relative h-full min-h-0 select-none overflow-hidden [&_input]:select-text">
     <span ref={textProbeReference} data-text-probe="" aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 block text-[100px] leading-none">x</span>
     <span role="status" aria-live="polite" className="sr-only">{liveAnnouncement}</span>
     {isActivePlayer ? <TurnTimeWarning deadline={turnDeadline} /> : null}

@@ -187,6 +187,7 @@ export function AppSidebar() {
   const isGroupPage = pathname?.startsWith("/groups/") ?? false;
   const isSessionPage = pathname?.startsWith("/sessions/") ?? false;
   const isResultsPage = isSessionPage && (pathname?.endsWith("/results") ?? false);
+  const isTvPage = isSessionPage && (pathname?.endsWith("/tv") ?? false);
   const playItem = {
     href: lobbyHref ?? PLAY_ROUTE,
     label: lobbyHref ? "Lobby" : "Play",
@@ -224,6 +225,7 @@ export function AppSidebar() {
         onClick={() => setNavigationOpenPathname((openPathname) => (openPathname === pathname ? null : pathname ?? null))}
         aria-label={isNavigationOpen ? "Close navigation" : "Open navigation"}
         aria-expanded={isNavigationOpen}
+        data-menu-button={isTvPage ? undefined : ""}
         className={`fixed left-4 top-6 z-[60] flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_rgba(0,0,0,0.3)] xl:hidden ${isResultsPage ? "max-md:top-3.5" : ""}`}
       >
         {isNavigationOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}

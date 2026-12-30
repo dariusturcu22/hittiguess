@@ -1111,6 +1111,33 @@ describe("GameSessionPage", () => {
     expect(screen.getByLabelText(/Your tokens/)).toBeVisible();
   });
 
+  it("offers the listening sound bars to a room player and not to the DJ or in remote mode", async () => {
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: vi.fn() } });
+    const soundButton = { name: "Move the bars with the music" };
+    mockCurrentUserId = ACTIVE_USER_ID;
+    mockSessionData = { ...MID_GAME_SESSION, playMode: "ROOM" } as MockGameSession;
+    await renderPage();
+    expect(screen.getByRole("button", soundButton)).toBeVisible();
+
+    cleanup();
+    mockCurrentUserId = DJ_USER_ID;
+    await renderPage();
+    expect(screen.queryByRole("button", soundButton)).toBeNull();
+
+    cleanup();
+    mockCurrentUserId = ACTIVE_USER_ID;
+    mockSessionData = { ...MID_GAME_SESSION, playMode: "REMOTE" } as MockGameSession;
+    await renderPage();
+    expect(screen.queryByRole("button", soundButton)).toBeNull();
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
+  });
+
+  it("lets no game text be selected, but keeps the text fields editable", async () => {
+    await renderPage();
+    const gameScreen = screen.getByRole("main");
+    expect(gameScreen).toHaveClass("select-none", "[&_input]:select-text");
+  });
+
   it("keeps the song volume control in remote mode", async () => {
     mockCurrentUserId = ACTIVE_USER_ID;
     mockSessionData = { ...MID_GAME_SESSION, playMode: "REMOTE" } as MockGameSession;

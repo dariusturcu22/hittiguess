@@ -123,7 +123,7 @@ export function PhoneStage({ parts, isAwaitingPlacement }: PhoneStageProps) {
   const hasDjControls = parts.djPlayControls !== null;
   return <>
     <header data-game-header="" className="absolute inset-x-4 top-6 z-20 flex h-12 items-center justify-between gap-3.5">
-      <div className="relative z-10 ml-[60px] min-w-0">{parts.roundHeading}</div>
+      <div className="relative z-10 min-w-0 max-[300px]:ml-[60px]">{parts.roundHeading}</div>
       <div className="pointer-events-none absolute inset-x-0 top-0 flex translate-y-[60px] flex-col items-center gap-1">{parts.status}</div>
       <div data-game-header-actions="" className="relative z-10 ml-auto flex items-center gap-3.5">{parts.headerActions}</div>
     </header>
