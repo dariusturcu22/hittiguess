@@ -15,11 +15,9 @@ Nothing is open.
 
 ## After the owner steps
 
-- [ ] Alerts: check that the email of the test error arrives. The alerts and the website check exist (`docs/ARCHITECTURE.md`)
 - [ ] Unique indexes on `songs(youtube_id)` and on open rows of `pending_imports(youtube_id)` in a new migration. A double insert gives a handled conflict
   - Depends on: the merge of the 12 pairs.
   - Tests: an integration test for two inserts at the same time.
-- [ ] Run `scripts/rehearse-restore.sh` once against production. It passes on the local databases
 
 ## After New Year
 

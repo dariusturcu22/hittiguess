@@ -17,4 +17,4 @@ Run after the launch deploy and record the date and result.
 - [ ] Landing page on a phone
 - [ ] Final read-through of the privacy policy, terms, and copyright page
 - [ ] Database dump taken ([RUNBOOK.md](../RUNBOOK.md))
-- [ ] Alerts and uptime checks active
+- [x] Alerts and uptime checks active

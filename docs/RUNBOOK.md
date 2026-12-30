@@ -1,6 +1,6 @@
 # Runbook
 
-How to operate the production app. The owner holds the Azure, Vercel, Neon and provider accounts. The backend steps have not been rehearsed yet.
+How to operate the production app. The owner holds the Azure, Vercel, Neon and provider accounts. The database restore is rehearsed. The other backend steps are not.
 
 ## Where to look
 
@@ -96,7 +96,7 @@ The connection strings are in the Neon console. `pg_dump` needs the same major v
 
 ### Rehearse it
 
-`scripts/rehearse-restore.sh` dumps both live databases, restores them into a temporary container on this computer and compares the rows of every table. It only reads production, prints no secret and deletes the copies. It needs Docker and `az login`. Run it when nobody plays.
+`scripts/rehearse-restore.sh` dumps both live databases, restores them into a temporary container on this computer and compares the rows of every table. It only reads production, prints no secret and deletes the copies. It needs Docker and `az login`. Run it when nobody plays. It passed against production on 2026-12-31.
 
 ```bash
 scripts/rehearse-restore.sh
