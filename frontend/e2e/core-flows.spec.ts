@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { SIGNED_IN_HEADING } from "./support/real-accounts";
+
 const LOGIN_PATH = "/login";
 const REGISTER_PATH = "/register";
 const PLAY_PATH = "/play";
@@ -44,8 +46,10 @@ test("core flows: register, playlist CRUD, song add and edit, export", async ({ 
       await page.getByLabel("Email").fill(email);
       await page.getByLabel("Password", { exact: true }).fill("E2ePassword123");
       await page.getByLabel("Repeat it", { exact: true }).fill("E2ePassword123");
+      await page.getByRole("checkbox", { name: /at least 16/ }).click();
       await page.getByRole("button", { name: "Create account" }).click();
-      await expect(page.getByText("Account created. Check your email to verify, then log in.")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+      await page.getByRole("main").getByRole("link", { name: "Log in" }).last().click();
       await page.waitForURL(/\/login/);
     });
 
@@ -54,7 +58,7 @@ test("core flows: register, playlist CRUD, song add and edit, export", async ({ 
       await page.getByLabel("Password", { exact: true }).fill("HittiguessTestAgent2!2026");
       await page.getByRole("button", { name: "Log in" }).click();
       await page.waitForURL(PLAY_PATH);
-      await expect(page.getByRole("heading", { name: "Enter code" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: SIGNED_IN_HEADING })).toBeVisible();
     });
 
     let playlistId = 0;

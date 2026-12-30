@@ -34,7 +34,7 @@ test.describe("Reconnect recovery", () => {
     ).toBe(true);
 
     // On reconnect, the session query was refetched and reflects the BETTING phase
-    await expect(page.getByRole("timer", { name: /Betting closes in/ })).toBeVisible();
+    await expect(page.getByText("Bet against Sam", { exact: true })).toBeVisible();
   });
 
   test("sends player to results when game completed while offline", async ({ page }) => {
@@ -66,8 +66,7 @@ test.describe("Reconnect recovery", () => {
 
     // Reconnect refetches session (which is 404) and navigates to the results page
     await expect(page).toHaveURL(new RegExp(`/sessions/${SESSION_ID}/results`));
-    await expect(page.getByRole("heading", { name: "Game over" })).toBeVisible();
-    await expect(page.getByText(/^Alex wins with/)).toHaveCount(1);
+    await expect(page.getByRole("heading", { name: "Alex wins" })).toBeVisible();
   });
 
   test("shows removed state when group removal occurred while offline", async ({ page }) => {

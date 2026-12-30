@@ -119,6 +119,7 @@ const QUEUE_OVERVIEW = { stages: PIPELINE_STAGES, stagesEnabled: true, youtubeUn
 
 const TOKEN_USAGE = { calls: 1240, inputTokens: 482_000, outputTokens: 96_000, estimatedCostUsd: 0.42 };
 
+const PLAYER_COUNT = { estimatedPlayers: 42, accounts: 30, guestDevices: 12, testAccounts: [{ id: 3, username: "hittiguess-test-agent-1" }] };
 const DASHBOARD = {
   songs: { verified: 12_480, needsReview: 342, inQueue: 1205, processing: 4, error: 17, total: 14_048 },
   queue: { waiting: 1205, inProgress: 4 },
@@ -204,10 +205,12 @@ function apiResponses(sessionState: SessionState, timelineCardCount?: number, pl
     [`/api/playlists/${PLAYLIST_ID}/import-jobs/active`]: undefined,
     "/api/songs/recommended": { songs: SONGS, page: 0, size: 20, hasMore: false },
     [`/api/sessions/${SESSION_ID}`]: gameSession(timelineCardCount),
+    [`/api/sessions/${SESSION_ID}/device`]: {},
     [`/api/sessions/${SESSION_ID}/guess-state`]: { roundId: 30, artistCount: 1, correctArtistCount: 0, artistGuessingClosed: false, titleGuessed: false, titleCorrect: false, tokenEarned: false },
     [`/api/sessions/groups/${GROUP_ID}/active`]: sessionState === "inGame" ? { id: SESSION_ID } : undefined,
     [`/api/sessions/groups/${GROUP_ID}/results`]: RESULTS,
     "/api/admin/dashboard": DASHBOARD,
+    "/api/admin/players": PLAYER_COUNT,
     "/api/admin/audit": AUDIT_LOG_PAGE,
     "/api/admin/queues": QUEUE_OVERVIEW,
     "/api/admin/queues/musicbrainz/jobs": JOB_PAGE,

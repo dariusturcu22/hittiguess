@@ -36,18 +36,17 @@ async function settledToast(page: Page) {
 }
 
 for (const viewport of VIEWPORTS) {
-  test(`an OAuth error shows one toast clear of the login controls on ${viewport.name}`, async ({ page }) => {
+  test(`an OAuth error shows above the log in button, without a toast, on ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/login?error=oauth_failed");
 
-    const toast = await settledToast(page);
-    await expect(toast).toContainText("Google sign-in failed.");
-    await expect(toast.getByRole("button", { name: "Close toast" })).toBeVisible();
+    const message = page.getByRole("alert").filter({ hasText: "Google sign-in failed." });
+    await expect(message).toBeVisible();
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
 
-    await expectNoOverlap(toast, page.locator(".auth-theme-toggle"));
-    await expectNoOverlap(toast, page.getByLabel("Email"));
-    await expectNoOverlap(toast, page.getByLabel("Password", { exact: true }));
-    await expectNoOverlap(toast, page.getByRole("button", { name: "Log in", exact: true }));
+    await expectNoOverlap(message, page.getByLabel("Email"));
+    await expectNoOverlap(message, page.getByLabel("Password", { exact: true }));
+    await expectNoOverlap(message, page.getByRole("button", { name: "Log in", exact: true }));
   });
 }
 

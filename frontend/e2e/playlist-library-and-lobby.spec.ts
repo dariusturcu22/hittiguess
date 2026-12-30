@@ -59,6 +59,8 @@ for (const theme of THEMES) {
     test(`${theme} ${viewportName}: library, explore, detail and lobby controls`, async ({ page }, testInfo) => {
       await page.setViewportSize(viewport);
       await fixture(page, theme);
+      const rejoinQuestion = page.getByRole("alertdialog", { name: "You left the lobby. Rejoin?" });
+      await page.addLocatorHandler(rejoinQuestion, () => rejoinQuestion.getByRole("button", { name: "Not now" }).click());
       await page.goto("/playlists");
       await expect(page.getByRole("heading", { name: "Your playlists" })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath("library.png"), animations: "disabled" });
