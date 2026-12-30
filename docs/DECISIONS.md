@@ -2792,3 +2792,9 @@ Why: the history looked up every sender among the current members and refused th
 Decision: `JoinCodeGuard` allows 30 wrong codes for each address in 10 minutes. The limit was 10. The overall limit of 300 for all addresses stays.
 
 Why: players at a party share one address. A few typing errors from each of 16 players could stop everyone there from joining by code. The overall limit still caps how fast codes can be searched.
+
+## 2026-12-30 | The owner of a lobby is the host
+
+Decision: every text a player reads calls the owner of a lobby the `host` and a session a `game`. `Admin` means a site administrator, or the owner of a playlist in its member list. Code, API paths and database names keep `admin`, `group` and `session`. The name field of the sign-up form uses `autocomplete="nickname"`, because people sign in with their email and a password manager must not save the name as the login.
+
+Why: the same person was called host on one screen and admin on the next.
