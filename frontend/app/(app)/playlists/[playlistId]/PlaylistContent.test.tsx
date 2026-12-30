@@ -570,6 +570,22 @@ describe("PlaylistContent detail states", () => {
     expect(deleteMutate).toHaveBeenCalledWith({ playlistId: 7, songId: 4 }, expect.anything());
   });
 
+  it("fades a removed song before the list loads again", async () => {
+    deleteMutate.mockImplementation((_input, options) => options.onSuccess());
+    playlistSongs = [numberedSong(4, "Teardrop"), numberedSong(5, "Angel")];
+    await renderContent();
+    await screen.findByText("Teardrop");
+    const [removeTeardrop] = screen.getAllByRole("button", { name: "Remove from playlist" });
+    fireEvent.click(removeTeardrop);
+    playlistSongs = [numberedSong(5, "Angel")];
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(screen.getByText("Teardrop").closest(".lib-song-row")).toHaveAttribute("inert");
+    expect(screen.getByText("Angel").closest(".lib-song-row")).not.toHaveAttribute("inert");
+    await waitFor(() => expect(screen.queryByText("Teardrop")).toBeNull());
+    expect(screen.getByText("Angel")).toBeVisible();
+  });
+
   it("exports the chosen cards and paper size", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,

@@ -49,6 +49,7 @@ import { useGetActiveMembership } from "@/hooks/generated/group-management/group
 import { useActiveImport } from "@/hooks/generated/playlist-import-jobs/playlist-import-jobs";
 import { useCreateGroupAndOpen } from "@/hooks/use-create-group-and-open";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { rowLeaveMilliseconds, useRowLeave } from "@/hooks/use-row-leave";
 import { usePlaylistSongs } from "@/hooks/use-playlist-songs";
 import { copyText } from "@/lib/clipboard";
 import { playlistTitleColor } from "@/lib/playlist-colors";
@@ -171,6 +172,7 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
   const [leaveError, setLeaveError] = React.useState("");
   const [songToRemove, setSongToRemove] = React.useState<SongDTO | null>(null);
   const [removeError, setRemoveError] = React.useState("");
+  const [leavingSongIds, setLeavingSongIds] = React.useState<ReadonlySet<number>>(new Set());
 
   function openExportDialog() {
     if ((playlist?.songCount ?? 0) === 0) {
@@ -188,9 +190,12 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
       {
         onSuccess: () => {
           setSongToRemove(null);
-          void queryClient.invalidateQueries({
-            queryKey: getGetPlaylistQueryKey(playlistId),
-          });
+          setLeavingSongIds((current) => new Set(current).add(songId));
+          window.setTimeout(() => {
+            void queryClient.invalidateQueries({
+              queryKey: getGetPlaylistQueryKey(playlistId),
+            });
+          }, rowLeaveMilliseconds());
         },
         onError: () => setRemoveError(REMOVE_ERROR_MESSAGE),
       },
@@ -502,6 +507,7 @@ export default function PlaylistContent({ playlistId }: PlaylistContentProps) {
                 index={index + 1}
                 playlistId={playlistId}
                 canEdit={canAddSongs}
+                isLeaving={leavingSongIds.has(song.id)}
                 onRemoveRequest={canRemoveSongs ? () => { setRemoveError(""); setSongToRemove(song); } : undefined}
               />
             ))}
@@ -705,15 +711,18 @@ function SongRow({
   index,
   playlistId,
   canEdit,
+  isLeaving,
   onRemoveRequest,
 }: {
   song: SongDTO;
   index: number;
   playlistId: number;
   canEdit: boolean;
+  isLeaving: boolean;
   /** Left out when the viewer may not remove songs. */
   onRemoveRequest?: () => void;
 }) {
+  const rowRef = useRowLeave<HTMLDivElement>(isLeaving);
   const isManualEntry = song.verificationStatus === SongDTOVerificationStatus.MANUAL_ENTRY;
   const yearMark = songYearMark(song);
   const isNeedsReview = yearMark === "needs-review";
@@ -722,7 +731,7 @@ function SongRow({
   const duration = formatSongDuration(song.durationSeconds);
 
   return (
-    <div className={`lib-song-row ${isNeedsReview ? "is-needs-review" : ""}`}>
+    <div ref={rowRef} inert={isLeaving} className={`lib-song-row ${isNeedsReview ? "is-needs-review" : ""}`}>
       <span className="lib-song-index lib-num" aria-hidden="true">
         {index}
       </span>

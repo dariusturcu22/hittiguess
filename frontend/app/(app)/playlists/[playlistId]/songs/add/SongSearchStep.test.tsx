@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState, type ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SongSearchStep } from "./SongSearchStep";
+import type { SongDTO } from "@/hooks/models";
 import { SEARCH_DEBOUNCE_MILLISECONDS } from "@/hooks/use-debounced-value";
 
 const mocks = vi.hoisted(() => ({ useSearchSongs: vi.fn() }));
@@ -157,5 +158,48 @@ describe("SongSearchStep recommendations", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("SongSearchStep queue", () => {
+  const queuedSongs = [31, 32, 33].map((id) => ({ id, title: `Queued ${id}`, artists: [{ name: "Artist" }], releaseYear: 1999 })) as unknown as SongDTO[];
+
+  function QueueHost() {
+    const [queue, setQueue] = useState(queuedSongs);
+    const toggle = (song: SongDTO) => setQueue((current) =>
+      current.some((queued) => queued.id === song.id) ? current.filter((queued) => queued.id !== song.id) : [...current, song]);
+    return <SongSearchStep backPath="/playlists/7" queue={queue} onToggleQueued={toggle} onSubmitQueue={vi.fn()} isSubmitting={false} onStartNewSong={vi.fn()} />;
+  }
+
+  const queueTitles = () => within(screen.getByRole("complementary", { name: "Songs to add", hidden: true })).getAllByText(/^Queued/).map((title) => title.textContent);
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps a removed row in its place until it has faded, and counts it out at once", () => {
+    vi.useFakeTimers();
+    render(<QueueHost />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Queued 32 from queue" }));
+
+    expect(screen.getByRole("heading", { name: "To add (2)" })).toBeVisible();
+    expect(queueTitles()).toEqual(["Queued 31", "Queued 32", "Queued 33"]);
+    expect(screen.getByText("Queued 32").closest(".add-queue-row")).toHaveAttribute("inert");
+    act(() => vi.runAllTimers());
+    expect(queueTitles()).toEqual(["Queued 31", "Queued 33"]);
+  });
+
+  it("keeps the order when two rows leave together", () => {
+    vi.useFakeTimers();
+    render(<QueueHost />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Queued 31 from queue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Queued 33 from queue" }));
+
+    expect(queueTitles()).toEqual(["Queued 31", "Queued 32", "Queued 33"]);
+    act(() => vi.runAllTimers());
+    expect(queueTitles()).toEqual(["Queued 32"]);
   });
 });
