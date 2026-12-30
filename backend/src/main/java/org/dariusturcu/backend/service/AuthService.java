@@ -2,6 +2,9 @@ package org.dariusturcu.backend.service;
 
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.analytics.AnalyticsEventType;
+import org.dariusturcu.backend.analytics.SignInFailed;
+import org.dariusturcu.backend.analytics.UsageEvent;
 import org.dariusturcu.backend.exception.AccountSuspendedException;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.springframework.http.HttpStatus;
@@ -150,6 +153,7 @@ public class AuthService {
     }
 
     private void recordFailedLogin(String email, String clientAddress) {
+        eventPublisher.publishEvent(new SignInFailed());
         userRepository.findUserByEmail(email).map(User::getId)
                 .ifPresent(userId -> loginAttemptService.recordPasswordFailure(userId, clientAddress));
     }
@@ -286,7 +290,13 @@ public class AuthService {
         eventPublisher.publishEvent(new UserAccessRevokedEvent(user.getId()));
     }
 
+    /** Counts a finished sign-in. A renewed token is not one. */
+    public void recordSignIn() {
+        eventPublisher.publishEvent(UsageEvent.of(AnalyticsEventType.LOGIN));
+    }
+
     private AuthResult issueTokens(User user, boolean rememberMe) {
+        recordSignIn();
         return issueTokens(user, rememberMe, UUID.randomUUID());
     }
 

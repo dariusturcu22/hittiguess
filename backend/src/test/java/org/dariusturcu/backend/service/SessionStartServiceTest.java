@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.analytics.AnalyticsEventType;
+import org.dariusturcu.backend.analytics.UsageEvent;
 import org.dariusturcu.backend.difficulty.DifficultyTier;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
 import org.dariusturcu.backend.exception.ConflictException;
@@ -30,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -90,6 +93,9 @@ class SessionStartServiceTest {
     @Mock
     private PlaylistAccessService playlistAccessService;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private SessionStartService service;
     private final Map<Long, Song> songsById = new HashMap<>();
     private long nextPlayerId = 1_000L;
@@ -99,7 +105,7 @@ class SessionStartServiceTest {
         service = new SessionStartService(gameSessionRepository, groupRepository, difficultySelector,
                 new GameSongList(new Random(SHUFFLE_SEED)), gameSessionRoundEngine, groupSessionStateService,
                 admissionGuard, new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS), playlistRepository,
-                playlistAccessService);
+                playlistAccessService, eventPublisher);
         lenient().when(gameSessionRepository.save(any(GameSession.class))).thenAnswer(invocation -> {
             GameSession savedSession = invocation.getArgument(0);
             for (Player player : savedSession.getPlayers()) {
@@ -143,6 +149,7 @@ class SessionStartServiceTest {
         assertThat(session.getPlayers().getFirst().getAudioCaptureId()).isEqualTo("capture-admin");
         assertThat(session.getPlayers().getLast().getAudioStatus()).isNull();
         assertThat(session.getSongQueue()).hasSize(REQUIRED_SONG_COUNT - 2);
+        verify(eventPublisher).publishEvent(UsageEvent.of(AnalyticsEventType.GAME_SESSION_STARTED));
         verify(gameSessionRoundEngine).createRound(eq(session), eq(session.getPlayers().getFirst()),
                 eq(session.getPlayers().getLast()));
     }

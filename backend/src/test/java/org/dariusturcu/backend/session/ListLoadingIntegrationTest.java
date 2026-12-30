@@ -294,7 +294,7 @@ class ListLoadingIntegrationTest {
         savedPlaylistRepository.save(savedPlaylist);
         authenticateAs(viewer);
         PlaylistService playlistService = new PlaylistService(playlistRepository, songRepository, playlistMapper,
-                null, null, null, null, null, null, null, null, null, null, new InviteCodeGenerator());
+                null, null, null, null, null, null, null, null, null, null, new InviteCodeGenerator(), event -> { });
 
         statistics().clear();
         PublicPlaylistPageDTO firstPage = publicPage(playlistService, 0, marker, PublicPlaylistFilter.ALL);
@@ -412,7 +412,7 @@ class ListLoadingIntegrationTest {
 
     private PlaylistService playlistReadService() {
         return new PlaylistService(playlistRepository, songRepository, playlistMapper, songMapper,
-                playlistAccessService, null, null, null, null, null, null, null, null, new InviteCodeGenerator());
+                playlistAccessService, null, null, null, null, null, null, null, null, new InviteCodeGenerator(), event -> { });
     }
 
     private PlaylistSongPageDTO songPage(PlaylistService playlistService, Playlist playlist, int page, String search) {

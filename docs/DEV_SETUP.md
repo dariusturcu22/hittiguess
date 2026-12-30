@@ -18,7 +18,7 @@ Seeding is idempotent per account and updates a role only if it differs. The see
 
 ## Running on macOS
 
-Install JDK 25, Node, `uv` with Python 3.13 (the version of the AI image and of CI), and a Docker runtime (Docker Desktop or OrbStack). `make dev` and `make backend` select JDK 25 with `/usr/libexec/java_home`, which searches `/Library/Java/JavaVirtualMachines` and `~/Library/Java/JavaVirtualMachines`. Homebrew `openjdk@25` is keg-only and needs a symlink in one of those directories:
+Install JDK 25, Node, `uv` with Python 3.15 (the version of the AI image and of CI), and a Docker runtime (Docker Desktop or OrbStack). `make dev` and `make backend` select JDK 25 with `/usr/libexec/java_home`, which searches `/Library/Java/JavaVirtualMachines` and `~/Library/Java/JavaVirtualMachines`. Homebrew `openjdk@25` is keg-only and needs a symlink in one of those directories:
 
 ```
 mkdir -p ~/Library/Java/JavaVirtualMachines
@@ -271,7 +271,7 @@ Production stores backend secrets as Azure Container Apps secrets in resource gr
 
 The Vercel frontend project stores public build-time settings: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SENTRY_DSN`, and `NEXT_PUBLIC_SENTRY_ENVIRONMENT`. Next.js embeds these in browser bundles, so they are not secrets. Source map upload needs `SENTRY_AUTH_TOKEN` (a secret), `SENTRY_ORG`, and `SENTRY_PROJECT` as Vercel build settings. A build without the token uploads nothing. Only the owner edits these values in the Vercel dashboard.
 
-GitHub Actions stores no repository secrets. The deploy workflow signs in to Azure with OIDC through the repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID`. The owner manages those variables and the federated identity in Microsoft Entra ID.
+GitHub Actions stores one repository secret, `VERCEL_DEPLOY_HOOK_URL`. It is the address of a Vercel deploy hook for `main` (Vercel project, Settings, Git, Deploy Hooks). Anyone with the address can start a build of `main`, so treat it like a password. To replace it, delete the hook in Vercel, create a new one and save the new address in GitHub. The deploy workflow signs in to Azure with OIDC through the repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID`. The owner manages those variables and the federated identity in Microsoft Entra ID.
 
 ## Production smoke test
 

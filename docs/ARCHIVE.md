@@ -6232,3 +6232,41 @@ Usage analytics after definition (story 34), a per-source gather timeout (story 
 
 - [x] A playlist game needs players × cards to win × 3 songs, and the lobby warning says that the songs could run out
   - Tests: unit tests of the song check and the start, the start integration test, the lobby page test, and the browser tests that start a real game
+
+## Ready now (finished items, last batch)
+
+### Last batch: everything that an agent can build
+
+- [x] A removed row fades and the rows under it move up
+  - Do: the songs of a playlist and the songs in the To add list. Reduced motion removes the row at once.
+  - Tests: Vitest for both lists and the motion helper, one browser test with a real removal.
+- [x] Usage statistics in the admin pages (story 34)
+  - Do: write the internal events that the privacy policy names, and show counts for each day in the admin pages. No name or account is shown.
+  - Tests: unit tests for each event, integration tests for the counts and the admin check, Vitest for the page.
+- [x] The website is published after the server
+  - Do: the deploy workflow starts the Vercel deploy when the server is updated. Without the secret the run fails with a message.
+  - Tests: `scripts/test_publish_website.py` with and without the secret, and the workflow tests.
+- [x] Dependency updates: pull requests 621 (Maven wrapper), 622 (npm) and 478 (Python 3.15)
+
+## Owner: accounts (finished items)
+
+- [x] Add a DMARC record for `hittiguess.com`, then send a test mail to Gmail, Outlook and iCloud. SPF and DKIM are in place
+- [x] GitHub settings: turn on Dependabot alerts, and make the security checks required for `main`
+
+## Owner: songs in production (finished items)
+
+- [x] Check that Easy, Medium and Hard each hold about 300 songs, and that Explore has a few good public playlists
+
+## Owner: checks with real people (finished items)
+
+- [x] One evening with real phones: the YouTube app opens, many phones share one network, a player who disconnects is skipped after 90 seconds, and the DJ role moves on when the DJ leaves
+- [x] A password reset email arrives from production
+
+## Owner: accounts (finished items)
+
+- [x] Before the pull request with the new deploy order is merged: create the Vercel deploy hook for `main` and save it in GitHub as `VERCEL_DEPLOY_HOOK_URL` (`docs/DEV_SETUP.md`). The website is not published without it
+- [x] Connect Sentry to Vercel at vercel.com/integrations/sentry and link `hittiguess-frontend`. It sets the four `SENTRY` values. The Sentry project exists and a test error from the website arrived there. Errors on the phones of players are not recorded before that
+
+## Owner: songs in production (finished items)
+
+- [x] Queue the songs again that failed at the reconcile stage

@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import unittest
@@ -10,6 +11,8 @@ WORKFLOW_DIRECTORY = REPOSITORY_ROOT / ".github" / "workflows"
 DEPLOY_WORKFLOW_NAME = "deploy-backend.yml"
 CHECKS_WORKFLOW_NAME = "pr-checks.yml"
 SECURITY_WORKFLOW_NAME = "security-checks.yml"
+WEBSITE_WORKFLOW_NAME = "deploy-website.yml"
+PUBLISH_WEBSITE_SCRIPT = "publish-website.sh"
 DEPENDABOT_PATH = REPOSITORY_ROOT / ".github" / "dependabot.yml"
 TESTS_JOB_NAME = "tests"
 PINNED_ACTION_PATTERN = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
@@ -132,6 +135,22 @@ class DeployWorkflowTest(unittest.TestCase):
         self.assertLess(wait_index, first_update_index)
         self.assertEqual(self.jobs["deploy"]["steps"][wait_index]["if"], "${{ !inputs.deploy_during_games }}")
         self.assertIs(triggers_of(self.deploy_workflow)["workflow_dispatch"]["inputs"]["deploy_during_games"]["default"], False)
+
+    def test_the_website_is_published_after_the_server(self) -> None:
+        commands = [step.get("run", "") for step in self.deploy_workflow["jobs"]["deploy"]["steps"]]
+        server_steps = [index for index, command in enumerate(commands) if "az containerapp update" in command]
+        website_steps = [index for index, command in enumerate(commands) if PUBLISH_WEBSITE_SCRIPT in command]
+
+        self.assertEqual(len(website_steps), 1)
+        self.assertGreater(min(website_steps), max(server_steps))
+
+    def test_vercel_does_not_publish_main_by_itself(self) -> None:
+        settings = json.loads((REPOSITORY_ROOT / "frontend" / "vercel.json").read_text(encoding="utf-8"))
+        website_workflow = load_workflow(WEBSITE_WORKFLOW_NAME)
+
+        self.assertIs(settings["git"]["deploymentEnabled"]["main"], False)
+        self.assertIn("frontend/**", triggers_of(website_workflow)["push"]["paths"])
+        self.assertIn(PUBLISH_WEBSITE_SCRIPT, step_commands(website_workflow["jobs"]["publish"]))
 
     def test_push_to_main_and_manual_dispatch_stay_enabled(self) -> None:
         triggers = triggers_of(self.deploy_workflow)

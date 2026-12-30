@@ -1,5 +1,8 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.analytics.AnalyticsEventType;
+import org.dariusturcu.backend.analytics.UsageEvent;
+import org.dariusturcu.backend.analytics.SignInFailed;
 import org.dariusturcu.backend.exception.ConflictException;
 import org.dariusturcu.backend.exception.EmailNotVerifiedException;
 import org.dariusturcu.backend.exception.ResourceNotFoundException;
@@ -249,6 +252,7 @@ class AuthServiceTest {
         when(jwtUtil.getRememberedRefreshExpirationSeconds()).thenReturn(2_592_000L);
 
         LoginOutcome outcome = authService.login(new LoginRequest("player@example.com", "password123", true), CLIENT_ADDRESS);
+        verify(eventPublisher).publishEvent(UsageEvent.of(AnalyticsEventType.LOGIN));
 
         assertThat(outcome).isInstanceOf(LoginOutcome.Completed.class);
         AuthResult result = ((LoginOutcome.Completed) outcome).authResult();
@@ -367,6 +371,8 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.login(new LoginRequest("player@example.com", "wrong-password", false), CLIENT_ADDRESS))
                 .isInstanceOf(BadCredentialsException.class);
+        verify(eventPublisher).publishEvent(new SignInFailed());
+        verify(eventPublisher, never()).publishEvent(UsageEvent.of(AnalyticsEventType.LOGIN));
 
         verify(loginAttemptService).recordPasswordFailure(1L, CLIENT_ADDRESS);
         verify(loginAttemptService, never()).recordFailure(any());

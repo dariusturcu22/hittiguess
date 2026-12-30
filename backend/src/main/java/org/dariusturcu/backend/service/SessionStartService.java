@@ -1,6 +1,8 @@
 package org.dariusturcu.backend.service;
 
 import lombok.RequiredArgsConstructor;
+import org.dariusturcu.backend.analytics.AnalyticsEventType;
+import org.dariusturcu.backend.analytics.UsageEvent;
 import org.dariusturcu.backend.difficulty.DifficultyTier;
 import org.dariusturcu.backend.difficulty.DifficultyTunedSongSelector;
 import org.dariusturcu.backend.exception.ConflictException;
@@ -25,6 +27,7 @@ import org.dariusturcu.backend.repository.GameSessionRepository;
 import org.dariusturcu.backend.repository.GroupRepository;
 import org.dariusturcu.backend.repository.PlaylistRepository;
 import org.dariusturcu.backend.security.util.SecurityUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +59,7 @@ public class SessionStartService {
     private final RemotePlayModeAllowlist remotePlayModeAllowlist;
     private final PlaylistRepository playlistRepository;
     private final PlaylistAccessService playlistAccessService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public GameSession startSession(Long groupId) {
         admissionGuard.requireAdmissionCapacity();
@@ -134,6 +138,7 @@ public class SessionStartService {
         }
 
         gameSessionRoundEngine.createRound(savedSession, firstActive, firstDj);
+        eventPublisher.publishEvent(UsageEvent.of(AnalyticsEventType.GAME_SESSION_STARTED));
         return savedSession;
     }
 

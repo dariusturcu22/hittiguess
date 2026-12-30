@@ -113,6 +113,14 @@ test("core flows: register, playlist CRUD, song add and edit, export", async ({ 
       expect(download.suggestedFilename()).toBe(`playlist-${playlistId}-info-A4.pdf`);
     });
 
+    await test.step("removes the song", async () => {
+      await page.goto(`/playlists/${playlistId}`);
+      await page.getByRole("button", { name: "Remove from playlist" }).click();
+      await page.getByRole("button", { name: "Remove", exact: true }).click();
+      await expect(page.locator(".lib-song-row")).toHaveCount(0);
+      expect(await playlistSongIds(page, playlistId)).toHaveLength(0);
+    });
+
     await test.step("deletes the playlist behind its warning", async () => {
       await page.goto(`/playlists/${playlistId}/edit`);
       await page.getByRole("button", { name: "Delete" }).click();

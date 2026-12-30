@@ -113,3 +113,8 @@ jobs:
           --name "$AI_APP_NAME"
           --resource-group "$AZURE_RESOURCE_GROUP"
           --image "$AI_IMAGE:${{ github.sha }}"
+      # The hook builds the newest commit of main, so the website never goes live before its server.
+      - name: Publish the website
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: bash scripts/publish-website.sh

@@ -25,6 +25,8 @@ public class SchedulingConfig {
     private static final int FAST_TIER_DATING_CONCURRENCY = 8;
     private static final String FAST_TIER_IDENTIFY_THREAD_NAME_PREFIX = "fast-tier-identify-";
     private static final String FAST_TIER_DATING_THREAD_NAME_PREFIX = "fast-tier-dating-";
+    private static final int USAGE_EVENT_QUEUE_CAPACITY = 1_000;
+    private static final String USAGE_EVENT_THREAD_NAME_PREFIX = "usage-event-";
     private static final int EMBEDDING_SCHEDULER_POOL_SIZE = 1;
     private static final String EMBEDDING_THREAD_NAME_PREFIX = "catalog-embedding-";
 
@@ -68,6 +70,17 @@ public class SchedulingConfig {
     @Bean
     public TaskExecutor fastTierDatingExecutor() {
         return fixedPool(FAST_TIER_DATING_CONCURRENCY, FAST_TIER_DATING_THREAD_NAME_PREFIX);
+    }
+
+    // One thread is enough for single-row inserts. The bound keeps an unreachable database from filling the memory.
+    @Bean
+    public TaskExecutor usageEventExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(1);
+        executor.setQueueCapacity(USAGE_EVENT_QUEUE_CAPACITY);
+        executor.setThreadNamePrefix(USAGE_EVENT_THREAD_NAME_PREFIX);
+        return executor;
     }
 
     private static ThreadPoolTaskExecutor fixedPool(int poolSize, String threadNamePrefix) {

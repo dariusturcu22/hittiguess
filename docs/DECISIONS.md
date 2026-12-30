@@ -2844,3 +2844,27 @@ Why: the old text was long and explained the round twice. Real album covers belo
 Decision: a playlist game starts only with players × cards to win × 3 songs, the same number that a difficulty prepares. The lobby warns the host with "You could run out of songs." and both numbers. A difficulty game still starts when duplicates leave its prepared pool.
 
 Why: wrong guesses use up songs too. A game with only one song for each card to win could end before a player won.
+
+## 2026-12-30 | Usage statistics count events and name nobody
+
+Decision: the admin pages show how many games, sign-ins, failed sign-ins and new playlists each of the last 30 days had. The events hold no account, guest or game identifier. They are written after the fact on their own thread.
+
+Why: the owner wants to see if people play. Events with an account disappear when the account is deleted, so the counts would change later. A slow statistics database must never delay a game.
+
+## 2026-12-30 | The website goes live after the server
+
+Decision: Vercel no longer publishes `main` by itself. The server deploy calls a Vercel deploy hook as its last step. A change without server code calls the hook at once. This replaces the part of "Deploys wait until nobody plays" that says the website goes live first.
+
+Why: a new website could talk to an old server for hours when a deploy waited for running games.
+
+## 2026-12-30 | Two small plans are dropped
+
+Decision: the answers of the song sources are not kept longer than 30 days, and no script stops Azure at a cost limit.
+
+Why: the owner does not need them. The budget emails stay.
+
+## 2026-12-30 | A removed song fades and its row closes
+
+Decision: a song that leaves a playlist or the To add list fades, and the rows under it move up. Reduced motion removes it at once.
+
+Why: the row disappeared with a jump, so it was hard to see which song had left.

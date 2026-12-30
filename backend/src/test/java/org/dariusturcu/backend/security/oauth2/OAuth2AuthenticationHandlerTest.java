@@ -111,6 +111,7 @@ class OAuth2AuthenticationHandlerTest {
         successHandler().onAuthenticationSuccess(new MockHttpServletRequest(), response, authentication);
 
         assertThat(response.getRedirectedUrl()).isEqualTo(REDIRECT_URI);
+        verify(authService).recordSignIn();
         Collection<String> setCookieHeaders = response.getHeaders("Set-Cookie");
         // Access, refresh, session hint, and the deletion of the earlier refresh cookie path.
         assertThat(setCookieHeaders).hasSize(4);

@@ -362,7 +362,7 @@ The `/settings` route covers profile management, personal data export, two-step 
 
 ## Motion and large text
 
-`globals.css` holds one curve, `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, for every short motion. Pages rise by 10px in 300ms after a navigation and stay still on a filter change. Dialogs and sheets take 220ms and 280ms to open and less to close. Buttons shrink to 97% while pressed. Only opacity and offsets move. The one exception is the row height of a landing question, which goes from `0fr` to `1fr`. Reduced motion removes the movement.
+`globals.css` holds one curve, `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, for every short motion. Pages rise by 10px in 300ms after a navigation and stay still on a filter change. Dialogs and sheets take 220ms and 280ms to open and less to close. Buttons shrink to 97% while pressed. Only opacity and offsets move. Two heights are the exception. A landing question goes from `0fr` to `1fr`. A song that leaves a playlist or the To add list fades, then its row closes in 260ms (`hooks/use-row-leave.ts`). Reduced motion removes the movement.
 
 Pages stay usable at 200% zoom (195x422 for a phone and 720x450 for a computer) and with text at 160%. Boxes that hold text use a minimum height, and rows wrap.
 

@@ -61,7 +61,7 @@ Some data about a guest's game stays after that. The guest's name stays in the g
 
 - The IP address of each request, used to limit request rates and to protect sign-in. The application holds these counters in memory.
 - Server logs, traces, metrics and error reports. They can contain account identifiers and usernames. The hosting providers also record requests, including IP addresses.
-- Internal events such as sign-ins, failed sign-ins, game starts and game ends. Most name an account by its identifier. A failed sign-in records no name.
+- Internal events: sign-ins, failed sign-ins, new playlists, game starts and game ends. They record only what happened and when. They name no account and no guest.
 
 ## Voice and song audio
 
@@ -140,7 +140,7 @@ When you delete your account:
 - Playlists where you are the only member are deleted. A shared playlist that you own passes to another member.
 - Songs you added stay in the catalog without your name.
 - Game history shows "Deleted player" in place of your name, and the copy of your random ID there is deleted. A game with no remaining account is deleted.
-- The link between your account and your song statistics is deleted. Internal events that name your account are deleted, including a game event that also names other players.
+- The link between your account and your song statistics is deleted. Internal events stay for their normal period, because they do not name you.
 - Your song reports stay without your account.
 - Content reports stay, including reports about your account, until the periods above remove them.
 - Administrator action records stay.

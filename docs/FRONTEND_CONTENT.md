@@ -192,6 +192,8 @@ Shows catalog counts, queue totals, YouTube units against the daily limit with t
 
 The Players card shows about how many people finished a game, with the number of accounts and guest devices under it. An admin adds a test account by username and removes it again. Test accounts are not counted.
 
+The Last 30 days card shows five totals: games started, games finished, sign-ins, failed sign-ins and new playlists. A press on a total shows its bar for each day. A bar shows its number and date under the pointer or a tap. The days follow the time zone of the admin. No name is shown.
+
 ### Song catalog
 
 Shows every song plus queued or failed admin seeds that have no song yet, newest first, 25 per page. Rows include title, artists, year, status, pipeline, date, and adder, with explicit unknown, before-tracking, or pending values. Search starts after 3 characters and a short pause, or accepts an exact video ID. Status chips carry counts for the current search.

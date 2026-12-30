@@ -8,47 +8,28 @@ An agent takes the first item of `Ready now`. When the wait of another item is o
 
 Nothing is open.
 
-## Waits for a yes or an answer from the owner
-
-- [ ] The website waits for the server in a deploy
-  - Facts: Vercel publishes a few minutes after a merge. The server can wait for hours until no game runs, so new pages can meet an old server.
-  - Do: the workflow starts the Vercel deploy after the server is updated.
-  - Waits for: a deploy hook in Vercel, stored as a secret by the owner.
-- [ ] Choose if these small extras are wanted: usage statistics in the admin pages (story 34), saved raw answers of the song sources, and a fade for a row that leaves a list
-
 ## Owner: accounts
 
-- [ ] Add a DMARC record for `hittiguess.com`, then send a test mail to Gmail, Outlook and iCloud. SPF and DKIM are in place
-- [ ] Create the Sentry project for the website and set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` in Vercel. Errors on the phones of players are not recorded before that
 - [ ] Set `TOTP_ENCRYPTION_KEY` in production. Keep `JWT_SECRET` unchanged until the next start has moved the stored secrets (`docs/DEV_SETUP.md`)
 - [ ] Do the manual steps of S-H2 from the local report
-- [ ] GitHub settings: turn on Dependabot alerts and security updates, and make the security checks required for `main`
-- [ ] Neon and Azure: check the plan and the bill (A-B1, A-H1), turn on storage and compute notices, and add the cost anomaly alert and the $12 shutdown group. An agent writes the script for the group
+- [ ] GitHub settings: turn on Dependabot security updates
 
 ## Owner: songs in production
 
-In this order:
-
-- [ ] Queue the songs again that failed at the reconcile stage
-- [ ] Recheck the whole catalog at `/admin/songs/recheck`, accept the correct years and fix the wrong ones. Note two or three songs that showed 2026
-- [ ] Merge the 12 known duplicate pairs in the admin catalog
-- [ ] Check that Easy, Medium and Hard each hold about 300 songs, and that Explore has a few good public playlists
+- [ ] When there is time: recheck the whole catalog at `/admin/songs/recheck`, accept the correct years and fix the wrong ones. Note two or three songs that showed 2026
+- [ ] When there is time: merge the 12 known duplicate pairs in the admin catalog
 
 ## Owner: checks with real people
 
-- [ ] One evening with real phones: the YouTube app opens, many phones share one network, a player who disconnects is skipped after 90 seconds, and the DJ role moves on when the DJ leaves
 - [ ] One online game on two computers in different networks: voice, the song sound for a whole game, and the results. Firefox and Safari show that they cannot share sound
-- [ ] A password reset email arrives from production
 
 ## After the owner steps
 
 - [ ] Alerts and error tracking: one test error for each service, the alert rules and uptime checks from `docs/ARCHITECTURE.md`, and one alert that arrives
-  - Depends on: the Sentry project.
 - [ ] Unique indexes on `songs(youtube_id)` and on open rows of `pending_imports(youtube_id)` in a new migration. A double insert gives a handled conflict
   - Depends on: the merge of the 12 pairs.
   - Tests: an integration test for two inserts at the same time.
 - [ ] Rehearse the rollback and the restore of both databases with `docs/RUNBOOK.md`, and take a database dump
-  - Depends on: the Neon step.
 
 ## After New Year
 

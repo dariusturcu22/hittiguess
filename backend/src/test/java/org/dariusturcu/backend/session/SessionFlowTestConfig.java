@@ -201,12 +201,13 @@ public class SessionFlowTestConfig {
             GameSessionRoundEngine gameSessionRoundEngine,
             GroupSessionStateService groupSessionStateService,
             PlaylistRepository playlistRepository,
-            PlaylistAccessService playlistAccessService) {
+            PlaylistAccessService playlistAccessService,
+            ApplicationEventPublisher eventPublisher) {
         return new SessionStartService(gameSessionRepository, groupRepository, difficultySelector,
                 gameSongList, gameSessionRoundEngine, groupSessionStateService,
                 AdmissionGuards.unlimited(gameSessionRepository),
                 new RemotePlayModeAllowlist(RemotePlayModeAllowlist.ALL_ACCOUNTS), playlistRepository,
-                playlistAccessService);
+                playlistAccessService, eventPublisher);
     }
 
     @Bean

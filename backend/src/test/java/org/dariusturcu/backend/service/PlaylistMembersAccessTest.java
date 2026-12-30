@@ -1,5 +1,7 @@
 package org.dariusturcu.backend.service;
 
+import org.dariusturcu.backend.analytics.AnalyticsEventType;
+import org.dariusturcu.backend.analytics.UsageEvent;
 import org.dariusturcu.backend.model.mapper.PlaylistMapper;
 import org.dariusturcu.backend.model.mapper.SongMapper;
 import org.dariusturcu.backend.model.playlist.Playlist;
@@ -16,6 +18,7 @@ import org.dariusturcu.backend.security.UserPrincipal;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -41,6 +44,8 @@ class PlaylistMembersAccessTest {
     private final PlaylistMembershipRepository playlistMembershipRepository = mock(PlaylistMembershipRepository.class);
     private final PlaylistMapper playlistMapper = mock(PlaylistMapper.class);
 
+    private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+
     private PlaylistService playlistService;
     private User owner;
     private User member;
@@ -54,7 +59,7 @@ class PlaylistMembersAccessTest {
                 new PlaylistAccessService(playlistMembershipRepository), playlistMembershipRepository,
                 mock(PlaylistBanRepository.class), mock(SavedPlaylistRepository.class),
                 mock(PlaylistRemovalService.class), mock(CatalogSeedingService.class),
-                mock(SongMetadataService.class), mock(SongCatalogService.class), mock(ImportQuotaService.class), new InviteCodeGenerator());
+                mock(SongMetadataService.class), mock(SongCatalogService.class), mock(ImportQuotaService.class), new InviteCodeGenerator(), eventPublisher);
 
         owner = userWithId(OWNER_ID);
         member = userWithId(MEMBER_ID);
@@ -96,6 +101,15 @@ class PlaylistMembersAccessTest {
     private void signInAs(User user) {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null, null));
+    }
+
+    @Test
+    void aNewPlaylistIsCountedWithoutItsOwner() {
+        signInAs(owner);
+
+        playlistService.createPlaylist();
+
+        verify(eventPublisher).publishEvent(UsageEvent.of(AnalyticsEventType.PLAYLIST_CREATED));
     }
 
     @Test
