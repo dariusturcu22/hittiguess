@@ -1,5 +1,6 @@
 package org.dariusturcu.backend.analytics;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,7 @@ public class UsageStatisticsService {
     private final JdbcTemplate analyticsJdbcTemplate;
     private final Clock clock;
 
+    @Autowired
     public UsageStatisticsService(@Qualifier("analyticsJdbcTemplate") JdbcTemplate analyticsJdbcTemplate) {
         this(analyticsJdbcTemplate, Clock.systemUTC());
     }
