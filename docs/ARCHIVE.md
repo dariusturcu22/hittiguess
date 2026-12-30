@@ -6227,3 +6227,8 @@ Usage analytics after definition (story 34), a per-source gather timeout (story 
 - [x] New text for the landing page
   - Do: one short line per section, agreed section by section with the owner on 2026-12-30. New screenshots, invented album covers made of CC0 photos, the coin of the game on the bet, and 16 player pictures instead of the chat bubbles.
   - Tests: Vitest for the dare, the steps, the covers, the coin and the players; `landing-guest.spec.ts` and `viewport-sweep.spec.ts` for the page in a browser.
+
+## Enough songs for a playlist game
+
+- [x] A playlist game needs players × cards to win × 3 songs, and the lobby warning says that the songs could run out
+  - Tests: unit tests of the song check and the start, the start integration test, the lobby page test, and the browser tests that start a real game
