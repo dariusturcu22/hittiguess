@@ -2551,6 +2551,17 @@ section[aria-label="Your timeline"] ol {
   flex-shrink: 0;
 }
 
+/* Both buttons need 384px side by side. */
+@media (max-width: 383px) {
+  .lib-page-phone > .lib-head-actions {
+    flex-wrap: wrap;
+  }
+
+  .lib-page-phone > .lib-head-actions > .lib-btn {
+    flex: 1 1 auto;
+  }
+}
+
 .lib-search-field {
   width: 400px;
   flex-shrink: 0;
