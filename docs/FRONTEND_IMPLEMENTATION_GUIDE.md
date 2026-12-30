@@ -134,7 +134,7 @@ These dark theme mockups cover the app frame, the playlist screens, Explore and 
 | --- | --- | --- |
 | Play menu | `RebuildShellPlayMobileDark` | `RebuildShellPlayDesktopDark` |
 | Account menu | Design of 2026-12-29, see `/settings` below | Design of 2026-12-29, see `/settings` below |
-| How to play | `RebuildShellHelpMobileDark` | `RebuildShellHelpDesktopDark` |
+| How to play | `RebuildShellHelpMobileDark`, replaced by the picture of 2026-12-30 (`components/how-to-play`) | `RebuildShellHelpDesktopDark`, replaced by the same picture |
 | Voice | `RebuildShellVoiceMobileDark`, `RebuildShellVoiceSettingsMobileDark` | `RebuildShellVoiceDesktopDark` |
 | Game in progress and your turn | `RebuildShellGameBarMobileDark`, `RebuildShellGameBarTurnMobileDark` | `RebuildShellGameBarDesktopDark`, `RebuildShellGameBarTurnDesktopDark` |
 | Import progress, reconnect notice, voice not joined | none | `RebuildShellNoticesDesktopDark` |

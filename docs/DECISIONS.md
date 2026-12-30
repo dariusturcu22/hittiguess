@@ -2826,3 +2826,9 @@ Decision:
 - A copied lobby link turns its button green, with a check mark.
 
 Why: the owner approved the pictures, and a game showed that the card felt tied to a line on phones, that a drag on a computer marked text, and that a copied link was hard to notice.
+
+## 2026-12-30 | How to play has a tutorial video and live pictures
+
+Decision: How to play is a pop-up with a 2-minute tutorial video, five steps with a picture each, and all rules behind one button. The video is a recording of a real game and is part of the website, not a YouTube video. It loads after a press. The pictures are the real components of the game, scaled down, and not image files. The music is in the public domain (CC0 1.0).
+
+Why: the owner approved the mockup and the video. Live parts cannot fall behind the game design. A file on the own site needs no other service and sends no data to one.
