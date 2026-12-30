@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readableCardColor } from "./card-color";
+import { readableCardColor, UNCHOSEN_CARD_COLOR, withoutRetiredCardColor } from "./card-color";
 
 function luminance(hexColor: string): number {
   const [red, green, blue] = [1, 3, 5].map((start) => parseInt(hexColor.slice(start, start + 2), 16));
@@ -28,5 +28,16 @@ describe("readableCardColor", () => {
 
   it("passes through anything that is not a six digit hex color", () => {
     expect(readableCardColor("rebeccapurple")).toBe("rebeccapurple");
+  });
+});
+
+describe("the color of a song whose color nobody chose", () => {
+  it("replaces the darker color that older songs were saved with", () => {
+    expect(withoutRetiredCardColor("#8B5CF6")).toBe(UNCHOSEN_CARD_COLOR);
+    expect(withoutRetiredCardColor("#8b5cf6")).toBe(UNCHOSEN_CARD_COLOR);
+  });
+
+  it("keeps every chosen color", () => {
+    expect(withoutRetiredCardColor("#74c7ec")).toBe("#74c7ec");
   });
 });

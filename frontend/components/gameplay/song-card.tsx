@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { readableCardColor } from "@/lib/card-color";
+import { readableCardColor, withoutRetiredCardColor } from "@/lib/card-color";
 import { HIDDEN_CARD_MARK, SONG_CARD_MARK_RATIO, SONG_CARD_TEXT_COLOR, SONG_CARD_TEXT_RATIO, SONG_CARD_YEAR_RATIO } from "@/lib/song-card-design";
 import { FitText } from "./fit-text";
 
@@ -22,7 +22,7 @@ function fontSizeFor(ratio: number): string {
 
 export function cardColor(color: string | undefined): string {
   if (!color) return DEFAULT_CARD_COLOR;
-  return readableCardColor(color.startsWith("#") ? color : `#${color}`);
+  return readableCardColor(withoutRetiredCardColor(color.startsWith("#") ? color : `#${color}`));
 }
 
 interface SongCardProps {

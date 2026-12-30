@@ -28,10 +28,10 @@ import {
 } from "@/hooks/generated/community-song-reports/community-song-reports";
 import { songYearMark } from "@/lib/song-attention";
 import { formatReleaseYear } from "@/lib/release-year";
+import { UNCHOSEN_CARD_COLOR, withoutRetiredCardColor } from "@/lib/card-color";
 
 const REPORT_MESSAGE_MIN_LENGTH = 10;
 const REPORT_YEAR_MIN = 1000;
-const DEFAULT_PREVIEW_COLOR = "#8B5CF6";
 const HEX_LENGTH = 6;
 
 export function validateReportFields(message: string, yearInput: string): string | null {
@@ -81,7 +81,7 @@ export function SongReadOnlyView({
   const yearMark = songYearMark(song);
   const isNeedsReview = yearMark === "needs-review";
   const rawColor = song.color ? song.color.replace("#", "") : "";
-  const fillColor = rawColor.length === HEX_LENGTH ? `#${rawColor}` : DEFAULT_PREVIEW_COLOR;
+  const fillColor = rawColor.length === HEX_LENGTH ? withoutRetiredCardColor(`#${rawColor}`) : UNCHOSEN_CARD_COLOR;
   const backLabel = playlistName || "Back to playlist";
 
   const invalidateSong = () => {

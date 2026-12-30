@@ -26,3 +26,12 @@ export function readableCardColor(hexColor: string): string {
   const lifted = rgb.map((channel) => Math.round(channel + (MAXIMUM_CHANNEL_VALUE - channel) * mix));
   return `#${lifted.map((channel) => channel.toString(HEX_RADIX).padStart(HEX_CHANNEL_LENGTH, "0")).join("")}`;
 }
+
+// The color of a song whose color nobody chose.
+export const UNCHOSEN_CARD_COLOR = "#A78BFA";
+// Songs saved before the lighter color carry this one. It is too dark for the text on a card.
+const RETIRED_UNCHOSEN_CARD_COLOR = "#8b5cf6";
+
+export function withoutRetiredCardColor(hexColor: string): string {
+  return hexColor.toLowerCase() === RETIRED_UNCHOSEN_CARD_COLOR ? UNCHOSEN_CARD_COLOR : hexColor;
+}
