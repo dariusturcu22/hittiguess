@@ -2734,7 +2734,7 @@ Why: the fixed 80 dB scale hid the beat. On the same test beat the bars now swin
 
 ## 2026-12-29 | Tokens are only for bets and show as a number
 
-Decision: a player can collect any number of tokens, and a bet is their only use. Every screen shows one coin with the number. A bet on the timeline shows the picture of the player with a small token at its bottom center.
+Decision: a player can collect any number of tokens, and a bet is their only use. Every screen shows one coin with the number. A bet on the timeline shows the picture of the player.
 
 Why: the owner dropped the rule of the original game that trades three tokens for a card. It was never built. The coin pile on phones stopped at four coins and hid larger counts.
 
@@ -2801,7 +2801,7 @@ Why: the same person was called host on one screen and admin on the next.
 
 ## 2026-12-30 | Bet lines stand on the card edges
 
-Decision: the timeline keeps its normal space between cards during the countdown and betting on every screen. A bet line stands in the middle of that space. The first and last lines stand at the outer edge of the row. The round spot or the picture of a bettor lies over the card edges. Both grow with the card: the spot is about a third of the card, and at least 44px. This replaces the 64px column for each open gap on wide screens.
+Decision: the timeline keeps its normal space between cards during the countdown and betting on every screen. A bet line stands in the middle of that space. The first and last lines stand at the outer edge of the row. The round spot or the picture of a bettor lies over the card edges. Both grow with the card: the spot is a quarter of the card, and at least 44px. The picture carries no token. This replaces the 64px column for each open gap on wide screens.
 
 Decision: in a game, `Connection lost. Reconnecting.` is a small line under the round title. Other pages keep the message at the top. On phones a name in the status pill uses the room of the pill before it is cut.
 
