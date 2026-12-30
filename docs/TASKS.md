@@ -14,6 +14,11 @@ Feature work requires a Ready story and tasks checked against current code. Secu
 
 An agent can do these today, in this order. Each needs no answer from the owner.
 
+- [ ] Test the app by hand on the virtual phones and fix what is found.
+  - Do: Chrome and Firefox on the Android emulator, Safari on the iPhone simulator. Cover accounts, joining, the lobby, full games as guesser, DJ and bettor, lost connections, the other pages, landscape, large text and both themes.
+  - Do: the Back button of Android closes the player list, the volume control and the chat in a game.
+  - Do: the two password boxes on the sign-up page stay in line when one shows an error.
+  - Tests: unit tests for Back in the three panels; `register-fields.spec.ts` for the password boxes; the checks of the skills `test-on-android` and `test-on-iphone`.
 - [ ] Update the browser tests that expect older screens
   - State: they run on every port now. Tests in `gameplay-voice-and-away-feedback`, `playlist-library-and-lobby`, `session-exit-rejoin-fixes`, `viewport-sweep`, `game-timeline` and `reconnect-recovery` fail. Examples: a player who leaves a game now lands on `/play`, and the difficulty is no longer in the game header.
   - Do: compare each failed step with `FRONTEND_CONTENT.md`, then change the test, or fix the app when the test is right.
