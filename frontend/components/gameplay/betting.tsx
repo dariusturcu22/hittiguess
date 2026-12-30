@@ -38,21 +38,26 @@ export function PhaseTimer({ deadline, totalMilliseconds, tone, label, isReduced
 }
 
 function GapLine() {
-  return <span aria-hidden="true" className="absolute left-1/2 top-4 bottom-4 w-1.5 -translate-x-1/2 rounded-md bg-peach-ink" />;
+  return <span aria-hidden="true" className="absolute left-1/2 top-4 bottom-4 w-[max(6px,calc(var(--card-size,168px)*0.036))] -translate-x-1/2 rounded-md bg-peach-ink" />;
 }
 
 // The column lies on the edges of the cards beside it, so the cards never move apart for betting.
-const GAP_COLUMN_CLASSES = "relative flex h-[var(--card-size,168px)] w-11 items-center justify-center";
+const GAP_COLUMN_CLASSES = "relative flex h-[var(--card-size,168px)] w-[max(44px,calc(var(--card-size,168px)*0.32))] items-center justify-center";
+// The spot grows with the cards, and never gets smaller than a finger needs.
+const DROP_SPOT_SIZE_CLASSES = "size-[max(44px,calc(var(--card-size,168px)*0.32))]";
 
 // An open gap during betting: a line with a round drop spot, both a click and a keyboard target.
 export function BetTarget({ label, isHighlighted = false, onSelect }: { label: string; isHighlighted?: boolean; onSelect: () => void }) {
   return <button type="button" aria-label={label} onClick={onSelect} data-bet-target="" className={`gameplay-appear group cursor-pointer rounded-full focus-visible:outline-none ${GAP_COLUMN_CLASSES}`}>
     <GapLine />
-    <span aria-hidden="true" data-drop-spot="" className={`relative rounded-full border-[3px] border-dashed border-peach-ink transition-[background-color] duration-150 group-hover:bg-card group-focus-visible:ring-4 group-focus-visible:ring-ring size-11 ${isHighlighted ? "bg-peach" : "bg-background"}`} />
+    <span aria-hidden="true" data-drop-spot="" className={`relative rounded-full border-[3px] border-dashed border-peach-ink transition-[background-color] duration-150 group-hover:bg-card group-focus-visible:ring-4 group-focus-visible:ring-ring ${DROP_SPOT_SIZE_CLASSES} ${isHighlighted ? "bg-peach" : "bg-background"}`} />
   </button>;
 }
 
-const BET_PICTURE_CLASSES = "size-[52px] border-4 border-background text-lg shadow-[3px_3px_0_var(--shadow-color)]";
+const BET_PICTURE_CLASSES = "size-[max(42px,calc(var(--card-size,168px)*0.34))] border-4 border-background text-[max(14px,calc(var(--card-size,168px)*0.12))] shadow-[3px_3px_0_var(--shadow-color)]";
+
+const BET_COIN_SIZE = "max(20px, calc(var(--card-size, 168px) * 0.15))";
+const BET_COIN_STYLE: CSSProperties = { width: BET_COIN_SIZE, height: BET_COIN_SIZE, fontSize: "max(9px, calc(var(--card-size, 168px) * 0.068))" };
 
 interface BetTokenProps {
   bettorName?: string;
@@ -65,9 +70,9 @@ interface BetTokenProps {
 export function BetToken({ bettorName, bettorAvatarUrl, colorIndex, isStaged = false }: BetTokenProps) {
   return <div role="img" aria-label={`${bettorName ?? "A player"}'s bet`} data-staged={isStaged || undefined} className={`z-10 ${GAP_COLUMN_CLASSES}`}>
     <GapLine />
-    <span className="gameplay-settle relative max-lg:scale-[0.8]">
+    <span className="gameplay-settle relative">
       <PlayerAvatar name={bettorName} avatarUrl={bettorAvatarUrl} colorIndex={colorIndex} className={BET_PICTURE_CLASSES} />
-      <Coin size="mini" className="absolute -bottom-2.5 left-1/2 -translate-x-1/2" />
+      <Coin size="mini" style={BET_COIN_STYLE} className="absolute -bottom-2 left-1/2 -translate-x-1/2" />
     </span>
   </div>;
 }

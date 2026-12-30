@@ -33,7 +33,7 @@ describe("BetTarget", () => {
 
     expect(onSelect).toHaveBeenCalledOnce();
     expect(target.querySelector("[data-drop-spot]")).not.toBeNull();
-    expect(target.className).toContain("w-11");
+    expect(target.className).toContain("w-[max(44px,");
   });
 });
 
@@ -43,8 +43,8 @@ describe("BetToken", () => {
     const token = screen.getByRole("img", { name: "Jo's bet" });
     const picture = within(token).getByText("J");
     const coin = within(token).getByText("$");
-    expect(picture.closest(".rounded-full.border-4")).toHaveClass("size-[52px]");
-    expect(coin).toHaveClass("size-6");
+    expect(picture.closest(".rounded-full.border-4")).toHaveClass("size-[max(42px,calc(var(--card-size,168px)*0.34))]");
+    expect(coin.style.width).toContain("--card-size");
     expect(token).toHaveAttribute("data-staged");
 
     view.rerender(<BetToken bettorName="Jo" colorIndex={2} />);

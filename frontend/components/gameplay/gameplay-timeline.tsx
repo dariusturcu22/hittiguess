@@ -15,8 +15,8 @@ const ARROW_STEP_VIEWPORT_RATIO = 0.8;
 const FALLBACK_VIEWPORT_WIDTH_PIXELS = 1280;
 // Room beside the first and the last card, so a card or a token can go there without touching the edge.
 const END_ROOM_PIXELS = 44;
-// An arrow shows only when a part of a card is hidden, not for the empty room at the end.
-const HIDDEN_CARD_TOLERANCE_PIXELS = END_ROOM_PIXELS;
+// Half of a bet spot on a large card, so the first and the last spot stay whole.
+const BET_END_ROOM_CARD_RATIO = 0.24;
 const WIDE_CARD_GAP_PIXELS = 24;
 const COMPACT_FADE_PIXELS = 20;
 const FADE_START_VARIABLE = "--timeline-fade-start";
@@ -71,6 +71,7 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
   const gapPixels = layoutKind === "wide" && viewportWidth >= DESKTOP_MINIMUM_WIDTH_PIXELS ? WIDE_CARD_GAP_PIXELS : computeTimelineGap(viewportWidth);
   const fadePixels = layoutKind === "compact" ? COMPACT_FADE_PIXELS : computeTimelineFade(viewportWidth);
   const resolvedCardSizePixels = cardSizePixels ?? computeGameplayCardSize(viewportWidth);
+  const endRoomPixels = isLockedStage ? Math.max(END_ROOM_PIXELS, Math.ceil(resolvedCardSizePixels * BET_END_ROOM_CARD_RATIO)) : END_ROOM_PIXELS;
   // A revealed card on a phone rises above the row, so the row grows by the same amount on both sides.
   const hasRaisedCard = isRevealStage && layoutKind === "phone";
   const rowPaddingClasses = isRevealStage && layoutKind === "compact" ? "py-5" : ROW_PADDING_CLASSES[layoutKind];
@@ -89,12 +90,13 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
     if (!track) return;
     const hiddenBefore = track.scrollLeft;
     const hiddenAfter = track.scrollWidth - track.clientWidth - track.scrollLeft;
-    track.style.setProperty(FADE_START_VARIABLE, `${Math.max(0, Math.min(fadePixels, hiddenBefore - END_ROOM_PIXELS))}px`);
-    track.style.setProperty(FADE_END_VARIABLE, `${Math.max(0, Math.min(fadePixels, hiddenAfter - END_ROOM_PIXELS))}px`);
-    const canScrollBack = hiddenBefore > HIDDEN_CARD_TOLERANCE_PIXELS;
-    const canScrollForward = hiddenAfter > HIDDEN_CARD_TOLERANCE_PIXELS;
+    track.style.setProperty(FADE_START_VARIABLE, `${Math.max(0, Math.min(fadePixels, hiddenBefore - endRoomPixels))}px`);
+    track.style.setProperty(FADE_END_VARIABLE, `${Math.max(0, Math.min(fadePixels, hiddenAfter - endRoomPixels))}px`);
+    // An arrow shows only when a part of a card is hidden, not for the empty room at the end.
+    const canScrollBack = hiddenBefore > endRoomPixels;
+    const canScrollForward = hiddenAfter > endRoomPixels;
     setScrollState((previous) => (previous.canScrollBack === canScrollBack && previous.canScrollForward === canScrollForward ? previous : { canScrollBack, canScrollForward }));
-  }, [fadePixels, trackReference]);
+  }, [endRoomPixels, fadePixels, trackReference]);
 
   const centerFocusedCard = useCallback((behavior: ScrollBehavior) => {
     const track = trackReference.current;
@@ -162,7 +164,7 @@ export function GameplayTimeline({ cards, slots, slotKeys, floatingGapIndices, t
   return <div className="relative w-full">
     <div className={ARROW_MARGIN_CLASSES[layoutKind]}>
     <div ref={trackReference} data-timeline-track="" onScroll={updateScrollState} onWheel={scrollWithWheel} className={`w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${hasRaisedCard ? "-my-8" : ""}`} style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}>
-      <div className={`mx-auto flex w-max items-center ${hasRaisedCard ? "py-14" : rowPaddingClasses} ${isDimmed ? "saturate-[0.55]" : ""}`} style={{ gap: `${gapPixels}px`, paddingLeft: `${END_ROOM_PIXELS}px`, paddingRight: `${END_ROOM_PIXELS}px` }}>
+      <div className={`mx-auto flex w-max items-center ${hasRaisedCard ? "py-14" : rowPaddingClasses} ${isDimmed ? "saturate-[0.55]" : ""}`} style={{ gap: `${gapPixels}px`, paddingLeft: `${endRoomPixels}px`, paddingRight: `${endRoomPixels}px` }}>
         {timelineEntries(cards).map((entry) => {
           if (entry.kind === "gap") {
             const slot = slots.get(entry.gapIndex);
