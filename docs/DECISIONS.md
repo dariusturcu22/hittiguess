@@ -2806,3 +2806,9 @@ Decision: the timeline keeps its normal space between cards during the countdown
 Decision: in a game, `Connection lost. Reconnecting.` is a small line under the round title. Other pages keep the message at the top. On phones a name in the status pill uses the room of the pill before it is cut.
 
 Why: the columns pulled the cards apart and looked like missing cards. The message covered the round title on phones.
+
+## 2026-12-30 | Page size limits after the package updates
+
+Decision: the limits for the first JavaScript of a page are 340 KB for the landing page, 390 KB for login, 370 KB for register, 475 KB for the lobby and the game, and 440 KB for every other page.
+
+Why: the package updates of this day add 10 to 21 KB to each page. The growth is spread over many packages, so no single package can be removed. The check stays on and still stops a large jump.

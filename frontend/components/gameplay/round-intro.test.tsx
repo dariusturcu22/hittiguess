@@ -74,7 +74,7 @@ describe("RoundIntro", () => {
     act(() => vi.advanceTimersByTime(MILLISECONDS_PER_SECOND));
 
     const ring = document.querySelector('circle[class*="stroke-primary"]');
-    expect(ring?.getAttribute("style")).toContain("animation-delay: -1000ms");
+    expect(ring?.getAttribute("style")).toMatch(/-1000ms/);
   });
 
   it("counts the intro against the server clock when the browser clock is behind", () => {

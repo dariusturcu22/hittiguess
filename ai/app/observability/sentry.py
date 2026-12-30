@@ -7,6 +7,22 @@ from app.observability.redaction import redact_structure
 
 STRIPPED_EVENT_KEYS = ("user",)
 STRIPPED_REQUEST_KEYS = ("headers", "cookies", "query_string", "data", "env")
+COLLECTION_OFF = {"mode": "off"}
+AI_CONTENT_OFF = {"inputs": False, "outputs": False}
+# The SDK collects all of these by default. Each can hold what a player typed or who the player is.
+PRIVATE_DATA_COLLECTION = {
+    "user_info": False,
+    "cookies": COLLECTION_OFF,
+    "http_headers": {"request": COLLECTION_OFF},
+    "http_bodies": [],
+    "url_query_params": COLLECTION_OFF,
+    "graphql": {"document": False, "variables": False},
+    "gen_ai": AI_CONTENT_OFF,
+    "mcp": AI_CONTENT_OFF,
+    "database_query_data": False,
+    "queues": False,
+    "stack_frame_variables": False,
+}
 
 
 def scrub_event(event: dict, hint: dict) -> dict:
@@ -22,6 +38,11 @@ def scrub_event(event: dict, hint: dict) -> dict:
     return scrubbed
 
 
+def scrub_span(span: dict, hint: dict) -> dict:
+    """Mask credentials in the name and the attributes of a performance span."""
+    return redact_structure(span)
+
+
 def init_sentry() -> None:
     """Initialize Sentry when a DSN is configured; otherwise leave capture calls as no-ops."""
     if not settings.sentry_dsn:
@@ -31,9 +52,8 @@ def init_sentry() -> None:
         dsn=settings.sentry_dsn,
         integrations=[StarletteIntegration(), FastApiIntegration()],
         traces_sample_rate=settings.sentry_traces_sample_rate,
-        # Stack variables and request bodies can hold what a player typed.
-        include_local_variables=False,
+        data_collection=PRIVATE_DATA_COLLECTION,
         max_request_body_size="never",
         before_send=scrub_event,
-        before_send_transaction=scrub_event,
+        before_send_span=scrub_span,
     )

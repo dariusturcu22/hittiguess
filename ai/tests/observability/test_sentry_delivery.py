@@ -100,10 +100,11 @@ def test_scrub_event_strips_request_headers_cookies_body_and_user():
     assert INTERNAL_API_KEY_VALUE not in repr(scrubbed)
 
 
-def test_fastapi_error_envelope_drops_internal_api_key_header(ingest, mocker, monkeypatch):
+def test_fastapi_errors_and_spans_are_delivered_without_headers_or_query_text(ingest, mocker, monkeypatch):
     port, envelopes = ingest
     monkeypatch.setenv("SENTRY_RELEASE", RELEASE)
     mocker.patch.object(sentry.settings, "sentry_dsn", f"http://public@127.0.0.1:{port}/1")
+    mocker.patch.object(sentry.settings, "sentry_traces_sample_rate", 1.0)
     sentry.init_sentry()
 
     test_app = FastAPI()
@@ -114,7 +115,7 @@ def test_fastapi_error_envelope_drops_internal_api_key_header(ingest, mocker, mo
 
     try:
         client = TestClient(test_app, raise_server_exceptions=False)
-        response = client.get("/boom", headers={"X-Internal-Api-Key": INTERNAL_API_KEY_VALUE})
+        response = client.get("/boom", params={"title": PLAYER_TEXT, "key": CREDENTIAL}, headers={"X-Internal-Api-Key": INTERNAL_API_KEY_VALUE})
         assert response.status_code == 500
         sentry_sdk.flush(timeout=FLUSH_TIMEOUT_SECONDS)
     finally:
@@ -125,3 +126,6 @@ def test_fastapi_error_envelope_drops_internal_api_key_header(ingest, mocker, mo
     assert "Internal endpoint failure" in delivered
     assert f'"release":"{RELEASE}"' in delivered
     assert INTERNAL_API_KEY_VALUE not in delivered
+    assert "/boom" in delivered
+    assert CREDENTIAL not in delivered
+    assert PLAYER_TEXT not in delivered.replace("%20", " ").replace("+", " ")

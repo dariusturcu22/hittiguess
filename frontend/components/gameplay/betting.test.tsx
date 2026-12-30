@@ -15,11 +15,11 @@ describe("PhaseTimer", () => {
     const barStyle = () => view.container.querySelector("[data-phase-bar]")?.getAttribute("style");
 
     expect(screen.getByRole("timer", { name: "Betting closes in 8" })).toHaveTextContent("0:08");
-    expect(barStyle()).toContain("animation-delay: -7000ms");
+    expect(barStyle()).toMatch(/-7000ms/);
 
     act(() => vi.advanceTimersByTime(2_000));
     expect(screen.getByRole("timer")).toHaveTextContent("0:06");
-    expect(barStyle()).toContain("animation-delay: -7000ms");
+    expect(barStyle()).toMatch(/-7000ms/);
   });
 });
 

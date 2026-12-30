@@ -1,6 +1,7 @@
 import json
 import sys
 
+from sentry_sdk.data_collection import _resolve
 from sentry_sdk.utils import event_from_exception
 
 from app.observability import sentry
@@ -67,7 +68,7 @@ def test_scrub_event_masks_credentials_in_stack_frame_variables():
     assert FAKE_API_KEY not in json.dumps(scrubbed_event)
 
 
-def test_init_sentry_scrubs_error_and_transaction_events(mocker):
+def test_init_sentry_scrubs_errors_and_spans_and_collects_no_private_data(mocker):
     mocker.patch.object(sentry.settings, "sentry_dsn", "https://example@o0.ingest.sentry.io/0")
     init_mock = mocker.patch.object(sentry.sentry_sdk, "init")
 
@@ -75,4 +76,21 @@ def test_init_sentry_scrubs_error_and_transaction_events(mocker):
 
     call_kwargs = init_mock.call_args.kwargs
     assert call_kwargs["before_send"] is sentry.scrub_event
-    assert call_kwargs["before_send_transaction"] is sentry.scrub_event
+    assert call_kwargs["before_send_span"] is sentry.scrub_span
+    assert call_kwargs["data_collection"] is sentry.PRIVATE_DATA_COLLECTION
+
+
+def test_private_data_collection_turns_off_every_default_of_the_sdk():
+    resolved = _resolve(sentry.PRIVATE_DATA_COLLECTION)
+    allowed_value = resolved.pop("frame_context_lines")
+
+    assert allowed_value > 0
+    assert set(resolved) == set(sentry.PRIVATE_DATA_COLLECTION)
+    assert "True" not in repr(resolved)
+    assert "denylist" not in repr(resolved)
+
+
+def test_scrub_span_masks_credentials_in_the_name_and_attributes():
+    span = {"name": f"GET {CREDENTIAL_URL}", "attributes": {"url.full": CREDENTIAL_URL}}
+
+    assert FAKE_API_KEY not in json.dumps(sentry.scrub_span(span, {}))
