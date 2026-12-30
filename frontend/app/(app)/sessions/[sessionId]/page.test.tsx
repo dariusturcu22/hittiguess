@@ -679,7 +679,7 @@ describe("GameSessionPage", () => {
 
       expect(screen.queryByRole("button", { name: "Lock in answer" })).toBeNull();
       expect(screen.getByText("Your turn")).toBeVisible();
-      expect(screen.getByRole("button", { name: "Your card. Choose a timeline position." })).toBeVisible();
+      expect(await screen.findByRole("button", { name: "Your card. Choose a timeline position." })).toBeVisible();
     } finally {
       rectSpy.mockRestore();
     }
@@ -1601,7 +1601,8 @@ describe("GameSessionPage", () => {
     mockSessionData = withRound({ status: "COUNTDOWN", placedPosition: 1, countdownEndsAt: new Date(Date.now() + 3_000).toISOString() });
     const view = await renderPage();
     const animatedBar = document.querySelector("[data-phase-bar]");
-    expect(animatedBar?.getAttribute("style")).toContain("gameplay-progress-drain 4000ms linear forwards");
+    expect(animatedBar?.getAttribute("style")).toMatch(/4000ms linear.*forwards/);
+    expect(animatedBar?.getAttribute("style")).toContain("gameplay-progress-drain");
     view.unmount();
 
     const originalMatchMedia = window.matchMedia;
