@@ -236,7 +236,7 @@ public class SessionStartService {
     private void requireEnoughSongs(SongCheckDTO songCheck) {
         if (!songCheck.enoughSongs()) {
             throw new ConflictException("Not enough songs to start: " + songCheck.availableSongCount()
-                    + " available, this group needs at least " + songCheck.requiredSongCount()
+                    + " available, this game needs at least " + songCheck.requiredSongCount()
                     + ", one starting card per player plus enough rounds to reach the win condition");
         }
     }

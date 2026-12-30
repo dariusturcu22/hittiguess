@@ -122,7 +122,7 @@ describe("JoinGroupPage", () => {
   });
 
   it("shows the server's conflict message and retries the join with replaceCurrentGroup", async () => {
-    const conflictMessage = "You are already in a group. Leave it first, then join this one.";
+    const conflictMessage = "You are already in a lobby. Leave it first, then join this one.";
     const currentGroupId = 42;
     currentUserState = { data: { id: 11, username: "player" }, isLoading: false, isError: false };
     activeMembershipState = { data: { id: currentGroupId } };
