@@ -251,9 +251,16 @@
   place-content: center;
 }
 
+.auth-credentials .auth-checkbox[data-state="checked"],
 .auth-credentials .auth-checkbox-native:checked {
   border-color: var(--primary);
   background-color: var(--primary);
+}
+
+.auth-credentials .auth-checkbox[data-state="checked"] svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3.5;
 }
 
 .auth-checkbox-native:checked::after {
