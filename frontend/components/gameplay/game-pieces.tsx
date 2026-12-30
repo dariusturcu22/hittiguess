@@ -60,6 +60,22 @@ export function PlayerAvatar({ name, avatarUrl, colorIndex, className = "size-8 
   return <div className={`flex shrink-0 items-center justify-center rounded-full font-display ${foregroundColorClass} ${backgroundColorClass} ${className}`} aria-hidden="true"><PictureWithFallback pictureUrls={[avatarUrl]} fallback={name?.charAt(0).toUpperCase() ?? "?"} /></div>;
 }
 
+interface StackedPlayer {
+  id?: number;
+  name?: string;
+  avatarUrl?: string;
+  colorIndex: number;
+  isActive?: boolean;
+}
+
+// The overlapping pictures of the players. A ring marks the player whose turn it is.
+export function PlayerStack({ players, hiddenPlayerCount = 0, isCompact = false }: { players: StackedPlayer[]; hiddenPlayerCount?: number; isCompact?: boolean }) {
+  return <>
+    {players.map((player, playerIndex) => <PlayerAvatar key={player.id ?? playerIndex} name={player.name} avatarUrl={player.avatarUrl} colorIndex={player.colorIndex} className={`${isCompact ? "size-9 text-sm" : "size-11 text-base"} border-[3px] border-background ${playerIndex > 0 ? "-ml-2.5" : ""} ${player.isActive ? "relative z-[1] shadow-[0_0_0_3px_var(--peach)]" : ""}`} />)}
+    {hiddenPlayerCount > 0 ? <span className={`flex items-center justify-center rounded-full border-[3px] border-background bg-border text-xs font-display text-foreground -ml-2.5 ${isCompact ? "size-9" : "size-11"}`}>+{hiddenPlayerCount}</span> : null}
+  </>;
+}
+
 interface TokenPileProps {
   tokenCount: number;
   label: string;
