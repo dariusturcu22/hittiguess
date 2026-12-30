@@ -15,11 +15,9 @@ Nothing is open.
 
 ## After the owner steps
 
-- [ ] Alerts and error tracking: one test error for each service, the alert rules and uptime checks from `docs/ARCHITECTURE.md`, and one alert that arrives
 - [ ] Unique indexes on `songs(youtube_id)` and on open rows of `pending_imports(youtube_id)` in a new migration. A double insert gives a handled conflict
   - Depends on: the merge of the 12 pairs.
   - Tests: an integration test for two inserts at the same time.
-- [ ] Rehearse the rollback and the restore of both databases with `docs/RUNBOOK.md`, and take a database dump
 
 ## After New Year
 

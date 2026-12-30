@@ -6280,3 +6280,8 @@ Usage analytics after definition (story 34), a per-source gather timeout (story 
 ## Owner: checks with real people
 
 - [x] One online game on two computers in different networks: voice, the song sound for a whole game, and the results. Firefox and Safari show that they cannot share sound
+
+## After the owner steps (finished items)
+
+- [x] Alerts: check that the email of the test error arrives. The alerts and the website check exist (`docs/ARCHITECTURE.md`)
+- [x] Run `scripts/rehearse-restore.sh` once against production. It passes on the local databases

@@ -50,6 +50,7 @@ def init_sentry() -> None:
 
     sentry_sdk.init(
         dsn=settings.sentry_dsn,
+        environment=settings.sentry_environment,
         integrations=[StarletteIntegration(), FastApiIntegration()],
         traces_sample_rate=settings.sentry_traces_sample_rate,
         data_collection=PRIVATE_DATA_COLLECTION,

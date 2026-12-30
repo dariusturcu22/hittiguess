@@ -85,6 +85,41 @@ describe("server wake", () => {
     expect(phase()).toBe("awake");
   });
 
+  describe("outage report", () => {
+    const report = vi.fn();
+    const AFTER_THE_LAST_CHECK_MILLISECONDS = 70_000;
+
+    beforeEach(() => {
+      report.mockReset();
+      serverWake.onServerOutage(report);
+      neverAnswers();
+      checkServer = refusal;
+    });
+
+    it("reports a server that stays silent once", async () => {
+      void client.get("/api/users/me");
+      await vi.advanceTimersByTimeAsync(serverWake.OUTAGE_AFTER_MILLISECONDS - 1);
+      expect(report).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(serverWake.OUTAGE_AFTER_MILLISECONDS + AFTER_THE_LAST_CHECK_MILLISECONDS);
+      expect(report).toHaveBeenCalledOnce();
+    });
+
+    it("reports nothing when the server starts late or the visitor lost the connection", async () => {
+      void client.get("/api/users/me");
+      await vi.advanceTimersByTimeAsync(serverWake.OUTAGE_AFTER_MILLISECONDS / 2);
+      checkServer = answer;
+      await vi.advanceTimersByTimeAsync(serverWake.OUTAGE_AFTER_MILLISECONDS);
+      expect(phase()).toBe("awake");
+
+      checkServer = refusal;
+      void client.get("/api/users/me");
+      await vi.advanceTimersByTimeAsync(serverWake.SHOW_AFTER_MILLISECONDS);
+      checkWebsite = refusal;
+      await vi.advanceTimersByTimeAsync(serverWake.OUTAGE_AFTER_MILLISECONDS + AFTER_THE_LAST_CHECK_MILLISECONDS);
+      expect(report).not.toHaveBeenCalled();
+    });
+  });
+
   it("keeps asking a server that refuses connections", async () => {
     client.defaults.adapter = (config) => Promise.reject(new AxiosError("Network Error", AxiosError.ERR_NETWORK, config));
     checkServer = refusal;

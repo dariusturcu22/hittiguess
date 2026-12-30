@@ -1,6 +1,6 @@
 # Runbook
 
-How to operate the production app. The owner holds the Azure, Vercel, Neon and provider accounts. The backend steps have not been rehearsed yet.
+How to operate the production app. The owner holds the Azure, Vercel, Neon and provider accounts. The database restore is rehearsed. The other backend steps are not.
 
 ## Where to look
 
@@ -16,7 +16,7 @@ How to operate the production app. The owner holds the Azure, Vercel, Neon and p
 
 The Grafana dashboard in `observability/grafana` reads Prometheus metrics. Azure sends none, so it stays empty for this deployment.
 
-The alert and uptime specifications are in [ARCHITECTURE.md](ARCHITECTURE.md), section "Alerts and uptime checks".
+The alerts are described in [ARCHITECTURE.md](ARCHITECTURE.md), section "Alerts and uptime checks".
 
 ## Shell variables
 
@@ -94,7 +94,13 @@ The connection strings are in the Neon console. `pg_dump` needs the same major v
 4. Point the database secrets at the restored database and restart core and AI.
 5. Data written after the restore point is lost. Tell affected players. Accounts deleted after that point come back and must be deleted again.
 
-No restore has been rehearsed. The rehearsal is an owner task in [TASKS.md](TASKS.md).
+### Rehearse it
+
+`scripts/rehearse-restore.sh` dumps both live databases, restores them into a temporary container on this computer and compares the rows of every table. It only reads production, prints no secret and deletes the copies. It needs Docker and `az login`. Run it when nobody plays. It passed against production on 2026-12-31.
+
+```bash
+scripts/rehearse-restore.sh
+```
 
 ## Pause the pipeline
 
