@@ -6,28 +6,14 @@ An agent takes the first item of `Ready now`. When the wait of another item is o
 
 ## Ready now
 
-- [ ] How to play with a video and pictures
-  - Do: a short video of a full round comes first, with captions, no sound needed and no copyrighted music. It loads after a tap. Below it, each step has a picture or a small animation. The song cards are the shared card. The menu, the first visit, the lobby and the landing page show the same content. The video also explains how to place a card and how to bet.
-  - The owner approved the picture on 2026-12-30. The video waits for a yes before the merge.
-  - Tests: Vitest for the order, captions, keyboard and reduced motion; pictures on a computer and a phone in both themes.
-- [ ] Menu button at the bottom center in a game on phones
-  - Facts: the bar opens at the bottom, and the button is at the top left.
-  - Do: the button stands in the middle of the bottom row, on the results page too, and becomes the X. The row shows two player pictures and a number.
-  - The owner approved the picture on 2026-12-30.
-  - Tests: Vitest for open, close and Escape; `browsers-game.mjs` on all phone sizes.
-- [ ] Sound bars that move with the music in the room
-  - Facts: the song plays in YouTube on the phone of the DJ, so the app has no sound to measure.
-  - Do: a player can allow the microphone for the bars. The sound stays on the phone.
-  - The owner approved the picture, the question text and the line in the privacy policy on 2026-12-30.
-  - Tests: Vitest for allow, refuse and leave; no sound data leaves the browser.
-- [ ] Color of a card without a chosen color
-  - Facts: the title on `#8B5CF6` has a contrast of 3.87 to 1. The accessibility rule asks for 4.5.
-  - Do: `#A78BFA` takes its place, also on songs that were saved with the old default.
-  - Tests: Vitest for the new and the saved default; the accessibility test has no exception left.
-  - The owner approved the picture on 2026-12-30.
+Nothing is open.
 
 ## Waits for a yes or an answer from the owner
 
+- [ ] How to play with a video and pictures
+  - Do: a short video of a full round comes first, with captions, no sound needed and no copyrighted music. It loads after a tap. Below it, each step has a picture or a small animation. The song cards are the shared card. The menu, the first visit, the lobby and the landing page show the same content. The video also explains how to place a card and how to bet.
+  - Waits for: a yes to the detailed mockups and to the video. Nothing is built before that.
+  - Tests: Vitest for the order, captions, keyboard and reduced motion; pictures on a computer and a phone in both themes.
 - [ ] New text for the landing page
   - Waits for: the direction from the owner.
 - [ ] The website waits for the server in a deploy

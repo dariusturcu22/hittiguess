@@ -2813,3 +2813,16 @@ Why: a full game played with only the keyboard left the settings box and reached
 Decision: the limits for the first JavaScript of a page are 340 KB for the landing page, 390 KB for login, 370 KB for register, 475 KB for the lobby and the game, and 440 KB for every other page.
 
 Why: the package updates of this day add 10 to 21 KB to each page. The growth is spread over many packages, so no single package can be removed. The check stays on and still stops a large jump.
+
+## 2026-12-30 | Four approved pictures and three findings from a game
+
+Decision:
+
+- On a phone the menu button of a game stands in the middle of the bottom row. It keeps its old place at 200% zoom and on results with a voice button, where the row has no room.
+- The sound bars can listen to the room through the microphone. Each player turns this on for one game. The sound stays in the browser. The DJ has no such button, because an open microphone can disturb the song on the same phone.
+- A song without a chosen color has the card color `#A78BFA`. Songs saved with the old `#8B5CF6` show the new color too, so no stored song changes.
+- A held card follows the finger everywhere on a phone. This replaces the rule of 2026-12-25 that kept it above the timeline.
+- Text on the game screen cannot be selected.
+- A copied lobby link turns its button green, with a check mark.
+
+Why: the owner approved the pictures, and a game showed that the card felt tied to a line on phones, that a drag on a computer marked text, and that a copied link was hard to notice.
