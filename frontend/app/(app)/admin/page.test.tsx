@@ -25,6 +25,7 @@ vi.mock("@/hooks/generated/admin-dashboard/admin-dashboard", () => ({
 }));
 
 vi.mock("./player-count", () => ({ PlayerCountCard: () => null }));
+vi.mock("./usage-statistics", () => ({ UsageStatisticsCard: () => null }));
 
 const NOW = "2026-10-16T12:00:00Z";
 const RESET_IN_SIX_HOURS_TWELVE_MINUTES = "2026-10-16T18:12:30Z";

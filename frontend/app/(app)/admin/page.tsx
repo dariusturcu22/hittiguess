@@ -9,6 +9,7 @@ import {
 } from "./backfill-queue/pipeline-ui";
 import { livePollingQueryOptions } from "./live-admin-data";
 import { PlayerCountCard } from "./player-count";
+import { UsageStatisticsCard } from "./usage-statistics";
 
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { useDashboard } from "@/hooks/generated/admin-dashboard/admin-dashboard";
@@ -217,6 +218,7 @@ export default function AdminDashboardPage() {
           </div>
 
           <PlayerCountCard />
+          <UsageStatisticsCard />
 
           <div className={`shrink-0 ${USAGE_CARD_GRID_CLASSES}`}>
             <section className="box-border min-w-0 rounded-[16px] border-[3px] border-border-strong bg-card px-[22px] py-[18px] shadow-lg">

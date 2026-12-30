@@ -120,6 +120,10 @@ const QUEUE_OVERVIEW = { stages: PIPELINE_STAGES, stagesEnabled: true, youtubeUn
 const TOKEN_USAGE = { calls: 1240, inputTokens: 482_000, outputTokens: 96_000, estimatedCostUsd: 0.42 };
 
 const PLAYER_COUNT = { estimatedPlayers: 42, accounts: 30, guestDevices: 12, testAccounts: [{ id: 3, username: "hittiguess-test-agent-1" }] };
+const USAGE_DAYS = Array.from({ length: 30 }, (unusedDay, dayIndex) => ({
+  date: new Date(Date.UTC(2026, 11, 2 + dayIndex)).toISOString().slice(0, "2026-12-02".length),
+  gamesStarted: dayIndex % 7, gamesFinished: dayIndex % 5, signIns: 4 + (dayIndex % 9), failedSignIns: dayIndex % 3, playlistsCreated: dayIndex % 2,
+}));
 const DASHBOARD = {
   songs: { verified: 12_480, needsReview: 342, inQueue: 1205, processing: 4, error: 17, total: 14_048 },
   queue: { waiting: 1205, inProgress: 4 },
@@ -211,6 +215,7 @@ function apiResponses(sessionState: SessionState, timelineCardCount?: number, pl
     [`/api/sessions/groups/${GROUP_ID}/results`]: RESULTS,
     "/api/admin/dashboard": DASHBOARD,
     "/api/admin/players": PLAYER_COUNT,
+    "/api/admin/usage-statistics": USAGE_DAYS,
     "/api/admin/audit": AUDIT_LOG_PAGE,
     "/api/admin/queues": QUEUE_OVERVIEW,
     "/api/admin/queues/musicbrainz/jobs": JOB_PAGE,
