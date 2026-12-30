@@ -10,7 +10,6 @@ The game is finished and live at hittiguess.com. The project is in maintenance m
 | 8 | Production databases on Neon | A restore test | Agent, with the owner |
 | 55 | Song checks, recheck page, duplicate merge | The production run, then unique indexes | Owner steps |
 | 56 | Legal pages, security work, runbook, launch texts | Error alerts, then the launch post after New Year | Owner steps |
-| 57 | All game fixes | One online game on two computers | Owner check |
 
 ## Dropped
 

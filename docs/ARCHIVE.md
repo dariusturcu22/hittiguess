@@ -6270,3 +6270,13 @@ Usage analytics after definition (story 34), a per-source gather timeout (story 
 ## Owner: songs in production (finished items)
 
 - [x] Queue the songs again that failed at the reconcile stage
+
+## Owner: accounts
+
+- [x] Set `TOTP_ENCRYPTION_KEY` in production. Keep `JWT_SECRET` unchanged until the next start has moved the stored secrets (`docs/DEV_SETUP.md`)
+- [x] Do the manual steps of S-H2 from the local report
+- [x] GitHub settings: turn on Dependabot security updates
+
+## Owner: checks with real people
+
+- [x] One online game on two computers in different networks: voice, the song sound for a whole game, and the results. Firefox and Safari show that they cannot share sound

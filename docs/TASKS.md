@@ -8,20 +8,10 @@ An agent takes the first item of `Ready now`. When the wait of another item is o
 
 Nothing is open.
 
-## Owner: accounts
-
-- [ ] Set `TOTP_ENCRYPTION_KEY` in production. Keep `JWT_SECRET` unchanged until the next start has moved the stored secrets (`docs/DEV_SETUP.md`)
-- [ ] Do the manual steps of S-H2 from the local report
-- [ ] GitHub settings: turn on Dependabot security updates
-
 ## Owner: songs in production
 
 - [ ] When there is time: recheck the whole catalog at `/admin/songs/recheck`, accept the correct years and fix the wrong ones. Note two or three songs that showed 2026
 - [ ] When there is time: merge the 12 known duplicate pairs in the admin catalog
-
-## Owner: checks with real people
-
-- [ ] One online game on two computers in different networks: voice, the song sound for a whole game, and the results. Firefox and Safari show that they cannot share sound
 
 ## After the owner steps
 
