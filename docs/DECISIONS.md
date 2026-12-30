@@ -2835,6 +2835,6 @@ Why: the owner approved the mockup and the video. Live parts cannot fall behind 
 
 ## 2026-12-30 | The landing page starts with a dare
 
-Decision: the landing page opens with "Think you know music? Prove it." and closes with "Ready to prove it?". Every section has one short line. Play in three steps becomes Start in a minute, which shows how to start instead of explaining the round again. The playlists show invented covers, the bet shows the coin of the game, and 16 player pictures replace the chat bubbles.
+Decision: the landing page opens with "Think you know music? Prove it." and closes with "Ready to prove it?". Every section has one short line. Play in three steps becomes Start in a minute, which shows how to start instead of explaining the round again. The playlists look like the playlist card of the app, with invented covers made of twelve CC0 photos from StockSnap. The credits page names the photographers. The bet shows the coin of the game, and 16 player pictures replace the chat bubbles.
 
-Why: the old text was long and explained the round twice. Real album covers belong to the artists and labels, so they cannot stand on a public page.
+Why: the old text was long and explained the round twice. Real album covers belong to the artists and labels, so they cannot stand on a public page. The owner rejected drawn covers as childish.

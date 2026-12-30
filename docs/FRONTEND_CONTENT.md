@@ -29,7 +29,7 @@ The highlights:
 
 | Heading | Text | Picture |
 | --- | --- | --- |
-| Got a playlist? | Now it's a game. | Three playlists with invented covers. Real album art is never used, because it belongs to the artists and labels. |
+| Got a playlist? | Now it's a game. | Three playlists (Road trip, 90s night, House party) on the playlist card of the app. The covers are invented and made of CC0 photos from StockSnap. Real album art is never used, because it belongs to the artists and labels. |
 | Don't trust your friends. | Bet against them and steal their card. | A song card and a hidden card with the coin of the game between them |
 | Bring everyone. | Up to 16 players. Nothing to install. | 16 of the ready-made player pictures |
 
@@ -247,7 +247,7 @@ Public and reachable without signing in. States what hittiguess holds (no music 
 
 ### Legal (`/legal`, `/privacy`, `/terms`)
 
-Public and reachable without signing in. `/privacy` and `/terms` render `docs/legal/privacy-policy.md` and `docs/legal/terms-of-service.md` directly with the last-updated date, accessible tables, and the shared public header and footer. `/legal` links to `/privacy`, `/terms`, `/copyright`, and `/credits`. The account menu links to `/legal`.
+Public and reachable without signing in. `/privacy` and `/terms` render `docs/legal/privacy-policy.md` and `docs/legal/terms-of-service.md` directly with the last-updated date, accessible tables, and the shared public header and footer. `/credits` also names the photographers of the playlist covers on the landing page. `/legal` links to `/privacy`, `/terms`, `/copyright`, and `/credits`. The account menu links to `/legal`.
 
 ## How to play and first run
 

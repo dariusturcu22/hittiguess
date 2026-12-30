@@ -242,7 +242,7 @@ Authoritative variants: add song uses the larger original frames, with the 520px
 | `/` | `RebuildLanding` D P |
 | `/join` | `RebuildGuestJoinCode` D P, `RebuildGuestJoinFull` D P, `RebuildGuestJoinIdentity` D P, `RebuildGuestJoinNameError` D P, `RebuildGuestJoinStarted` D P, `RebuildGuestJoinWaiting` D P, `RebuildGuestJoinWrongCode` D P |
 
-The landing page also has Start in a minute with screenshots and a FAQ, which `RebuildLanding` does not draw. Its three highlight pictures differ from the mockup too: `album-covers.tsx` holds the invented covers, and the coin and the player pictures come from `components/gameplay/game-pieces.tsx`. `FRONTEND_CONTENT.md` holds their copy. The screenshots are in `app/(marketing)/(landing)/screenshots`.
+The landing page also has Start in a minute with screenshots and a FAQ, which `RebuildLanding` does not draw. Its three highlight pictures differ from the mockup too: `playlist-showcase.tsx` shows the playlist card of the app with the invented covers in `covers/`, and the coin and the player pictures come from `components/gameplay/game-pieces.tsx`. `FRONTEND_CONTENT.md` holds their copy. The screenshots are in `app/(marketing)/(landing)/screenshots`.
 
 ### Batch 6: admin
 
