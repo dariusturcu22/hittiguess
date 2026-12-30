@@ -136,7 +136,7 @@ class GameSessionServiceTest {
     private static final Long OTHER_ID = 2L;
     private static final Long CUSTOM_PLAYLIST_ID = 21L;
     private static final String PASTED_PLAYLIST_LINK = "https://youtube.com/playlist?list=abc123";
-    private static final int STARTABLE_POOL_SIZE = 10;
+    private static final int STARTABLE_POOL_SIZE = 30;
     private static final int PREPARED_POOL_SIZE = 30;
     private static final long DISCONNECTED_USER_ID = 3L;
     private static final long FIRST_CATALOG_SONG_ID = 11L;

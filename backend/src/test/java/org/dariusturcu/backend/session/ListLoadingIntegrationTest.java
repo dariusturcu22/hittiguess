@@ -109,6 +109,7 @@ class ListLoadingIntegrationTest {
 
     private static final int LARGE_POOL_SIZE = 500;
     private static final int SMALL_POOL_SIZE = 20;
+    private static final int SMALLEST_GAME_POOL_SIZE = 30;
     private static final int PLAYER_COUNT = 2;
     private static final int WIN_CONDITION_CARD_COUNT = 5;
     // One shared year makes every placement correct, so both turns write the same rows.
@@ -234,7 +235,7 @@ class ListLoadingIntegrationTest {
 
     @Test
     void oneTurnCostsTheSameForALargeAndASmallSongPool() {
-        StartedGame smallGame = startGame("small-pool", SMALL_POOL_SIZE);
+        StartedGame smallGame = startGame("small-pool", SMALLEST_GAME_POOL_SIZE);
         TurnCost smallPoolTurn = playOneTurn(smallGame);
         StartedGame largeGame = startGame("large-pool", LARGE_POOL_SIZE);
 
@@ -251,7 +252,7 @@ class ListLoadingIntegrationTest {
 
     @Test
     void aSessionStoredWithoutAQueuePositionStillDrawsFromTheFrontOfItsQueue() {
-        StartedGame game = startGame("legacy-queue", SMALL_POOL_SIZE);
+        StartedGame game = startGame("legacy-queue", SMALLEST_GAME_POOL_SIZE);
         jdbcTemplate.update("UPDATE game_sessions SET next_queue_position = NULL WHERE id = ?", game.sessionId());
         Long headSongId = jdbcTemplate.queryForObject(
                 "SELECT song_id FROM game_session_song_queue WHERE session_id = ? ORDER BY queue_position LIMIT 1",

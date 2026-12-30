@@ -61,13 +61,17 @@ class SessionStartServiceTest {
     private static final long ADMIN_USER_ID = 1L;
     private static final long OTHER_USER_ID = 2L;
     private static final int WIN_CONDITION_CARD_COUNT = 2;
+    private static final int SONG_COUNT_HEADROOM = 3;
+    private static final int REQUIRED_SONG_COUNT = 2 * WIN_CONDITION_CARD_COUNT * SONG_COUNT_HEADROOM;
+    private static final long FIRST_SONG_ID = 101L;
+    private static final long LAST_SONG_ID = FIRST_SONG_ID + REQUIRED_SONG_COUNT - 1;
     private static final Long UNSAVED_PLAYLIST_ID = 31L;
     private static final Long OTHER_UNSAVED_PLAYLIST_ID = 32L;
     private static final int STARTING_TOKEN_COUNT = 2;
     private static final long SHUFFLE_SEED = 7L;
     private static final int LARGE_GROUP_PLAYER_COUNT = 4;
     private static final int LARGE_POOL_SIZE =
-            LARGE_GROUP_PLAYER_COUNT * WinConditionLimits.MAX_CARD_COUNT_LARGE_GROUP;
+            LARGE_GROUP_PLAYER_COUNT * WinConditionLimits.MAX_CARD_COUNT_LARGE_GROUP * SONG_COUNT_HEADROOM;
 
     @Mock
     private GameSessionRepository gameSessionRepository;
@@ -114,7 +118,7 @@ class SessionStartServiceTest {
 
     @Test
     void aPlaylistStartBuildsPlayersFromConnectedMembersAndStartsTheFirstRotatingRound() {
-        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L));
+        Group group = group(DjMode.ROTATING, songIds(REQUIRED_SONG_COUNT));
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
         GameSession session = service.startSession(GROUP_ID);
@@ -138,14 +142,14 @@ class SessionStartServiceTest {
         assertThat(session.getPlayers().getFirst().getAudioStatus()).isEqualTo(AudioCheckStatus.OK);
         assertThat(session.getPlayers().getFirst().getAudioCaptureId()).isEqualTo("capture-admin");
         assertThat(session.getPlayers().getLast().getAudioStatus()).isNull();
-        assertThat(session.getSongQueue()).hasSize(2);
+        assertThat(session.getSongQueue()).hasSize(REQUIRED_SONG_COUNT - 2);
         verify(gameSessionRoundEngine).createRound(eq(session), eq(session.getPlayers().getFirst()),
                 eq(session.getPlayers().getLast()));
     }
 
     @Test
     void aFixedDjGroupExcludesTheDjFromTheFirstActiveTurn() {
-        Group group = group(DjMode.FIXED, List.of(101L, 102L, 103L, 104L));
+        Group group = group(DjMode.FIXED, songIds(REQUIRED_SONG_COUNT));
         group.setFixedDjMemberId(group.getMembers().getLast().getId());
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
@@ -158,13 +162,13 @@ class SessionStartServiceTest {
 
     @Test
     void aStartRefusesFewerThanTwoConnectedMembersOrTooSmallAPool() {
-        Group lonelyGroup = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L));
+        Group lonelyGroup = group(DjMode.ROTATING, songIds(REQUIRED_SONG_COUNT));
         lonelyGroup.getMembers().getLast().setConnected(false);
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(lonelyGroup));
 
         assertThatThrownBy(() -> service.startSession(GROUP_ID)).isInstanceOf(ConflictException.class);
 
-        Group shortPoolGroup = group(DjMode.ROTATING, List.of(101L, 102L, 103L));
+        Group shortPoolGroup = group(DjMode.ROTATING, songIds(REQUIRED_SONG_COUNT - 1));
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(shortPoolGroup));
 
         assertThatThrownBy(() -> service.startSession(GROUP_ID)).isInstanceOf(ConflictException.class);
@@ -173,47 +177,49 @@ class SessionStartServiceTest {
 
     @Test
     void aSongWithNoYearNeverEntersAGame() {
-        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L, 105L));
-        songsById.get(105L).setReleaseYear(Song.NO_RELEASE_YEAR);
+        Group group = group(DjMode.ROTATING, songIds(REQUIRED_SONG_COUNT + 1));
+        songsById.get(LAST_SONG_ID + 1).setReleaseYear(Song.NO_RELEASE_YEAR);
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
         GameSession session = service.startSession(GROUP_ID);
 
-        assertThat(session.getSongQueue()).hasSize(2).doesNotContain(105L);
+        assertThat(session.getSongQueue()).hasSize(REQUIRED_SONG_COUNT - 2).doesNotContain(LAST_SONG_ID + 1);
         assertThat(session.getPlayers()).flatExtracting(Player::getTimeline)
                 .allSatisfy(card -> assertThat(((PlayerCard) card).getReleaseYear()).isPositive());
     }
 
     @Test
     void unconfirmedSongsPlayUnlessTheGroupChoseConfirmedYearsOnly() {
-        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L, 105L, 106L));
-        songsById.get(105L).setVerificationStatus(VerificationStatus.UNVERIFIED);
-        songsById.get(106L).setVerificationStatus(VerificationStatus.NEEDS_REVIEW);
+        Group group = group(DjMode.ROTATING, songIds(REQUIRED_SONG_COUNT + 2));
+        songsById.get(LAST_SONG_ID + 1).setVerificationStatus(VerificationStatus.UNVERIFIED);
+        songsById.get(LAST_SONG_ID + 2).setVerificationStatus(VerificationStatus.NEEDS_REVIEW);
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
-        assertThat(playedSongCount(service.startSession(GROUP_ID))).isEqualTo(6);
+        assertThat(playedSongCount(service.startSession(GROUP_ID))).isEqualTo(REQUIRED_SONG_COUNT + 2);
 
         group.setConfirmedYearsOnly(true);
         GameSession confirmedSession = service.startSession(GROUP_ID);
 
-        assertThat(playedSongCount(confirmedSession)).isEqualTo(4);
-        assertThat(confirmedSession.getSongQueue()).doesNotContain(105L, 106L);
+        assertThat(playedSongCount(confirmedSession)).isEqualTo(REQUIRED_SONG_COUNT);
+        assertThat(confirmedSession.getSongQueue()).doesNotContain(LAST_SONG_ID + 1, LAST_SONG_ID + 2);
     }
 
     @Test
     void theSongCheckGivesBothCountsForEitherAnswer() {
-        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L, 105L));
+        Group group = group(DjMode.ROTATING, songIds(REQUIRED_SONG_COUNT + 1));
         songsById.get(103L).setVerificationStatus(VerificationStatus.UNVERIFIED);
         songsById.get(104L).setVerificationStatus(VerificationStatus.UNVERIFIED);
-        songsById.get(105L).setReleaseYear(Song.NO_RELEASE_YEAR);
+        songsById.get(LAST_SONG_ID + 1).setReleaseYear(Song.NO_RELEASE_YEAR);
         authenticateAs(group.getMembers().getFirst().getUser());
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
-        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(4, 4, 2, true, 4, 2));
+        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(
+                REQUIRED_SONG_COUNT, REQUIRED_SONG_COUNT, 2, true, REQUIRED_SONG_COUNT, REQUIRED_SONG_COUNT - 2));
 
         group.setConfirmedYearsOnly(true);
 
-        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(2, 4, 2, false, 4, 2));
+        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(
+                REQUIRED_SONG_COUNT - 2, REQUIRED_SONG_COUNT, 2, false, REQUIRED_SONG_COUNT, REQUIRED_SONG_COUNT - 2));
         assertThatThrownBy(() -> service.startSession(GROUP_ID)).isInstanceOf(ConflictException.class);
     }
 
@@ -223,28 +229,28 @@ class SessionStartServiceTest {
 
     @Test
     void songsWithNoYearDoNotCountTowardsTheNeededSongs() {
-        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L));
+        Group group = group(DjMode.ROTATING, songIds(REQUIRED_SONG_COUNT));
         songsById.get(104L).setReleaseYear(Song.NO_RELEASE_YEAR);
         authenticateAs(group.getMembers().getFirst().getUser());
         when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
 
         assertThatThrownBy(() -> service.beginAudioCheck(GROUP_ID))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("3 available");
+                .hasMessage("Not enough songs. This game needs " + REQUIRED_SONG_COUNT + ", and you have " + (REQUIRED_SONG_COUNT - 1) + ".");
     }
 
     @Test
     void theSongCheckCountsOnlyPlayableSongsAgainstWhatAStartNeeds() {
-        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L));
+        Group group = group(DjMode.ROTATING, songIds(REQUIRED_SONG_COUNT));
         songsById.get(104L).setReleaseYear(Song.NO_RELEASE_YEAR);
         authenticateAs(group.getMembers().getFirst().getUser());
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
-        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(3, 4, 2, false));
+        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(REQUIRED_SONG_COUNT - 1, REQUIRED_SONG_COUNT, 2, false));
 
         songsById.get(104L).setReleaseYear(1990);
 
-        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(4, 4, 2, true));
+        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(REQUIRED_SONG_COUNT, REQUIRED_SONG_COUNT, 2, true));
     }
 
     @Test
@@ -254,7 +260,7 @@ class SessionStartServiceTest {
         authenticateAs(group.getMembers().getFirst().getUser());
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
 
-        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(0, 4, 2, false));
+        assertThat(service.checkSongs(GROUP_ID)).isEqualTo(new SongCheckDTO(0, REQUIRED_SONG_COUNT, 2, false));
     }
 
     @Test
@@ -262,24 +268,39 @@ class SessionStartServiceTest {
         Group group = group(DjMode.ROTATING, List.of());
         authenticateAs(group.getMembers().getFirst().getUser());
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(playlistRepository.findById(UNSAVED_PLAYLIST_ID)).thenReturn(Optional.of(playlistOf(101L, 102L, 103L)));
-        when(playlistRepository.findById(OTHER_UNSAVED_PLAYLIST_ID)).thenReturn(Optional.of(playlistOf(104L)));
+        when(playlistRepository.findById(UNSAVED_PLAYLIST_ID)).thenReturn(Optional.of(playlistOf(songIds(REQUIRED_SONG_COUNT - 1))));
+        when(playlistRepository.findById(OTHER_UNSAVED_PLAYLIST_ID)).thenReturn(Optional.of(playlistOf(List.of(LAST_SONG_ID))));
 
         assertThat(service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID), false))
-                .isEqualTo(new SongCheckDTO(3, 4, 2, false));
+                .isEqualTo(new SongCheckDTO(REQUIRED_SONG_COUNT - 1, REQUIRED_SONG_COUNT, 2, false));
         assertThat(service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID, OTHER_UNSAVED_PLAYLIST_ID), false))
-                .isEqualTo(new SongCheckDTO(4, 4, 2, true));
+                .isEqualTo(new SongCheckDTO(REQUIRED_SONG_COUNT, REQUIRED_SONG_COUNT, 2, true));
     }
 
     @Test
     void anUnsavedDifficultyIsCountedFromTheCatalog() {
-        Group group = group(DjMode.ROTATING, List.of(101L, 102L, 103L, 104L));
+        Group group = group(DjMode.ROTATING, songIds(REQUIRED_SONG_COUNT));
         authenticateAs(group.getMembers().getFirst().getUser());
         when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
-        when(difficultySelector.countPreparedInternational(DifficultyTier.HARD, 12)).thenReturn(7);
+        when(difficultySelector.countPreparedInternational(DifficultyTier.HARD, REQUIRED_SONG_COUNT)).thenReturn(7);
 
         assertThat(service.checkSongs(GROUP_ID, DifficultyTier.HARD, null, false))
-                .isEqualTo(new SongCheckDTO(7, 12, 2, false));
+                .isEqualTo(new SongCheckDTO(7, REQUIRED_SONG_COUNT, 2, false));
+    }
+
+    @Test
+    void aDifficultyPoolThatLosesDuplicatesStillStarts() {
+        Group group = group(DjMode.ROTATING, List.of());
+        group.setDifficultyTier(DifficultyTier.HARD);
+        authenticateAs(group.getMembers().getFirst().getUser());
+        when(groupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group));
+        List<Song> preparedSongs = songs(songIds(REQUIRED_SONG_COUNT).stream().mapToLong(Long::longValue).toArray());
+        preparedSongs.getLast().setTitle(preparedSongs.getFirst().getTitle());
+        when(difficultySelector.countPreparedInternational(DifficultyTier.HARD, REQUIRED_SONG_COUNT)).thenReturn(REQUIRED_SONG_COUNT);
+        when(difficultySelector.selectPreparedInternational(DifficultyTier.HARD, REQUIRED_SONG_COUNT)).thenReturn(preparedSongs);
+
+        assertThat(service.checkSongs(GROUP_ID).enoughSongs()).isTrue();
+        assertThat(playedSongCount(service.startSession(GROUP_ID))).isEqualTo(REQUIRED_SONG_COUNT - 1);
     }
 
     @Test
@@ -292,7 +313,7 @@ class SessionStartServiceTest {
         assertThatThrownBy(() -> service.checkSongs(GROUP_ID, null, Set.of(UNSAVED_PLAYLIST_ID), false))
                 .isInstanceOf(ResourceNotFoundException.class);
 
-        Playlist privatePlaylist = playlistOf(101L);
+        Playlist privatePlaylist = playlistOf(List.of(FIRST_SONG_ID));
         when(playlistRepository.findById(UNSAVED_PLAYLIST_ID)).thenReturn(Optional.of(privatePlaylist));
         doThrow(new AccessDeniedException("private")).when(playlistAccessService).requireRead(eq(privatePlaylist), any());
 
@@ -329,7 +350,7 @@ class SessionStartServiceTest {
     void beginAudioCheckValidatesThePoolAndDelegatesTheStateChange() {
         Group group = group(DjMode.ROTATING, List.of());
         Playlist playlist = new Playlist();
-        songs(201L, 202L, 203L, 204L).forEach(playlist::addSong);
+        songs(songIds(REQUIRED_SONG_COUNT).stream().mapToLong(Long::longValue).toArray()).forEach(playlist::addSong);
         group.getPlaylists().add(playlist);
         group.setStatus(GroupStatus.OPEN);
         authenticateAs(group.getMembers().getFirst().getUser());
@@ -346,7 +367,7 @@ class SessionStartServiceTest {
 
     @Test
     void beginAudioCheckStartsARoomSessionWithoutTheAudioCheck() {
-        Group group = group(DjMode.ROTATING, List.of(201L, 202L, 203L, 204L));
+        Group group = group(DjMode.ROTATING, songIds(REQUIRED_SONG_COUNT));
         group.setPlayMode(PlayMode.ROOM);
         authenticateAs(group.getMembers().getFirst().getUser());
         when(groupRepository.findByIdForUpdate(GROUP_ID)).thenReturn(Optional.of(group));
@@ -372,7 +393,7 @@ class SessionStartServiceTest {
 
     @Test
     void aRoomSessionKeepsTheFixedDjChosenInTheLobby() {
-        Group group = group(DjMode.FIXED, List.of(201L, 202L, 203L, 204L));
+        Group group = group(DjMode.FIXED, songIds(REQUIRED_SONG_COUNT));
         group.setPlayMode(PlayMode.ROOM);
         group.setFixedDjMemberId(group.getMembers().getLast().getId());
         authenticateAs(group.getMembers().getFirst().getUser());
@@ -416,14 +437,18 @@ class SessionStartServiceTest {
         User other = user(OTHER_USER_ID, "other");
         member(group, other, false, joinedAt.plusSeconds(1), AudioCheckStatus.NOT_SHARED, null);
         if (!playlistSongIds.isEmpty()) {
-            group.getPlaylists().add(playlistOf(playlistSongIds.stream().mapToLong(Long::longValue).toArray()));
+            group.getPlaylists().add(playlistOf(playlistSongIds));
         }
         return group;
     }
 
-    private Playlist playlistOf(long... songIds) {
+    private static List<Long> songIds(int songCount) {
+        return LongStream.range(FIRST_SONG_ID, FIRST_SONG_ID + songCount).boxed().toList();
+    }
+
+    private Playlist playlistOf(List<Long> songIds) {
         Playlist playlist = new Playlist();
-        songs(songIds).forEach(playlist::addSong);
+        songs(songIds.stream().mapToLong(Long::longValue).toArray()).forEach(playlist::addSong);
         return playlist;
     }
 

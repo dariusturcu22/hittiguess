@@ -245,11 +245,11 @@ class GameSessionBettingConcurrencyIntegrationTest {
         playlist.setInviteCode(label + "-playlist-" + System.nanoTime());
         playlist.setOwner(admin);
         Playlist savedPlaylist = playlistRepository.save(playlist);
-        int startableSongCount = 20;
+        int startableSongCount = 60;
         for (int songIndex = 0; songIndex < startableSongCount; songIndex++) {
             Song song = new Song();
             song.setTitle(label + " Song " + songIndex);
-            song.setReleaseYear(1970 + songIndex);
+            song.setReleaseYear(1950 + songIndex);
             song.setYoutubeId(label + "-yt-" + songIndex);
             savedPlaylist.addSong(song);
             song.setAddedBy(admin);

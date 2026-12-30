@@ -90,7 +90,7 @@ class TvModeIntegrationTest {
     private static final int PLAYER_COUNT = 3;
     private static final int GAMES_IN_A_ROW = 2;
     private static final int CARDS_TO_WIN = 5;
-    private static final int SONG_COUNT = 40;
+    private static final int SONG_COUNT = 75;
     private static final int FIRST_RELEASE_YEAR = 1950;
     private static final int MAX_ROUNDS = 60;
     private static final int MAX_DISPATCH_PASSES = 20;

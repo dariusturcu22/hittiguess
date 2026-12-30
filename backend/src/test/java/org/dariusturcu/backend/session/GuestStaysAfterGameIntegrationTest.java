@@ -85,7 +85,7 @@ class GuestStaysAfterGameIntegrationTest {
     private static final String OTHER_GUEST_PICTURE = "fox";
     private static final int GAMES_IN_A_ROW = 3;
     private static final int CARDS_TO_WIN = 5;
-    private static final int SONG_COUNT = 20;
+    private static final int SONG_COUNT = 45;
     private static final int FIRST_RELEASE_YEAR = 1950;
     private static final int MAX_ROUNDS = 40;
     private static final int MAX_DISPATCH_PASSES = 20;

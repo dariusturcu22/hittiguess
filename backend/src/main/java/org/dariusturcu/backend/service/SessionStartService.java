@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class SessionStartService {
 
-    private static final int DIFFICULTY_POOL_HEADROOM = 3;
+    private static final int SONG_COUNT_HEADROOM = 3;
     private static final int MINIMUM_PLAYERS = 2;
     private static final int STARTING_TOKEN_COUNT = 2;
     private static final int FIRST_GAME_ROUND_NUMBER = 1;
@@ -69,7 +69,7 @@ public class SessionStartService {
 
         List<Song> selectedPool = selectCandidatePool(group, connectedMembers.size());
         List<Song> songPool = gameSongList.build(selectedPool);
-        requireEnoughSongs(checkSongs(group, songPool.size(), connectedMembers.size()));
+        requireEnoughSongs(checkSongs(group, group.getDifficultyTier(), songPool.size(), connectedMembers.size()));
         return createSession(group, connectedMembers, songPool);
     }
 
@@ -148,7 +148,8 @@ public class SessionStartService {
             throw new ConflictException("Not enough connected players to start a game");
         }
         List<Song> candidatePool = selectCandidatePool(group, connectedMembers.size());
-        requireEnoughSongs(checkSongs(group, gameSongList.playable(candidatePool).size(), connectedMembers.size()));
+        requireEnoughSongs(checkSongs(group, group.getDifficultyTier(), gameSongList.playable(candidatePool).size(),
+                connectedMembers.size()));
         if (group.getPlayMode() == PlayMode.ROOM) {
             List<Song> songPool = gameSongList.build(candidatePool);
             GroupDetailDTO startedGroup = groupSessionStateService.startRoomSession(groupId);
@@ -192,7 +193,7 @@ public class SessionStartService {
             boolean confirmedYearsOnly) {
         int playerCount = Math.max(MINIMUM_PLAYERS, connectedMembers(group).size());
         if (difficultyTier != null) {
-            int poolSize = difficultyPoolSize(group, playerCount);
+            int poolSize = songCountWithHeadroom(group, playerCount);
             int availableSongCount = difficultySelector.countPreparedInternational(difficultyTier, poolSize);
             if (availableSongCount < poolSize) {
                 return new SongCheckDTO(availableSongCount, poolSize, playerCount, false);
@@ -200,11 +201,11 @@ public class SessionStartService {
         }
         if (difficultyTier != null) {
             List<Song> catalogSongs = selectCandidatePool(group, difficultyTier, playlists, playerCount);
-            return checkSongs(group, gameSongList.playable(catalogSongs).size(), playerCount);
+            return checkSongs(group, difficultyTier, gameSongList.playable(catalogSongs).size(), playerCount);
         }
         int allSongCount = gameSongList.playable(playlistSongPool(playlists, false)).size();
         int confirmedSongCount = gameSongList.playable(playlistSongPool(playlists, true)).size();
-        SongCheckDTO songCheck = checkSongs(group, confirmedYearsOnly ? confirmedSongCount : allSongCount, playerCount);
+        SongCheckDTO songCheck = checkSongs(group, null, confirmedYearsOnly ? confirmedSongCount : allSongCount, playerCount);
         return new SongCheckDTO(songCheck.availableSongCount(), songCheck.requiredSongCount(), playerCount,
                 songCheck.enoughSongs(), allSongCount, confirmedSongCount);
     }
@@ -216,11 +217,16 @@ public class SessionStartService {
     private List<Song> selectCandidatePool(Group group, DifficultyTier difficultyTier,
             Collection<Playlist> playlists, int playerCount) {
         return difficultyTier == null ? playlistSongPool(playlists, group.isConfirmedYearsOnly())
-                : difficultySelector.selectPreparedInternational(difficultyTier, difficultyPoolSize(group, playerCount));
+                : difficultySelector.selectPreparedInternational(difficultyTier, songCountWithHeadroom(group, playerCount));
     }
 
-    private int difficultyPoolSize(Group group, int playerCount) {
-        return playerCount * cardTarget(group, playerCount) * DIFFICULTY_POOL_HEADROOM;
+    // A wrong guess uses up a song too, so a game needs more songs than the cards on full timelines.
+    private int songCountWithHeadroom(Group group, int playerCount) {
+        return songCountForFullTimelines(group, playerCount) * SONG_COUNT_HEADROOM;
+    }
+
+    private int songCountForFullTimelines(Group group, int playerCount) {
+        return playerCount * cardTarget(group, playerCount);
     }
 
     // Members can join after the target is saved, so the limit applies again to the players who start.
@@ -228,16 +234,17 @@ public class SessionStartService {
         return Math.min(group.getWinConditionCardCount(), WinConditionLimits.maximumCardCount(playerCount));
     }
 
-    private SongCheckDTO checkSongs(Group group, int availableSongCount, int playerCount) {
-        int requiredSongCount = playerCount * cardTarget(group, playerCount);
+    // A difficulty pool is selected with headroom, and duplicates that leave it afterwards do not refuse the start.
+    private SongCheckDTO checkSongs(Group group, DifficultyTier difficultyTier, int availableSongCount, int playerCount) {
+        int requiredSongCount = difficultyTier == null ? songCountWithHeadroom(group, playerCount)
+                : songCountForFullTimelines(group, playerCount);
         return new SongCheckDTO(availableSongCount, requiredSongCount, playerCount, availableSongCount >= requiredSongCount);
     }
 
     private void requireEnoughSongs(SongCheckDTO songCheck) {
         if (!songCheck.enoughSongs()) {
-            throw new ConflictException("Not enough songs to start: " + songCheck.availableSongCount()
-                    + " available, this game needs at least " + songCheck.requiredSongCount()
-                    + ", one starting card per player plus enough rounds to reach the win condition");
+            throw new ConflictException("Not enough songs. This game needs " + songCheck.requiredSongCount()
+                    + ", and you have " + songCheck.availableSongCount() + ".");
         }
     }
 
