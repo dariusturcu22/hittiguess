@@ -1,0 +1,44 @@
+name: Deploy website
+
+# Vercel does not publish main by itself (frontend/vercel.json). A change that also touches the server is
+# published at the end of "Deploy backend".
+on:
+  push:
+    branches: [main]
+    paths:
+      - frontend/**
+      - docs/legal/**
+      - .github/workflows/deploy-website.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Look for a server deploy that is not finished
+        id: server
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The server run of the same push can start a few seconds later than this one.
+          sleep 30
+          unfinished="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-backend.yml --branch main \
+            --limit 20 --json status --jq '[.[] | select(.status != "completed")] | length')"
+          echo "unfinished=$unfinished" >> "$GITHUB_OUTPUT"
+          if [ "$unfinished" != "0" ]; then
+            echo "A server deploy is running. It publishes the website at its end."
+          fi
+      - name: Publish the website
+        if: github.event_name != 'push' || steps.server.outputs.unfinished == '0'
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: bash scripts/publish-website.sh
