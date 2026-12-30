@@ -6,6 +6,8 @@ export const RETRY_CHECK_MILLISECONDS = 2_000;
 export const READY_MESSAGE_MILLISECONDS = 1_100;
 // Longer than the usual start, because the host holds a request until the server is up.
 const CHECK_TIMEOUT_MILLISECONDS = 60_000;
+// Far longer than a start, so the server is down and not asleep.
+export const OUTAGE_AFTER_MILLISECONDS = 180_000;
 const SERVER_CHECK_PATH = "/actuator/health/liveness";
 const WEBSITE_CHECK_PATH = "/icon.svg";
 const CANCELED_ERROR_CODE = "ERR_CANCELED";
@@ -22,6 +24,7 @@ let answerCount = 0;
 let isChecking = false;
 let serverUrl = "";
 const listeners = new Set<() => void>();
+let reportOutage: (() => void) | undefined;
 
 function setState(nextState: ServerWakeState) {
   state = nextState;
@@ -59,6 +62,18 @@ async function isAnswering(url: string): Promise<boolean> {
   }
 }
 
+/** Sets what happens when the server stays silent. The Sentry SDK stays out of this module. */
+export function onServerOutage(report: (() => void) | undefined) {
+  reportOutage = report;
+}
+
+// A phone that slept wakes this timer late, so both hosts are asked again before the report.
+async function confirmOutage(answersBefore: number) {
+  if (!navigator.onLine || document.visibilityState !== "visible") return;
+  const [isServerUp, isWebsiteUp] = await Promise.all([askServer(), isAnswering(WEBSITE_CHECK_PATH)]);
+  if (!isServerUp && isWebsiteUp && answerCount === answersBefore) reportOutage?.();
+}
+
 function noteAnswer() {
   hasAnswered = true;
   answerCount += 1;
@@ -92,7 +107,9 @@ async function checkServer(startedAt: number) {
     if (answerCount !== answersBefore) return;
     if (!(await websiteCheck) || answerCount !== answersBefore) return;
     setState({ phase: "waking", startedAt, hadAnswered });
+    const outageTimer = setTimeout(() => void confirmOutage(answersBefore), startedAt + OUTAGE_AFTER_MILLISECONDS - Date.now());
     await waitForServer(answersBefore, serverCheck);
+    clearTimeout(outageTimer);
     setState({ phase: "ready", startedAt, hadAnswered });
     await wait(READY_MESSAGE_MILLISECONDS);
     setState(AWAKE);
